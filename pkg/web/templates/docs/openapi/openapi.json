@@ -1,92 +1,166 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "version": "{{ .Version }}",
     "title": "{{ .Title }}",
+    "version": "{{ .Version }}",
     "summary": "Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents.",
     "description": "Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents."
   },
   "servers": [
     {
-      "url": "/"
+      "url": "/",
+      "description": "Same origin as the Endeavor server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Status",
+      "description": "Service health and version (no authentication required)"
+    },
+    {
+      "name": "Agents",
+      "description": "Agent resources with JSON and selected HTMX/HTML responses"
+    },
+    {
+      "name": "Environments",
+      "description": "Runtime environment configurations"
+    },
+    {
+      "name": "Generations",
+      "description": "Generation records linked to experiments or task versions"
+    },
+    {
+      "name": "Media",
+      "description": "Media objects and metadata"
+    },
+    {
+      "name": "Providers",
+      "description": "Inference provider registry (endpoints, catalogs, credentials references)"
+    },
+    {
+      "name": "Models",
+      "description": "LLM models linked to providers and optional licenses"
+    },
+    {
+      "name": "Licenses",
+      "description": "License definitions for models"
+    },
+    {
+      "name": "Notifications",
+      "description": "User notification messages and read state"
+    },
+    {
+      "name": "Schemas",
+      "description": "Structured schema definitions for model I/O and validation"
+    },
+    {
+      "name": "Tasks",
+      "description": "Task resources"
+    },
+    {
+      "name": "Users",
+      "description": "User management"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
     }
   ],
   "paths": {
-    "/v1/backup": {
+    "/v2/status": {
       "get": {
-        "summary": "Download database backup",
-        "description": "Streams an endeavor .endb.zip archive when ENDEAVOR_BACKUP_ENABLE_API=true. Post-write validation is skipped; use endeavor backup / endeavor restore to validate archives. Query media=true includes media/ blob payloads (default is rows-only without media). The body is streamed incrementally: if the backup fails after some bytes are sent, the client may receive a truncated file. Discard the download on error or non-2xx and do not use partial bytes as a valid archive.",
-        "operationId": "get-backup",
+        "tags": [
+          "Status"
+        ],
+        "summary": "Service status",
+        "description": "Returns process health, build version, and uptime. Does not require authentication.\nAuthenticated requests are also accepted.\n",
+        "operationId": "getV2Status",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusReply"
+                },
+                "example": {
+                  "status": "ok",
+                  "version": "0.0.0-dev",
+                  "uptime": "1h2m3s"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/agents": {
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "List agents",
+        "description": "Returns a paginated list of agents ordered by `-created` when `order_by` is omitted.",
+        "operationId": "listV2Agents",
         "parameters": [
           {
-            "name": "media",
-            "in": "query",
-            "description": "When true, full archive with media/ objects (default false, rows-only)",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
           }
         ],
         "responses": {
           "200": {
-            "description": "application/octet-stream ZIP body",
+            "description": "Paginated agent list",
             "content": {
-              "application/octet-stream": {
+              "application/json": {
                 "schema": {
-                  "type": "string",
-                  "format": "binary"
+                  "$ref": "#/components/schemas/AgentList"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "Route not registered when backup API is disabled"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "500": {
-            "description": "Internal Server Error. If bytes were already written to the response body, the client may have received a partial ZIP; discard that file and retry."
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Backup"
-        ]
-      }
-    },
-    "/v1/agents": {
+        }
+      },
       "post": {
-        "summary": "Create New Agent",
-        "description": "Create a new agent",
-        "operationId": "post-agents",
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Create agent",
+        "description": "Creates an agent. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.\nDo not send `id`, `created`, `modified`, or `usage_id` on create.\n",
+        "operationId": "createV2Agent",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name",
-                  "description"
-                ]
+                "$ref": "#/components/schemas/AgentCreate"
+              },
+              "example": {
+                "name": "My Agent",
+                "description": "My Agent description"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Created",
+            "description": "Agent created",
             "content": {
               "application/json": {
                 "schema": {
@@ -96,1785 +170,453 @@
             }
           },
           "400": {
-            "description": "Bad Request"
+            "$ref": "#/components/responses/BadRequest"
           },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Agents"
-        ]
-      },
-      "get": {
-        "summary": "List Agents",
-        "description": "List agents",
-        "operationId": "get-agents",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "Page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "Next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {}
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "agents": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Agent"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Agents"
-        ]
-      }
-    },
-    "/v1/agents/{agentID}": {
-      "get": {
-        "summary": "Get Agent",
-        "description": "Get an agent by its ID",
-        "operationId": "get-v1-agents-:agentID",
-        "parameters": [
-          {
-            "name": "agentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Agent"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Agents"
-        ]
-      },
-      "put": {
-        "summary": "Update Agent",
-        "description": "Update an existing agent",
-        "operationId": "put-v1-agents-:agentID",
-        "parameters": [
-          {
-            "name": "agentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name",
-                  "description",
-                  "id",
-                  "slug"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Agent"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Agents"
-        ]
-      },
-      "delete": {
-        "summary": "Delete Agent",
-        "description": "Delete an agent by its ID",
-        "operationId": "delete-v1-agents-:agentID",
-        "parameters": [
-          {
-            "name": "agentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {}
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Agents"
-        ]
-      }
-    },
-    "/v1/agents/{agentID}/tasks": {
-      "get": {
-        "summary": "List Tasks",
-        "description": "List tasks",
-        "operationId": "get-v1-agents-agentID-tasks",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "Page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "Next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "agentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {}
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "tasks": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Task"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Tasks"
-        ]
-      },
-      "post": {
-        "summary": "Create New Task",
-        "description": "Create a new task for this agent",
-        "operationId": "post-v1-agents-agentID-tasks",
-        "parameters": [
-          {
-            "name": "agentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "test_cases": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/TestCase"
-                    }
-                  },
-                  "metrics": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/Metric"
-                    }
-                  },
-                  "output_type": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name",
-                  "description",
-                  "metrics",
-                  "output_type"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Task"
-                }
-              }
-            }
-          }
-        },
-        "tags": [
-          "Tasks"
-        ]
-      }
-    },
-    "/v1/tasks/{taskID}": {
-      "get": {
-        "summary": "Get Task",
-        "description": "Get a task by its ID",
-        "operationId": "get-v1-tasks-taskID",
-        "parameters": [
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Task"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Tasks"
-        ]
-      },
-      "put": {
-        "summary": "Update Task",
-        "description": "Update a task by its ID",
-        "operationId": "put-v1-tasks-taskID",
-        "parameters": [
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  },
-                  "output_type": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name",
-                  "description",
-                  "id",
-                  "slug",
-                  "output_type"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Task"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Task"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Tasks"
-        ]
-      },
-      "delete": {
-        "summary": "Delete Task",
-        "description": "Delete a task by its ID",
-        "operationId": "delete-v1-tasks-taskID",
-        "parameters": [
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Tasks"
-        ]
-      }
-    },
-    "/v1/tasks/{taskID}/experiments": {
-      "get": {
-        "summary": "List Experiments",
-        "description": "List experiments in the task",
-        "operationId": "get-v1-tasks-taskID-experiments",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "experiments": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Experiment"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Experiments"
-        ]
-      },
-      "post": {
-        "summary": "Create Experiment",
-        "description": "Create a new experiment for a task",
-        "operationId": "post-v1-tasks-taskID-experiments",
-        "parameters": [
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "llm_id": {
-                    "type": "string"
-                  },
-                  "model_params": {
-                    "type": "object"
-                  },
-                  "status": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  },
-                  "prompts": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/Prompt"
-                    }
-                  }
-                },
-                "required": [
-                  "name",
-                  "llm_id",
-                  "status",
-                  "prompts"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Experiment"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "409": {
-            "description": "Conflict"
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
-            "description": "Unprocessable Entity (WebDAV)"
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Experiments"
-        ]
+        }
       }
     },
-    "/v1/experiments/{experimentID}": {
+    "/v2/agents/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
       "get": {
-        "summary": "Get Experiment",
-        "description": "Get an Experiment from its ID",
-        "operationId": "get-v1-experiments-experimentID",
-        "parameters": [
-          {
-            "name": "experimentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+        "tags": [
+          "Agents"
         ],
+        "summary": "Retrieve agent",
+        "description": "Returns a single agent by ULID.",
+        "operationId": "retrieveV2Agent",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Agent found",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Experiment"
+                  "$ref": "#/components/schemas/Agent"
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "404": {
-            "description": "Not Found"
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Experiments"
-        ]
+        }
       },
       "put": {
-        "summary": "Update Experiment",
-        "description": "Update an experiment by its ID",
-        "operationId": "put-v1-experiments-experimentID",
-        "parameters": [
-          {
-            "name": "experimentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+        "tags": [
+          "Agents"
         ],
+        "summary": "Update agent",
+        "description": "Replaces mutable agent fields. Body `id` must match the path ULID.\nDo not send `created`, `modified`, or `usage_id`.\n",
+        "operationId": "updateV2Agent",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "llm_id": {
-                    "type": "string"
-                  },
-                  "status": {
-                    "type": "string"
-                  },
-                  "model_params": {
-                    "type": "object"
-                  },
-                  "slug": {
-                    "type": "string"
-                  },
-                  "prompts": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/Prompt"
-                    }
-                  }
-                },
-                "required": [
-                  "id",
-                  "name",
-                  "llm_id",
-                  "status",
-                  "slug",
-                  "prompts"
-                ]
+                "$ref": "#/components/schemas/AgentUpdate"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "OK"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Experiments"
-        ]
-      },
-      "delete": {
-        "summary": "Delete Experiment",
-        "description": "Delete an experiment by its ID",
-        "operationId": "delete-v1-experiments-experimentID",
-        "parameters": [
-          {
-            "name": "experimentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Experiments"
-        ]
-      }
-    },
-    "/v1/llms": {
-      "get": {
-        "summary": "List LLMs",
-        "description": "List available LLMs",
-        "operationId": "get-v1-llms",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
+            "description": "Agent updated",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "models": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/LLM"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/Agent"
                 }
               }
             }
           },
           "400": {
-            "description": "Bad Request"
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
-            "description": "Unprocessable Entity (WebDAV)"
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
+        }
+      },
+      "delete": {
         "tags": [
-          "LLMs"
-        ]
+          "Agents"
+        ],
+        "summary": "Delete agent",
+        "description": "Deletes an agent by ULID. Returns `409` when other records depend on this agent.",
+        "operationId": "deleteV2Agent",
+        "responses": {
+          "204": {
+            "description": "Agent deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/agents/{id}/edit": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Agents"
+        ],
+        "summary": "Retrieve agent edit partial",
+        "description": "Returns the same agent payload as `GET /v2/agents/{id}`.\nWhen negotiated as HTML, renders the edit partial used by the web UI.\n",
+        "operationId": "editV2Agent",
+        "responses": {
+          "200": {
+            "description": "Agent found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/environments": {
+      "get": {
+        "tags": [
+          "Environments"
+        ],
+        "summary": "List environments",
+        "description": "Returns a paginated list of environments ordered by `-created` when `order_by` is omitted.",
+        "operationId": "listV2Environments",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/providerId"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated environment list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
       },
       "post": {
-        "summary": "Create LLM",
-        "description": "Create an LLM",
-        "operationId": "post-v1-llms",
+        "tags": [
+          "Environments"
+        ],
+        "summary": "Create environment",
+        "description": "Creates an environment. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.\nDo not send `id`, `created`, `modified`, or `usage_id` on create.\n",
+        "operationId": "createV2Environment",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "provider": {
-                    "type": "string"
-                  },
-                  "author": {
-                    "type": "string"
-                  },
-                  "date_published": {
-                    "type": "string"
-                  },
-                  "license_terms": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  },
-                  "endpoint": {
-                    "type": "string"
-                  },
-                  "num_parameters": {
-                    "type": "string"
-                  },
-                  "vocab_size": {
-                    "type": "string"
-                  },
-                  "context_size": {
-                    "type": "string"
-                  },
-                  "input_cost": {
-                    "type": "number",
-                    "format": "float"
-                  },
-                  "output_cost": {
-                    "type": "number",
-                    "format": "float"
-                  },
-                  "tokens_per_minute": {
-                    "type": "integer"
-                  },
-                  "requests_per_minute": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "slug"
-                ]
+                "$ref": "#/components/schemas/EnvironmentCreate"
+              },
+              "example": {
+                "name": "My Environment",
+                "description": "My Environment description"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Created"
+            "description": "Environment created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Environment"
+                }
+              }
+            }
           },
           "400": {
-            "description": "Bad Request"
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
-            "description": "Unprocessable Entity (WebDAV)"
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "LLMs"
-        ]
+        }
       }
     },
-    "/v1/tasks/{taskID}/testcases": {
+    "/v2/environments/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
       "get": {
-        "summary": "List Test Cases",
-        "description": "List test cases for a task",
-        "operationId": "get-v1-tasks-taskID-testcases",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+        "tags": [
+          "Environments"
         ],
+        "summary": "Retrieve environment",
+        "description": "Returns a single environment by ULID.",
+        "operationId": "retrieveV2Environment",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Environment found",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "test_cases": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/TestCase"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/Environment"
                 }
               }
             }
           },
           "400": {
-            "description": "Bad Request"
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Test Cases"
-        ]
-      },
-      "post": {
-        "summary": "Create Test Case",
-        "description": "Create test case for a task",
-        "operationId": "post-v1-tasks-taskID-testcases",
-        "parameters": [
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "input_context": {
-                    "type": "string"
-                  },
-                  "expected_output": {
-                    "type": "string"
-                  },
-                  "output_type": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "input_context"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TestCase"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Test Cases"
-        ]
-      }
-    },
-    "/v1/testcases/{testcaseID}": {
-      "get": {
-        "summary": "Get Test Case",
-        "description": "Get a test case by its ID",
-        "operationId": "get-v1-testcases-testcaseID",
-        "parameters": [
-          {
-            "name": "testcaseID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "description": "",
-          "content": {}
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TestCase"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Test Cases"
-        ]
+        }
       },
       "put": {
-        "summary": "Update Test Case",
-        "description": "Update a test case by its ID",
-        "operationId": "put-v1-testcases-testcaseID",
-        "parameters": [
-          {
-            "name": "testcaseID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+        "tags": [
+          "Environments"
         ],
+        "summary": "Update environment",
+        "description": "Replaces mutable environment fields.\n",
+        "operationId": "updateV2Environment",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "input_context": {
-                    "type": "string"
-                  },
-                  "expected_output": {
-                    "type": "string"
-                  },
-                  "output_type": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id",
-                  "input_context",
-                  "expected_output",
-                  "output_type",
-                  "name"
-                ]
+                "$ref": "#/components/schemas/EnvironmentUpdate"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Environment updated",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TestCase"
+                  "$ref": "#/components/schemas/Environment"
                 }
               }
             }
           },
           "400": {
-            "description": "Bad Request"
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
-            "description": "Not Found"
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
-            "description": "Unprocessable Entity (WebDAV)"
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Test Cases"
-        ]
+        }
       },
       "delete": {
-        "summary": "Delete Test Case",
-        "description": "Delete a test case by ID",
-        "operationId": "delete-v1-testcases-testcaseID",
-        "parameters": [
-          {
-            "name": "testcaseID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+        "tags": [
+          "Environments"
         ],
+        "summary": "Delete environment",
+        "description": "Deletes an environment by ULID. Returns `409` when other records depend on this environment.",
+        "operationId": "deleteV2Environment",
         "responses": {
           "204": {
-            "description": "No Content"
+            "description": "Environment deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
-            "description": "Not Found"
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Test Cases"
-        ]
+        }
       }
     },
-    "/v1/llms/{llmID}": {
+    "/v2/generations": {
       "get": {
-        "summary": "Get LLM",
-        "description": "Get an LLM by its ID",
-        "operationId": "get-v1-llms-llmID",
-        "parameters": [
-          {
-            "name": "llmID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LLM"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "LLMs"
-        ]
-      },
-      "put": {
-        "summary": "Update LLM",
-        "description": "Update an LLM by its ID",
-        "operationId": "put-v1-llms-llmID",
-        "parameters": [
-          {
-            "name": "llmID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "provider": {
-                    "type": "string"
-                  },
-                  "author": {
-                    "type": "string"
-                  },
-                  "date_published": {
-                    "type": "string",
-                    "format": "date-time"
-                  },
-                  "license_terms": {
-                    "type": "string"
-                  },
-                  "slug": {
-                    "type": "string"
-                  },
-                  "endpoint": {
-                    "type": "string"
-                  },
-                  "num_parameters": {
-                    "type": "string"
-                  },
-                  "vocab_size": {
-                    "type": "string"
-                  },
-                  "context_size": {
-                    "type": "string"
-                  },
-                  "input_cost": {
-                    "type": "number",
-                    "format": "float"
-                  },
-                  "output_cost": {
-                    "type": "number",
-                    "format": "float"
-                  },
-                  "tokens_per_minute": {
-                    "type": "integer"
-                  },
-                  "requests_per_minute": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "id",
-                  "name",
-                  "description",
-                  "slug"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LLM"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "LLMs"
-        ]
-      },
-      "delete": {
-        "summary": "Delete LLM",
-        "description": "Delete an LLM by its ID",
-        "operationId": "delete-v1-llms-llmID",
-        "parameters": [
-          {
-            "name": "llmID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "LLMs"
-        ]
-      }
-    },
-    "/v1/tasks/{taskID}/metrics": {
-      "get": {
-        "summary": "List Metrics",
-        "description": "List metrics in a task",
-        "operationId": "get-v1-tasks-taskID-metrics",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "metrics": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Metric"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Metrics"
-        ]
-      },
-      "post": {
-        "summary": "Create Metric",
-        "description": "Create a new metric in a task",
-        "operationId": "post-v1-tasks-taskID-metrics",
-        "parameters": [
-          {
-            "name": "taskID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "type": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name",
-                  "description",
-                  "type"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Metric"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Metrics"
-        ]
-      }
-    },
-    "/v1/metrics/{metricID}": {
-      "get": {
-        "summary": "Get Metric",
-        "description": "Get a metric by its ID",
-        "operationId": "get-v1-metrics-metricID",
-        "parameters": [
-          {
-            "name": "metricID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Metric"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Metrics"
-        ]
-      },
-      "put": {
-        "summary": "Update Metric",
-        "description": "Update a metric by its ID",
-        "operationId": "put-v1-metrics-metricID",
-        "parameters": [
-          {
-            "name": "metricID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "description": {
-                    "type": "string"
-                  },
-                  "type": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name",
-                  "description",
-                  "type",
-                  "id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Metric"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Metrics"
-        ]
-      },
-      "delete": {
-        "summary": "Delete Metric",
-        "description": "Delete a metric by its ID",
-        "operationId": "delete-v1-metrics-metricID",
-        "parameters": [
-          {
-            "name": "metricID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "tags": [
-          "Metrics"
-        ]
-      }
-    },
-    "/v1/experiments/{experimentID}/generations": {
-      "get": {
-        "summary": "List Generations",
-        "description": "List generations created by an experiment",
-        "operationId": "get-v1-experiments-experimentID-generations",
-        "parameters": [
-          {
-            "name": "page_size",
-            "in": "query",
-            "description": "page size for pagination",
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "next_page_token",
-            "in": "query",
-            "description": "next page token for pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "experimentID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "page": {
-                      "$ref": "#/components/schemas/PageInfo"
-                    },
-                    "generations": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Generation"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "422": {
-            "description": "Unprocessable Entity (WebDAV)"
-          },
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
         "tags": [
           "Generations"
-        ]
-      }
-    },
-    "/v1/generations/{generationID}": {
-      "get": {
-        "summary": "Get Generation",
-        "description": "Get a generation by its ID",
-        "operationId": "get-v1-generations-generationID",
+        ],
+        "summary": "List generations",
+        "description": "Returns a paginated list of generations ordered by `-created` when `order_by` is omitted.\nOptionally filter by exactly one parent: `experiment_id` or `task_version_id`.\n",
+        "operationId": "listV2Generations",
         "parameters": [
           {
-            "name": "generationID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/experimentId"
+          },
+          {
+            "$ref": "#/components/parameters/taskVersionId"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
           }
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Paginated generation list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Generations"
+        ],
+        "summary": "Create generation",
+        "description": "Creates a generation row. Exactly one of `experiment_id` or `task_version_id` is required.\nServer assigns `id`, `created`, and `modified`.\n",
+        "operationId": "createV2Generation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Generation created",
             "content": {
               "application/json": {
                 "schema": {
@@ -1883,135 +625,3298 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
           }
-        },
-        "tags": [
-          "Generations"
-        ]
+        }
       }
     },
-    "/v1/testcases/{testCaseID}/preview": {
-      "post": {
-        "summary": "Create Test Case Preview",
-        "description": "Create a test case preview using the information on the test case and the provided prompt. This endpoint returns the rendered prompt without actually executing it.",
-        "operationId": "post-v1-testcases-testCaseID-preview",
-        "parameters": [
-          {
-            "name": "testCaseID",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+    "/v2/generations/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Generations"
         ],
+        "summary": "Retrieve generation",
+        "description": "Returns a single generation by ULID.",
+        "operationId": "retrieveV2Generation",
+        "responses": {
+          "200": {
+            "description": "Generation found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Generation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Generations"
+        ],
+        "summary": "Update generation",
+        "description": "Replaces mutable generation fields.\nBody `id` must match the path ULID.\n",
+        "operationId": "updateV2Generation",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/Prompt"
-                }
+                "$ref": "#/components/schemas/GenerationUpdate"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Generation updated",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RenderedPrompt"
-                  }
+                  "$ref": "#/components/schemas/Generation"
                 }
               }
             }
           },
           "400": {
-            "description": "Bad Request"
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
           },
           "404": {
-            "description": "Not Found"
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
-            "description": "Unprocessable Entity (WebDAV)"
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
-            "description": "Internal Server Error"
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Generations"
+        ],
+        "summary": "Delete generation",
+        "description": "Deletes a generation by ULID.",
+        "operationId": "deleteV2Generation",
+        "responses": {
+          "204": {
+            "description": "Generation deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/media": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "List media",
+        "description": "Returns a paginated list of media ordered by `-created` when `order_by` is omitted.",
+        "operationId": "listV2Media",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/contentType"
+          },
+          {
+            "$ref": "#/components/parameters/createdBy"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated media list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Create media",
+        "description": "Creates a media object for a user.\n",
+        "operationId": "createV2Media",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaCreate"
+              }
+            }
           }
         },
+        "responses": {
+          "201": {
+            "description": "Media created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/media/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
         "tags": [
-          "Test Cases"
-        ]
+          "Media"
+        ],
+        "summary": "Retrieve media",
+        "description": "Returns a single media by ULID.",
+        "operationId": "retrieveV2Media",
+        "responses": {
+          "200": {
+            "description": "Media found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Update media",
+        "description": "Replaces mutable media fields.\n",
+        "operationId": "updateV2Media",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Media updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Media"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Delete media",
+        "description": "Deletes a media by ULID. Returns `409` when other records depend on this media.",
+        "operationId": "deleteV2Media",
+        "responses": {
+          "204": {
+            "description": "Media deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "List providers",
+        "description": "Returns a paginated list of providers ordered by `-created` when `order_by` is omitted.",
+        "operationId": "listV2Providers",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated provider list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Create provider",
+        "description": "Creates a provider and initial credential in one transaction.\nServer assigns `id`, `slug` (from name when omitted), `created`, and `modified`.\nDo not send `id`, `created`, `modified`, or `usage_id` on create.\n",
+        "operationId": "createV2Provider",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderCreateForm"
+              },
+              "example": {
+                "name": "OpenRouter",
+                "endpoint": "https://openrouter.ai/api/v1",
+                "catalog_url": "https://openrouter.ai/api/v1/models",
+                "provider_type": "openrouter",
+                "api_type": "oai_completions",
+                "credential": {
+                  "name": "Primary",
+                  "is_default": true,
+                  "credentials": {
+                    "type": "api_key",
+                    "api_key": "sk-..."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Provider created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/types": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "List provider templates",
+        "description": "Returns provider create templates for onboarding.\nIncludes one template for each built-in provider type and one zero-value custom template.\n",
+        "operationId": "listV2ProviderTypes",
+        "responses": {
+          "200": {
+            "description": "Provider templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderTypeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Retrieve provider",
+        "description": "Returns a single provider by ULID.",
+        "operationId": "retrieveV2Provider",
+        "responses": {
+          "200": {
+            "description": "Provider found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Update provider",
+        "description": "Replaces mutable provider fields. Body `id` must match the path ULID.\nDo not send `created`, `modified`, or `usage_id`.\n",
+        "operationId": "updateV2Provider",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Provider updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Delete provider",
+        "description": "Deletes a provider by ULID. Returns `409` when other records depend on this provider.\n",
+        "operationId": "deleteV2Provider",
+        "responses": {
+          "204": {
+            "description": "Provider deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/credentials": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "List provider credentials",
+        "description": "Returns provider credentials metadata for the provider.\nSecret contents are never returned.\n",
+        "operationId": "listV2ProviderCredentials",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated provider credentials list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCredentialList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Create provider credential",
+        "description": "Stores encrypted provider credentials and creates a provider credential record.\nReturns credential metadata only; secret values are never returned.\nIf `is_default` is true, this credential becomes the provider's single default and\nany existing defaults are unset.\n",
+        "operationId": "createV2ProviderCredential",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderCredentialCreateForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Provider credential created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/credentials/{secret_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        },
+        {
+          "$ref": "#/components/parameters/secretId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Update provider credential",
+        "description": "Updates provider credential metadata. `name` and `is_default` are mutable.",
+        "operationId": "updateV2ProviderCredential",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderCredentialUpdateForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Provider credential updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Delete provider credential",
+        "description": "Deletes a provider credential by provider ID and credential secret ID.",
+        "operationId": "deleteV2ProviderCredential",
+        "responses": {
+          "204": {
+            "description": "Provider credential deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/models": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "List models for provider",
+        "description": "Returns models whose `provider_id` matches the path provider.\nReturns `404` when the provider does not exist.\nSupports the same pagination query parameters as `GET /v2/models`.\n",
+        "operationId": "listV2ProviderModels",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated model list scoped to the provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "List models",
+        "description": "Returns a paginated list of all models.",
+        "operationId": "listV2Models",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated model list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Create model",
+        "description": "Creates a model bound to an existing provider (`provider_id` required on create).\nServer assigns `id`, `slug`, `created`, and `modified` when omitted.\n",
+        "operationId": "createV2Model",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelCreate"
+              },
+              "example": {
+                "name": "gpt-4o",
+                "provider_id": "01J8X9Y2Z3A4B5C6D7E8F9G0H1"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Model created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/models/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Retrieve model",
+        "description": "Returns a single model by ULID.",
+        "operationId": "retrieveV2Model",
+        "responses": {
+          "200": {
+            "description": "Model found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Update model",
+        "description": "Replaces mutable model fields.\nBody `id` must match the path ULID.\n",
+        "operationId": "updateV2Model",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Model updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Model"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "Delete model",
+        "description": "Deletes a model by ULID. Returns `409` when other records depend on this model.",
+        "operationId": "deleteV2Model",
+        "responses": {
+          "204": {
+            "description": "Model deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/licenses": {
+      "get": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "List licenses",
+        "description": "Returns a paginated list of licenses.",
+        "operationId": "listV2Licenses",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated license list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Create license",
+        "description": "Creates a license definition. `name` is required.\nServer may derive `slug` from `name` when omitted.\n",
+        "operationId": "createV2License",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseCreate"
+              },
+              "example": {
+                "name": "MIT License",
+                "category": "permissive",
+                "license": "Permission is hereby granted, free of charge, to any person obtaining a copy..."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "License created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/License"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/licenses/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Retrieve license",
+        "description": "Returns a single license by ULID.",
+        "operationId": "retrieveV2License",
+        "responses": {
+          "200": {
+            "description": "License found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/License"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Update license",
+        "description": "Replaces mutable license fields. Body `id` must match the path ULID.",
+        "operationId": "updateV2License",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "License updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/License"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Licenses"
+        ],
+        "summary": "Delete license",
+        "description": "Deletes a license by ULID.",
+        "operationId": "deleteV2License",
+        "responses": {
+          "204": {
+            "description": "License deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "List notifications",
+        "description": "Returns a paginated list of notifications",
+        "operationId": "listV2Notifications",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/recipientId"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated notification list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Create notification",
+        "description": "Creates a notification.",
+        "operationId": "createV2Notification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Notification created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/notifications/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Retrieve notification",
+        "description": "Returns a single notification by ULID.",
+        "operationId": "retrieveV2Notification",
+        "responses": {
+          "200": {
+            "description": "Notification found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Update notification",
+        "description": "Replaces mutable notification fields.",
+        "operationId": "updateV2Notification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notification updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Delete notification",
+        "description": "Deletes a notification by ULID.",
+        "operationId": "deleteV2Notification",
+        "responses": {
+          "204": {
+            "description": "Notification deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/notifications/{id}/read": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Update notification read status",
+        "description": "Updates the read status of a notification.",
+        "operationId": "updateV2NotificationRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationReadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Notification read updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/schemas": {
+      "get": {
+        "tags": [
+          "Schemas"
+        ],
+        "summary": "List schemas",
+        "description": "Returns a paginated list of schemas ordered by `-created` when `order_by` is omitted.\nOptionally filter by `mime_type`.\n",
+        "operationId": "listV2Schemas",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/mimeType"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated schema list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemaList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Schemas"
+        ],
+        "summary": "Create schema",
+        "description": "Creates a schema definition.\nServer assigns `id`, derives `slug` from `name` when omitted, and sets `created`/`modified`.\n",
+        "operationId": "createV2Schema",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Schema created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schema"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/schemas/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Schemas"
+        ],
+        "summary": "Retrieve schema",
+        "description": "Returns a single schema by ULID.",
+        "operationId": "retrieveV2Schema",
+        "responses": {
+          "200": {
+            "description": "Schema found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schema"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Schemas"
+        ],
+        "summary": "Update schema",
+        "description": "Replaces mutable schema fields.\nBody `id` must match the path ULID.\n",
+        "operationId": "updateV2Schema",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemaUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Schema updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schema"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Schemas"
+        ],
+        "summary": "Delete schema",
+        "description": "Deletes a schema by ULID.",
+        "operationId": "deleteV2Schema",
+        "responses": {
+          "204": {
+            "description": "Schema deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/tasks": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "List tasks",
+        "description": "Returns a paginated list of tasks.",
+        "operationId": "listV2Tasks",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated task list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Create task",
+        "description": "Creates a task.",
+        "operationId": "createV2Task",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Task created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/tasks/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Retrieve task",
+        "description": "Returns a single task by ULID.",
+        "operationId": "retrieveV2Task",
+        "responses": {
+          "200": {
+            "description": "Task found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Update task",
+        "description": "Replaces mutable task fields.",
+        "operationId": "updateV2Task",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Delete task",
+        "description": "Deletes a task by ULID.",
+        "operationId": "deleteV2Task",
+        "responses": {
+          "204": {
+            "description": "Task deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "List users",
+        "description": "Returns a paginated list of users.",
+        "operationId": "listV2Users",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated user list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Create user (Quarterdeck proxy)",
+        "description": "Proxies user creation to Quarterdeck and returns Quarterdeck's response.\n",
+        "operationId": "createV2User",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User created by Quarterdeck",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/users/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Retrieve user (Quarterdeck proxy)",
+        "description": "Proxies user retrieval by ULID to Quarterdeck.",
+        "operationId": "retrieveV2User",
+        "responses": {
+          "200": {
+            "description": "User found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update user (Quarterdeck proxy)",
+        "description": "Proxies user updates by ULID to Quarterdeck.",
+        "operationId": "updateV2User",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Delete user (Quarterdeck proxy)",
+        "description": "Proxies user deletion by ULID to Quarterdeck.",
+        "operationId": "deleteV2User",
+        "responses": {
+          "204": {
+            "description": "User deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/users/{id}/password": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update user password (Quarterdeck proxy)",
+        "description": "Proxies password updates to Quarterdeck for the user ULID.",
+        "operationId": "updateV2UserPassword",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/users/sync": {
+      "post": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update or create cached user",
+        "description": "Updates or creates a user's cached record.",
+        "operationId": "syncV2User",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User synced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/users/sync/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Delete cached user",
+        "description": "Deletes a user's cached record.",
+        "operationId": "syncDeleteV2User",
+        "responses": {
+          "204": {
+            "description": "User deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/authenticate": {
+      "get": {
+        "summary": "Authenticate",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/reauthenticate": {
+      "get": {
+        "summary": "Reauthenticate",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/forgot-password": {
+      "get": {
+        "summary": "Forgot password",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/reset-password": {
+      "get": {
+        "summary": "Reset password",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/oauth/callback/mcp": {
+      "get": {
+        "summary": "MCP OAuth callback",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/media/secure/{filename}": {
+      "get": {
+        "summary": "Download secure media",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/edit": {
+      "get": {
+        "summary": "Edit provider form",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/delete": {
+      "get": {
+        "summary": "Delete provider confirmation",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/credentials/{secret_id}/delete": {
+      "get": {
+        "summary": "Delete provider credential confirmation",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/tasks/{id}/edit": {
+      "get": {
+        "summary": "Edit task form",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/tasks/{id}/delete": {
+      "get": {
+        "summary": "Delete task confirmation",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       }
     }
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Quarterdeck access token (JWT) with audience configured for this Endeavor instance."
+      }
+    },
+    "parameters": {
+      "resourceId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Resource ULID",
+        "schema": {
+          "$ref": "#/components/schemas/ULID"
+        }
+      },
+      "secretId": {
+        "name": "secret_id",
+        "in": "path",
+        "required": true,
+        "description": "Provider credential secret ULID",
+        "schema": {
+          "$ref": "#/components/schemas/ULID"
+        }
+      },
+      "pageSize": {
+        "name": "page_size",
+        "in": "query",
+        "description": "Maximum items to return (default 25, max 200)",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 25
+        }
+      },
+      "offset": {
+        "name": "offset",
+        "in": "query",
+        "description": "Number of items to skip from the start of the result set",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "orderBy": {
+        "name": "order_by",
+        "in": "query",
+        "description": "Sort fields. Prefix with `-` for descending (e.g. `-created`).\nRepeatable. When omitted, lists use `-created`.\n",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "style": "form",
+        "explode": true
+      },
+      "experimentId": {
+        "name": "experiment_id",
+        "in": "query",
+        "description": "Filter generations to a single experiment ULID",
+        "schema": {
+          "$ref": "#/components/schemas/ULID"
+        }
+      },
+      "taskVersionId": {
+        "name": "task_version_id",
+        "in": "query",
+        "description": "Filter generations to a single task version ULID",
+        "schema": {
+          "$ref": "#/components/schemas/ULID"
+        }
+      },
+      "mimeType": {
+        "name": "mime_type",
+        "in": "query",
+        "description": "Filter schemas by MIME type",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed request (invalid JSON, query parse failure, or invalid ULID)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorReply"
+            },
+            "example": {
+              "success": false,
+              "error": "must be a valid ULID"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid Bearer token"
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorReply"
+            },
+            "example": {
+              "success": false,
+              "error": "resource not found"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Unique constraint violation or delete blocked by dependencies",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorReply"
+            },
+            "example": {
+              "success": false,
+              "error": "provider already exists"
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Request body failed validation",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorReply"
+            },
+            "examples": {
+              "single": {
+                "summary": "Single field error",
+                "value": {
+                  "success": false,
+                  "error": "read-only field id: this field cannot be written by the user"
+                }
+              },
+              "multiple": {
+                "summary": "Multiple field errors",
+                "value": {
+                  "success": false,
+                  "error": "2 validation errors occurred",
+                  "error_detail": [
+                    {
+                      "field": "name",
+                      "error": "missing name: this field is required"
+                    },
+                    {
+                      "field": "endpoint",
+                      "error": "missing endpoint: this field is required"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "Unexpected server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorReply"
+            },
+            "example": {
+              "success": false,
+              "error": "could not list providers"
+            }
+          }
+        }
+      }
+    },
     "schemas": {
-      "Agent": {
+      "ULID": {
+        "type": "string",
+        "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+        "description": "26-character Crockford base32 ULID",
+        "example": "01J8X9Y2Z3A4B5C6D7E8F9G0H1"
+      },
+      "StatusReply": {
         "type": "object",
-        "title": "Agent",
-        "description": "Agents perform high level units of work. They have a specific purpose within an application context and coordinate one or more tasks.",
+        "required": [
+          "status"
+        ],
         "properties": {
-          "id": {
+          "status": {
+            "type": "string",
+            "description": "Process health indicator",
+            "example": "ok"
+          },
+          "version": {
+            "type": "string",
+            "description": "Application build version"
+          },
+          "uptime": {
+            "type": "string",
+            "description": "Time since process start (Go duration string)"
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer",
+            "description": "Effective page size after normalization"
+          },
+          "offset": {
+            "type": "integer",
+            "description": "Effective offset after normalization"
+          }
+        }
+      },
+      "ErrorReply": {
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
             "type": "string"
           },
+          "error_detail": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            }
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderType": {
+        "type": "string",
+        "description": "Horizon provider integration kind",
+        "enum": [
+          "unknown",
+          "mock",
+          "openai",
+          "openrouter",
+          "custom"
+        ]
+      },
+      "APIType": {
+        "type": "string",
+        "description": "Horizon API / request surface for inference",
+        "enum": [
+          "unknown",
+          "mock",
+          "oai_responses",
+          "oai_completions"
+        ]
+      },
+      "AuthType": {
+        "type": "string",
+        "description": "Credential style for provider or model endpoints",
+        "enum": [
+          "unknown",
+          "api_key",
+          "token",
+          "basic",
+          "oauth2_client",
+          "oauth2_refresh",
+          "oai_organization"
+        ]
+      },
+      "Agent": {
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
           "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL-safe identifier; derived from name when omitted on create"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bao_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "usage_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true,
+            "description": "Server-managed usage tracking reference"
+          },
+          "bao": {
+            "$ref": "#/components/schemas/BAO"
+          },
+          "info": {
+            "$ref": "#/components/schemas/AgentInfo",
+            "readOnly": true,
+            "description": "Server-managed usage aggregates"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "AgentInfo": {
+        "type": "object",
+        "required": [
+          "task_count",
+          "deployed_task_count",
+          "token_count",
+          "total_cost"
+        ],
+        "properties": {
+          "task_count": {
+            "type": "integer"
+          },
+          "deployed_task_count": {
+            "type": "integer"
+          },
+          "token_count": {
+            "type": "integer"
+          },
+          "total_cost": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "AgentCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL-safe identifier; derived from name when omitted on create"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bao_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "usage_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "bao": {
+            "$ref": "#/components/schemas/BAO"
+          },
+          "info": {
+            "$ref": "#/components/schemas/AgentInfo",
+            "readOnly": true
+          }
+        }
+      },
+      "AgentUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AgentCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "AgentList": {
+        "type": "object",
+        "required": [
+          "page",
+          "agents"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Agent"
+            }
+          }
+        }
+      },
+      "AgentListQuery": {
+        "type": "object",
+        "required": [
+          "page_size",
+          "offset",
+          "order_by"
+        ],
+        "properties": {
+          "page_size": {
+            "$ref": "#/components/schemas/PageSize"
+          },
+          "offset": {
+            "$ref": "#/components/schemas/Offset"
+          },
+          "order_by": {
+            "$ref": "#/components/schemas/OrderBy"
+          }
+        }
+      },
+      "BAO": {
+        "type": "object",
+        "required": [
+          "objectives"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "agent_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "task_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "workflow_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "objectives": {
+            "type": "string"
+          },
+          "kpis": {
+            "description": "Key performance indicators to measure success (opaque JSON).\nCommonly an array of `{ \"criteria\", \"status\" }` objects.\n"
+          },
+          "end_users": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sponsor": {
+            "description": "Sponsor or stakeholder for this objective (opaque JSON).\nCommonly `{ \"user_id\", \"name\", \"email\" }`.\n"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "Environment": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "description",
+          "version",
+          "region",
+          "provider"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           },
           "description": {
             "type": "string"
           },
+          "version": {
+            "type": "string"
+          },
+          "region": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
           "created": {
             "type": "string",
-            "format": "date"
+            "format": "date-time",
+            "readOnly": true
           },
           "modified": {
             "type": "string",
-            "format": "date"
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "EnvironmentCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "slug",
+          "provider"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
           },
           "slug": {
             "type": "string"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "region": {
+            "type": "integer",
+            "format": "int16"
           }
-        },
-        "required": [
-          "name",
-          "description"
+        }
+      },
+      "EnvironmentUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EnvironmentCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "slug",
+              "provider"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              },
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "provider": {
+                "$ref": "#/components/schemas/Provider"
+              },
+              "description": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "region": {
+                "type": "integer",
+                "format": "int16"
+              }
+            }
+          }
         ]
       },
-      "PageInfo": {
+      "EnvironmentList": {
         "type": "object",
-        "title": "PageInfo",
-        "description": "PageInfo provides pagination information to the client in order to construct paginated list queries",
+        "required": [
+          "page",
+          "environments"
+        ],
         "properties": {
-          "page_size": {
-            "type": "integer"
+          "page": {
+            "$ref": "#/components/schemas/Page"
           },
-          "prev_page_token": {
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Environment"
+            }
+          }
+        }
+      },
+      "Generation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "task_version_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "experiment_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "title": {
             "type": "string"
           },
-          "next_page_token": {
+          "error": {
             "type": "string"
+          },
+          "context": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "input_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "output_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "output_text": {
+            "type": "string"
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latency": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "token_usage": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "api_cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "energy_cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "energy_usage": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "GenerationCreate": {
+        "type": "object",
+        "properties": {
+          "task_version_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "experiment_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "title": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "context": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "input_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "output_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "output_text": {
+            "type": "string"
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latency": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "token_usage": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "api_cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "energy_cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "energy_usage": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "GenerationUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GenerationCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "GenerationList": {
+        "type": "object",
+        "required": [
+          "page",
+          "generations"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "experiment_id": {
+            "type": "string"
+          },
+          "task_version_id": {
+            "type": "string"
+          },
+          "generations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Generation"
+            }
+          }
+        }
+      },
+      "Schema": {
+        "type": "object",
+        "required": [
+          "name",
+          "mime_type",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "strict": {
+            "type": "boolean"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "SchemaCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "mime_type",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "strict": {
+            "type": "boolean"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          }
+        }
+      },
+      "SchemaUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SchemaCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "SchemaList": {
+        "type": "object",
+        "required": [
+          "page",
+          "schemas"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "schemas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Schema"
+            }
+          }
+        }
+      },
+      "TaskCounts": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "experiments": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "testcases": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "metrics": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
       "Task": {
         "type": "object",
-        "title": "Task",
-        "description": "Tasks are standard units of work that are performed by LLMs (e.g. summarization, translation, etc.).",
+        "required": [
+          "name",
+          "description"
+        ],
         "properties": {
           "id": {
-            "type": "string",
-            "readOnly": true
+            "$ref": "#/components/schemas/ULID"
           },
           "name": {
             "type": "string"
@@ -2019,136 +3924,350 @@
           "slug": {
             "type": "string"
           },
-          "description": {
-            "type": "string"
-          },
-          "created": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          },
-          "modified": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          },
-          "output_type": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "output_type"
-        ]
-      },
-      "TestCase": {
-        "type": "object",
-        "title": "TestCase",
-        "description": "A TestCase represents a set of inputs to a Task and optionally the desired output.",
-        "properties": {
-          "id": {
+          "agent": {
             "type": "string",
             "readOnly": true
-          },
-          "input_context": {
-            "type": "string"
-          },
-          "expected_output": {
-            "type": "string"
-          },
-          "output_type": {
-            "type": "string"
-          },
-          "created": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          },
-          "modified": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          }
-        },
-        "required": [
-          "input_context"
-        ]
-      },
-      "Metric": {
-        "type": "object",
-        "title": "Metric",
-        "description": "Metrics are measurements used to compare results between experiments. Metrics can be user-defined or supplied by the Endeavor platform.",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
           },
           "description": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "created": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          },
-          "modified": {
-            "type": "string",
-            "format": "date-time",
-            "readOnly": true
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "type"
-        ]
-      },
-      "Experiment": {
-        "type": "object",
-        "title": "Experiment",
-        "description": "An experiment is a single configuration used to test if a task can be automated. It is associated with a specific prompt, LLM, and LLM parameters.",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
             "type": "string"
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "readOnly": true
           },
-          "llm_id": {
-            "type": "string"
+          "bao": {
+            "type": "object",
+            "additionalProperties": true
           },
-          "prompts": {
+          "counts": {
+            "$ref": "#/components/schemas/TaskCounts",
+            "readOnly": true
+          },
+          "metrics": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Prompt"
+              "type": "object",
+              "additionalProperties": true
             }
           },
-          "model_params": {
-            "type": "object"
-          },
-          "num_active": {
-            "type": "integer",
+          "usage": {
+            "type": "object",
+            "additionalProperties": true,
             "readOnly": true
           },
-          "num_completed": {
-            "type": "integer",
+          "created": {
+            "type": "string",
+            "format": "date-time",
             "readOnly": true
           },
-          "num_failed": {
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "TaskCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "bao": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "TaskUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TaskCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "TaskList": {
+        "type": "object",
+        "required": [
+          "page",
+          "tasks"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          }
+        }
+      },
+      "Media": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "content_type",
+          "file_size",
+          "checksum",
+          "created_by",
+          "converted_from",
+          "created",
+          "modified"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "file_size": {
             "type": "integer",
+            "format": "int64"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "converted_from": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
             "readOnly": true
           },
-          "num_results": {
-            "type": "integer",
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "MediaCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "file"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "MediaUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MediaCreate"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "content_type": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "format": "binary"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "Provider": {
+        "type": "object",
+        "required": [
+          "name",
+          "endpoint",
+          "catalog_url"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL-safe identifier; derived from name when omitted on create"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string"
+          },
+          "provider_type": {
+            "$ref": "#/components/schemas/ProviderType"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "description": "Base URL for provider API calls"
+          },
+          "api_type": {
+            "$ref": "#/components/schemas/APIType"
+          },
+          "catalog_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL used to fetch or reference the provider model catalog"
+          },
+          "catalog_cached": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the catalog was last cached locally"
+          },
+          "extra": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Provider-specific JSON metadata"
+          },
+          "usage_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true,
+            "description": "Server-managed usage tracking reference"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "ProviderUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Provider"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "ProviderCreateForm": {
+        "type": "object",
+        "required": [
+          "name",
+          "endpoint",
+          "catalog_url",
+          "credential"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL-safe identifier; derived from name when omitted on create"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string"
+          },
+          "provider_type": {
+            "$ref": "#/components/schemas/ProviderType"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri",
+            "description": "Base URL for provider API calls"
+          },
+          "api_type": {
+            "$ref": "#/components/schemas/APIType"
+          },
+          "catalog_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL used to fetch or reference the provider model catalog"
+          },
+          "catalog_cached": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "extra": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Provider-specific JSON metadata"
+          },
+          "usage_id": {
+            "$ref": "#/components/schemas/ULID",
             "readOnly": true
           },
           "created": {
@@ -2161,216 +4280,767 @@
             "format": "date-time",
             "readOnly": true
           },
-          "slug": {
+          "credential": {
+            "$ref": "#/components/schemas/ProviderCredentialCreateForm"
+          }
+        }
+      },
+      "CredentialsDTO": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/AuthType"
+          },
+          "api_key": {
+            "type": "string"
+          },
+          "organization": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string"
+          },
+          "refresh_token": {
             "type": "string"
           }
-        },
+        }
+      },
+      "ProviderCredential": {
+        "type": "object",
         "required": [
           "name",
-          "llm_id",
-          "prompts"
-        ]
-      },
-      "Prompt": {
-        "type": "object",
-        "title": "Prompt",
-        "description": "A prompt is a string template for an LLM prompt. Prompt templates can be rendered into the actual prompts given a test case.",
+          "is_default"
+        ],
         "properties": {
-          "index": {
-            "type": "integer"
-          },
-          "role": {
+          "name": {
             "type": "string"
           },
-          "template": {
-            "type": "string"
+          "auth_type": {
+            "$ref": "#/components/schemas/AuthType"
           },
-          "renderer": {
-            "type": "string"
+          "is_default": {
+            "type": "boolean"
+          },
+          "last_used": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           }
-        },
-        "required": [
-          "role",
-          "template",
-          "renderer"
-        ]
+        }
       },
-      "LLM": {
+      "ProviderCredentialList": {
         "type": "object",
-        "title": "LLM",
-        "description": "LLMs are used to automate tasks, usually hosted by an external provider.",
+        "required": [
+          "page",
+          "credentials"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "provider_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderCredential"
+            }
+          }
+        }
+      },
+      "ProviderCredentialCreateForm": {
+        "type": "object",
+        "required": [
+          "name",
+          "credentials"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "auth_type": {
+            "$ref": "#/components/schemas/AuthType",
+            "readOnly": true
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "last_used": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/CredentialsDTO"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "ProviderCredentialUpdateForm": {
+        "type": "object",
+        "description": "At least one of `name` or `is_default` must be provided.",
+        "anyOf": [
+          {
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "required": [
+              "is_default"
+            ]
+          }
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "is_default": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProviderList": {
+        "type": "object",
+        "required": [
+          "page",
+          "providers"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Provider"
+            }
+          }
+        }
+      },
+      "ProviderTypeList": {
+        "type": "object",
+        "required": [
+          "labels",
+          "providers"
+        ],
+        "properties": {
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderCreateForm"
+            }
+          }
+        }
+      },
+      "Model": {
+        "type": "object",
+        "required": [
+          "name",
+          "created",
+          "modified"
+        ],
         "properties": {
           "id": {
-            "type": "string"
+            "$ref": "#/components/schemas/ULID"
+          },
+          "provider_id": {
+            "$ref": "#/components/schemas/ULID"
           },
           "name": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string"
           },
           "description": {
             "type": "string"
           },
-          "provider": {
-            "type": "string"
+          "links": {
+            "type": "object",
+            "additionalProperties": true
           },
           "author": {
             "type": "string"
           },
-          "date_published": {
+          "published": {
             "type": "string",
             "format": "date-time"
           },
-          "license_terms": {
+          "license_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "input_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "output_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "architecture": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "size": {
+            "type": "string"
+          },
+          "context_size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pricing": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "input_cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "output_cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "tpm_limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rpm_limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "is_moderated": {
+            "type": "boolean"
+          },
+          "energy_usage": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "api_type": {
+            "$ref": "#/components/schemas/APIType"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "auth_type": {
+            "$ref": "#/components/schemas/AuthType"
+          },
+          "credentials": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "usage_id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "ModelCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "provider_id"
+        ],
+        "properties": {
+          "provider_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
             "type": "string"
           },
           "slug": {
             "type": "string"
           },
-          "endpoint": {
+          "description": {
             "type": "string"
           },
-          "num_parameters": {
+          "links": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "author": {
             "type": "string"
           },
-          "vocab_size": {
+          "published": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "license_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "input_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "output_modality": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "architecture": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "size": {
             "type": "string"
           },
           "context_size": {
-            "type": "string"
+            "type": "integer",
+            "format": "int32"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pricing": {
+            "type": "object",
+            "additionalProperties": true
           },
           "input_cost": {
             "type": "number",
-            "format": "float"
+            "format": "double"
           },
           "output_cost": {
             "type": "number",
-            "format": "float"
+            "format": "double"
           },
-          "tokens_per_minute": {
-            "type": "integer"
+          "tpm_limit": {
+            "type": "integer",
+            "format": "int32"
           },
-          "requests_per_minute": {
-            "type": "integer"
+          "rpm_limit": {
+            "type": "integer",
+            "format": "int32"
           },
-          "created": {
+          "limits": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "is_moderated": {
+            "type": "boolean"
+          },
+          "energy_usage": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "api_type": {
+            "$ref": "#/components/schemas/APIType"
+          },
+          "endpoint": {
             "type": "string",
-            "format": "date-time"
+            "format": "uri"
           },
-          "modified": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "slug"
-        ]
-      },
-      "Generation": {
-        "type": "object",
-        "title": "Generation",
-        "description": "A Generation is a single inference or result produced by an LLM.",
-        "properties": {
-          "id": {
-            "type": "string"
+          "auth_type": {
+            "$ref": "#/components/schemas/AuthType"
           },
-          "status": {
-            "type": "string"
-          },
-          "llm": {
-            "$ref": "#/components/schemas/LLM"
-          },
-          "model_params": {
-            "type": "object"
-          },
-          "rendered_prompt": {
-            "type": "string"
-          },
-          "output": {
-            "type": "object"
-          },
-          "error": {
-            "type": "string"
-          },
-          "input_tokens": {
-            "type": "integer"
-          },
-          "output_tokens": {
-            "type": "integer"
-          },
-          "total_tokens": {
-            "type": "integer"
-          },
-          "inference_start": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "latency": {
-            "type": "string",
-            "format": "duration"
-          },
-          "api_cost": {
-            "type": "number",
-            "format": "float"
-          },
-          "energy_cost": {
-            "type": "number",
-            "format": "float"
-          },
-          "created": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "modified": {
-            "type": "string",
-            "format": "date-time"
+          "credentials": {
+            "$ref": "#/components/schemas/ULID"
           }
         }
       },
-      "RenderedPrompt": {
+      "ModelUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ModelCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "ModelList": {
         "type": "object",
-        "title": "RenderedPrompt",
+        "required": [
+          "page",
+          "models"
+        ],
         "properties": {
-          "role": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Model"
+            }
+          }
+        }
+      },
+      "License": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
             "type": "string"
           },
-          "content": {
+          "slug": {
             "type": "string"
+          },
+          "license": {
+            "type": "string",
+            "description": "Full license agreement text"
+          },
+          "category": {
+            "type": "string",
+            "description": "License category (e.g. permissive, copyleft)"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "LicenseCreate": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
+      "LicenseUpdate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LicenseCreate"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/components/schemas/ULID"
+              }
+            }
+          }
+        ]
+      },
+      "LicenseList": {
+        "type": "object",
+        "required": [
+          "page",
+          "licenses"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "licenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/License"
+            }
+          }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "required": [
+          "id",
+          "sender",
+          "recipient",
+          "type",
+          "title",
+          "message",
+          "is_read",
+          "reference",
+          "reference_id",
+          "created",
+          "modified"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/User"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/User"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "is_read": {
+            "type": "boolean"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/NotificationReference"
+          },
+          "reference_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "NotificationCreate": {
+        "type": "object",
+        "required": [
+          "sender",
+          "recipient",
+          "type",
+          "title",
+          "message",
+          "reference",
+          "reference_id"
+        ],
+        "properties": {
+          "sender": {
+            "$ref": "#/components/schemas/User"
+          },
+          "recipient": {
+            "$ref": "#/components/schemas/User"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/NotificationReference"
+          },
+          "reference_id": {
+            "$ref": "#/components/schemas/ULID"
+          }
+        }
+      },
+      "NotificationUpdate": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "message",
+          "reference",
+          "reference_id"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/NotificationType"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/NotificationReference"
+          },
+          "reference_id": {
+            "$ref": "#/components/schemas/ULID"
+          }
+        }
+      },
+      "NotificationReadRequest": {
+        "type": "object",
+        "required": [
+          "is_read"
+        ],
+        "properties": {
+          "is_read": {
+            "type": "boolean"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "created",
+          "modified"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "avatar": {
+            "type": "string",
+            "format": "uri"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "UserUpdate": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "avatar": {
+            "type": "string",
+            "format": "uri"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "UserList": {
+        "type": "object",
+        "required": [
+          "page",
+          "users"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
           }
         }
       }
     }
-  },
-  "tags": [
-    {
-      "name": "Agents",
-      "description": "Agent management"
-    },
-    {
-      "name": "Tasks",
-      "description": "Task management"
-    },
-    {
-      "name": "Experiments",
-      "description": "Experiments and runs"
-    },
-    {
-      "name": "Generations",
-      "description": "LLM generation results"
-    },
-    {
-      "name": "LLMs",
-      "description": "LLM registry"
-    },
-    {
-      "name": "Test Cases",
-      "description": "Test case management"
-    },
-    {
-      "name": "Metrics",
-      "description": "Evaluation metrics"
-    },
-    {
-      "name": "Backup",
-      "description": "Database backup"
-    }
-  ]
+  }
 }

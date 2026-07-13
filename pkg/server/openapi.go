@@ -37,8 +37,8 @@ func (s *Server) APIDocs(c *gin.Context) {
 		})
 	case binding.MIMEJSON:
 		data := make(gin.H, 2)
-		data["openapi.json"] = c.Request.URL.ResolveReference(&url.URL{Path: "/v1/docs/openapi.json"}).String()
-		data["openapi.yaml"] = c.Request.URL.ResolveReference(&url.URL{Path: "/v1/docs/openapi.yaml"}).String()
+		data["openapi.json"] = c.Request.URL.ResolveReference(&url.URL{Path: "/v2/docs/openapi.json"}).String()
+		data["openapi.yaml"] = c.Request.URL.ResolveReference(&url.URL{Path: "/v2/docs/openapi.yaml"}).String()
 		c.JSON(http.StatusOK, data)
 	default:
 		c.AbortWithError(http.StatusNotAcceptable, ErrNotAccepted)
