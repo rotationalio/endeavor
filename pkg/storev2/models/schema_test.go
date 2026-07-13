@@ -50,3 +50,21 @@ func TestSchema_Prepare(t *testing.T) {
 	schema.Prepare(tidal.Create)
 	require.Equal(t, "schema-with-spaces", schema.Slug)
 }
+
+func TestSchema_SetJSONDataNormalizesPayload(t *testing.T) {
+	schema := &Schema{
+		Name:     "  Tool Input  ",
+		MimeType: " application/schema+json ",
+		Version:  " draft-07 ",
+	}
+
+	require.NoError(t, schema.SetJSONData(map[string]any{
+		"properties": map[string]any{"city": map[string]any{"type": "string"}},
+		"type":       "object",
+	}))
+
+	require.Equal(t, "Tool Input", schema.Name)
+	require.Equal(t, "application/schema+json", schema.MimeType)
+	require.Equal(t, "draft-07", schema.Version)
+	require.JSONEq(t, `{"type":"object","properties":{"city":{"type":"string"}}}`, schema.Data.String)
+}

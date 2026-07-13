@@ -10,8 +10,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -26,7 +27,7 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 
 	// Setup a test row with a pending status.
 	row := &models.Integration{
-		BaseModel: models.BaseModel{ID: integrationID},
+		BaseModel: tidal.BaseModel{ID: integrationID},
 		Status:    client.StatusPending,
 		Name:      "persist-status-test",
 	}
@@ -37,9 +38,9 @@ func TestPersistErrStatus_UnclassifiedPendingBecomesError(t *testing.T) {
 	t.Cleanup(qm.Stop)
 
 	// Setup a mock store, overriding atomic status update logic to update our test row.
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next client.Status) error {
+	backend.OnAtomicUpdateIntegrationStatus = func(id ulid.ULID, expect, next client.Status) error {
 		if row.ID != id {
 			return errors.ErrNotFound
 		}

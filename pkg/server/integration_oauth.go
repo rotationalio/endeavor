@@ -30,7 +30,7 @@ func (s *Server) PostIntegrationOAuthBegin(c *gin.Context) {
 	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	// Verify the integration exists.
-	if _, err = s.store.RetrieveIntegration(ctx, id); err != nil {
+	if _, err = s.storev2.RetrieveIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("integration not found"))
 			return
@@ -78,7 +78,7 @@ func (s *Server) PostIntegrationOAuthCancel(c *gin.Context) {
 	}
 	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
-	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
+	if _, err := s.storev2.RetrieveIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("integration not found"))
 			return
@@ -111,7 +111,7 @@ func (s *Server) GetIntegrationOAuthStatus(c *gin.Context) {
 	span.SetAttributes(attrs.ULID(resource.Integration, id))
 
 	// Verify the integration exists.
-	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
+	if _, err := s.storev2.RetrieveIntegration(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			c.JSON(http.StatusNotFound, api.Error("integration not found"))
 			return

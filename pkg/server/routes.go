@@ -334,6 +334,22 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
 		}
 
+		integrations := v2a.Group("/integrations")
+		{
+			// FIXME: still need to convert these to new v2 Handler signatures.
+			integrations.GET("", s.ListIntegrations)
+			integrations.POST("", s.CreateIntegration)
+			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
+			integrations.POST("/:id/oauth/cancel", s.PostIntegrationOAuthCancel)
+			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
+			integrations.GET("/:id", s.RetrieveIntegration)
+			integrations.PUT("/:id", s.UpdateIntegration)
+			integrations.DELETE("/:id", s.DeleteIntegration)
+			integrations.GET("/:id/refresh", s.RefreshIntegration)
+			integrations.GET("/options", s.ListIntegrationOptions)
+			integrations.GET("/card", s.IntegrationCard)
+		}
+
 		schemas := v2a.Group("/schemas")
 		{
 			schemas.GET("", Handler("api.v2.listSchemas", s.ListSchemas))

@@ -1,12 +1,17 @@
 package models
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"fmt"
+	"hash"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -120,6 +125,77 @@ func (s *Schema) Validate(op tidal.Operation) (err error) {
 		requireMaxLength(s.Version, maxVarchar64),
 		requireNullStringMaxLength(s.URI, maxVarchar2000),
 	)
+}
+
+// Normalize trims schema metadata and data fields before comparison or
+// persistence.
+func (s *Schema) Normalize() {
+	if s == nil {
+		return
+	}
+
+	s.Name = strings.TrimSpace(s.Name)
+	s.Slug = strings.TrimSpace(s.Slug)
+	s.Description.String = strings.TrimSpace(s.Description.String)
+	s.MimeType = strings.TrimSpace(s.MimeType)
+	s.Version = strings.TrimSpace(s.Version)
+	s.URI.String = strings.TrimSpace(s.URI.String)
+	s.Data.String = strings.TrimSpace(s.Data.String)
+}
+
+// NormalizeJSON normalizes the schema data when it contains JSON.
+func (s *Schema) NormalizeJSON() {
+	if s == nil || !s.Data.Valid || s.Data.String == "" {
+		return
+	}
+	s.Data.String = string(fields.JSONB([]byte(s.Data.String)).Normalize())
+}
+
+// SetJSONData marshals and normalizes a JSON-compatible schema payload.
+func (s *Schema) SetJSONData(payload any) error {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+
+	s.Data = sql.NullString{Valid: true, String: string(data)}
+	s.Normalize()
+	s.NormalizeJSON()
+	return nil
+}
+
+// Hash returns a stable hash of the persisted schema data, excluding storage
+// identity and timestamps.
+func (s *Schema) Hash() hash.Hash {
+	h := sha256.New()
+	h.Write(s.HashDataBytes())
+	return h
+}
+
+// HashDataBytes returns the schema fields that describe its content.
+func (s *Schema) HashDataBytes() []byte {
+	var buf bytes.Buffer
+	buf.WriteString(s.Name)
+	buf.WriteString(s.Slug)
+	if s.Description.Valid {
+		buf.WriteString(s.Description.String)
+	}
+	if s.Strict.Valid {
+		if s.Strict.Bool {
+			buf.WriteByte(1)
+		} else {
+			buf.WriteByte(0)
+		}
+	}
+	buf.WriteString(s.MimeType)
+	buf.WriteString(s.Version)
+	if s.URI.Valid {
+		buf.WriteString(s.URI.String)
+	}
+	if s.Data.Valid {
+		buf.WriteString(s.Data.String)
+	}
+	return buf.Bytes()
 }
 
 // Compare provides a stable total ordering over all persisted Schema fields.

@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"go.rtnl.ai/endeavor/pkg/store/postgres"
+	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
 
 	"go.rtnl.ai/x/dsn"
 )

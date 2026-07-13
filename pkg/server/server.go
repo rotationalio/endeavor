@@ -144,7 +144,7 @@ func New() (s *Server, err error) {
 	// TODO: flask was disabled here but we need to add the horizon endeavor runner init as needed here.
 
 	// Initialize the mcp subsystem
-	mcp.Initialize(s.store, s.tasks)
+	mcp.Initialize(s.storev2, s.tasks)
 
 	// Configure the gin router if enabled
 	gin.SetMode(s.conf.Mode)

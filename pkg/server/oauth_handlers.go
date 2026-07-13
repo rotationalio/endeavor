@@ -82,7 +82,7 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 			}
 
 			if qerr := s.tasks.Queue(
-				&mcp.IntegrationRefreshTask{Store: s.store, IntegrationID: id},
+				&mcp.IntegrationRefreshTask{Store: s.storev2, IntegrationID: id},
 				radish.WithContext(teltrace.DetachContextForAsync(c.Request.Context())),
 				radish.WithRetries(1),
 				radish.WithBackOff(backoff.NewExponentialBackOff()),

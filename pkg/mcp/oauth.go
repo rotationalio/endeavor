@@ -32,7 +32,7 @@ const (
 // IntegrationOAuthCallbackPath is the URL path (under the app’s public origin) used as
 // redirect_uri for MCP integration browser OAuth. It must match the unauthenticated route
 // registered by the HTTP server ([pkg/server/routes.go]).
-const IntegrationOAuthCallbackPath = "/v1/oauth/callback/mcp"
+const IntegrationOAuthCallbackPath = "/v2/oauth/callback/mcp"
 
 // OAuthConnectStatus is returned by [IntegrationOAuthConnectStatus] for JSON APIs.
 type OAuthConnectStatus struct {

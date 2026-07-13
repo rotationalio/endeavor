@@ -9,7 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/wait"
-	"go.rtnl.ai/endeavor/pkg/store"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -32,7 +32,7 @@ var (
 // MCP SDK datatypes, connections, logging, error handling, retries, and backoff.
 type Gateway struct {
 	config    config.MCPConfig
-	store     store.Store
+	store     *store.Store
 	queue     *radish.TaskManager
 	sdkClient *mcpsdk.Client
 	cache     cache.SafeMap[ulid.ULID, *Client]
@@ -46,7 +46,7 @@ type Gateway struct {
 
 // Initializes the mcp package. Is a no-op if called more than one time.
 // oauthPublicOrigin must be [config.Config.Origin] (or equivalent public base URL).
-func Initialize(store store.Store, queue *radish.TaskManager) {
+func Initialize(store *store.Store, queue *radish.TaskManager) {
 	initonce.Do(func() {
 		config := config.MustGet()
 		gwMu.Lock()

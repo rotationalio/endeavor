@@ -23,6 +23,8 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
+//TODO: need to convert these to new v2 Handler signature functions.
+
 func (s *Server) ListIntegrations(c *gin.Context) {
 	var (
 		herr *errors.HTTPError
@@ -383,7 +385,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 
 	// Check for delete integration HTMX request.
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "tool", integration.Name, "/v1/integrations/"+integration.ID.String())
+		s.DeleteModalView(c, "tool", integration.Name, "/v2/integrations/"+integration.ID.String())
 		return nil, nil
 	}
 

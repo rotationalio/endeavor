@@ -2,7 +2,7 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
+	"database/sql"
 	"errors"
 
 	"log/slog"
@@ -11,10 +11,11 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
-	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	resourcepkg "go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -26,7 +27,7 @@ func ListResources(ctx context.Context, integration *models.Integration) (resour
 	)
 
 	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.list_resources",
-		trace.WithAttributes(attrs.ULID(resource.Integration, integration.ID)))
+		trace.WithAttributes(attrs.ULID(resourcepkg.Integration, integration.ID)))
 	defer func() {
 		span.SetAttributes(attrs.Int("mcp.resources.count", len(resources)))
 		if errors.Is(err, ErrServerNotCapable) {
@@ -107,7 +108,7 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.server.read_resource",
 		trace.WithAttributes(
-			attrs.ULID(resource.Resource(), resource.IntegrationID),
+			attrs.ULID(resourcepkg.Integration, resource.IntegrationID),
 			attrs.String("mcp.resource.name", resource.Name),
 		))
 	defer func() { spanEnd("read MCP resource", err) }()
@@ -147,7 +148,7 @@ func ReadResource(ctx context.Context, resource *models.MCPResource) (result str
 func convertResource(resource *mcpsdk.Resource, integration *models.Integration) (mcpresource *models.MCPResource, err error) {
 	mcpresource = &models.MCPResource{
 		IntegrationID: integration.ID,
-		Description:   resource.Description,
+		Description:   sql.NullString{String: resource.Description, Valid: resource.Description != ""},
 		MimeType:      resource.MIMEType,
 		Name:          resource.Name,
 		Size:          resource.Size,
@@ -156,22 +157,25 @@ func convertResource(resource *mcpsdk.Resource, integration *models.Integration)
 	}
 
 	if resource.Meta != nil {
-		if mcpresource.Meta, err = json.Marshal(resource.Meta); err != nil {
+		mcpresource.Meta = fields.NullJSONB{}
+		if err = mcpresource.Meta.MarshalFrom(resource.Meta); err != nil {
 			return nil, err
 		}
 	}
 
 	if resource.Annotations != nil {
-		mcpresource.Annotations = &models.Annotations{
+		annotation := &models.ResourceAnnotation{
 			LastModified: resource.Annotations.LastModified,
 			Priority:     resource.Annotations.Priority,
 		}
 
 		if resource.Annotations.Audience != nil {
 			for _, r := range resource.Annotations.Audience {
-				mcpresource.Annotations.Audience = append(mcpresource.Annotations.Audience, models.Role(r))
+				annotation.Audience = append(annotation.Audience, models.Role(r))
 			}
 		}
+		annotations := models.ResourceAnnotations{annotation}
+		mcpresource.Annotations = &annotations
 	}
 
 	return mcpresource, nil

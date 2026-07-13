@@ -2,7 +2,7 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
+	"database/sql"
 	"errors"
 
 	"log/slog"
@@ -13,10 +13,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -157,24 +158,27 @@ func convertPrompt(prompt *mcpsdk.Prompt, integration *models.Integration) (mcpp
 		IntegrationID: integration.ID,
 		Name:          prompt.Name,
 		Title:         prompt.Title,
-		Description:   prompt.Description,
+		Description:   sql.NullString{String: prompt.Description, Valid: prompt.Description != ""},
 	}
 
 	if prompt.Meta != nil {
-		if mcpprompt.Meta, err = json.Marshal(prompt.Meta); err != nil {
+		mcpprompt.Meta = fields.NullJSONB{}
+		if err = mcpprompt.Meta.MarshalFrom(prompt.Meta); err != nil {
 			return nil, err
 		}
 	}
 
 	if prompt.Arguments != nil {
+		args := make(models.Arguments, 0, len(prompt.Arguments))
 		for _, arg := range prompt.Arguments {
-			mcpprompt.Arguments = append(mcpprompt.Arguments, models.PromptArgument{
+			args = append(args, &models.Argument{
 				Description: arg.Description,
 				Name:        arg.Name,
 				Required:    arg.Required,
 				Title:       arg.Title,
 			})
 		}
+		mcpprompt.Arguments = &args
 	}
 
 	return mcpprompt, nil

@@ -1,5 +1,5 @@
 // Tests for [IntegrationRefreshTask.doIntegrationUpdates]: capability diff behavior,
-// return value semantics for changed, and [mock.Tx] / [mock.Store] call counts.
+// return value semantics for changed, and storev2 mock call counts.
 package mcp
 
 import (
@@ -10,15 +10,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
-	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/endeavor/pkg/mcp/compare"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/mock"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
 // TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities verifies the store
-// and server snapshots have no attached tools, resources, or prompts (default nil slices).
+// and server snapshots have no attached tools, resources, prompts, or schemas (default nil slices).
 // Capability aggregate hashes match, so changed is false and no create/update/delete MCP
 // calls occur; UpdateIntegration still runs once to persist LastRefresh and related fields.
 func TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities(t *testing.T) {
@@ -30,7 +32,11 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities(t *test
 	storeInteg := &models.Integration{Name: "both-nil"}
 	serverInteg := &models.Integration{Name: "both-nil"}
 
-	changed, err := task.doIntegrationUpdates(ctx, tx, storeInteg, serverInteg)
+	changed, err := task.doIntegrationUpdates(
+		ctx, tx.Txn,
+		storeInteg, nil, nil, nil, nil, nil,
+		serverInteg, nil, nil, nil, nil, nil,
+	)
 	require.NoError(t, err)
 	require.False(t, changed, "nil vs nil capabilities should not count as changed")
 
@@ -44,11 +50,14 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities(t *test
 	tx.AssertCalls(t, "CreateMCPPrompt", 0)
 	tx.AssertCalls(t, "UpdateMCPPrompt", 0)
 	tx.AssertCalls(t, "DeleteMCPPrompt", 0)
+	tx.AssertCalls(t, "CreateSchema", 0)
+	tx.AssertCalls(t, "UpdateSchema", 0)
+	tx.AssertCalls(t, "DeleteSchema", 0)
 }
 
 // TestIntegrationRefreshTask_doIntegrationUpdates_storePopulatedServerNil covers the case
-// where the persisted integration still lists tools, resources, and prompts but the server
-// snapshot has none (nil slices). Expect deletes only—one per kind—and changed true because
+// where the persisted integration still lists tools, resources, prompts, and schemas but the
+// server snapshot has none (nil slices). Expect deletes only—one per kind—and changed true because
 // the capability root hash differs; UpdateIntegration runs once as always.
 func TestIntegrationRefreshTask_doIntegrationUpdates_storePopulatedServerNil(t *testing.T) {
 	ctx := context.Background()
@@ -57,16 +66,19 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storePopulatedServerNil(t *
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
 	storeInteg := &models.Integration{Name: "one-nil"}
-	storeInteg.SetTools([]*models.MCPTool{{Name: "t1", Description: "d"}})
-	storeInteg.SetResources([]*models.MCPResource{{Name: "r1", Description: "d"}})
-	storeInteg.SetPrompts([]*models.MCPPrompt{{Name: "p1", Description: "d"}})
+	storeTools := []*models.MCPTool{{Name: "t1", Description: sql.NullString{String: "d", Valid: true}}}
+	storeResources := []*models.MCPResource{{Name: "r1", Description: sql.NullString{String: "d", Valid: true}}}
+	storePrompts := []*models.MCPPrompt{{Name: "p1", Description: sql.NullString{String: "d", Valid: true}}}
+	storeInputSchemas := []*compare.ToolSchemaData{refreshTestSchema("t1", "input", `{"type":"string"}`)}
+	storeOutputSchemas := []*compare.ToolSchemaData{refreshTestSchema("t1", "output", `{"type":"number"}`)}
 
 	serverInteg := &models.Integration{Name: "one-nil"}
-	serverInteg.SetTools(nil)
-	serverInteg.SetResources(nil)
-	serverInteg.SetPrompts(nil)
 
-	changed, err := task.doIntegrationUpdates(ctx, tx, storeInteg, serverInteg)
+	changed, err := task.doIntegrationUpdates(
+		ctx, tx.Txn,
+		storeInteg, storeTools, storeInputSchemas, storeOutputSchemas, storeResources, storePrompts,
+		serverInteg, nil, nil, nil, nil, nil,
+	)
 	require.NoError(t, err)
 	require.True(t, changed)
 
@@ -80,11 +92,14 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storePopulatedServerNil(t *
 	tx.AssertCalls(t, "UpdateMCPResource", 0)
 	tx.AssertCalls(t, "CreateMCPPrompt", 0)
 	tx.AssertCalls(t, "UpdateMCPPrompt", 0)
+	tx.AssertCalls(t, "CreateSchema", 0)
+	tx.AssertCalls(t, "UpdateSchema", 0)
+	tx.AssertCalls(t, "DeleteSchema", 2)
 }
 
 // TestIntegrationRefreshTask_doIntegrationUpdates_bothSameCapabilities asserts that when
-// store and server attach the same tools, resources, and prompts (same pointers and thus
-// identical hashes), changed is false and no MCP mutations run besides the mandatory
+// store and server attach the same tools, resources, prompts, and schemas (same pointers and
+// thus identical hashes), changed is false and no MCP mutations run besides the mandatory
 // UpdateIntegration.
 func TestIntegrationRefreshTask_doIntegrationUpdates_bothSameCapabilities(t *testing.T) {
 	ctx := context.Background()
@@ -92,21 +107,29 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_bothSameCapabilities(t *tes
 	task := &IntegrationRefreshTask{IntegrationID: id}
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
-	tool := &models.MCPTool{Name: "alpha", Description: "a"}
-	res := &models.MCPResource{Name: "r1", Description: "x"}
-	prompt := &models.MCPPrompt{Name: "p1", Description: "m"}
+	tool := &models.MCPTool{Name: "alpha", Description: sql.NullString{String: "a", Valid: true}}
+	res := &models.MCPResource{Name: "r1", Description: sql.NullString{String: "x", Valid: true}}
+	prompt := &models.MCPPrompt{Name: "p1", Description: sql.NullString{String: "m", Valid: true}}
 
 	storeInteg := &models.Integration{Name: "same"}
-	storeInteg.SetTools([]*models.MCPTool{tool})
-	storeInteg.SetResources([]*models.MCPResource{res})
-	storeInteg.SetPrompts([]*models.MCPPrompt{prompt})
+	storeTools := []*models.MCPTool{tool}
+	storeResources := []*models.MCPResource{res}
+	storePrompts := []*models.MCPPrompt{prompt}
+	storeInputSchemas := []*compare.ToolSchemaData{refreshTestSchema("alpha", "input", `{"type":"string"}`)}
+	storeOutputSchemas := []*compare.ToolSchemaData{refreshTestSchema("alpha", "output", `{"type":"number"}`)}
 
 	serverInteg := &models.Integration{Name: "same"}
-	serverInteg.SetTools([]*models.MCPTool{tool})
-	serverInteg.SetResources([]*models.MCPResource{res})
-	serverInteg.SetPrompts([]*models.MCPPrompt{prompt})
+	serverTools := []*models.MCPTool{tool}
+	serverResources := []*models.MCPResource{res}
+	serverPrompts := []*models.MCPPrompt{prompt}
+	serverInputSchemas := []*compare.ToolSchemaData{storeInputSchemas[0]}
+	serverOutputSchemas := []*compare.ToolSchemaData{storeOutputSchemas[0]}
 
-	changed, err := task.doIntegrationUpdates(ctx, tx, storeInteg, serverInteg)
+	changed, err := task.doIntegrationUpdates(
+		ctx, tx.Txn,
+		storeInteg, storeTools, storeInputSchemas, storeOutputSchemas, storeResources, storePrompts,
+		serverInteg, serverTools, serverInputSchemas, serverOutputSchemas, serverResources, serverPrompts,
+	)
 	require.NoError(t, err)
 	require.False(t, changed)
 
@@ -120,11 +143,14 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_bothSameCapabilities(t *tes
 	tx.AssertCalls(t, "CreateMCPPrompt", 0)
 	tx.AssertCalls(t, "UpdateMCPPrompt", 0)
 	tx.AssertCalls(t, "DeleteMCPPrompt", 0)
+	tx.AssertCalls(t, "CreateSchema", 0)
+	tx.AssertCalls(t, "UpdateSchema", 0)
+	tx.AssertCalls(t, "DeleteSchema", 0)
 }
 
 // TestIntegrationRefreshTask_doIntegrationUpdates_maximalCapabilityDiff builds store vs
 // server capability sets that exercise exactly one create, one update, and one delete per
-// kind (tools, resources, prompts), mirroring the full-ops layout in
+// kind (tools, resources, prompts, input schemas, and output schemas), mirroring the full-ops layout in
 // TestIntegrationCompare in pkg/mcp/compare. Expect changed true and three mutating calls
 // per MCP type, plus UpdateIntegration.
 func TestIntegrationRefreshTask_doIntegrationUpdates_maximalCapabilityDiff(t *testing.T) {
@@ -133,35 +159,60 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_maximalCapabilityDiff(t *te
 	task := &IntegrationRefreshTask{IntegrationID: id}
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
-	noopTool := &models.MCPTool{Name: "noop", Description: "noop"}
-	createTool := &models.MCPTool{Name: "create", Description: "create"}
-	updateToolStore := &models.MCPTool{Name: "update", Description: "store"}
-	updateToolServer := &models.MCPTool{Name: "update", Description: "server"}
-	deleteTool := &models.MCPTool{Name: "delete", Description: "delete"}
+	noopTool := &models.MCPTool{Name: "noop", Description: sql.NullString{String: "noop", Valid: true}}
+	createTool := &models.MCPTool{Name: "create", Description: sql.NullString{String: "create", Valid: true}}
+	updateToolStore := &models.MCPTool{Name: "update", Description: sql.NullString{String: "store", Valid: true}}
+	updateToolServer := &models.MCPTool{Name: "update", Description: sql.NullString{String: "server", Valid: true}}
+	deleteTool := &models.MCPTool{Name: "delete", Description: sql.NullString{String: "delete", Valid: true}}
 
-	noopRes := &models.MCPResource{Name: "noop", Description: "noop"}
-	createRes := &models.MCPResource{Name: "create", Description: "create"}
-	updateResStore := &models.MCPResource{Name: "update", Description: "store"}
-	updateResServer := &models.MCPResource{Name: "update", Description: "server"}
-	deleteRes := &models.MCPResource{Name: "delete", Description: "delete"}
+	noopRes := &models.MCPResource{Name: "noop", Description: sql.NullString{String: "noop", Valid: true}}
+	createRes := &models.MCPResource{Name: "create", Description: sql.NullString{String: "create", Valid: true}}
+	updateResStore := &models.MCPResource{Name: "update", Description: sql.NullString{String: "store", Valid: true}}
+	updateResServer := &models.MCPResource{Name: "update", Description: sql.NullString{String: "server", Valid: true}}
+	deleteRes := &models.MCPResource{Name: "delete", Description: sql.NullString{String: "delete", Valid: true}}
 
-	noopPrompt := &models.MCPPrompt{Name: "noop", Description: "noop"}
-	createPrompt := &models.MCPPrompt{Name: "create", Description: "create"}
-	updatePromptStore := &models.MCPPrompt{Name: "update", Description: "store"}
-	updatePromptServer := &models.MCPPrompt{Name: "update", Description: "server"}
-	deletePrompt := &models.MCPPrompt{Name: "delete", Description: "delete"}
+	noopPrompt := &models.MCPPrompt{Name: "noop", Description: sql.NullString{String: "noop", Valid: true}}
+	createPrompt := &models.MCPPrompt{Name: "create", Description: sql.NullString{String: "create", Valid: true}}
+	updatePromptStore := &models.MCPPrompt{Name: "update", Description: sql.NullString{String: "store", Valid: true}}
+	updatePromptServer := &models.MCPPrompt{Name: "update", Description: sql.NullString{String: "server", Valid: true}}
+	deletePrompt := &models.MCPPrompt{Name: "delete", Description: sql.NullString{String: "delete", Valid: true}}
+
+	storeInputSchemas := []*compare.ToolSchemaData{
+		refreshTestSchema("noop", "input", `{"type":"object"}`),
+		refreshTestSchema("update", "input", `{"type":"string"}`),
+		refreshTestSchema("delete", "input", `{"type":"number"}`),
+	}
+	serverInputSchemas := []*compare.ToolSchemaData{
+		refreshTestSchema("noop", "input", `{"type":"object"}`),
+		refreshTestSchema("update", "input", `{"type":"boolean"}`),
+		refreshTestSchema("create", "input", `{"type":"array"}`),
+	}
+	storeOutputSchemas := []*compare.ToolSchemaData{
+		refreshTestSchema("noop", "output", `{"type":"object"}`),
+		refreshTestSchema("update", "output", `{"type":"string"}`),
+		refreshTestSchema("delete", "output", `{"type":"number"}`),
+	}
+	serverOutputSchemas := []*compare.ToolSchemaData{
+		refreshTestSchema("noop", "output", `{"type":"object"}`),
+		refreshTestSchema("update", "output", `{"type":"boolean"}`),
+		refreshTestSchema("create", "output", `{"type":"array"}`),
+	}
 
 	storeInteg := &models.Integration{Name: "max"}
-	storeInteg.SetTools([]*models.MCPTool{noopTool, updateToolStore, deleteTool})
-	storeInteg.SetResources([]*models.MCPResource{noopRes, updateResStore, deleteRes})
-	storeInteg.SetPrompts([]*models.MCPPrompt{noopPrompt, updatePromptStore, deletePrompt})
+	storeTools := []*models.MCPTool{noopTool, updateToolStore, deleteTool}
+	storeResources := []*models.MCPResource{noopRes, updateResStore, deleteRes}
+	storePrompts := []*models.MCPPrompt{noopPrompt, updatePromptStore, deletePrompt}
 
 	serverInteg := &models.Integration{Name: "max"}
-	serverInteg.SetTools([]*models.MCPTool{noopTool, updateToolServer, createTool})
-	serverInteg.SetResources([]*models.MCPResource{noopRes, updateResServer, createRes})
-	serverInteg.SetPrompts([]*models.MCPPrompt{noopPrompt, updatePromptServer, createPrompt})
+	serverTools := []*models.MCPTool{noopTool, updateToolServer, createTool}
+	serverResources := []*models.MCPResource{noopRes, updateResServer, createRes}
+	serverPrompts := []*models.MCPPrompt{noopPrompt, updatePromptServer, createPrompt}
 
-	changed, err := task.doIntegrationUpdates(ctx, tx, storeInteg, serverInteg)
+	changed, err := task.doIntegrationUpdates(
+		ctx, tx.Txn,
+		storeInteg, storeTools, storeInputSchemas, storeOutputSchemas, storeResources, storePrompts,
+		serverInteg, serverTools, serverInputSchemas, serverOutputSchemas, serverResources, serverPrompts,
+	)
 	require.NoError(t, err)
 	require.True(t, changed)
 
@@ -174,50 +225,52 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_maximalCapabilityDiff(t *te
 	tx.AssertCalls(t, "CreateMCPPrompt", 1)
 	tx.AssertCalls(t, "UpdateMCPPrompt", 1)
 	tx.AssertCalls(t, "DeleteMCPPrompt", 1)
+	tx.AssertCalls(t, "CreateSchema", 2)
+	tx.AssertCalls(t, "UpdateSchema", 2)
+	tx.AssertCalls(t, "DeleteSchema", 2)
 	tx.AssertCalls(t, "UpdateIntegration", 1)
 }
 
 // TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls repeats the
-// both-nil capability scenario but obtains the transaction from [mock.Store.Begin] with
-// [mock.Store.OnBegin] returning a shared [mock.Tx]. Confirms [mock.Store.AssertCalls]
+// both-nil capability scenario but obtains the transaction from [store.Store.Begin].
+// Confirms [mock.Store.AssertCalls]
 // records Begin exactly once and the txn sees the same UpdateIntegration-only pattern as
 // [TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities].
 func TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls(t *testing.T) {
 	ctx := context.Background()
-	st, err := mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-
-	tx := newDoIntegrationUpdatesTestTxn(t)
-	st.PatchCallbacks(func(m *mock.Store) {
-		m.OnBegin = func(_ context.Context, opts *sql.TxOptions) (txn.Txn, error) {
-			_ = opts
-			return tx, nil
-		}
-	})
-
-	gotTxn, err := st.Begin(ctx, store.WriteOpts)
+	configureRefreshMock(backend)
+	gotTxn, err := st.Begin(ctx, nil)
 	require.NoError(t, err)
-	st.AssertCalls(t, mock.Begin, 1)
+	backend.AssertCalls(t, mock.BeginTx, 1)
 
 	task := &IntegrationRefreshTask{Store: st, IntegrationID: ulid.MakeSecure()}
 	storeInteg := &models.Integration{Name: "via-store"}
 	serverInteg := &models.Integration{Name: "via-store"}
 
-	changed, err := task.doIntegrationUpdates(ctx, gotTxn, storeInteg, serverInteg)
+	changed, err := task.doIntegrationUpdates(
+		ctx, gotTxn,
+		storeInteg, nil, nil, nil, nil, nil,
+		serverInteg, nil, nil, nil, nil, nil,
+	)
 	require.NoError(t, err)
 	require.False(t, changed)
 
-	st.AssertCalls(t, mock.Begin, 1)
-	tx.AssertCalls(t, "UpdateIntegration", 1)
-	tx.AssertCalls(t, "CreateMCPTool", 0)
-	tx.AssertCalls(t, "UpdateMCPTool", 0)
-	tx.AssertCalls(t, "DeleteMCPTool", 0)
-	tx.AssertCalls(t, "CreateMCPResource", 0)
-	tx.AssertCalls(t, "UpdateMCPResource", 0)
-	tx.AssertCalls(t, "DeleteMCPResource", 0)
-	tx.AssertCalls(t, "CreateMCPPrompt", 0)
-	tx.AssertCalls(t, "UpdateMCPPrompt", 0)
-	tx.AssertCalls(t, "DeleteMCPPrompt", 0)
+	backend.AssertCalls(t, mock.BeginTx, 1)
+	backend.AssertCalls(t, mock.UpdateIntegration, 1)
+	backend.AssertCalls(t, mock.CreateMCPTool, 0)
+	backend.AssertCalls(t, mock.UpdateMCPTool, 0)
+	backend.AssertCalls(t, mock.DeleteMCPTool, 0)
+	backend.AssertCalls(t, mock.CreateMCPResource, 0)
+	backend.AssertCalls(t, mock.UpdateMCPResource, 0)
+	backend.AssertCalls(t, mock.DeleteMCPResource, 0)
+	backend.AssertCalls(t, mock.CreateMCPPrompt, 0)
+	backend.AssertCalls(t, mock.UpdateMCPPrompt, 0)
+	backend.AssertCalls(t, mock.DeleteMCPPrompt, 0)
+	backend.AssertCalls(t, mock.CreateSchema, 0)
+	backend.AssertCalls(t, mock.UpdateSchema, 0)
+	backend.AssertCalls(t, mock.DeleteSchema, 0)
 }
 
 // TestShouldQueueIntegrationRefresh verifies periodic and startup refresh scheduling rules.
@@ -226,9 +279,9 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls(t *te
 func TestShouldQueueIntegrationRefresh(t *testing.T) {
 	const interval = time.Hour
 	now := time.Now()
-	fresh := sql.NullTime{Valid: true, Time: now}
-	stale := sql.NullTime{Valid: true, Time: now.Add(-2 * interval)}
-	none := sql.NullTime{}
+	fresh := fields.Time(now)
+	stale := fields.Time(now.Add(-2 * interval))
+	none := fields.Timestamp{}
 
 	type statusCase struct {
 		status   client.Status
@@ -238,7 +291,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 
 	sections := []struct {
 		name    string
-		last    sql.NullTime
+		last    fields.Timestamp
 		startup bool
 		cases   []statusCase
 	}{
@@ -359,22 +412,54 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 // Test helpers
 // ############################################################################
 
-// newDoIntegrationUpdatesTestTxn returns a [mock.Tx] with no-op On* hooks for every
-// MCP tool/resource/prompt mutator plus [mock.Tx.OnUpdateIntegration], so
+// refreshTestTxn combines a storev2 transaction with its mock backend so tests
+// can execute production transaction methods and assert backend call counts.
+type refreshTestTxn struct {
+	*store.Txn
+	*mock.Store
+}
+
+// newDoIntegrationUpdatesTestTxn returns a storev2 transaction with no-op
+// callbacks for every MCP tool/resource/prompt mutator plus integration updates, so
 // [IntegrationRefreshTask.doIntegrationUpdates] can run without panicking when a path
-// is exercised; tests assert how often each method was called via [mock.Tx.AssertCalls].
-func newDoIntegrationUpdatesTestTxn(t *testing.T) *mock.Tx {
+// is exercised; tests assert how often each method was called via the mock backend.
+func newDoIntegrationUpdatesTestTxn(t *testing.T) *refreshTestTxn {
 	t.Helper()
-	tx := mock.NewTx(nil)
-	tx.OnUpdateIntegration = func(*models.Integration) error { return nil }
-	tx.OnCreateMCPTool = func(*models.MCPTool) error { return nil }
-	tx.OnUpdateMCPTool = func(*models.MCPTool) error { return nil }
-	tx.OnDeleteMCPTool = func(ulid.ULID) error { return nil }
-	tx.OnCreateMCPResource = func(*models.MCPResource) error { return nil }
-	tx.OnUpdateMCPResource = func(*models.MCPResource) error { return nil }
-	tx.OnDeleteMCPResource = func(ulid.ULID) error { return nil }
-	tx.OnCreateMCPPrompt = func(*models.MCPPrompt) error { return nil }
-	tx.OnUpdateMCPPrompt = func(*models.MCPPrompt) error { return nil }
-	tx.OnDeleteMCPPrompt = func(ulid.ULID) error { return nil }
-	return tx
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	configureRefreshMock(backend)
+
+	txn, err := st.Begin(context.Background(), nil)
+	require.NoError(t, err)
+	return &refreshTestTxn{Txn: txn, Store: backend}
+}
+
+func configureRefreshMock(backend *mock.Store) {
+	backend.OnUpdateIntegration = func(*models.Integration) error { return nil }
+	backend.OnCreateMCPTool = func(*models.MCPTool) (sql.Result, error) { return nil, nil }
+	backend.OnUpdateMCPTool = func(*models.MCPTool) error { return nil }
+	backend.OnDeleteMCPTool = func(ulid.ULID) (sql.Result, error) { return nil, nil }
+	backend.OnCreateMCPResource = func(*models.MCPResource) (sql.Result, error) { return nil, nil }
+	backend.OnUpdateMCPResource = func(*models.MCPResource) error { return nil }
+	backend.OnDeleteMCPResource = func(ulid.ULID) (sql.Result, error) { return nil, nil }
+	backend.OnCreateMCPPrompt = func(*models.MCPPrompt) (sql.Result, error) { return nil, nil }
+	backend.OnUpdateMCPPrompt = func(*models.MCPPrompt) error { return nil }
+	backend.OnDeleteMCPPrompt = func(ulid.ULID) (sql.Result, error) { return nil, nil }
+	backend.OnCreateSchema = func(*models.Schema) (sql.Result, error) { return nil, nil }
+	backend.OnUpdateSchema = func(*models.Schema) error { return nil }
+	backend.OnDeleteSchema = func(sql.NamedArg) (sql.Result, error) { return nil, nil }
+}
+
+func refreshTestSchema(toolName, kind, data string) *compare.ToolSchemaData {
+	return &compare.ToolSchemaData{
+		ToolName: toolName,
+		Schema: &models.Schema{
+			BaseModel: tidal.BaseModel{ID: ulid.MakeSecure()},
+			Name:      toolName + " " + kind + " schema",
+			Slug:      "mcp-" + toolName + "-" + kind + "-schema",
+			MimeType:  "application/schema+json",
+			Version:   "draft-07",
+			Data:      sql.NullString{String: data, Valid: true},
+		},
+	}
 }
