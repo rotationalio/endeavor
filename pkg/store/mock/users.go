@@ -1,94 +1,71 @@
 package mock
 
 import (
-	"context"
-
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// User Transaction methods
+// UserStore
 //===========================================================================
 
-func (t *Tx) ListUsers(page *models.ULIDCursor) (*models.UserPage, error) {
-	t.incCall("ListUsers")
-	mustOn("OnListUsers", t.OnListUsers)
-	return t.OnListUsers(page)
+const (
+	ListUsers    = "ListUsers"
+	CreateUser   = "CreateUser"
+	RetrieveUser = "RetrieveUser"
+	UpdateUser   = "UpdateUser"
+	DeleteUser   = "DeleteUser"
+)
+
+func (s *Store) ListUsers(filter filter.ListFilter) (tidal.Cursor[*models.User], error) {
+	if s.OnListUsers != nil {
+		s.calls[ListUsers]++
+		return s.OnListUsers(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListUsers))
 }
 
-func (t *Tx) CreateUser(in *models.User) error {
-	t.incCall("CreateUser")
-	mustOn("OnCreateUser", t.OnCreateUser)
-	return t.OnCreateUser(in)
+func (s *Store) CreateUser(user *models.User) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateUser != nil {
+		s.calls[CreateUser]++
+		return s.OnCreateUser(user)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateUser))
 }
 
-func (t *Tx) UpdateUser(in *models.User) error {
-	t.incCall("UpdateUser")
-	mustOn("OnUpdateUser", t.OnUpdateUser)
-	return t.OnUpdateUser(in)
+func (s *Store) RetrieveUser(id ulid.ULID) (*models.User, error) {
+	if s.OnRetrieveUser != nil {
+		s.calls[RetrieveUser]++
+		return s.OnRetrieveUser(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveUser))
 }
 
-func (t *Tx) RetrieveUser(id ulid.ULID) (*models.User, error) {
-	t.incCall("RetrieveUser")
-	mustOn("OnRetrieveUser", t.OnRetrieveUser)
-	return t.OnRetrieveUser(id)
+func (s *Store) UpdateUser(user *models.User) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateUser != nil {
+		s.calls[UpdateUser]++
+		return s.OnUpdateUser(user)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateUser))
 }
 
-func (t *Tx) DeleteUser(id ulid.ULID) error {
-	t.incCall("DeleteUser")
-	mustOn("OnDeleteUser", t.OnDeleteUser)
-	return t.OnDeleteUser(id)
-}
-
-func (t *Tx) ListUsersExcludingExperimentReviewers(experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error) {
-	t.incCall("ListUsersExcludingExperimentReviewers")
-	mustOn("OnListUsersExcludingExperimentReviewers", t.OnListUsersExcludingExperimentReviewers)
-	return t.OnListUsersExcludingExperimentReviewers(experimentID, page)
-}
-
-//===========================================================================
-// User Store methods
-//===========================================================================
-
-func (s *Store) ListUsers(ctx context.Context, page *models.ULIDCursor) (*models.UserPage, error) {
-	s.incCall("ListUsers")
-	fn, _ := s.takeOn("OnListUsers").(func(ctx context.Context, page *models.ULIDCursor) (*models.UserPage, error))
-	mustOn("OnListUsers", fn)
-	return fn(ctx, page)
-}
-
-func (s *Store) CreateUser(ctx context.Context, in *models.User) error {
-	s.incCall("CreateUser")
-	fn, _ := s.takeOn("OnCreateUser").(func(context.Context, *models.User) error)
-	mustOn("OnCreateUser", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) UpdateUser(ctx context.Context, in *models.User) error {
-	s.incCall("UpdateUser")
-	fn, _ := s.takeOn("OnUpdateUser").(func(context.Context, *models.User) error)
-	mustOn("OnUpdateUser", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) RetrieveUser(ctx context.Context, id ulid.ULID) (*models.User, error) {
-	s.incCall("RetrieveUser")
-	fn, _ := s.takeOn("OnRetrieveUser").(func(context.Context, ulid.ULID) (*models.User, error))
-	mustOn("OnRetrieveUser", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) DeleteUser(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteUser")
-	fn, _ := s.takeOn("OnDeleteUser").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteUser", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) ListUsersExcludingExperimentReviewers(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error) {
-	s.incCall("ListUsersExcludingExperimentReviewers")
-	fn, _ := s.takeOn("OnListUsersExcludingExperimentReviewers").(func(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.UserPage, error))
-	mustOn("OnListUsersExcludingExperimentReviewers", fn)
-	return fn(ctx, experimentID, page)
+func (s *Store) DeleteUser(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteUser != nil {
+		s.calls[DeleteUser]++
+		return s.OnDeleteUser(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteUser))
 }

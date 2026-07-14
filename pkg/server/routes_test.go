@@ -43,6 +43,8 @@ func TestHorizonAPIRequiresAuth(t *testing.T) {
 	conf.Auth.QuarterdeckURL = authSrv.URL().String()
 	conf.Auth.Audience = authtest.Audience
 	conf.Blobs.URI = "file://" + t.TempDir()
+	conf.Coffer.Enabled = false
+	conf.Coffer.Keys = nil
 	conf.Tasks.EnableLoader = true
 	conf.Tasks.LoaderPath = zipPath
 

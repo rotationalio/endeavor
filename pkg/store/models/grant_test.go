@@ -1,18 +1,28 @@
-// Package models_test holds external tests for [models.NewGrant] and
-// [models.Grant.Vero]. Enum round-trips for [enum.GrantKind] are covered by
-// enumify-generated tests in pkg/enum.
 package models_test
 
 import (
 	"testing"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/store/suite"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
 )
+
+// TestGrantCRUDConformance verifies Grant satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestGrantCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*models.Grant]{
+		Table:  "grants",
+		Create: suite.NewGrant,
+		Update: suite.UpdateGrant,
+	})
+}
 
 // TestNewGrant_invalidTTL verifies [models.NewGrant] rejects non-positive TTL values.
 func TestNewGrant_invalidTTL(t *testing.T) {
@@ -45,7 +55,7 @@ func TestNewGrant_smoke(t *testing.T) {
 	require.Equal(t, resourceID, row.ResourceID)
 
 	// MaxUses is clamped to at least 1 on persist ([models.Grant.Prepare]).
-	_, err = row.Prepare()
+	row.Prepare(tidal.Create)
 	require.NoError(t, err)
 	require.Equal(t, 1, row.MaxUses)
 
@@ -64,7 +74,7 @@ func TestGrant_Vero(t *testing.T) {
 
 		// Set expiry to 90 minutes from now (UTC).
 		exp := time.Now().UTC().Add(90 * time.Minute)
-		g := &models.Grant{BaseModel: models.BaseModel{ID: id}}
+		g := &models.Grant{BaseModel: tidal.BaseModel{ID: id}}
 
 		// Attempt to mint a verification token and signed token.
 		vt, st, err := g.Vero(exp)
@@ -101,8 +111,8 @@ func TestGrant_Vero(t *testing.T) {
 		// Generate two different grant ULIDs.
 		id1 := ulid.MakeSecure()
 		id2 := ulid.MakeSecure()
-		g1 := &models.Grant{BaseModel: models.BaseModel{ID: id1}}
-		g2 := &models.Grant{BaseModel: models.BaseModel{ID: id2}}
+		g1 := &models.Grant{BaseModel: tidal.BaseModel{ID: id1}}
+		g2 := &models.Grant{BaseModel: tidal.BaseModel{ID: id2}}
 
 		// Mint distinct tokens for each ID.
 		vt1, st1, err1 := g1.Vero(exp)
@@ -121,5 +131,84 @@ func TestGrant_Vero(t *testing.T) {
 
 		// Serialized signed tokens should differ for different ULIDs.
 		require.NotEqual(t, sb1, sb2, "distinct ids produce distinct signed tokens")
+	})
+}
+
+// TestGrantIDFromToken verifies token parsing returns the embedded grant id.
+func TestGrantIDFromToken(t *testing.T) {
+	t.Parallel()
+
+	grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+	require.NoError(t, err)
+
+	grantID, err := models.GrantIDFromToken(rawToken)
+	require.NoError(t, err)
+	require.Equal(t, grant.ID, grantID)
+
+	_, err = models.GrantIDFromToken("not-a-token")
+	require.ErrorIs(t, err, apperrors.ErrGrantTokenInvalid)
+}
+
+// TestGrant_Redeem verifies in-memory redemption rules without database I/O.
+func TestGrant_Redeem(t *testing.T) {
+	t.Parallel()
+
+	t.Run("valid token advances use count", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 2)
+		require.NoError(t, err)
+
+		red, deleteRow, err := grant.Redeem(rawToken)
+		require.NoError(t, err)
+		require.False(t, deleteRow)
+		require.Equal(t, 1, red.UseCount)
+		require.Equal(t, 1, grant.UseCount)
+	})
+
+	t.Run("final use requests row delete", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		red, deleteRow, err := grant.Redeem(rawToken)
+		require.NoError(t, err)
+		require.True(t, deleteRow)
+		require.Equal(t, 1, red.UseCount)
+	})
+
+	t.Run("invalid token", func(t *testing.T) {
+		grant, _, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		_, _, err = grant.Redeem("not-a-token")
+		require.ErrorIs(t, err, apperrors.ErrGrantTokenInvalid)
+	})
+
+	t.Run("expired grant", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Millisecond, 1)
+		require.NoError(t, err)
+
+		time.Sleep(2 * time.Millisecond)
+
+		_, _, err = grant.Redeem(rawToken)
+		require.ErrorIs(t, err, apperrors.ErrGrantExpired)
+	})
+
+	t.Run("exhausted grant", func(t *testing.T) {
+		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+		grant.UseCount = 1
+
+		_, _, err = grant.Redeem(rawToken)
+		require.ErrorIs(t, err, apperrors.ErrGrantExhausted)
+	})
+
+	t.Run("token for different grant id", func(t *testing.T) {
+		_, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		other, _, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Hour, 1)
+		require.NoError(t, err)
+
+		_, _, err = other.Redeem(rawToken)
+		require.ErrorIs(t, err, apperrors.ErrGrantNotFound)
 	})
 }

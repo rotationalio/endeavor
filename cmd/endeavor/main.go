@@ -57,46 +57,11 @@ func main() {
 			//===========================================================================
 			{
 				Name:     "db",
-				Usage:    "Database utilities: backup, restore, and v1->v2 migration",
+				Usage:    "Database utilities: restore legacy archives into storev2",
 				Category: "operator",
 				Commands: []*cli.Command{
 					// --- Backup ---
-					{
-						Name:   "backup",
-						Usage:  "Write a .endb.zip archive from the configured database",
-						Action: runBackupCLI,
-						Flags: []cli.Flag{
-							&cli.StringFlag{
-								Name:      "out",
-								TakesFile: true,
-								Usage:     "write archive to `PATH`",
-							},
-							&cli.BoolFlag{
-								Name:  "stdio",
-								Usage: "write archive to stdout",
-							},
-							&cli.BoolFlag{
-								Name:  "include-media",
-								Value: false,
-								Usage: "include media blob files in the archive (default false; pass --include-media for a full archive with blob payloads)",
-							},
-							&cli.StringFlag{
-								Name:      "validation-report",
-								TakesFile: true,
-								Usage:     "write ValidateReport JSON to `PATH`",
-							},
-							&cli.BoolFlag{
-								Name:    "quiet",
-								Aliases: []string{"q"},
-								Usage:   "only errors and final summary",
-							},
-							&cli.BoolFlag{
-								Name:    "verbose",
-								Aliases: []string{"v"},
-								Usage:   "extra progress and validation text on stderr",
-							},
-						},
-					},
+					// TODO: (v2-store) add backup command when it is refactored to use storev2.
 					// --- Restore ---
 					{
 						Name:   "restore",
@@ -115,12 +80,7 @@ func main() {
 							&cli.StringFlag{
 								Name:  "mode",
 								Value: "require-empty",
-								Usage: "require-empty|truncate-replace|upsert|skip-existing",
-							},
-							&cli.StringFlag{
-								Name:  "to-version",
-								Value: "v1",
-								Usage: "restore target model version (v1|v2)",
+								Usage: "require-empty (v2 restore requires an empty target)",
 							},
 							&cli.BoolFlag{
 								Name:  "dry-run",
@@ -130,29 +90,6 @@ func main() {
 								Name:      "validation-report",
 								TakesFile: true,
 								Usage:     "write ValidateReport JSON to `PATH`",
-							},
-							&cli.BoolFlag{
-								Name:    "quiet",
-								Aliases: []string{"q"},
-								Usage:   "only errors and final summary",
-							},
-							&cli.BoolFlag{
-								Name:    "verbose",
-								Aliases: []string{"v"},
-								Usage:   "extra progress and validation text on stderr",
-							},
-						},
-					},
-					// --- Migrate v1 -> v2 ---
-					{
-						Name:   "migrate-v1-to-v2",
-						Usage:  "Create a temporary v1 backup and immediately restore translated rows into v2",
-						Action: runMigrateV1ToV2CLI,
-						Flags: []cli.Flag{
-							&cli.BoolFlag{
-								Name:  "include-media",
-								Value: false,
-								Usage: "include media blob files in the temporary v1 backup before v2 restore",
 							},
 							&cli.BoolFlag{
 								Name:    "quiet",
@@ -367,22 +304,7 @@ func usage(ctx context.Context, cmd *cli.Command) error {
 // Backup / restore
 //===========================================================================
 
-// runBackupCLI runs the db backup operator command.
-func runBackupCLI(ctx context.Context, cmd *cli.Command) error {
-	opts := clirunners.DBBackupOptions{
-		DSN:              cmd.String("dsn"),
-		OutPath:          cmd.String("out"),
-		Stdio:            cmd.Bool("stdio"),
-		IncludeMedia:     cmd.Bool("include-media"),
-		ValidationReport: cmd.String("validation-report"),
-		Quiet:            cmd.Bool("quiet"),
-		Verbose:          cmd.Bool("verbose"),
-	}
-	if err := clirunners.RunDBBackup(ctx, opts); err != nil {
-		return cli.Exit(err, 1)
-	}
-	return nil
-}
+//TODO: (v2-store) add backup command when it is refactored to use storev2.
 
 // runRestoreCLI runs the db restore operator command.
 func runRestoreCLI(ctx context.Context, cmd *cli.Command) error {
@@ -391,27 +313,12 @@ func runRestoreCLI(ctx context.Context, cmd *cli.Command) error {
 		InPath:           cmd.String("in"),
 		Stdio:            cmd.Bool("stdio"),
 		Mode:             cmd.String("mode"),
-		ToVersion:        cmd.String("to-version"),
 		DryRun:           cmd.Bool("dry-run"),
 		ValidationReport: cmd.String("validation-report"),
 		Quiet:            cmd.Bool("quiet"),
 		Verbose:          cmd.Bool("verbose"),
 	}
 	if err := clirunners.RunDBRestore(ctx, opts); err != nil {
-		return cli.Exit(err, 1)
-	}
-	return nil
-}
-
-// runMigrateV1ToV2CLI runs the db migrate-v1-to-v2 operator command.
-func runMigrateV1ToV2CLI(ctx context.Context, cmd *cli.Command) error {
-	opts := clirunners.DBMigrateV1ToV2Options{
-		DSN:          cmd.String("dsn"),
-		IncludeMedia: cmd.Bool("include-media"),
-		Quiet:        cmd.Bool("quiet"),
-		Verbose:      cmd.Bool("verbose"),
-	}
-	if err := clirunners.RunDBMigrateV1ToV2(ctx, opts); err != nil {
 		return cli.Exit(err, 1)
 	}
 	return nil

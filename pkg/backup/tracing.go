@@ -24,7 +24,7 @@ const (
 	AttrErrorName     = "endb.error_name"
 )
 
-// ContextWithoutBackupTracing returns a child of ctx where [Backuper.Run], [Restorer.Run],
+// ContextWithoutBackupTracing returns a child of ctx where [Backuper.Run], [RestorerV2.Run],
 // and [Validate] do not create OpenTelemetry spans inside pkg/backup. Structured logs
 // ([rlog]) are unchanged. HTTP and other callers keep tracing by default.
 func ContextWithoutBackupTracing(ctx context.Context) context.Context {

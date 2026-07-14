@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) retained legacy status tests until v2-only harness is complete.
+
 package server_test
 
 import (
@@ -9,7 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/mcp"

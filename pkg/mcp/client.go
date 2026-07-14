@@ -18,7 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/oauth/client/authcode"
 	oauthmcpextra "go.rtnl.ai/endeavor/pkg/oauth/client/mcpextra"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -110,7 +110,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	// Servers that require auth return 401/403; that path ends the span as OK and does not return an error.
 	anonSession, err := teltrace.RunInSpan(ctx, tracer, "mcp.integration.newclient.anonymous_try", "anonymous_try_finished",
 		func(anonCtx context.Context) (*mcpsdk.ClientSession, error) {
-			sess, cerr := connectStreamable(anonCtx, integration.Endpoint, httpClient)
+			sess, cerr := connectStreamable(anonCtx, integration.Endpoint.String, httpClient)
 			if cerr == nil {
 				return sess, nil
 			}
@@ -147,7 +147,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	var octx oauthclient.OAuthContext
 	octx, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.resolve_service_key", "resolved oauth service key",
 		func(ctx2 context.Context) (oauthclient.OAuthContext, error) {
-			return oauthmcpextra.ResolveOAuthContext(ctx2, integration.Endpoint, httpClient)
+			return oauthmcpextra.ResolveOAuthContext(ctx2, integration.Endpoint.String, httpClient)
 		})
 	if err != nil {
 		return nil, err
@@ -288,7 +288,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	// Step 5 — connect with oauth2-backed HTTP client; no SDK OAuthHandler (bearer from Transport).
 	oauthSession, err := teltrace.RunInSpan(ctx, tracer, "mcp.integration.newclient.oauth_transport", "streamable connect with oauth2 http client",
 		func(oauthCtx context.Context) (*mcpsdk.ClientSession, error) {
-			return connectStreamable(oauthCtx, integration.Endpoint, authHTTP)
+			return connectStreamable(oauthCtx, integration.Endpoint.String, authHTTP)
 		})
 	if err != nil {
 		return nil, err
@@ -487,7 +487,7 @@ func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSes
 	)
 
 	// No Bearer: open servers succeed here; auth-gated servers return 401 → interactive required.
-	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, httpClient); err != nil {
+	if sess, err = connectStreamable(ctx, c.Integration.Endpoint.String, httpClient); err != nil {
 		if st, ok := statusFromErr(err, httpRecorder); ok && st == client.StatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}
@@ -513,7 +513,7 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.Exclusi
 	httpClient := httpClientForMCPStream(httpRecorder)
 
 	var octx oauthclient.OAuthContext
-	if octx, err = oauthmcpextra.ResolveOAuthContext(ctx, c.Integration.Endpoint, httpClient); err != nil {
+	if octx, err = oauthmcpextra.ResolveOAuthContext(ctx, c.Integration.Endpoint.String, httpClient); err != nil {
 		return err
 	}
 
@@ -561,7 +561,7 @@ func (c *Client) reconnectWithOAuthToken(ctx context.Context, e *session.Exclusi
 
 	// New streamable session; refresh persists updated access tokens via SavingTokenSource.
 	var sess *mcpsdk.ClientSession
-	if sess, err = connectStreamable(ctx, c.Integration.Endpoint, authHTTP); err != nil {
+	if sess, err = connectStreamable(ctx, c.Integration.Endpoint.String, authHTTP); err != nil {
 		if st, ok := statusFromErr(err, baseRecorder); ok && st == client.StatusAuthRequired {
 			return oauthclient.ErrOAuthInteractiveRequired
 		}

@@ -9,7 +9,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -29,10 +29,12 @@ const (
 	OAuthPhaseFailed          = "failed"
 )
 
+const oauthCancelWaitTimeout = 5 * time.Second
+
 // IntegrationOAuthCallbackPath is the URL path (under the app’s public origin) used as
 // redirect_uri for MCP integration browser OAuth. It must match the unauthenticated route
 // registered by the HTTP server ([pkg/server/routes.go]).
-const IntegrationOAuthCallbackPath = "/v1/oauth/callback/mcp"
+const IntegrationOAuthCallbackPath = "/v2/oauth/callback/mcp"
 
 // OAuthConnectStatus is returned by [IntegrationOAuthConnectStatus] for JSON APIs.
 type OAuthConnectStatus struct {
@@ -72,7 +74,11 @@ func BeginIntegrationOAuthConnect(ctx context.Context, integrationID ulid.ULID) 
 	// an abandoned browser flow and allow a fresh [BeginIntegrationOAuthConnect].
 	asyncCtx := teltrace.DetachContextForAsync(ctx)
 	jobCtx, jobCancel := context.WithCancel(asyncCtx)
-	job := &oauthConnectJob{phase: OAuthPhaseRunning, cancel: jobCancel}
+	job := &oauthConnectJob{
+		phase:  OAuthPhaseRunning,
+		cancel: jobCancel,
+		done:   make(chan struct{}),
+	}
 	if _, loaded := gw.oauthConnectJobs.LoadOrStore(idStr, job); loaded {
 		jobCancel()
 		return ErrOAuthConnectBusy
@@ -115,9 +121,18 @@ func CancelIntegrationOAuthConnect(integrationID ulid.ULID) (cancelled bool) {
 	j.phase = OAuthPhaseFailed
 	j.errMsg = "Sign-in was canceled."
 	c := j.cancel
+	done := j.done
 	j.mu.Unlock()
 	if c != nil {
 		c()
+	}
+	if done != nil {
+		timer := time.NewTimer(oauthCancelWaitTimeout)
+		defer timer.Stop()
+		select {
+		case <-done:
+		case <-timer.C:
+		}
 	}
 	return true
 }
@@ -191,6 +206,7 @@ type oauthConnectJob struct {
 	authURL string
 	errMsg  string
 	cancel  context.CancelFunc // parent of the connect context; ends an in-flight interactive wait
+	done    chan struct{}      // closed when runIntegrationOAuthConnect returns
 }
 
 // oauthConnectInProgress checks if there is a running or awaiting browser OAuth
@@ -229,6 +245,9 @@ func publishOAuthAuthURL(gw *Gateway, integrationID ulid.ULID, authURL string) {
 
 // runIntegrationOAuthConnect runs the OAuth connect job as a background goroutine.
 func runIntegrationOAuthConnect(parentCtx context.Context, gw *Gateway, integrationID ulid.ULID, job *oauthConnectJob) {
+	if job != nil && job.done != nil {
+		defer close(job.done)
+	}
 	defer scheduleOAuthJobRemoval(gw, integrationID.String(), job, 2*time.Minute)
 	if job.cancel != nil {
 		defer job.cancel()

@@ -1,108 +1,97 @@
 package mock
 
 import (
-	"context"
+	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// Integration Transaction methods
+// IntegrationStore
 //===========================================================================
 
-func (t *Tx) ListIntegrations(page *models.ULIDCursor) (*models.IntegrationsPage, error) {
-	t.incCall("ListIntegrations")
-	mustOn("OnListIntegrations", t.OnListIntegrations)
-	return t.OnListIntegrations(page)
+const (
+	ListIntegrations              = "ListIntegrations"
+	CreateIntegration             = "CreateIntegration"
+	RetrieveIntegration           = "RetrieveIntegration"
+	UpdateIntegration             = "UpdateIntegration"
+	UpdateIntegrationStatus       = "UpdateIntegrationStatus"
+	AtomicUpdateIntegrationStatus = "AtomicUpdateIntegrationStatus"
+	DeleteIntegration             = "DeleteIntegration"
+)
+
+func (s *Store) ListIntegrations(filter filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
+	if s.OnListIntegrations != nil {
+		s.calls[ListIntegrations]++
+		return s.OnListIntegrations(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListIntegrations))
 }
 
-func (t *Tx) CreateIntegration(in *models.Integration) error {
-	t.incCall("CreateIntegration")
-	mustOn("OnCreateIntegration", t.OnCreateIntegration)
-	return t.OnCreateIntegration(in)
+func (s *Store) CreateIntegration(integration *models.Integration) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateIntegration != nil {
+		s.calls[CreateIntegration]++
+		return s.OnCreateIntegration(integration)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateIntegration))
 }
 
-func (t *Tx) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
-	t.incCall("RetrieveIntegration")
-	mustOn("OnRetrieveIntegration", t.OnRetrieveIntegration)
-	return t.OnRetrieveIntegration(id)
+func (s *Store) RetrieveIntegration(id ulid.ULID) (*models.Integration, error) {
+	if s.OnRetrieveIntegration != nil {
+		s.calls[RetrieveIntegration]++
+		return s.OnRetrieveIntegration(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveIntegration))
 }
 
-func (t *Tx) UpdateIntegration(u *models.Integration) error {
-	t.incCall("UpdateIntegration")
-	mustOn("OnUpdateIntegration", t.OnUpdateIntegration)
-	return t.OnUpdateIntegration(u)
+func (s *Store) UpdateIntegration(integration *models.Integration) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateIntegration != nil {
+		s.calls[UpdateIntegration]++
+		return s.OnUpdateIntegration(integration)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateIntegration))
 }
 
-func (t *Tx) UpdateIntegrationStatus(id ulid.ULID, status client.Status) error {
-	t.incCall("UpdateIntegrationStatus")
-	mustOn("OnUpdateIntegrationStatus", t.OnUpdateIntegrationStatus)
-	return t.OnUpdateIntegrationStatus(id, status)
+func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status client.Status) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateIntegrationStatus != nil {
+		s.calls[UpdateIntegrationStatus]++
+		return s.OnUpdateIntegrationStatus(id, status)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateIntegrationStatus))
 }
 
-func (t *Tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error {
-	t.incCall("AtomicUpdateIntegrationStatus")
-	mustOn("OnAtomicUpdateIntegrationStatus", t.OnAtomicUpdateIntegrationStatus)
-	return t.OnAtomicUpdateIntegrationStatus(id, expect, next)
+func (s *Store) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnAtomicUpdateIntegrationStatus != nil {
+		s.calls[AtomicUpdateIntegrationStatus]++
+		return s.OnAtomicUpdateIntegrationStatus(id, expect, next)
+	}
+	panic(errors.Fmt("%s callback is not mocked", AtomicUpdateIntegrationStatus))
 }
 
-func (t *Tx) DeleteIntegration(id ulid.ULID) error {
-	t.incCall("DeleteIntegration")
-	mustOn("OnDeleteIntegration", t.OnDeleteIntegration)
-	return t.OnDeleteIntegration(id)
-}
-
-//===========================================================================
-// Integration Store methods
-//===========================================================================
-
-func (s *Store) ListIntegrations(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error) {
-	s.incCall("ListIntegrations")
-	fn, _ := s.takeOn("OnListIntegrations").(func(ctx context.Context, page *models.ULIDCursor) (*models.IntegrationsPage, error))
-	mustOn("OnListIntegrations", fn)
-	return fn(ctx, page)
-}
-
-func (s *Store) CreateIntegration(ctx context.Context, in *models.Integration) error {
-	s.incCall("CreateIntegration")
-	fn, _ := s.takeOn("OnCreateIntegration").(func(context.Context, *models.Integration) error)
-	mustOn("OnCreateIntegration", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) RetrieveIntegration(ctx context.Context, id ulid.ULID) (*models.Integration, error) {
-	s.incCall("RetrieveIntegration")
-	fn, _ := s.takeOn("OnRetrieveIntegration").(func(ctx context.Context, id ulid.ULID) (*models.Integration, error))
-	mustOn("OnRetrieveIntegration", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) UpdateIntegration(ctx context.Context, u *models.Integration) error {
-	s.incCall("UpdateIntegration")
-	fn, _ := s.takeOn("OnUpdateIntegration").(func(ctx context.Context, u *models.Integration) error)
-	mustOn("OnUpdateIntegration", fn)
-	return fn(ctx, u)
-}
-
-func (s *Store) UpdateIntegrationStatus(ctx context.Context, id ulid.ULID, status client.Status) error {
-	s.incCall("UpdateIntegrationStatus")
-	fn, _ := s.takeOn("OnUpdateIntegrationStatus").(func(context.Context, ulid.ULID, client.Status) error)
-	mustOn("OnUpdateIntegrationStatus", fn)
-	return fn(ctx, id, status)
-}
-
-func (s *Store) AtomicUpdateIntegrationStatus(ctx context.Context, id ulid.ULID, expect, next client.Status) error {
-	s.incCall("AtomicUpdateIntegrationStatus")
-	fn, _ := s.takeOn("OnAtomicUpdateIntegrationStatus").(func(context.Context, ulid.ULID, client.Status, client.Status) error)
-	mustOn("OnAtomicUpdateIntegrationStatus", fn)
-	return fn(ctx, id, expect, next)
-}
-
-func (s *Store) DeleteIntegration(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteIntegration")
-	fn, _ := s.takeOn("OnDeleteIntegration").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteIntegration", fn)
-	return fn(ctx, id)
+func (s *Store) DeleteIntegration(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteIntegration != nil {
+		s.calls[DeleteIntegration]++
+		return s.OnDeleteIntegration(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteIntegration))
 }

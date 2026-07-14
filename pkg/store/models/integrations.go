@@ -7,169 +7,131 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"hash"
-	"time"
+	"strings"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
+//=============================================================================
+// Integration
+//=============================================================================
+
 type Integration struct {
-	BaseModel
-	Meta            JSONB
+	tidal.BaseModel
+	Meta            fields.NullJSONB
 	Name            string
-	Endpoint        string // Remote MCP server endpoint
-	Category        string
-	ProtocolVersion string
+	Endpoint        sql.NullString
+	AuthType        client.AuthType
+	Credentials     ulid.NullULID
+	ProtocolVersion sql.NullString
 	Capabilities    *Capabilities
-	ServerInfo      JSONB
+	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
 	Status          client.Status
-	LastRefresh     sql.NullTime
-	prompts         []*MCPPrompt
-	resources       []*MCPResource
-	tools           []*MCPTool
+	LastRefresh     fields.Timestamp
+	UsageID         ulid.NullULID
 }
 
-type Capabilities struct {
-	Completions  JSONB
-	Experimental JSONB
-	Logging      JSONB
-	Prompts      *PromptCapability
-	Resources    *ResourceCapability
-	Tools        *ToolCapability
+var (
+	_ tidal.Model    = (*Integration)(nil)
+	_ tidal.Preparer = (*Integration)(nil)
+)
+
+var integrationFields = [15]string{
+	"id",
+	"meta",
+	"name",
+	"endpoint",
+	"auth_type",
+	"credentials",
+	"protocol_version",
+	"capabilities",
+	"server_info",
+	"instructions",
+	"status",
+	"last_refresh",
+	"usage_id",
+	"created",
+	"modified",
 }
 
-type PromptCapability struct {
-	ListChanged bool
-}
-
-type ResourceCapability struct {
-	ListChanged bool
-	Subscribe   bool
-}
-
-type ToolCapability struct {
-	ListChanged bool
-}
-
-type IntegrationsPage struct {
-	Page
-	Integrations []*Integration
-}
-
-var _ Model = (*Integration)(nil)
-
-//===========================================================================
-// Database Methods
-//===========================================================================
-
-func (c *Capabilities) Scan(src any) error {
-	var j JSONB
-	if err := j.Scan(src); err != nil {
-		return err
-	}
-	return j.UnmarshalTo(c)
-}
-
-func (c Capabilities) Value() (driver.Value, error) {
-	var j JSONB
-	if err := j.MarshalFrom(c); err != nil {
-		return nil, err
-	}
-	return j.Value()
-}
-
-func (i *Integration) Prepare() (created bool, err error) {
-	if i.Status == client.StatusUnknown {
-		i.Status = client.StatusPending
-	}
-	return i.BaseModel.Prepare()
-}
-
-func (i *Integration) Scan(scanner Scanner) error {
+func (i *Integration) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&i.ID,
 		&i.Meta,
 		&i.Name,
 		&i.Endpoint,
-		&i.Category,
+		&i.AuthType,
+		&i.Credentials,
 		&i.ProtocolVersion,
 		&i.Capabilities,
 		&i.ServerInfo,
 		&i.Instructions,
 		&i.Status,
 		&i.LastRefresh,
+		&i.UsageID,
 		&i.Created,
 		&i.Modified,
 	)
 }
 
-func (i *Integration) Params() []any {
-	return []any{
-		i.ID,
-		i.Meta,
-		i.Name,
-		i.Endpoint,
-		i.Category,
-		i.ProtocolVersion,
-		i.Capabilities,
-		i.ServerInfo,
-		i.Instructions,
-		i.Status,
-		i.LastRefresh,
-		i.Created,
-		i.Modified,
+func (i *Integration) Fields(_ tidal.Operation) []string {
+	return integrationFields[:]
+}
+
+func (i *Integration) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "meta", Value: i.Meta},
+			{Name: "name", Value: i.Name},
+			{Name: "endpoint", Value: i.Endpoint},
+			{Name: "auth_type", Value: i.AuthType},
+			{Name: "credentials", Value: i.Credentials},
+			{Name: "protocol_version", Value: i.ProtocolVersion},
+			{Name: "capabilities", Value: i.Capabilities},
+			{Name: "server_info", Value: i.ServerInfo},
+			{Name: "instructions", Value: i.Instructions},
+			{Name: "status", Value: i.Status},
+			{Name: "last_refresh", Value: i.LastRefresh},
+			{Name: "usage_id", Value: i.UsageID},
+			{Name: "modified", Value: i.Modified},
+			{Name: "id", Value: i.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: i.ID},
+			{Name: "meta", Value: i.Meta},
+			{Name: "name", Value: i.Name},
+			{Name: "endpoint", Value: i.Endpoint},
+			{Name: "auth_type", Value: i.AuthType},
+			{Name: "credentials", Value: i.Credentials},
+			{Name: "protocol_version", Value: i.ProtocolVersion},
+			{Name: "capabilities", Value: i.Capabilities},
+			{Name: "server_info", Value: i.ServerInfo},
+			{Name: "instructions", Value: i.Instructions},
+			{Name: "status", Value: i.Status},
+			{Name: "last_refresh", Value: i.LastRefresh},
+			{Name: "usage_id", Value: i.UsageID},
+			{Name: "created", Value: i.Created},
+			{Name: "modified", Value: i.Modified},
+		}
 	}
 }
 
-func (i *Integration) UpdateParams() []any {
-	return []any{
-		i.Meta,
-		i.Name,
-		i.Endpoint,
-		i.Category,
-		i.ProtocolVersion,
-		i.Capabilities,
-		i.ServerInfo,
-		i.Instructions,
-		i.Status,
-		i.LastRefresh,
-		i.Modified,
-		i.ID,
+func (i *Integration) Prepare(op tidal.Operation) {
+	i.BaseModel.Prepare(op)
+
+	if op == tidal.Create && i.Status == client.StatusUnknown {
+		i.Status = client.StatusPending
 	}
 }
-
-//===========================================================================
-// Associations
-//===========================================================================
-
-func (i *Integration) SetPrompts(prompts []*MCPPrompt) {
-	i.prompts = prompts
-}
-
-func (i *Integration) Prompts() []*MCPPrompt {
-	return i.prompts
-}
-
-func (i *Integration) SetResources(resources []*MCPResource) {
-	i.resources = resources
-}
-
-func (i *Integration) Resources() []*MCPResource {
-	return i.resources
-}
-
-func (i *Integration) SetTools(tools []*MCPTool) {
-	i.tools = tools
-}
-
-func (i *Integration) Tools() []*MCPTool {
-	return i.tools
-}
-
-//===========================================================================
-// Hashing
-//===========================================================================
 
 // Returns an SHA256 hash for the [Integration] suitable for comparing two
 // instances' data.
@@ -181,64 +143,31 @@ func (i *Integration) Hash() hash.Hash {
 
 // Returns a byte slice of the relevant data for hashing this [Integration].
 func (i *Integration) HashDataBytes() []byte {
-	// JSON must be compacted for any JSONB fields because Postgres (and
-	// possibly other databases) will return JSON stored in a JSONB with extra
-	// spaces after the colon separating keys and values and after the comma
-	// between the key/value pairs. Fallback is to simply use the JSONB as-is.
-	var compactMeta, compactServerInfo bytes.Buffer
-	if err := json.Compact(&compactMeta, i.Meta); err != nil {
-		compactMeta.Reset()
-		compactMeta.Write(i.Meta)
-	}
-	if err := json.Compact(&compactServerInfo, i.ServerInfo); err != nil {
-		compactServerInfo.Reset()
-		compactServerInfo.Write(i.ServerInfo)
-	}
-
 	// Not including the BaseModel, Status, or LastRefresh fields
 	var buf bytes.Buffer
-	buf.Write(compactMeta.Bytes())
+	if i.Meta.Valid {
+		buf.Write(i.Meta.JSONB.Normalize())
+	}
 	buf.WriteString(i.Name)
-	buf.WriteString(i.Endpoint)
-	buf.WriteString(i.Category)
-	buf.WriteString(i.ProtocolVersion)
+	buf.WriteString(i.Endpoint.String)
+	buf.WriteString(string(i.AuthType))
+	buf.WriteString(i.ProtocolVersion.String)
 	if capabilities, err := json.Marshal(i.Capabilities); err == nil {
 		buf.Write(capabilities)
 	}
-	buf.Write(compactServerInfo.Bytes())
+	if i.ServerInfo.Valid {
+		buf.Write(i.ServerInfo.JSONB.Normalize())
+	}
 	buf.WriteString(i.Instructions.String)
 
 	return buf.Bytes()
 }
 
-//===========================================================================
-// Copies
-//===========================================================================
-
-// Returns a deep copy of the [Integration] including all of the server tools,
-// resources, prompts, or any other attached capabilities.
+// Returns a copy of the [Integration] row. MCP tools, resources, and prompts
+// are stored separately and are not included; use [Integration.Copy] directly
+// when that is sufficient.
 func (i *Integration) DeepCopy() *Integration {
-	out := i.Copy()
-
-	tools := make([]*MCPTool, 0, len(i.Tools()))
-	for _, tool := range i.Tools() {
-		tools = append(tools, tool.DeepCopy())
-	}
-	out.SetTools(tools)
-
-	resources := make([]*MCPResource, 0, len(i.Resources()))
-	for _, resource := range i.Resources() {
-		resources = append(resources, resource.DeepCopy())
-	}
-	out.SetResources(resources)
-
-	prompts := make([]*MCPPrompt, 0, len(i.Prompts()))
-	for _, prompt := range i.Prompts() {
-		prompts = append(prompts, prompt.DeepCopy())
-	}
-	out.SetPrompts(prompts)
-
-	return out
+	return i.Copy()
 }
 
 // Returns a copy of the [Integration] that does not include server tools,
@@ -248,16 +177,28 @@ func (i *Integration) Copy() *Integration {
 		BaseModel:       i.BaseModel,
 		Name:            i.Name,
 		Endpoint:        i.Endpoint,
-		Category:        i.Category,
+		AuthType:        i.AuthType,
+		Credentials:     i.Credentials,
 		ProtocolVersion: i.ProtocolVersion,
 		Capabilities:    i.Capabilities.DeepCopy(),
 		Instructions:    i.Instructions,
 		Status:          i.Status,
 		LastRefresh:     i.LastRefresh,
+		UsageID:         i.UsageID,
 	}
 
-	i.Meta = append(out.Meta, i.Meta...)
-	i.ServerInfo = append(out.ServerInfo, i.ServerInfo...)
+	if i.Meta.Valid {
+		out.Meta = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), i.Meta.JSONB...),
+		}
+	}
+	if i.ServerInfo.Valid {
+		out.ServerInfo = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), i.ServerInfo.JSONB...),
+		}
+	}
 
 	return out
 }
@@ -274,10 +215,10 @@ func (i *Integration) CopyFromInit(init *mcpsdk.InitializeResult) (copy *Integra
 
 // Updates the [Integration] with [mcpsdk.InitializeResult] values in-place.
 func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) {
-	i.LastRefresh = sql.NullTime{Valid: true, Time: time.Now()}
+	i.LastRefresh = fields.TimeNow()
 
 	if init.GetMeta() != nil {
-		if i.Meta, err = json.Marshal(init.GetMeta()); err != nil {
+		if err = i.Meta.MarshalFrom(init.GetMeta()); err != nil {
 			return err
 		}
 	}
@@ -286,18 +227,26 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 		i.Capabilities = &Capabilities{}
 
 		if init.Capabilities.Completions != nil {
-			i.Capabilities.Completions = JSONB("{}")
+			i.Capabilities.Completions = fields.NullJSONB{
+				Valid: true,
+				JSONB: fields.JSONB(`{}`),
+			}
 		}
 
 		if init.Capabilities.Experimental != nil {
-			i.Capabilities.Experimental = JSONB("{}")
+			i.Capabilities.Experimental = fields.NullJSONB{
+				Valid: true,
+				JSONB: fields.JSONB(`{}`),
+			}
 		}
 
 		if init.Capabilities.Logging != nil {
-			i.Capabilities.Logging = JSONB("{}")
+			i.Capabilities.Logging = fields.NullJSONB{
+				Valid: true,
+				JSONB: fields.JSONB(`{}`),
+			}
 		}
 
-		i.Capabilities = &Capabilities{}
 		if init.Capabilities.Prompts != nil {
 			i.Capabilities.Prompts = &PromptCapability{
 				ListChanged: init.Capabilities.Prompts.ListChanged,
@@ -317,16 +266,195 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 	}
 
 	i.Instructions = sql.NullString{Valid: true, String: init.Instructions}
-
-	i.ProtocolVersion = init.ProtocolVersion
+	i.ProtocolVersion = sql.NullString{Valid: true, String: init.ProtocolVersion}
 
 	if init.ServerInfo != nil {
-		if i.ServerInfo, err = json.Marshal(init.ServerInfo); err != nil {
+		if err = i.ServerInfo.MarshalFrom(init.ServerInfo); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+//=============================================================================
+// Category
+//=============================================================================
+
+// Category is a generic hierarchical grouping row.
+type Category struct {
+	tidal.BaseModel
+	Name        string // Human-readable category name.
+	Slug        string // URL-safe category slug.
+	Description sql.NullString
+	ParentID    ulid.NullULID
+}
+
+var (
+	_ tidal.Model     = (*Category)(nil)
+	_ tidal.Preparer  = (*Category)(nil)
+	_ tidal.Validator = (*Category)(nil)
+)
+
+var categoryFields = [7]string{
+	"id",
+	"name",
+	"slug",
+	"description",
+	"parent_id",
+	"created",
+	"modified",
+}
+
+func (c *Category) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&c.ID,
+		&c.Name,
+		&c.Slug,
+		&c.Description,
+		&c.ParentID,
+		&c.Created,
+		&c.Modified,
+	)
+}
+
+func (c *Category) Fields(_ tidal.Operation) []string {
+	return categoryFields[:]
+}
+
+func (c *Category) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "name", Value: c.Name},
+			{Name: "slug", Value: c.Slug},
+			{Name: "description", Value: c.Description},
+			{Name: "parent_id", Value: c.ParentID},
+			{Name: "modified", Value: c.Modified},
+			{Name: "id", Value: c.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: c.ID},
+			{Name: "name", Value: c.Name},
+			{Name: "slug", Value: c.Slug},
+			{Name: "description", Value: c.Description},
+			{Name: "parent_id", Value: c.ParentID},
+			{Name: "created", Value: c.Created},
+			{Name: "modified", Value: c.Modified},
+		}
+	}
+}
+
+func (c *Category) Prepare(op tidal.Operation) {
+	c.BaseModel.Prepare(op)
+	if c.Slug == "" && c.Name != "" {
+		c.Slug = slugify.Slugify(c.Name)
+	}
+}
+
+func (c *Category) Validate(op tidal.Operation) (err error) {
+	if err = c.BaseModel.Validate(op); err != nil {
+		return err
+	}
+
+	return joinValidation(err,
+		requireSlugWhenName(c.Name, c.Slug),
+		requireNonEmpty(c.Name),
+		requireNonEmpty(c.Slug),
+		requireMaxLength(c.Name, maxVarchar256),
+		requireMaxLength(c.Slug, maxVarchar256),
+	)
+}
+
+//=============================================================================
+// IntegrationCategory
+//=============================================================================
+
+// IntegrationCategory is an association between integrations and categories.
+type IntegrationCategory struct {
+	IntegrationID ulid.ULID
+	CategoryID    ulid.ULID
+	Created       fields.Timestamp
+}
+
+var (
+	_ tidal.Model    = (*IntegrationCategory)(nil)
+	_ tidal.Preparer = (*IntegrationCategory)(nil)
+)
+
+var integrationCategoryFields = [3]string{
+	"integration_id",
+	"category_id",
+	"created",
+}
+
+func (a *IntegrationCategory) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&a.IntegrationID,
+		&a.CategoryID,
+		&a.Created,
+	)
+}
+
+func (a *IntegrationCategory) Fields(_ tidal.Operation) []string {
+	return integrationCategoryFields[:]
+}
+
+func (a *IntegrationCategory) Params(_ tidal.Operation) []sql.NamedArg {
+	return []sql.NamedArg{
+		{Name: "integration_id", Value: a.IntegrationID},
+		{Name: "category_id", Value: a.CategoryID},
+		{Name: "created", Value: a.Created},
+	}
+}
+
+func (a *IntegrationCategory) Prepare(op tidal.Operation) {
+	if op == tidal.Create && a.Created.IsZero() {
+		a.Created = fields.TimeNow()
+	}
+}
+
+//=============================================================================
+// Capabilities
+//=============================================================================
+
+type Capabilities struct {
+	Completions  fields.NullJSONB
+	Experimental fields.NullJSONB
+	Logging      fields.NullJSONB
+	Prompts      *PromptCapability
+	Resources    *ResourceCapability
+	Tools        *ToolCapability
+}
+
+type PromptCapability struct {
+	ListChanged bool
+}
+
+type ResourceCapability struct {
+	ListChanged bool
+	Subscribe   bool
+}
+
+type ToolCapability struct {
+	ListChanged bool
+}
+
+func (c *Capabilities) Scan(src any) error {
+	var j fields.JSONB
+	if err := j.Scan(src); err != nil {
+		return err
+	}
+	return j.UnmarshalTo(c)
+}
+
+func (c Capabilities) Value() (driver.Value, error) {
+	var j fields.JSONB
+	if err := j.MarshalFrom(c); err != nil {
+		return nil, err
+	}
+	return j.Value()
 }
 
 // Returns a deep copy of the [Capabilities].
@@ -337,9 +465,24 @@ func (c *Capabilities) DeepCopy() *Capabilities {
 
 	out := &Capabilities{}
 
-	out.Completions = append(out.Completions, c.Completions...)
-	out.Experimental = append(out.Experimental, c.Experimental...)
-	out.Logging = append(out.Logging, c.Logging...)
+	if c.Completions.Valid {
+		out.Completions = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), c.Completions.JSONB...),
+		}
+	}
+	if c.Experimental.Valid {
+		out.Experimental = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), c.Experimental.JSONB...),
+		}
+	}
+	if c.Logging.Valid {
+		out.Logging = fields.NullJSONB{
+			Valid: true,
+			JSONB: append(fields.JSONB(nil), c.Logging.JSONB...),
+		}
+	}
 
 	if c.Prompts != nil {
 		out.Prompts = &PromptCapability{
@@ -361,4 +504,274 @@ func (c *Capabilities) DeepCopy() *Capabilities {
 	}
 
 	return out
+}
+
+//=============================================================================
+// Equality and Comparison
+//=============================================================================
+
+// Compare provides a stable total ordering over PromptCapability fields.
+func (c *PromptCapability) Compare(other *PromptCapability) int {
+	if c == nil || other == nil {
+		if c == other {
+			return 0
+		}
+		if c == nil {
+			return -1
+		}
+		return 1
+	}
+	return CompareBool(c.ListChanged, other.ListChanged)
+}
+
+// Equal reports whether two PromptCapability values are field-for-field identical.
+func (c *PromptCapability) Equal(other *PromptCapability) bool {
+	if c == nil || other == nil {
+		return c == other
+	}
+	return c.ListChanged == other.ListChanged
+}
+
+// Compare provides a stable total ordering over ResourceCapability fields.
+func (c *ResourceCapability) Compare(other *ResourceCapability) int {
+	if c == nil || other == nil {
+		if c == other {
+			return 0
+		}
+		if c == nil {
+			return -1
+		}
+		return 1
+	}
+	if c0 := CompareBool(c.ListChanged, other.ListChanged); c0 != 0 {
+		return c0
+	}
+	return CompareBool(c.Subscribe, other.Subscribe)
+}
+
+// Equal reports whether two ResourceCapability values are field-for-field identical.
+func (c *ResourceCapability) Equal(other *ResourceCapability) bool {
+	if c == nil || other == nil {
+		return c == other
+	}
+	return c.ListChanged == other.ListChanged && c.Subscribe == other.Subscribe
+}
+
+// Compare provides a stable total ordering over ToolCapability fields.
+func (c *ToolCapability) Compare(other *ToolCapability) int {
+	if c == nil || other == nil {
+		if c == other {
+			return 0
+		}
+		if c == nil {
+			return -1
+		}
+		return 1
+	}
+	return CompareBool(c.ListChanged, other.ListChanged)
+}
+
+// Equal reports whether two ToolCapability values are field-for-field identical.
+func (c *ToolCapability) Equal(other *ToolCapability) bool {
+	if c == nil || other == nil {
+		return c == other
+	}
+	return c.ListChanged == other.ListChanged
+}
+
+// Compare provides a stable total ordering over all Capabilities fields.
+func (c *Capabilities) Compare(other *Capabilities) int {
+	if c == nil || other == nil {
+		if c == other {
+			return 0
+		}
+		if c == nil {
+			return -1
+		}
+		return 1
+	}
+	if c0 := CompareNullJSONB(c.Completions, other.Completions); c0 != 0 {
+		return c0
+	}
+	if c0 := CompareNullJSONB(c.Experimental, other.Experimental); c0 != 0 {
+		return c0
+	}
+	if c0 := CompareNullJSONB(c.Logging, other.Logging); c0 != 0 {
+		return c0
+	}
+	if c0 := c.Prompts.Compare(other.Prompts); c0 != 0 {
+		return c0
+	}
+	if c0 := c.Resources.Compare(other.Resources); c0 != 0 {
+		return c0
+	}
+	return c.Tools.Compare(other.Tools)
+}
+
+// Equal reports whether two Capabilities values are field-for-field identical.
+func (c *Capabilities) Equal(other *Capabilities) bool {
+	if c == nil || other == nil {
+		return c == other
+	}
+	return c.Completions.Equal(other.Completions) &&
+		c.Experimental.Equal(other.Experimental) &&
+		c.Logging.Equal(other.Logging) &&
+		c.Prompts.Equal(other.Prompts) &&
+		c.Resources.Equal(other.Resources) &&
+		c.Tools.Equal(other.Tools)
+}
+
+// Compare provides a stable total ordering over all persisted Category fields.
+func (c *Category) Compare(other *Category) int {
+	if c == nil || other == nil {
+		if c == other {
+			return 0
+		}
+		if c == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c0 := c.BaseModel.Compare(other.BaseModel); c0 != 0 {
+		return c0
+	}
+	if c0 := strings.Compare(c.Name, other.Name); c0 != 0 {
+		return c0
+	}
+	if c0 := strings.Compare(c.Slug, other.Slug); c0 != 0 {
+		return c0
+	}
+	if c0 := CompareNullString(c.Description, other.Description); c0 != 0 {
+		return c0
+	}
+	if c0 := CompareNullULID(c.ParentID, other.ParentID); c0 != 0 {
+		return c0
+	}
+	if c0 := c.Created.Compare(other.Created); c0 != 0 {
+		return c0
+	}
+	return c.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Category values are field-for-field identical.
+func (c *Category) Equal(other *Category) bool {
+	if c == nil || other == nil {
+		return c == other
+	}
+	return c.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted IntegrationCategory fields.
+func (a *IntegrationCategory) Compare(other *IntegrationCategory) int {
+	if a == nil || other == nil {
+		if a == other {
+			return 0
+		}
+		if a == nil {
+			return -1
+		}
+		return 1
+	}
+
+	if c := a.IntegrationID.Compare(other.IntegrationID); c != 0 {
+		return c
+	}
+	if c := a.CategoryID.Compare(other.CategoryID); c != 0 {
+		return c
+	}
+	return a.Created.Compare(other.Created)
+}
+
+// Equal reports whether two IntegrationCategory values are field-for-field identical.
+func (a *IntegrationCategory) Equal(other *IntegrationCategory) bool {
+	if a == nil || other == nil {
+		return a == other
+	}
+	return a.Compare(other) == 0
+}
+
+// Compare provides a stable total ordering over all persisted Integration fields.
+func (i *Integration) Compare(other *Integration) int {
+	if i == nil || other == nil {
+		if i == other {
+			return 0
+		}
+		if i == nil {
+			return -1
+		}
+		return 1
+	}
+	if c := i.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(i.Meta, other.Meta); c != 0 {
+		return c
+	}
+	if c := strings.Compare(i.Name, other.Name); c != 0 {
+		return c
+	}
+	if c := CompareNullString(i.Endpoint, other.Endpoint); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(i.AuthType), int64(other.AuthType)); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(i.Credentials, other.Credentials); c != 0 {
+		return c
+	}
+	if c := CompareNullString(i.ProtocolVersion, other.ProtocolVersion); c != 0 {
+		return c
+	}
+	if c := i.Capabilities.Compare(other.Capabilities); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(i.ServerInfo, other.ServerInfo); c != 0 {
+		return c
+	}
+	if c := CompareNullString(i.Instructions, other.Instructions); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(i.Status), int64(other.Status)); c != 0 {
+		return c
+	}
+	if c := i.LastRefresh.Compare(other.LastRefresh); c != 0 {
+		return c
+	}
+	if c := CompareNullULID(i.UsageID, other.UsageID); c != 0 {
+		return c
+	}
+	if c := i.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return i.Modified.Compare(other.Modified)
+}
+
+// Equal reports whether two Integration values are field-for-field identical,
+// excluding in-memory association fields.
+func (i *Integration) Equal(other *Integration) bool {
+	if i == nil || other == nil {
+		return i == other
+	}
+	return i.BaseModel.Equal(other.BaseModel) &&
+		i.Name == other.Name &&
+		i.Endpoint == other.Endpoint &&
+		i.AuthType == other.AuthType &&
+		i.ProtocolVersion == other.ProtocolVersion &&
+		i.Instructions == other.Instructions &&
+		i.Status == other.Status &&
+		CompareNullULID(i.Credentials, other.Credentials) == 0 &&
+		CompareNullULID(i.UsageID, other.UsageID) == 0 &&
+		i.LastRefresh.Equal(other.LastRefresh) &&
+		i.Meta.Equal(other.Meta) &&
+		i.ServerInfo.Equal(other.ServerInfo) &&
+		i.Capabilities.Equal(other.Capabilities)
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (i *Integration) Resource() resource.Resource {
+	return resource.Integration
 }

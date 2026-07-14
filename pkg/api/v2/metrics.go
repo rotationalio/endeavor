@@ -1,6 +1,6 @@
 package api
 
-import "go.rtnl.ai/endeavor/pkg/storev2/models"
+import "go.rtnl.ai/endeavor/pkg/store/models"
 
 type Metric struct{}
 

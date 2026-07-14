@@ -6,9 +6,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 )
 
@@ -108,6 +109,6 @@ func TestShibbolethConstants_Untouched(t *testing.T) {
 	// ****** DO NOT CHANGE THESE VALUES! ******
 	// ****** DO NOT CHANGE THESE VALUES! ******
 	// ****** DO NOT CHANGE THESE VALUES! ******
-	require.Equal(t, "_endeavor_coffer_shibboleth_namespace-72386cc", coffer.ShibbolethNSForTest())
-	require.Equal(t, "shibboleth_plaintext-72386cc", coffer.ShibbolethPlainForTest())
+	require.Equal(t, "_endeavor_coffer_shibboleth_namespace-72386cc", cofferconst.ShibbolethNS)
+	require.Equal(t, "shibboleth_plaintext-72386cc", cofferconst.ShibbolethPlain)
 }

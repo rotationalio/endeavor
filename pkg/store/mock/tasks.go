@@ -1,107 +1,92 @@
 package mock
 
 import (
-	"context"
-
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// Task Transaction methods
+// TaskStore
 //===========================================================================
 
-func (t *Tx) ListTasks(agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
-	t.incCall("ListTasks")
-	mustOn("OnListTasks", t.OnListTasks)
-	return t.OnListTasks(agentID, page)
+const (
+	ListTasks                = "ListTasks"
+	CreateTask               = "CreateTask"
+	TaskExists               = "TaskExists"
+	RetrieveTask             = "RetrieveTask"
+	UpdateTask               = "UpdateTask"
+	DeleteTask               = "DeleteTask"
+	VerifyAndUpdateTaskState = "VerifyAndUpdateTaskState"
+)
+
+func (s *Store) ListTasks(filter filter.ListFilter) (tidal.Cursor[*models.Task], error) {
+	if s.OnListTasks != nil {
+		s.calls[ListTasks]++
+		return s.OnListTasks(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListTasks))
 }
 
-func (t *Tx) CreateTask(in *models.Task) error {
-	t.incCall("CreateTask")
-	mustOn("OnCreateTask", t.OnCreateTask)
-	return t.OnCreateTask(in)
+func (s *Store) CreateTask(task *models.Task) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateTask != nil {
+		s.calls[CreateTask]++
+		return s.OnCreateTask(task)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateTask))
 }
 
-func (t *Tx) TaskExists(id any) (ulid.ULID, error) {
-	t.incCall("TaskExists")
-	mustOn("OnTaskExists", t.OnTaskExists)
-	return t.OnTaskExists(id)
+func (s *Store) TaskExists(arg sql.NamedArg) (ulid.ULID, error) {
+	if s.OnTaskExists != nil {
+		s.calls[TaskExists]++
+		return s.OnTaskExists(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", TaskExists))
 }
 
-func (t *Tx) SlugifyTask(title string, agentID ulid.ULID) (string, error) {
-	t.incCall("SlugifyTask")
-	mustOn("OnSlugifyTask", t.OnSlugifyTask)
-	return t.OnSlugifyTask(title, agentID)
+func (s *Store) RetrieveTask(arg sql.NamedArg) (*models.Task, error) {
+	if s.OnRetrieveTask != nil {
+		s.calls[RetrieveTask]++
+		return s.OnRetrieveTask(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveTask))
 }
 
-func (t *Tx) RetrieveTask(id any) (*models.Task, error) {
-	t.incCall("RetrieveTask")
-	mustOn("OnRetrieveTask", t.OnRetrieveTask)
-	return t.OnRetrieveTask(id)
+func (s *Store) UpdateTask(task *models.Task) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateTask != nil {
+		s.calls[UpdateTask]++
+		return s.OnUpdateTask(task)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateTask))
 }
 
-func (t *Tx) UpdateTask(in *models.Task) error {
-	t.incCall("UpdateTask")
-	mustOn("OnUpdateTask", t.OnUpdateTask)
-	return t.OnUpdateTask(in)
+func (s *Store) DeleteTask(arg sql.NamedArg) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteTask != nil {
+		s.calls[DeleteTask]++
+		return s.OnDeleteTask(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteTask))
 }
 
-func (t *Tx) DeleteTask(id ulid.ULID) error {
-	t.incCall("DeleteTask")
-	mustOn("OnDeleteTask", t.OnDeleteTask)
-	return t.OnDeleteTask(id)
-}
-
-//===========================================================================
-// Task Store methods
-//===========================================================================
-
-func (s *Store) ListTasks(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error) {
-	s.incCall("ListTasks")
-	fn, _ := s.takeOn("OnListTasks").(func(ctx context.Context, agentID ulid.ULID, page *models.ULIDCursor) (*models.TaskPage, error))
-	mustOn("OnListTasks", fn)
-	return fn(ctx, agentID, page)
-}
-
-func (s *Store) CreateTask(ctx context.Context, in *models.Task) error {
-	s.incCall("CreateTask")
-	fn, _ := s.takeOn("OnCreateTask").(func(context.Context, *models.Task) error)
-	mustOn("OnCreateTask", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) CreateCompassAgentTasks(ctx context.Context, in []*models.Task) ([]*models.Task, error) {
-	s.incCall("CreateCompassAgentTasks")
-	fn, _ := s.takeOn("OnCreateCompassAgentTasks").(func(context.Context, []*models.Task) ([]*models.Task, error))
-	mustOn("OnCreateCompassAgentTasks", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) TaskExists(ctx context.Context, id any) (ulid.ULID, error) {
-	s.incCall("TaskExists")
-	fn, _ := s.takeOn("OnTaskExists").(func(context.Context, any) (ulid.ULID, error))
-	mustOn("OnTaskExists", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) RetrieveTask(ctx context.Context, id any) (*models.Task, error) {
-	s.incCall("RetrieveTask")
-	fn, _ := s.takeOn("OnRetrieveTask").(func(context.Context, any) (*models.Task, error))
-	mustOn("OnRetrieveTask", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) UpdateTask(ctx context.Context, in *models.Task) error {
-	s.incCall("UpdateTask")
-	fn, _ := s.takeOn("OnUpdateTask").(func(context.Context, *models.Task) error)
-	mustOn("OnUpdateTask", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) DeleteTask(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteTask")
-	fn, _ := s.takeOn("OnDeleteTask").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteTask", fn)
-	return fn(ctx, id)
+func (s *Store) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnVerifyAndUpdateTaskState != nil {
+		s.calls[VerifyAndUpdateTaskState]++
+		return s.OnVerifyAndUpdateTaskState(taskID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", VerifyAndUpdateTaskState))
 }
