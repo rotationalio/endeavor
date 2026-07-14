@@ -8,8 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -23,6 +21,7 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/logger"
+	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
 )
 
@@ -31,55 +30,58 @@ import (
 //=============================================================================
 
 // v2APISuite is the shared harness for JSON APIv2 server integration tests. Uses
-// a sqlite storev2 backend for most tests and a mock storev2 backend for tests
+// a DatabaseSuite-backed primary store plus a mock storev2 backend for tests
 // that require non-standard store behavior.
 type v2APISuite struct {
-	suite.Suite
+	tsuite.DatabaseSuite
 
 	Srv         *server.Server
 	Auth        *authtest.Server
 	Token       string
-	SQLiteStore *store.Store
+	DBStore     *store.Store
 	MockStore   *store.Store
 	MockBackend *mock.Store
-
-	dbDir      string
-	sqlitePath string
+	Cfg         config.Config
 }
 
 // TestV2APISuite runs APIv2 server integration tests.
 func TestV2APISuite(t *testing.T) {
-	suite.Run(t, new(v2APISuite))
+	conftest.RunSuites(t, conftest.SuiteDefaults(), func(provider string) suite.TestingSuite {
+		s := &v2APISuite{}
+		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
+		return s
+	})
 }
 
 // --- Suite Lifecycle ---
 
-// SetupSuite starts authtest Quarterdeck, opens sqlite and mock storev2 backends, and wires the server.
+// SetupSuite starts authtest Quarterdeck, opens suite-backed and mock storev2 backends, and wires the server.
 func (s *v2APISuite) SetupSuite() {
+	s.DatabaseSuite.SetupSuite()
 	s.T().Cleanup(config.Reset)
 	s.T().Cleanup(logger.ResetLogger)
 
 	gin.SetMode(gin.TestMode)
 	s.Auth = authtest.New(s.T())
 
-	conf := conftest.Config()
-	conf.BindAddr = "127.0.0.1:0"
-	conf.Auth.QuarterdeckURL = s.Auth.URL().String()
-	conf.Auth.Audience = authtest.Audience
-	conf.Blobs.URI = "file://" + s.T().TempDir()
-	s.Require().NoError(config.Set(conf))
-
-	s.dbDir = s.T().TempDir()
-	s.sqlitePath = filepath.Join(s.dbDir, "store.db")
+	s.Cfg = conftest.PrepareTestConfig(s.T(), &s.DatabaseSuite, conftest.TestConfigOptions{
+		Configure: func(conf *config.Config) {
+			conf.BindAddr = "127.0.0.1:0"
+			conf.Auth.QuarterdeckURL = s.Auth.URL().String()
+			conf.Auth.Audience = authtest.Audience
+			conf.Blobs.URI = "file://" + s.T().TempDir()
+		},
+	})
 
 	var err error
 	s.MockStore, s.MockBackend, err = store.OpenMock("mock:///")
 	s.Require().NoError(err)
 
-	s.SQLiteStore, err = s.openSQLite()
+	dsnCopy := s.DSN()
+	s.DBStore, err = store.Open((&dsnCopy).String())
 	s.Require().NoError(err)
 
-	s.Srv = server.NewForTest(s.T(), server.WithStorev2(s.SQLiteStore))
+	s.Srv = server.NewForTest(s.T(), server.WithStorev2(s.DBStore))
 	s.Require().NoError(s.Srv.SyncAuth())
 	logger.Testing(s.T())
 
@@ -92,27 +94,23 @@ func (s *v2APISuite) SetupSuite() {
 
 // TearDownSuite closes store backends opened for the suite.
 func (s *v2APISuite) TearDownSuite() {
-	if s.SQLiteStore != nil {
-		_ = s.SQLiteStore.Close()
-		s.SQLiteStore = nil
+	if s.DBStore != nil {
+		_ = s.DBStore.Close()
+		s.DBStore = nil
 	}
 	if s.MockStore != nil {
 		_ = s.MockStore.Close()
 		s.MockStore = nil
 	}
+	s.DatabaseSuite.TearDownSuite()
 }
 
-// SetupTest resets the sqlite database and mock callbacks, and wires the server to sqlite.
+// SetupTest resets the suite database and mock callbacks, and wires the server to the primary store.
 func (s *v2APISuite) SetupTest() {
-	if s.SQLiteStore != nil {
-		_ = s.SQLiteStore.Close()
-		s.SQLiteStore = nil
-	}
+	s.DatabaseSuite.SetupTest()
+	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
 
-	var err error
-	s.SQLiteStore, err = s.openSQLite()
-	s.Require().NoError(err)
-	s.useSQLite()
+	s.usePrimaryStore()
 
 	if s.MockBackend != nil {
 		s.MockBackend.Reset()
@@ -122,7 +120,7 @@ func (s *v2APISuite) SetupTest() {
 // --- Store Configuration ---
 
 // useMock wires the server to the mock storev2 backend after applying cbSetter
-// to stub callbacks. The server is restored to sqlite after the test finishes.
+// to stub callbacks. The server is restored to the primary store after the test finishes.
 func (s *v2APISuite) useMock(cbSetter func(*mock.Store)) {
 	s.Require().NotNil(s.MockBackend)
 	s.MockBackend.Reset()
@@ -132,24 +130,13 @@ func (s *v2APISuite) useMock(cbSetter func(*mock.Store)) {
 		if s.MockBackend != nil {
 			s.MockBackend.Reset()
 		}
-		s.useSQLite()
+		s.usePrimaryStore()
 	})
 }
 
-// useSQLite wires the server to the sqlite storev2 backend.
-func (s *v2APISuite) useSQLite() {
-	s.Srv.SwapStorev2ForTest(s.SQLiteStore)
-}
-
-// openSQLite opens a fresh sqlite storev2 database file for the current test.
-func (s *v2APISuite) openSQLite() (*store.Store, error) {
-	_ = os.Remove(s.sqlitePath)
-	return store.Open(sqliteDSN(s.sqlitePath))
-}
-
-// sqliteDSN builds a storev2 sqlite connection string for path.
-func sqliteDSN(path string) string {
-	return "sqlite3:///" + filepath.ToSlash(path)
+// usePrimaryStore wires the server to the suite's DB-backed store.
+func (s *v2APISuite) usePrimaryStore() {
+	s.Srv.SwapStorev2ForTest(s.DBStore)
 }
 
 // --- HTTP Request Helpers ---

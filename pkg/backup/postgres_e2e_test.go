@@ -102,10 +102,12 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	t.Cleanup(func() { conftest.DropTestDatabase(t, e2eDBSlug) })
 
 	ctx := context.Background()
 
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	clone := conftest.ResetTestDatabase(t, e2eDBSlug)
 	st, err := postgres.Open(clone)
 	require.NoError(t, err)
@@ -149,6 +151,7 @@ func TestE2E_backupRestore_roundTrip(t *testing.T) {
 	require.NoError(t, st.Close())
 	stClosed = true
 
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	clone = conftest.ResetTestDatabase(t, e2eDBSlug)
 
 	st2, err := postgres.Open(clone)
@@ -180,6 +183,7 @@ func TestE2E_restorer_dryRun(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	st, dsnStr := conftest.OpenTestDB(t, "backup_dryrun", conftest.TestDBOptions{})
 	ctx := context.Background()
 
@@ -218,6 +222,7 @@ func TestE2E_restore_schemaMismatch(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	st, _ := conftest.OpenTestDB(t, "backup_schema", conftest.TestDBOptions{})
 	ctx := context.Background()
 
@@ -238,6 +243,7 @@ func TestE2E_restore_unknownModelVersion(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	st, _ := conftest.OpenTestDB(t, "backup_modelver", conftest.TestDBOptions{})
 	ctx := context.Background()
 
@@ -266,9 +272,11 @@ func TestE2E_restore_requireEmptyFailsWhenPopulated(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	t.Cleanup(func() { conftest.DropTestDatabase(t, e2eDBSlug) })
 	ctx := context.Background()
 
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	clone := conftest.ResetTestDatabase(t, e2eDBSlug)
 	st, err := postgres.Open(clone)
 	require.NoError(t, err)
@@ -318,6 +326,7 @@ func TestE2E_restore_modesUpsertAndSkip(t *testing.T) {
 		t.Skip("integration test")
 	}
 	conftest.LoadEnv(t)
+	// FIXME: (v2-store) use tidal DatabaseSuite instead.
 	st, dsnStr := conftest.OpenTestDB(t, "backup_modes", conftest.TestDBOptions{})
 	ctx := context.Background()
 

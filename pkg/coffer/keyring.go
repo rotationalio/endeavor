@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 
+	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -111,32 +112,19 @@ func NewCofferKeyRow(ns string, lck purser.Locker) (*models.CofferKey, error) {
 	}, nil
 }
 
-// Shibboleth values prove that a configured locker can both seal and open the
-// constant pair (namespace, plaintext) stored on every coffer_keys row.
-//
-// ****** DO NOT CHANGE THESE VALUES! ******
-// ****** DO NOT CHANGE THESE VALUES! ******
-// ****** DO NOT CHANGE THESE VALUES! ******
-// ****** DO NOT CHANGE THESE VALUES! ******
-// ****** DO NOT CHANGE THESE VALUES! ******
-const (
-	shibbolethNS    = "_endeavor_coffer_shibboleth_namespace-72386cc"
-	shibbolethPlain = "shibboleth_plaintext-72386cc"
-)
-
 // sealShibboleth seals the startup proof plaintext with lck.
 func sealShibboleth(lck purser.Locker) ([]byte, error) {
-	return lck.Seal(shibbolethNS, []byte(shibbolethPlain))
+	return lck.Seal(cofferconst.ShibbolethNS, []byte(cofferconst.ShibbolethPlain))
 }
 
 // verifyShibboleth proves row.Shibboleth opens with lck and decrypts to the constant.
 func verifyShibboleth(lck purser.Locker, row *models.CofferKey) error {
-	plain, err := lck.Open(shibbolethNS, row.Shibboleth)
+	plain, err := lck.Open(cofferconst.ShibbolethNS, row.Shibboleth)
 	defer zero(plain)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrShibbolethFailed, err)
 	}
-	if !bytes.Equal(plain, []byte(shibbolethPlain)) {
+	if !bytes.Equal(plain, []byte(cofferconst.ShibbolethPlain)) {
 		return ErrShibbolethFailed
 	}
 	return nil

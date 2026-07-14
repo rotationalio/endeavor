@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/storev2"
@@ -264,11 +265,11 @@ func secretRow(namespace string, id ulid.ULID, ciphertext, keyID []byte) *models
 
 // verifyShibbolethForTest validates the shibboleth ciphertext on a coffer key row.
 func verifyShibbolethForTest(lck purser.Locker, row *models.CofferKey) error {
-	plain, err := lck.Open(coffer.ShibbolethNSForTest(), row.Shibboleth)
+	plain, err := lck.Open(cofferconst.ShibbolethNS, row.Shibboleth)
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(plain, []byte(coffer.ShibbolethPlainForTest())) {
+	if !bytes.Equal(plain, []byte(cofferconst.ShibbolethPlain)) {
 		return fmt.Errorf("unexpected shibboleth plaintext")
 	}
 	return nil

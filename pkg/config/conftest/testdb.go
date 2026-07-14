@@ -2,249 +2,207 @@ package conftest
 
 import (
 	"context"
-	"database/sql"
-	"os"
-	"path/filepath"
-	"strings"
+	"fmt"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/stretchr/testify/suite"
+	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
-
+	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
+	storev2suite "go.rtnl.ai/endeavor/pkg/storev2/suite"
+	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/x/dsn"
 )
 
-const testDBPrefix = "endeavor_test"
+// ---------------------------------------------------------------------------
+// Public types and options
+// ---------------------------------------------------------------------------
 
-// TestDBOptions configures [OpenTestDB].
-type TestDBOptions struct {
-	// Fixtures loads pkg/store/postgres/testdata/*.sql after schema migration.
-	Fixtures bool
+// Provider aliases for suite configuration.
+const (
+	ProviderSQLite   = dsn.SQLite3
+	ProviderPostgres = dsn.Postgres
+)
+
+// TestSuiteOptions configures how suite-backed tests are initialized.
+type TestSuiteOptions struct {
+	// Providers selects which backends run. Defaults to SQLite+Postgres.
+	Providers []string
+	// SkipBaseRefs disables ApplySuiteBaseRefs in SetupSuiteData.
+	SkipBaseRefs bool
+	// SkipCofferKeySeed disables SeedConfiguredCofferKeys in SetupSuiteData.
+	SkipCofferKeySeed bool
 }
 
-// TestDatabaseName returns a dedicated Postgres database name for the given slug.
-// Slug "shared" or empty maps to endeavor_test; otherwise endeavor_test_<slug>.
-func TestDatabaseName(slug string) string {
-	slug = sanitizeTestDBSlug(slug)
-	if slug == "" || slug == "shared" {
-		return testDBPrefix
-	}
-	return testDBPrefix + "_" + slug
-}
+// ---------------------------------------------------------------------------
+// Public suite configuration and execution
+// ---------------------------------------------------------------------------
 
-// TestAdminURL returns ENDEAVOR_TEST_ADMIN_URL (maintenance database for CREATE/DROP).
-// Call [LoadEnv] first so local runs can load that key from .env without other .env vars.
-func TestAdminURL() (url string, ok bool) {
-	u, ok := EnvVar("ENDEAVOR_TEST_ADMIN_URL")
-	if !ok {
-		return "", false
-	}
-	return normalizeAdminURL(u)
-}
-
-// RequireTestAdminURL is [TestAdminURL] or test fatal.
-func RequireTestAdminURL(t *testing.T) string {
-	t.Helper()
-	u, ok := TestAdminURL()
-	if !ok {
-		t.Fatal("conftest: set ENDEAVOR_TEST_ADMIN_URL in .env (see .env.template) or in CI")
-	}
-	return u
-}
-
-// PingTestAdmin checks that the test Postgres server is reachable.
-func PingTestAdmin(t *testing.T) {
-	t.Helper()
-	u := RequireTestAdminURL(t)
-	db, err := sql.Open("pgx", u)
-	if err != nil {
-		t.Fatalf("conftest: open test admin: %v", err)
-	}
-	defer db.Close()
-	if err = db.Ping(); err != nil {
-		t.Fatalf("conftest: ping test admin: %v", err)
+// SuiteDefaults returns TestSuiteOptions configured with all available
+// providers (currently SQLite and Postgres).
+func SuiteDefaults() TestSuiteOptions {
+	return TestSuiteOptions{
+		Providers: []string{ProviderSQLite, ProviderPostgres},
 	}
 }
 
-// OpenTestDB drops and creates a scratch database, runs migrations, optionally loads SQL
-// fixtures, and registers cleanup (close store, terminate backends, drop database).
-// Returns the store and a DSN string suitable for [config.Config.DatabaseURL].
-func OpenTestDB(t *testing.T, slug string, opts TestDBOptions) (*postgres.Store, string) {
+// ConfigureSuite sets provider, migrations, and teardown defaults on a DatabaseSuite.
+//
+// Use this inside suite constructors that already own a DatabaseSuite field.
+func ConfigureSuite(t *testing.T, s *tsuite.DatabaseSuite, provider string) {
 	t.Helper()
 
-	adminURL := RequireTestAdminURL(t)
-	dbName := TestDatabaseName(slug)
-
-	adminParsed, err := dsn.Parse(adminURL)
-	if err != nil {
-		t.Fatalf("conftest: parse admin URL: %v", err)
-	}
-
-	admin, err := sql.Open("pgx", adminParsed.String())
-	if err != nil {
-		t.Fatalf("conftest: open admin connection: %v", err)
-	}
-
-	storeDSN := adminParsed.Clone()
-	storeDSN.Path = dbName
-	storeURL := storeDSN.String()
-
-	resetTestDatabaseWithAdmin(t, admin, dbName)
-
-	st, err := postgres.Open(storeDSN)
-	if err != nil {
-		_ = admin.Close()
-		t.Fatalf("conftest: open test store: %v", err)
-	}
-
-	if opts.Fixtures {
-		loadPostgresTestdata(t, storeURL)
-	}
-
-	t.Cleanup(func() {
-		_ = st.Close()
-		_ = admin.Close()
-		DropTestDatabase(t, slug)
-	})
-
-	return st, storeURL
-}
-
-// ResetTestDatabase drops and recreates the slug database and returns its store DSN.
-// Caller must close any [postgres.Store] connected to that database first.
-func ResetTestDatabase(t *testing.T, slug string) *dsn.DSN {
-	t.Helper()
-	return resetTestDatabase(t, slug)
-}
-
-// DropTestDatabase drops the slug database (terminates other sessions first).
-func DropTestDatabase(t *testing.T, slug string) {
-	t.Helper()
-	adminURL := RequireTestAdminURL(t)
-	dbName := TestDatabaseName(slug)
-
-	admin, err := sql.Open("pgx", adminURL)
-	if err != nil {
-		t.Fatalf("conftest: open admin: %v", err)
-	}
-	defer admin.Close()
-
-	terminateTestDBConnections(admin, dbName)
-	if _, err = admin.Exec("DROP DATABASE IF EXISTS " + pgx.Identifier{dbName}.Sanitize()); err != nil {
-		t.Fatalf("conftest: drop %s: %v", dbName, err)
-	}
-}
-
-// TerminateTestDB terminates other sessions on the test database so DROP can succeed.
-func TerminateTestDB(t *testing.T, slug string) {
-	t.Helper()
-	adminURL := RequireTestAdminURL(t)
-	dbName := TestDatabaseName(slug)
-
-	admin, err := sql.Open("pgx", adminURL)
-	if err != nil {
-		t.Fatalf("conftest: open admin: %v", err)
-	}
-	defer admin.Close()
-	terminateTestDBConnections(admin, dbName)
-}
-
-func resetTestDatabase(t *testing.T, slug string) *dsn.DSN {
-	t.Helper()
-	adminURL := RequireTestAdminURL(t)
-	adminParsed, err := dsn.Parse(adminURL)
-	if err != nil {
-		t.Fatalf("conftest: parse admin URL: %v", err)
-	}
-	admin, err := sql.Open("pgx", adminParsed.String())
-	if err != nil {
-		t.Fatalf("conftest: open admin: %v", err)
-	}
-	defer admin.Close()
-	dbName := TestDatabaseName(slug)
-	resetTestDatabaseWithAdmin(t, admin, dbName)
-	out := adminParsed.Clone()
-	out.Path = dbName
-	return out
-}
-
-func resetTestDatabaseWithAdmin(t *testing.T, admin *sql.DB, dbName string) {
-	t.Helper()
-	terminateTestDBConnections(admin, dbName)
-	if _, err := admin.Exec("DROP DATABASE IF EXISTS " + pgx.Identifier{dbName}.Sanitize()); err != nil {
-		t.Fatalf("conftest: drop %s: %v", dbName, err)
-	}
-	if _, err := admin.Exec("CREATE DATABASE " + pgx.Identifier{dbName}.Sanitize()); err != nil {
-		t.Fatalf("conftest: create %s: %v", dbName, err)
-	}
-}
-
-func terminateTestDBConnections(admin *sql.DB, dbName string) {
-	_, _ = admin.Exec(
-		`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
-		dbName)
-}
-
-func loadPostgresTestdata(t *testing.T, storeURL string) {
-	t.Helper()
-	conn, err := sql.Open("pgx", storeURL)
-	if err != nil {
-		t.Fatalf("conftest: open test db for fixtures: %v", err)
-	}
-	defer conn.Close()
-
-	root := ModuleRoot(t)
-	pattern := filepath.Join(root, "pkg", "store", "postgres", "testdata", "*.sql")
-	paths, err := filepath.Glob(pattern)
-	if err != nil {
-		t.Fatalf("conftest: list testdata: %v", err)
-	}
-	if len(paths) == 0 {
-		t.Fatalf("conftest: no SQL under %s", pattern)
-	}
-
-	ctx := context.Background()
-	tx, err := conn.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatalf("conftest: begin fixtures tx: %v", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	for _, p := range paths {
-		stmt, err := os.ReadFile(p)
+	switch provider {
+	case dsn.SQLite3:
+		m, err := sqlite.LoadMigrations()
 		if err != nil {
-			t.Fatalf("conftest: read %s: %v", p, err)
+			t.Fatalf("conftest: load sqlite migrations: %v", err)
 		}
-		if _, err = tx.Exec(string(stmt)); err != nil {
-			t.Fatalf("conftest: exec %s: %v", p, err)
+		s.Provider = &tsuite.SQLiteProvider{}
+		s.Migrations = m
+	case dsn.Postgres:
+		m, err := postgres.LoadMigrations()
+		if err != nil {
+			t.Fatalf("conftest: load postgres migrations: %v", err)
 		}
+		s.Provider = &tsuite.PostgresProvider{}
+		s.Migrations = m
+
+		// Fail fast with a clear prerequisite when Postgres is not configured.
+		if _, err := s.ResolveDSN(""); err != nil {
+			t.Fatal("postgres not configured (set POSTGRES_DATABASE_URL, TEST_DATABASE_URL, TIDAL_DATABASE_URL, DATABASE_URL, or PGHOST)")
+		}
+	default:
+		t.Fatalf("conftest: unsupported provider %q", provider)
 	}
-	if err = tx.Commit(); err != nil {
-		t.Fatalf("conftest: commit fixtures: %v", err)
+
+	s.Teardown = tsuite.TeardownTruncate
+}
+
+// RunSuites runs the same suite factory for each configured provider.
+//
+// opts.Providers defaults to [ProviderSQLite, ProviderPostgres] when empty.
+//
+// Example (with just SQLite):
+//
+//	opts := conftest.SuiteDefaults()
+//	opts.Providers = []string{conftest.ProviderSQLite}
+//	conftest.RunSuites(t, opts, func(provider string) suite.TestingSuite {
+//		s := &mySuite{}
+//		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
+//		return s
+//	})
+func RunSuites(t *testing.T, opts TestSuiteOptions, makeSuite func(provider string) suite.TestingSuite) {
+	t.Helper()
+	opts = normalizeSuiteOptions(opts)
+	for _, provider := range opts.Providers {
+		switch provider {
+		case ProviderSQLite, ProviderPostgres:
+			// valid provider
+		default:
+			t.Fatalf("conftest: unsupported provider %q", provider)
+		}
+		runSuite(t, provider, makeSuite)
 	}
 }
 
-func normalizeAdminURL(raw string) (string, bool) {
-	parsed, err := dsn.Parse(raw)
+// ---------------------------------------------------------------------------
+// Public data/bootstrap helpers for non-store suites
+// ---------------------------------------------------------------------------
+
+// ApplySuiteBaseRefs inserts common storev2 FK rows for the current provider.
+//
+// Call from SetupTest when your test needs FK parents from base_refs.sql.
+func ApplySuiteBaseRefs(t *testing.T, s *tsuite.DatabaseSuite) {
+	t.Helper()
+	if err := storev2suite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider); err != nil {
+		t.Fatalf("conftest: apply base refs: %v", err)
+	}
+}
+
+// CofferKeyStore is the minimal store surface required to seed coffer_keys.
+type CofferKeyStore interface {
+	CreateCofferKey(ctx context.Context, row *models.CofferKey) error
+}
+
+// SeedConfiguredCofferKeys inserts coffer_keys rows for all configured key namespaces.
+//
+// This is intended for DB-backed suites that call coffer.Init in the code path under test.
+func SeedConfiguredCofferKeys(t *testing.T, st CofferKeyStore, cfg config.CofferConfig) {
+	t.Helper()
+	if !cfg.Enabled {
+		return
+	}
+	if len(cfg.Keys) == 0 {
+		t.Fatal("conftest: coffer enabled but no keys configured")
+	}
+	for ns, key := range cfg.Keys {
+		lck, err := key.Locker()
+		if err != nil {
+			t.Fatalf("conftest: parse coffer key for namespace %q: %v", ns, err)
+		}
+		row, err := newCofferKeyRow(ns, lck)
+		if err != nil {
+			t.Fatalf("conftest: build coffer row for namespace %q: %v", ns, err)
+		}
+		if err := st.CreateCofferKey(context.Background(), row); err != nil {
+			t.Fatalf("conftest: seed coffer key namespace %q: %v", ns, err)
+		}
+	}
+}
+
+// SetupSuiteData applies default fixture setup for non-store integration tests.
+//
+// This helper is designed for tests outside pkg/storev2 that still need DB-backed setup.
+func SetupSuiteData(
+	t *testing.T, dbsuite *tsuite.DatabaseSuite, st CofferKeyStore, cfg config.Config, opts TestSuiteOptions,
+) {
+	t.Helper()
+	if !opts.SkipBaseRefs {
+		ApplySuiteBaseRefs(t, dbsuite)
+	}
+	if !opts.SkipCofferKeySeed {
+		SeedConfiguredCofferKeys(t, st, cfg.Coffer)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Internal helpers
+// ---------------------------------------------------------------------------
+
+func runSuite(t *testing.T, provider string, makeSuite func(provider string) suite.TestingSuite) {
+	t.Helper()
+	tsuite.Run(t, makeSuite(provider))
+}
+
+func normalizeSuiteOptions(opts TestSuiteOptions) TestSuiteOptions {
+	if len(opts.Providers) == 0 {
+		opts.Providers = SuiteDefaults().Providers
+	}
+	return opts
+}
+
+// -----------------------------------------------------------------------------
+// Internal coffer row helpers
+// -----------------------------------------------------------------------------
+
+// Creates a new CofferKey row for the given namespace and locker.
+func newCofferKeyRow(ns string, lck interface {
+	KeyID() []byte
+	Edition() string
+	Seal(namespace string, plaintext []byte) ([]byte, error)
+}) (*models.CofferKey, error) {
+	shibboleth, err := lck.Seal(cofferconst.ShibbolethNS, []byte(cofferconst.ShibbolethPlain))
 	if err != nil {
-		return raw, true
+		return nil, fmt.Errorf("seal shibboleth: %w", err)
 	}
-	if parsed.Path == "" || parsed.Path == "endeavor" || strings.HasPrefix(parsed.Path, testDBPrefix) {
-		parsed.Path = "postgres"
-	}
-	return parsed.String(), true
-}
-
-func sanitizeTestDBSlug(slug string) string {
-	var b strings.Builder
-	for _, r := range strings.ToLower(slug) {
-		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
-			b.WriteRune(r)
-		case r == '-' || r == '_':
-			b.WriteRune('_')
-		}
-	}
-	return strings.Trim(b.String(), "_")
+	return &models.CofferKey{
+		KeyID:         append([]byte(nil), lck.KeyID()...),
+		Namespace:     ns,
+		LockerEdition: lck.Edition(),
+		Shibboleth:    shibboleth,
+		Active:        true,
+	}, nil
 }
