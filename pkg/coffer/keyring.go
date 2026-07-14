@@ -9,7 +9,7 @@ import (
 
 	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/purser"
 	"go.rtnl.ai/x/purser/keyring/memring"

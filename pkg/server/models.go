@@ -9,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -67,7 +67,7 @@ func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Cont
 	}
 
 	var out *api.ModelList
-	if err := s.store.WithReadOnly(ctx, func(tx *storev2.Txn) error {
+	if err := s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
 		// TODO: use [filter.Is] when it is implemented in tidal
 		queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
 

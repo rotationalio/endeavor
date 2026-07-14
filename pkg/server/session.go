@@ -4,7 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/gin-gonic/gin"
-	storev2models "go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -58,7 +58,7 @@ func (s *Server) BindStudioSession(c *gin.Context, view StudioView) {
 // UpdateAgentSession refreshes agent name and slug in the session after an in-place API update
 // (e.g. HTMX) when the session already points at that agent. It does not perform a full bind; new
 // pages should use [BindStudioSession] with [StudioViewAgent] instead.
-func (s *Server) UpdateAgentSession(c *gin.Context, agent *storev2models.Agent) {
+func (s *Server) UpdateAgentSession(c *gin.Context, agent *models.Agent) {
 	session := scene.GetSession(c)
 	if session == nil {
 		session = &scene.Session{}
@@ -103,7 +103,7 @@ func (s *Server) bindSessionAgent(c *gin.Context, agentID ulid.ULID) {
 // applyTaskToSession sets task fields on the in-memory [scene.Session] and puts it in the Gin
 // context (without emitting a `Set-Cookie` yet) so [bindSessionAgent] sees the task, then binds
 // the parent agent. A single [scene.SetSession] from [bindSessionAgent] then writes the cookie.
-func (s *Server) applyTaskToSession(c *gin.Context, task *storev2models.Task) {
+func (s *Server) applyTaskToSession(c *gin.Context, task *models.Task) {
 	session := scene.GetSession(c)
 	if session == nil {
 		session = &scene.Session{}

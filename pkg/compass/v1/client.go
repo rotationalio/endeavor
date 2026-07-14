@@ -11,7 +11,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 
-	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
+	"go.rtnl.ai/endeavor/pkg/api/v2/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 )
 

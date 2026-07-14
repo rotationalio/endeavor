@@ -250,7 +250,7 @@ func (s *Server) setupRoutes() (err error) {
 	// Authenticated APIv2 Routes.
 	v2a := s.router.Group("/v2", authenticate)
 	{
-		// TODO: (v2-store) replace the 503 backup route with storev2 archive generation.
+		// FIXME: (v2-store) replace the 503 backup route with storev2 archive generation.
 		v2a.GET("/backup", s.disabledV2Handler)
 
 		agents := v2a.Group("/agents")
@@ -297,11 +297,13 @@ func (s *Server) setupRoutes() (err error) {
 
 		media := v2a.Group("/media")
 		{
-			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
-			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
-			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
-			media.PUT("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
-			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
+			// FIXME: (v2-store) media APIs are intentionally disabled during runtime recovery.
+			// Re-enable these routes after the media/serve and media APIv2 flow is validated.
+			media.GET("", s.disabledV2Handler)
+			media.POST("", s.disabledV2Handler)
+			media.GET("/:id", s.disabledV2Handler)
+			media.PUT("/:id", s.disabledV2Handler)
+			media.DELETE("/:id", s.disabledV2Handler)
 		}
 
 		models := v2a.Group("/models")

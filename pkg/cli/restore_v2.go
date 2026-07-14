@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/backup"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/x/rlog"
 )
@@ -81,7 +81,7 @@ func RunDBRestore(ctx context.Context, opts DBRestoreOptions) error {
 		defer bs.Close()
 	}
 
-	st, err := storev2.Open(dsn)
+	st, err := store.Open(dsn)
 	if err != nil {
 		return err
 	}

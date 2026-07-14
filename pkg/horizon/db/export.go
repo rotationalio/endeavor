@@ -1,3 +1,8 @@
+//go:build endeavor_horizon_runner
+
+// FIXME: (endeavor-horizon-runner) enable and update this DB exporter when the
+// Endeavor Horizon runner is implemented.
+
 package db
 
 import (

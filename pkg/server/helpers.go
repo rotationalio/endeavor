@@ -56,19 +56,6 @@ func ParseIdentifier(c *gin.Context, param string) (id any, _ *errors.HTTPError)
 	return nil, api.Error(http.StatusNotFound, errors.ErrNotFound, "unknown identifier for resource")
 }
 
-// Return an error if the two ULIDs do not match or are null.
-// TODO: once the v1 handlers are removed move this helper function into the CheckIDMatch method.
-func checkULIDMatch(a, b ulid.ULID) error {
-	if a.Compare(ulid.Null) == 0 {
-		return ErrMissingID
-	}
-
-	if a.Compare(b) != 0 {
-		return ErrIDMismatch
-	}
-	return nil
-}
-
 //=============================================================================
 // APIv2 Response Helpers
 //=============================================================================

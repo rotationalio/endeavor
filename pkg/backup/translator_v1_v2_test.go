@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/backup"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
+	v2models "go.rtnl.ai/endeavor/pkg/store/models"
 )
 
 // TestTranslatorV1V2_MissingLLMUsesSingleSentinelModel ensures orphaned llm_id

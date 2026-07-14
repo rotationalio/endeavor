@@ -9,7 +9,7 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"

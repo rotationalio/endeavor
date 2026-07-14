@@ -7,13 +7,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
-	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -198,23 +198,24 @@ func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) *errors.HT
 	selectedTools := make(map[string]bool)
 	allToolsSelected := false
 
-	// Check for any tools that have been selected for an experiment that is in the draft state.
-	// This will allow the partial to handle the checked state for checkboxes.
+	// Check for tools selected on the experiment via experiment_tools associations so
+	// the tools card can render checkbox state consistently.
 	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
-		if experiment, err := s.store.RetrieveExperiment(c.Request.Context(), experimentID); err == nil {
-			if experiment.AvailableCapabilities != nil && len(experiment.AvailableCapabilities.Tools) > 0 {
-				for _, toolID := range experiment.AvailableCapabilities.Tools {
-					selectedTools[toolID.String()] = true
-				}
+		// FIXME: (v2-store) temporary compatibility path:
+		// read selected tools from experiment_tools until Experiment API carries tool IDs.
+		toolRows, listErr := s.store.ListExperimentTools(c.Request.Context(), (&filter.Filter{}).Where("experiment_id", filter.Eq, experimentID))
+		if listErr == nil && len(toolRows) > 0 {
+			for _, row := range toolRows {
+				selectedTools[row.ToolID.String()] = true
+			}
 
-				// The experiment form has a Select All checkbox. If all of the tools have been
-				// selected this will make it easier to determine if that checkbox will need to be checked as well.
-				allToolsSelected = true
-				for _, tool := range out.Tools {
-					if !selectedTools[tool.ID.String()] {
-						allToolsSelected = false
-						break
-					}
+			// The experiment form has a Select All checkbox. If all of the tools have been
+			// selected this will make it easier to determine if that checkbox will need to be checked as well.
+			allToolsSelected = true
+			for _, tool := range out.Tools {
+				if !selectedTools[tool.ID.String()] {
+					allToolsSelected = false
+					break
 				}
 			}
 		}
@@ -243,7 +244,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 		tools        []*models.MCPTool
 	)
 
-	err = s.store.WithReadOnly(ctx, func(tx *storev2.Txn) (terr error) {
+	err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
 		if integration, terr = tx.RetrieveIntegration(id); terr != nil {
 			storeErrName = "integration"
 			return terr

@@ -14,8 +14,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -80,7 +80,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
-	if err = s.store.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		if _, err = tx.CreateProvider(provider); err != nil {
 			return err
 		}
@@ -181,7 +181,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	provider.SetIdentifier(id)
-	if err = s.store.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		if current, err = tx.RetrieveProvider(id); err != nil {
 			return err
 		}
@@ -300,7 +300,7 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential list query")
 	}
 
-	if err = s.store.WithReadOnly(ctx, func(tx *storev2.Txn) error {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
 		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
 		}
@@ -369,7 +369,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
-	if err = s.store.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		if providerID, err = tx.ProviderExists(ulidOrSlug); err != nil {
 			return err
 		} else if providerID.IsZero() {
@@ -481,7 +481,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 
-	if err = s.store.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
 		} else if providerID.IsZero() {
@@ -535,7 +535,7 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 		return herr
 	}
 
-	if err = s.store.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		if providerID, err = tx.ProviderExists(id); err != nil {
 			return err
 		} else if providerID.IsZero() {

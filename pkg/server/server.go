@@ -27,7 +27,7 @@ import (
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -64,7 +64,7 @@ type Server struct {
 	router            *gin.Engine
 	srv               *http.Server
 	started           time.Time
-	store             *storev2.Store // TODO: create a store.Get() like config.Get()
+	store             *store.Store // TODO: create a store.Get() like config.Get()
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
 	tasks             *radish.TaskManager
@@ -87,7 +87,7 @@ func New() (s *Server, err error) {
 	}
 
 	// Connect to the configured database store.
-	if s.store, err = storev2.Open(s.conf.DatabaseURL); err != nil {
+	if s.store, err = store.Open(s.conf.DatabaseURL); err != nil {
 		return nil, err
 	}
 

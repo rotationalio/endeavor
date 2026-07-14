@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/ulid"
 )
+
+// FIXME: shims for v1 Compass API were added here to keep things unbroken until v2 Compass API is implemented.
 
 // Client defines the client interface for the API.
 type Client interface {
@@ -79,12 +80,24 @@ type GenerateTasksAndMetricsResponse struct {
 	Tasks []Task `json:"tasks"`
 }
 
+type CompassMetric struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+type CompassTask struct {
+	ID          ulid.ULID        `json:"id,omitempty"`
+	Name        string           `json:"name"`
+	Description string           `json:"description,omitempty"`
+	Metrics     []*CompassMetric `json:"metrics,omitempty"`
+}
+
 type TasksAndMetrics struct {
-	Tasks []*api.Task `json:"tasks"`
+	Tasks []*CompassTask `json:"tasks"`
 }
 
 type CompassTasksAndMetricsResponse struct {
-	Tasks []*api.Task `json:"tasks"`
+	Tasks []*CompassTask `json:"tasks"`
 }
 
 type GenerateTestCasesRequest struct {
@@ -100,18 +113,28 @@ type CreateCompassTestCasesRequest struct {
 
 // CreateCompassTestCasesTaskGroup is one task's test cases within a batch create request.
 type CreateCompassTestCasesTaskGroup struct {
-	TaskID    ulid.ULID       `json:"task_id"`
-	TestCases []*api.TestCase `json:"test_cases"`
+	TaskID    ulid.ULID          `json:"task_id"`
+	TestCases []*CompassTestCase `json:"test_cases"`
 }
 
 type CompassTestCasesResponse struct {
-	TestCases []*api.TestCase `json:"test_cases"`
-	Tasks     []*api.Task     `json:"tasks"`
+	TestCases []*CompassTestCase `json:"test_cases"`
+	Tasks     []*CompassTask     `json:"tasks"`
 }
 
 type TestCase struct {
 	Name     string `json:"name"`
 	TestCase string `json:"testCase"`
+}
+
+type CompassTestCase struct {
+	ID         ulid.ULID `json:"id,omitempty"`
+	Name       string    `json:"name"`
+	Input      string    `json:"input,omitempty"`
+	Output     string    `json:"output,omitempty"`
+	TaskID     ulid.ULID `json:"task_id,omitempty"`
+	InputType  string    `json:"input_type,omitempty"`
+	OutputType string    `json:"output_type,omitempty"`
 }
 
 type GenerateTestCasesResponse struct {
@@ -146,8 +169,16 @@ type CreateCompassExperimentsRequest struct {
 }
 
 type CreateCompassExperimentsTaskGroup struct {
-	TaskID      ulid.ULID         `json:"task_id"`
-	Experiments []*api.Experiment `json:"experiments"`
+	TaskID      ulid.ULID            `json:"task_id"`
+	Experiments []*CompassExperiment `json:"experiments"`
+}
+
+type CompassExperiment struct {
+	ID           ulid.ULID `json:"id,omitempty"`
+	Name         string    `json:"name"`
+	SystemPrompt string    `json:"system_prompt,omitempty"`
+	UserPrompt   string    `json:"user_prompt,omitempty"`
+	TaskID       ulid.ULID `json:"task_id,omitempty"`
 }
 type GenerateExperimentsResponse struct {
 	Name         string       `json:"name"`

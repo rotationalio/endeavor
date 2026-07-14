@@ -47,7 +47,7 @@ func (s *Server) QuarterdeckProxy() gin.HandlerFunc {
 		proxyURL := s.conf.Auth.ProxyURL()
 		if proxyURL == nil {
 			quarterdeckProxy = func(c *gin.Context) {
-				c.AbortWithStatusJSON(http.StatusServiceUnavailable, api.Error("quarterdeck reverse proxy is not available"))
+				c.AbortWithStatusJSON(http.StatusServiceUnavailable, api.Reply{Success: false, Error: "quarterdeck reverse proxy is not available"})
 			}
 			return
 		}

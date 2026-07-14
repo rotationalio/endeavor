@@ -3,7 +3,7 @@ package compass
 import (
 	"net/http"
 
-	"go.rtnl.ai/endeavor/pkg/api/v1/credentials"
+	"go.rtnl.ai/endeavor/pkg/api/v2/credentials"
 )
 
 // ClientOption allows us to configure the APIv1 client when it is created.

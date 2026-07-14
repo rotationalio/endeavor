@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/suite"
 	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/postgres"
-	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
-	storev2suite "go.rtnl.ai/endeavor/pkg/storev2/suite"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/postgres"
+	"go.rtnl.ai/endeavor/pkg/store/sqlite"
+	ssuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/x/dsn"
 )
@@ -117,7 +117,7 @@ func RunSuites(t *testing.T, opts TestSuiteOptions, makeSuite func(provider stri
 // Call from SetupTest when your test needs FK parents from base_refs.sql.
 func ApplySuiteBaseRefs(t *testing.T, s *tsuite.DatabaseSuite) {
 	t.Helper()
-	if err := storev2suite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider); err != nil {
+	if err := ssuite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider); err != nil {
 		t.Fatalf("conftest: apply base refs: %v", err)
 	}
 }

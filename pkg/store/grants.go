@@ -1,0 +1,120 @@
+package store
+
+// Implements store and transaction operations for the Grant model.
+
+import (
+	"context"
+	"database/sql"
+
+	"go.rtnl.ai/endeavor/pkg/store/crud"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+// TODO: we might want DeleteExpiredGrants for cleanup later.
+
+//===========================================================================
+// Txn Methods
+//===========================================================================
+
+func (tx *Txn) ListGrants(filter filter.ListFilter) (tidal.Cursor[*models.Grant], error) {
+	if b, ok := tx.Tx.(GrantStore); ok {
+		return b.ListGrants(filter)
+	}
+	return crud.Grants.List(tx.Tx, filter)
+}
+
+func (tx *Txn) CreateGrant(grant *models.Grant) (sql.Result, error) {
+	if b, ok := tx.Tx.(GrantStore); ok {
+		return b.CreateGrant(grant)
+	}
+	return crud.Grants.Create(tx.Tx, grant)
+}
+
+func (tx *Txn) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
+	if b, ok := tx.Tx.(GrantStore); ok {
+		return b.RetrieveGrant(id)
+	}
+	return crud.Grants.Retrieve(tx.Tx, sql.Named("id", id))
+}
+
+func (tx *Txn) UpdateGrant(grant *models.Grant) error {
+	if b, ok := tx.Tx.(GrantStore); ok {
+		return b.UpdateGrant(grant)
+	}
+	return crud.Grants.Update(tx.Tx, grant)
+}
+
+func (tx *Txn) DeleteGrant(id ulid.ULID) (sql.Result, error) {
+	if b, ok := tx.Tx.(GrantStore); ok {
+		return b.DeleteGrant(id)
+	}
+	return crud.Grants.Delete(tx.Tx, sql.Named("id", id))
+}
+
+// RedeemGrant validates rawToken, locks the matching row, and either deletes the grant
+// after its last allowed use or increments use_count.
+// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+func (tx *Txn) RedeemGrant(rawToken string) (*models.Redemption, error) {
+	if b, ok := tx.Tx.(GrantStoreBackend); ok {
+		return b.RedeemGrant(rawToken)
+	}
+	return nil, errors.ErrUnimplemented
+}
+
+//===========================================================================
+// Store Methods
+//===========================================================================
+
+func (s *Store) ListGrants(ctx context.Context, filter filter.ListFilter) (out []*models.Grant, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Grant]
+		if cursor, terr = tx.ListGrants(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) CreateGrant(ctx context.Context, grant *models.Grant) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.CreateGrant(grant)
+		return err
+	})
+}
+
+func (s *Store) RetrieveGrant(ctx context.Context, id ulid.ULID) (grant *models.Grant, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		grant, terr = tx.RetrieveGrant(id)
+		return terr
+	})
+	return grant, err
+}
+
+func (s *Store) UpdateGrant(ctx context.Context, grant *models.Grant) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateGrant(grant)
+	})
+}
+
+func (s *Store) DeleteGrant(ctx context.Context, id ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.DeleteGrant(id)
+		return err
+	})
+}
+
+func (s *Store) RedeemGrant(ctx context.Context, rawToken string) (redemption *models.Redemption, err error) {
+	err = s.WithTx(ctx, nil, func(tx *Txn) (terr error) {
+		redemption, terr = tx.RedeemGrant(rawToken)
+		return terr
+	})
+	return redemption, err
+}

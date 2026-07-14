@@ -9,7 +9,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/config"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/store"
 )
 
 //=============================================================================
@@ -41,7 +41,7 @@ func NewForTest(tb testing.TB, opts ...TestOption) *Server {
 //=============================================================================
 
 // Store returns the underlying database store for tests.
-func (s *Server) Store() *storev2.Store {
+func (s *Server) Store() *store.Store {
 	return s.store
 }
 
@@ -64,7 +64,7 @@ func (s *Server) SyncAuth() error {
 //=============================================================================
 
 // WithStore replaces the server store instance (closing the previous one).
-func WithStore(st *storev2.Store) TestOption {
+func WithStore(st *store.Store) TestOption {
 	return func(s *Server) {
 		if s.store != nil {
 			_ = s.store.Close()
@@ -74,7 +74,7 @@ func WithStore(st *storev2.Store) TestOption {
 }
 
 // SwapStorev2ForTest replaces the store without closing the previous backend.
-func (s *Server) SwapStorev2ForTest(st *storev2.Store) {
+func (s *Server) SwapStorev2ForTest(st *store.Store) {
 	s.store = st
 }
 

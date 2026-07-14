@@ -13,17 +13,17 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
-	"go.rtnl.ai/endeavor/pkg/storev2/sqlite"
-	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/sqlite"
+	"go.rtnl.ai/tidal/suite"
 )
 
 //go:embed testdata/e2eseed.zip
 var e2eSeedArchive []byte
 
 type restorerV2Suite struct {
-	tsuite.DatabaseSuite
-	Store *storev2.Store
+	suite.DatabaseSuite
+	Store *store.Store
 }
 
 // TestRestorerV2SQLite restores the checked-in v1 archive fixture into a fresh
@@ -50,13 +50,13 @@ func TestRestorerV2SQLite(t *testing.T) {
 	require.NoError(t, err)
 
 	s := &restorerV2Suite{
-		DatabaseSuite: tsuite.DatabaseSuite{
-			Provider:   &tsuite.SQLiteProvider{},
+		DatabaseSuite: suite.DatabaseSuite{
+			Provider:   &suite.SQLiteProvider{},
 			Migrations: migrations,
-			Teardown:   tsuite.TeardownTruncate,
+			Teardown:   suite.TeardownTruncate,
 		},
 	}
-	tsuite.Run(t, s)
+	suite.Run(t, s)
 }
 
 func (s *restorerV2Suite) TestRestoreArchive() {
@@ -131,7 +131,7 @@ func (s *restorerV2Suite) SetupSuite() {
 
 	dsnCopy := s.DSN()
 	var err error
-	s.Store, err = storev2.Open((&dsnCopy).String())
+	s.Store, err = store.Open((&dsnCopy).String())
 	require.NoError(s.T(), err, "could not open v2 store")
 }
 

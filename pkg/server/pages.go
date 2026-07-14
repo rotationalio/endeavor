@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	api "go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	web "go.rtnl.ai/endeavor/pkg/web/compass"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -380,7 +380,7 @@ func (s *Server) DataPage(c *gin.Context) {
 // Retrieve the LLM and team member counts and determine if the banner should be displayed. If yes, set the message and href that will inform users what to do next.
 func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message string, href string) {
 	var err error
-	ctx, _, spanEnd := newSpan(c, "ui.dashboardSetupBanner")
+	_, _, spanEnd := newSpan(c, "ui.dashboardSetupBanner")
 	defer func() { spanEnd("rendered dashboard setup banner", err) }()
 
 	// FIXME: (v2-store) re-enable dashboard setup counts when storev2 equivalent lands.
@@ -577,7 +577,9 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	out := scene.New(c).ForPage("generations")
 	out["ID"] = genID
 	if genErr == nil && generation != nil {
-		out["Name"] = generation.Name
+		if generation.Title.Valid {
+			out["Name"] = generation.Title.String
+		}
 	}
 
 	c.HTML(http.StatusOK, "studio/generations/detail.html", out)
