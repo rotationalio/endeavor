@@ -6,6 +6,7 @@ import { initializeReviewModalEvents } from "./events/reviews.js";
 import { initializeTaskModalEvents } from "./events/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
+import { initializeGlobalCatalogRuleEvents } from "./events/workspace/governance.js";
 import { initializeProviderCredentialModalEvents, initializeProviderEvents } from "./events/workspace/providers.js";
 import { bindTruncateToggles } from "./utils/text.js";
 
@@ -234,5 +235,6 @@ initializeMetricModalEvents();
 initializeTaskModalEvents();
 initializeTestCaseModalEvents();
 initializeToolModalEvents();
+initializeGlobalCatalogRuleEvents();
 initializeProviderEvents();
 initializeProviderCredentialModalEvents();
