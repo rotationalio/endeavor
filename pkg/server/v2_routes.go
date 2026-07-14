@@ -46,7 +46,7 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
 			experiments.GET("/:id/edit", Handler("api.v2.editExperimentForm", s.RetrieveExperiment(experimentEditTemplate)))
 			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))
-			experiments.GET("/:/id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
+			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 		}
 

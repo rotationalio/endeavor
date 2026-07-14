@@ -177,5 +177,4 @@ func (e *Experiment) Normalize() {
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
-	return
 }
