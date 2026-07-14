@@ -229,12 +229,13 @@ func installCLIConfig(t *testing.T, dsn string, enableCoffer bool) config.Config
 
 	conf := conftest.Unmarked()
 	conf.DatabaseURL = dsn
+	conf.Coffer = config.CofferConfig{
+		Enabled: false,
+	}
 	if enableCoffer {
-		conf.Coffer = config.CofferConfig{
-			Enabled: true,
-			Keys: map[string]config.CofferKey{
-				coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
-			},
+		conf.Coffer.Enabled = true
+		conf.Coffer.Keys = map[string]config.CofferKey{
+			coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
 		}
 	}
 

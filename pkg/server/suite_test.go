@@ -70,6 +70,8 @@ func (s *v2APISuite) SetupSuite() {
 			conf.Auth.QuarterdeckURL = s.Auth.URL().String()
 			conf.Auth.Audience = authtest.Audience
 			conf.Blobs.URI = "file://" + s.T().TempDir()
+			conf.Coffer.Enabled = false
+			conf.Coffer.Keys = nil
 		},
 	})
 
