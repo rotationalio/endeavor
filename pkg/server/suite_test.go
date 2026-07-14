@@ -81,7 +81,7 @@ func (s *v2APISuite) SetupSuite() {
 	s.DBStore, err = store.Open((&dsnCopy).String())
 	s.Require().NoError(err)
 
-	s.Srv = server.NewForTest(s.T(), server.WithStorev2(s.DBStore))
+	s.Srv = server.NewForTest(s.T(), server.WithStore(s.DBStore))
 	s.Require().NoError(s.Srv.SyncAuth())
 	logger.Testing(s.T())
 

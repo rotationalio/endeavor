@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) retained v1 feedback/reviews handlers for future v2 parity.
+
 package server
 
 import (

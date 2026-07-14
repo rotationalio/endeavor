@@ -11,12 +11,9 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
-	api "go.rtnl.ai/endeavor/pkg/api/v1"
 	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
-	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -29,7 +26,7 @@ import (
 // Disables v1 API routes via returning a 503 Service Unavailable error.
 // TODO: remove this once v1 API is completely eliminated.
 func (s *Server) disabledV1Handler(c *gin.Context) {
-	c.JSON(http.StatusServiceUnavailable, api.Error("v1 API is disabled"))
+	c.JSON(http.StatusServiceUnavailable, apiV2.Reply{Success: false, Error: "v1 API is disabled"})
 }
 
 // disabledV2Handler keeps an intentionally unavailable v2 route visible while
@@ -218,8 +215,7 @@ func (s *Server) setupRoutes() (err error) {
 			studio.GET("/environments", s.EnvironmentsPage)
 		}
 
-		// Add documentation routes
-		docs.Routes(ui.Group("/docs"))
+		// FIXME: (v2-store) re-enable docs UI routes after v2-only docs handlers are available.
 	}
 
 	// Unauthenticated API Routes
@@ -247,8 +243,8 @@ func (s *Server) setupRoutes() (err error) {
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
 		v2o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 
-		// Temporary signed download links for Media rows
-		v2o.GET("/media/secure/:filename", mediaserve.Handler(tracer))
+		// FIXME: (v2-store) re-enable media secure-link handler after mediaserve migrates to storev2.
+		v2o.GET("/media/secure/:filename", s.disabledV2Handler)
 	}
 
 	// Authenticated APIv2 Routes.
@@ -732,7 +728,7 @@ func (s *Server) dispatchTaskRoute(c *gin.Context) {
 	// Return a 404 if the handler is not found.
 	if !ok {
 		rlog.ErrorAttrs(context.Background(), "task route not found", slog.String("path", path))
-		c.JSON(http.StatusNotFound, api.Error("task route not found"))
+		c.JSON(http.StatusNotFound, apiV2.Reply{Success: false, Error: "task route not found"})
 		return
 	}
 

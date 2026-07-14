@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) retained v1 evaluations handlers for future v2 parity.
+
 package server
 
 import (
@@ -7,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"

@@ -22,7 +22,7 @@ func (s *Server) PostIntegrationOAuthBegin(ctx context.Context, c *gin.Context) 
 		return herr
 	}
 
-	if _, err = s.storev2.RetrieveIntegration(ctx, id); err != nil {
+	if _, err = s.store.RetrieveIntegration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "integration")
 	}
 
@@ -56,7 +56,7 @@ func (s *Server) PostIntegrationOAuthCancel(ctx context.Context, c *gin.Context)
 		return herr
 	}
 
-	if _, err := s.storev2.RetrieveIntegration(ctx, id); err != nil {
+	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "integration")
 	}
 
@@ -77,7 +77,7 @@ func (s *Server) GetIntegrationOAuthStatus(ctx context.Context, c *gin.Context) 
 		return herr
 	}
 
-	if _, err := s.storev2.RetrieveIntegration(ctx, id); err != nil {
+	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "integration")
 	}
 

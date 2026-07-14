@@ -13,7 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/backup"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/x/rlog"

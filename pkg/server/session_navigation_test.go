@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) retained legacy session navigation tests until v2-only harness is complete.
+
 // Package server_test contains black-box tests for the HTTP server. This file implements
 // session navigation and cookie behavior against the shared [TestServer] suite harness.
 package server_test

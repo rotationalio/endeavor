@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
 )
 
 // quarterdeckProxyRewrite returns a function that rewrites the request to the Quarterdeck origin,

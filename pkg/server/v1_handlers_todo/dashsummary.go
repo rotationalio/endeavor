@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) retained v1 dashboard summary handlers for future v2 parity.
+
 package server
 
 import (
@@ -7,7 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/x/rlog"
 )

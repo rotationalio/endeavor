@@ -13,7 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/x/rlog"
 )
@@ -93,7 +93,7 @@ func (s *Server) OpenAPI() gin.HandlerFunc {
 		case "yaml":
 			templates.ExecuteTemplate(c.Writer, "openapi.yaml", data)
 		default:
-			c.JSON(http.StatusNotFound, api.Error("no openapi resource with the specified extension exists"))
+			c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "no openapi resource with the specified extension exists"})
 		}
 	}
 }

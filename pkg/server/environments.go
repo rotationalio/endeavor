@@ -43,7 +43,7 @@ func (s *Server) ListEnvironments(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	// List environments.
-	if out, err = s.storev2.ListEnvironments(ctx, queryFilter); err != nil {
+	if out, err = s.store.ListEnvironments(ctx, queryFilter); err != nil {
 		return s.ReplyStoreError(err, "environment")
 	}
 
@@ -76,7 +76,7 @@ func (s *Server) CreateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 	}
 
 	// Create the environment in the store.
-	if err = s.storev2.CreateEnvironment(ctx, environment); err != nil {
+	if err = s.store.CreateEnvironment(ctx, environment); err != nil {
 		return s.ReplyStoreError(err, "environment")
 	}
 
@@ -98,7 +98,7 @@ func (s *Server) RetrieveEnvironment(ctx context.Context, c *gin.Context) (herr 
 	}
 
 	// Retrieve the environment from the store.
-	if out, err = s.storev2.RetrieveEnvironment(ctx, id); err != nil {
+	if out, err = s.store.RetrieveEnvironment(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "environment")
 	}
 
@@ -139,7 +139,7 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 	}
 
 	// Update the environment in the store.
-	if err = s.storev2.UpdateEnvironment(ctx, environment); err != nil {
+	if err = s.store.UpdateEnvironment(ctx, environment); err != nil {
 		return s.ReplyStoreError(err, "environment")
 	}
 
@@ -159,7 +159,7 @@ func (s *Server) DeleteEnvironment(ctx context.Context, c *gin.Context) (herr *e
 	}
 
 	// Delete the environment from the store.
-	if err = s.storev2.DeleteEnvironment(ctx, id); err != nil {
+	if err = s.store.DeleteEnvironment(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "environment")
 	}
 

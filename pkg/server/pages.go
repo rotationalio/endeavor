@@ -7,8 +7,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
-	"go.rtnl.ai/endeavor/pkg/api/v1/verification"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	web "go.rtnl.ai/endeavor/pkg/web/compass"
@@ -46,6 +45,10 @@ const (
 	ResetPasswordTokenCookieTTL = 900 * time.Second
 )
 
+type resetPasswordURLVerification struct {
+	Token string `form:"token" url:"token,omitempty" json:"token,omitempty"`
+}
+
 // ForgotPasswordPage displays the reset password form for the UI so that the user can
 // enter their email address and receive a password reset link.
 func (s *Server) ForgotPasswordPage(c *gin.Context) {
@@ -73,7 +76,7 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 	defer func() { spanEnd("rendered reset password page", nil) }()
 
 	// Read the token string from the URL parameters.
-	in := &verification.URLVerification{}
+	in := &resetPasswordURLVerification{}
 	if err := c.BindQuery(in); err != nil {
 		// Debug an error here but don't worry about erroring; the token will be
 		// blank and will cause a validation error when the form is submitted.
@@ -196,7 +199,7 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 
 	// Parse the LLM ID from the URL parameters
 	if llmID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("LLM not found"))
+		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "LLM not found"})
 		return
 	}
 	span.SetAttributes(attrs.ULID(resource.Model, llmID))
@@ -204,8 +207,8 @@ func (s *Server) LLMDetailPage(c *gin.Context) {
 	out := scene.New(c).ForPage("llms")
 	out["ID"] = llmID
 
-	if llm, err := s.store.RetrieveLLM(ctx, llmID); err == nil {
-		out["Name"] = llm.Name
+	if model, err := s.store.RetrieveModel(ctx, llmID); err == nil {
+		out["Name"] = model.Name
 	}
 
 	c.HTML(http.StatusOK, "workspace/registry/detail.html", out)
@@ -246,7 +249,7 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 	defer func() { spanEnd("rendered tool detail", err) }()
 
 	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
+		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "integration id is required"})
 		return
 	}
 	span.SetAttributes(attrs.ULID(resource.Integration, integrationID))
@@ -273,14 +276,14 @@ func (s *Server) ToolOAuthPage(c *gin.Context) {
 	defer func() { spanEnd("rendered tool oauth flow", err) }()
 
 	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("integration id is required"))
+		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "integration id is required"})
 		return
 	}
 	span.SetAttributes(attrs.ULID(resource.Integration, integrationID))
 
 	// Ensures the integration exists.
 	if _, err = s.store.RetrieveIntegration(ctx, integrationID); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("integration not found"))
+		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "integration not found"})
 		return
 	}
 
@@ -334,7 +337,7 @@ func (s *Server) ProviderDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if providerID, err = s.storev2.ProviderExists(ctx, identifier); err != nil {
+	if providerID, err = s.store.ProviderExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -343,7 +346,7 @@ func (s *Server) ProviderDetailPage(c *gin.Context) {
 	out := scene.New(c).ForPage("providers")
 	out["ID"] = providerID
 
-	if provider, err := s.storev2.RetrieveProvider(ctx, providerID); err == nil {
+	if provider, err := s.store.RetrieveProvider(ctx, providerID); err == nil {
 		out["Name"] = provider.Name
 	}
 
@@ -380,14 +383,9 @@ func (s *Server) DashboardSetupBanner(c *gin.Context) (showBanner bool, message 
 	ctx, _, spanEnd := newSpan(c, "ui.dashboardSetupBanner")
 	defer func() { spanEnd("rendered dashboard setup banner", err) }()
 
-	counts, err := s.store.RetrieveDashboardSetupBannerCounts(ctx)
-	if err != nil {
-		rlog.ErrorAttrs(ctx, "could not retrieve dashboard setup banner counts", slog.Any("err", err))
-		return false, "", "#"
-	}
-
-	setupLLM := counts.LLMCount == 0
-	setupTeam := counts.TeamMemberCount <= 1
+	// FIXME: (v2-store) re-enable dashboard setup counts when storev2 equivalent lands.
+	setupLLM := false
+	setupTeam := false
 
 	showBanner = setupLLM || setupTeam
 
@@ -424,7 +422,7 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if agentID, err = s.storev2.AgentExists(ctx, identifier); err != nil {
+	if agentID, err = s.store.AgentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}
@@ -572,8 +570,8 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	// the template still sees the pre-cookie state (breadcrumbs, sidebar, title).
 	// TODO: this would be better as a projection lookup
 	generation, genErr := s.store.RetrieveGeneration(ctx, genID)
-	if genErr == nil && generation != nil {
-		s.BindStudioSession(c, StudioViewExperiment(generation.ExperimentID))
+	if genErr == nil && generation != nil && generation.ExperimentID.Valid {
+		s.BindStudioSession(c, StudioViewExperiment(generation.ExperimentID.ULID))
 	}
 
 	out := scene.New(c).ForPage("generations")
@@ -601,7 +599,7 @@ func (s *Server) TasksDetailPage(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	if taskID, err = s.storev2.TaskExists(ctx, identifier); err != nil {
+	if taskID, err = s.store.TaskExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
 	}

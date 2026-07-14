@@ -37,7 +37,7 @@ func (s *Server) ListSchemas(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		f = f.Where("mime_type", filter.Eq, in.MimeType)
 	}
 
-	if out, err = s.storev2.ListSchemas(ctx, f); err != nil {
+	if out, err = s.store.ListSchemas(ctx, f); err != nil {
 		return s.ReplyStoreError(err, "schema")
 	}
 
@@ -66,7 +66,7 @@ func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPE
 		return api.Error(http.StatusInternalServerError, err, "could not process schema data")
 	}
 
-	if err = s.storev2.CreateSchema(ctx, schema); err != nil {
+	if err = s.store.CreateSchema(ctx, schema); err != nil {
 		return s.ReplyStoreError(err, "schema")
 	}
 
@@ -86,7 +86,7 @@ func (s *Server) RetrieveSchema(ctx context.Context, c *gin.Context) (herr *erro
 		return herr
 	}
 
-	if out, err = s.storev2.RetrieveSchema(ctx, id); err != nil {
+	if out, err = s.store.RetrieveSchema(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "schema")
 	}
 
@@ -121,7 +121,7 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	schema.SetIdentifier(id)
-	if err = s.storev2.UpdateSchema(ctx, schema); err != nil {
+	if err = s.store.UpdateSchema(ctx, schema); err != nil {
 		return s.ReplyStoreError(err, "schema")
 	}
 
@@ -140,7 +140,7 @@ func (s *Server) DeleteSchema(ctx context.Context, c *gin.Context) (herr *errors
 		return herr
 	}
 
-	if err = s.storev2.DeleteSchema(ctx, id); err != nil {
+	if err = s.store.DeleteSchema(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "schema")
 	}
 

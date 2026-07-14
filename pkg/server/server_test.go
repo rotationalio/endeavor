@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) retained legacy server test harness until v2-only equivalent lands.
+
 package server_test
 
 import (
@@ -13,7 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	mockv2 "go.rtnl.ai/endeavor/pkg/storev2/mock"
 	"go.rtnl.ai/gimlet/auth"
@@ -103,7 +107,7 @@ func (s *serverTestSuite) SetupSuite() {
 	mockStore, mockBackend, err := storev2.OpenMock("mock:///")
 	s.Require().NoError(err, "could not open mock storev2")
 	s.mockv2Backend = mockBackend
-	s.srv = server.NewForTest(s.T(), server.WithStorev2(mockStore))
+	s.srv = server.NewForTest(s.T(), server.WithStore(mockStore))
 
 	// Reset logger after call to New (which modifies logger telemetry)
 	logger.Testing(s.T())

@@ -1,321 +1,177 @@
 package server
 
+// JSON-only APIv2 generation routes and handlers.
+
 import (
-	"fmt"
+	"context"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
-	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
-	"go.rtnl.ai/endeavor/pkg/web/htmx"
-	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListGenerationsV1(c *gin.Context) {
+//=============================================================================
+// Generation Handlers
+//=============================================================================
+
+// ListGenerations returns a paginated list of generations.
+func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err          error
-		in           *api.GenerationListQuery
-		experimentID ulid.ULID
-		cursor       *models.ULIDCursor
-		page         *models.GenerationPage
-		out          *api.GenerationList
+		err            error
+		in             *api.GenerationListQuery
+		listFilter     *filter.Filter
+		out            []*models.Generation
+		experimentID   ulid.ULID
+		taskVersionID  ulid.ULID
+		hasExperiment  bool
+		hasTaskVersion bool
 	)
-	ctx, span, spanEnd := newSpan(c, "api.listGenerations")
-	defer func() { spanEnd("listed generations", err) }()
 
-	// Parse the experiment ID from the URL parameters
-	if experimentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("experiment run not found"))
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Experiment, experimentID))
-
-	// Parse the URL parameters from the input request
 	in = &api.GenerationListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse model result list query"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
 	}
 
-	// Get the cursor for pagination requests
-	if cursor, err = in.Cursor(); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
+	if experimentID, hasExperiment, err = api.ParseOptionalULID("experiment_id", in.ExperimentID); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
+	}
+	if taskVersionID, hasTaskVersion, err = api.ParseOptionalULID("task_version_id", in.TaskVersionID); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
 	}
 
-	// Fetch the list of model results from the store
-	// TODO: need to be able to filter generations by the experiment ID.
-	if page, err = s.store.ListGenerations(ctx, experimentID, cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list model results"))
-		return
+	if hasExperiment && hasTaskVersion {
+		return api.Error(http.StatusBadRequest, errors.ValidationError(nil,
+			errors.IncorrectField("experiment_id", "both experiment_id and task_version_id cannot be provided"),
+		), "could not validate generation list query")
 	}
 
-	// Convert the model result page to an API response
-	if out, err = api.NewGenerationList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process model result list request"))
-		return
+	listFilter = in.Filter(DefaultListOrder)
+	switch {
+	case hasExperiment:
+		listFilter = listFilter.Where("experiment_id", filter.Eq, experimentID)
+	case hasTaskVersion:
+		listFilter = listFilter.Where("task_version_id", filter.Eq, taskVersionID)
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/generations/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	if out, err = s.store.ListGenerations(ctx, listFilter); err != nil {
+		return s.ReplyStoreError(err, "generation")
+	}
+
+	c.JSON(http.StatusOK, api.NewGenerationList(out, in))
+	return nil
 }
 
-func (s *Server) RetrieveGenerationV1(c *gin.Context) {
+// CreateGeneration creates a new generation.
+func (s *Server) CreateGeneration(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err        error
-		id         ulid.ULID
+		in         *api.Generation
 		generation *models.Generation
-		out        *api.Generation
 	)
-	ctx, span, spanEnd := newSpan(c, "api.retrieveGeneration")
-	defer func() { spanEnd("retrieved generation", err) }()
 
-	// Parse the generation ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("generation not found"))
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Generation, id))
-
-	// Fetch the generation from the store
-	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("generation not found"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
-		return
+	in = &api.Generation{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
 	}
 
-	if out, err = api.NewGeneration(generation); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process generation request"))
-		return
+	if err = in.Validate(true); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/generations/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	if generation, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
+	}
+
+	if err = s.store.CreateGeneration(ctx, generation); err != nil {
+		return s.ReplyStoreError(err, "generation")
+	}
+
+	c.JSON(http.StatusCreated, api.NewGeneration(generation))
+	return nil
 }
 
-func (s *Server) UpdateGenerationV1(c *gin.Context) {
+// RetrieveGeneration returns a single generation by ID.
+func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+		out *models.Generation
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if out, err = s.store.RetrieveGeneration(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "generation")
+	}
+
+	c.JSON(http.StatusOK, api.NewGeneration(out))
+	return nil
+}
+
+// UpdateGeneration updates an existing generation.
+func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err        error
 		id         ulid.ULID
 		in         *api.Generation
-		out        *api.Generation
 		generation *models.Generation
 	)
-	ctx, span, spanEnd := newSpan(c, "api.updateGeneration")
-	defer func() { spanEnd("updated generation", err) }()
 
-	// Parse the generation ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("generation not found"))
-		return
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
-	span.SetAttributes(attrs.ULID(resource.Generation, id))
 
-	// Bind the request body to the generation input
 	in = &api.Generation{}
 	if err = c.BindJSON(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse generation data"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
 	}
 
-	// ID in the request must match the URL parameter
-	if err = checkULIDMatch(in.ID, id); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
-	}
-
-	// Validate the generation input
 	if err = in.Validate(false); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
 	}
 
-	// Convert the API type to the database model
 	if generation, err = in.Model(); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not convert generation data"))
-		return
+		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
 	}
+	generation.ID = id
 
-	// Update the generation in the store
 	if err = s.store.UpdateGeneration(ctx, generation); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("generation not found"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update generation"))
-		return
+		return s.ReplyStoreError(err, "generation")
 	}
 
-	// Convert the generation back to the API type
-	if out, err = api.NewGeneration(generation); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process updated generation"))
-		return
-	}
-
-	c.JSON(http.StatusOK, out)
+	c.JSON(http.StatusOK, api.NewGeneration(generation))
+	return nil
 }
 
-// GenerationMetricsV1 is a front-end only handler that serves the generation
-// metrics views. It renders the 'feedback' as HTML controls inside of a form,
-// including setting the values of the feedback from the currently logged in
-// user. It renders computed metrics in a separate box as number values. If the
-// request is not an HTMX request then a Not Acceptable response is returned.
-func (s *Server) GenerationMetricsV1(c *gin.Context) {
+// DeleteGeneration deletes a generation by ID.
+func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err          error
-		tx           txn.Txn
-		generationID ulid.ULID
-		user         *models.User
-		generation   *models.Generation
-		experiment   *models.Experiment
-		metrics      *models.MetricPage
-		feedback     *models.Feedback
-		out          *api.MetricList
+		err error
+		id  ulid.ULID
 	)
-	ctx, span, spanEnd := newSpan(c, "api.generationMetrics")
-	defer func() { spanEnd("retrieved generation metrics", err) }()
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
 
-	// Parse the generation ID from the URL parameters
-	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("generation not found"))
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Generation, generationID))
-
-	// Create a read-write transaction to perform database interactions since a user
-	// or feedback may be created in the course of processing the request.
-	// TODO: we need foreign-key indexes in Honu to optimize this query
-	if tx, err = s.store.Begin(ctx, store.WriteOpts); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not handle generation feedback request"))
-		return
-	}
-	defer tx.Rollback()
-
-	if generation, err = tx.RetrieveGeneration(generationID); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("generation not found"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get generation"))
-		return
+	if err = s.store.DeleteGeneration(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "generation")
 	}
 
-	// Fetch the experiment to get the task ID ...
-	// TODO: we need to be able to join on these fields!
-	if experiment, err = tx.RetrieveExperiment(generation.ExperimentID); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
-		return
-	}
-
-	// Fetch the list of metrics for the specified task
-	if metrics, err = tx.ListMetrics(experiment.TaskID, nil); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list metrics for generation"))
-		return
-	}
-
-	// Convert the metric page to an API response
-	if out, err = api.NewMetricList(metrics); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
-		return
-	}
-
-	// Create the cached user record if it does not exist
-	if user, err = s.getOrCreateUser(c, tx); err != nil {
-		c.Error(fmt.Errorf("could not identify user for generation metrics request: %w", err))
-		c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
-		return
-	}
-
-	// Fetch the feedback for this user and generation
-	// NOTE: if feedback does not exist, it is created. The semantics of create feedback
-	// must match the semantics of the create feedback API endpoint. It would be better
-	// in the future if we could unify this functionality.
-	if feedback, err = tx.GenerationFeedback(generationID, user.ID); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			// Create a new feedback object if one does not exist
-			feedback = &models.Feedback{
-				GenerationID: generationID,
-				UserID:       user.ID,
-				ExperimentID: ulid.NullULID{ULID: generation.ExperimentID, Valid: true},
-				Scores:       make(models.Scores),
-			}
-
-			// Create the feedback and review, associated with all related objects.
-			if httpErr := ReviewFeedback(tx, feedback); httpErr != nil {
-				if httpErr.Err != nil {
-					c.Error(httpErr.Err)
-				}
-				c.JSON(httpErr.Status, httpErr.Reply)
-				return
-			}
-
-		} else {
-			c.Error(fmt.Errorf("could not retrieve user feedback for generation: %w", err))
-			c.JSON(http.StatusInternalServerError, api.Error("could not process generation metrics request"))
-			return
-		}
-	}
-
-	// Associate the feedback and generation scores with the metrics
-	// Note: do not process metrics if there are no scores
-	if len(feedback.Scores) > 0 || len(generation.Scores) > 0 {
-		for _, metric := range out.Metrics {
-			// Note: A metric is either a feedback or an automated metric, so
-			// only one of those lists could have this metric's score
-			if score, ok := feedback.Scores[metric.ID]; ok {
-				metric.Value = &score
-			} else if score, ok := generation.Scores[metric.ID]; ok {
-				metric.Value = &score
-			}
-		}
-	}
-
-	// Provide enough context that the form can successfully submit the feedback
-	data := scene.New(c).WithAPIData(out)
-	data["FeedbackID"] = feedback.ID
-	data["GenerationID"] = generation.ID
-	data["UserID"] = user.ID
-
-	tx.Commit()
-	c.HTML(http.StatusOK, "studio/generations/partials/metrics.html", data)
+	c.Status(http.StatusNoContent)
+	return nil
 }
+
+//=============================================================================
+// Generation Media Handlers
+//=============================================================================
+
+// TODO: generation media endpoints are intentionally deferred.
+// Implement after v2 media endpoints land, using parent-relation helpers
+// (same pattern as provider/models) to avoid duplicated list/retrieve wiring.

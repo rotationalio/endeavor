@@ -86,7 +86,7 @@ func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out 
 		return nil, api.Error(http.StatusBadRequest, err, "could not parse integration list query")
 	}
 
-	if integrations, err = s.storev2.ListIntegrations(ctx, in.Filter(DefaultListOrder)); err != nil {
+	if integrations, err = s.store.ListIntegrations(ctx, in.Filter(DefaultListOrder)); err != nil {
 		return nil, s.ReplyStoreError(err, "integration")
 	}
 
@@ -118,7 +118,7 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return api.Error(http.StatusBadRequest, err, "invalid integration data")
 	}
 
-	if err = s.storev2.CreateIntegration(ctx, integration); err != nil {
+	if err = s.store.CreateIntegration(ctx, integration); err != nil {
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			return api.Error(http.StatusConflict, err, "integration already exists")
 		}
@@ -127,7 +127,7 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 
 	if err = s.tasks.Queue(
 		&mcp.IntegrationRefreshTask{
-			Store:         s.storev2,
+			Store:         s.store,
 			IntegrationID: integration.ID,
 		},
 		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
@@ -243,7 +243,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 		tools        []*models.MCPTool
 	)
 
-	err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) (terr error) {
+	err = s.store.WithReadOnly(ctx, func(tx *storev2.Txn) (terr error) {
 		if integration, terr = tx.RetrieveIntegration(id); terr != nil {
 			storeErrName = "integration"
 			return terr
@@ -361,7 +361,7 @@ func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.
 	}
 	integration.ID = id
 
-	if err = s.storev2.UpdateIntegration(ctx, integration); err != nil {
+	if err = s.store.UpdateIntegration(ctx, integration); err != nil {
 		return s.ReplyStoreError(err, "integration")
 	}
 
@@ -383,7 +383,7 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 		return herr
 	}
 
-	if err := s.storev2.DeleteIntegration(ctx, id); err != nil {
+	if err := s.store.DeleteIntegration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "integration")
 	}
 
@@ -403,7 +403,7 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 
 	if err := s.tasks.Queue(
 		&mcp.IntegrationRefreshTask{
-			Store:         s.storev2,
+			Store:         s.store,
 			IntegrationID: id,
 		},
 		radish.WithContext(teltrace.DetachContextForAsync(ctx)),

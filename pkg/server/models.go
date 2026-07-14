@@ -67,7 +67,7 @@ func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Cont
 	}
 
 	var out *api.ModelList
-	if err := s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) error {
+	if err := s.store.WithReadOnly(ctx, func(tx *storev2.Txn) error {
 		// TODO: use [filter.Is] when it is implemented in tidal
 		queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
 
@@ -127,7 +127,7 @@ func (s *Server) CreateModel(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return api.Error(http.StatusInternalServerError, err, "could not process model data")
 	}
 
-	if err = s.storev2.CreateModel(ctx, model); err != nil {
+	if err = s.store.CreateModel(ctx, model); err != nil {
 		return s.ReplyStoreError(err, "model")
 	}
 
@@ -147,7 +147,7 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 		return herr
 	}
 
-	if out, err = s.storev2.RetrieveModel(ctx, id); err != nil {
+	if out, err = s.store.RetrieveModel(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "model")
 	}
 
@@ -182,7 +182,7 @@ func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	model.SetIdentifier(id)
-	if err = s.storev2.UpdateModel(ctx, model); err != nil {
+	if err = s.store.UpdateModel(ctx, model); err != nil {
 		return s.ReplyStoreError(err, "model")
 	}
 
@@ -201,7 +201,7 @@ func (s *Server) DeleteModel(ctx context.Context, c *gin.Context) (herr *errors.
 		return herr
 	}
 
-	if err = s.storev2.DeleteModel(ctx, id); err != nil {
+	if err = s.store.DeleteModel(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "model")
 	}
 

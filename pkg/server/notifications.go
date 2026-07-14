@@ -44,7 +44,7 @@ func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.
 		queryFilter = queryFilter.Where("recipient_id", filter.Eq, recipientID)
 	}
 
-	if out, err = s.storev2.ListNotifications(ctx, queryFilter); err != nil {
+	if out, err = s.store.ListNotifications(ctx, queryFilter); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
@@ -77,7 +77,7 @@ func (s *Server) CreateNotification(ctx context.Context, c *gin.Context) *errors
 	}
 
 	// Create the notification in the store.
-	if err = s.storev2.CreateNotification(ctx, notification); err != nil {
+	if err = s.store.CreateNotification(ctx, notification); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
@@ -99,7 +99,7 @@ func (s *Server) RetrieveNotification(ctx context.Context, c *gin.Context) (herr
 	}
 
 	// Retrieve the notification from the store.
-	if notification, err = s.storev2.RetrieveNotification(ctx, id); err != nil {
+	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
@@ -139,7 +139,7 @@ func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	// Retrieve the notification from the store.
-	if err = s.storev2.UpdateNotification(ctx, notification); err != nil {
+	if err = s.store.UpdateNotification(ctx, notification); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
@@ -168,7 +168,7 @@ func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (he
 	}
 
 	// Retrieve the notification from the store.
-	if notification, err = s.storev2.RetrieveNotification(ctx, id); err != nil {
+	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
@@ -176,7 +176,7 @@ func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (he
 	notification.IsRead = in.IsRead
 
 	// Update the notification in the store.
-	if err = s.storev2.UpdateNotification(ctx, notification); err != nil {
+	if err = s.store.UpdateNotification(ctx, notification); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
@@ -197,7 +197,7 @@ func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	// Delete the notification from the store.
-	if err = s.storev2.DeleteNotification(ctx, id); err != nil {
+	if err = s.store.DeleteNotification(ctx, id); err != nil {
 		return s.ReplyStoreError(err, "notification")
 	}
 
