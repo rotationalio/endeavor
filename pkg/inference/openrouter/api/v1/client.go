@@ -10,7 +10,6 @@ import (
 	"go.opentelemetry.io/otel"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/api/v2/credentials"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -54,7 +53,7 @@ func New(conf config.InferenceConfig) (_ *OpenRouterV1, err error) {
 type OpenRouterV1 struct {
 	endpoint *url.URL
 	client   *http.Client
-	creds    credentials.Credentials
+	creds    Credentials
 	cache    *cache.TTL[string, *ai.Model]
 }
 
@@ -262,3 +261,7 @@ func (c *OpenRouterV1) Export() (*client.Config, error) {
 		},
 	}, nil
 }
+
+// ===========================================================================
+// Credentials
+// ===========================================================================

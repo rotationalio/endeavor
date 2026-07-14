@@ -11,7 +11,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/auth"
 )
@@ -355,69 +354,6 @@ func (s Scene) NotificationList() *api.NotificationList {
 func (s Scene) NotificationUpdate() *api.Notification {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.Notification); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassDomain() *compass.GenerateDomainResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.GenerateDomainResponse); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassPreviewAgent() *compass.GenerateAgentPreviewResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.GenerateAgentPreviewResponse); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassTasks() *compass.GenerateTasksAndMetricsResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.GenerateTasksAndMetricsResponse); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassTestCases() *compass.CompassTasksAndMetricsResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.CompassTasksAndMetricsResponse); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassTestCasesList() *compass.GenerateTestCasesResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.GenerateTestCasesResponse); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassExperiments() *compass.CompassTestCasesResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.CompassTestCasesResponse); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) CompassExperimentsList() *compass.GenerateExperimentsResponse {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*compass.GenerateExperimentsResponse); ok {
 			return out
 		}
 	}

@@ -1,7 +1,5 @@
 package api
 
-import "go.rtnl.ai/endeavor/pkg/api/v2/credentials"
-
 type APIKeyCreds struct {
 	apiKey string
 }
@@ -14,5 +12,18 @@ func (c *APIKeyCreds) AccessToken() (string, error) {
 }
 
 var (
-	_ credentials.Credentials = (*APIKeyCreds)(nil)
+	_ Credentials = (*APIKeyCreds)(nil)
 )
+
+type Credentials interface {
+	AccessToken() (string, error)
+}
+
+type Token string
+
+func (t Token) AccessToken() (string, error) {
+	if string(t) == "" {
+		return "", ErrInvalidCredentials
+	}
+	return string(t), nil
+}
