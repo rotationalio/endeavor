@@ -1,9 +1,6 @@
 {{ template "workspace.html" . }}
 {{ define "content" }}
 <div>
-  <div class="mb-3">
-    <h3>LLM Detail</h3>
-  </div>
   <div hx-get="/v1/llms/{{ .ID }}" hx-trigger="load, llm-updated from:body, llm-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
