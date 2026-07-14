@@ -1,3 +1,7 @@
+//go:build legacy_backup
+
+// FIXME: (v2-store) retained legacy backup generation; migrate it to storev2 before re-enabling.
+
 // Package backup implements Endeavor database archives as .endb.zip files and validation shared by
 // the CLI, HTTP backup endpoint, and restore.
 //
@@ -37,14 +41,6 @@ import (
 )
 
 var backupTracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/backup")
-
-// BlobReader loads raw media bytes by URI for archives that include media payloads.
-type BlobReader interface {
-	Get(ctx context.Context, uri string) (io.ReadCloser, error)
-}
-
-// ProgressFn reports coarse-grained backup/restore progress (stage, table, counts).
-type ProgressFn func(stage, table string, current, total int)
 
 // Backuper writes a single .endb.zip stream from a connected [store.Store].
 type Backuper struct {

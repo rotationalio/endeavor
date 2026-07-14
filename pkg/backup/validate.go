@@ -16,7 +16,7 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
@@ -115,9 +115,9 @@ func Validate(ctx context.Context, ra io.ReaderAt, size int64, source string) (r
 
 	// Per registry table: ZIP entry exists, byte hash and row count match manifest, JSONL rows parse.
 	agg := sha256.New()
-	for _, entry := range models.Registry() {
+	for _, entry := range archivev1.Registry() {
 		tname := entry.Table
-		tmeta, ok := manifest.Tables[tname]
+		tmeta, _, ok := lookupManifestTable(manifest.Tables, tname)
 		if !ok {
 			err = fmt.Errorf("%w: %s", ErrManifestMissingTable, tname)
 			teltrace.AddSpanEvent(ctx, "validation_failed", attribute.String(AttrErrorName, "ErrManifestMissingTable"))
@@ -126,10 +126,9 @@ func Validate(ctx context.Context, ra io.ReaderAt, size int64, source string) (r
 			return rep, err
 		}
 
-		zpath := path.Join("data", tname+".jsonl")
-		zf, ok := files[zpath]
+		zf, _, ok := lookupDataFile(files, tname)
 		if !ok {
-			err = fmt.Errorf("%w: %s", ErrManifestMissingTable, zpath)
+			err = fmt.Errorf("%w: data/%s.jsonl", ErrManifestMissingTable, tname)
 			teltrace.AddSpanEvent(ctx, "validation_failed", attribute.String(AttrErrorName, "ErrManifestMissingTable"))
 			rep.OK = false
 			rep.Errors = append(rep.Errors, err.Error())
@@ -176,7 +175,7 @@ func Validate(ctx context.Context, ra io.ReaderAt, size int64, source string) (r
 	for name := range files {
 		if strings.HasPrefix(name, "data/") && strings.HasSuffix(name, ".jsonl") {
 			base := strings.TrimSuffix(strings.TrimPrefix(name, "data/"), ".jsonl")
-			if _, ok := manifest.Tables[base]; !ok {
+			if _, ok := archivev1.Lookup(base); !ok {
 				err = fmt.Errorf("%w: %s", ErrUnexpectedEntry, name)
 				teltrace.AddSpanEvent(ctx, "validation_failed", attribute.String(AttrErrorName, "ErrUnexpectedEntry"))
 				rep.OK = false
@@ -241,7 +240,7 @@ func (r *ValidateReport) WriteText(w io.Writer) error {
 
 	// Per-table grid in registry order (missing tables show as dashes).
 	fmt.Fprintf(&b, "  %-30s %6s  %s\n", "TABLE", "ROWS", "SHA256")
-	for _, entry := range models.Registry() {
+	for _, entry := range archivev1.Registry() {
 		tr, ok := r.Tables[entry.Table]
 		if !ok {
 			fmt.Fprintf(&b, "  %-30s %6s  %s\n", entry.Table, "-", "-")
@@ -259,6 +258,28 @@ func (r *ValidateReport) WriteText(w io.Writer) error {
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// lookupManifestTable accepts both the canonical v1 table name and the
+// historical unsuffixed spelling used by some archives.
+func lookupManifestTable(tables map[string]TableEntry, table string) (TableEntry, string, bool) {
+	for _, name := range archivev1.TableNames(table) {
+		if entry, ok := tables[name]; ok {
+			return entry, name, true
+		}
+	}
+	return TableEntry{}, "", false
+}
+
+// lookupDataFile accepts both data/foo_v1.jsonl and data/foo.jsonl.
+func lookupDataFile(files map[string]*zip.File, table string) (*zip.File, string, bool) {
+	for _, name := range archivev1.TableNames(table) {
+		zpath := path.Join("data", name+".jsonl")
+		if file, ok := files[zpath]; ok {
+			return file, zpath, true
+		}
+	}
+	return nil, "", false
 }
 
 // truncateHex shortens long hex digests for human-readable report output.
@@ -313,7 +334,7 @@ type jsonlEnvelope struct {
 }
 
 // validateJSONLLines checks each JSONL envelope matches the expected table and model version and unmarshals models.
-func validateJSONLLines(ctx context.Context, zf *zip.File, table, modelVer string, entry models.Entry) error {
+func validateJSONLLines(ctx context.Context, zf *zip.File, table, modelVer string, entry archivev1.Entry) error {
 	_ = ctx
 	rc, err := zf.Open()
 	if err != nil {
@@ -336,7 +357,7 @@ func validateJSONLLines(ctx context.Context, zf *zip.File, table, modelVer strin
 		if env.Version != modelVer {
 			return fmt.Errorf("line %d: %w", lineNum, ErrRowVersionMismatch)
 		}
-		if env.Type != table {
+		if !archivev1.TableMatches(table, env.Type) {
 			return fmt.Errorf("line %d: %w", lineNum, ErrUnexpectedRowType)
 		}
 		m := entry.New()
@@ -349,7 +370,7 @@ func validateJSONLLines(ctx context.Context, zf *zip.File, table, modelVer strin
 
 // validateMediaFiles verifies media_v1.jsonl references against media/* payload bytes when include_media is true.
 func validateMediaFiles(files map[string]*zip.File, _ Manifest) error {
-	mf, ok := files[path.Join("data", "media_v1.jsonl")]
+	mf, _, ok := lookupDataFile(files, "media_v1")
 	if !ok {
 		return nil
 	}
@@ -371,7 +392,7 @@ func validateMediaFiles(files map[string]*zip.File, _ Manifest) error {
 		if err := json.Unmarshal(line, &env); err != nil {
 			return err
 		}
-		var media models.Media
+		var media archivev1.Media
 		if err := json.Unmarshal(env.Model, &media); err != nil {
 			return err
 		}

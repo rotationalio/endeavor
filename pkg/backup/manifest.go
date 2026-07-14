@@ -33,7 +33,7 @@ type TableEntry struct {
 }
 
 // ReadManifestFromArchive opens the ZIP at ra/size and decodes the first manifest.json entry.
-// Callers use it for lightweight metadata (for example include_media) before a full [Validate] or [Restorer.Run].
+// Callers use it for lightweight metadata (for example include_media) before a full [Validate] or [RestorerV2.Run].
 func ReadManifestFromArchive(ra io.ReaderAt, size int64) (*Manifest, error) {
 	zr, err := zip.NewReader(ra, size)
 	if err != nil {
@@ -43,7 +43,7 @@ func ReadManifestFromArchive(ra io.ReaderAt, size int64) (*Manifest, error) {
 }
 
 // ReadManifestFromZip returns the first manifest.json member in the archive (zr).
-// This is the same lookup used after [zip.NewReader] in [Restorer.Run].
+// This is the same lookup used after [zip.NewReader] in [RestorerV2.Run].
 func ReadManifestFromZip(zr *zip.Reader) (*Manifest, error) {
 	for _, f := range zr.File {
 		if f.Name == "manifest.json" {

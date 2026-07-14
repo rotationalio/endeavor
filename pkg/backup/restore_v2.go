@@ -15,11 +15,11 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	terrors "go.rtnl.ai/endeavor/pkg/errors"
-	v1models "go.rtnl.ai/endeavor/pkg/store/models"
 	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/tidal/fields"
@@ -243,7 +243,7 @@ func decodeV1TableJSONL(zr *zip.Reader, table string, manifest *Manifest) ([]v1m
 		if err := json.Unmarshal(line, &env); err != nil {
 			return nil, err
 		}
-		if env.Type != table {
+		if !v1models.TableMatches(table, env.Type) {
 			return nil, fmt.Errorf("%w: want %s", ErrUnexpectedRowType, table)
 		}
 		if env.Version != manifest.ModelVersion {

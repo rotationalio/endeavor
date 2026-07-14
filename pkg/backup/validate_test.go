@@ -21,7 +21,7 @@ import (
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/backup"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 )
 
 // emptyJSONLHash is SHA256("") with a trailing newline, matching an empty JSONL member per table.
@@ -112,6 +112,49 @@ func writeEndbZip(t *testing.T, m backup.Manifest, extra map[string][]byte) []by
 	require.NoError(t, enc.Encode(&m))
 	require.NoError(t, zw.Close())
 	return buf.Bytes()
+}
+
+// writeUnsuffixedEndbZip writes the same archive contract using foo.jsonl and
+// unsuffixed manifest table keys, matching older v1 archive producers.
+func writeUnsuffixedEndbZip(t *testing.T, m backup.Manifest) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	m.Tables = make(map[string]backup.TableEntry, len(models.Registry()))
+
+	hashes := make([]string, 0, len(models.Registry()))
+	for _, entry := range models.Registry() {
+		alias := strings.TrimSuffix(entry.Table, "_v1")
+		empty := []byte{}
+		sum := sha256.Sum256(empty)
+		hexSum := hex.EncodeToString(sum[:])
+		m.Tables[alias] = backup.TableEntry{Rows: 0, SHA256: hexSum}
+		hashes = append(hashes, hexSum)
+
+		w, err := zw.Create(fmt.Sprintf("data/%s.jsonl", alias))
+		require.NoError(t, err)
+		_, err = w.Write(empty)
+		require.NoError(t, err)
+	}
+	m.ArchiveSHA256 = archiveSHA256FromTableHashes(t, hashes)
+
+	mw, err := zw.Create("manifest.json")
+	require.NoError(t, err)
+	require.NoError(t, json.NewEncoder(mw).Encode(&m))
+	require.NoError(t, zw.Close())
+	return buf.Bytes()
+}
+
+func TestValidate_acceptsUnsuffixedTableNames(t *testing.T) {
+	t.Parallel()
+
+	m := manifestAllEmptyTables(t, 1)
+	z := writeUnsuffixedEndbZip(t, m)
+
+	rep, err := backup.Validate(context.Background(), bytes.NewReader(z), int64(len(z)), "unsuffixed")
+	require.NoError(t, err)
+	require.True(t, rep.OK)
+	require.Len(t, rep.Tables, len(models.Registry()))
 }
 
 // assertValidateReportMatchesCoherentManifest requires a successful [backup.Validate] result to mirror

@@ -1,3 +1,7 @@
+//go:build legacy_backup
+
+// FIXME: (v2-store) retained legacy backup HTTP implementation; v2 route currently returns 503.
+
 package server
 
 import (

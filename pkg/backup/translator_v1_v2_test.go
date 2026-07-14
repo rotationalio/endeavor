@@ -9,8 +9,8 @@ import (
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/backup"
+	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	v1models "go.rtnl.ai/endeavor/pkg/store/models"
 	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
 )
 

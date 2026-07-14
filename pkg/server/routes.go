@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	stdErrors "errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	api "go.rtnl.ai/endeavor/pkg/api/v1"
+	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
@@ -28,6 +30,16 @@ import (
 // TODO: remove this once v1 API is completely eliminated.
 func (s *Server) disabledV1Handler(c *gin.Context) {
 	c.JSON(http.StatusServiceUnavailable, api.Error("v1 API is disabled"))
+}
+
+// disabledV2Handler keeps an intentionally unavailable v2 route visible while
+// its storev2 implementation is being completed.
+func (s *Server) disabledV2Handler(c *gin.Context) {
+	c.JSON(http.StatusServiceUnavailable, apiV2.Error(
+		http.StatusServiceUnavailable,
+		stdErrors.New("storev2 implementation is not available"),
+		"this endpoint is temporarily unavailable while it is being migrated to storev2",
+	))
 }
 
 // Sets up the server's middleware and routes.
@@ -242,6 +254,9 @@ func (s *Server) setupRoutes() (err error) {
 	// Authenticated APIv2 Routes.
 	v2a := s.router.Group("/v2", authenticate)
 	{
+		// TODO: (v2-store) replace the 503 backup route with storev2 archive generation.
+		v2a.GET("/backup", s.disabledV2Handler)
+
 		agents := v2a.Group("/agents")
 		{
 			agents.GET("", Handler("api.v2.listAgents", s.ListAgents))
