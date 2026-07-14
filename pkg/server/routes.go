@@ -309,7 +309,6 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.DELETE("/:id", s.DeleteTaskV1)
 			tasks.GET("/:id/experiments", s.ListExperimentsV1)
 			tasks.POST("/:id/experiments", s.CreateExperimentV1)
-			tasks.GET("/:id/experiments/options", s.ListExperimentOptionsV1)
 			tasks.GET("/:id/testcases", s.ListTestCases)
 			tasks.GET("/:id/testcases/preview", s.PreviewTestCases)
 			tasks.POST("/:id/testcases", s.CreateTestCase)

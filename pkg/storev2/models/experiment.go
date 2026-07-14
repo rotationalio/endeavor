@@ -2,9 +2,12 @@ package models
 
 import (
 	"database/sql"
+	"fmt"
 	"strings"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/storev2/resource"
 	"go.rtnl.ai/tidal"
@@ -27,10 +30,10 @@ type Experiment struct {
 	UsageID        ulid.NullULID
 	ModelID        ulid.ULID
 	InputType      string
-	InputModality  int16
+	InputModality  modality.Modality
 	InputSchemaID  ulid.NullULID
 	OutputType     string
-	OutputModality int16
+	OutputModality modality.Modality
 	OutputSchemaID ulid.NullULID
 	Renderer       render.Type
 	Prompts        fields.NullJSONB
@@ -168,6 +171,33 @@ func (e *Experiment) Validate(op tidal.Operation) (err error) {
 	)
 }
 
+const (
+	cloneTimeLayout = "Jan 2, 2006 at 3:04pm (MST)"
+)
+
+// Returns a copy of the experiment with values updated to avoid conflicts in the
+// database. Generally speaking, the user will clone, then edit the experiment.
+// NOTE: Does not clone m2m associations or create a new usage record.
+func (e *Experiment) Clone() *Experiment {
+	clone := &Experiment{
+		Name:           e.Name + " (Cloned on " + time.Now().Format(cloneTimeLayout) + ")",
+		Slug:           "",
+		Status:         enum.ExperimentStatusDraft,
+		TaskID:         e.TaskID,
+		ModelID:        e.ModelID,
+		InputType:      e.InputType,
+		InputModality:  e.InputModality,
+		InputSchemaID:  e.InputSchemaID,
+		OutputType:     e.OutputType,
+		OutputModality: e.OutputModality,
+		OutputSchemaID: e.OutputSchemaID,
+		Renderer:       e.Renderer,
+		Prompts:        e.Prompts,
+		Parameters:     e.Parameters,
+	}
+	return clone
+}
+
 //=============================================================================
 // ExperimentTestCase
 //=============================================================================
@@ -229,6 +259,15 @@ func (e *ExperimentTestCase) Prepare(op tidal.Operation) {
 	}
 }
 
+func (e *ExperimentTestCase) Clone(experimentID ulid.ULID) *ExperimentTestCase {
+	return &ExperimentTestCase{
+		ExperimentID:      experimentID,
+		TestCaseVersionID: e.TestCaseVersionID,
+		GenerationID:      ulid.NullULID{Valid: false},
+		Created:           fields.TimeNow(),
+	}
+}
+
 //=============================================================================
 // ExperimentPrompt
 //=============================================================================
@@ -270,6 +309,14 @@ func (e *ExperimentPrompt) Params(_ tidal.Operation) []sql.NamedArg {
 func (e *ExperimentPrompt) Prepare(op tidal.Operation) {
 	if op == tidal.Create && e.Created.IsZero() {
 		e.Created = fields.TimeNow()
+	}
+}
+
+func (e *ExperimentPrompt) Clone(experimentID ulid.ULID) *ExperimentPrompt {
+	return &ExperimentPrompt{
+		ExperimentID: experimentID,
+		PromptID:     e.PromptID,
+		Created:      fields.TimeNow(),
 	}
 }
 
@@ -317,6 +364,14 @@ func (e *ExperimentResource) Prepare(op tidal.Operation) {
 	}
 }
 
+func (e *ExperimentResource) Clone(experimentID ulid.ULID) *ExperimentResource {
+	return &ExperimentResource{
+		ExperimentID: experimentID,
+		ResourceID:   e.ResourceID,
+		Created:      fields.TimeNow(),
+	}
+}
+
 //=============================================================================
 // ExperimentTool
 //=============================================================================
@@ -358,6 +413,14 @@ func (e *ExperimentTool) Params(_ tidal.Operation) []sql.NamedArg {
 func (e *ExperimentTool) Prepare(op tidal.Operation) {
 	if op == tidal.Create && e.Created.IsZero() {
 		e.Created = fields.TimeNow()
+	}
+}
+
+func (e *ExperimentTool) Clone(experimentID ulid.ULID) *ExperimentTool {
+	return &ExperimentTool{
+		ExperimentID: experimentID,
+		ToolID:       e.ToolID,
+		Created:      fields.TimeNow(),
 	}
 }
 
@@ -573,9 +636,37 @@ func (e *ExperimentTool) Equal(other *ExperimentTool) bool {
 }
 
 //============================================================================
-// Resource
+// Resource and Identifiers
 //============================================================================
 
 func (e *Experiment) Resource() resource.Resource {
 	return resource.Experiment
+}
+
+func (e *Experiment) Identifiers() []sql.NamedArg {
+	if !e.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: e.ID},
+		}
+	}
+
+	if e.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: e.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (e *Experiment) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		e.ID = id
+	case string:
+		e.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }

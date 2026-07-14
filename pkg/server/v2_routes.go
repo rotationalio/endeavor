@@ -38,14 +38,11 @@ func (s *Server) setupV2Routes(authenticate gin.HandlerFunc) {
 			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
 		}
 
-		// TODO: why do we need a patch option for experiments?
-		// TODO: do we need experiment options?
 		// TODO: add list generations endpoint for the experiment
 		experiments := v2.Group("/experiments")
 		{
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
-			experiments.PATCH("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
 			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
 			experiments.GET("/:id/edit", Handler("api.v2.editExperimentForm", s.RetrieveExperiment(experimentEditTemplate)))
 			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))

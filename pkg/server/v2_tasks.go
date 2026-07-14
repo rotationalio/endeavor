@@ -31,7 +31,7 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HT
 
 	// Parse the agent ID from the URL parameters
 	if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return api.Error(http.StatusNotFound, err, "agent not found")
+		return herr
 	}
 
 	// Set the agent ID on the span
@@ -114,7 +114,6 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return s.ReplyStoreError(err, resource.Task)
 	}
 
-	// Telemetry Task Created Metric
 	telemetry.IncrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// TODO: can we use HTMX headers to determine handling here?
