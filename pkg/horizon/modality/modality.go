@@ -121,6 +121,10 @@ func (m Modality) IsGenomic() bool {
 	return m&Genomic != 0
 }
 
+func (m Modality) IsZero() bool {
+	return m == 0
+}
+
 // --- Conversion Helpers ---
 
 func (m Modality) NullModality() NullModality {

@@ -292,6 +292,7 @@ CREATE TABLE IF NOT EXISTS experiments (
     id                  UUID PRIMARY KEY,
     name                VARCHAR(256) NOT NULL,
     slug                VARCHAR(256) UNIQUE NOT NULL,
+    description         TEXT DEFAULT NULL,
     status              enumify,
     task_id             UUID NOT NULL,
     usage_id            UUID DEFAULT NULL,

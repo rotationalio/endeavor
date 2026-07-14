@@ -112,6 +112,11 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusInternalServerError, err, "could not process experiment data")
 	}
 
+	// If the experiment is not marked as ready, mark it as draft.
+	if experiment.Status != enum.ExperimentStatusReady {
+		experiment.Status = enum.ExperimentStatusDraft
+	}
+
 	if err = s.storev2.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
 		if experiment.TaskID, err = tx.TaskExists(taskID); err != nil {
 			return err
@@ -179,6 +184,7 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 	}
 }
 
+// TODO: this endpoint should only allow updates to experiment metadata if not in a draft state.
 func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err        error

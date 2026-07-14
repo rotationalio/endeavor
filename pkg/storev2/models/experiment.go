@@ -25,6 +25,7 @@ type Experiment struct {
 	tidal.BaseModel
 	Name           string
 	Slug           string
+	Description    sql.NullString
 	Status         enum.ExperimentStatus
 	TaskID         ulid.ULID
 	UsageID        ulid.NullULID
@@ -39,12 +40,20 @@ type Experiment struct {
 	Prompts        fields.NullJSONB
 	Parameters     fields.NullJSONB
 
-	// Associated resources
+	// Usage can be fetched on detail retrieval and added to the model
+	Usage *Usage
+
+	// TODO: These associations should not be fetched on detail retrieval?
 	Task         *Task
-	Usage        *Usage
 	Model        *Model
 	InputSchema  *Schema
 	OutputSchema *Schema
+
+	// TODO: How do we handle these m2m associations from the API?
+	TestCases    []*ExperimentTestCase
+	MCPPrompts   []*ExperimentPrompt
+	MCPResources []*ExperimentResource
+	MCPTools     []*ExperimentTool
 }
 
 var (
@@ -53,10 +62,11 @@ var (
 	_ tidal.Validator = (*Experiment)(nil)
 )
 
-var experimentFields = [18]string{
+var experimentFields = [19]string{
 	"id",
 	"name",
 	"slug",
+	"description",
 	"status",
 	"task_id",
 	"usage_id",
@@ -79,6 +89,7 @@ func (e *Experiment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&e.ID,
 		&e.Name,
 		&e.Slug,
+		&e.Description,
 		&e.Status,
 		&e.TaskID,
 		&e.UsageID,
@@ -107,6 +118,7 @@ func (e *Experiment) Params(op tidal.Operation) []sql.NamedArg {
 		return []sql.NamedArg{
 			{Name: "name", Value: e.Name},
 			{Name: "slug", Value: e.Slug},
+			{Name: "description", Value: e.Description},
 			{Name: "status", Value: e.Status},
 			{Name: "usage_id", Value: e.UsageID},
 			{Name: "model_id", Value: e.ModelID},
@@ -127,6 +139,7 @@ func (e *Experiment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "id", Value: e.ID},
 			{Name: "name", Value: e.Name},
 			{Name: "slug", Value: e.Slug},
+			{Name: "description", Value: e.Description},
 			{Name: "status", Value: e.Status},
 			{Name: "task_id", Value: e.TaskID},
 			{Name: "usage_id", Value: e.UsageID},
