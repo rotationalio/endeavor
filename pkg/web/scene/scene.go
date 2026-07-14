@@ -10,6 +10,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/auth"
 )
@@ -139,6 +141,323 @@ func (s Scene) Session() *Session {
 		}
 	}
 	return &Session{}
+}
+
+func (s Scene) IntegrationList() *api.IntegrationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.IntegrationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) IntegrationDetail() *api.Integration {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Integration); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) UserList() *api.UserList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.UserList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AgentList() *api.AgentList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AgentList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AgentDetail() *api.Agent {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Agent); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) ExperimentList() *api.ExperimentList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.ExperimentList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) ExperimentDetail() *api.Experiment {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.Experiment); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+func (s Scene) TaskList() *api.TaskList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) TaskDetail() *api.Task {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Task); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) MetricList() *api.MetricList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.MetricList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) TestCaseList() *api.TestCaseList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.TestCaseList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) TestCaseDetail() *api.TestCase {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.TestCase); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+func (s Scene) ModelResultList() *api.GenerationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.GenerationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) GenerationList() *api.GenerationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.GenerationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) GenerationDetail() *api.Generation {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Generation); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) RenderedPrompt() *api.RenderedPrompt {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.RenderedPrompt); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) ReviewersList() *api.ReviewList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.ReviewList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) CommentList() *api.CommentList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.CommentList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) EvaluationList() *api.EvaluationList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.EvaluationList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) EvaluationSummaryList() *api.EvaluationSummaryList {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.EvaluationSummaryList); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+// FIXME: fix or remove for v2 api
+// func (s Scene) EvaluationComparison() *api.EvaluationComparison {
+// 	if data, ok := s[APIData]; ok {
+// 		if out, ok := data.(*api.EvaluationComparison); ok {
+// 			return out
+// 		}
+// 	}
+// 	return nil
+// }
+
+func (s Scene) NotificationList() *api.NotificationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.NotificationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) NotificationUpdate() *api.Notification {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Notification); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassDomain() *compass.GenerateDomainResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateDomainResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassPreviewAgent() *compass.GenerateAgentPreviewResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateAgentPreviewResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassTasks() *compass.GenerateTasksAndMetricsResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateTasksAndMetricsResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassTestCases() *compass.CompassTasksAndMetricsResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.CompassTasksAndMetricsResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassTestCasesList() *compass.GenerateTestCasesResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateTestCasesResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassExperiments() *compass.CompassTestCasesResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.CompassTestCasesResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) CompassExperimentsList() *compass.GenerateExperimentsResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*compass.GenerateExperimentsResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderList() *api.ProviderList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ProviderList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderDetail() *api.Provider {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Provider); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderCredentialList() *api.ProviderCredentialList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ProviderCredentialList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderTypeList() *api.ProviderTypeList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ProviderTypeList); ok {
+			return out
+		}
+	}
+	return nil
 }
 
 //===========================================================================
