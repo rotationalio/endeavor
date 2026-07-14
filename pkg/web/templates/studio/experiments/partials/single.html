@@ -11,8 +11,8 @@
       </div>
       <div class="alert-message d-flex justify-content-between align-items-center">
         <p class="my-0 fs-5">
-        This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
-        status<span class="d-none d-sm-inline"> and has not been run yet</span>.
+          This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
+          status<span class="d-none d-sm-inline"> and has not been run yet</span>.
         </p>
         {{ if gt .TestCases 0 }}
         <button class="btn btn-info my-0" type="submit" form="runExperimentForm">
@@ -53,8 +53,8 @@
       </div>
       <div class="alert-message">
         <p class="my-0 fs-5">
-        This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
-        status<span class="d-none d-sm-inline"> and is waiting for generations to be finalized</span>.
+          This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
+          status<span class="d-none d-sm-inline"> and is waiting for generations to be finalized</span>.
         </p>
       </div>
     </div>
@@ -72,8 +72,8 @@
       </div>
       <div class="alert-message">
         <p class="my-0 fs-5">
-        This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
-        status<span class="d-none d-sm-inline"> because no generations could be produced</span>.
+          This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
+          status<span class="d-none d-sm-inline"> because no generations could be produced</span>.
         </p>
       </div>
     </div>
@@ -85,7 +85,8 @@
   <div>
     <div class="card mb-3">
       <div class="card-body">
-        <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip" data-bs-placement="top" title="Experiment Status">
+        <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip"
+          data-bs-placement="top" title="Experiment Status">
           {{ .Status }}
         </span>
         <h1 class="mt-1">{{ .Name }}</h1>
@@ -209,19 +210,32 @@
         <ul class="list-group list-group-flush">
           {{ range $index, $prompt := .Prompts }}
           <div class="mb-3">
-            <div class="d-flex align-items-center gap-1">
-              {{ if eq $prompt.Role "user" }}
-              <i class="align-middle fas fa-fw fa-user text-muted"></i>
-              {{ else if eq $prompt.Role "system" }}
-              <i class="align-middle fas fa-fw fa-gear text-muted"></i>
-              {{ else if eq $prompt.Role "assistant" }}
-              <i class="align-middle fas fa-fw fa-robot text-muted"></i>
-              {{ else if eq $prompt.Role "tool" }}
-              <i class="align-middle fas fa-fw fa-toolbox text-muted"></i>
-              {{ end }}
-              <span class="text-uppercase fs-6 text-muted">{{ $prompt.Role }}</span>
+            <div class="mb-2 d-flex justify-content-between align-items-start">
+              <div class="d-flex align-items-center gap-2">
+                {{ if eq $prompt.Role "user" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="align-middle fas fa-fw fa-user"></i>
+                </div>
+                {{ else if eq $prompt.Role "system" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="outline-icon align-middle fas fa-fw fa-gear"></i>
+                </div>
+                {{ else if eq $prompt.Role "assistant" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="align-middle fas fa-fw fa-robot"></i>
+                </div>
+                {{ else if eq $prompt.Role "tool" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="align-middle fas fa-fw fa-toolbox"></i>
+                </div>
+                {{ end }}
+                <span class="text-uppercase fs-5 fw-bold text-muted">{{ $prompt.Role }}</span>
+              </div>
+              <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button" title="Copy Prompt" data-bs-toggle="tooltip" data-bs-placement="bottom">
+                <i class="copy-prompt-icon fas fa-fw fa-copy"></i>
+              </button>
             </div>
-            <pre class="llm-io">{{ $prompt.Template }}</pre>
+            <div class="llm-io prompt mb-0" style="padding-left: 38px;">{{ highlight $prompt.Template }}</div>
           </div>
           {{ end }}
         </ul>
@@ -242,14 +256,16 @@
         <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#llmData">Collapse</button>
       </div>
       <div id="llmData" class="collapse show">
-        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}/preview" hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
+        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}/preview"
+          hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
           <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Loading...</span>
           </div>
         </div>
         <div id="modelParams" class="mt-4">
           <h4 class="mb-3">Generation Parameters</h4>
-          <pre style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .ModelParams }}</code></pre>
+          <pre
+            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .ModelParams }}</code></pre>
         </div>
       </div>
     </div>

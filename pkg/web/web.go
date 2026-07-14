@@ -17,7 +17,10 @@ import (
 	"sync"
 	"time"
 
+	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/gin-gonic/gin/render"
+	"github.com/yuin/goldmark"
+	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/web/buildassets"
@@ -167,6 +170,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"compact":           compact,
 			"datetime":          datetime,
 			"dict":              templateDict,
+			"highlight":         highlight,
 			"indentjson":        indentJSON,
 			"initials":          getinitials,
 			"isNil":             isNil,
@@ -424,6 +428,7 @@ func templateDict(values ...any) map[string]any {
 	return dict
 }
 
+// TODO: Replace by giving users ability to set agent color in the UI.
 func agentColor(name string) string {
 	switch strings.ToLower(name) {
 	case "quill":
@@ -570,4 +575,22 @@ func static() func(path string) string {
 		rel := staticAssetPathFromManifest(root, path)
 		return joinStaticURL(prefix, rel)
 	}
+}
+
+// highlight adds syntax highlighting.
+func highlight(s string) string {
+	md := goldmark.New(
+		goldmark.WithExtensions(highlighting.NewHighlighting(
+			highlighting.WithStyle("github-dark"),
+			highlighting.WithFormatOptions(
+				chromahtml.WithLineNumbers(false),
+				chromahtml.WrapLongLines(true),
+			),
+		)),
+	)
+	buf := bytes.Buffer{}
+	if err := md.Convert([]byte(s), &buf); err != nil {
+		return s
+	}
+	return buf.String()
 }
