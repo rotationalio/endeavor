@@ -1,0 +1,48 @@
+{{ define "registry.governance" }}
+<div class="row">
+  <div class="col-12 col-md-6">
+    <div class="card rounded">
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="mb-2 d-flex align-items-center gap-1">
+            <i class="fa-solid fa-shield-halved"></i>
+            <h2 class="h3 mb-0">Governance & Policies</h2>
+          </div>
+          <p>
+            Understand why access may be limited and what that means for this model.
+          </p>
+        </div>
+        <!-- TODO: Get restrictions -->
+        <div>
+          <div class="d-flex align-items-center gap-1">
+            <i class="fas fa-fw fa-shield-halved text-warning"></i>
+            <p>Restricted by: Region policy (US only)</p>
+          </div>
+          <div class="d-flex align-items-center gap-1">
+            <i class="fas fa-fw fa-shield-halved text-warning"></i>
+            <p>Restricted by: Cost cap policy</p>
+          </div>
+        </div>
+
+        <div class="border-top mb-3"></div>
+        <div class="mb-3">
+          <div class="mb-2 d-flex align-items-center gap-1">
+            <i class="fas fa-fw fa-circle-info"></i>
+            <p>
+              Restricted models may be hidden from selection in new experiments or production deployments.
+            </p>
+          </div>
+        </div>
+
+        <div class="border-top mb-3"></div>
+
+        <!-- TODO: Link to governance rules for the model's provider. -->
+        <a href="/governance" class="btn btn-outline-secondary">
+          <i class="fas fa-fw fa-book-open"></i>
+          <span>View Governance Rules</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
