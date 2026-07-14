@@ -1,0 +1,433 @@
+package server
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/mcp"
+	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
+	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/backoff"
+	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/x/rlog"
+)
+
+func (s *Server) ListIntegrations(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		out  *api.IntegrationList
+		herr *errors.HTTPError
+	)
+
+	out, herr = s.fetchIntegrationList(ctx, c)
+	if herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		out  *api.IntegrationList
+		herr *errors.HTTPError
+	)
+
+	out, herr = s.fetchIntegrationList(ctx, c)
+	if herr != nil {
+		return herr
+	}
+
+	selectedIntegrationID, err := ulid.Parse(c.Query("integration_id"))
+	if err != nil {
+		selectedIntegrationID = ulid.ULID{}
+	}
+
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedIntegrationID"] = selectedIntegrationID
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/options.html",
+		HTMLData: data,
+	})
+	return nil
+}
+
+func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out *api.IntegrationList, _ *errors.HTTPError) {
+	var (
+		err          error
+		in           *api.IntegrationListQuery
+		integrations []*models.Integration
+	)
+
+	in = &api.IntegrationListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return nil, api.Error(http.StatusBadRequest, err, "could not parse integration list query")
+	}
+
+	if integrations, err = s.storev2.ListIntegrations(ctx, in.Filter(DefaultListOrder)); err != nil {
+		return nil, s.ReplyStoreError(err, "integration")
+	}
+
+	if out, err = api.NewIntegrationList(integrations, paging.NewPage(&in.PageQuery)); err != nil {
+		return nil, api.Error(http.StatusInternalServerError, err, "could not process integration list request")
+	}
+
+	return out, nil
+}
+
+func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		err         error
+		in          *api.Integration
+		integration *models.Integration
+		out         *api.Integration
+	)
+
+	in = &api.Integration{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse integration data")
+	}
+
+	if err = in.Validate(true); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "")
+	}
+
+	if integration, err = in.Model(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "invalid integration data")
+	}
+
+	if err = s.storev2.CreateIntegration(ctx, integration); err != nil {
+		if errors.Is(err, errors.ErrAlreadyExists) {
+			return api.Error(http.StatusConflict, err, "integration already exists")
+		}
+		return s.ReplyStoreError(err, "integration")
+	}
+
+	if err = s.tasks.Queue(
+		&mcp.IntegrationRefreshTask{
+			Store:         s.storev2,
+			IntegrationID: integration.ID,
+		},
+		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+		radish.WithRetries(1),
+		radish.WithBackOff(backoff.NewExponentialBackOff()),
+	); err != nil {
+		rlog.WarnAttrs(ctx, "could not queue integration refresh task after creating the integration",
+			slog.Any("err", err),
+			slog.String("integration_id", integration.ID.String()),
+		)
+
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
+			attrs.ULID(resource.Integration, integration.ID),
+			attrs.String("api.operation", "createIntegration"),
+		)
+		return api.Error(http.StatusInternalServerError, err, "could not refresh integration")
+	}
+
+	if out, err = api.NewIntegration(integration); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process created integration")
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.Redirect(c, http.StatusSeeOther, "/tools/"+integration.ID.String())
+		return nil
+	}
+
+	c.JSON(http.StatusCreated, out)
+	return nil
+}
+
+func (s *Server) RetrieveIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	id, herr := ParseULID(c, "id")
+	if herr != nil {
+		return herr
+	}
+
+	out, herr := s.retrieveIntegration(ctx, c, id)
+	if herr != nil {
+		return herr
+	}
+
+	// Pass the OAuth complete flag to the template, if it is set, so we avoid
+	// showing the login button while we refresh the integration in the background.
+	data := scene.New(c).WithAPIData(out)
+	data["OAuthComplete"] = c.Query("oauth") == "complete"
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/single.html",
+		HTMLData: data,
+	})
+	return nil
+}
+
+func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	id, err := ulid.Parse(c.Query("available_capabilities.integration"))
+	if err != nil {
+		return api.Error(http.StatusNotFound, err, "integration not found")
+	}
+
+	out, herr := s.retrieveIntegration(ctx, c, id)
+	if herr != nil {
+		return herr
+	}
+
+	selectedTools := make(map[string]bool)
+	allToolsSelected := false
+
+	// Check for any tools that have been selected for an experiment that is in the draft state.
+	// This will allow the partial to handle the checked state for checkboxes.
+	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
+		if experiment, err := s.store.RetrieveExperiment(c.Request.Context(), experimentID); err == nil {
+			if experiment.AvailableCapabilities != nil && len(experiment.AvailableCapabilities.Tools) > 0 {
+				for _, toolID := range experiment.AvailableCapabilities.Tools {
+					selectedTools[toolID.String()] = true
+				}
+
+				// The experiment form has a Select All checkbox. If all of the tools have been
+				// selected this will make it easier to determine if that checkbox will need to be checked as well.
+				allToolsSelected = true
+				for _, tool := range out.Tools {
+					if !selectedTools[tool.ID.String()] {
+						allToolsSelected = false
+						break
+					}
+				}
+			}
+		}
+	}
+
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedTools"] = selectedTools
+	data["AllToolsSelected"] = allToolsSelected
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/tools/partials/card.html",
+		HTMLData: data,
+	})
+	return nil
+}
+
+func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id ulid.ULID) (out *api.Integration, _ *errors.HTTPError) {
+	var (
+		err          error
+		storeErrName = "integration"
+		integration  *models.Integration
+		prompts      []*models.MCPPrompt
+		resources    []*models.MCPResource
+		tools        []*models.MCPTool
+	)
+
+	err = s.storev2.WithReadOnly(ctx, func(tx *storev2.Txn) (terr error) {
+		if integration, terr = tx.RetrieveIntegration(id); terr != nil {
+			storeErrName = "integration"
+			return terr
+		}
+
+		capabilityFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, integration.ID)
+
+		var promptsCursor tidal.Cursor[*models.MCPPrompt]
+		if promptsCursor, terr = tx.ListMCPPrompts(capabilityFilter); terr != nil {
+			storeErrName = "integration prompts"
+			return terr
+		}
+		prompts, terr = promptsCursor.List()
+		_ = promptsCursor.CloseRows()
+		if terr != nil {
+			storeErrName = "integration prompts"
+			return terr
+		}
+
+		var resourcesCursor tidal.Cursor[*models.MCPResource]
+		if resourcesCursor, terr = tx.ListMCPResources(capabilityFilter); terr != nil {
+			storeErrName = "integration resources"
+			return terr
+		}
+		resources, terr = resourcesCursor.List()
+		_ = resourcesCursor.CloseRows()
+		if terr != nil {
+			storeErrName = "integration resources"
+			return terr
+		}
+
+		var toolsCursor tidal.Cursor[*models.MCPTool]
+		if toolsCursor, terr = tx.ListMCPTools(capabilityFilter); terr != nil {
+			storeErrName = "integration tools"
+			return terr
+		}
+		tools, terr = toolsCursor.List()
+		_ = toolsCursor.CloseRows()
+		if terr != nil {
+			storeErrName = "integration tools"
+			return terr
+		}
+
+		if terr = tx.LoadMCPToolAssociations(tools, integration); terr != nil {
+			storeErrName = "integration tools"
+			return terr
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, s.ReplyStoreError(err, storeErrName)
+	}
+
+	if modal := c.Query("modal"); modal != "" && modal == "delete" {
+		s.DeleteModalView(c, "tool", integration.Name, "/v2/integrations/"+integration.ID.String())
+		return nil, nil
+	}
+
+	apiPrompts := make([]*api.MCPPrompt, 0, len(prompts))
+	for _, prompt := range prompts {
+		var outPrompt *api.MCPPrompt
+		if outPrompt, err = api.NewPrompt(prompt); err != nil {
+			return nil, api.Error(http.StatusInternalServerError, err, "could not process integration prompts")
+		}
+		apiPrompts = append(apiPrompts, outPrompt)
+	}
+
+	apiResources := make([]*api.MCPResource, 0, len(resources))
+	for _, resource := range resources {
+		var outResource *api.MCPResource
+		if outResource, err = api.NewResource(resource); err != nil {
+			return nil, api.Error(http.StatusInternalServerError, err, "could not process integration resources")
+		}
+		apiResources = append(apiResources, outResource)
+	}
+
+	apiTools := make([]*api.MCPTool, 0, len(tools))
+	for _, tool := range tools {
+		var outTool *api.MCPTool
+		if outTool, err = api.NewTool(tool); err != nil {
+			return nil, api.Error(http.StatusInternalServerError, err, "could not process integration tools")
+		}
+		apiTools = append(apiTools, outTool)
+	}
+
+	if out, err = api.NewIntegrationDetail(integration, apiPrompts, apiResources, apiTools); err != nil {
+		return nil, api.Error(http.StatusInternalServerError, err, "could not process integration data")
+	}
+	return out, nil
+}
+
+func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		err         error
+		id          ulid.ULID
+		in          *api.Integration
+		integration *models.Integration
+		out         *api.Integration
+	)
+	if id, err = api.ParseULID("id", c.Param("id")); err != nil {
+		return api.Error(http.StatusNotFound, err, "could not parse object ID")
+	}
+
+	in = &api.Integration{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse integration data")
+	}
+
+	if err = in.Validate(false); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate integration data")
+	}
+
+	if integration, err = in.Model(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "invalid integration data")
+	}
+	integration.ID = id
+
+	if err = s.storev2.UpdateIntegration(ctx, integration); err != nil {
+		return s.ReplyStoreError(err, "integration")
+	}
+
+	if out, err = api.NewIntegration(integration); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process updated integration")
+	}
+
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXIntegration) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	id, herr := ParseULID(c, "id")
+	if herr != nil {
+		return herr
+	}
+
+	if err := s.storev2.DeleteIntegration(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "integration")
+	}
+
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXIntegration) {
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	id, herr := ParseULID(c, "id")
+	if herr != nil {
+		return herr
+	}
+
+	if err := s.tasks.Queue(
+		&mcp.IntegrationRefreshTask{
+			Store:         s.storev2,
+			IntegrationID: id,
+		},
+		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
+		radish.WithRetries(1),
+		radish.WithBackOff(backoff.NewExponentialBackOff()),
+	); err != nil {
+		rlog.WarnAttrs(ctx, "could not queue integration refresh task manually",
+			slog.Any("err", err),
+			slog.String("integration_id", id.String()),
+		)
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
+			attrs.ULID(resource.Integration, id),
+			attrs.String("api.operation", "refreshIntegration"),
+		)
+		return api.Error(http.StatusInternalServerError, err, "could not refresh integration")
+	}
+
+	// HTMX clients delay reloading the detail partial (see tools/partials/single.html)
+	// so the queued refresh task can run first; do not send integration-updated here.
+	if htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNoContent, nil)
+		return nil
+	}
+
+	c.JSON(http.StatusOK, nil)
+	return nil
+}

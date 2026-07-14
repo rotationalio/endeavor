@@ -202,6 +202,7 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 func convertTool(tool *mcpsdk.Tool, integration *models.Integration) (mcptool *models.MCPTool, err error) {
 	mcptool = &models.MCPTool{
 		IntegrationID: integration.ID,
+		Integration:   integration,
 		Description:   sql.NullString{String: tool.Description, Valid: tool.Description != ""},
 		Name:          tool.Name,
 		Title:         tool.Title,

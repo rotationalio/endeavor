@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: '{{ .Title }}'
-  version: '{{ .Version }}'
+  title: "{{ .Title }}"
+  version: "{{ .Version }}"
   summary: Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents.
   description: Endeavor is an AI accountability platform for prototyping, testing, and deploying trusted, purpose-built agents.
 servers:
@@ -16,6 +16,8 @@ tags:
     description: Runtime environment configurations
   - name: Generations
     description: Generation records linked to experiments or task versions
+  - name: Integrations
+    description: MCP server integrations and OAuth connection management
   - name: Media
     description: Media objects and metadata
   - name: Providers
@@ -51,7 +53,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StatusReply'
+                $ref: "#/components/schemas/StatusReply"
               example:
                 status: ok
                 version: 0.0.0-dev
@@ -64,22 +66,22 @@ paths:
       description: Returns a paginated list of agents ordered by `-created` when `order_by` is omitted.
       operationId: listV2Agents
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated agent list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AgentList'
+                $ref: "#/components/schemas/AgentList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Agents
@@ -93,7 +95,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AgentCreate'
+              $ref: "#/components/schemas/AgentCreate"
             example:
               name: My Agent
               description: My Agent description
@@ -103,20 +105,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Agent'
+                $ref: "#/components/schemas/Agent"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/agents/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Agents
@@ -129,15 +131,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Agent'
+                $ref: "#/components/schemas/Agent"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Agents
@@ -151,26 +153,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AgentUpdate'
+              $ref: "#/components/schemas/AgentUpdate"
       responses:
         "200":
           description: Agent updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Agent'
+                $ref: "#/components/schemas/Agent"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Agents
@@ -181,18 +183,18 @@ paths:
         "204":
           description: Agent deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/agents/{id}/edit:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Agents
@@ -207,15 +209,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Agent'
+                $ref: "#/components/schemas/Agent"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/environments:
     get:
       tags:
@@ -224,23 +226,23 @@ paths:
       description: Returns a paginated list of environments ordered by `-created` when `order_by` is omitted.
       operationId: listV2Environments
       parameters:
-        - $ref: '#/components/parameters/providerId'
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/providerId"
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated environment list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EnvironmentList'
+                $ref: "#/components/schemas/EnvironmentList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Environments
@@ -254,7 +256,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EnvironmentCreate'
+              $ref: "#/components/schemas/EnvironmentCreate"
             example:
               name: My Environment
               description: My Environment description
@@ -264,20 +266,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Environment'
+                $ref: "#/components/schemas/Environment"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/environments/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Environments
@@ -290,15 +292,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Environment'
+                $ref: "#/components/schemas/Environment"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Environments
@@ -311,26 +313,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EnvironmentUpdate'
+              $ref: "#/components/schemas/EnvironmentUpdate"
       responses:
         "200":
           description: Environment updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Environment'
+                $ref: "#/components/schemas/Environment"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Environments
@@ -341,15 +343,15 @@ paths:
         "204":
           description: Environment deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/generations:
     get:
       tags:
@@ -360,24 +362,24 @@ paths:
         Optionally filter by exactly one parent: `experiment_id` or `task_version_id`.
       operationId: listV2Generations
       parameters:
-        - $ref: '#/components/parameters/experimentId'
-        - $ref: '#/components/parameters/taskVersionId'
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/experimentId"
+        - $ref: "#/components/parameters/taskVersionId"
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated generation list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GenerationList'
+                $ref: "#/components/schemas/GenerationList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Generations
@@ -391,27 +393,27 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GenerationCreate'
+              $ref: "#/components/schemas/GenerationCreate"
       responses:
         "201":
           description: Generation created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Generation'
+                $ref: "#/components/schemas/Generation"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/generations/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Generations
@@ -424,15 +426,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Generation'
+                $ref: "#/components/schemas/Generation"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Generations
@@ -446,26 +448,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GenerationUpdate'
+              $ref: "#/components/schemas/GenerationUpdate"
       responses:
         "200":
           description: Generation updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Generation'
+                $ref: "#/components/schemas/Generation"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Generations
@@ -476,15 +478,294 @@ paths:
         "204":
           description: Generation deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations:
+    get:
+      tags:
+        - Integrations
+      summary: List integrations
+      description: Returns a paginated list of MCP integrations ordered by `-created` when `order_by` is omitted.
+      operationId: listV2Integrations
+      parameters:
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
+      responses:
+        "200":
+          description: Paginated integration list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Integrations
+      summary: Create integration
+      description: Creates an MCP integration and queues its initial refresh.
+      operationId: createV2Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntegrationCreate"
+      responses:
+        "201":
+          description: Integration created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/options:
+    get:
+      tags:
+        - Integrations
+      summary: List integration options
+      description: Returns integrations for the integration selection partial or JSON client.
+      operationId: listV2IntegrationOptions
+      parameters:
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
+        - name: integration_id
+          in: query
+          description: Previously selected integration ULID for the rendered options partial
+          schema:
+            $ref: "#/components/schemas/ULID"
+      responses:
+        "200":
+          description: Integration options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/card:
+    get:
+      tags:
+        - Integrations
+      summary: Render integration capability card
+      description: Returns the selected integration capability card for the experiment form.
+      operationId: getV2IntegrationCard
+      parameters:
+        - name: available_capabilities.integration
+          in: query
+          required: true
+          description: Integration ULID
+          schema:
+            $ref: "#/components/schemas/ULID"
+        - name: experiment_id
+          in: query
+          description: Draft experiment ULID used to restore selected tools
+          schema:
+            $ref: "#/components/schemas/ULID"
+      responses:
+        "200":
+          description: Integration capability card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /v2/integrations/{id}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags:
+        - Integrations
+      summary: Retrieve integration
+      description: Returns an integration and its MCP prompts, resources, and tools.
+      operationId: retrieveV2Integration
+      responses:
+        "200":
+          description: Integration found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - Integrations
+      summary: Update integration
+      description: Replaces mutable integration fields identified by the path ULID.
+      operationId: updateV2Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntegrationUpdate"
+      responses:
+        "200":
+          description: Integration updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - Integrations
+      summary: Delete integration
+      description: Deletes an integration by ULID.
+      operationId: deleteV2Integration
+      responses:
+        "204":
+          description: Integration deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/{id}/refresh:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags:
+        - Integrations
+      summary: Refresh integration
+      description: Queues an asynchronous MCP integration refresh.
+      operationId: refreshV2Integration
+      responses:
+        "200":
+          description: Refresh queued
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/{id}/oauth/begin:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    post:
+      tags:
+        - Integrations
+      summary: Begin integration OAuth
+      description: Starts the browser OAuth connection flow for an integration.
+      operationId: beginV2IntegrationOAuth
+      responses:
+        "202":
+          description: OAuth flow started
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - started
+                properties:
+                  started:
+                    type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/{id}/oauth/cancel:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    post:
+      tags:
+        - Integrations
+      summary: Cancel integration OAuth
+      description: Cancels an in-flight browser OAuth connection flow.
+      operationId: cancelV2IntegrationOAuth
+      responses:
+        "200":
+          description: OAuth flow cancellation result
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - cancelled
+                properties:
+                  cancelled:
+                    type: boolean
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/{id}/oauth/status:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags:
+        - Integrations
+      summary: Get integration OAuth status
+      description: Returns the current phase and authorization URL for an active OAuth flow.
+      operationId: getV2IntegrationOAuthStatus
+      responses:
+        "200":
+          description: OAuth flow status
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v2/media:
     get:
       tags:
@@ -493,24 +774,24 @@ paths:
       description: Returns a paginated list of media ordered by `-created` when `order_by` is omitted.
       operationId: listV2Media
       parameters:
-        - $ref: '#/components/parameters/contentType'
-        - $ref: '#/components/parameters/createdBy'
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/contentType"
+        - $ref: "#/components/parameters/createdBy"
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated media list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MediaList'
+                $ref: "#/components/schemas/MediaList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Media
@@ -523,27 +804,27 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MediaCreate'
+              $ref: "#/components/schemas/MediaCreate"
       responses:
         "201":
           description: Media created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Media'
+                $ref: "#/components/schemas/Media"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/media/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Media
@@ -556,15 +837,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Media'
+                $ref: "#/components/schemas/Media"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Media
@@ -577,26 +858,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MediaUpdate'
+              $ref: "#/components/schemas/MediaUpdate"
       responses:
         "200":
           description: Media updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Media'
+                $ref: "#/components/schemas/Media"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Media
@@ -607,15 +888,15 @@ paths:
         "204":
           description: Media deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/providers:
     get:
       tags:
@@ -624,22 +905,22 @@ paths:
       description: Returns a paginated list of providers ordered by `-created` when `order_by` is omitted.
       operationId: listV2Providers
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated provider list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProviderList'
+                $ref: "#/components/schemas/ProviderList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Providers
@@ -654,7 +935,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderCreateForm'
+              $ref: "#/components/schemas/ProviderCreateForm"
             example:
               name: OpenRouter
               endpoint: https://openrouter.ai/api/v1
@@ -673,17 +954,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Provider'
+                $ref: "#/components/schemas/Provider"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/providers/types:
     get:
       tags:
@@ -699,14 +980,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProviderTypeList'
+                $ref: "#/components/schemas/ProviderTypeList"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/providers/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Providers
@@ -719,15 +1000,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Provider'
+                $ref: "#/components/schemas/Provider"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Providers
@@ -741,26 +1022,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderUpdate'
+              $ref: "#/components/schemas/ProviderUpdate"
       responses:
         "200":
           description: Provider updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Provider'
+                $ref: "#/components/schemas/Provider"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Providers
@@ -772,18 +1053,18 @@ paths:
         "204":
           description: Provider deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/providers/{id}/credentials:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Providers
@@ -793,24 +1074,24 @@ paths:
         Secret contents are never returned.
       operationId: listV2ProviderCredentials
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated provider credentials list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProviderCredentialList'
+                $ref: "#/components/schemas/ProviderCredentialList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Providers
@@ -826,30 +1107,30 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderCredentialCreateForm'
+              $ref: "#/components/schemas/ProviderCredentialCreateForm"
       responses:
         "201":
           description: Provider credential created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProviderCredential'
+                $ref: "#/components/schemas/ProviderCredential"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/providers/{id}/credentials/{secret_id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
-      - $ref: '#/components/parameters/secretId'
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/secretId"
     put:
       tags:
         - Providers
@@ -861,26 +1142,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ProviderCredentialUpdateForm'
+              $ref: "#/components/schemas/ProviderCredentialUpdateForm"
       responses:
         "200":
           description: Provider credential updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProviderCredential'
+                $ref: "#/components/schemas/ProviderCredential"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Providers
@@ -891,16 +1172,16 @@ paths:
         "204":
           description: Provider credential deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/providers/{id}/models:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Providers
@@ -911,24 +1192,24 @@ paths:
         Supports the same pagination query parameters as `GET /v2/models`.
       operationId: listV2ProviderModels
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated model list scoped to the provider
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ModelList'
+                $ref: "#/components/schemas/ModelList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/models:
     get:
       tags:
@@ -937,22 +1218,22 @@ paths:
       description: Returns a paginated list of all models.
       operationId: listV2Models
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated model list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ModelList'
+                $ref: "#/components/schemas/ModelList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Models
@@ -966,7 +1247,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ModelCreate'
+              $ref: "#/components/schemas/ModelCreate"
             example:
               name: gpt-4o
               provider_id: 01J8X9Y2Z3A4B5C6D7E8F9G0H1
@@ -976,20 +1257,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Model'
+                $ref: "#/components/schemas/Model"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/models/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Models
@@ -1002,15 +1283,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Model'
+                $ref: "#/components/schemas/Model"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Models
@@ -1024,26 +1305,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ModelUpdate'
+              $ref: "#/components/schemas/ModelUpdate"
       responses:
         "200":
           description: Model updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Model'
+                $ref: "#/components/schemas/Model"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Models
@@ -1054,15 +1335,15 @@ paths:
         "204":
           description: Model deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/licenses:
     get:
       tags:
@@ -1071,22 +1352,22 @@ paths:
       description: Returns a paginated list of licenses.
       operationId: listV2Licenses
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated license list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LicenseList'
+                $ref: "#/components/schemas/LicenseList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Licenses
@@ -1100,7 +1381,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LicenseCreate'
+              $ref: "#/components/schemas/LicenseCreate"
             example:
               name: MIT License
               category: permissive
@@ -1111,20 +1392,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/License'
+                $ref: "#/components/schemas/License"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/licenses/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Licenses
@@ -1137,15 +1418,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/License'
+                $ref: "#/components/schemas/License"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Licenses
@@ -1157,26 +1438,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LicenseUpdate'
+              $ref: "#/components/schemas/LicenseUpdate"
       responses:
         "200":
           description: License updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/License'
+                $ref: "#/components/schemas/License"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Licenses
@@ -1187,15 +1468,15 @@ paths:
         "204":
           description: License deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/notifications:
     get:
       tags:
@@ -1204,23 +1485,23 @@ paths:
       description: Returns a paginated list of notifications
       operationId: listV2Notifications
       parameters:
-        - $ref: '#/components/parameters/recipientId'
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/recipientId"
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated notification list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationList'
+                $ref: "#/components/schemas/NotificationList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Notifications
@@ -1232,27 +1513,27 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NotificationCreate'
+              $ref: "#/components/schemas/NotificationCreate"
       responses:
         "201":
           description: Notification created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Notification'
+                $ref: "#/components/schemas/Notification"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/notifications/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Notifications
@@ -1265,15 +1546,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Notification'
+                $ref: "#/components/schemas/Notification"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Notifications
@@ -1285,24 +1566,24 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NotificationUpdate'
+              $ref: "#/components/schemas/NotificationUpdate"
       responses:
         "200":
           description: Notification updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Notification'
+                $ref: "#/components/schemas/Notification"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Notifications
@@ -1313,16 +1594,16 @@ paths:
         "204":
           description: Notification deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/notifications/{id}/read:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     patch:
       tags:
         - Notifications
@@ -1334,24 +1615,24 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/NotificationReadRequest'
+              $ref: "#/components/schemas/NotificationReadRequest"
       responses:
         "200":
           description: Notification read updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Notification'
+                $ref: "#/components/schemas/Notification"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/schemas:
     get:
       tags:
@@ -1362,23 +1643,23 @@ paths:
         Optionally filter by `mime_type`.
       operationId: listV2Schemas
       parameters:
-        - $ref: '#/components/parameters/mimeType'
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/mimeType"
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated schema list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SchemaList'
+                $ref: "#/components/schemas/SchemaList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Schemas
@@ -1392,27 +1673,27 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SchemaCreate'
+              $ref: "#/components/schemas/SchemaCreate"
       responses:
         "201":
           description: Schema created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Schema'
+                $ref: "#/components/schemas/Schema"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/schemas/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Schemas
@@ -1425,15 +1706,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Schema'
+                $ref: "#/components/schemas/Schema"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Schemas
@@ -1447,26 +1728,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SchemaUpdate'
+              $ref: "#/components/schemas/SchemaUpdate"
       responses:
         "200":
           description: Schema updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Schema'
+                $ref: "#/components/schemas/Schema"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Schemas
@@ -1477,15 +1758,15 @@ paths:
         "204":
           description: Schema deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/tasks:
     get:
       tags:
@@ -1494,24 +1775,24 @@ paths:
       description: Returns a paginated list of tasks.
       operationId: listV2Tasks
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated task list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskList'
+                $ref: "#/components/schemas/TaskList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Tasks
@@ -1523,29 +1804,29 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TaskCreate'
+              $ref: "#/components/schemas/TaskCreate"
       responses:
         "201":
           description: Task created
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: "#/components/schemas/Task"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/tasks/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Tasks
@@ -1558,15 +1839,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: "#/components/schemas/Task"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Tasks
@@ -1578,26 +1859,26 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TaskUpdate'
+              $ref: "#/components/schemas/TaskUpdate"
       responses:
         "200":
           description: Task updated
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Task'
+                $ref: "#/components/schemas/Task"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "422":
-          $ref: '#/components/responses/ValidationError'
+          $ref: "#/components/responses/ValidationError"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Tasks
@@ -1608,15 +1889,15 @@ paths:
         "204":
           description: Task deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "409":
-          $ref: '#/components/responses/Conflict'
+          $ref: "#/components/responses/Conflict"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/users:
     get:
       tags:
@@ -1625,22 +1906,22 @@ paths:
       description: Returns a paginated list of users.
       operationId: listV2Users
       parameters:
-        - $ref: '#/components/parameters/pageSize'
-        - $ref: '#/components/parameters/offset'
-        - $ref: '#/components/parameters/orderBy'
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
       responses:
         "200":
           description: Paginated user list
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserList'
+                $ref: "#/components/schemas/UserList"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     post:
       tags:
         - Users
@@ -1664,14 +1945,14 @@ paths:
                 type: object
                 additionalProperties: true
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/users/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     get:
       tags:
         - Users
@@ -1687,13 +1968,13 @@ paths:
                 type: object
                 additionalProperties: true
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Users
@@ -1716,13 +1997,13 @@ paths:
                 type: object
                 additionalProperties: true
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Users
@@ -1733,16 +2014,16 @@ paths:
         "204":
           description: User deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/users/{id}/password:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     post:
       tags:
         - Users
@@ -1765,13 +2046,13 @@ paths:
                 type: object
                 additionalProperties: true
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "404":
-          $ref: '#/components/responses/NotFound'
+          $ref: "#/components/responses/NotFound"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/users/sync:
     post:
       tags:
@@ -1784,23 +2065,23 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserUpdate'
+              $ref: "#/components/schemas/UserUpdate"
       responses:
         "200":
           description: User synced
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: "#/components/schemas/User"
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/users/sync/{id}:
     parameters:
-      - $ref: '#/components/parameters/resourceId'
+      - $ref: "#/components/parameters/resourceId"
     delete:
       tags:
         - Users
@@ -1811,11 +2092,11 @@ paths:
         "204":
           description: User deleted
         "400":
-          $ref: '#/components/responses/BadRequest'
+          $ref: "#/components/responses/BadRequest"
         "401":
-          $ref: '#/components/responses/Unauthorized'
+          $ref: "#/components/responses/Unauthorized"
         "500":
-          $ref: '#/components/responses/InternalError'
+          $ref: "#/components/responses/InternalError"
   /v2/authenticate:
     get:
       summary: Authenticate
@@ -1896,14 +2177,14 @@ components:
       required: true
       description: Resource ULID
       schema:
-        $ref: '#/components/schemas/ULID'
+        $ref: "#/components/schemas/ULID"
     secretId:
       name: secret_id
       in: path
       required: true
       description: Provider credential secret ULID
       schema:
-        $ref: '#/components/schemas/ULID'
+        $ref: "#/components/schemas/ULID"
     pageSize:
       name: page_size
       in: query
@@ -1938,13 +2219,13 @@ components:
       in: query
       description: Filter generations to a single experiment ULID
       schema:
-        $ref: '#/components/schemas/ULID'
+        $ref: "#/components/schemas/ULID"
     taskVersionId:
       name: task_version_id
       in: query
       description: Filter generations to a single task version ULID
       schema:
-        $ref: '#/components/schemas/ULID'
+        $ref: "#/components/schemas/ULID"
     mimeType:
       name: mime_type
       in: query
@@ -1957,7 +2238,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorReply'
+            $ref: "#/components/schemas/ErrorReply"
           example:
             success: false
             error: must be a valid ULID
@@ -1968,7 +2249,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorReply'
+            $ref: "#/components/schemas/ErrorReply"
           example:
             success: false
             error: resource not found
@@ -1977,7 +2258,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorReply'
+            $ref: "#/components/schemas/ErrorReply"
           example:
             success: false
             error: provider already exists
@@ -1986,13 +2267,13 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorReply'
+            $ref: "#/components/schemas/ErrorReply"
           examples:
             single:
               summary: Single field error
               value:
                 success: false
-                error: 'read-only field id: this field cannot be written by the user'
+                error: "read-only field id: this field cannot be written by the user"
             multiple:
               summary: Multiple field errors
               value:
@@ -2000,15 +2281,15 @@ components:
                 error: 2 validation errors occurred
                 error_detail:
                   - field: name
-                    error: 'missing name: this field is required'
+                    error: "missing name: this field is required"
                   - field: endpoint
-                    error: 'missing endpoint: this field is required'
+                    error: "missing endpoint: this field is required"
     InternalError:
       description: Unexpected server error
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorReply'
+            $ref: "#/components/schemas/ErrorReply"
           example:
             success: false
             error: could not list providers
@@ -2055,7 +2336,7 @@ components:
         error_detail:
           type: array
           items:
-            $ref: '#/components/schemas/FieldError'
+            $ref: "#/components/schemas/FieldError"
     FieldError:
       type: object
       properties:
@@ -2091,6 +2372,205 @@ components:
         - oauth2_client
         - oauth2_refresh
         - oai_organization
+    Integration:
+      type: object
+      required:
+        - name
+        - endpoint
+        - status
+      properties:
+        id:
+          $ref: "#/components/schemas/ULID"
+          readOnly: true
+        name:
+          type: string
+        endpoint:
+          type: string
+          format: uri
+        protocolVersion:
+          type: string
+        capabilities:
+          $ref: "#/components/schemas/IntegrationCapabilities"
+        serverInfo:
+          type: object
+          additionalProperties: true
+        instructions:
+          type: string
+        status:
+          type: string
+        prompts:
+          type: array
+          readOnly: true
+          items:
+            $ref: "#/components/schemas/MCPPrompt"
+        resources:
+          type: array
+          readOnly: true
+          items:
+            $ref: "#/components/schemas/MCPResource"
+        tools:
+          type: array
+          readOnly: true
+          items:
+            $ref: "#/components/schemas/MCPTool"
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+    IntegrationCreate:
+      type: object
+      required:
+        - name
+        - endpoint
+      properties:
+        name:
+          type: string
+        endpoint:
+          type: string
+          format: uri
+        protocolVersion:
+          type: string
+        instructions:
+          type: string
+    IntegrationUpdate:
+      $ref: "#/components/schemas/IntegrationCreate"
+    IntegrationList:
+      type: object
+      required:
+        - page
+        - integrations
+      properties:
+        page:
+          $ref: "#/components/schemas/Page"
+        integrations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Integration"
+    IntegrationCapabilities:
+      type: object
+      properties:
+        completions:
+          type: object
+          additionalProperties: true
+        experimental:
+          type: object
+          additionalProperties: true
+        logging:
+          type: object
+          additionalProperties: true
+        prompts:
+          $ref: "#/components/schemas/PromptCapability"
+        resources:
+          $ref: "#/components/schemas/ResourceCapability"
+        tools:
+          $ref: "#/components/schemas/ToolCapability"
+    PromptCapability:
+      type: object
+      properties:
+        listChanged:
+          type: boolean
+    ResourceCapability:
+      type: object
+      properties:
+        listChanged:
+          type: boolean
+        subscribe:
+          type: boolean
+    ToolCapability:
+      type: object
+      properties:
+        listChanged:
+          type: boolean
+    MCPPrompt:
+      type: object
+      required:
+        - id
+        - integration_id
+        - name
+      properties:
+        id:
+          $ref: "#/components/schemas/ULID"
+        integration_id:
+          $ref: "#/components/schemas/ULID"
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        arguments:
+          type: array
+          items:
+            $ref: "#/components/schemas/PromptArgument"
+    PromptArgument:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        required:
+          type: boolean
+    MCPResource:
+      type: object
+      required:
+        - id
+        - integration_id
+        - name
+      properties:
+        id:
+          $ref: "#/components/schemas/ULID"
+        integration_id:
+          $ref: "#/components/schemas/ULID"
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        mimeType:
+          type: string
+        size:
+          type: integer
+          format: int64
+        uri:
+          type: string
+          format: uri
+    MCPTool:
+      type: object
+      required:
+        - id
+        - integration_id
+        - name
+        - inputSchema
+      properties:
+        id:
+          $ref: "#/components/schemas/ULID"
+        integration_id:
+          $ref: "#/components/schemas/ULID"
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        inputSchema:
+          type: object
+          additionalProperties: true
+        outputSchema:
+          type: object
+          additionalProperties: true
+        annotations:
+          type: object
+          additionalProperties: true
     Agent:
       type: object
       required:
@@ -2098,7 +2578,7 @@ components:
         - description
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -2107,15 +2587,15 @@ components:
         description:
           type: string
         bao_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         usage_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
           description: Server-managed usage tracking reference
         bao:
-          $ref: '#/components/schemas/BAO'
+          $ref: "#/components/schemas/BAO"
         info:
-          $ref: '#/components/schemas/AgentInfo'
+          $ref: "#/components/schemas/AgentInfo"
           readOnly: true
           description: Server-managed usage aggregates
         created:
@@ -2157,24 +2637,24 @@ components:
         description:
           type: string
         bao_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         usage_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         bao:
-          $ref: '#/components/schemas/BAO'
+          $ref: "#/components/schemas/BAO"
         info:
-          $ref: '#/components/schemas/AgentInfo'
+          $ref: "#/components/schemas/AgentInfo"
           readOnly: true
     AgentUpdate:
       allOf:
-        - $ref: '#/components/schemas/AgentCreate'
+        - $ref: "#/components/schemas/AgentCreate"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     AgentList:
       type: object
       required:
@@ -2182,11 +2662,11 @@ components:
         - agents
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         agents:
           type: array
           items:
-            $ref: '#/components/schemas/Agent'
+            $ref: "#/components/schemas/Agent"
     AgentListQuery:
       type: object
       required:
@@ -2195,26 +2675,26 @@ components:
         - order_by
       properties:
         page_size:
-          $ref: '#/components/schemas/PageSize'
+          $ref: "#/components/schemas/PageSize"
         offset:
-          $ref: '#/components/schemas/Offset'
+          $ref: "#/components/schemas/Offset"
         order_by:
-          $ref: '#/components/schemas/OrderBy'
+          $ref: "#/components/schemas/OrderBy"
     BAO:
       type: object
       required:
         - objectives
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         agent_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         task_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         workflow_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         objectives:
           type: string
@@ -2249,7 +2729,7 @@ components:
         - provider
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -2262,7 +2742,7 @@ components:
           type: integer
           format: int16
         provider:
-          $ref: '#/components/schemas/Provider'
+          $ref: "#/components/schemas/Provider"
         created:
           type: string
           format: date-time
@@ -2283,7 +2763,7 @@ components:
         slug:
           type: string
         provider:
-          $ref: '#/components/schemas/Provider'
+          $ref: "#/components/schemas/Provider"
         description:
           type: string
         version:
@@ -2293,7 +2773,7 @@ components:
           format: int16
     EnvironmentUpdate:
       allOf:
-        - $ref: '#/components/schemas/EnvironmentCreate'
+        - $ref: "#/components/schemas/EnvironmentCreate"
         - type: object
           required:
             - name
@@ -2301,13 +2781,13 @@ components:
             - provider
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
             name:
               type: string
             slug:
               type: string
             provider:
-              $ref: '#/components/schemas/Provider'
+              $ref: "#/components/schemas/Provider"
             description:
               type: string
             version:
@@ -2322,20 +2802,20 @@ components:
         - environments
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         environments:
           type: array
           items:
-            $ref: '#/components/schemas/Environment'
+            $ref: "#/components/schemas/Environment"
     Generation:
       type: object
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         task_version_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         experiment_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         title:
           type: string
         error:
@@ -2392,9 +2872,9 @@ components:
       type: object
       properties:
         task_version_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         experiment_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         title:
           type: string
         error:
@@ -2441,13 +2921,13 @@ components:
           additionalProperties: true
     GenerationUpdate:
       allOf:
-        - $ref: '#/components/schemas/GenerationCreate'
+        - $ref: "#/components/schemas/GenerationCreate"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     GenerationList:
       type: object
       required:
@@ -2455,7 +2935,7 @@ components:
         - generations
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         experiment_id:
           type: string
         task_version_id:
@@ -2463,7 +2943,7 @@ components:
         generations:
           type: array
           items:
-            $ref: '#/components/schemas/Generation'
+            $ref: "#/components/schemas/Generation"
     Schema:
       type: object
       required:
@@ -2472,7 +2952,7 @@ components:
         - version
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -2522,13 +3002,13 @@ components:
           type: string
     SchemaUpdate:
       allOf:
-        - $ref: '#/components/schemas/SchemaCreate'
+        - $ref: "#/components/schemas/SchemaCreate"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     SchemaList:
       type: object
       required:
@@ -2536,11 +3016,11 @@ components:
         - schemas
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         schemas:
           type: array
           items:
-            $ref: '#/components/schemas/Schema'
+            $ref: "#/components/schemas/Schema"
     TaskCounts:
       type: object
       properties:
@@ -2563,7 +3043,7 @@ components:
         - description
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -2580,7 +3060,7 @@ components:
           type: object
           additionalProperties: true
         counts:
-          $ref: '#/components/schemas/TaskCounts'
+          $ref: "#/components/schemas/TaskCounts"
           readOnly: true
         metrics:
           type: array
@@ -2621,13 +3101,13 @@ components:
             additionalProperties: true
     TaskUpdate:
       allOf:
-        - $ref: '#/components/schemas/TaskCreate'
+        - $ref: "#/components/schemas/TaskCreate"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     TaskList:
       type: object
       required:
@@ -2635,11 +3115,11 @@ components:
         - tasks
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         tasks:
           type: array
           items:
-            $ref: '#/components/schemas/Task'
+            $ref: "#/components/schemas/Task"
     Media:
       type: object
       required:
@@ -2654,7 +3134,7 @@ components:
         - modified
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         content_type:
@@ -2665,9 +3145,9 @@ components:
         checksum:
           type: string
         created_by:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         converted_from:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         created:
           type: string
           format: date-time
@@ -2693,7 +3173,7 @@ components:
           type: string
     MediaUpdate:
       allOf:
-        - $ref: '#/components/schemas/MediaCreate'
+        - $ref: "#/components/schemas/MediaCreate"
         - type: object
           properties:
             name:
@@ -2713,7 +3193,7 @@ components:
         - catalog_url
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -2725,13 +3205,13 @@ components:
         description:
           type: string
         provider_type:
-          $ref: '#/components/schemas/ProviderType'
+          $ref: "#/components/schemas/ProviderType"
         endpoint:
           type: string
           format: uri
           description: Base URL for provider API calls
         api_type:
-          $ref: '#/components/schemas/APIType'
+          $ref: "#/components/schemas/APIType"
         catalog_url:
           type: string
           format: uri
@@ -2745,7 +3225,7 @@ components:
           additionalProperties: true
           description: Provider-specific JSON metadata
         usage_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
           description: Server-managed usage tracking reference
         created:
@@ -2758,13 +3238,13 @@ components:
           readOnly: true
     ProviderUpdate:
       allOf:
-        - $ref: '#/components/schemas/Provider'
+        - $ref: "#/components/schemas/Provider"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     ProviderCreateForm:
       type: object
       required:
@@ -2774,7 +3254,7 @@ components:
         - credential
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         name:
           type: string
@@ -2787,13 +3267,13 @@ components:
         description:
           type: string
         provider_type:
-          $ref: '#/components/schemas/ProviderType'
+          $ref: "#/components/schemas/ProviderType"
         endpoint:
           type: string
           format: uri
           description: Base URL for provider API calls
         api_type:
-          $ref: '#/components/schemas/APIType'
+          $ref: "#/components/schemas/APIType"
         catalog_url:
           type: string
           format: uri
@@ -2807,7 +3287,7 @@ components:
           additionalProperties: true
           description: Provider-specific JSON metadata
         usage_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         created:
           type: string
@@ -2818,14 +3298,14 @@ components:
           format: date-time
           readOnly: true
         credential:
-          $ref: '#/components/schemas/ProviderCredentialCreateForm'
+          $ref: "#/components/schemas/ProviderCredentialCreateForm"
     CredentialsDTO:
       type: object
       required:
         - type
       properties:
         type:
-          $ref: '#/components/schemas/AuthType'
+          $ref: "#/components/schemas/AuthType"
         api_key:
           type: string
         organization:
@@ -2853,7 +3333,7 @@ components:
         name:
           type: string
         auth_type:
-          $ref: '#/components/schemas/AuthType'
+          $ref: "#/components/schemas/AuthType"
         is_default:
           type: boolean
         last_used:
@@ -2874,13 +3354,13 @@ components:
         - credentials
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         provider_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         credentials:
           type: array
           items:
-            $ref: '#/components/schemas/ProviderCredential'
+            $ref: "#/components/schemas/ProviderCredential"
     ProviderCredentialCreateForm:
       type: object
       required:
@@ -2890,7 +3370,7 @@ components:
         name:
           type: string
         auth_type:
-          $ref: '#/components/schemas/AuthType'
+          $ref: "#/components/schemas/AuthType"
           readOnly: true
         is_default:
           type: boolean
@@ -2899,7 +3379,7 @@ components:
           format: date-time
           readOnly: true
         credentials:
-          $ref: '#/components/schemas/CredentialsDTO'
+          $ref: "#/components/schemas/CredentialsDTO"
         created:
           type: string
           format: date-time
@@ -2928,11 +3408,11 @@ components:
         - providers
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         providers:
           type: array
           items:
-            $ref: '#/components/schemas/Provider'
+            $ref: "#/components/schemas/Provider"
     ProviderTypeList:
       type: object
       required:
@@ -2946,7 +3426,7 @@ components:
         providers:
           type: array
           items:
-            $ref: '#/components/schemas/ProviderCreateForm'
+            $ref: "#/components/schemas/ProviderCreateForm"
     Model:
       type: object
       required:
@@ -2955,9 +3435,9 @@ components:
         - modified
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         provider_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -2973,7 +3453,7 @@ components:
           type: string
           format: date-time
         license_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         input_modality:
           type: integer
           format: int16
@@ -3015,16 +3495,16 @@ components:
           type: object
           additionalProperties: true
         api_type:
-          $ref: '#/components/schemas/APIType'
+          $ref: "#/components/schemas/APIType"
         endpoint:
           type: string
           format: uri
         auth_type:
-          $ref: '#/components/schemas/AuthType'
+          $ref: "#/components/schemas/AuthType"
         credentials:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         usage_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
           readOnly: true
         created:
           type: string
@@ -3041,7 +3521,7 @@ components:
         - provider_id
       properties:
         provider_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -3057,7 +3537,7 @@ components:
           type: string
           format: date-time
         license_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         input_modality:
           type: integer
           format: int16
@@ -3099,23 +3579,23 @@ components:
           type: object
           additionalProperties: true
         api_type:
-          $ref: '#/components/schemas/APIType'
+          $ref: "#/components/schemas/APIType"
         endpoint:
           type: string
           format: uri
         auth_type:
-          $ref: '#/components/schemas/AuthType'
+          $ref: "#/components/schemas/AuthType"
         credentials:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
     ModelUpdate:
       allOf:
-        - $ref: '#/components/schemas/ModelCreate'
+        - $ref: "#/components/schemas/ModelCreate"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     ModelList:
       type: object
       required:
@@ -3123,18 +3603,18 @@ components:
         - models
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         models:
           type: array
           items:
-            $ref: '#/components/schemas/Model'
+            $ref: "#/components/schemas/Model"
     License:
       type: object
       required:
         - name
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         slug:
@@ -3168,13 +3648,13 @@ components:
           type: string
     LicenseUpdate:
       allOf:
-        - $ref: '#/components/schemas/LicenseCreate'
+        - $ref: "#/components/schemas/LicenseCreate"
         - type: object
           required:
             - id
           properties:
             id:
-              $ref: '#/components/schemas/ULID'
+              $ref: "#/components/schemas/ULID"
     LicenseList:
       type: object
       required:
@@ -3182,11 +3662,11 @@ components:
         - licenses
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         licenses:
           type: array
           items:
-            $ref: '#/components/schemas/License'
+            $ref: "#/components/schemas/License"
     Notification:
       type: object
       required:
@@ -3203,13 +3683,13 @@ components:
         - modified
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         sender:
-          $ref: '#/components/schemas/User'
+          $ref: "#/components/schemas/User"
         recipient:
-          $ref: '#/components/schemas/User'
+          $ref: "#/components/schemas/User"
         type:
-          $ref: '#/components/schemas/NotificationType'
+          $ref: "#/components/schemas/NotificationType"
         title:
           type: string
         message:
@@ -3217,9 +3697,9 @@ components:
         is_read:
           type: boolean
         reference:
-          $ref: '#/components/schemas/NotificationReference'
+          $ref: "#/components/schemas/NotificationReference"
         reference_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         created:
           type: string
           format: date-time
@@ -3240,19 +3720,19 @@ components:
         - reference_id
       properties:
         sender:
-          $ref: '#/components/schemas/User'
+          $ref: "#/components/schemas/User"
         recipient:
-          $ref: '#/components/schemas/User'
+          $ref: "#/components/schemas/User"
         type:
-          $ref: '#/components/schemas/NotificationType'
+          $ref: "#/components/schemas/NotificationType"
         title:
           type: string
         message:
           type: string
         reference:
-          $ref: '#/components/schemas/NotificationReference'
+          $ref: "#/components/schemas/NotificationReference"
         reference_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
     NotificationUpdate:
       type: object
       required:
@@ -3263,15 +3743,15 @@ components:
         - reference_id
       properties:
         type:
-          $ref: '#/components/schemas/NotificationType'
+          $ref: "#/components/schemas/NotificationType"
         title:
           type: string
         message:
           type: string
         reference:
-          $ref: '#/components/schemas/NotificationReference'
+          $ref: "#/components/schemas/NotificationReference"
         reference_id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
     NotificationReadRequest:
       type: object
       required:
@@ -3289,7 +3769,7 @@ components:
         - modified
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         email:
@@ -3314,7 +3794,7 @@ components:
         - email
       properties:
         id:
-          $ref: '#/components/schemas/ULID'
+          $ref: "#/components/schemas/ULID"
         name:
           type: string
         email:
@@ -3338,8 +3818,8 @@ components:
         - users
       properties:
         page:
-          $ref: '#/components/schemas/Page'
+          $ref: "#/components/schemas/Page"
         users:
           type: array
           items:
-            $ref: '#/components/schemas/User'
+            $ref: "#/components/schemas/User"

@@ -16,17 +16,19 @@ import (
 
 type MCPTool struct {
 	tidal.BaseModel
-	IntegrationID ulid.ULID
-	Meta          fields.NullJSONB
-	Description   sql.NullString
-	Name          string
-	Title         string
-	InputSchema   ulid.NullULID
-	OutputSchema  ulid.NullULID
-	Annotations   *ToolAnnotations
+	IntegrationID  ulid.ULID
+	Meta           fields.NullJSONB
+	Description    sql.NullString
+	Name           string
+	Title          string
+	InputSchemaID  ulid.NullULID
+	OutputSchemaID ulid.NullULID
+	Annotations    *ToolAnnotations
 
 	// Associations
-	Integration *Integration // The integration the tool belongs to
+	Integration  *Integration // The integration the tool belongs to
+	InputSchema  *Schema      // The input schema referenced by the tool
+	OutputSchema *Schema      // The output schema referenced by the tool
 }
 
 type ToolAnnotation struct {
@@ -67,8 +69,8 @@ func (t *MCPTool) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&t.Description,
 		&t.Name,
 		&t.Title,
-		&t.InputSchema,
-		&t.OutputSchema,
+		&t.InputSchemaID,
+		&t.OutputSchemaID,
 		&t.Annotations,
 		&t.Created,
 		&t.Modified,
@@ -87,8 +89,8 @@ func (t *MCPTool) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "description", Value: t.Description},
 			{Name: "name", Value: t.Name},
 			{Name: "title", Value: t.Title},
-			{Name: "input_schema", Value: t.InputSchema},
-			{Name: "output_schema", Value: t.OutputSchema},
+			{Name: "input_schema", Value: t.InputSchemaID},
+			{Name: "output_schema", Value: t.OutputSchemaID},
 			{Name: "annotations", Value: t.Annotations},
 			{Name: "modified", Value: t.Modified},
 			{Name: "id", Value: t.ID},
@@ -101,8 +103,8 @@ func (t *MCPTool) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "description", Value: t.Description},
 			{Name: "name", Value: t.Name},
 			{Name: "title", Value: t.Title},
-			{Name: "input_schema", Value: t.InputSchema},
-			{Name: "output_schema", Value: t.OutputSchema},
+			{Name: "input_schema", Value: t.InputSchemaID},
+			{Name: "output_schema", Value: t.OutputSchemaID},
 			{Name: "annotations", Value: t.Annotations},
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
@@ -160,17 +162,16 @@ func (t *MCPTool) HashDataBytes() []byte {
 // Copies
 //===========================================================================
 
-// Returns a deep copy of the [MCPTool]. Does not associate it with its
-// [Integration].
+// Returns a deep copy of the [MCPTool] without in-memory associations.
 func (t *MCPTool) DeepCopy() *MCPTool {
 	out := &MCPTool{
-		BaseModel:     t.BaseModel,
-		IntegrationID: t.IntegrationID,
-		Description:   t.Description,
-		Name:          t.Name,
-		Title:         t.Title,
-		InputSchema:   t.InputSchema,
-		OutputSchema:  t.OutputSchema,
+		BaseModel:      t.BaseModel,
+		IntegrationID:  t.IntegrationID,
+		Description:    t.Description,
+		Name:           t.Name,
+		Title:          t.Title,
+		InputSchemaID:  t.InputSchemaID,
+		OutputSchemaID: t.OutputSchemaID,
 	}
 
 	if t.Meta.Valid {
@@ -302,10 +303,10 @@ func (t *MCPTool) Compare(other *MCPTool) int {
 	if c := strings.Compare(t.Title, other.Title); c != 0 {
 		return c
 	}
-	if c := CompareNullULID(t.InputSchema, other.InputSchema); c != 0 {
+	if c := CompareNullULID(t.InputSchemaID, other.InputSchemaID); c != 0 {
 		return c
 	}
-	if c := CompareNullULID(t.OutputSchema, other.OutputSchema); c != 0 {
+	if c := CompareNullULID(t.OutputSchemaID, other.OutputSchemaID); c != 0 {
 		return c
 	}
 	if c := t.Annotations.Compare(other.Annotations); c != 0 {
@@ -328,8 +329,8 @@ func (t *MCPTool) Equal(other *MCPTool) bool {
 		t.Description == other.Description &&
 		t.Name == other.Name &&
 		t.Title == other.Title &&
-		CompareNullULID(t.InputSchema, other.InputSchema) == 0 &&
-		CompareNullULID(t.OutputSchema, other.OutputSchema) == 0 &&
+		CompareNullULID(t.InputSchemaID, other.InputSchemaID) == 0 &&
+		CompareNullULID(t.OutputSchemaID, other.OutputSchemaID) == 0 &&
 		t.Meta.Equal(other.Meta) &&
 		t.Annotations.Equal(other.Annotations)
 }

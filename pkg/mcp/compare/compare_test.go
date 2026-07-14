@@ -323,14 +323,14 @@ func TestIntegrationCompare(t *testing.T) {
 // foreign keys do not change the logical MCP tool hash.
 func TestToolHashIgnoresSchemaReferences(t *testing.T) {
 	first := &models.MCPTool{
-		Name:         "tool",
-		Description:  sql.NullString{String: "description", Valid: true},
-		InputSchema:  ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
-		OutputSchema: ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+		Name:           "tool",
+		Description:    sql.NullString{String: "description", Valid: true},
+		InputSchemaID:  ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
+		OutputSchemaID: ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true},
 	}
 	second := first.DeepCopy()
-	second.InputSchema = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
-	second.OutputSchema = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
+	second.InputSchemaID = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
+	second.OutputSchemaID = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
 
 	require.Equal(t, first.HashDataBytes(), second.HashDataBytes())
 }

@@ -30,6 +30,10 @@
       "description": "Generation records linked to experiments or task versions"
     },
     {
+      "name": "Integrations",
+      "description": "MCP server integrations and OAuth connection management"
+    },
+    {
       "name": "Media",
       "description": "Media objects and metadata"
     },
@@ -751,6 +755,456 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "List integrations",
+        "description": "Returns a paginated list of MCP integrations ordered by `-created` when `order_by` is omitted.",
+        "operationId": "listV2Integrations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated integration list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Create integration",
+        "description": "Creates an MCP integration and queues its initial refresh.",
+        "operationId": "createV2Integration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Integration created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integration"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations/options": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "List integration options",
+        "description": "Returns integrations for the integration selection partial or JSON client.",
+        "operationId": "listV2IntegrationOptions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          },
+          {
+            "name": "integration_id",
+            "in": "query",
+            "description": "Previously selected integration ULID for the rendered options partial",
+            "schema": {
+              "$ref": "#/components/schemas/ULID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Integration options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations/card": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Render integration capability card",
+        "description": "Returns the selected integration capability card for the experiment form.",
+        "operationId": "getV2IntegrationCard",
+        "parameters": [
+          {
+            "name": "available_capabilities.integration",
+            "in": "query",
+            "required": true,
+            "description": "Integration ULID",
+            "schema": {
+              "$ref": "#/components/schemas/ULID"
+            }
+          },
+          {
+            "name": "experiment_id",
+            "in": "query",
+            "description": "Draft experiment ULID used to restore selected tools",
+            "schema": {
+              "$ref": "#/components/schemas/ULID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Integration capability card",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integration"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/v2/integrations/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Retrieve integration",
+        "description": "Returns an integration and its MCP prompts, resources, and tools.",
+        "operationId": "retrieveV2Integration",
+        "responses": {
+          "200": {
+            "description": "Integration found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integration"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Update integration",
+        "description": "Replaces mutable integration fields identified by the path ULID.",
+        "operationId": "updateV2Integration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Integration updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Integration"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Delete integration",
+        "description": "Deletes an integration by ULID.",
+        "operationId": "deleteV2Integration",
+        "responses": {
+          "204": {
+            "description": "Integration deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations/{id}/refresh": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Refresh integration",
+        "description": "Queues an asynchronous MCP integration refresh.",
+        "operationId": "refreshV2Integration",
+        "responses": {
+          "200": {
+            "description": "Refresh queued"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations/{id}/oauth/begin": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Begin integration OAuth",
+        "description": "Starts the browser OAuth connection flow for an integration.",
+        "operationId": "beginV2IntegrationOAuth",
+        "responses": {
+          "202": {
+            "description": "OAuth flow started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "started"
+                  ],
+                  "properties": {
+                    "started": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations/{id}/oauth/cancel": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Cancel integration OAuth",
+        "description": "Cancels an in-flight browser OAuth connection flow.",
+        "operationId": "cancelV2IntegrationOAuth",
+        "responses": {
+          "200": {
+            "description": "OAuth flow cancellation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cancelled"
+                  ],
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/integrations/{id}/oauth/status": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "summary": "Get integration OAuth status",
+        "description": "Returns the current phase and authorization URL for an active OAuth flow.",
+        "operationId": "getV2IntegrationOAuthStatus",
+        "responses": {
+          "200": {
+            "description": "OAuth flow status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -3233,6 +3687,295 @@
           "oauth2_refresh",
           "oai_organization"
         ]
+      },
+      "Integration": {
+        "type": "object",
+        "required": [
+          "name",
+          "endpoint",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "protocolVersion": {
+            "type": "string"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/IntegrationCapabilities"
+          },
+          "serverInfo": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "prompts": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/MCPPrompt"
+            }
+          },
+          "resources": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/MCPResource"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/MCPTool"
+            }
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "IntegrationCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "endpoint"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "protocolVersion": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          }
+        }
+      },
+      "IntegrationUpdate": {
+        "$ref": "#/components/schemas/IntegrationCreate"
+      },
+      "IntegrationList": {
+        "type": "object",
+        "required": [
+          "page",
+          "integrations"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "integrations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Integration"
+            }
+          }
+        }
+      },
+      "IntegrationCapabilities": {
+        "type": "object",
+        "properties": {
+          "completions": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "experimental": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "logging": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "prompts": {
+            "$ref": "#/components/schemas/PromptCapability"
+          },
+          "resources": {
+            "$ref": "#/components/schemas/ResourceCapability"
+          },
+          "tools": {
+            "$ref": "#/components/schemas/ToolCapability"
+          }
+        }
+      },
+      "PromptCapability": {
+        "type": "object",
+        "properties": {
+          "listChanged": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResourceCapability": {
+        "type": "object",
+        "properties": {
+          "listChanged": {
+            "type": "boolean"
+          },
+          "subscribe": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ToolCapability": {
+        "type": "object",
+        "properties": {
+          "listChanged": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MCPPrompt": {
+        "type": "object",
+        "required": [
+          "id",
+          "integration_id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "integration_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromptArgument"
+            }
+          }
+        }
+      },
+      "PromptArgument": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MCPResource": {
+        "type": "object",
+        "required": [
+          "id",
+          "integration_id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "integration_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "MCPTool": {
+        "type": "object",
+        "required": [
+          "id",
+          "integration_id",
+          "name",
+          "inputSchema"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "integration_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "annotations": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
       },
       "Agent": {
         "type": "object",

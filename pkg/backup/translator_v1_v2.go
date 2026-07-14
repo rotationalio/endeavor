@@ -1206,14 +1206,14 @@ func (t *TranslatorV1V2) TranslateMCPTools(rows []*v1models.MCPTool) ([]*v2model
 				Created:  fields.Time(row.Created),
 				Modified: fields.Time(row.Modified),
 			},
-			IntegrationID: row.IntegrationID,
-			Meta:          toNullJSONB(row.Meta),
-			Description:   toNullString(row.Description),
-			Name:          row.Name,
-			Title:         row.Title,
-			InputSchema:   inputSchema,
-			OutputSchema:  outputSchema,
-			Annotations:   convertToolAnnotations(row.Annotations),
+			IntegrationID:  row.IntegrationID,
+			Meta:           toNullJSONB(row.Meta),
+			Description:    toNullString(row.Description),
+			Name:           row.Name,
+			Title:          row.Title,
+			InputSchemaID:  inputSchema,
+			OutputSchemaID: outputSchema,
+			Annotations:    convertToolAnnotations(row.Annotations),
 		}
 		out = append(out, tool)
 		t.mcpToolsByID[tool.ID] = struct{}{}

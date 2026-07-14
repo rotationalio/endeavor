@@ -9,4 +9,4 @@ package openapi
 // openapi.yaml is the canonical source. The generated JSON is committed
 // because the server serves both formats.
 //
-//go:generate sh -c "if [ \"${GENERATE_OPENAPI:-}\" = 1 ]; then set -eu; yq -o=json openapi.yaml > openapi.json; fi"
+//go:generate sh -c "if printenv GENERATE_OPENAPI >/dev/null 2>&1; then set -eu; yq -o=json openapi.yaml > openapi.json; fi"

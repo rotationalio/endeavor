@@ -4,6 +4,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/storev2/models"
@@ -65,11 +66,19 @@ func NewTool(m *models.MCPTool) (out *MCPTool, err error) {
 	}
 
 	out.InputSchema = make(map[string]any)
-	if m.InputSchema.Valid {
-		out.InputSchema["id"] = m.InputSchema.ULID.String()
+	if m.InputSchema != nil && m.InputSchema.Data.Valid {
+		if err = json.Unmarshal([]byte(m.InputSchema.Data.String), &out.InputSchema); err != nil {
+			return nil, err
+		}
+	} else if m.InputSchemaID.Valid {
+		out.InputSchema["id"] = m.InputSchemaID.ULID.String()
 	}
-	if m.OutputSchema.Valid {
-		out.OutputSchema = map[string]any{"id": m.OutputSchema.ULID.String()}
+	if m.OutputSchema != nil && m.OutputSchema.Data.Valid {
+		if err = json.Unmarshal([]byte(m.OutputSchema.Data.String), &out.OutputSchema); err != nil {
+			return nil, err
+		}
+	} else if m.OutputSchemaID.Valid {
+		out.OutputSchema = map[string]any{"id": m.OutputSchemaID.ULID.String()}
 	}
 
 	if m.Annotations != nil && len(*m.Annotations) > 0 && (*m.Annotations)[0] != nil {
@@ -126,18 +135,18 @@ func (t *MCPTool) Model() (model *models.MCPTool, err error) {
 	}
 
 	if schemaID, ok := t.InputSchema["id"].(string); ok {
-		if model.InputSchema.ULID, err = ulid.Parse(schemaID); err != nil {
+		if model.InputSchemaID.ULID, err = ulid.Parse(schemaID); err != nil {
 			return nil, err
 		}
-		model.InputSchema.Valid = true
+		model.InputSchemaID.Valid = true
 	}
 
 	if t.OutputSchema != nil {
 		if schemaID, ok := t.OutputSchema["id"].(string); ok {
-			if model.OutputSchema.ULID, err = ulid.Parse(schemaID); err != nil {
+			if model.OutputSchemaID.ULID, err = ulid.Parse(schemaID); err != nil {
 				return nil, err
 			}
-			model.OutputSchema.Valid = true
+			model.OutputSchemaID.Valid = true
 		}
 	}
 

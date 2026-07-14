@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
+	store "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite"
 	"go.rtnl.ai/endeavor/pkg/storev2/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -57,9 +58,68 @@ func (s *storeSuite) TestMCPToolCreateValidation() {
 
 	s.Run("missing input schema", func() {
 		tool := suite.NewMCPTool()
-		tool.InputSchema = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
+		tool.InputSchemaID = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
 		require.ErrorIs(t, s.Store.CreateMCPTool(ctx, tool), terrors.ErrMissingReference)
 	})
+}
+
+// TestMCPToolAssociations verifies schema and integration associations are loaded explicitly.
+func (s *storeSuite) TestMCPToolAssociations() {
+	ctx := s.Context()
+
+	schema := suite.NewSchema()
+	require.NoError(s.T(), s.Store.CreateSchema(ctx, schema))
+	outputSchema := suite.NewSchema()
+	outputSchema.Name = "Output Conformance Schema"
+	require.NoError(s.T(), s.Store.CreateSchema(ctx, outputSchema))
+
+	tool := suite.NewMCPTool()
+	tool.InputSchemaID = ulid.NullULID{ULID: schema.ID, Valid: true}
+	tool.OutputSchemaID = ulid.NullULID{ULID: outputSchema.ID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateMCPTool(ctx, tool))
+
+	tools, err := s.Store.ListMCPTools(
+		ctx,
+		(&filter.Filter{}).Where("id", filter.Eq, tool.ID),
+	)
+	require.NoError(s.T(), err)
+	require.Len(s.T(), tools, 1)
+	require.Nil(s.T(), tools[0].Integration)
+	require.Nil(s.T(), tools[0].InputSchema)
+	require.Nil(s.T(), tools[0].OutputSchema)
+
+	retrieved, err := s.Store.RetrieveMCPTool(ctx, tool.ID)
+	require.NoError(s.T(), err)
+	require.NotNil(s.T(), retrieved.Integration)
+	require.Equal(s.T(), suite.IntegrationID, retrieved.Integration.ID)
+	require.NotNil(s.T(), retrieved.InputSchema)
+	require.Equal(s.T(), schema.ID, retrieved.InputSchema.ID)
+	require.NotNil(s.T(), retrieved.OutputSchema)
+	require.Equal(s.T(), outputSchema.ID, retrieved.OutputSchema.ID)
+
+	require.NoError(s.T(), s.Store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		cursor, err := tx.ListMCPTools((&filter.Filter{}).Where("id", filter.Eq, tool.ID))
+		if err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		tools, err := cursor.List()
+		if err != nil {
+			return err
+		}
+		require.Len(s.T(), tools, 1)
+		if err = tx.LoadMCPToolAssociations(tools, nil); err != nil {
+			return err
+		}
+		require.NotNil(s.T(), tools[0].Integration)
+		require.Equal(s.T(), suite.IntegrationID, tools[0].Integration.ID)
+		require.NotNil(s.T(), tools[0].InputSchema)
+		require.Equal(s.T(), schema.ID, tools[0].InputSchema.ID)
+		require.NotNil(s.T(), tools[0].OutputSchema)
+		require.Equal(s.T(), outputSchema.ID, tools[0].OutputSchema.ID)
+		return nil
+	}))
 }
 
 // TestMCPToolSchemaDeleteRestricted verifies a schema referenced by a tool cannot be deleted.

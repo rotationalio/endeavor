@@ -223,7 +223,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		t.logError(ctx, err, "could not read mcp tools cursor", false)
 		return err
 	}
-	if inputSchemas, outputSchemas, err = t.loadStoreToolSchemas(readTxn, tools); err != nil {
+	if inputSchemas, outputSchemas, err = t.loadStoreToolSchemas(readTxn, integration, tools); err != nil {
 		t.logError(ctx, err, "could not load stored mcp tool schemas", false)
 		return err
 	}
@@ -488,22 +488,20 @@ func (t *IntegrationRefreshTask) syncMCPPrompts(ctx context.Context, txn *store.
 }
 
 // Loads the input and output tool schemas from the store for a list of MCP tools.
-func (t *IntegrationRefreshTask) loadStoreToolSchemas(txn *store.Txn, tools []*models.MCPTool) (input, output []*compare.ToolSchemaData, err error) {
+func (t *IntegrationRefreshTask) loadStoreToolSchemas(txn *store.Txn, integration *models.Integration, tools []*models.MCPTool) (input, output []*compare.ToolSchemaData, err error) {
+	if err = txn.LoadMCPToolAssociations(tools, integration); err != nil {
+		return nil, nil, err
+	}
+
 	for _, tool := range tools {
-		if tool.InputSchema.Valid {
-			var schema *models.Schema
-			if schema, err = txn.RetrieveSchema(tool.InputSchema.ULID); err != nil {
-				return nil, nil, err
-			}
+		if tool.InputSchema != nil {
+			schema := tool.InputSchema
 			schema.NormalizeJSON()
 			input = append(input, &compare.ToolSchemaData{ToolName: tool.Name, Schema: schema})
 		}
 
-		if tool.OutputSchema.Valid {
-			var schema *models.Schema
-			if schema, err = txn.RetrieveSchema(tool.OutputSchema.ULID); err != nil {
-				return nil, nil, err
-			}
+		if tool.OutputSchema != nil {
+			schema := tool.OutputSchema
 			schema.NormalizeJSON()
 			output = append(output, &compare.ToolSchemaData{ToolName: tool.Name, Schema: schema})
 		}
@@ -525,14 +523,14 @@ func (t *IntegrationRefreshTask) linkToolSchemas(storeCmp, serverCmp *compare.In
 	}
 
 	for name, tool := range serverCmp.ToolsNode {
-		tool.InputSchema = ulid.NullULID{}
+		tool.InputSchemaID = ulid.NullULID{}
 		if schema, ok := serverCmp.InputSchemasNode[name]; ok && !schema.Schema.ID.IsZero() {
-			tool.InputSchema = ulid.NullULID{ULID: schema.Schema.ID, Valid: true}
+			tool.InputSchemaID = ulid.NullULID{ULID: schema.Schema.ID, Valid: true}
 		}
 
-		tool.OutputSchema = ulid.NullULID{}
+		tool.OutputSchemaID = ulid.NullULID{}
 		if schema, ok := serverCmp.OutputSchemasNode[name]; ok && !schema.Schema.ID.IsZero() {
-			tool.OutputSchema = ulid.NullULID{ULID: schema.Schema.ID, Valid: true}
+			tool.OutputSchemaID = ulid.NullULID{ULID: schema.Schema.ID, Valid: true}
 		}
 	}
 }

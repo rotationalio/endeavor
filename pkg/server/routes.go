@@ -336,18 +336,18 @@ func (s *Server) setupRoutes() (err error) {
 
 		integrations := v2a.Group("/integrations")
 		{
-			// FIXME: still need to convert these to new v2 Handler signatures.
-			integrations.GET("", s.ListIntegrations)
-			integrations.POST("", s.CreateIntegration)
-			integrations.POST("/:id/oauth/begin", s.PostIntegrationOAuthBegin)
-			integrations.POST("/:id/oauth/cancel", s.PostIntegrationOAuthCancel)
-			integrations.GET("/:id/oauth/status", s.GetIntegrationOAuthStatus)
-			integrations.GET("/:id", s.RetrieveIntegration)
-			integrations.PUT("/:id", s.UpdateIntegration)
-			integrations.DELETE("/:id", s.DeleteIntegration)
-			integrations.GET("/:id/refresh", s.RefreshIntegration)
-			integrations.GET("/options", s.ListIntegrationOptions)
-			integrations.GET("/card", s.IntegrationCard)
+			integrations.GET("", Handler("api.v2.listIntegrations", s.ListIntegrations))
+			integrations.POST("", Handler("api.v2.createIntegration", s.CreateIntegration))
+			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration))
+			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateIntegration))
+			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))
+			integrations.GET("/:id/refresh", Handler("api.v2.refreshIntegration", s.RefreshIntegration))
+			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
+			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
+
+			integrations.POST("/:id/oauth/begin", Handler("api.v2.integrationOAuthBegin", s.PostIntegrationOAuthBegin))
+			integrations.POST("/:id/oauth/cancel", Handler("api.v2.integrationOAuthCancel", s.PostIntegrationOAuthCancel))
+			integrations.GET("/:id/oauth/status", Handler("api.v2.integrationOAuthStatus", s.GetIntegrationOAuthStatus))
 		}
 
 		schemas := v2a.Group("/schemas")

@@ -39,6 +39,68 @@ func (tx *Txn) RetrieveMCPTool(id ulid.ULID) (*models.MCPTool, error) {
 	return crud.MCPTools.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
+// LoadMCPToolAssociations populates the in-memory integration and schema
+// associations for the provided tools within the current transaction.
+func (tx *Txn) LoadMCPToolAssociations(tools []*models.MCPTool, integration *models.Integration) error {
+	schemas := make(map[ulid.ULID]*models.Schema)
+	integrations := make(map[ulid.ULID]*models.Integration)
+	if integration != nil {
+		integrations[integration.ID] = integration
+	}
+	retrieveSchema := func(id ulid.ULID) (*models.Schema, error) {
+		if schema, ok := schemas[id]; ok {
+			return schema, nil
+		}
+
+		schema, err := tx.RetrieveSchema(id)
+		if err != nil {
+			return nil, err
+		}
+		schemas[id] = schema
+		return schema, nil
+	}
+
+	for _, tool := range tools {
+		if tool == nil {
+			continue
+		}
+
+		tool.Integration = nil
+		tool.InputSchema = nil
+		tool.OutputSchema = nil
+
+		if !tool.IntegrationID.IsZero() {
+			if parent, ok := integrations[tool.IntegrationID]; ok {
+				tool.Integration = parent
+			} else {
+				parent, err := tx.RetrieveIntegration(tool.IntegrationID)
+				if err != nil {
+					return err
+				}
+				integrations[tool.IntegrationID] = parent
+				tool.Integration = parent
+			}
+		}
+
+		if tool.InputSchemaID.Valid {
+			schema, err := retrieveSchema(tool.InputSchemaID.ULID)
+			if err != nil {
+				return err
+			}
+			tool.InputSchema = schema
+		}
+
+		if tool.OutputSchemaID.Valid {
+			schema, err := retrieveSchema(tool.OutputSchemaID.ULID)
+			if err != nil {
+				return err
+			}
+			tool.OutputSchema = schema
+		}
+	}
+	return nil
+}
+
 func (tx *Txn) UpdateMCPTool(tool *models.MCPTool) error {
 	if b, ok := tx.Tx.(MCPToolStore); ok {
 		return b.UpdateMCPTool(tool)
@@ -80,6 +142,9 @@ func (s *Store) CreateMCPTool(ctx context.Context, tool *models.MCPTool) error {
 func (s *Store) RetrieveMCPTool(ctx context.Context, id ulid.ULID) (tool *models.MCPTool, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		tool, terr = tx.RetrieveMCPTool(id)
+		if terr == nil {
+			terr = tx.LoadMCPToolAssociations([]*models.MCPTool{tool}, nil)
+		}
 		return terr
 	})
 	return tool, err
