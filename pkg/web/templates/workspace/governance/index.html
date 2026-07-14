@@ -22,12 +22,23 @@
           <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addProviderModal" id="addProviderItem">
             Provider
           </button>
+        </li>
+        <li>
+          <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addGlobalCatalogRuleModal" id="addGlobalCatalogRuleItem">
+            Global Catalog Rule
+          </button>
+        </li>
+        <li>
           <button type="button" class="dropdown-item" disabled>
             AI Policy (coming soon)
           </button>
+        </li>
+        <li>
           <button type="button" class="dropdown-item" disabled>
             Compliance Policy (coming soon)
           </button>
+        </li>
+        <li>
           <button type="button" class="dropdown-item" disabled>
             Certification (coming soon)
           </button>
@@ -75,6 +86,7 @@
   </div>
 </div>
 {{ template "addProviderModal" . }}
+{{ template "addGlobalCatalogRuleModal" . }}
 {{ end }}
 {{ define "appcode"}}
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
