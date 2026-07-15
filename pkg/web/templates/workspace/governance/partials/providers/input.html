@@ -1,5 +1,6 @@
 {{ with .ProviderDefaultOptions }}
 {{ $defaultAPIType := index .APITypes 0 }}
+{{ $defaultProviderType := .ProviderType }}
 {{ $defaultAuthType := index .AuthTypes 0 }}
 
 <!-- Credential Name -->
@@ -12,20 +13,109 @@
     </div>
 </div>
 
-<input id="providerEndpoint" name="endpoint" type="hidden" value="{{ .Endpoint }}">
-<input id="providerCatalogURL" name="catalog_url" type="hidden" value="{{ .CatalogURL }}">
-<input id="providerCredentialType" name="credential.credentials.type" type="hidden" value="{{ $defaultAuthType }}">
+<!-- Provider name -->
+<div class="mb-4 d-none" id="providerNameContainer">
+    <input id="providerDisplayName" name="name" type="hidden" value="{{ .Name }}">
+</div>
+
+<!-- Provider type -->
+<div class="mb-4 d-none" id="providerTypeContainer">
+    <input id="providerType" name="provider_type" type="hidden" value="{{ $defaultProviderType }}">
+</div>
+
+<!-- Provider API type -->
+<div class="mb-4 d-none" id="providerAPITypeContainer">
+    <input id="providerAPIType" name="api_type" type="hidden" value="{{ $defaultAPIType }}">
+</div>
+
+<!-- Credential Type -->
+<div class="mb-4" id="providerCredentialTypeContainer">
+    <label for="providerCredentialType" class="form-label fw-semibold">Credential Type<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <select id="providerCredentialType" name="credential.credentials.type" class="form-select" required>
+            {{ range .AuthTypes }}
+                <option value="{{ . }}"{{ if eq . $defaultAuthType }} selected{{ end }}>{{ . }}</option>
+            {{ end }}
+        </select>
+    </div>
+</div>
+
+<!-- Endpoint (shown for openai_compat, hidden for others)-->
+<div class="mb-4{{ if ne ($defaultProviderType.String) "openai_compat" }} d-none{{ end }}" id="providerEndpointContainer">
+    <label for="providerEndpoint" class="form-label fw-semibold">Endpoint<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerEndpoint" type="{{ if eq ($defaultProviderType.String) "openai_compat" }}text{{ else }}hidden{{ end }}" name="endpoint" class="form-control" value="{{ .Endpoint }}"{{ if eq ($defaultProviderType.String) "openai_compat" }} required placeholder="https://api.openai.com/v1"{{ end }} />
+    </div>
+</div>
+
+<!-- Catalog URL -->
+<div class="mb-4 d-none" id="providerCatalogURLContainer">
+    <label for="providerCatalogURL" class="form-label fw-semibold">Catalog URL<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerCatalogURL" type="hidden" name="catalog_url" value="{{ .CatalogURL }}" />
+    </div>
+</div>
 
 <!-- API Key -->
-{{ if eq ($defaultAuthType.String) "api_key" }}
-    <div class="mb-4" id="providerAPIKeyContainer">
-        <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
-        <div class="input-group">
-            <input id="providerAPIKey" type="password" name="credential.credentials.api_key" class="form-control" required placeholder="sk-..." />
-            <button type="button" class="btn btn-secondary" id="toggleProviderAPIKeyButton">
-                <i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i>
-            </button>
-        </div>
+<div class="mb-4{{ if ne ($defaultAuthType.String) "api_key" }} d-none{{ end }}" data-provider-auth-type="api_key" id="providerAPIKeyContainer">
+    <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerAPIKey" type="password" name="credential.credentials.api_key" class="form-control" required placeholder="sk-..."{{ if ne ($defaultAuthType.String) "api_key" }} disabled{{ end }} />
+        <button type="button" class="btn btn-secondary" id="toggleProviderAPIKeyButton">
+            <i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i>
+        </button>
     </div>
-{{ end }}
+</div>
+
+<!-- OpenAI Organization -->
+<div class="mb-4{{ if ne ($defaultAuthType.String) "oai_organization" }} d-none{{ end }}" data-provider-auth-type="oai_organization" id="providerOAIOrganizationContainer">
+    <label for="providerOAIOrganization" class="form-label fw-semibold">Organization<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAIOrganization" type="text" name="credential.credentials.organization" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "oai_organization" }} disabled{{ end }} />
+    </div>
+    <label for="providerOAIProject" class="form-label fw-semibold mt-3">Project<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAIProject" type="text" name="credential.credentials.project" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "oai_organization" }} disabled{{ end }} />
+    </div>
+</div>
+
+<!-- Token -->
+<div class="mb-4{{ if ne ($defaultAuthType.String) "token" }} d-none{{ end }}" data-provider-auth-type="token" id="providerTokenContainer">
+    <label for="providerToken" class="form-label fw-semibold">Token<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerToken" type="password" name="credential.credentials.token" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "token" }} disabled{{ end }} />
+    </div>
+</div>
+
+<!-- Basic -->
+<div class="mb-4{{ if ne ($defaultAuthType.String) "basic" }} d-none{{ end }}" data-provider-auth-type="basic" id="providerBasicAuthContainer">
+    <label for="providerBasicAuthUsername" class="form-label fw-semibold">Username<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerBasicAuthUsername" type="text" name="credential.credentials.username" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "basic" }} disabled{{ end }} />
+    </div>
+    <label for="providerBasicAuthPassword" class="form-label fw-semibold">Password<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerBasicAuthPassword" type="password" name="credential.credentials.password" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "basic" }} disabled{{ end }} />
+    </div>
+</div>
+
+<!-- OAuth2 Client -->
+<div class="mb-4{{ if ne ($defaultAuthType.String) "oauth2_client" }} d-none{{ end }}" data-provider-auth-type="oauth2_client" id="providerOAuth2ClientContainer">
+    <label for="providerOAuth2ClientID" class="form-label fw-semibold">Client ID<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAuth2ClientID" type="text" name="credential.credentials.client_id" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "oauth2_client" }} disabled{{ end }} />
+    </div>
+    <label for="providerOAuth2ClientSecret" class="form-label fw-semibold">Client Secret<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAuth2ClientSecret" type="password" name="credential.credentials.client_secret" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "oauth2_client" }} disabled{{ end }} />
+    </div>
+</div>
+
+<!-- OAuth2 Refresh -->
+<div class="mb-4{{ if ne ($defaultAuthType.String) "oauth2_refresh" }} d-none{{ end }}" data-provider-auth-type="oauth2_refresh" id="providerOAuth2RefreshContainer">
+    <label for="providerOAuth2RefreshToken" class="form-label fw-semibold">Refresh Token<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAuth2RefreshToken" type="password" name="credential.credentials.refresh_token" class="form-control" required placeholder="..."{{ if ne ($defaultAuthType.String) "oauth2_refresh" }} disabled{{ end }} />
+    </div>
+</div>
 {{ end }}

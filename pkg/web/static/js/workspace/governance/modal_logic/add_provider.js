@@ -26,6 +26,31 @@ export function initializeAddProviderModal(root = document) {
 
   //resetTestConnectionGate();
 
+  const updateAuthFields = (authTypeSelect) => {
+    document.querySelectorAll("[data-provider-auth-type]").forEach((container) => {
+      const active = container.dataset.providerAuthType === authTypeSelect.value;
+      container.classList.toggle("d-none", !active);
+      container.querySelectorAll("input").forEach((input) => {
+        input.required = active;
+        input.disabled = !active;
+      });
+    });
+  };
+
+  const authTypeSelect = root.querySelector("#providerCredentialType") || document.getElementById("providerCredentialType");
+  if (authTypeSelect) {
+    updateAuthFields(authTypeSelect);
+  }
+
+  if (document.body.dataset.providerAuthTypeBound !== "true") {
+    document.body.dataset.providerAuthTypeBound = "true";
+    document.body.addEventListener("change", (event) => {
+      if (event.target.id === "providerCredentialType") {
+        updateAuthFields(event.target);
+      }
+    });
+  }
+
   // Handle provider changes, including selects inserted by HTMX.
   const providerSelect = root.querySelector("#providerName")
     || document.getElementById("providerName");
