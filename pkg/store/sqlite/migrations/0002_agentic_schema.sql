@@ -289,6 +289,7 @@ CREATE TABLE IF NOT EXISTS experiments (
     id                  BLOB PRIMARY KEY,
     name                TEXT NOT NULL,
     slug                TEXT UNIQUE NOT NULL,
+    description         TEXT DEFAULT NULL,
     status              TEXT,
     task_id             BLOB NOT NULL,
     usage_id            BLOB DEFAULT NULL,

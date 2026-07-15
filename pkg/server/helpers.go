@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -66,7 +67,7 @@ func (s *Server) ReplyValidationError(c *gin.Context, err error) *errors.HTTPErr
 }
 
 // ReplyStoreError maps store and domain errors to APIv2 HTTP responses.
-func (s *Server) ReplyStoreError(err error, modelName string) *errors.HTTPError {
+func (s *Server) ReplyStoreError(err error, model resource.Resource) *errors.HTTPError {
 	if err == nil {
 		return nil
 	}
@@ -74,17 +75,17 @@ func (s *Server) ReplyStoreError(err error, modelName string) *errors.HTTPError 
 	switch {
 	case errors.Is(err, errors.ErrNotFound),
 		errors.Is(err, errors.TidalErrNotFound):
-		return api.Error(http.StatusNotFound, err, modelName+" not found")
+		return api.Error(http.StatusNotFound, err, model.String()+" not found")
 	case errors.Is(err, errors.ErrAlreadyExists),
 		errors.Is(err, errors.TidalErrAlreadyExists):
-		return api.Error(http.StatusConflict, err, modelName+" already exists")
+		return api.Error(http.StatusConflict, err, model.String()+" already exists")
 	case errors.Is(err, errors.ErrDeleteRestricted),
 		errors.Is(err, errors.TidalErrDeleteRestricted):
-		return api.Error(http.StatusConflict, err, modelName+" cannot be deleted because other records depend on it")
+		return api.Error(http.StatusConflict, err, model.String()+" cannot be deleted because other records depend on it")
 	case errors.Is(err, errors.ErrDBReference),
 		errors.Is(err, errors.TidalErrMissingReference):
-		return api.Error(http.StatusUnprocessableEntity, err, modelName+" references a related record that does not exist")
+		return api.Error(http.StatusUnprocessableEntity, err, model.String()+" references a related record that does not exist")
 	default:
-		return api.Error(http.StatusInternalServerError, err, "could not perform "+modelName+" operation")
+		return api.Error(http.StatusInternalServerError, err, "could not perform "+model.String()+" operation")
 	}
 }

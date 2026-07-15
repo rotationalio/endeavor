@@ -274,6 +274,18 @@ func (s *Server) setupRoutes() (err error) {
 			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
 		}
 
+		// TODO: add list generations endpoint for the experiment
+		experiments := v2a.Group("/experiments")
+		{
+			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
+			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
+			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
+			experiments.GET("/:id/edit", Handler("api.v2.editExperimentForm", s.RetrieveExperiment(experimentEditTemplate)))
+			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))
+			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
+			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
+		}
+
 		generations := v2a.Group("/generations")
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
@@ -380,6 +392,9 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
+
+			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
+			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 		}
 
 		users := v2a.Group("/users")

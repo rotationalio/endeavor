@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -33,7 +34,7 @@ func (s *Server) ListUsers(ctx context.Context, c *gin.Context) *errors.HTTPErro
 	}
 
 	if out, err = s.store.ListUsers(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, "user")
+		return s.ReplyStoreError(err, resource.User)
 	}
 
 	c.JSON(http.StatusOK, api.NewUserList(out, &in.PageQuery))
@@ -98,7 +99,7 @@ func (s *Server) SyncDeleteUser(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if err = s.store.DeleteUser(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "user")
+		return s.ReplyStoreError(err, resource.User)
 	}
 
 	c.Status(http.StatusNoContent)
