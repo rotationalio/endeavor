@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -26,11 +27,11 @@ func TestLicenseValidate(t *testing.T) {
 			DTO:  api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Name: "MIT",
 		}
-		errtest.RequireValidationFields(t, l.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, l.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires name", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.License{}).Validate(true), "name")
+		errtest.RequireValidationFields(t, (&api.License{}).Validate(http.MethodPost), "name")
 	})
 }
 

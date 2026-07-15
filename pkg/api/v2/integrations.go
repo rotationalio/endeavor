@@ -4,6 +4,7 @@ package api
 
 import (
 	"database/sql"
+	"net/http"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -237,8 +238,8 @@ func (m *Integration) Model() (model *models.Integration, err error) {
 // Integration Validation
 //=============================================================================
 
-func (m *Integration) Validate(create bool) (err error) {
-	err = m.DTO.Validate(create)
+func (m *Integration) Validate(method string) (err error) {
+	err = m.DTO.Validate(method)
 
 	if m.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
@@ -248,7 +249,7 @@ func (m *Integration) Validate(create bool) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
 
-	if !create && m.Status == client.StatusUnknown {
+	if method != http.MethodPost && m.Status == client.StatusUnknown {
 		err = errors.ValidationError(err, errors.MissingField("status"))
 	}
 

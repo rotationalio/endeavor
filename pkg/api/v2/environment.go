@@ -121,9 +121,9 @@ func (e *Environment) Model() (*models.Environment, error) {
 //=============================================================================
 
 // Validate checks environment payload constraints for create or update requests.
-func (e *Environment) Validate(create bool) (err error) {
+func (e *Environment) Validate(method string) (err error) {
 	e.Normalize()
-	err = e.DTO.Validate(create)
+	err = e.DTO.Validate(method)
 
 	if e.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))

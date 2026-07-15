@@ -3,6 +3,7 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
+	"net/http"
 	"strings"
 	"time"
 
@@ -189,11 +190,11 @@ func (m *Model) Model() (*models.Model, error) {
 //=============================================================================
 
 // Validate checks model payload constraints for create or update requests.
-func (m *Model) Validate(create bool) (err error) {
+func (m *Model) Validate(method string) (err error) {
 	m.Normalize()
-	err = m.DTO.Validate(create)
+	err = m.DTO.Validate(method)
 
-	if create && m.ProviderID.IsZero() {
+	if method == http.MethodPost && m.ProviderID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("provider_id"))
 	}
 	if !m.UsageID.IsZero() { // UsageID is set in the database, not by the user

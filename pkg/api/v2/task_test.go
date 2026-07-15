@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -16,7 +17,7 @@ func TestTaskValidate(t *testing.T) {
 			name   string
 			msg    string
 			task   *Task
-			create bool
+			method string
 		}{
 			{
 				name: "SimpleCreate",
@@ -25,13 +26,13 @@ func TestTaskValidate(t *testing.T) {
 					Name:        "Test Task",
 					Description: "Test Description",
 				},
-				create: true,
+				method: http.MethodPost,
 			},
 		}
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				err := tc.task.Validate(tc.create)
+				err := tc.task.Validate(tc.method)
 				require.NoError(t, err, tc.msg)
 			})
 		}
@@ -42,14 +43,14 @@ func TestTaskValidate(t *testing.T) {
 			name   string
 			msg    string
 			task   *Task
-			create bool
+			method string
 			fields []string
 		}{
 			{
 				name:   "CreateMissingRequiredFields",
 				msg:    "create requires name and description",
 				task:   &Task{},
-				create: true,
+				method: http.MethodPost,
 				fields: []string{"name", "description"},
 			},
 			{
@@ -60,14 +61,14 @@ func TestTaskValidate(t *testing.T) {
 					Name:        "Task",
 					Description: "Description",
 				},
-				create: false,
+				method: http.MethodPut,
 				fields: []string{"id", "created", "modified"},
 			},
 		}
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				errtest.RequireValidationFields(t, tc.task.Validate(tc.create), tc.fields...)
+				errtest.RequireValidationFields(t, tc.task.Validate(tc.method), tc.fields...)
 			})
 		}
 	})

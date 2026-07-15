@@ -67,6 +67,7 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 }
 
 // CreateGeneration creates a new generation.
+// TODO: you can't create a generation via the API! This needs to be removed.
 func (s *Server) CreateGeneration(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err        error
@@ -79,7 +80,7 @@ func (s *Server) CreateGeneration(ctx context.Context, c *gin.Context) *errors.H
 		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
 	}
 
@@ -116,6 +117,7 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 }
 
 // UpdateGeneration updates an existing generation.
+// TODO: can you update a generation via the API? If not, this needs to be removed.
 func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err        error
@@ -133,7 +135,7 @@ func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
 	}
 

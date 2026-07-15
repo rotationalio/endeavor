@@ -3,6 +3,7 @@ package api
 // Provider API types and conversions for storev2 providers.
 
 import (
+	"net/http"
 	"strings"
 	"time"
 
@@ -98,10 +99,12 @@ func (p *Provider) Model() (*models.Provider, error) {
 	return out, nil
 }
 
-// Validate checks provider payload constraints for create or update requests.
-func (p *Provider) Validate(create bool) (err error) {
+// Validate checks provider payload constraints for update requests.
+// NOTE: this method is only used on update requests and when adding providers from the
+// CLI or the environment. On API create, the ProviderCreateForm is used for validation.
+func (p *Provider) Validate(method string) (err error) {
 	p.Normalize()
-	err = p.DTO.Validate(create)
+	err = p.DTO.Validate(method)
 
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
@@ -189,29 +192,23 @@ func (p *ProviderCreateForm) Normalize() {
 }
 
 // Validate checks provider create form constraints.
-func (p *ProviderCreateForm) Validate() (err error) {
+func (p *ProviderCreateForm) Validate(method string) (err error) {
+	// NOTE: the provider create form is only allowed on POST requests.
+	if method != http.MethodPost {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider"))
+	}
+
 	if p == nil {
 		return errors.ValidationError(err, errors.MissingField("provider"))
 	}
 
 	p.Normalize()
-
-	if verr := p.Provider.Validate(true); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
-		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("provider", verr.Error()))
-		}
-	}
+	err = p.Provider.Validate(method)
 
 	if p.Credential == nil {
 		err = errors.ValidationError(err, errors.MissingField("credential"))
-	} else if verr := p.Credential.Validate(); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
-		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("credential", verr.Error()))
-		}
+	} else {
+		err = errors.SubfieldValidationError(err, p.Credential.Validate(method), "credential")
 	}
 
 	return err
@@ -309,7 +306,12 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 }
 
 // Validate checks provider credential create payload constraints.
-func (p *ProviderCredentialCreateForm) Validate() (err error) {
+func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
+	// NOTE: the provider credential create form is only allowed on POST requests.
+	if method != http.MethodPost {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+	}
+
 	p.Normalize()
 
 	if p.AuthType != client.AuthTypeUnknown {
@@ -328,12 +330,10 @@ func (p *ProviderCredentialCreateForm) Validate() (err error) {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 
-	if verr := p.Credentials.ValidateFor("credentials"); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
-		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("credentials", verr.Error()))
-		}
+	if p.Credentials == nil {
+		err = errors.ValidationError(err, errors.MissingField("credentials"))
+	} else {
+		err = errors.SubfieldValidationError(err, p.Credentials.ValidateFor("credentials"), "credentials")
 	}
 
 	return err
@@ -359,7 +359,12 @@ func (p *ProviderCredentialUpdateForm) Normalize() {
 }
 
 // Validate checks provider credential update payload constraints.
-func (p *ProviderCredentialUpdateForm) Validate() (err error) {
+func (p *ProviderCredentialUpdateForm) Validate(method string) (err error) {
+	// NOTE: the provider credential update form is only allowed on PUT and PATCH requests.
+	if method != http.MethodPut && method != http.MethodPatch {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+	}
+
 	p.Normalize()
 	if p.Name == "" && p.IsDefault == nil {
 		err = errors.ValidationError(err,
@@ -428,7 +433,8 @@ type ProviderSelectList struct {
 }
 
 // The provider types that are available for selection.
-var AvailableProviderTypes = []client.ProviderType{
+// NOTE: update this list when new provider types become available!
+var AvailableProviderTypes = [3]client.ProviderType{
 	// No unknown or mock provider types here, only concrete provider types.
 	client.ProviderTypeOpenAI,
 	client.ProviderTypeOpenAICompatible,
@@ -436,6 +442,9 @@ var AvailableProviderTypes = []client.ProviderType{
 }
 
 // Returns provider-type select options.
+// NOTE: the handler only initiates this list one when the route is created and then
+// serializes the data so that the response is cached. The only time this select list
+// will change is when the AvailableProviderTypes list is updated.
 func NewProviderSelectList() *ProviderSelectList {
 	out := &ProviderSelectList{Providers: make([]*ProviderSelect, 0)}
 	for _, providerType := range AvailableProviderTypes {
@@ -468,6 +477,13 @@ type ProviderDefaultOptions struct {
 // set it. The description is set to the current date and time in RFC3339
 // format. Fields that are included are defaults; other choices may be supported
 // by the provider type. If the provider type is not supported, nil is returned.
+//
+// NOTE: if the AvailableProviderTypes list is updated, then this function must be
+// updated to return the defaults for the new provider type.
+//
+// NOTE: the handler only initiates this list one when the route is created and then
+// serializes the data so that the response is cached. The only time this select list
+// will change is when the AvailableProviderTypes list is updated.
 func DefaultProviderOptions(providerType client.ProviderType) *ProviderDefaultOptions {
 	switch providerType {
 	case client.ProviderTypeOpenAICompatible:

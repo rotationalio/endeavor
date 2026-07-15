@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -20,14 +21,14 @@ func TestBAOValidate(t *testing.T) {
 			DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Objectives: "Test objectives",
 		}
-		errtest.RequireValidationFields(t, b.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, b.Validate(http.MethodPost), "id", "created", "modified")
 	})
 	t.Run("create requires objectives", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(true), "objectives")
+		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(http.MethodPost), "objectives")
 	})
 
 	t.Run("update requires objectives", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(false), "objectives")
+		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(http.MethodPut), "objectives")
 	})
 }
 
