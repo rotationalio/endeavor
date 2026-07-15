@@ -1,0 +1,141 @@
+{{ with .AgentList }}
+<div class="row">
+  <div class="col-12 col-md-6">
+      <div class="card h-100">
+          <div class="card-body">
+              <div class="row">
+                  <div class="col-auto">
+                      <h3>Recently Created Agents</h3>
+                      <p class="text-muted">View the latest agents created in your workspace</p>
+                  </div>
+                  <div class="col-auto ms-auto text-end">
+                      <a href="/agents" class="btn btn-outline-secondary">View All</a>
+                  </div>
+              </div>
+              <div class="row">
+                  <div class="col-12">
+                      <ol class="list-group list-group-flush">
+                          {{ range $idx, $agent := .Agents }}
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white me-3"
+                                      style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
+                                      <span>{{ add $idx 1 }}</span>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <a href="/agents/{{ if $agent.Slug }}{{ $agent.Slug }}{{ else }}{{ $agent.ID }}{{ end }}"
+                                          class="text-decoration-none">
+                                          <h4 class="mb-1">{{ $agent.Name }}</h4>
+                                          <p class="mb-0 text-muted">{{ truncate $agent.Description 100 }}</p>
+                                      </a>
+                                  </div>
+                              </div>
+                          </li>
+                          {{ else }}
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
+                                      style="width: 32px; height: 32px;">
+                                      <i class="fas fa-fw fa-robot"></i>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <h4 class="mb-1">No agents yet</h4>
+                                      <p class="mb-0 text-muted">Create your first agent to get started.</p>
+                                  </div>
+                                  <button class="btn btn-outline-secondary" style="width: 100px;" data-bs-toggle="modal"
+                                      data-bs-target="#addAgentModal">Create</button>
+                              </div>
+                          </li>
+                          {{ end }}
+                      </ol>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+  <div class="col-12 col-md-6">
+      <div class="card h-100">
+          <div class="card-body">
+              <div class="row">
+                  <div class="col-auto">
+                      <h3>Quick Actions</h3>
+                      <p class="text-muted">Take one of these next steps to get started</p>
+                  </div>
+              </div>
+              <div class="row">
+                  <div class="col-12">
+                      <ul class="list-group list-group-flush">
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
+                                      style="width: 32px; height: 32px;">
+                                      <i class="fas fa-fw fa-plus"></i>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <h4 class="mb-1">Create an agent</h4>
+                                      <p class="mb-0 text-muted">Add a new agent to your workspace</p>
+                                  </div>
+                                  <button class="btn btn-outline-secondary" style="width: 100px;" data-bs-toggle="modal"
+                                      data-bs-target="#addAgentModal">Create</button>
+                              </div>
+                          </li>
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info me-3"
+                                      style="width: 32px; height: 32px;">
+                                      <i class="fas fa-fw fa-robot"></i>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <h4 class="mb-1">Rapid Prototyping</h4>
+                                      <p class="mb-0 text-muted">Quickly prototype an agent with Compass</p>
+                                  </div>
+                                  <a href="/compass" class="btn btn-outline-secondary" style="width: 100px;">Launch Compass</a>
+                              </div>
+                          </li>
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3"
+                                      style="width: 32px; height: 32px;">
+                                      <i class="fas fa-fw fa-users-cog"></i>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <h4 class="mb-1">Invite teammates</h4>
+                                      <p class="mb-0 text-muted">Manage team members and access</p>
+                                  </div>
+                                  <a href="/team" class="btn btn-outline-secondary" style="width: 100px;">Invite</a>
+                              </div>
+                          </li>
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3"
+                                      style="width: 32px; height: 32px;">
+                                      <i class="fas fa-fw fa-brain"></i>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <h4 class="mb-1">Add Providers</h4>
+                                      <p class="mb-0 text-muted">Add or update providers</p>
+                                  </div>
+                                  <a href="/governance" class="btn btn-outline-secondary" style="width: 100px;">Configure</a>
+                              </div>
+                          </li>
+                          <li class="list-group-item border rounded mb-3">
+                              <div class="d-flex align-items-center">
+                                  <div class="d-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary me-3"
+                                      style="width: 32px; height: 32px;">
+                                      <i class="fas fa-fw fa-wrench"></i>
+                                  </div>
+                                  <div class="flex-grow-1">
+                                      <h4 class="mb-1">Connect tools</h4>
+                                      <p class="mb-0 text-muted">Add MCP servers and tools for agents</p>
+                                  </div>
+                                  <a href="/tools" class="btn btn-outline-secondary" style="width: 100px;">Connect</a>
+                              </div>
+                          </li>
+                      </ul>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+</div>
+{{ end }}
