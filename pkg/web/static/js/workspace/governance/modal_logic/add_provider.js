@@ -64,6 +64,14 @@ export function initializeAddProviderModal(root = document) {
         bootstrap.Modal.getOrCreateInstance(modal).show();
       }
     });
+
+    document.body.addEventListener("hidden.bs.modal", (event) => {
+      if (event.target.id !== "addProviderModal") return;
+
+      const modal = bootstrap.Modal.getInstance(event.target);
+      if (modal) modal.dispose();
+      event.target.remove();
+    });
   }
 
   // Handle provider changes, including selects inserted by HTMX.
