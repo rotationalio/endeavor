@@ -85,7 +85,7 @@
     </div>
   </div>
 </div>
-{{ template "addProviderModal" . }}
+<div id="addProviderModalContainer" hx-get="/v2/providers/types" hx-trigger="load" hx-swap="innerHTML"></div>
 {{ template "addGlobalCatalogRuleModal" . }}
 {{ end }}
 {{ define "appcode"}}

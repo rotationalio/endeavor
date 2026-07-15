@@ -26,18 +26,44 @@ export function initializeAddProviderModal(root = document) {
 
   //resetTestConnectionGate();
 
+  // Handle provider changes, including selects inserted by HTMX.
+  const providerSelect = root.querySelector("#providerName")
+    || document.getElementById("providerName");
+  if (providerSelect && providerSelect.dataset.providerChangeBound !== "true") {
+    providerSelect.dataset.providerChangeBound = "true";
+
+    providerSelect.addEventListener("change", () => {
+      const inputContainer = document.getElementById("providerInputContainer");
+      if (!inputContainer) return;
+
+      console.log("providerSelect.value", providerSelect.value);
+
+      if (!providerSelect.value) {
+        inputContainer.innerHTML = "";
+        return;
+      }
+
+      htmx.ajax(
+        "GET",
+        `/v2/providers/types/${encodeURIComponent(providerSelect.value)}`,
+        "#providerInputContainer",
+      );
+    });
+  }
+
   // Toggle visibility for the masked API key field.
   const button = root.querySelector("#toggleProviderAPIKeyButton")
     || document.getElementById("toggleProviderAPIKeyButton");
-  if (!button || button.dataset.toggleBound === "true") return;
-  button.dataset.toggleBound = "true";
+  if (button && button.dataset.toggleBound !== "true") {
+    button.dataset.toggleBound = "true";
 
-  button.addEventListener("click", () => {
-    const input = document.getElementById("providerAPIKey");
-    const icon = document.getElementById("toggleProviderAPIKeyIcon");
-    if (!input || !icon) return;
-    input.type = input.type === "password" ? "text" : "password";
-    icon.classList.toggle("fa-eye");
-    icon.classList.toggle("fa-eye-slash");
-  });
+    button.addEventListener("click", () => {
+      const input = document.getElementById("providerAPIKey");
+      const icon = document.getElementById("toggleProviderAPIKeyIcon");
+      if (!input || !icon) return;
+      input.type = input.type === "password" ? "text" : "password";
+      icon.classList.toggle("fa-eye");
+      icon.classList.toggle("fa-eye-slash");
+    });
+  }
 }

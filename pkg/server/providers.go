@@ -608,7 +608,7 @@ func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HT
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     providerSelectList,
-		HTMLName: "workspace/governance/partials/options.html",
+		HTMLName: "workspace/governance/forms/add_provider.html",
 		HTMLData: scene.New(c).WithAPIData(providerSelectList),
 	})
 	return nil
@@ -633,7 +633,7 @@ func (s *Server) RetrieveProviderTypeDefaults(ctx context.Context, c *gin.Contex
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     defaults,
-		HTMLName: "workspace/governance/partials/providers/create.html", // TODO: this is a simple partial that should be refactored or replaced.
+		HTMLName: "workspace/governance/partials/providers/input.html",
 		HTMLData: scene.New(c).WithAPIData(defaults),
 	})
 	return nil
