@@ -5,10 +5,12 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -23,9 +25,10 @@ import (
 // ListUsers returns a paginated list of users.
 func (s *Server) ListUsers(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err error
-		in  *api.UserListQuery
-		out []*models.User
+		err   error
+		in    *api.UserListQuery
+		users []*models.User
+		out   *api.UserList
 	)
 
 	in = &api.UserListQuery{}
@@ -33,11 +36,18 @@ func (s *Server) ListUsers(ctx context.Context, c *gin.Context) *errors.HTTPErro
 		return api.Error(http.StatusBadRequest, err, "could not parse user list query")
 	}
 
-	if out, err = s.store.ListUsers(ctx, in.Filter(DefaultListOrder)); err != nil {
+	if users, err = s.store.ListUsers(ctx, in.Filter(DefaultListOrder)); err != nil {
 		return s.ReplyStoreError(err, resource.User)
 	}
 
-	c.JSON(http.StatusOK, api.NewUserList(out, &in.PageQuery))
+	out = api.NewUserList(users, &in.PageQuery)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/team/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

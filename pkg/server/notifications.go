@@ -9,11 +9,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-// JSON-only APIv2 notification routes and handlers.
 
 //=============================================================================
 // Notification Handlers
@@ -22,12 +22,17 @@ import (
 // ListNotifications returns a paginated list of notifications.
 func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err         error
-		recipientID ulid.ULID
-		in          api.NotificationListQuery
-		out         []*models.Notification
-		queryFilter *filter.Filter
+		err           error
+		recipientID   ulid.ULID
+		in            api.NotificationListQuery
+		notifications []*models.Notification
+		queryFilter   *filter.Filter
+		out           *api.NotificationList
 	)
+
+	if !htmx.IsHTMXRequest(c) {
+		return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "request not an HTMX request")
+	}
 
 	// Parse URL parameters from the input request.
 	if err = c.ShouldBindQuery(&in); err != nil {
@@ -45,11 +50,13 @@ func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.
 		queryFilter = queryFilter.Where("recipient_id", filter.Eq, recipientID)
 	}
 
-	if out, err = s.store.ListNotifications(ctx, queryFilter); err != nil {
+	if notifications, err = s.store.ListNotifications(ctx, queryFilter); err != nil {
 		return s.ReplyStoreError(err, resource.Notification)
 	}
 
-	c.JSON(http.StatusOK, api.NewNotificationList(out, &in.PageQuery))
+	out = api.NewNotificationList(notifications, &in.PageQuery)
+
+	c.HTML(http.StatusOK, "components/notifications/partials/list.html", scene.New(c).WithAPIData(out))
 	return nil
 }
 
@@ -80,6 +87,10 @@ func (s *Server) CreateNotification(ctx context.Context, c *gin.Context) *errors
 	// Create the notification in the store.
 	if err = s.store.CreateNotification(ctx, notification); err != nil {
 		return s.ReplyStoreError(err, resource.Notification)
+	}
+
+	if htmx.TriggerCreateEvent(c, htmx.HTMXNotification) {
+		return nil
 	}
 
 	c.JSON(http.StatusCreated, api.NewNotification(notification))
@@ -144,6 +155,10 @@ func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *
 		return s.ReplyStoreError(err, resource.Notification)
 	}
 
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXNotification) {
+		return nil
+	}
+
 	c.JSON(http.StatusOK, api.NewNotification(notification))
 	return nil
 }
@@ -181,6 +196,10 @@ func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (he
 		return s.ReplyStoreError(err, resource.Notification)
 	}
 
+	if htmx.TriggerUpdateEvent(c, htmx.HTMXNotification) {
+		return nil
+	}
+
 	c.JSON(http.StatusOK, api.NewNotification(notification))
 	return nil
 }
@@ -200,6 +219,10 @@ func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *
 	// Delete the notification from the store.
 	if err = s.store.DeleteNotification(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Notification)
+	}
+
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXNotification) {
+		return nil
 	}
 
 	c.Status(http.StatusNoContent)
