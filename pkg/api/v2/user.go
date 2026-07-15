@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -34,6 +35,15 @@ type UserList struct {
 // UserListQuery binds list query parameters for users.
 type UserListQuery struct {
 	paging.PageQuery
+}
+
+// SyncUser is the API representation of a user sync request from Quarterdeck;
+// necessary because the DTO is not bound from any request body in the v2 api.
+type SyncUser struct {
+	ID     ulid.ULID `json:"id"`
+	Name   string    `json:"name"`
+	Email  string    `json:"email"`
+	Avatar string    `json:"avatar,omitzero"`
 }
 
 //=============================================================================
@@ -96,6 +106,20 @@ func (u *User) Model() (*models.User, error) {
 
 	return &models.User{
 		BaseModel: tidal.BaseModel{ID: u.DTO.ID, Created: fields.Time(u.DTO.Created), Modified: fields.Time(u.DTO.Modified)},
+		Name:      u.Name,
+		Email:     u.Email,
+		Avatar:    nullString(u.Avatar),
+	}, nil
+}
+
+// Model converts the API sync user into a store user.
+func (u *SyncUser) Model() (*models.User, error) {
+	if u == nil {
+		return nil, nil
+	}
+
+	return &models.User{
+		BaseModel: tidal.BaseModel{ID: u.ID},
 		Name:      u.Name,
 		Email:     u.Email,
 		Avatar:    nullString(u.Avatar),
