@@ -26,7 +26,7 @@ func (s *storeSuite) TestProviderCRUDRoundTrip() {
 
 	provider := &models.Provider{
 		Name:         fmt.Sprintf("Store Provider %s", suffix),
-		ProviderType: client.ProviderTypeOpenAICompatible,
+		ProviderType: client.ProviderTypeOpenAI,
 		Endpoint:     "https://example.com/api",
 		APIType:      client.APITypeOpenAIChatCompletions,
 		CatalogURL:   "https://example.com/catalog",

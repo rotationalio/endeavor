@@ -61,7 +61,7 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Slug:          "openai",
 		Link:          sql.NullString{String: "https://openai.com", Valid: true},
 		Description:   sql.NullString{String: "Provider", Valid: true},
-		ProviderType:  client.ProviderTypeOpenRouter,
+		ProviderType:  client.ProviderTypeOpenAI,
 		Endpoint:      "https://api.openai.com",
 		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",

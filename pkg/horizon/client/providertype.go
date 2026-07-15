@@ -18,7 +18,7 @@ var providerTypeNames = [][]string{
 		"unknown",
 		"mock",
 		"openai",
-		"openai_compatible",
+		"openai_compat",
 		"openrouter",
 	},
 	{
