@@ -2,24 +2,30 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
+	"database/sql"
 	"errors"
+	"fmt"
 
 	"log/slog"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
+	"go.rtnl.ai/x/slugify"
 )
 
 // ListTools lists tools from the MCP server for the integration.
-func ListTools(ctx context.Context, integration *models.Integration) (tools []*models.MCPTool, err error) {
+func ListTools(ctx context.Context, integration *models.Integration) (tools []*models.MCPTool, inputSchemas, outputSchemas []*compare.ToolSchemaData, err error) {
 	var (
 		client *Client
 		res    *mcpsdk.ListToolsResult
@@ -42,17 +48,17 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 
 	// Ensure the gateway is not shutdown
 	if _, ok := SnapshotGateway(); !ok {
-		return nil, ErrMCPShutdown
+		return nil, nil, nil, ErrMCPShutdown
 	}
 
 	// Ensure the server has this capability
 	if integration.Capabilities == nil || integration.Capabilities.Tools == nil {
-		return nil, errors.Join(ErrServerNotCapable, ErrServerHasNoTools)
+		return nil, nil, nil, errors.Join(ErrServerNotCapable, ErrServerHasNoTools)
 	}
 
 	// Get this integration's client and session
 	if client, err = getOrCreateIntegrationClient(ctx, integration.ID); err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 
 	// Paginate list_tools under the session read lock. Missing session returns [session.ErrNoLiveSession]
@@ -85,6 +91,26 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 					)
 					continue
 				}
+
+				// Convert and collect the tool schema data.
+				var inputSchema, outputSchema *compare.ToolSchemaData
+				if inputSchema, outputSchema, err = collectToolSchemaData(tool, integration.ID); err != nil {
+					rlog.WarnAttrs(ctx, "could not normalize mcp sdk tool schema payload",
+						slog.Any("err", err),
+						slog.String("integration_id", integration.ID.String()),
+						slog.String("tool_name", tool.Name),
+					)
+					teltrace.AddSpanEvent(ctx, "mcp.list_tools.schema_convert_skipped",
+						attrs.String("mcp.tool.name", tool.Name),
+					)
+					continue
+				}
+				if inputSchema != nil {
+					inputSchemas = append(inputSchemas, inputSchema)
+				}
+				if outputSchema != nil {
+					outputSchemas = append(outputSchemas, outputSchema)
+				}
 				tools = append(tools, mcptool)
 			}
 
@@ -96,7 +122,7 @@ func ListTools(ctx context.Context, integration *models.Integration) (tools []*m
 
 		return tools, nil
 	})
-	return tools, errNoClientSessionIfNoLive(err)
+	return tools, inputSchemas, outputSchemas, errNoClientSessionIfNoLive(err)
 }
 
 // CallTool invokes an MCP tool. Retries once after reconnect when the transport likely failed.
@@ -176,41 +202,73 @@ func CallTool(ctx context.Context, tool *models.MCPTool, input any) (result stri
 func convertTool(tool *mcpsdk.Tool, integration *models.Integration) (mcptool *models.MCPTool, err error) {
 	mcptool = &models.MCPTool{
 		IntegrationID: integration.ID,
-		Description:   tool.Description,
+		Integration:   integration,
+		Description:   sql.NullString{String: tool.Description, Valid: tool.Description != ""},
 		Name:          tool.Name,
 		Title:         tool.Title,
 	}
 
 	if tool.Meta != nil {
-		if mcptool.Meta, err = json.Marshal(tool.Meta); err != nil {
+		mcptool.Meta = fields.NullJSONB{}
+		if err = mcptool.Meta.MarshalFrom(tool.Meta); err != nil {
 			return nil, err
 		}
 	}
-	if tool.InputSchema != nil {
-		if mcptool.InputSchema, err = json.Marshal(tool.InputSchema); err != nil {
-			return nil, err
-		}
-	}
-	if tool.OutputSchema != nil {
-		if mcptool.OutputSchema, err = json.Marshal(tool.OutputSchema); err != nil {
-			return nil, err
-		}
-	}
-
 	if tool.Annotations != nil {
-		mcptool.Annotations = &models.ToolAnnotations{
+		annotation := &models.ToolAnnotation{
 			IdempotentHint: tool.Annotations.IdempotentHint,
 			ReadOnlyHint:   tool.Annotations.ReadOnlyHint,
 			Title:          tool.Annotations.Title,
 		}
 
 		if tool.Annotations.DestructiveHint != nil {
-			mcptool.Annotations.DestructiveHint = *tool.Annotations.DestructiveHint
+			annotation.DestructiveHint = *tool.Annotations.DestructiveHint
 		}
 		if tool.Annotations.OpenWorldHint != nil {
-			mcptool.Annotations.OpenWorldHint = *tool.Annotations.OpenWorldHint
+			annotation.OpenWorldHint = *tool.Annotations.OpenWorldHint
 		}
+		annotations := models.ToolAnnotations{annotation}
+		mcptool.Annotations = &annotations
 	}
 
 	return mcptool, nil
+}
+
+// Collects the input and output schema data for an MCP tool.
+func collectToolSchemaData(tool *mcpsdk.Tool, integrationID ulid.ULID) (input, output *compare.ToolSchemaData, err error) {
+	if tool.InputSchema != nil {
+		if input, err = newToolSchemaData(tool.Name, "input", tool.InputSchema, integrationID); err != nil {
+			return nil, nil, err
+		}
+	}
+	if tool.OutputSchema != nil {
+		if output, err = newToolSchemaData(tool.Name, "output", tool.OutputSchema, integrationID); err != nil {
+			return nil, nil, err
+		}
+	}
+	return input, output, nil
+}
+
+// Creates a new [compare.ToolSchemaData] for an MCP tool's input or output schema.
+func newToolSchemaData(toolName, kind string, payload any, integrationID ulid.ULID) (*compare.ToolSchemaData, error) {
+	toolSlug := slugify.Slugify(toolName)
+	if len(toolSlug) > 64 {
+		toolSlug = toolSlug[:64]
+	}
+
+	schema := &models.Schema{
+		Name: fmt.Sprintf("%s %s schema", toolName, kind),
+		// "mcp-input-tool-name-1ZV3Q20J2J7C6Q6W5K76K961K" or "mcp-output-tool-name-1ZV3Q20J2J7C6Q6W5K76K961K"
+		Slug:     fmt.Sprintf("mcp-%s-%s-%s", kind, toolSlug, integrationID.String()),
+		MimeType: string(media.ApplicationSchemaJSON),
+		Version:  "0", // always version 0 for now
+	}
+	if err := schema.SetJSONData(payload); err != nil {
+		return nil, err
+	}
+
+	return &compare.ToolSchemaData{
+		ToolName: toolName,
+		Schema:   schema,
+	}, nil
 }

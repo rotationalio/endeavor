@@ -1,19 +1,25 @@
 package server_test
 
-func (s *serverTestSuite) TestGetProviderLLM() {
-	s.Run("Slug", func() {
-		// Retrieve an LLM by its slug
-	})
+import "testing"
 
-	s.Run("ProviderSlug", func() {
-		// Retrieve an LLM by its provider and slug
-	})
-
-	s.Run("NotFound", func() {
-		// Test that a 404 error is returned if LLM was not found
-	})
-
-	s.Run("InvalidSlug", func() {
-		// A 400 should be returned if the slug is invalid or missing
-	})
+// TestV2ProvidersEndpoints tests all provider endpoints.
+func (s *v2APISuite) TestV2ProvidersEndpoints() {
+	// TODO: redo testing
+	s.T().Skip("TODO: add API v2 provider endpoint coverage (create, retrieve, list, update, delete, update status, and any other endpoints)")
 }
+
+// TestV2ProvidersErrors tests error handling for provider endpoints.
+func (s *v2APISuite) TestV2ProvidersErrors() {
+	// TODO: redo testing
+	s.T().Skip("TODO: add API v2 provider endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found, invalid update status values)")
+}
+
+// TestV2ProviderModelsUnrestrictedOnly ensures that only unrestricted models are returned when provider scope is used.
+func (s *v2APISuite) TestV2ProviderModelsUnrestrictedOnly() {
+	// TODO: add test coverage
+	s.T().Skip("TODO: add API v2 provider endpoint unrestricted only model list coverage")
+}
+
+// TODO: remove this once testing is complete
+// Ensure go test does not treat this file as empty of runnable symbols when suite filters vary.
+func TestV2ProviderEndpointTODOPlaceholders(_ *testing.T) {}

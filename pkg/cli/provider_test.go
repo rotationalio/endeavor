@@ -13,8 +13,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	store "go.rtnl.ai/endeavor/pkg/storev2"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -229,12 +229,13 @@ func installCLIConfig(t *testing.T, dsn string, enableCoffer bool) config.Config
 
 	conf := conftest.Unmarked()
 	conf.DatabaseURL = dsn
+	conf.Coffer = config.CofferConfig{
+		Enabled: false,
+	}
 	if enableCoffer {
-		conf.Coffer = config.CofferConfig{
-			Enabled: true,
-			Keys: map[string]config.CofferKey{
-				coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
-			},
+		conf.Coffer.Enabled = true
+		conf.Coffer.Keys = map[string]config.CofferKey{
+			coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
 		}
 	}
 

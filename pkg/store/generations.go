@@ -1,0 +1,98 @@
+package store
+
+// Implements store and transaction operations for the Generation model.
+
+import (
+	"context"
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/store/crud"
+
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+//===========================================================================
+// Txn Methods
+//===========================================================================
+
+func (tx *Txn) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.ListGenerations(filter)
+	}
+	return crud.Generations.List(tx.Tx, filter)
+}
+
+func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, error) {
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.CreateGeneration(generation)
+	}
+	return crud.Generations.Create(tx.Tx, generation)
+}
+
+func (tx *Txn) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.RetrieveGeneration(id)
+	}
+	return crud.Generations.Retrieve(tx.Tx, sql.Named("id", id))
+}
+
+func (tx *Txn) UpdateGeneration(generation *models.Generation) error {
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.UpdateGeneration(generation)
+	}
+	return crud.Generations.Update(tx.Tx, generation)
+}
+
+func (tx *Txn) DeleteGeneration(id ulid.ULID) (sql.Result, error) {
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.DeleteGeneration(id)
+	}
+	return crud.Generations.Delete(tx.Tx, sql.Named("id", id))
+}
+
+//===========================================================================
+// Store Methods
+//===========================================================================
+
+func (s *Store) ListGenerations(ctx context.Context, filter filter.ListFilter) (out []*models.Generation, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Generation]
+		if cursor, terr = tx.ListGenerations(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) CreateGeneration(ctx context.Context, generation *models.Generation) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.CreateGeneration(generation)
+		return err
+	})
+}
+
+func (s *Store) RetrieveGeneration(ctx context.Context, id ulid.ULID) (generation *models.Generation, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		generation, terr = tx.RetrieveGeneration(id)
+		return terr
+	})
+	return generation, err
+}
+
+func (s *Store) UpdateGeneration(ctx context.Context, generation *models.Generation) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateGeneration(generation)
+	})
+}
+
+func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.DeleteGeneration(id)
+		return err
+	})
+}

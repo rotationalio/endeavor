@@ -2,253 +2,106 @@ package server
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/binding"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
-	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
-	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) ListUsersV1(c *gin.Context) {
+// JSON-only APIv2 user routes and handlers.
+
+//=============================================================================
+// User Handlers
+//=============================================================================
+
+// ListUsers returns a paginated list of users.
+func (s *Server) ListUsers(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		herr *errors.HTTPError
-		out  *api.UserList
-	)
-	ctx, _, spanEnd := newSpan(c, "api.listUsers")
-	defer func() {
-		var e error
-		if herr != nil && herr.Err != nil {
-			e = herr.Err
-		}
-		spanEnd("listed users", e)
-	}()
-
-	out, herr = s.fetchUsers(ctx, c)
-	if herr != nil {
-		if herr.Err != nil {
-			c.Error(herr.Err)
-		}
-		c.JSON(herr.Status, herr.Reply)
-		return
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/team/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-}
-
-func (s *Server) ListReviewersV1(c *gin.Context) {
-	var (
-		err          error
-		experimentID ulid.ULID
-		in           *api.UserListQuery
-		cursor       *models.ULIDCursor
-		page         *models.UserPage
-		out          *api.UserList
-	)
-	ctx, _, spanEnd := newSpan(c, "api.listReviewers")
-	defer func() { spanEnd("listed reviewers", err) }()
-
-	// Parse the experiment ID from the query params.
-	if experimentID, err = ulid.Parse(c.Query("experiment_id")); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse experiment_id"))
-		return
-	}
-
-	in = &api.UserListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse reviewers list query"))
-		return
-	}
-
-	if cursor, err = in.Cursor(); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
-	}
-
-	// Fetch the list of reviewers for the experiment.
-	if page, err = s.store.ListUsersExcludingExperimentReviewers(ctx, experimentID, cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list experiment reviewers"))
-		return
-	}
-
-	if out, err = api.NewUserList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process reviewers list request"))
-		return
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/experiments/partials/reviewers.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-}
-
-func (s *Server) fetchUsers(ctx context.Context, c *gin.Context) (out *api.UserList, _ *errors.HTTPError) {
-	var (
-		err    error
-		in     *api.UserListQuery
-		cursor *models.ULIDCursor
-		page   *models.UserPage
+		err error
+		in  *api.UserListQuery
+		out []*models.User
 	)
 
 	in = &api.UserListQuery{}
 	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse user list query"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse user list query")
 	}
 
-	if cursor, err = in.Cursor(); err != nil {
-		c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-		return
+	if out, err = s.store.ListUsers(ctx, in.Filter(DefaultListOrder)); err != nil {
+		return s.ReplyStoreError(err, resource.User)
 	}
 
-	if page, err = s.store.ListUsers(ctx, cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list users"))
-		return
-	}
-
-	if out, err = api.NewUserList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process user list request"))
-		return
-	}
-
-	return out, nil
+	c.JSON(http.StatusOK, api.NewUserList(out, &in.PageQuery))
+	return nil
 }
 
-// Retrieve the cached user record from the store from the subject info, or create the
-// cached record if it does not exist.
-func (s *Server) getOrCreateUser(c *gin.Context, tx txn.Txn) (user *models.User, err error) {
-	var id ulid.ULID
-	if id, err = s.subjectFor(c, auth.SubjectUser); err != nil {
-		return nil, err
-	}
-
-	var claims *auth.Claims
-	if claims, err = auth.GetClaims(c); err != nil {
-		return nil, err
-	}
-
-	// Try to retrieve the user from the store
-	if user, err = tx.RetrieveUser(id); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			// Create a new user record
-			user = &models.User{
-				BaseModel: models.BaseModel{
-					ID: id,
-				},
-				Name:   claims.Name,
-				Email:  claims.Email,
-				Avatar: sql.NullString{String: claims.Gravatar, Valid: claims.Gravatar != ""},
-				Cached: sql.NullTime{Time: time.Now(), Valid: true},
-			}
-			if err = tx.CreateUser(user); err != nil {
-				return nil, err
-			}
-
-			return user, nil
-		}
-
-		return nil, err
-	}
-
-	return user, nil
-}
-
-// Sync webhook to update or create a user's cached record from Quarterdeck.
-func (s *Server) SyncUpdateOrCreateUserV1(c *gin.Context) {
+// Webhook to update or create a user's cached record from Quarterdeck.
+func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err  error
 		in   *api.User
 		user *models.User
 	)
-	ctx, span, spanEnd := newSpan(c, "api.syncUpdateOrCreateUser")
-	defer func() { spanEnd("synced user upsert", err) }()
 
 	// Bind the request body to the model input
 	// NOTE: any JSON keys sent by Quarterdeck that aren't used here will be
 	// ignored by BindJSON
 	in = &api.User{}
 	if err = c.BindJSON(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse user data"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse user data")
+	}
+
+	// ID is required for sync operations
+	if in.DTO.ID.IsZero() {
+		return api.Error(http.StatusBadRequest, errors.MissingField("id"), "missing required field: id")
 	}
 
 	// Get the model user and update timestamps
-	user = in.Model()
-	user.Cached = sql.NullTime{Time: time.Now(), Valid: true}
-	user.Created = user.Cached.Time
-	user.Modified = user.Cached.Time
-
-	span.SetAttributes(attrs.ULID(resource.User, user.ID))
+	if user, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process user data")
+	}
+	user.Cached = fields.TimeNow()
+	user.Created = fields.Time(user.Cached.Time())
+	user.Modified = fields.Time(user.Cached.Time())
 
 	// Try to update the user, creating them if they don't exist
 	if err = s.store.UpdateUser(ctx, user); err != nil {
 		// For any error other than "not found", return the error
-		if !errors.Is(err, errors.ErrNotFound) {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not update user"))
-			return
+		if !errors.Is(err, tidal.ErrNotFound) {
+			return api.Error(http.StatusInternalServerError, err, "could not create user")
 		}
 
 		// User not found, so create the user instead
 		if err = s.store.CreateUser(ctx, user); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not create user"))
-			return
+			return api.Error(http.StatusInternalServerError, err, "could not create user")
 		}
 	}
 
-	// Convert the user to the API type and return it
 	c.JSON(http.StatusOK, api.NewUser(user))
+	return nil
 }
 
-// Sync webhook to delete a user's cached record from Quarterdeck.
-func (s *Server) SyncDeleteUserV1(c *gin.Context) {
+// Webhook to delete a user's cached record from Quarterdeck.
+func (s *Server) SyncDeleteUser(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
 		id  ulid.ULID
 	)
-	ctx, span, spanEnd := newSpan(c, "api.syncDeleteUser")
-	defer func() { spanEnd("synced user delete", err) }()
 
-	// Parse the user ID from the URL parameters
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusNotFound, api.Error("user id not found"))
-		return
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
-	span.SetAttributes(attrs.ULID(resource.User, id))
 
-	// Try to delete the user
 	if err = s.store.DeleteUser(ctx, id); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not delete user"))
-		return
+		return s.ReplyStoreError(err, resource.User)
 	}
 
-	// Return success with no content
 	c.Status(http.StatusNoContent)
+	return nil
 }

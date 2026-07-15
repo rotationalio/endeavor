@@ -16,10 +16,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/backoff"
 	"go.rtnl.ai/x/radish"
@@ -34,7 +35,7 @@ import (
 // capabilities (such as [models.MCPTool]) require refreshing. If so, it will
 // queue an [IntegrationRefreshTask].
 type RefreshControllerTask struct {
-	store   store.Store
+	store   *store.Store
 	queue   *radish.TaskManager
 	config  config.MCPConfig
 	startup bool // true only for the first controller run queued from [Start]
@@ -61,20 +62,18 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 		return nil
 	}
 
-	// List the integrations
-	var integrations *models.IntegrationsPage
-	if integrations, err = t.store.ListIntegrations(ctx, &models.ULIDCursor{}); err != nil || integrations == nil {
+	// List integrations.
+	var integrations []*models.Integration
+	if integrations, err = t.store.ListIntegrations(ctx, &filter.Filter{}); err != nil {
 		rlog.ErrorAttrs(ctx, "could not list the integrations from the store", slog.Any("err", err))
-		if err != nil {
-			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.list_integrations_failed")
-		}
+		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.list_integrations_failed")
 		return err
 	}
-	span.SetAttributes(attrs.Int("mcp.integrations.scanned", len(integrations.Integrations)))
+	span.SetAttributes(attrs.Int("mcp.integrations.scanned", len(integrations)))
 
 	// If an active integration needs to be refreshed, queue an integration
 	// refresh task
-	for _, integration := range integrations.Integrations {
+	for _, integration := range integrations {
 		if !shouldQueueIntegrationRefresh(integration, t.config.IntegrationRefreshInterval, t.startup) {
 			continue
 		}
@@ -125,7 +124,7 @@ func (t *RefreshControllerTask) Do(ctx context.Context) (err error) {
 // Refreshes an [models.Integration] and related MCP capabilities (such as
 // [models.MCPTool])
 type IntegrationRefreshTask struct {
-	Store         store.Store
+	Store         *store.Store
 	IntegrationID ulid.ULID
 }
 
@@ -140,22 +139,24 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	var (
 		client   *Client
-		readTxn  txn.Txn
-		writeTxn txn.Txn
+		readTxn  *store.Txn
+		writeTxn *store.Txn
 
 		// Store integration and capabilities
 
-		integration *models.Integration
-		tools       *models.MCPToolPage
-		resources   *models.MCPResourcePage
-		prompts     *models.MCPPromptPage
+		integration                 *models.Integration
+		tools                       []*models.MCPTool
+		inputSchemas, outputSchemas []*compare.ToolSchemaData
+		resources                   []*models.MCPResource
+		prompts                     []*models.MCPPrompt
 
 		// MCP Server integration and capabilities
 
-		serverIntegration *models.Integration
-		serverTools       []*models.MCPTool
-		serverResources   []*models.MCPResource
-		serverPrompts     []*models.MCPPrompt
+		serverIntegration                       *models.Integration
+		serverTools                             []*models.MCPTool
+		serverInputSchemas, serverOutputSchemas []*compare.ToolSchemaData
+		serverResources                         []*models.MCPResource
+		serverPrompts                           []*models.MCPPrompt
 	)
 
 	gw, ok := SnapshotGateway()
@@ -193,14 +194,14 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	// Update the client in the cache
 	gw.cache.Put(t.IntegrationID, client)
 
-	// Read transaction: load integration and persisted capabilities only (no MCP
-	// I/O while holding a DB transaction). Store snapshot may differ from DB
-	// by the time the write transaction runs; refresh still applies server state.
-	// Start a read-only transaction
-	if readTxn, err = t.Store.Begin(ctx, store.ReadOpts); err != nil {
+	// Read transaction: load integration and persisted capabilities only (no MCP I/O while
+	// holding a DB transaction). Store snapshot may differ from DB by the time the write
+	// transaction runs; refresh still applies server state.
+	if readTxn, err = t.Store.BeginReadOnly(ctx); err != nil {
 		t.logError(ctx, err, "could not begin read transaction", false)
 		return err
 	}
+	defer readTxn.Rollback()
 
 	// Retrieve the integration from the store
 	if integration, err = readTxn.RetrieveIntegration(t.IntegrationID); err != nil {
@@ -210,31 +211,47 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Retrieve the integration's capabilities from the store
-	if tools, err = readTxn.ListMCPTools(t.IntegrationID, nil); err != nil {
+	toolsFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, t.IntegrationID)
+	var toolsCursor tidal.Cursor[*models.MCPTool]
+	if toolsCursor, err = readTxn.ListMCPTools(toolsFilter); err != nil {
 		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not list mcp tools from the store", false)
 		return err
 	}
-	if tools != nil {
-		integration.SetTools(tools.Tools)
+	defer toolsCursor.CloseRows()
+	if tools, err = toolsCursor.List(); err != nil {
+		t.logError(ctx, err, "could not read mcp tools cursor", false)
+		return err
+	}
+	if inputSchemas, outputSchemas, err = t.loadStoreToolSchemas(readTxn, integration, tools); err != nil {
+		t.logError(ctx, err, "could not load stored mcp tool schemas", false)
+		return err
 	}
 
-	if resources, err = readTxn.ListMCPResources(t.IntegrationID, nil); err != nil {
+	resourcesFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, t.IntegrationID)
+	var resourcesCursor tidal.Cursor[*models.MCPResource]
+	if resourcesCursor, err = readTxn.ListMCPResources(resourcesFilter); err != nil {
 		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not list mcp resources from the store", false)
 		return err
 	}
-	if resources != nil {
-		integration.SetResources(resources.Resources)
+	defer resourcesCursor.CloseRows()
+	if resources, err = resourcesCursor.List(); err != nil {
+		t.logError(ctx, err, "could not read mcp resources cursor", false)
+		return err
 	}
 
-	if prompts, err = readTxn.ListMCPPrompts(t.IntegrationID, nil); err != nil {
+	promptsFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, t.IntegrationID)
+	var promptsCursor tidal.Cursor[*models.MCPPrompt]
+	if promptsCursor, err = readTxn.ListMCPPrompts(promptsFilter); err != nil {
 		_ = readTxn.Rollback()
 		t.logError(ctx, err, "could not list mcp prompts from the store", false)
 		return err
 	}
-	if prompts != nil {
-		integration.SetPrompts(prompts.Prompts)
+	defer promptsCursor.CloseRows()
+	if prompts, err = promptsCursor.List(); err != nil {
+		t.logError(ctx, err, "could not read mcp prompts cursor", false)
+		return err
 	}
 
 	// Commit the read transaction
@@ -268,13 +285,12 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Get the server's capabilities
-	if serverTools, err = ListTools(ctx, serverIntegration); err != nil {
+	if serverTools, serverInputSchemas, serverOutputSchemas, err = ListTools(ctx, serverIntegration); err != nil {
 		if !errors.Is(err, ErrServerNotCapable) {
 			t.logError(ctx, err, "could not list mcp server tools", false)
 			return err
 		}
 	}
-	serverIntegration.SetTools(serverTools)
 
 	if serverResources, err = ListResources(ctx, serverIntegration); err != nil {
 		if !errors.Is(err, ErrServerNotCapable) {
@@ -282,7 +298,6 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 			return err
 		}
 	}
-	serverIntegration.SetResources(serverResources)
 
 	if serverPrompts, err = ListPrompts(ctx, serverIntegration); err != nil {
 		if !errors.Is(err, ErrServerNotCapable) {
@@ -290,10 +305,9 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 			return err
 		}
 	}
-	serverIntegration.SetPrompts(serverPrompts)
 
 	// Start a write transaction
-	if writeTxn, err = t.Store.Begin(ctx, store.WriteOpts); err != nil {
+	if writeTxn, err = t.Store.Begin(ctx, nil); err != nil {
 		t.logError(ctx, err, "could not begin write transaction", false)
 		return err
 	}
@@ -301,7 +315,11 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 
 	// Perform required updates using integration comparisons
 	var changed bool
-	if changed, err = t.doIntegrationUpdates(ctx, writeTxn, integration, serverIntegration); err != nil {
+	if changed, err = t.doIntegrationUpdates(
+		ctx, writeTxn,
+		integration, tools, inputSchemas, outputSchemas, resources, prompts,
+		serverIntegration, serverTools, serverInputSchemas, serverOutputSchemas, serverResources, serverPrompts,
+	); err != nil {
 		t.logError(ctx, err, "could not perform required comparisons and updates", false)
 		return err
 	}
@@ -346,13 +364,41 @@ func (t *IntegrationRefreshTask) persistRefreshErr(ctx context.Context, cause er
 	return nil
 }
 
-// Creates, updates, and deletes MCP tools in the store based on the comparison.
-func (t *IntegrationRefreshTask) syncMCPTools(ctx context.Context, txn txn.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
-	if bytes.Equal(storeCmp.ToolsHash.Sum(nil), serverCmp.ToolsHash.Sum(nil)) {
-		return nil
+// Creates and updates MCP tool schemas in the store based on the comparison.
+func (t *IntegrationRefreshTask) syncMCPToolSchemas(ctx context.Context, txn *store.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+	for _, schema := range compare.CreateInputSchemas(storeCmp, serverCmp) {
+		if _, err := txn.CreateSchema(schema.Schema); err != nil {
+			t.logError(ctx, err, "could not create an input tool schema in the store", false)
+			return err
+		}
 	}
+	for _, schema := range compare.UpdateInputSchemas(storeCmp, serverCmp) {
+		if err := txn.UpdateSchema(schema.Schema); err != nil {
+			t.logError(ctx, err, "could not update an input tool schema in the store", false)
+			return err
+		}
+	}
+	for _, schema := range compare.CreateOutputSchemas(storeCmp, serverCmp) {
+		if _, err := txn.CreateSchema(schema.Schema); err != nil {
+			t.logError(ctx, err, "could not create an output tool schema in the store", false)
+			return err
+		}
+	}
+	for _, schema := range compare.UpdateOutputSchemas(storeCmp, serverCmp) {
+		if err := txn.UpdateSchema(schema.Schema); err != nil {
+			t.logError(ctx, err, "could not update an output tool schema in the store", false)
+			return err
+		}
+	}
+
+	t.linkToolSchemas(storeCmp, serverCmp)
+	return nil
+}
+
+// Creates, updates, and deletes MCP tools in the store based on the comparison.
+func (t *IntegrationRefreshTask) syncMCPTools(ctx context.Context, txn *store.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
 	for _, tool := range compare.CreateTools(storeCmp, serverCmp) {
-		if err := txn.CreateMCPTool(tool); err != nil {
+		if _, err := txn.CreateMCPTool(tool); err != nil {
 			t.logError(ctx, err, "could not create a tool in the store", false)
 			return err
 		}
@@ -364,7 +410,7 @@ func (t *IntegrationRefreshTask) syncMCPTools(ctx context.Context, txn txn.Txn, 
 		}
 	}
 	for _, tool := range compare.DeleteTools(storeCmp, serverCmp) {
-		if err := txn.DeleteMCPTool(tool.ID); err != nil {
+		if _, err := txn.DeleteMCPTool(tool.ID); err != nil {
 			t.logError(ctx, err, "could not delete a tool in the store", false)
 			return err
 		}
@@ -372,13 +418,30 @@ func (t *IntegrationRefreshTask) syncMCPTools(ctx context.Context, txn txn.Txn, 
 	return nil
 }
 
+// Deletes MCP tool schemas after their tool references have been removed.
+func (t *IntegrationRefreshTask) deleteMCPToolSchemas(ctx context.Context, txn *store.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+	for _, schema := range compare.DeleteInputSchemas(storeCmp, serverCmp) {
+		if _, err := txn.DeleteSchema(schema.Schema.ID); err != nil {
+			t.logError(ctx, err, "could not delete an input tool schema from the store", false)
+			return err
+		}
+	}
+	for _, schema := range compare.DeleteOutputSchemas(storeCmp, serverCmp) {
+		if _, err := txn.DeleteSchema(schema.Schema.ID); err != nil {
+			t.logError(ctx, err, "could not delete an output tool schema from the store", false)
+			return err
+		}
+	}
+	return nil
+}
+
 // Creates, updates, and deletes MCP resources in the store based on the comparison.
-func (t *IntegrationRefreshTask) syncMCPResources(ctx context.Context, txn txn.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+func (t *IntegrationRefreshTask) syncMCPResources(ctx context.Context, txn *store.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
 	if bytes.Equal(storeCmp.ResourcesHash.Sum(nil), serverCmp.ResourcesHash.Sum(nil)) {
 		return nil
 	}
 	for _, resource := range compare.CreateResources(storeCmp, serverCmp) {
-		if err := txn.CreateMCPResource(resource); err != nil {
+		if _, err := txn.CreateMCPResource(resource); err != nil {
 			t.logError(ctx, err, "could not create a resource in the store", false)
 			return err
 		}
@@ -390,7 +453,7 @@ func (t *IntegrationRefreshTask) syncMCPResources(ctx context.Context, txn txn.T
 		}
 	}
 	for _, resource := range compare.DeleteResources(storeCmp, serverCmp) {
-		if err := txn.DeleteMCPResource(resource.ID); err != nil {
+		if _, err := txn.DeleteMCPResource(resource.ID); err != nil {
 			t.logError(ctx, err, "could not delete a resource in the store", false)
 			return err
 		}
@@ -399,12 +462,12 @@ func (t *IntegrationRefreshTask) syncMCPResources(ctx context.Context, txn txn.T
 }
 
 // Creates, updates, and deletes MCP prompts in the store based on the comparison.
-func (t *IntegrationRefreshTask) syncMCPPrompts(ctx context.Context, txn txn.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
+func (t *IntegrationRefreshTask) syncMCPPrompts(ctx context.Context, txn *store.Txn, storeCmp, serverCmp *compare.IntegrationCompare) error {
 	if bytes.Equal(storeCmp.PromptsHash.Sum(nil), serverCmp.PromptsHash.Sum(nil)) {
 		return nil
 	}
 	for _, prompt := range compare.CreatePrompts(storeCmp, serverCmp) {
-		if err := txn.CreateMCPPrompt(prompt); err != nil {
+		if _, err := txn.CreateMCPPrompt(prompt); err != nil {
 			t.logError(ctx, err, "could not create a prompt in the store", false)
 			return err
 		}
@@ -416,7 +479,7 @@ func (t *IntegrationRefreshTask) syncMCPPrompts(ctx context.Context, txn txn.Txn
 		}
 	}
 	for _, prompt := range compare.DeletePrompts(storeCmp, serverCmp) {
-		if err := txn.DeleteMCPPrompt(prompt.ID); err != nil {
+		if _, err := txn.DeleteMCPPrompt(prompt.ID); err != nil {
 			t.logError(ctx, err, "could not delete a prompt in the store", false)
 			return err
 		}
@@ -424,17 +487,78 @@ func (t *IntegrationRefreshTask) syncMCPPrompts(ctx context.Context, txn txn.Txn
 	return nil
 }
 
+// Loads the input and output tool schemas from the store for a list of MCP tools.
+func (t *IntegrationRefreshTask) loadStoreToolSchemas(txn *store.Txn, integration *models.Integration, tools []*models.MCPTool) (input, output []*compare.ToolSchemaData, err error) {
+	if err = txn.LoadMCPToolAssociations(tools, integration); err != nil {
+		return nil, nil, err
+	}
+
+	for _, tool := range tools {
+		if tool.InputSchema != nil {
+			schema := tool.InputSchema
+			schema.NormalizeJSON()
+			input = append(input, &compare.ToolSchemaData{ToolName: tool.Name, Schema: schema})
+		}
+
+		if tool.OutputSchema != nil {
+			schema := tool.OutputSchema
+			schema.NormalizeJSON()
+			output = append(output, &compare.ToolSchemaData{ToolName: tool.Name, Schema: schema})
+		}
+	}
+	return input, output, nil
+}
+
+// Links the input and output tool schemas to the MCP tools in the comparison.
+func (t *IntegrationRefreshTask) linkToolSchemas(storeCmp, serverCmp *compare.IntegrationCompare) {
+	for name, schema := range serverCmp.InputSchemasNode {
+		if stored, ok := storeCmp.InputSchemasNode[name]; ok {
+			schema.Schema.BaseModel = stored.Schema.BaseModel
+		}
+	}
+	for name, schema := range serverCmp.OutputSchemasNode {
+		if stored, ok := storeCmp.OutputSchemasNode[name]; ok {
+			schema.Schema.BaseModel = stored.Schema.BaseModel
+		}
+	}
+
+	for name, tool := range serverCmp.ToolsNode {
+		tool.InputSchemaID = ulid.NullULID{}
+		if schema, ok := serverCmp.InputSchemasNode[name]; ok && !schema.Schema.ID.IsZero() {
+			tool.InputSchemaID = ulid.NullULID{ULID: schema.Schema.ID, Valid: true}
+		}
+
+		tool.OutputSchemaID = ulid.NullULID{}
+		if schema, ok := serverCmp.OutputSchemasNode[name]; ok && !schema.Schema.ID.IsZero() {
+			tool.OutputSchemaID = ulid.NullULID{ULID: schema.Schema.ID, Valid: true}
+		}
+	}
+}
+
 // Compares the two integrations and performs required updates using the
 // transaction. Returns true if the integration was changed, false otherwise.
-func (t *IntegrationRefreshTask) doIntegrationUpdates(ctx context.Context, txn txn.Txn, storeInteg, serverIntegration *models.Integration) (changed bool, err error) {
-	storeCmp := compare.New(storeInteg)
-	serverCmp := compare.New(serverIntegration)
+func (t *IntegrationRefreshTask) doIntegrationUpdates(
+	ctx context.Context, txn *store.Txn,
+	storeInteg *models.Integration, storeTools []*models.MCPTool, storeInputSchemas, storeOutputSchemas []*compare.ToolSchemaData, storeResources []*models.MCPResource, storePrompts []*models.MCPPrompt,
+	serverIntegration *models.Integration, serverTools []*models.MCPTool, serverInputSchemas, serverOutputSchemas []*compare.ToolSchemaData, serverResources []*models.MCPResource, serverPrompts []*models.MCPPrompt,
+) (changed bool, err error) {
+	storeCmp := compare.New(storeInteg, storeTools, storeResources, storePrompts, storeInputSchemas, storeOutputSchemas)
+	serverCmp := compare.New(serverIntegration, serverTools, serverResources, serverPrompts, serverInputSchemas, serverOutputSchemas)
 
 	capabilitiesChanged := !bytes.Equal(storeCmp.RootHash.Sum(nil), serverCmp.RootHash.Sum(nil))
 	// Make updates to capabilities as needed
 	if capabilitiesChanged {
+		// Tool schemas must be persisted before tools so their IDs can be
+		// attached to the tool rows.
+		if err = t.syncMCPToolSchemas(ctx, txn, storeCmp, serverCmp); err != nil {
+			return false, err
+		}
 		// Tools
 		if err = t.syncMCPTools(ctx, txn, storeCmp, serverCmp); err != nil {
+			return false, err
+		}
+		// Schema deletes happen after tool rows release their references.
+		if err = t.deleteMCPToolSchemas(ctx, txn, storeCmp, serverCmp); err != nil {
 			return false, err
 		}
 		// Resources
@@ -522,5 +646,5 @@ func shouldQueueIntegrationRefresh(integ *models.Integration, interval time.Dura
 
 	// Queue if the last refresh was more than the interval ago or if the last
 	// refresh was never attempted
-	return !integ.LastRefresh.Valid || time.Now().After(integ.LastRefresh.Time.Add(interval))
+	return integ.LastRefresh.IsZero() || time.Now().After(integ.LastRefresh.Time().Add(interval))
 }

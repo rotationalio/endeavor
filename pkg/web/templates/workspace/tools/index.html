@@ -11,7 +11,7 @@
       <p class="fs-4 text-muted">Manage workspace tools and integrations for agent development</p>
     </div>
   </div>
-  <div hx-get="/v1/integrations" hx-trigger="load, integration-created from:body, integration-updated from:body, integration-deleted from:body">
+  <div hx-get="/v2/integrations" hx-trigger="load, integration-created from:body, integration-updated from:body, integration-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

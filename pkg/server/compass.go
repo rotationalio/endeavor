@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) keep legacy Compass handlers behind build tag until v2-only Compass flow is implemented.
+
 package server
 
 import (
@@ -7,13 +11,12 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -293,7 +296,9 @@ func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
 			return
 		}
 		task.AgentID = agentID
-		task.AddMetrics(flask.ListComputedMetrics()...)
+		// TODO: removed flask computed metrics here; add them back if necessary
+		// or remove this TODO when compass is updated for the endeavor horizon
+		// runner.
 		prepared = append(prepared, task)
 	}
 

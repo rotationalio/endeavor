@@ -1,124 +1,132 @@
 package models
 
 import (
-	"fmt"
+	"bytes"
+	"database/sql"
 	"strings"
-	"time"
 
-	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 )
-
-//=============================================================================
-// CofferSecret
-//=============================================================================
 
 // CofferSecret stores opaque v1 envelope ciphertext for a logical secret keyed by (namespace, id).
 type CofferSecret struct {
-	Namespace  string
-	ID         ulid.ULID
-	Ciphertext []byte
-	KeyID      []byte
-	Created    time.Time
-	Modified   time.Time
+	tidal.BaseModel
+	Namespace  string // The namespace for the secret
+	Ciphertext []byte // The ciphertext of the secret
+	KeyID      []byte // The key id of the secret
 }
 
-// CofferSecret implements [Model].
-var _ Model = (*CofferSecret)(nil)
+var (
+	_ tidal.Model     = (*CofferSecret)(nil)
+	_ tidal.Preparer  = (*CofferSecret)(nil)
+	_ tidal.Validator = (*CofferSecret)(nil)
+)
 
-// Prepare stamps timestamps for insert (created + modified) or touch modified
-// on update. ID is required to be created prior to calling Prepare.
-func (v *CofferSecret) Prepare() (created bool, err error) {
-	if v.ID.IsZero() {
-		return false, fmt.Errorf("coffer secret: id is required")
-	}
-	now := time.Now().UTC()
-	if v.Created.IsZero() {
-		v.Created = now
-		v.Modified = now
-		return true, nil
-	}
-	v.Modified = now
-	return false, nil
+//===========================================================================
+// Model Methods
+//===========================================================================
+
+var cofferSecretFields = [6]string{
+	"id",
+	"namespace",
+	"ciphertext",
+	"key_id",
+	"created",
+	"modified",
 }
 
-// Scan reads one coffer_secrets row in registry column order.
-func (v *CofferSecret) Scan(s Scanner) error {
-	return s.Scan(
-		&v.Namespace,
-		&v.ID,
-		&v.Ciphertext,
-		&v.KeyID,
-		&v.Created,
-		&v.Modified,
+func (s *CofferSecret) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&s.ID,
+		&s.Namespace,
+		&s.Ciphertext,
+		&s.KeyID,
+		&s.Created,
+		&s.Modified,
 	)
 }
 
-// Params returns INSERT bind values matching the coffer_secrets table definition.
-func (v *CofferSecret) Params() []any {
-	return []any{
-		v.Namespace,
-		v.ID,
-		v.Ciphertext,
-		v.KeyID,
-		v.Created,
-		v.Modified,
+func (s *CofferSecret) Fields(_ tidal.Operation) []string {
+	return cofferSecretFields[:]
+}
+
+func (s *CofferSecret) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "ciphertext", Value: s.Ciphertext},
+			{Name: "key_id", Value: s.KeyID},
+			{Name: "modified", Value: s.Modified},
+			{Name: "namespace", Value: s.Namespace},
+			{Name: "id", Value: s.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: s.ID},
+			{Name: "namespace", Value: s.Namespace},
+			{Name: "ciphertext", Value: s.Ciphertext},
+			{Name: "key_id", Value: s.KeyID},
+			{Name: "created", Value: s.Created},
+			{Name: "modified", Value: s.Modified},
+		}
 	}
 }
 
-// UpdateParams returns bind values for ciphertext-only updates keyed by namespace and id.
-func (v *CofferSecret) UpdateParams() []any {
-	return []any{
-		v.Ciphertext,
-		v.KeyID,
-		v.Modified,
-		v.Namespace,
-		v.ID,
+func (s *CofferSecret) Prepare(op tidal.Operation) {
+	switch op {
+	case tidal.Create:
+		if s.Created.IsZero() {
+			s.Created = fields.TimeNow()
+			s.Modified = s.Created
+		}
+	case tidal.Update:
+		s.Modified.Now()
 	}
 }
 
-//=============================================================================
-// CofferSecretCursor
-//=============================================================================
-
-// CofferSecretCursor filters results for [store.CofferStore.ListSecrets] and
-// [store.CofferStore.CountSecrets]. Limit, when > 0, caps the number of rows
-// returned by ListSecrets; CountSecrets ignores Limit.
-type CofferSecretCursor struct {
-	Namespace *string // when set, filter by namespace
-	KeyID     []byte  // when non-empty, filter by key_id (used by coffer retire)
-	Limit     int     // when > 0, caps the number of rows returned by ListSecrets
+func (s *CofferSecret) Validate(op tidal.Operation) error {
+	if op == tidal.Create && s.ID.IsZero() {
+		return errors.ErrMissingID
+	}
+	return nil
 }
 
-// Where renders the cursor's filters as a SQL WHERE clause (including the
-// leading " WHERE " when there is at least one condition) and the matching
-// positional arguments. startArg is the first $N placeholder index the
-// caller wants to use (typically 1). Returns ("", nil) when the cursor is
-// nil or has no filters set.
-func (c *CofferSecretCursor) Where(startArg int) (sql string, args []any) {
-	if c == nil {
-		return "", nil
+// Compare provides a stable total ordering over all persisted CofferSecret fields.
+func (s *CofferSecret) Compare(other *CofferSecret) int {
+	if s == nil || other == nil {
+		if s == other {
+			return 0
+		}
+		if s == nil {
+			return -1
+		}
+		return 1
 	}
-	var conds []string
-	if c.Namespace != nil {
-		conds = append(conds, fmt.Sprintf("namespace = $%d", startArg+len(args)))
-		args = append(args, *c.Namespace)
+
+	if c := s.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
 	}
-	if len(c.KeyID) > 0 {
-		conds = append(conds, fmt.Sprintf("key_id = $%d", startArg+len(args)))
-		args = append(args, c.KeyID)
+	if c := strings.Compare(s.Namespace, other.Namespace); c != 0 {
+		return c
 	}
-	if len(conds) == 0 {
-		return "", nil
+	if c := bytes.Compare(s.Ciphertext, other.Ciphertext); c != 0 {
+		return c
 	}
-	return " WHERE " + strings.Join(conds, " AND "), args
+	if c := bytes.Compare(s.KeyID, other.KeyID); c != 0 {
+		return c
+	}
+	if c := s.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return s.Modified.Compare(other.Modified)
 }
 
-//=============================================================================
-// CofferSecretPage
-//=============================================================================
-
-// CofferSecretPage is the result returned by [store.CofferStore.ListSecrets].
-type CofferSecretPage struct {
-	Page
-	Secrets []*CofferSecret
+// Equal reports whether two CofferSecret values are field-for-field identical.
+func (s *CofferSecret) Equal(other *CofferSecret) bool {
+	if s == nil || other == nil {
+		return s == other
+	}
+	return s.Compare(other) == 0
 }

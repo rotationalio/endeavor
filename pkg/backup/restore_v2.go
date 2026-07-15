@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -15,13 +14,13 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
-	terrors "go.rtnl.ai/endeavor/pkg/errors"
-	v1models "go.rtnl.ai/endeavor/pkg/store/models"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
-	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
+	v2models "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -35,7 +34,7 @@ const (
 
 // RestorerV2 restores a v1 backup archive into the v2 store schema.
 type RestorerV2 struct {
-	Store  *storev2.Store
+	Store  *store.Store
 	Blobs  blobs.Store
 	DryRun bool
 	Logger ProgressFn
@@ -103,7 +102,7 @@ func (r *RestorerV2) Run(ctx context.Context, ra io.ReaderAt, size int64) (repor
 	}
 
 	var createdCredentialSecrets []ulid.ULID
-	if err = r.Store.WithTx(ctx, nil, func(tx *storev2.Txn) error {
+	if err = r.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		if err := assertV2RestoreTargetEmpty(tx); err != nil {
 			return err
 		}
@@ -243,7 +242,7 @@ func decodeV1TableJSONL(zr *zip.Reader, table string, manifest *Manifest) ([]v1m
 		if err := json.Unmarshal(line, &env); err != nil {
 			return nil, err
 		}
-		if env.Type != table {
+		if !v1models.TableMatches(table, env.Type) {
 			return nil, fmt.Errorf("%w: want %s", ErrUnexpectedRowType, table)
 		}
 		if env.Version != manifest.ModelVersion {
@@ -272,7 +271,7 @@ func castV1Rows[T any](table string, rows []v1models.Model) ([]T, error) {
 }
 
 // assertV2RestoreTargetEmpty ensures the target v2 tables are empty before restore.
-func assertV2RestoreTargetEmpty(tx *storev2.Txn) error {
+func assertV2RestoreTargetEmpty(tx *store.Txn) error {
 	for _, table := range v2RestoreGuardTables {
 		var n int
 		q := fmt.Sprintf("SELECT COUNT(*) FROM %s", table)
@@ -280,7 +279,7 @@ func assertV2RestoreTargetEmpty(tx *storev2.Txn) error {
 			return err
 		}
 		if n > 0 {
-			return fmt.Errorf("%w: table %s has %d rows", terrors.ErrTargetNotEmpty, table, n)
+			return fmt.Errorf("%w: table %s has %d rows", errors.ErrTargetNotEmpty, table, n)
 		}
 	}
 	return nil
@@ -321,7 +320,7 @@ var v2RestoreGuardTables = []string{
 }
 
 // insertTranslatedV2 inserts translated rows in FK-safe order in a single tx.
-func insertTranslatedV2(ctx context.Context, tx *storev2.Txn, store *storev2.Store, rows *V2TranslatedData, logger ProgressFn) ([]ulid.ULID, error) {
+func insertTranslatedV2(ctx context.Context, tx *store.Txn, store *store.Store, rows *V2TranslatedData, logger ProgressFn) ([]ulid.ULID, error) {
 	var createdCredentialSecrets []ulid.ULID
 
 	steps := []struct {
@@ -703,7 +702,7 @@ func insertTranslatedV2(ctx context.Context, tx *storev2.Txn, store *storev2.Sto
 
 // patchAgentTaskBAORefs performs the second phase of BAO cycle handling by writing
 // back bao_id to agents/tasks after BAO rows are inserted.
-func patchAgentTaskBAORefs(tx *storev2.Txn, baRows []*v2models.BAO) error {
+func patchAgentTaskBAORefs(tx *store.Txn, baRows []*v2models.BAO) error {
 	for _, row := range baRows {
 		if row.AgentID.Valid && !row.AgentID.ULID.IsZero() {
 			if _, err := tx.Exec(
@@ -773,8 +772,8 @@ func materializeProviderCredentialSecrets(ctx context.Context, store coffer.Coff
 // cofferTxView exposes coffer reads/writes against the active restore transaction.
 // TODO: when coffer supports taking a user-provided transaction, we can probably remove this wrapper.
 type cofferTxView struct {
-	*storev2.Store
-	tx *storev2.Txn
+	*store.Store
+	tx *store.Txn
 }
 
 func (s cofferTxView) ListCofferKeys(_ context.Context, f filter.ListFilter) ([]*v2models.CofferKey, error) {
@@ -804,7 +803,7 @@ func cleanupCredentialSecrets(ctx context.Context, ids []ulid.ULID) error {
 }
 
 // insertMediaInDependencyOrder inserts media rows with converted_from dependencies.
-func insertMediaInDependencyOrder(tx *storev2.Txn, rows []*v2models.Media) error {
+func insertMediaInDependencyOrder(tx *store.Txn, rows []*v2models.Media) error {
 	inserted := make(map[ulid.ULID]struct{}, len(rows))
 	remaining := append([]*v2models.Media(nil), rows...)
 
@@ -833,7 +832,7 @@ func insertMediaInDependencyOrder(tx *storev2.Txn, rows []*v2models.Media) error
 }
 
 // insertCommentsInDependencyOrder inserts comments with reply_to dependencies.
-func insertCommentsInDependencyOrder(tx *storev2.Txn, rows []*v2models.Comment) error {
+func insertCommentsInDependencyOrder(tx *store.Txn, rows []*v2models.Comment) error {
 	inserted := make(map[ulid.ULID]struct{}, len(rows))
 	remaining := append([]*v2models.Comment(nil), rows...)
 
@@ -862,7 +861,7 @@ func insertCommentsInDependencyOrder(tx *storev2.Txn, rows []*v2models.Comment) 
 }
 
 // restoreV2MediaBlobs uploads media blobs and rewrites media.uri values in v2.
-func restoreV2MediaBlobs(ctx context.Context, tx *storev2.Txn, zr *zip.Reader, blobStore blobs.Store) error {
+func restoreV2MediaBlobs(ctx context.Context, tx *store.Txn, zr *zip.Reader, blobStore blobs.Store) error {
 	for _, f := range zr.File {
 		if !strings.HasPrefix(f.Name, "media/") || strings.Count(f.Name, "/") != 1 {
 			continue
@@ -889,7 +888,7 @@ func restoreV2MediaBlobs(ctx context.Context, tx *storev2.Txn, zr *zip.Reader, b
 		}
 
 		uri, err := blobStore.Put(ctx, bytes.NewReader(data))
-		if err != nil && !terrors.Is(err, terrors.ErrAlreadyExists) {
+		if err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 			return err
 		}
 		if _, err := tx.Exec(

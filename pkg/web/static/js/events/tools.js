@@ -7,8 +7,8 @@ function isIntegrationRefreshHtmxRequest(detail) {
   }
   const path = String(detail?.requestConfig?.path ?? "");
   const url = String(xhr.responseURL ?? "");
-  const pathHit = path.includes("/v1/integrations/") && path.includes("/refresh");
-  const urlHit = url.includes("/v1/integrations/") && url.includes("/refresh");
+  const pathHit = path.includes("/v2/integrations/") && path.includes("/refresh");
+  const urlHit = url.includes("/v2/integrations/") && url.includes("/refresh");
   return pathHit || urlHit;
 }
 

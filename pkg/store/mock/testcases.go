@@ -1,88 +1,71 @@
 package mock
 
 import (
-	"context"
-
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// TestCase Transaction methods
+// TestCaseStore
 //===========================================================================
 
-func (t *Tx) ListTestCases(taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error) {
-	t.incCall("ListTestCases")
-	mustOn("OnListTestCases", t.OnListTestCases)
-	return t.OnListTestCases(taskID, page)
+const (
+	ListTestCases    = "ListTestCases"
+	CreateTestCase   = "CreateTestCase"
+	RetrieveTestCase = "RetrieveTestCase"
+	UpdateTestCase   = "UpdateTestCase"
+	DeleteTestCase   = "DeleteTestCase"
+)
+
+func (s *Store) ListTestCases(filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
+	if s.OnListTestCases != nil {
+		s.calls[ListTestCases]++
+		return s.OnListTestCases(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListTestCases))
 }
 
-func (t *Tx) CreateTestCase(in *models.TestCase) error {
-	t.incCall("CreateTestCase")
-	mustOn("OnCreateTestCase", t.OnCreateTestCase)
-	return t.OnCreateTestCase(in)
+func (s *Store) CreateTestCase(testCase *models.TestCase) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateTestCase != nil {
+		s.calls[CreateTestCase]++
+		return s.OnCreateTestCase(testCase)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateTestCase))
 }
 
-func (t *Tx) RetrieveTestCase(id ulid.ULID) (*models.TestCase, error) {
-	t.incCall("RetrieveTestCase")
-	mustOn("OnRetrieveTestCase", t.OnRetrieveTestCase)
-	return t.OnRetrieveTestCase(id)
+func (s *Store) RetrieveTestCase(id ulid.ULID) (*models.TestCase, error) {
+	if s.OnRetrieveTestCase != nil {
+		s.calls[RetrieveTestCase]++
+		return s.OnRetrieveTestCase(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveTestCase))
 }
 
-func (t *Tx) UpdateTestCase(in *models.TestCase) error {
-	t.incCall("UpdateTestCase")
-	mustOn("OnUpdateTestCase", t.OnUpdateTestCase)
-	return t.OnUpdateTestCase(in)
+func (s *Store) UpdateTestCase(testCase *models.TestCase) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateTestCase != nil {
+		s.calls[UpdateTestCase]++
+		return s.OnUpdateTestCase(testCase)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateTestCase))
 }
 
-func (t *Tx) DeleteTestCase(id ulid.ULID) error {
-	t.incCall("DeleteTestCase")
-	mustOn("OnDeleteTestCase", t.OnDeleteTestCase)
-	return t.OnDeleteTestCase(id)
-}
-
-//===========================================================================
-// TestCase Store methods
-//===========================================================================
-
-func (s *Store) ListTestCases(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error) {
-	s.incCall("ListTestCases")
-	fn, _ := s.takeOn("OnListTestCases").(func(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.TestCasePage, error))
-	mustOn("OnListTestCases", fn)
-	return fn(ctx, taskID, page)
-}
-
-func (s *Store) CreateTestCase(ctx context.Context, in *models.TestCase) error {
-	s.incCall("CreateTestCase")
-	fn, _ := s.takeOn("OnCreateTestCase").(func(context.Context, *models.TestCase) error)
-	mustOn("OnCreateTestCase", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) CreateCompassTestCases(ctx context.Context, in []*models.TestCase) ([]*models.TestCase, error) {
-	s.incCall("CreateCompassTestCases")
-	fn, _ := s.takeOn("OnCreateCompassTestCases").(func(context.Context, []*models.TestCase) ([]*models.TestCase, error))
-	mustOn("OnCreateCompassTestCases", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) RetrieveTestCase(ctx context.Context, id ulid.ULID) (*models.TestCase, error) {
-	s.incCall("RetrieveTestCase")
-	fn, _ := s.takeOn("OnRetrieveTestCase").(func(context.Context, ulid.ULID) (*models.TestCase, error))
-	mustOn("OnRetrieveTestCase", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) UpdateTestCase(ctx context.Context, in *models.TestCase) error {
-	s.incCall("UpdateTestCase")
-	fn, _ := s.takeOn("OnUpdateTestCase").(func(context.Context, *models.TestCase) error)
-	mustOn("OnUpdateTestCase", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteTestCase")
-	fn, _ := s.takeOn("OnDeleteTestCase").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteTestCase", fn)
-	return fn(ctx, id)
+func (s *Store) DeleteTestCase(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteTestCase != nil {
+		s.calls[DeleteTestCase]++
+		return s.OnDeleteTestCase(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteTestCase))
 }

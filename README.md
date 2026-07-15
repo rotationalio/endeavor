@@ -88,6 +88,29 @@ The CI checks are run using the `./ci_check [-c]` script. This script will run t
 
 If run without the `-c` flag, the tests will be run with the `-count=1` flag, which force runs all tests from scratch.
 
+#### Running tests locally
+
+Common local test commands from the repository root:
+
+```shell
+# Compile all packages without running tests (fast graph check).
+go test ./... -run '^$'
+
+# Run all tests.
+go test ./...
+
+# Run all tests without cache.
+go test ./... -count=1
+
+# Run one package with verbose output.
+go test ./pkg/media/serve -v
+
+# Run one suite/test by name.
+go test ./pkg/media/serve -run TestMediaserve -v
+```
+
+For DB-backed suites, set `POSTGRES_DATABASE_URL` (see `.env.template`) or those Postgres variants will fail fast with a prerequisite message.
+
 #### Development Telemetry Setup
 
 **OpenObserve** uses the upstream image as-is (distroless, so compose does not HTTP-probe it; `otel-collector` starts after OpenObserve’s container is up). The **`otel-collector`** service is **built** from [`dev/deploy/otel-collector`](./dev/deploy/otel-collector) (upstream contrib binary plus `wget` for Docker health checks). Run `docker compose build otel-collector` or `docker compose up --build` after changing that Dockerfile or bumping the upstream tag. It receives OTLP on **localhost:4317** (gRPC) and **localhost:4318** (HTTP) and forwards telemetry to **OpenObserve** (UI at [http://localhost:5080](http://localhost:5080)) while also appending **JSON lines** (traces, logs, and metrics) to a single file under `./tmp/telemetry` per collector start (`telemetry-<UTC>.jsonl`). **Files accumulate**; delete old runs when you want disk back. Configure `OO_OTLP_*` in `.env` as in `.env.template`.
@@ -159,7 +182,59 @@ This command will prompt you to type in your password and confirm it; at which p
 
 ### Integration tests
 
-`conftest.LoadEnv` applies a small **allowlist** from your `.env`: `ENDEAVOR_TEST_ADMIN_URL` (Postgres maintenance DB on port `6543`), `ENDEAVOR_INFERENCE_API_KEY`, and `ENDEAVOR_INFERENCE_ENDPOINT_URL`. It does **not** load `ENDEAVOR_DATABASE_URL`, coffer keys, blobs paths, or other app config, so tests do not touch your dev `endeavor` database or coffer setup. Scratch DBs are created via `OpenTestDB`. CI sets the same variables in `.github/workflows/tests.yaml`.
+`conftest.LoadEnv` applies a small **allowlist** from your `.env`: `POSTGRES_DATABASE_URL` (Postgres test DSN on port `6543`), `ENDEAVOR_INFERENCE_API_KEY`, and `ENDEAVOR_INFERENCE_ENDPOINT_URL`. It does **not** load `ENDEAVOR_DATABASE_URL`, blobs paths, or other app runtime config.
+
+#### Writing DB-backed tests with `conftest`
+
+For non-store packages that still need a real DB, use `conftest` + `tidal/suite.DatabaseSuite`:
+
+```go
+// This is the boilerplate example of a DB-backed test suite; see conftest
+// package docs for more details.
+
+func TestExampleSuite(t *testing.T) {
+    opts := conftest.SuiteDefaults()
+    opts.Providers = []string{conftest.ProviderSQLite, conftest.ProviderPostgres}
+
+    conftest.RunSuites(t, opts, func(provider string) suite.TestingSuite {
+        s := &exampleSuite{}
+        conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
+        return s
+    })
+}
+
+type exampleSuite struct {
+    suite.DatabaseSuite
+    Store *storev2.Store
+    Cfg   config.Config
+}
+
+func (s *exampleSuite) SetupSuite() {
+    s.DatabaseSuite.SetupSuite()
+    s.Cfg = conftest.PrepareTestConfig(s.T(), &s.DatabaseSuite, conftest.TestConfigOptions{})
+
+    dsnCopy := s.DSN()
+    var err error
+    s.Store, err = storev2.Open((&dsnCopy).String())
+    s.Require().NoError(err)
+}
+
+func (s *exampleSuite) SetupTest() {
+    s.DatabaseSuite.SetupTest()
+    conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.Store, s.Cfg, conftest.SuiteDefaults())
+}
+
+// This is the actual test that will be run for each provider selected.
+func (s *exampleSuite) TestSmoke() {
+    s.Require().NotNil(s.Store)
+}
+```
+
+Run that suite with:
+
+```shell
+go test ./pkg/yourpkg -run TestExampleSuite -v
+```
 
 ## Database Management
 

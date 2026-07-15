@@ -40,9 +40,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	tidalstore "go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/radish"
 )
@@ -873,7 +875,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	integrationID ulid.ULID,
 	sh *oauthE2ESharedIntegration,
 	h *oauthE2EHarness,
-	st *mock.Store,
+	st *store.Store,
 ) {
 	t.Helper()
 
@@ -902,15 +904,15 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	integrationID = ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	sh = &oauthE2ESharedIntegration{}
 	sh.model = &models.Integration{
-		BaseModel: models.BaseModel{ID: integrationID},
-		Endpoint:  h.mcpEndpoint(),
+		BaseModel: tidal.BaseModel{ID: integrationID},
+		Endpoint:  sql.NullString{String: h.mcpEndpoint(), Valid: true},
 		Status:    client.StatusDisconnected,
 		Name:      "oauth-e2e",
 	}
 
-	st, err = mock.Open(nil)
+	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	st.OnRetrieveIntegration = func(_ context.Context, id ulid.ULID) (*models.Integration, error) {
+	backend.OnRetrieveIntegration = func(id ulid.ULID) (*models.Integration, error) {
 		sh.mu.Lock()
 		defer sh.mu.Unlock()
 		if sh.model == nil || sh.model.ID != id {
@@ -919,7 +921,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 		cp := *sh.model
 		return &cp, nil
 	}
-	st.OnUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, status client.Status) error {
+	backend.OnUpdateIntegrationStatus = func(id ulid.ULID, status client.Status) error {
 		sh.mu.Lock()
 		defer sh.mu.Unlock()
 		if sh.model == nil || sh.model.ID != id {
@@ -928,7 +930,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 		sh.model.Status = status
 		return nil
 	}
-	st.OnAtomicUpdateIntegrationStatus = func(_ context.Context, id ulid.ULID, expect, next client.Status) error {
+	backend.OnAtomicUpdateIntegrationStatus = func(id ulid.ULID, expect, next client.Status) error {
 		sh.mu.Lock()
 		defer sh.mu.Unlock()
 		if sh.model == nil || sh.model.ID != id {
@@ -940,60 +942,23 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 		sh.model.Status = next
 		return nil
 	}
-	st.OnBegin = func(ctx context.Context, opts *sql.TxOptions) (txn.Txn, error) {
-		if opts == nil {
-			opts = &sql.TxOptions{ReadOnly: false, Isolation: sql.LevelReadCommitted}
+	backend.OnUpdateIntegration = func(u *models.Integration) error {
+		sh.mu.Lock()
+		defer sh.mu.Unlock()
+		if sh.model == nil || sh.model.ID != u.ID {
+			return mcp.ErrIntegrationNotFound
 		}
-		tx := mock.NewTx(opts)
-		tx.OnListMCPTools = func(ulid.ULID, *models.ULIDCursor) (*models.MCPToolPage, error) {
-			return &models.MCPToolPage{}, nil
-		}
-		tx.OnListMCPResources = func(ulid.ULID, *models.ULIDCursor) (*models.MCPResourcePage, error) {
-			return &models.MCPResourcePage{}, nil
-		}
-		tx.OnListMCPPrompts = func(ulid.ULID, *models.ULIDCursor) (*models.MCPPromptPage, error) {
-			return &models.MCPPromptPage{}, nil
-		}
-		tx.OnRetrieveIntegration = func(id ulid.ULID) (*models.Integration, error) {
-			sh.mu.Lock()
-			defer sh.mu.Unlock()
-			if sh.model == nil || sh.model.ID != id {
-				return nil, mcp.ErrIntegrationNotFound
-			}
-			cp := *sh.model
-			return &cp, nil
-		}
-		tx.OnUpdateIntegration = func(u *models.Integration) error {
-			sh.mu.Lock()
-			defer sh.mu.Unlock()
-			if sh.model == nil || sh.model.ID != u.ID {
-				return mcp.ErrIntegrationNotFound
-			}
-			*sh.model = *u
-			return nil
-		}
-		tx.OnUpdateIntegrationStatus = func(id ulid.ULID, status client.Status) error {
-			sh.mu.Lock()
-			defer sh.mu.Unlock()
-			if sh.model == nil || sh.model.ID != id {
-				return mcp.ErrIntegrationNotFound
-			}
-			sh.model.Status = status
-			return nil
-		}
-		tx.OnAtomicUpdateIntegrationStatus = func(id ulid.ULID, expect, next client.Status) error {
-			sh.mu.Lock()
-			defer sh.mu.Unlock()
-			if sh.model == nil || sh.model.ID != id {
-				return errors.ErrNotFound
-			}
-			if sh.model.Status != expect {
-				return errors.ErrCASFailed
-			}
-			sh.model.Status = next
-			return nil
-		}
-		return tx, nil
+		*sh.model = *u
+		return nil
+	}
+	backend.OnListMCPTools = func(_ filter.ListFilter) (tidal.Cursor[*models.MCPTool], error) {
+		return tidalstore.Empty[*models.MCPTool](nil), nil
+	}
+	backend.OnListMCPResources = func(_ filter.ListFilter) (tidal.Cursor[*models.MCPResource], error) {
+		return tidalstore.Empty[*models.MCPResource](nil), nil
+	}
+	backend.OnListMCPPrompts = func(_ filter.ListFilter) (tidal.Cursor[*models.MCPPrompt], error) {
+		return tidalstore.Empty[*models.MCPPrompt](nil), nil
 	}
 
 	// Initialize reads config.Origin for oauth redirect and registers the gateway singleton used by NewClient.

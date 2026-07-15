@@ -1,45 +1,83 @@
 package mock
 
 import (
-	"context"
-
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// GrantTxn (test doubles)
+// GrantStore
 //===========================================================================
 
-// CreateGrant delegates to [Tx.OnCreateGrant].
-func (t *Tx) CreateGrant(in *models.Grant) error {
-	t.incCall("CreateGrant")
-	mustOn("OnCreateGrant", t.OnCreateGrant)
-	return t.OnCreateGrant(in)
+const (
+	ListGrants    = "ListGrants"
+	CreateGrant   = "CreateGrant"
+	RetrieveGrant = "RetrieveGrant"
+	UpdateGrant   = "UpdateGrant"
+	DeleteGrant   = "DeleteGrant"
+	RedeemGrant   = "RedeemGrant"
+)
+
+func (s *Store) ListGrants(filter filter.ListFilter) (tidal.Cursor[*models.Grant], error) {
+	if s.OnListGrants != nil {
+		s.calls[ListGrants]++
+		return s.OnListGrants(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListGrants))
 }
 
-// RedeemGrant delegates to [Tx.OnRedeemGrant].
-func (t *Tx) RedeemGrant(raw string) (*models.Redemption, error) {
-	t.incCall("RedeemGrant")
-	mustOn("OnRedeemGrant", t.OnRedeemGrant)
-	return t.OnRedeemGrant(raw)
+func (s *Store) CreateGrant(grant *models.Grant) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateGrant != nil {
+		s.calls[CreateGrant]++
+		return s.OnCreateGrant(grant)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateGrant))
 }
 
-//===========================================================================
-// GrantStore (test doubles)
-//===========================================================================
-
-// CreateGrant records a new grant row in tests.
-func (s *Store) CreateGrant(ctx context.Context, in *models.Grant) error {
-	s.incCall("CreateGrant")
-	fn, _ := s.takeOn("OnCreateGrant").(func(context.Context, *models.Grant) error)
-	mustOn("OnCreateGrant", fn)
-	return fn(ctx, in)
+func (s *Store) RetrieveGrant(id ulid.ULID) (*models.Grant, error) {
+	if s.OnRetrieveGrant != nil {
+		s.calls[RetrieveGrant]++
+		return s.OnRetrieveGrant(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveGrant))
 }
 
-// RedeemGrant simulates grant redemption in tests.
-func (s *Store) RedeemGrant(ctx context.Context, raw string) (*models.Redemption, error) {
-	s.incCall("RedeemGrant")
-	fn, _ := s.takeOn("OnRedeemGrant").(func(context.Context, string) (*models.Redemption, error))
-	mustOn("OnRedeemGrant", fn)
-	return fn(ctx, raw)
+func (s *Store) UpdateGrant(grant *models.Grant) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateGrant != nil {
+		s.calls[UpdateGrant]++
+		return s.OnUpdateGrant(grant)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateGrant))
+}
+
+func (s *Store) DeleteGrant(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteGrant != nil {
+		s.calls[DeleteGrant]++
+		return s.OnDeleteGrant(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteGrant))
+}
+
+func (s *Store) RedeemGrant(rawToken string) (*models.Redemption, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnRedeemGrant != nil {
+		s.calls[RedeemGrant]++
+		return s.OnRedeemGrant(rawToken)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RedeemGrant))
 }

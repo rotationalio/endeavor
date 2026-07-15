@@ -7,7 +7,7 @@
 </div>
 {{ end }}
 <section>
-  <div id="integration-detail-loader" hx-get="/v1/integrations/{{ .ID }}{{ if .OAuthComplete }}?oauth=complete{{ end }}"
+  <div id="integration-detail-loader" hx-get="/v2/integrations/{{ .ID }}{{ if .OAuthComplete }}?oauth=complete{{ end }}"
     hx-trigger="load, integration-updated from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">

@@ -13,13 +13,13 @@ import (
 	"time"
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/media"
-	v1models "go.rtnl.ai/endeavor/pkg/store/models"
-	v2models "go.rtnl.ai/endeavor/pkg/storev2/models"
+	v2models "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -1206,14 +1206,14 @@ func (t *TranslatorV1V2) TranslateMCPTools(rows []*v1models.MCPTool) ([]*v2model
 				Created:  fields.Time(row.Created),
 				Modified: fields.Time(row.Modified),
 			},
-			IntegrationID: row.IntegrationID,
-			Meta:          toNullJSONB(row.Meta),
-			Description:   toNullString(row.Description),
-			Name:          row.Name,
-			Title:         row.Title,
-			InputSchema:   inputSchema,
-			OutputSchema:  outputSchema,
-			Annotations:   convertToolAnnotations(row.Annotations),
+			IntegrationID:  row.IntegrationID,
+			Meta:           toNullJSONB(row.Meta),
+			Description:    toNullString(row.Description),
+			Name:           row.Name,
+			Title:          row.Title,
+			InputSchemaID:  inputSchema,
+			OutputSchemaID: outputSchema,
+			Annotations:    convertToolAnnotations(row.Annotations),
 		}
 		out = append(out, tool)
 		t.mcpToolsByID[tool.ID] = struct{}{}
