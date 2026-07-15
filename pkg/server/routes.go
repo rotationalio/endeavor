@@ -357,6 +357,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 
 			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
+			providers.GET("/types/:type", Handler("api.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults))
 		}
 
 		integrations := v2a.Group("/integrations")

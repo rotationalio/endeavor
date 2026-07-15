@@ -1,0 +1,66 @@
+<!-- TODO: this is a simple partial that should be refactored or replaced. -->
+
+{{ with .ProviderDefaultOptions }}
+{{ $defaultAuth := index .AuthTypes 0 }}
+<input type="hidden" name="provider_type" value="{{ .ProviderType }}">
+
+<div class="mb-3">
+    <label for="providerName" class="form-label fw-semibold">Provider name<span class="text-danger">*</span></label>
+    <input id="providerName" name="name" class="form-control" value="{{ .Name }}" required>
+</div>
+
+<div class="mb-3">
+    <label for="providerLink" class="form-label fw-semibold">Website</label>
+    <input id="providerLink" name="link" type="url" class="form-control" value="{{ .Link }}">
+</div>
+
+<div class="mb-3">
+    <label for="providerDescription" class="form-label fw-semibold">Description</label>
+    <textarea id="providerDescription" name="description" class="form-control" rows="2"></textarea>
+</div>
+
+<div class="mb-3">
+    <label for="providerEndpoint" class="form-label fw-semibold">API endpoint<span class="text-danger">*</span></label>
+    <input id="providerEndpoint" name="endpoint" type="url" class="form-control" value="{{ .Endpoint }}" required>
+</div>
+
+<div class="mb-3">
+    <label for="providerCatalogURL" class="form-label fw-semibold">Model catalog URL<span class="text-danger">*</span></label>
+    <input id="providerCatalogURL" name="catalog_url" type="url" class="form-control" value="{{ .CatalogURL }}" required>
+</div>
+
+<div class="mb-3">
+    <label for="providerAPIType" class="form-label fw-semibold">API type<span class="text-danger">*</span></label>
+    <select id="providerAPIType" name="api_type" class="form-select" required>
+        {{ range $i, $value := .APITypes }}
+        <option value="{{ $value }}"{{ if eq $i 0 }} selected{{ end }}>{{ $value }}</option>
+        {{ end }}
+    </select>
+</div>
+
+<div class="mb-3">
+    <label class="form-label fw-semibold">Authentication</label>
+    <input type="hidden" name="auth_type" value="{{ $defaultAuth }}">
+    {{ range .AuthTypes }}
+        {{ if eq .String "api_key" }}
+        <div class="form-text mb-2">API key</div>
+        {{ else }}
+        <div class="form-text">{{ .String }} — not supported at this time</div>
+        {{ end }}
+    {{ end }}
+</div>
+
+<div class="mb-3">
+    <label for="providerCredentialName" class="form-label fw-semibold">Credential name<span class="text-danger">*</span></label>
+    <input id="providerCredentialName" name="credential.name" class="form-control" placeholder="e.g. Production" required>
+</div>
+
+{{ if eq $defaultAuth.String "api_key" }}
+<div class="mb-3">
+    <label for="providerAPIKey" class="form-label fw-semibold">API key<span class="text-danger">*</span></label>
+    <input id="providerAPIKey" name="credential.credentials.api_key" type="password" class="form-control"
+        placeholder="sk-..." required>
+    <input type="hidden" name="credential.credentials.type" value="api_key">
+</div>
+{{ end }}
+{{ end }}

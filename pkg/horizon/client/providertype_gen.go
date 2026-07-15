@@ -21,10 +21,10 @@ func ParseProviderType(p any) (ProviderType, error) {
 
 // Ensure ProviderType implements fmt.Stringer.
 func (p ProviderType) String() string {
-	if p >= ProviderType(len(providerTypeNames)) {
-		return providerTypeNames[ProviderTypeUnknown]
+	if p >= ProviderType(len(providerTypeNames[0])) {
+		return providerTypeNames[0][ProviderTypeUnknown]
 	}
-	return providerTypeNames[p]
+	return providerTypeNames[0][p]
 }
 
 // Ensure ProviderType implements text.Marshaler.
