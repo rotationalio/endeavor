@@ -119,24 +119,24 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 				APIKey: "secret",
 			},
 		}
-		errtest.RequireValidationFields(t, form.Validate(), "auth_type", "last_used", "created", "modified")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified")
 	})
 
 	t.Run("requires name and credentials", func(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{}
-		errtest.RequireValidationFields(t, form.Validate(), "name", "credentials")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "name", "credentials")
 	})
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
 		form := &api.ProviderCredentialUpdateForm{}
-		errtest.RequireValidationFields(t, form.Validate(), "name", "is_default")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPut), "name", "is_default")
 
 		form = &api.ProviderCredentialUpdateForm{Name: "Renamed"}
-		require.NoError(t, form.Validate())
+		require.NoError(t, form.Validate(http.MethodPut))
 
 		makeDefault := true
 		form = &api.ProviderCredentialUpdateForm{IsDefault: &makeDefault}
-		require.NoError(t, form.Validate())
+		require.NoError(t, form.Validate(http.MethodPut))
 	})
 }
 

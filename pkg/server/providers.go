@@ -69,7 +69,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if err = in.Validate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider data")
 	}
 
@@ -165,7 +165,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if verr := in.Validate(http.MethodPut); verr != nil {
+	if verr := in.Validate(c.Request.Method); verr != nil {
 		if errList, ok := verr.(errors.ValidationErrors); ok {
 			err = errors.ValidationError(err, errList...)
 		} else {
@@ -361,7 +361,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential data")
 	}
-	if err = in.Validate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 
@@ -476,7 +476,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential data")
 	}
-	if err = in.Validate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 

@@ -192,30 +192,23 @@ func (p *ProviderCreateForm) Normalize() {
 }
 
 // Validate checks provider create form constraints.
-func (p *ProviderCreateForm) Validate() (err error) {
+func (p *ProviderCreateForm) Validate(method string) (err error) {
+	// NOTE: the provider create form is only allowed on POST requests.
+	if method != http.MethodPost {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider"))
+	}
+
 	if p == nil {
 		return errors.ValidationError(err, errors.MissingField("provider"))
 	}
 
 	p.Normalize()
-
-	// TODO: errors.ValidationError should handle these cases.
-	if verr := p.Provider.Validate(http.MethodPost); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
-		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("provider", verr.Error()))
-		}
-	}
+	err = p.Provider.Validate(method)
 
 	if p.Credential == nil {
 		err = errors.ValidationError(err, errors.MissingField("credential"))
-	} else if verr := p.Credential.Validate(); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
-		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("credential", verr.Error()))
-		}
+	} else {
+		err = errors.SubfieldValidationError(err, p.Credential.Validate(method), "credential")
 	}
 
 	return err
@@ -313,7 +306,12 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 }
 
 // Validate checks provider credential create payload constraints.
-func (p *ProviderCredentialCreateForm) Validate() (err error) {
+func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
+	// NOTE: the provider credential create form is only allowed on POST requests.
+	if method != http.MethodPost {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+	}
+
 	p.Normalize()
 
 	if p.AuthType != client.AuthTypeUnknown {
@@ -332,12 +330,10 @@ func (p *ProviderCredentialCreateForm) Validate() (err error) {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 
-	if verr := p.Credentials.ValidateFor("credentials"); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
-		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("credentials", verr.Error()))
-		}
+	if p.Credentials == nil {
+		err = errors.ValidationError(err, errors.MissingField("credentials"))
+	} else {
+		err = errors.SubfieldValidationError(err, p.Credentials.ValidateFor("credentials"), "credentials")
 	}
 
 	return err
@@ -363,7 +359,12 @@ func (p *ProviderCredentialUpdateForm) Normalize() {
 }
 
 // Validate checks provider credential update payload constraints.
-func (p *ProviderCredentialUpdateForm) Validate() (err error) {
+func (p *ProviderCredentialUpdateForm) Validate(method string) (err error) {
+	// NOTE: the provider credential update form is only allowed on PUT and PATCH requests.
+	if method != http.MethodPut && method != http.MethodPatch {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+	}
+
 	p.Normalize()
 	if p.Name == "" && p.IsDefault == nil {
 		err = errors.ValidationError(err,
