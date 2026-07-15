@@ -104,7 +104,7 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
 	}
 
@@ -204,7 +204,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
 	}
 

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/http"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -119,9 +120,9 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 	return out, nil
 }
 
-func (e *Experiment) Validate(create bool) (err error) {
+func (e *Experiment) Validate(method string) (err error) {
 	e.Normalize()
-	err = e.DTO.Validate(create)
+	err = e.DTO.Validate(method)
 
 	// Name is required
 	if e.Name == "" {
@@ -141,7 +142,7 @@ func (e *Experiment) Validate(create bool) (err error) {
 		err = errors.ValidationError(err, errors.IncorrectField("status", "users may only set the status to 'ready'"))
 	}
 
-	if create {
+	if method == http.MethodPost {
 		// Required fields on create
 		// TODO: these should be validated on update if the experiment is in a draft state.
 		if e.InputType == "" {

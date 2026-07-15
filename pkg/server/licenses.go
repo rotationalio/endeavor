@@ -40,6 +40,7 @@ func (s *Server) ListLicenses(ctx context.Context, c *gin.Context) *errors.HTTPE
 }
 
 // CreateLicense creates a new license.
+// TODO: can users create licenses via the API? If not, this needs to be removed.
 func (s *Server) CreateLicense(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err     error
@@ -52,7 +53,7 @@ func (s *Server) CreateLicense(ctx context.Context, c *gin.Context) *errors.HTTP
 		return api.Error(http.StatusBadRequest, err, "could not parse license data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
 	}
 
@@ -89,6 +90,7 @@ func (s *Server) RetrieveLicense(ctx context.Context, c *gin.Context) (herr *err
 }
 
 // UpdateLicense updates an existing license.
+// TODO: can users update licenses via the API? If not, this needs to be removed.
 func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err     error
@@ -106,7 +108,7 @@ func (s *Server) UpdateLicense(ctx context.Context, c *gin.Context) (herr *error
 		return api.Error(http.StatusBadRequest, err, "could not parse license data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate license data")
 	}
 

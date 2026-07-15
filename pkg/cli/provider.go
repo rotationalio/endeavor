@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 
@@ -51,7 +52,7 @@ func RunProviderAdd(ctx context.Context, opts ProviderAddOptions) (err error) {
 	if err != nil {
 		return err
 	}
-	if err = payload.Validate(true); err != nil {
+	if err = payload.Validate(http.MethodPost); err != nil {
 		return err
 	}
 

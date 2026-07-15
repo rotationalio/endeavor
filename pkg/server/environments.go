@@ -67,7 +67,7 @@ func (s *Server) CreateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 	}
 
 	// Validate the environment request.
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate environment data")
 	}
 
@@ -128,7 +128,7 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 	}
 
 	// Validate the environment request.
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate environment data")
 	}
 

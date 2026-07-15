@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -25,11 +26,11 @@ func TestAgentValidate(t *testing.T) {
 			Name:        "Test Agent",
 			Description: "Test Description",
 		}
-		errtest.RequireValidationFields(t, a.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, a.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("Create requires a name and description", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.Agent{}).Validate(true), "name", "description")
+		errtest.RequireValidationFields(t, (&api.Agent{}).Validate(http.MethodPost), "name", "description")
 	})
 
 	t.Run("Create requires a valid slug", func(t *testing.T) {
@@ -37,7 +38,7 @@ func TestAgentValidate(t *testing.T) {
 			Name:        "Test Agent",
 			Description: "Test Description",
 			Slug:        "invalid/slug",
-		}).Validate(true)
+		}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "slug")
 	})
 
@@ -53,7 +54,7 @@ func TestAgentValidate(t *testing.T) {
 				TokenCount:        &num,
 			},
 		}
-		errtest.RequireValidationFields(t, a.Validate(true), "usage", "info")
+		errtest.RequireValidationFields(t, a.Validate(http.MethodPost), "usage", "info")
 	})
 
 	t.Run("Update rejects read only fields", func(t *testing.T) {
@@ -68,7 +69,7 @@ func TestAgentValidate(t *testing.T) {
 				TokenCount:        &num,
 			},
 		}
-		errtest.RequireValidationFields(t, a.Validate(false), "usage", "info")
+		errtest.RequireValidationFields(t, a.Validate(http.MethodPut), "usage", "info")
 	})
 }
 

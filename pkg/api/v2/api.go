@@ -29,7 +29,7 @@ type DTO struct {
 	Modified time.Time `json:"modified,omitzero,omitempty"` // readonly field
 }
 
-func (d *DTO) Validate(create bool) (err error) {
+func (d *DTO) Validate(method string) (err error) {
 	if !d.ID.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
 	}

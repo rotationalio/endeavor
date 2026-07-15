@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -31,12 +32,12 @@ func TestProviderValidate(t *testing.T) {
 			CatalogURL: "https://example.com/catalog",
 			Usage:      &api.Usage{},
 		}
-		err := p.Validate(true)
+		err := p.Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.Provider{}).Validate(true)
+		err := (&api.Provider{}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
@@ -44,7 +45,7 @@ func TestProviderValidate(t *testing.T) {
 		p := &api.Provider{
 			Endpoint: "https://api.openai.com",
 		}
-		errtest.RequireValidationFields(t, p.Validate(false), "name", "catalog_url")
+		errtest.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url")
 	})
 
 }

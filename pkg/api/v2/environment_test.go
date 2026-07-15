@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -34,14 +35,14 @@ func TestEnvironmentValidate(t *testing.T) {
 			Version:     "1.0.0",
 			Region:      1,
 		}
-		errtest.RequireValidationFields(t, e.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires name and slug", func(t *testing.T) {
 		p := &api.Provider{}
 		p.ID = ulid.Make()
 		e := &api.Environment{Provider: p}
-		errtest.RequireValidationFields(t, e.Validate(true), "name", "slug")
+		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "name", "slug")
 	})
 
 	t.Run("update requires provider", func(t *testing.T) {
@@ -52,7 +53,7 @@ func TestEnvironmentValidate(t *testing.T) {
 			Version:     "1.0.0",
 			Region:      1,
 		}
-		errtest.RequireValidationFields(t, e.Validate(false), "provider")
+		errtest.RequireValidationFields(t, e.Validate(http.MethodPut), "provider")
 	})
 
 	t.Run("successful update with provider", func(t *testing.T) {
@@ -66,7 +67,7 @@ func TestEnvironmentValidate(t *testing.T) {
 			Version:     "1.0.0",
 			Region:      1,
 		}
-		require.NoError(t, e.Validate(false))
+		require.NoError(t, e.Validate(http.MethodPut))
 	})
 
 	// TODO: Provider validation

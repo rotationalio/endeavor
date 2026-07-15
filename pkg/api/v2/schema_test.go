@@ -3,6 +3,7 @@ package api_test
 // Unit tests for APIv2 schema types.
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -24,11 +25,11 @@ func TestSchemaValidate(t *testing.T) {
 			MimeType: "application/schema+json",
 			Version:  "v1",
 		}
-		errtest.RequireValidationFields(t, s.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, s.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.Schema{}).Validate(true)
+		err := (&api.Schema{}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "name", "mime_type", "version")
 	})
 }

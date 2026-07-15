@@ -165,7 +165,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if verr := in.Validate(false); verr != nil {
+	if verr := in.Validate(http.MethodPut); verr != nil {
 		if errList, ok := verr.(errors.ValidationErrors); ok {
 			err = errors.ValidationError(err, errList...)
 		} else {

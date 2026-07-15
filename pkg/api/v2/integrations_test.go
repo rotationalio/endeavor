@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -30,16 +31,16 @@ func TestIntegrationValidate(t *testing.T) {
 			Name:     "Example",
 			Endpoint: "https://example.com/mcp",
 		}
-		errtest.RequireValidationFields(t, integration.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, integration.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires name and endpoint", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.Integration{}).Validate(true), "name", "endpoint")
+		errtest.RequireValidationFields(t, (&api.Integration{}).Validate(http.MethodPost), "name", "endpoint")
 	})
 
 	t.Run("update requires status", func(t *testing.T) {
 		integration := &api.Integration{Name: "Example", Endpoint: "https://example.com/mcp"}
-		errtest.RequireValidationFields(t, integration.Validate(false), "status")
+		errtest.RequireValidationFields(t, integration.Validate(http.MethodPut), "status")
 	})
 }
 

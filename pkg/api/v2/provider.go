@@ -3,6 +3,7 @@ package api
 // Provider API types and conversions for storev2 providers.
 
 import (
+	"net/http"
 	"strings"
 	"time"
 
@@ -98,10 +99,12 @@ func (p *Provider) Model() (*models.Provider, error) {
 	return out, nil
 }
 
-// Validate checks provider payload constraints for create or update requests.
-func (p *Provider) Validate(create bool) (err error) {
+// Validate checks provider payload constraints for update requests.
+// NOTE: this method is only used on update requests and when adding providers from the
+// CLI or the environment. On API create, the ProviderCreateForm is used for validation.
+func (p *Provider) Validate(method string) (err error) {
 	p.Normalize()
-	err = p.DTO.Validate(create)
+	err = p.DTO.Validate(method)
 
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
@@ -196,7 +199,8 @@ func (p *ProviderCreateForm) Validate() (err error) {
 
 	p.Normalize()
 
-	if verr := p.Provider.Validate(true); verr != nil {
+	// TODO: errors.ValidationError should handle these cases.
+	if verr := p.Provider.Validate(http.MethodPost); verr != nil {
 		if vlist, ok := verr.(errors.ValidationErrors); ok {
 			err = errors.ValidationError(err, vlist...)
 		} else {

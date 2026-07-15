@@ -114,9 +114,9 @@ func (l *License) Model() (*models.License, error) {
 //=============================================================================
 
 // Validate checks license payload constraints for create or update requests.
-func (l *License) Validate(create bool) (err error) {
+func (l *License) Validate(method string) (err error) {
 	l.Normalize()
-	err = l.DTO.Validate(create)
+	err = l.DTO.Validate(method)
 
 	if l.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))

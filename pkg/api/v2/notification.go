@@ -3,6 +3,7 @@ package api
 // Notification API types and conversions for storev2 notifications.
 
 import (
+	"net/http"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -150,9 +151,9 @@ func (n *Notification) Model() (*models.Notification, error) {
 //=============================================================================
 
 // Validate checks notification payload constraints for create or update requests.
-func (n *Notification) Validate(create bool) (err error) {
+func (n *Notification) Validate(method string) (err error) {
 	n.Normalize()
-	err = n.DTO.Validate(create)
+	err = n.DTO.Validate(method)
 
 	if n.Type == enum.NotificationTypeUnknown {
 		err = errors.ValidationError(err, errors.MissingField("type"))
@@ -166,22 +167,22 @@ func (n *Notification) Validate(create bool) (err error) {
 	if n.Reference == enum.NotificationReferenceUnknown {
 		err = errors.ValidationError(err, errors.MissingField("reference"))
 	}
-	if create && n.ReferenceID.IsZero() {
+	if method == http.MethodPost && n.ReferenceID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("reference_id"))
 	}
 
 	if n.Sender != nil {
-		if create && n.Sender.DTO.ID.IsZero() {
+		if method == http.MethodPost && n.Sender.DTO.ID.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("sender.id"))
 		}
 	}
 
-	if create && n.Recipient == nil {
+	if method == http.MethodPost && n.Recipient == nil {
 		err = errors.ValidationError(err, errors.MissingField("recipient"))
 	}
 
 	if n.Recipient != nil {
-		if create && n.Recipient.DTO.ID.IsZero() {
+		if method == http.MethodPost && n.Recipient.DTO.ID.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("recipient.id"))
 		}
 	}

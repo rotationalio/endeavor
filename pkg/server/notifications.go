@@ -54,6 +54,7 @@ func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.
 }
 
 // CreateNotification creates a new notification.
+// TODO: can the user create notifications via the API? If not, this needs to be removed along with the Validate() method.
 func (s *Server) CreateNotification(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err          error
@@ -68,7 +69,7 @@ func (s *Server) CreateNotification(ctx context.Context, c *gin.Context) *errors
 	}
 
 	// Validate the notification request.
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(http.MethodPost); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate notification data")
 	}
 
@@ -109,6 +110,8 @@ func (s *Server) RetrieveNotification(ctx context.Context, c *gin.Context) (herr
 }
 
 // UpdateNotification updates an existing notification.
+// TODO: users can only mark notifications as read via the API, and users can't mark other people's notifications as read, correct?
+// If so, this should be a PATCH endpoint, and we should do a check to make sure the user is the one marking the notification as read.
 func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err          error
@@ -129,7 +132,7 @@ func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	// Validate the notification request.
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(http.MethodPut); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate notification data")
 	}
 
@@ -149,6 +152,7 @@ func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *
 }
 
 // UpdateNotificationRead updates the read status of a notification.
+// TODO: if this is the only way to mark notifications as read, we should remove the UpdateNotification() method.
 func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err          error

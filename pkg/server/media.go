@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -69,7 +68,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse media data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method, ulid.Null); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "invalid media data")
 	}
 
@@ -138,6 +137,7 @@ func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *error
 }
 
 // UpdateMedia updates an existing media object.
+// TODO: it appears this is implemented as a PATCH endpoint, should ensure the route is PATCH, not PUT
 func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
@@ -155,15 +155,21 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse media data")
 	}
 
+	// NOTE: to ensure that normalization utilizes the ID field, we set it on the
+	// input model before validating. This will override the ID field if specified by
+	// the user without returning a readonly error.
+	if err = in.Validate(c.Request.Method, id); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "invalid media data")
+	}
+
 	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	// No [api.Media.File] on update. Only normalize when the client sent a name.
-	// TODO: Move to Validate() method?
-	if strings.TrimSpace(in.Name) != "" {
-		in.ID = id
-		out.Name = in.NormalizeFilename()
+	// NOTE: normalization occurs in the Validate() method.
+	// NOTE: update is PATCH, we only update the fields provided by the client.
+	if in.Name != "" {
+		out.Name = in.Name
 	}
 	if in.ContentType != "" {
 		out.ContentType = in.ContentType
