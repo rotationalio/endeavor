@@ -44,6 +44,8 @@ func (s *Server) setupRoutes() (err error) {
 	// TODO: Ensure all of the below setup is necessary and compatible with v2 API.
 
 	// Setup HTML template renderer.
+	// NOTE: this mut be run before any routes are created to support cached static
+	// HTML templates that are rendered from configuration or in memory data.
 	if s.router.HTMLRender, err = web.NewRender(web.Templates()); err != nil {
 		return err
 	}
@@ -356,8 +358,8 @@ func (s *Server) setupRoutes() (err error) {
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 
-			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
-			providers.GET("/types/:type", Handler("api.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults))
+			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes()))
+			providers.GET("/types/:type", Handler("api.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
 		}
 
 		integrations := v2a.Group("/integrations")

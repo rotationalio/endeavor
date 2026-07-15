@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -586,54 +587,85 @@ func (s *Server) addCredCleanupEvent(ctx context.Context, event string, provider
 // Provider Types
 //=============================================================================
 
-// Generate these static lists once and reuse them.
-var (
-	providerSelectList = api.NewProviderSelectList()
-	providerDefaults   = func() map[client.ProviderType]*api.ProviderDefaultOptions {
-		out := make(map[client.ProviderType]*api.ProviderDefaultOptions)
-		for _, t := range api.AvailableProviderTypes {
-			out[t] = api.DefaultProviderOptions(t)
-		}
-		return out
-	}()
+const (
+	listProviderTypesTemplate = "workspace/governance/partials/options.html"
 )
 
 // Returns the static provider-type select options.
-func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
-	if !htmx.IsHTMXRequest(c) {
-		return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider types endpoint requires HTMX")
-	}
+//
+// NOTE: the handler func is initialized when the route is created and that is when the
+// HTMX template is rendered. The rendered template is essentially cached into memory
+// and returned as fast as possible.
+//
+// NOTE: if the template is incorrect then this method will panic when routes are created.
+func (s *Server) ListProviderTypes() HandlerFunc {
+	// Initialize the providerSelectList once and cache it in memory on the stack.
+	// NOTE: no other variables are allocated on the stack for memory safety.
+	cached := s.CacheTemplate(
+		listProviderTypesTemplate,
+		scene.New(nil).WithAPIData(api.NewProviderSelectList()),
+	)
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     providerSelectList,
-		HTMLName: "workspace/governance/partials/options.html",
-		HTMLData: scene.New(c).WithAPIData(providerSelectList),
-	})
-	return nil
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider types endpoint only available to user interface")
+		}
+
+		// Write the cached template into the response body.
+		c.DataFromReader(http.StatusOK, cached.ContentLength(), cached.ContentType(), cached.Reader(), nil)
+		return nil
+	}
 }
 
+const (
+	// TODO: this is a simple partial that should be refactored or replaced.
+	providerTypeDefaultsTemplate = "workspace/governance/partials/providers/create.html"
+)
+
 // Returns a single [api.ProviderDefaultOptions] for a provider type.
-func (s *Server) RetrieveProviderTypeDefaults(ctx context.Context, c *gin.Context) *errors.HTTPError {
-	if !htmx.IsHTMXRequest(c) {
-		return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider type endpoint requires HTMX")
+// HTMX Only Endpoint - no API documentation required.
+//
+// NOTE: the handler func is initialized when the route is created and that is when the
+// HTMX template is rendered. The rendered template is essentially cached into memory
+// and returned as fast as possible.
+//
+// NOTE: if the template is incorrect then this method will panic when routes are created.
+func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
+	// Create a cache map for the default options for each provider type.
+	cached := make(
+		map[client.ProviderType]*web.CachedResponse,
+		len(api.AvailableProviderTypes),
+	)
+
+	// Generate the rendered templates for each provider type.
+	for _, availableType := range api.AvailableProviderTypes {
+		cached[availableType] = s.CacheTemplate(
+			providerTypeDefaultsTemplate,
+			scene.New(nil).WithAPIData(api.DefaultProviderOptions(availableType)),
+		)
 	}
 
-	providerType, err := client.ParseProviderType(c.Param("type"))
-	if err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse provider type")
-	}
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider type endpoint only available to user interface")
+		}
 
-	defaults := providerDefaults[providerType]
-	if defaults == nil {
-		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider type not found")
-	}
+		var (
+			ok           bool
+			err          error
+			providerType client.ProviderType
+			defaults     *web.CachedResponse
+		)
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     defaults,
-		HTMLName: "workspace/governance/partials/providers/create.html", // TODO: this is a simple partial that should be refactored or replaced.
-		HTMLData: scene.New(c).WithAPIData(defaults),
-	})
-	return nil
+		if providerType, err = client.ParseProviderType(c.Param("type")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse provider type")
+		}
+
+		if defaults, ok = cached[providerType]; !ok {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider type not found")
+		}
+
+		c.DataFromReader(http.StatusOK, defaults.ContentLength(), defaults.ContentType(), defaults.Reader(), nil)
+		return nil
+	}
 }

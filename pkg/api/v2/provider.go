@@ -433,7 +433,8 @@ type ProviderSelectList struct {
 }
 
 // The provider types that are available for selection.
-var AvailableProviderTypes = []client.ProviderType{
+// NOTE: update this list when new provider types become available!
+var AvailableProviderTypes = [3]client.ProviderType{
 	// No unknown or mock provider types here, only concrete provider types.
 	client.ProviderTypeOpenAI,
 	client.ProviderTypeOpenAICompatible,
@@ -441,6 +442,9 @@ var AvailableProviderTypes = []client.ProviderType{
 }
 
 // Returns provider-type select options.
+// NOTE: the handler only initiates this list one when the route is created and then
+// serializes the data so that the response is cached. The only time this select list
+// will change is when the AvailableProviderTypes list is updated.
 func NewProviderSelectList() *ProviderSelectList {
 	out := &ProviderSelectList{Providers: make([]*ProviderSelect, 0)}
 	for _, providerType := range AvailableProviderTypes {
@@ -473,6 +477,13 @@ type ProviderDefaultOptions struct {
 // set it. The description is set to the current date and time in RFC3339
 // format. Fields that are included are defaults; other choices may be supported
 // by the provider type. If the provider type is not supported, nil is returned.
+//
+// NOTE: if the AvailableProviderTypes list is updated, then this function must be
+// updated to return the defaults for the new provider type.
+//
+// NOTE: the handler only initiates this list one when the route is created and then
+// serializes the data so that the response is cached. The only time this select list
+// will change is when the AvailableProviderTypes list is updated.
 func DefaultProviderOptions(providerType client.ProviderType) *ProviderDefaultOptions {
 	switch providerType {
 	case client.ProviderTypeOpenAICompatible:
