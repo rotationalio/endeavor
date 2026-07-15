@@ -61,18 +61,20 @@ export function initializeAddProviderModal(root = document) {
       const inputContainer = document.getElementById("providerInputContainer");
       if (!inputContainer) return;
 
-      console.log("providerSelect.value", providerSelect.value);
-
       if (!providerSelect.value) {
         inputContainer.innerHTML = "";
+        providerSelect.removeAttribute("hx-get");
         return;
       }
 
-      htmx.ajax(
-        "GET",
-        `/v2/providers/types/${encodeURIComponent(providerSelect.value)}`,
-        "#providerInputContainer",
+      const selectedOption = providerSelect.options[providerSelect.selectedIndex];
+      const providerType = selectedOption.dataset.providerType || providerSelect.value;
+      providerSelect.setAttribute(
+        "hx-get",
+        `/v2/providers/types/${encodeURIComponent(providerType)}`,
       );
+      htmx.process(providerSelect);
+      htmx.trigger(providerSelect, "provider-type-change");
     });
   }
 

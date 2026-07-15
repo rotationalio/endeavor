@@ -16,11 +16,11 @@
                     <!-- Provider -->
                     <div class="mb-4">
                         <label for="providerName" class="form-label fw-semibold">Provider<span class="text-danger">*</span></label>
-                        <select name="provider_type" id="providerName" class="form-select select2" required>
+                        <select name="provider_type" id="providerName" class="form-select select2" required hx-get="" hx-target="#providerInputContainer" hx-swap="innerHTML" hx-trigger="provider-type-change">
                             <option value="">Select a provider...</option>
                             {{ range .Providers }}
                                 {{ if .Name }}
-                                    <option value="{{ .Value }}">{{ .Name }}</option>
+                                    <option value="{{ .Value }}" data-provider-type="{{ .Value }}">{{ .Name }}</option>
                                 {{ end }}
                             {{ end }}
                         </select>
