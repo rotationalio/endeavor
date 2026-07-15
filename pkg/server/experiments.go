@@ -82,6 +82,11 @@ func (s *Server) ListExperiments(ctx context.Context, c *gin.Context) (herr *err
 	return nil
 }
 
+// Creates a new experiment for the task defined by the URL path component.
+// Nothing needs be posted to CreateExperiment, if nothing is posted, then a draft
+// experiment with a generated default name will be created. If experiment is created
+// in a "ready" status (e.g. then the experiment should be executed). It is validated
+// that it is ready for execution before it is created.
 func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err        error
@@ -122,9 +127,20 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return err
 		}
 
+		// If the experiment doesn't have a name, generate a default name from the task.
+		if experiment.Name == "" {
+			if experiment.Name, err = tx.NextExperimentName(taskID); err != nil {
+				return err
+			}
+		}
+
 		// TODO: need to handle ErrDBReference for Model slugs/IDs.
 		_, err = tx.CreateExperiment(experiment)
 		return err
+
+		// TODO: if the experiment is marked as ready, check if it can be run. If not,
+		// rollback the transaction and return an error. Note: readiness must be done
+		// in the database layer, not the API layer.
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
@@ -136,7 +152,7 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	// Depending on the state of the experiment, redirect to the appropriate view.
 	if htmx.IsHTMXRequest(c) {
 		if experiment.Status == enum.ExperimentStatusDraft {
-			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug+"/edit?created=1")
+			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String()+"/edit?created=1")
 			return nil
 		}
 		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
@@ -184,7 +200,12 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 	}
 }
 
-// TODO: this endpoint should only allow updates to experiment metadata if not in a draft state.
+// Updates to the experiment can happen on both PUT and PATCH requests. For PUT requests,
+// if the experiment is not in a draft state, then a 400 error is returned. For PATCH
+// requests, if the experiment is in a draft state, then any fields can be changed,
+// including changing the status to "ready", which will trigger the experiment to be
+// executed. In any other state, only a subset of editable fields such as the name,
+// slug, and description can be changed via a PATCH request.
 func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err        error
@@ -204,31 +225,73 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
-	}
+	// Must start the transaction before validating the experiment data as the
+	// current experiment state from the database is needed to determine what fields
+	// can be updated or not.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		// Retrieve the current experiment from the database.
+		// TODO: only retrieve the experiment ID and status from the database, not the entire experiment.
+		if experiment, err = tx.RetrieveExperiment(id); err != nil {
+			return err
+		}
 
-	if experiment, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process experiment data")
-	}
+		// Do not allow PUT updates to experiments that are not in a draft state.
+		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
+			return api.Error(http.StatusBadRequest, errors.ErrImmutableExperiment, "experiments in non-draft state can only be updated via PATCH requests")
+		}
 
-	// Ensure the experiment ID is set from the URL parameters and update
-	experiment.SetIdentifier(id)
-	if err = s.store.UpdateExperiment(ctx, experiment); err != nil {
-		return s.ReplyStoreError(err, resource.Experiment)
+		// Provide the current experiment status to the validator.
+		if err = in.ValidateForStatus(c.Request.Method, experiment.Status); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
+		}
+
+		// Perform PUT or PATCH semantics to the experiment.
+		switch c.Request.Method {
+		case http.MethodPut:
+			// Overwrite the experiment with the data from the request body.
+			if experiment, err = in.Model(); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not process experiment data")
+			}
+
+			// Ensure the experiment ID is set from the URL parameters before update.
+			experiment.SetIdentifier(id)
+		case http.MethodPatch:
+			// Patch the experiment with the data from the request body.
+			// TODO: create a database patch method for better SQL performance.
+			if err = in.Patch(experiment); err != nil {
+				return api.Error(http.StatusUnprocessableEntity, err, "could not patch experiment data")
+			}
+		default:
+			return api.Error(http.StatusMethodNotAllowed, ErrNotAllowed, "method not allowed")
+		}
+
+		// Apply the update to the experiment in the database.
+		return tx.UpdateExperiment(experiment)
+
+		// TODO: if the experiment is marked as ready, check if it can be run. If not,
+		// rollback the transaction and return an error. Note: readiness must be done
+		// in the database layer, not the API layer.
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
 	}
 
 	// TODO: schedule the experiment to run if it is marked as ready.
 
 	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {
-		// If we're running the experiment, redirect to the experiment detail view.
-		if experiment.Status == enum.ExperimentStatusReady {
+		// If we're no longer in draft state, redirect to the experiment detail view.
+		if experiment.Status != enum.ExperimentStatusDraft {
 			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
 			return nil
 		}
 
 		// Otherwise trigger the update event on the experiment form.
+		// TODO: if the slug has changed do we need to perform a redirect to the new slug?
 		if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
 			return nil
 		}

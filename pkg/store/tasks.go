@@ -29,6 +29,12 @@ const (
 	FROM tasks WHERE id = :task_id`
 
 	updateTaskStatusSQL = "UPDATE tasks SET status = :status, modified = :modified WHERE id = :id"
+
+	nextExperimentNameSQL = `SELECT t.id, t.name, COUNT(e.id) AS experiment_count
+		FROM tasks t
+	LEFT JOIN experiments e ON t.id=e.task_id
+	WHERE t.%s=:%s
+	GROUP BY t.id`
 )
 
 //===========================================================================
@@ -159,6 +165,30 @@ func (tx *Txn) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 	return err
 }
 
+func (tx *Txn) NextExperimentName(ulidOrSlug any) (_ string, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return "", err
+	}
+
+	if b, ok := tx.Tx.(TaskStore); ok {
+		return b.NextExperimentName(arg)
+	}
+
+	var (
+		id             ulid.ULID
+		name           string
+		numExperiments int64
+	)
+
+	query := fmt.Sprintf(nextExperimentNameSQL, arg.Name, arg.Name)
+	if err = tx.QueryRow(query, arg).Scan(&id, &name, &numExperiments); err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("%s Experiment %d", name, numExperiments+1), nil
+}
+
 // TODO: implement CreateCompassAgentTasks for Compass batch import.
 
 //===========================================================================
@@ -218,4 +248,12 @@ func (s *Store) DeleteTask(ctx context.Context, ulidOrSlug any) error {
 		_, err := tx.DeleteTask(ulidOrSlug)
 		return err
 	})
+}
+
+func (s *Store) NextExperimentName(ctx context.Context, ulidOrSlug any) (name string, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		name, terr = tx.NextExperimentName(ulidOrSlug)
+		return terr
+	})
+	return name, err
 }
