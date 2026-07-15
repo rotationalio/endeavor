@@ -189,23 +189,6 @@ func TestProviderHelpers(t *testing.T) {
 		require.Equal(t, "secret", creds.APIKey)
 	})
 
-	t.Run("providerCreateFromOptions applies openai defaults", func(t *testing.T) {
-		payload, creds, err := ProviderCreateFromOptionsForTest(ProviderAddOptions{
-			Type:   client.ProviderTypeOpenAI.String(),
-			Name:   "OpenAI",
-			APIKey: "secret",
-		})
-		require.NoError(t, err)
-		require.NotNil(t, payload)
-		require.NotNil(t, creds)
-
-		require.Equal(t, "https://api.openai.com/v1", payload.Endpoint)
-		require.Equal(t, "https://api.openai.com/v1/models", payload.CatalogURL)
-		require.Equal(t, client.APITypeOpenAIResponses, payload.APIType)
-		require.Equal(t, client.AuthTypeAPIKey, creds.Type)
-		require.Equal(t, "secret", creds.APIKey)
-	})
-
 	t.Run("credentialsFromOptions infers api key auth and trims", func(t *testing.T) {
 		creds, err := CredentialsFromOptionsForTest("", "  secret  ")
 		require.NoError(t, err)

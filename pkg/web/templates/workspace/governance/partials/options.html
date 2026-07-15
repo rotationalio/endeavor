@@ -1,5 +1,5 @@
 <!-- Proposed Option modal -->
-{{ with .ProviderTypeList }}
+{{ with .ProviderSelectList }}
 
 <!-- Provider Type -->
 <div class="mb-4" id="providerTypeContainer">
@@ -8,7 +8,7 @@
         <option value="">Select a provider...</option>
         {{ range .Providers }}
             {{ if .Name }}
-                <option value="{{ .ProviderType }}" data-endpoint="{{ .Endpoint }}" data-catalog-url="{{ .CatalogURL }}">{{ .Name }}</option>
+                <option value="{{ .Value }}">{{ .Name }}</option>
             {{ end }}
         {{ end }}
     </select>

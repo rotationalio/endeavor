@@ -19,7 +19,7 @@ func NewProvider() *models.Provider {
 		Name:          fmt.Sprintf("Conformance Provider %s", suffix),
 		Link:          sql.NullString{Valid: true, String: "https://example.com"},
 		Description:   sql.NullString{Valid: true, String: "Conformance provider description"},
-		ProviderType:  client.ProviderTypeOpenAI,
+		ProviderType:  client.ProviderTypeOpenAICompatible,
 		Endpoint:      "https://example.com/api",
 		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",

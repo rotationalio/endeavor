@@ -387,9 +387,18 @@ func (s Scene) ProviderCredentialList() *api.ProviderCredentialList {
 	return nil
 }
 
-func (s Scene) ProviderTypeList() *api.ProviderTypeList {
+func (s Scene) ProviderSelectList() *api.ProviderSelectList {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.ProviderTypeList); ok {
+		if out, ok := data.(*api.ProviderSelectList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ProviderDefaultOptions); ok {
 			return out
 		}
 	}

@@ -584,19 +584,57 @@ func (s *Server) addCredCleanupEvent(ctx context.Context, event string, provider
 }
 
 //=============================================================================
-// Provider Type List
+// Provider Types
 //=============================================================================
 
-// This list is static, so generate it once and reuse it.
-var providerTypeList = api.NewProviderTypeList()
+// Generate these static lists once and reuse them.
+var (
+	providerSelectList = api.NewProviderSelectList()
+	providerDefaults   = func() map[client.ProviderType]*api.ProviderDefaultOptions {
+		out := make(map[client.ProviderType]*api.ProviderDefaultOptions)
+		for _, t := range api.AvailableProviderTypes {
+			out[t] = api.DefaultProviderOptions(t)
+		}
+		return out
+	}()
+)
 
-// ListProviderTypes returns the static provider-type create-form metadata.
+// Returns the static provider-type select options.
 func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
+	if !htmx.IsHTMXRequest(c) {
+		return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider types endpoint requires HTMX")
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     providerTypeList,
+		Data:     providerSelectList,
 		HTMLName: "workspace/governance/partials/options.html",
-		HTMLData: scene.New(c).WithAPIData(providerTypeList),
+		HTMLData: scene.New(c).WithAPIData(providerSelectList),
+	})
+	return nil
+}
+
+// Returns a single [api.ProviderDefaultOptions] for a provider type.
+func (s *Server) RetrieveProviderTypeDefaults(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	if !htmx.IsHTMXRequest(c) {
+		return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider type endpoint requires HTMX")
+	}
+
+	providerType, err := client.ParseProviderType(c.Param("type"))
+	if err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse provider type")
+	}
+
+	defaults := providerDefaults[providerType]
+	if defaults == nil {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider type not found")
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     defaults,
+		HTMLName: "workspace/governance/partials/providers/create.html", // TODO: this is a simple partial that should be refactored or replaced.
+		HTMLData: scene.New(c).WithAPIData(defaults),
 	})
 	return nil
 }
