@@ -1,24 +1,55 @@
 {{ with .LLMDetail }}
 {{ $LLMID := .ID }}
 <section>
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <div>
-                <h1 class="card-title fs-3">{{ .Name }}</h1>
-                <span class="text-code">{{ .Slug }}</span>
-            </div>
+    <div class="mb-1 d-flex align-items-center gap-2">
+        <h1 class="mb-0">{{ .Name }}</h1>
+        <div class="badge badge-subtle-warning gap-1">
+          <i class="fas fa-fw fa-triangle-exclamation text-warning"></i>
+          <span>Limited Availability</span>
         </div>
-        <div class="card-body">
-            <p class="fs-4">{{ richtext .Description }}</p>
-            <div class="d-flex align-items-center gap-1 text-muted">
-                <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Created Date"></i>
-                <span>{{ datetime .Created }}</span>
-            </div>
-            <div class="d-flex align-items-center gap-1 text-muted mt-2">
-                <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="Last Updated"></i>
-                <span>{{ moment .Modified }}</span>
+    </div>
+    <p class="fs-4 text-muted">{{ .Provider }}</p>
+    <!-- TODO: Description text appears truncated. Check if this is still an issue after routes are changed. -->
+    <p>{{ .Description }}</p>
+</section>
+<section>
+    <div class="row">
+        <div class="col-12">
+            <div class="tab">
+                <ul class="nav nav-pills nav-fill border rounded mb-3" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#overview" data-bs-toggle="tab" role="tab">Overview</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#cost" data-bs-toggle="tab" role="tab">Cost & Performance</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#governance" data-bs-toggle="tab" role="tab">Governance</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#catalog" data-bs-toggle="tab" role="tab">Catalog</a>
+                    </li>
+                </ul>
+                <div class="tab-content bg-transparent p-0 shadow-none">
+                    <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                        {{ template "registry.overview" . }}
+                    </div>
+                    <div class="tab-pane fade" id="cost" role="tabpanel">
+                        {{ template "registry.cost" . }}
+                    </div>
+                    <div class="tab-pane fade" id="governance" role="tabpanel">
+                        {{ template "registry.governance" . }}
+                    </div>
+                    <div class="tab-pane fade" id="catalog" role="tabpanel">
+                        {{ template "registry.catalog" . }}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
+    <a href="/registry" class="btn btn-link text-decoration-none text-secondary">
+        <i class="fas fa-fw fa-arrow-left"></i> 
+        <span>Back to Model Registry</span>
+    </a>
 </section>
 {{ end }}

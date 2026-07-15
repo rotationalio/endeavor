@@ -1,59 +1,19 @@
 package server_test
 
-func (s *serverTestSuite) TestListAgents() {
-	s.Run("NoAgents", func() {
-		// Should return an empty list if no agents exist
-	})
+import "testing"
 
-	s.Run("MultipleAgents", func() {
-		// Should return a list of all agents
-	})
-
-	s.Run("Pagination", func() {
-		// Should paginate results
-	})
+// TestV2AgentsEndpoints tests all agent endpoints.
+func (s *v2APISuite) TestV2AgentsEndpoints() {
+	// TODO: redo testing
+	s.T().Skip("TODO: add API v2 agent endpoint coverage (create, retrieve, list, update, delete, and any other endpoints)")
 }
 
-func (s *serverTestSuite) TestCreateAgent() {
-	s.Run("Success", func() {
-		// Should create a new agent successfully
-	})
-
-	s.Run("MissingName", func() {
-		// Should return an error if the name is missing
-	})
+// TestV2AgentsErrors tests error handling for agent endpoints.
+func (s *v2APISuite) TestV2AgentsErrors() {
+	// TODO: redo testing
+	s.T().Skip("TODO: add API v2 agent endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found)")
 }
 
-func (s *serverTestSuite) TestGetAgent() {
-	s.Run("Success", func() {
-		// Should return the agent details for a valid ID
-	})
-
-	s.Run("NotFound", func() {
-		// Should return an error if the agent does not exist
-	})
-}
-
-func (s *serverTestSuite) TestUpdateAgent() {
-	s.Run("Success", func() {
-		// Should update the agent details successfully
-	})
-
-	s.Run("NotFound", func() {
-		// Should return an error if the agent does not exist
-	})
-
-	s.Run("InvalidUpdate", func() {
-		// Should return error if a field is not updatable
-	})
-}
-
-func (s *serverTestSuite) TestDeleteAgent() {
-	s.Run("Success", func() {
-		// Should delete the agent successfully
-	})
-
-	s.Run("NotFound", func() {
-		// Should return an error if the agent does not exist
-	})
-}
+// TODO: remove this once testing is complete
+// Ensure go test does not treat this file as empty of runnable symbols when suite filters vary.
+func TestV2AgentEndpointTODOPlaceholders(_ *testing.T) {}

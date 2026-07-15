@@ -11,10 +11,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/ulid"
 
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/media"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
@@ -162,14 +162,14 @@ func (h Handler) Handle(c *gin.Context) {
 	// TODO: validate the input using the input schema
 	if err = c.BindJSON(&context); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse input payload"))
+		c.JSON(http.StatusBadRequest, api.Reply{Success: false, Error: "could not parse input payload"})
 		return
 	}
 
 	// Execute the runner on the task
 	if result, err = horizon.Run(ctx, &horizon.Input{Context: context}, &h.task, h.runner); err != nil {
 		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not execute task"))
+		c.JSON(http.StatusInternalServerError, api.Reply{Success: false, Error: "could not execute task"})
 		return
 	}
 
@@ -181,7 +181,7 @@ func (h Handler) Handle(c *gin.Context) {
 	case media.ApplicationJSON:
 		c.JSON(http.StatusOK, result.Output)
 	default:
-		c.JSON(http.StatusInternalServerError, api.Error("unsupported output mime type"))
+		c.JSON(http.StatusInternalServerError, api.Reply{Success: false, Error: "unsupported output mime type"})
 	}
 }
 

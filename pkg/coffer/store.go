@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"time"
 
-	store "go.rtnl.ai/endeavor/pkg/storev2"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )

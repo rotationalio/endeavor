@@ -2,283 +2,207 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
-	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"go.rtnl.ai/endeavor/pkg/api/v1"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
-	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/rlog"
 )
 
-func (s *Server) ListMediaV1(c *gin.Context) {
+//=============================================================================
+// Media Routes
+//=============================================================================
+
+// ListMedia returns a paginated list of media.
+func (s *Server) ListMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err  error
-		page *models.MediaPage
-		in   *api.MediaListQuery
-		out  *api.MediaList
+		err         error
+		in          *api.MediaListQuery
+		out         []*models.Media
+		queryFilter *filter.Filter
 	)
-	ctx, _, spanEnd := newSpan(c, "api.listMedia")
-	defer func() { spanEnd("listed media", err) }()
 
+	// Parse URL parameters from the input request.
 	in = &api.MediaListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse query"))
-		return
+	if err = c.ShouldBindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse media list query")
 	}
 
-	if page, err = s.store.ListMedia(ctx, in.MediaCursor()); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list media"))
-		return
+	// Create a filter from the query parameters.
+	queryFilter = in.Filter(DefaultListOrder)
+	if in.ContentType != "" {
+		queryFilter.Where("content_type", filter.Eq, in.ContentType)
+	}
+	if !in.CreatedBy.IsZero() {
+		queryFilter.Where("created_by", filter.Eq, in.CreatedBy)
 	}
 
-	if out, err = api.NewMediaList(page); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not process media list request"))
-		return
+	if out, err = s.store.ListMedia(ctx, queryFilter); err != nil {
+		return s.ReplyStoreError(err, "media")
 	}
 
-	c.JSON(http.StatusOK, out)
+	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery))
+	return nil
 }
 
-func (s *Server) CreateMediaV1(c *gin.Context) {
+// CreateMedia creates a new media object for a user.
+func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err    error
+		userID ulid.ULID
 		in     *api.Media
 		media  *models.Media
-		userID ulid.ULID
 	)
-	ctx, _, spanEnd := newSpan(c, "api.createMedia")
-	defer func() { spanEnd("created media", err) }()
 
+	// Parse the input request.
 	in = &api.Media{}
 	if err = c.BindJSON(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse media data"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse media data")
 	}
 
-	if err = in.Validate(true, false); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
+	if err = in.Validate(true); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "invalid media data")
 	}
 
 	if media, err = in.Model(); err != nil {
-		c.Error(fmt.Errorf("could not deserialize request into model: %w", err))
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not deserialize request into model")
 	}
 
 	// TODO: support API key media creation
 	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not identify user for media creation"))
-		return
+		return api.Error(http.StatusInternalServerError, err, "could not identify user for media creation")
 	}
 	media.CreatedBy = ulid.NullULID{ULID: userID, Valid: true}
 
 	media.URI, err = s.blobs.Put(ctx, bytes.NewReader(media.Data()))
 	if err != nil {
-		c.Error(err)
 		switch {
 		case errors.Is(err, errors.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("this file was already uploaded"))
+			return api.Error(http.StatusConflict, err, "this file was already uploaded")
 		default:
-			c.JSON(http.StatusInternalServerError, api.Error("could not store media file"))
+			return api.Error(http.StatusInternalServerError, err, "could not store media file")
 		}
-		return
 	}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
-		if delErr := s.blobs.Delete(ctx, media.URI); delErr != nil {
-			rlog.ErrorAttrs(ctx, "could not delete orphan blob after create media failure",
-				slog.Any("err", delErr),
-				slog.String("media_uri", media.URI),
-			)
-		}
-
-		switch {
-		case errors.Is(err, errors.ErrAlreadyExists):
-			c.JSON(http.StatusConflict, api.Error("media already exists"))
-		default:
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not create media"))
-		}
-		return
+		return s.ReplyStoreError(err, "media")
 	}
 
 	c.JSON(http.StatusCreated, api.NewMedia(media))
+	return nil
 }
 
-func (s *Server) RetrieveMediaV1(c *gin.Context) {
+// RetrieveMedia returns a single media object by ID.
+func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err   error
-		id    ulid.ULID
-		media *models.Media
-		data  []byte
-		rc    io.ReadCloser
+		err  error
+		id   ulid.ULID
+		data []byte
+		out  *models.Media
+		rc   io.ReadCloser
 	)
-	ctx, span, spanEnd := newSpan(c, "api.retrieveMedia")
-	defer func() { spanEnd("retrieved media", err) }()
 
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("media not found"))
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Media, id))
-
-	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("media not found"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get media"))
-		return
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
 
-	if rc, err = s.blobs.Get(ctx, media.URI); err != nil {
-		c.Error(err)
-		switch {
-		case errors.Is(err, errors.ErrBlobNotFound):
-			c.JSON(http.StatusNotFound, api.Error("media file not found"))
-		default:
-			c.JSON(http.StatusInternalServerError, api.Error("could not get media file"))
-		}
-		return
+	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "media")
+	}
+
+	if rc, err = s.blobs.Get(ctx, out.URI); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not get media file")
 	}
 	defer rc.Close()
 
 	if data, err = io.ReadAll(rc); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not read media file"))
-		return
+		return api.Error(http.StatusInternalServerError, err, "could not read media file")
 	}
-	media.SetData(data)
+	out.SetData(data)
 
-	if !media.ValidChecksum() {
-		c.JSON(http.StatusInternalServerError, api.Error("invalid checksum"))
-		return
+	if !out.ValidChecksum() {
+		return api.Error(http.StatusInternalServerError, errors.ErrInvalidChecksum, "invalid checksum")
 	}
 
-	c.JSON(http.StatusOK, api.NewMedia(media))
+	c.JSON(http.StatusOK, api.NewMedia(out))
+	return nil
 }
 
-func (s *Server) UpdateMediaV1(c *gin.Context) {
+// UpdateMedia updates an existing media object.
+func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err   error
-		id    ulid.ULID
-		in    *api.Media
-		media *models.Media
+		err error
+		id  ulid.ULID
+		in  *api.Media
+		out *models.Media
 	)
-	ctx, span, spanEnd := newSpan(c, "api.updateMedia")
-	defer func() { spanEnd("updated media", err) }()
 
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("media not found"))
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Media, id))
-
-	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("media not found"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get media"))
-		return
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
 
 	in = &api.Media{}
 	if err = c.BindJSON(in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse media data"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse media data")
+	}
+
+	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
+		return s.ReplyStoreError(err, "media")
 	}
 
 	// No [api.Media.File] on update. Only normalize when the client sent a name.
+	// TODO: Move to Validate() method?
 	if strings.TrimSpace(in.Name) != "" {
 		in.ID = id
-		media.Name = in.NormalizeFilename()
+		out.Name = in.NormalizeFilename()
 	}
 	if in.ContentType != "" {
-		media.ContentType = in.ContentType
+		out.ContentType = in.ContentType
 	}
 	if in.Description != "" {
-		media.Description = sql.NullString{String: in.Description, Valid: in.Description != ""}
+		out.Description = sql.NullString{String: in.Description, Valid: in.Description != ""}
 	}
 
-	if err = s.store.UpdateMedia(ctx, media); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("media not found"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not update media"))
-		return
+	if err = s.store.UpdateMedia(ctx, out); err != nil {
+		return s.ReplyStoreError(err, "media")
 	}
 
-	c.JSON(http.StatusOK, api.NewMedia(media))
+	c.JSON(http.StatusOK, api.NewMedia(out))
+	return nil
 }
 
-func (s *Server) DeleteMediaV1(c *gin.Context) {
+// DeleteMedia deletes a media object by ID.
+func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
 		id    ulid.ULID
 		media *models.Media
 	)
-	ctx, span, spanEnd := newSpan(c, "api.deleteMedia")
-	defer func() { spanEnd("deleted media", err) }()
 
-	if id, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("media not found"))
-		return
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
-	span.SetAttributes(attrs.ULID(resource.Media, id))
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("media not found"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not get media"))
-		return
+		return s.ReplyStoreError(err, "media")
 	}
 
 	if err = s.store.DeleteMedia(ctx, id); err != nil {
-		if errors.Is(err, errors.ErrNotFound) {
-			c.JSON(http.StatusNotFound, api.Error("media not found"))
-			return
-		}
-
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not delete media"))
-		return
+		return s.ReplyStoreError(err, "media")
 	}
 
 	if err = s.blobs.Delete(ctx, media.URI); err != nil {
-		rlog.ErrorAttrs(ctx, "could not delete blob after deleting media; orphan blob remains",
-			slog.Any("err", err),
-			slog.String("media_uri", media.URI),
-		)
+		return api.Error(http.StatusInternalServerError, err, "could not delete media file")
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
 }

@@ -1,107 +1,142 @@
 package mock
 
 import (
-	"context"
+	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// Experiment Transaction methods
+// ExperimentStore
 //===========================================================================
 
-func (t *Tx) ListExperiments(taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {
-	t.incCall("ListExperiments")
-	mustOn("OnListExperiments", t.OnListExperiments)
-	return t.OnListExperiments(taskID, page)
+const (
+	ListExperiments    = "ListExperiments"
+	CreateExperiment   = "CreateExperiment"
+	ExperimentExists   = "ExperimentExists"
+	RetrieveExperiment = "RetrieveExperiment"
+	UpdateExperiment   = "UpdateExperiment"
+	DeleteExperiment   = "DeleteExperiment"
+)
+
+func (s *Store) ListExperiments(filter filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
+	if s.OnListExperiments != nil {
+		s.calls[ListExperiments]++
+		return s.OnListExperiments(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListExperiments))
 }
 
-func (t *Tx) CreateExperiment(in *models.Experiment) error {
-	t.incCall("CreateExperiment")
-	mustOn("OnCreateExperiment", t.OnCreateExperiment)
-	return t.OnCreateExperiment(in)
+func (s *Store) CreateExperiment(experiment *models.Experiment) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateExperiment != nil {
+		s.calls[CreateExperiment]++
+		return s.OnCreateExperiment(experiment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateExperiment))
 }
 
-func (t *Tx) ExperimentExists(id any) (ulid.ULID, error) {
-	t.incCall("ExperimentExists")
-	mustOn("OnExperimentExists", t.OnExperimentExists)
-	return t.OnExperimentExists(id)
+func (s *Store) ExperimentExists(arg sql.NamedArg) (ulid.ULID, error) {
+	if s.OnExperimentExists != nil {
+		s.calls[ExperimentExists]++
+		return s.OnExperimentExists(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ExperimentExists))
 }
 
-func (t *Tx) SlugifyExperiment(title string, taskID ulid.ULID) (string, error) {
-	t.incCall("SlugifyExperiment")
-	mustOn("OnSlugifyExperiment", t.OnSlugifyExperiment)
-	return t.OnSlugifyExperiment(title, taskID)
+func (s *Store) RetrieveExperiment(arg sql.NamedArg) (*models.Experiment, error) {
+	if s.OnRetrieveExperiment != nil {
+		s.calls[RetrieveExperiment]++
+		return s.OnRetrieveExperiment(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveExperiment))
 }
 
-func (t *Tx) RetrieveExperiment(id any) (*models.Experiment, error) {
-	t.incCall("RetrieveExperiment")
-	mustOn("OnRetrieveExperiment", t.OnRetrieveExperiment)
-	return t.OnRetrieveExperiment(id)
+func (s *Store) UpdateExperiment(experiment *models.Experiment) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateExperiment != nil {
+		s.calls[UpdateExperiment]++
+		return s.OnUpdateExperiment(experiment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateExperiment))
 }
 
-func (t *Tx) UpdateExperiment(in *models.Experiment) error {
-	t.incCall("UpdateExperiment")
-	mustOn("OnUpdateExperiment", t.OnUpdateExperiment)
-	return t.OnUpdateExperiment(in)
-}
-
-func (t *Tx) DeleteExperiment(id ulid.ULID) error {
-	t.incCall("DeleteExperiment")
-	mustOn("OnDeleteExperiment", t.OnDeleteExperiment)
-	return t.OnDeleteExperiment(id)
+func (s *Store) DeleteExperiment(arg sql.NamedArg) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteExperiment != nil {
+		s.calls[DeleteExperiment]++
+		return s.OnDeleteExperiment(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteExperiment))
 }
 
 //===========================================================================
-// Experiment Store methods
+// ExperimentTestCaseStore
 //===========================================================================
 
-func (s *Store) ListExperiments(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error) {
-	s.incCall("ListExperiments")
-	fn, _ := s.takeOn("OnListExperiments").(func(ctx context.Context, taskID ulid.ULID, page *models.ULIDCursor) (*models.ExperimentPage, error))
-	mustOn("OnListExperiments", fn)
-	return fn(ctx, taskID, page)
+const (
+	ListExperimentTestCases    = "ListExperimentTestCases"
+	CreateExperimentTestCase   = "CreateExperimentTestCase"
+	RetrieveExperimentTestCase = "RetrieveExperimentTestCase"
+	UpdateExperimentTestCase   = "UpdateExperimentTestCase"
+	DeleteExperimentTestCase   = "DeleteExperimentTestCase"
+)
+
+func (s *Store) ListExperimentTestCases(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
+	if s.OnListExperimentTestCases != nil {
+		s.calls[ListExperimentTestCases]++
+		return s.OnListExperimentTestCases(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListExperimentTestCases))
 }
 
-func (s *Store) CreateExperiment(ctx context.Context, in *models.Experiment) error {
-	s.incCall("CreateExperiment")
-	fn, _ := s.takeOn("OnCreateExperiment").(func(context.Context, *models.Experiment) error)
-	mustOn("OnCreateExperiment", fn)
-	return fn(ctx, in)
+func (s *Store) CreateExperimentTestCase(row *models.ExperimentTestCase) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateExperimentTestCase != nil {
+		s.calls[CreateExperimentTestCase]++
+		return s.OnCreateExperimentTestCase(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateExperimentTestCase))
 }
 
-func (s *Store) CreateCompassExperiments(ctx context.Context, experiments []*models.Experiment) ([]*models.Experiment, error) {
-	s.incCall("CreateCompassExperiments")
-	fn, _ := s.takeOn("OnCreateCompassExperiments").(func(context.Context, []*models.Experiment) ([]*models.Experiment, error))
-	mustOn("OnCreateCompassExperiments", fn)
-	return fn(ctx, experiments)
+func (s *Store) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error) {
+	if s.OnRetrieveExperimentTestCase != nil {
+		s.calls[RetrieveExperimentTestCase]++
+		return s.OnRetrieveExperimentTestCase(experimentID, testCaseVersionID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveExperimentTestCase))
 }
 
-func (s *Store) ExperimentExists(ctx context.Context, id any) (ulid.ULID, error) {
-	s.incCall("ExperimentExists")
-	fn, _ := s.takeOn("OnExperimentExists").(func(context.Context, any) (ulid.ULID, error))
-	mustOn("OnExperimentExists", fn)
-	return fn(ctx, id)
+func (s *Store) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateExperimentTestCase != nil {
+		s.calls[UpdateExperimentTestCase]++
+		return s.OnUpdateExperimentTestCase(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateExperimentTestCase))
 }
 
-func (s *Store) RetrieveExperiment(ctx context.Context, id any) (*models.Experiment, error) {
-	s.incCall("RetrieveExperiment")
-	fn, _ := s.takeOn("OnRetrieveExperiment").(func(context.Context, any) (*models.Experiment, error))
-	mustOn("OnRetrieveExperiment", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) UpdateExperiment(ctx context.Context, in *models.Experiment) error {
-	s.incCall("UpdateExperiment")
-	fn, _ := s.takeOn("OnUpdateExperiment").(func(context.Context, *models.Experiment) error)
-	mustOn("OnUpdateExperiment", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) DeleteExperiment(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteExperiment")
-	fn, _ := s.takeOn("OnDeleteExperiment").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteExperiment", fn)
-	return fn(ctx, id)
+func (s *Store) DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteExperimentTestCase != nil {
+		s.calls[DeleteExperimentTestCase]++
+		return s.OnDeleteExperimentTestCase(experimentID, testCaseVersionID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteExperimentTestCase))
 }

@@ -1,0 +1,106 @@
+{{ define "addGlobalCatalogRuleModal" }}
+<div id="addGlobalCatalogRuleModal" class="modal fade" tabindex="-1" aria-labelledby="addGlobalCatalogRuleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header align-items-start">
+                <div>
+                    <h3 class="modal-title">Add Global Catalog Rule</h3>
+                    <p class="mb-0">Global rules apply to all providers and take precedence over provider-level rules.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addGlobalCatalogRuleForm" data-bs-backdrop="static" hx-validate="true">
+                    <!-- Rule type -->
+                    <div class="mb-4" id="ruleTypeContainer">
+                        <label for="ruleTypeName" class="form-label fw-semibold">Rule type</label>
+                        <select id="ruleTypeName" name="ruleTypeName" class="form-select select2" required>
+                            <option value="auto_latest_version">Auto latest version</option>
+                            <option value="license_type">License type</option>
+                            <option value="licensor">Licensor</option>
+                            <option value="model_size">Model size</option>
+                            <option value="cost_ceiling">Cost ceiling</option>
+                            <option value="energy_usage">Energy usage</option>
+                        </select>
+                        <div class="form-text" id="ruleTypeDescriptionContainer">
+                            <p class="mb-0">Always resolve to the latest available version of a model</p>
+                        </div>
+                    </div>
+                    <!-- Permitted licenses (for license type rule) -->
+                    <div class="mb-4 d-none" id="permittedLicensesContainer">
+                        <label for="permittedLicenses" class="form-label fw-semibold">Permitted licenses</label>
+                        <select id="permittedLicenses" name="permittedLicenses" class="form-select select2" required>
+                            <option value="commercial">Commercial</option>
+                            <option value="apache_20">Apache 2.0</option>
+                            <option value="mrl_v1">MRL v1</option>
+                            <option value="mit">MIT</option>
+                            <option value="bsd_3">BSD-3</option>
+                            <option value="gpl_3_0">GPL-3.0</option>
+                        </select>
+                    </div>
+                    <!-- Action (for licensor rule) -->
+                    <div class="mb-4 d-none" id="actionContainer">
+                        <label for="action" class="form-label fw-semibold">Action</label>
+                        <select id="action" name="action" class="form-select select2" required>
+                            <option value="block">Block listed licensors</option>
+                            <option value="allow">Allow only listed licensors</option>
+                        </select>
+                    </div>
+                    <!-- Licensors (for licensor rule) -->
+                    <div class="mb-4 d-none" id="licensorsContainer">
+                        <label for="licensors" class="form-label fw-semibold">Licensors</label>
+                        <select id="licensors" name="licensors" class="form-select select2" required>
+                            <option value="openai">OpenAI</option>
+                            <option value="anthropic">Anthropic</option>
+                            <option value="meta">Meta</option>
+                            <option value="google">Google</option>
+                            <option value="mistralai">Mistral AI</option>
+                            <option value="amazon">Amazon</option>
+                            <option value="microsoft">Microsoft</option>
+                            <option value="cohere">Cohere</option>
+                            <option value="stabilityai">Stability AI</option>
+                        </select>
+                    </div>
+                    <!-- Maximum size (for model size rule) -->
+                    <div class="mb-4 d-none" id="modelSizeContainer">
+                        <label for="modelSize" class="form-label fw-semibold">Model size (billions of parameters)</label>
+                        <input id="modelSize" name="modelSize" type="number" class="form-control" required placeholder="70">
+                    </div>
+                    <!-- Maximum input cost (for cost ceiling rule) -->
+                    <div class="mb-4 d-none" id="inputCostCeilingContainer">
+                        <label for="inputCostCeiling" class="form-label fw-semibold">Maximum input cost per 1M tokens ($)</label>
+                        <input id="inputCostCeiling" name="inputCostCeiling" type="number" class="form-control" required placeholder="leave blank for no limit">
+                    </div>
+                    <!-- Maximum output cost (for cost ceiling rule) -->
+                    <div class="mb-4 d-none" id="outputCostCeilingContainer">
+                        <label for="outputCostCeiling" class="form-label fw-semibold">Maximum output cost per 1M tokens ($)</label>
+                        <input id="outputCostCeiling" name="outputCostCeiling" type="number" class="form-control" required placeholder="leave blank for no limit">
+                    </div>
+                    <!-- Maximum energy level (for energy usage rule) -->
+                    <div class="mb-4 d-none" id="energyLevelContainer">
+                        <label for="energyLevel" class="form-label fw-semibold">Maximum energy level</label>
+                        <select id="energyLevel" name="energyLevel" class="form-select select2" required>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="very_high">Very high</option>
+                        </select>
+                    </div>
+                    <!-- Note-->
+                    <div class="mb-4" id="noteContainer">
+                        <label for="note" class="form-label fw-semibold">Notes (optional)</label>
+                        <textarea id="note" name="note" class="form-control" rows="3" placeholder="Explain why this rule exists..."></textarea>
+                    </div>
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between gap-2">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <div class="d-flex gap-2">
+                            <button type="submit" id="addGlobalCatalogRuleButton" class="btn btn-primary">Add Rule</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}

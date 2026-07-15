@@ -12,8 +12,8 @@
   <script>
     (function () {
       const id = "{{ .ID }}";
-      // begin | status | cancel under /v1/integrations/:id/oauth/
-      const base = "/v1/integrations/" + id + "/oauth/";
+      // begin | status | cancel under /v2/integrations/:id/oauth/
+      const base = "/v2/integrations/" + id + "/oauth/";
       const statusEl = document.getElementById("oauth-flow-status");
       const errPanel = document.getElementById("oauth-error-panel");
       const errEl = document.getElementById("oauth-flow-error");

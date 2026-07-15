@@ -1,81 +1,71 @@
 package mock
 
 import (
-	"context"
-
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// Generation Transaction methods
+// GenerationStore
 //===========================================================================
 
-func (t *Tx) ListGenerations(experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
-	t.incCall("ListGenerations")
-	mustOn("OnListGenerations", t.OnListGenerations)
-	return t.OnListGenerations(experimentID, page)
+const (
+	ListGenerations    = "ListGenerations"
+	CreateGeneration   = "CreateGeneration"
+	RetrieveGeneration = "RetrieveGeneration"
+	UpdateGeneration   = "UpdateGeneration"
+	DeleteGeneration   = "DeleteGeneration"
+)
+
+func (s *Store) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
+	if s.OnListGenerations != nil {
+		s.calls[ListGenerations]++
+		return s.OnListGenerations(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListGenerations))
 }
 
-func (t *Tx) CreateGeneration(in *models.Generation) error {
-	t.incCall("CreateGeneration")
-	mustOn("OnCreateGeneration", t.OnCreateGeneration)
-	return t.OnCreateGeneration(in)
+func (s *Store) CreateGeneration(generation *models.Generation) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateGeneration != nil {
+		s.calls[CreateGeneration]++
+		return s.OnCreateGeneration(generation)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateGeneration))
 }
 
-func (t *Tx) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
-	t.incCall("RetrieveGeneration")
-	mustOn("OnRetrieveGeneration", t.OnRetrieveGeneration)
-	return t.OnRetrieveGeneration(id)
+func (s *Store) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
+	if s.OnRetrieveGeneration != nil {
+		s.calls[RetrieveGeneration]++
+		return s.OnRetrieveGeneration(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveGeneration))
 }
 
-func (t *Tx) UpdateGeneration(in *models.Generation) error {
-	t.incCall("UpdateGeneration")
-	mustOn("OnUpdateGeneration", t.OnUpdateGeneration)
-	return t.OnUpdateGeneration(in)
+func (s *Store) UpdateGeneration(generation *models.Generation) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateGeneration != nil {
+		s.calls[UpdateGeneration]++
+		return s.OnUpdateGeneration(generation)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateGeneration))
 }
 
-func (t *Tx) DeleteGeneration(id ulid.ULID) error {
-	t.incCall("DeleteGeneration")
-	mustOn("OnDeleteGeneration", t.OnDeleteGeneration)
-	return t.OnDeleteGeneration(id)
-}
-
-//===========================================================================
-// Generation Store methods
-//===========================================================================
-
-func (s *Store) ListGenerations(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error) {
-	s.incCall("ListGenerations")
-	fn, _ := s.takeOn("OnListGenerations").(func(ctx context.Context, experimentID ulid.ULID, page *models.ULIDCursor) (*models.GenerationPage, error))
-	mustOn("OnListGenerations", fn)
-	return fn(ctx, experimentID, page)
-}
-
-func (s *Store) CreateGeneration(ctx context.Context, in *models.Generation) error {
-	s.incCall("CreateGeneration")
-	fn, _ := s.takeOn("OnCreateGeneration").(func(context.Context, *models.Generation) error)
-	mustOn("OnCreateGeneration", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) RetrieveGeneration(ctx context.Context, id ulid.ULID) (*models.Generation, error) {
-	s.incCall("RetrieveGeneration")
-	fn, _ := s.takeOn("OnRetrieveGeneration").(func(context.Context, ulid.ULID) (*models.Generation, error))
-	mustOn("OnRetrieveGeneration", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) UpdateGeneration(ctx context.Context, in *models.Generation) error {
-	s.incCall("UpdateGeneration")
-	fn, _ := s.takeOn("OnUpdateGeneration").(func(context.Context, *models.Generation) error)
-	mustOn("OnUpdateGeneration", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) DeleteGeneration(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteGeneration")
-	fn, _ := s.takeOn("OnDeleteGeneration").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteGeneration", fn)
-	return fn(ctx, id)
+func (s *Store) DeleteGeneration(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteGeneration != nil {
+		s.calls[DeleteGeneration]++
+		return s.OnDeleteGeneration(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteGeneration))
 }

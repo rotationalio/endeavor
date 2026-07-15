@@ -6,23 +6,16 @@
 {{ define "content" }}
 
 <section class="mb-3">
-    <h1>LLM Registry</h1>
+    <h1>AI Model Registry</h1>
 </section>
 
 <section class="card">
   <div class="card-body">
-    <p class="fs-4">The LLM Registry is a collection of LLMs that are available to be used in experiments. Endeavor
-      currently uses OpenRouter as the default provider for LLMs in the registry. To learn more about OpenRouter and how
-      to create an account, visit the
-      <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">OpenRouter website</a>.
-      If you need assistance setting up an OpenRouter account, contact the Endeavor support team at
-      <a href="mailto:support@rotational.io">support@rotational.io</a>.
-    </p>
-    <p class="fs-4">
-      OpenRouter provides slugs for each model that can be used to add the model to the registry. To find the slug for a model, visit OpenRouter's <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer">models page</a>.
+    <p class="fs-4">The AI Model Registry shows all models your workspace can use across providers, including their capabilities, costs, and governance status.
+      Use filters to narrow by provider, modality, cost, and access level.
     </p>
     <p class="fs-4 mb-0">
-      <span class="fw-semibold">Note:</span> Once an LLM is associated with an active experiment, it cannot be removed from the registry.
+      Models may be available in experiments only or in experiments and production, sometimes limited to specific environments (e.g. Staging vs. Production). Learn more under <a href="/governance" target="_blank" rel="noopener noreferrer">Governance</a>.
     </p>
   </div>
 </section>

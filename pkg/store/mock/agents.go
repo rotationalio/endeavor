@@ -1,100 +1,80 @@
 package mock
 
 import (
-	"context"
-
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// Agent Transaction methods
+// AgentStore
 //===========================================================================
 
-func (t *Tx) ListAgents(page *models.ULIDCursor) (*models.AgentPage, error) {
-	t.incCall("ListAgents")
-	mustOn("OnListAgents", t.OnListAgents)
-	return t.OnListAgents(page)
+const (
+	ListAgents    = "ListAgents"
+	CreateAgent   = "CreateAgent"
+	AgentExists   = "AgentExists"
+	RetrieveAgent = "RetrieveAgent"
+	UpdateAgent   = "UpdateAgent"
+	DeleteAgent   = "DeleteAgent"
+)
+
+func (s *Store) ListAgents(filter filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
+	if s.OnListAgents != nil {
+		s.calls[ListAgents]++
+		return s.OnListAgents(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListAgents))
 }
 
-func (t *Tx) CreateAgent(in *models.Agent) error {
-	t.incCall("CreateAgent")
-	mustOn("OnCreateAgent", t.OnCreateAgent)
-	return t.OnCreateAgent(in)
+func (s *Store) CreateAgent(agent *models.Agent) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateAgent != nil {
+		s.calls[CreateAgent]++
+		return s.OnCreateAgent(agent)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateAgent))
 }
 
-func (t *Tx) AgentExists(id any) (ulid.ULID, error) {
-	t.incCall("AgentExists")
-	mustOn("OnAgentExists", t.OnAgentExists)
-	return t.OnAgentExists(id)
+func (s *Store) AgentExists(arg sql.NamedArg) (ulid.ULID, error) {
+	if s.OnAgentExists != nil {
+		s.calls[AgentExists]++
+		return s.OnAgentExists(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", AgentExists))
 }
 
-func (t *Tx) SlugifyAgent(s string) (string, error) {
-	t.incCall("SlugifyAgent")
-	mustOn("OnSlugifyAgent", t.OnSlugifyAgent)
-	return t.OnSlugifyAgent(s)
+func (s *Store) RetrieveAgent(arg sql.NamedArg) (*models.Agent, error) {
+	if s.OnRetrieveAgent != nil {
+		s.calls[RetrieveAgent]++
+		return s.OnRetrieveAgent(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveAgent))
 }
 
-func (t *Tx) RetrieveAgent(id any) (*models.Agent, error) {
-	t.incCall("RetrieveAgent")
-	mustOn("OnRetrieveAgent", t.OnRetrieveAgent)
-	return t.OnRetrieveAgent(id)
+func (s *Store) UpdateAgent(agent *models.Agent) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateAgent != nil {
+		s.calls[UpdateAgent]++
+		return s.OnUpdateAgent(agent)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateAgent))
 }
 
-func (t *Tx) UpdateAgent(in *models.Agent) error {
-	t.incCall("UpdateAgent")
-	mustOn("OnUpdateAgent", t.OnUpdateAgent)
-	return t.OnUpdateAgent(in)
-}
-
-func (t *Tx) DeleteAgent(id ulid.ULID) error {
-	t.incCall("DeleteAgent")
-	mustOn("OnDeleteAgent", t.OnDeleteAgent)
-	return t.OnDeleteAgent(id)
-}
-
-//===========================================================================
-// Agent Store methods
-//===========================================================================
-
-func (s *Store) ListAgents(ctx context.Context, page *models.ULIDCursor) (*models.AgentPage, error) {
-	s.incCall("ListAgents")
-	fn, _ := s.takeOn("OnListAgents").(func(context.Context, *models.ULIDCursor) (*models.AgentPage, error))
-	mustOn("OnListAgents", fn)
-	return fn(ctx, page)
-}
-
-func (s *Store) CreateAgent(ctx context.Context, in *models.Agent) error {
-	s.incCall("CreateAgent")
-	fn, _ := s.takeOn("OnCreateAgent").(func(context.Context, *models.Agent) error)
-	mustOn("OnCreateAgent", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) AgentExists(ctx context.Context, id any) (ulid.ULID, error) {
-	s.incCall("AgentExists")
-	fn, _ := s.takeOn("OnAgentExists").(func(context.Context, any) (ulid.ULID, error))
-	mustOn("OnAgentExists", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) RetrieveAgent(ctx context.Context, id any) (*models.Agent, error) {
-	s.incCall("RetrieveAgent")
-	fn, _ := s.takeOn("OnRetrieveAgent").(func(context.Context, any) (*models.Agent, error))
-	mustOn("OnRetrieveAgent", fn)
-	return fn(ctx, id)
-}
-
-func (s *Store) UpdateAgent(ctx context.Context, in *models.Agent) error {
-	s.incCall("UpdateAgent")
-	fn, _ := s.takeOn("OnUpdateAgent").(func(context.Context, *models.Agent) error)
-	mustOn("OnUpdateAgent", fn)
-	return fn(ctx, in)
-}
-
-func (s *Store) DeleteAgent(ctx context.Context, id ulid.ULID) error {
-	s.incCall("DeleteAgent")
-	fn, _ := s.takeOn("OnDeleteAgent").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteAgent", fn)
-	return fn(ctx, id)
+func (s *Store) DeleteAgent(arg sql.NamedArg) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteAgent != nil {
+		s.calls[DeleteAgent]++
+		return s.OnDeleteAgent(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteAgent))
 }

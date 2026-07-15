@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) media/serve is disabled in default builds until fully migrated.
+
 package mediaserve
 
 import (
@@ -11,7 +15,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -86,7 +90,7 @@ func Handler(tr trace.Tracer) gin.HandlerFunc {
 			span.SetAttributes(
 				attrs.ULID(resource.Grant, res.Redemption.GrantID),
 				attrs.ULID(resource.Media, res.Redemption.ResourceID),
-				attrs.String("mediaserve.grant.kind", res.Redemption.GrantKind.String()),
+				attrs.String("mediaserve.grant.kind", res.Redemption.ResourceType.String()),
 				attrs.Int("mediaserve.use_count", res.Redemption.UseCount),
 				attrs.Int("mediaserve.max_uses", res.Redemption.MaxUses),
 			)
@@ -148,7 +152,7 @@ func logClientFetch(c *gin.Context, infoAttrs, debugAttrs []slog.Attr, outcome s
 	if red != nil {
 		tail = append(tail,
 			slog.String("grant_id", red.GrantID.String()),
-			slog.String("grant_kind", red.GrantKind.String()),
+			slog.String("grant_kind", red.ResourceType.String()),
 			slog.String("resource_id", red.ResourceID.String()),
 			slog.Int("use_count", red.UseCount),
 			slog.Int("max_uses", red.MaxUses),

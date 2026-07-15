@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/storev2/models"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 	perrors "go.rtnl.ai/x/purser/errors"

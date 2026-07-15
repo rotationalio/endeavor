@@ -5,7 +5,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	storev2models "go.rtnl.ai/endeavor/pkg/storev2/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -59,7 +58,6 @@ func (s *Server) BindStudioSession(c *gin.Context, view StudioView) {
 // UpdateAgentSession refreshes agent name and slug in the session after an in-place API update
 // (e.g. HTMX) when the session already points at that agent. It does not perform a full bind; new
 // pages should use [BindStudioSession] with [StudioViewAgent] instead.
-// TODO: Update to use store v2 Agent model.
 func (s *Server) UpdateAgentSession(c *gin.Context, agent *models.Agent) {
 	session := scene.GetSession(c)
 	if session == nil {
@@ -87,7 +85,7 @@ func (s *Server) bindSessionAgent(c *gin.Context, agentID ulid.ULID) {
 	if session.AgentID == nil || *session.AgentID != agentID {
 		session.AgentID = &agentID
 
-		agent, err := s.storev2.RetrieveAgent(c.Request.Context(), agentID)
+		agent, err := s.store.RetrieveAgent(c.Request.Context(), agentID)
 		if err != nil {
 			rlog.WarnAttrs(c.Request.Context(), "could not retrieve agent for session", slog.Any("err", err))
 			return
@@ -105,7 +103,7 @@ func (s *Server) bindSessionAgent(c *gin.Context, agentID ulid.ULID) {
 // applyTaskToSession sets task fields on the in-memory [scene.Session] and puts it in the Gin
 // context (without emitting a `Set-Cookie` yet) so [bindSessionAgent] sees the task, then binds
 // the parent agent. A single [scene.SetSession] from [bindSessionAgent] then writes the cookie.
-func (s *Server) applyTaskToSession(c *gin.Context, task *storev2models.Task) {
+func (s *Server) applyTaskToSession(c *gin.Context, task *models.Task) {
 	session := scene.GetSession(c)
 	if session == nil {
 		session = &scene.Session{}
@@ -124,7 +122,7 @@ func (s *Server) applyTaskToSession(c *gin.Context, task *storev2models.Task) {
 
 // bindSessionTask ensures task fields and hint for the given task id.
 func (s *Server) bindSessionTask(c *gin.Context, taskID ulid.ULID) {
-	task, err := s.storev2.RetrieveTask(c.Request.Context(), taskID)
+	task, err := s.store.RetrieveTask(c.Request.Context(), taskID)
 	if err != nil {
 		rlog.WarnAttrs(c.Request.Context(), "could not retrieve task for session", slog.Any("err", err))
 		return
@@ -141,7 +139,7 @@ func (s *Server) bindSessionExperiment(c *gin.Context, experimentID ulid.ULID) {
 		return
 	}
 
-	task, err := s.storev2.RetrieveTask(ctx, experiment.TaskID)
+	task, err := s.store.RetrieveTask(ctx, experiment.TaskID)
 	if err != nil {
 		rlog.WarnAttrs(ctx, "could not retrieve task for session", slog.Any("err", err))
 		return

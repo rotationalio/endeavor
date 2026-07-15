@@ -1,0 +1,122 @@
+package api_test
+
+// Unit tests for APIv2 integration types.
+
+import (
+	"database/sql"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/ulid"
+)
+
+//=============================================================================
+// Integration Validation
+//=============================================================================
+
+// TestIntegrationValidate verifies integration create and update validation rules.
+func TestIntegrationValidate(t *testing.T) {
+	t.Run("validate calls dto read only checks", func(t *testing.T) {
+		integration := &api.Integration{
+			DTO:      api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
+			Name:     "Example",
+			Endpoint: "https://example.com/mcp",
+		}
+		errtest.RequireValidationFields(t, integration.Validate(true), "id", "created", "modified")
+	})
+
+	t.Run("create requires name and endpoint", func(t *testing.T) {
+		errtest.RequireValidationFields(t, (&api.Integration{}).Validate(true), "name", "endpoint")
+	})
+
+	t.Run("update requires status", func(t *testing.T) {
+		integration := &api.Integration{Name: "Example", Endpoint: "https://example.com/mcp"}
+		errtest.RequireValidationFields(t, integration.Validate(false), "status")
+	})
+}
+
+//=============================================================================
+// Integration Conversions
+//=============================================================================
+
+// TestIntegrationModelRoundTrip verifies conversion of integration metadata and capabilities.
+func TestIntegrationModelRoundTrip(t *testing.T) {
+	created := fields.TimeNow()
+	store := &models.Integration{
+		BaseModel:       tidal.BaseModel{ID: ulid.Make(), Created: created, Modified: created},
+		Meta:            mustJSONB(t, map[string]any{"team": "platform"}),
+		Name:            "Example",
+		Endpoint:        nullableString("https://example.com/mcp"),
+		ProtocolVersion: nullableString("2025-03-26"),
+		Capabilities: &models.Capabilities{
+			Completions:  mustJSONB(t, map[string]any{"enabled": true}),
+			Experimental: mustJSONB(t, map[string]any{"feature": "x"}),
+			Logging:      mustJSONB(t, map[string]any{"enabled": true}),
+			Prompts:      &models.PromptCapability{ListChanged: true},
+			Resources:    &models.ResourceCapability{ListChanged: true, Subscribe: true},
+			Tools:        &models.ToolCapability{ListChanged: true},
+		},
+		ServerInfo:   mustJSONB(t, map[string]any{"name": "server"}),
+		Instructions: nullableString("Use the tools carefully."),
+		Status:       client.StatusConnected,
+	}
+
+	out, err := api.NewIntegration(store)
+	require.NoError(t, err)
+	require.Equal(t, store.ID, out.ID)
+	require.Equal(t, "platform", out.Meta["team"])
+	require.Equal(t, true, out.Capabilities.Prompts.ListChanged)
+	require.Equal(t, true, out.Capabilities.Resources.Subscribe)
+	require.Equal(t, "server", out.ServerInfo["name"])
+
+	back, err := out.Model()
+	require.NoError(t, err)
+	require.True(t, store.Equal(back))
+}
+
+//=============================================================================
+// Integration List Wrappers
+//=============================================================================
+
+// TestIntegrationListAndDetail verifies integration collection and detail wrappers.
+func TestIntegrationListAndDetail(t *testing.T) {
+	store := &models.Integration{Name: "Example", Endpoint: nullableString("https://example.com/mcp")}
+	store.ID = ulid.Make()
+	page := paging.NewPage(&paging.PageQuery{PageSize: 10, Offset: 2})
+
+	list, err := api.NewIntegrationList([]*models.Integration{store}, page)
+	require.NoError(t, err)
+	require.Equal(t, page, list.Page)
+	require.Len(t, list.Integrations, 1)
+
+	detail, err := api.NewIntegrationDetail(store, nil, nil, nil)
+	require.NoError(t, err)
+	require.Equal(t, store.ID, detail.ID)
+	require.Empty(t, detail.Prompts)
+	require.Empty(t, detail.Resources)
+	require.Empty(t, detail.Tools)
+}
+
+//=============================================================================
+// Test Helpers
+//=============================================================================
+
+func mustJSONB(t *testing.T, value any) fields.NullJSONB {
+	t.Helper()
+
+	var out fields.NullJSONB
+	require.NoError(t, out.MarshalFrom(value))
+	return out
+}
+
+func nullableString(value string) (out sql.NullString) {
+	return sql.NullString{String: value, Valid: value != ""}
+}

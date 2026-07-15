@@ -1,95 +1,71 @@
 package mock
 
 import (
-	"context"
-
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"database/sql"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
-// Comment Transaction methods
+// CommentStore
 //===========================================================================
 
-func (t *Tx) CreateComment(comment *models.Comment) error {
-	t.incCall("CreateComment")
-	mustOn("OnCreateComment", t.OnCreateComment)
-	return t.OnCreateComment(comment)
+const (
+	ListComments    = "ListComments"
+	CreateComment   = "CreateComment"
+	RetrieveComment = "RetrieveComment"
+	UpdateComment   = "UpdateComment"
+	DeleteComment   = "DeleteComment"
+)
+
+func (s *Store) ListComments(filter filter.ListFilter) (tidal.Cursor[*models.Comment], error) {
+	if s.OnListComments != nil {
+		s.calls[ListComments]++
+		return s.OnListComments(filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListComments))
 }
 
-func (t *Tx) ListComments(objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error) {
-	t.incCall("ListComments")
-	mustOn("OnListComments", t.OnListComments)
-	return t.OnListComments(objectID, objectType, page)
+func (s *Store) CreateComment(comment *models.Comment) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateComment != nil {
+		s.calls[CreateComment]++
+		return s.OnCreateComment(comment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateComment))
 }
 
-func (t *Tx) RetrieveComment(commentID ulid.ULID) (*models.Comment, error) {
-	t.incCall("RetrieveComment")
-	mustOn("OnRetrieveComment", t.OnRetrieveComment)
-	return t.OnRetrieveComment(commentID)
+func (s *Store) RetrieveComment(id ulid.ULID) (*models.Comment, error) {
+	if s.OnRetrieveComment != nil {
+		s.calls[RetrieveComment]++
+		return s.OnRetrieveComment(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveComment))
 }
 
-func (t *Tx) UpdateComment(comment *models.Comment) error {
-	t.incCall("UpdateComment")
-	mustOn("OnUpdateComment", t.OnUpdateComment)
-	return t.OnUpdateComment(comment)
+func (s *Store) UpdateComment(comment *models.Comment) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateComment != nil {
+		s.calls[UpdateComment]++
+		return s.OnUpdateComment(comment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateComment))
 }
 
-func (t *Tx) DeleteComment(commentID ulid.ULID) error {
-	t.incCall("DeleteComment")
-	mustOn("OnDeleteComment", t.OnDeleteComment)
-	return t.OnDeleteComment(commentID)
-}
-
-func (t *Tx) DeleteAllComments(objectID ulid.ULID, objectType enum.ContentType) error {
-	t.incCall("DeleteAllComments")
-	mustOn("OnDeleteAllComments", t.OnDeleteAllComments)
-	return t.OnDeleteAllComments(objectID, objectType)
-}
-
-//===========================================================================
-// Comment Store methods
-//===========================================================================
-
-func (s *Store) ListComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error) {
-	s.incCall("ListComments")
-	fn, _ := s.takeOn("OnListComments").(func(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType, page *models.ULIDCursor) (*models.CommentPage, error))
-	mustOn("OnListComments", fn)
-	return fn(ctx, objectID, objectType, page)
-}
-
-func (s *Store) CreateComment(ctx context.Context, comment *models.Comment) error {
-	s.incCall("CreateComment")
-	fn, _ := s.takeOn("OnCreateComment").(func(ctx context.Context, comment *models.Comment) error)
-	mustOn("OnCreateComment", fn)
-	return fn(ctx, comment)
-}
-
-func (s *Store) RetrieveComment(ctx context.Context, commentID ulid.ULID) (*models.Comment, error) {
-	s.incCall("RetrieveComment")
-	fn, _ := s.takeOn("OnRetrieveComment").(func(context.Context, ulid.ULID) (*models.Comment, error))
-	mustOn("OnRetrieveComment", fn)
-	return fn(ctx, commentID)
-}
-
-func (s *Store) UpdateComment(ctx context.Context, comment *models.Comment) error {
-	s.incCall("UpdateComment")
-	fn, _ := s.takeOn("OnUpdateComment").(func(ctx context.Context, comment *models.Comment) error)
-	mustOn("OnUpdateComment", fn)
-	return fn(ctx, comment)
-}
-
-func (s *Store) DeleteComment(ctx context.Context, commentID ulid.ULID) error {
-	s.incCall("DeleteComment")
-	fn, _ := s.takeOn("OnDeleteComment").(func(context.Context, ulid.ULID) error)
-	mustOn("OnDeleteComment", fn)
-	return fn(ctx, commentID)
-}
-
-func (s *Store) DeleteAllComments(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType) error {
-	s.incCall("DeleteAllComments")
-	fn, _ := s.takeOn("OnDeleteAllComments").(func(ctx context.Context, objectID ulid.ULID, objectType enum.ContentType) error)
-	mustOn("OnDeleteAllComments", fn)
-	return fn(ctx, objectID, objectType)
+func (s *Store) DeleteComment(id ulid.ULID) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnDeleteComment != nil {
+		s.calls[DeleteComment]++
+		return s.OnDeleteComment(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", DeleteComment))
 }

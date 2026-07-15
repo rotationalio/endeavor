@@ -1,3 +1,7 @@
+//go:build legacy_v1
+
+// FIXME: (v2-store) media/serve is disabled in default builds until fully migrated.
+
 // Package mediaserve mints short-lived public URLs for [models.Media] rows and
 // serves file bytes when a caller presents the matching signed token.
 //
@@ -21,7 +25,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/storev2/resource"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -163,10 +167,10 @@ func Open(ctx context.Context, rawToken string) (*OpenResult, error) {
 	}
 
 	// Only media-serve grants are supported here.
-	if redemption.GrantKind != enum.GrantKindMediaServe {
+	if redemption.ResourceType != enum.GrantKindMediaServe {
 		teltrace.AddSpanEvent(ctx, "mediaserve.open.unsupported_grant_kind",
-			attrs.String("mediaserve.grant.kind", redemption.GrantKind.String()))
-		return nil, fmt.Errorf("mediaserve: unsupported grant kind %s", redemption.GrantKind.String())
+			attrs.String("mediaserve.grant.kind", redemption.ResourceType.String()))
+		return nil, fmt.Errorf("mediaserve: unsupported grant kind %s", redemption.ResourceType.String())
 	}
 
 	// Load media metadata for response headers and the blob URI.

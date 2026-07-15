@@ -20,17 +20,13 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/coffer"
-	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/flask"
 	"go.rtnl.ai/endeavor/pkg/horizon/beacon"
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
 	"go.rtnl.ai/endeavor/pkg/store"
-	storev2 "go.rtnl.ai/endeavor/pkg/storev2"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -59,17 +55,14 @@ type Server struct {
 	auth              *quarterdeck.Quarterdeck
 	authenticate      gin.HandlerFunc
 	blobs             blobs.Store
-	compass           compass.Client
 	conf              config.Config
 	csrf              csrf.TokenHandler
 	errc              chan error
-	flask             *flask.Flask
 	inference         inference.Client
 	router            *gin.Engine
 	srv               *http.Server
 	started           time.Time
-	store             store.Store
-	storev2           *storev2.Store // TODO: create a store.Get() like config.Get()
+	store             *store.Store // TODO: create a store.Get() like config.Get()
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
 	tasks             *radish.TaskManager
@@ -96,16 +89,11 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Connect to the configured storev2 database.
-	if s.storev2, err = storev2.Open(s.conf.DatabaseURL); err != nil {
-		return nil, err
-	}
-
 	// Initialize the Purser's coffer secret store when coffer is enabled. Tests that
 	// do not exercise coffer leave [config.CofferConfig.Enabled] false (the default in
 	// [conftest.Unmarked]) so [server.New] succeeds against a fresh mock store.
 	if s.conf.Coffer.Enabled {
-		if err = coffer.Init(context.Background(), s.storev2, s.conf.Coffer); err != nil {
+		if err = coffer.Init(context.Background(), s.store, s.conf.Coffer); err != nil {
 			return nil, fmt.Errorf("coffer init: %w", err)
 		}
 	} else {
@@ -115,11 +103,6 @@ func New() (s *Server, err error) {
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {
-		return nil, err
-	}
-
-	// Connect to the compass client.
-	if s.compass, err = compass.New(s.conf.Compass.Base); err != nil {
 		return nil, err
 	}
 
@@ -143,10 +126,7 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Create the experiment run handler
-	if s.flask, err = flask.New(s.store, s.tasks, s.inference); err != nil {
-		return nil, err
-	}
+	// TODO: flask was disabled here but we need to add the horizon endeavor runner init as needed here.
 
 	// Initialize the mcp subsystem
 	mcp.Initialize(s.store, s.tasks)
@@ -161,8 +141,7 @@ func New() (s *Server, err error) {
 	s.router.UseRawPath = false
 	s.router.UnescapePathValues = true
 
-	// Initialize the mediaserve subsystem before routes are registered.
-	mediaserve.Init(s.conf.Origin, s.store, s.blobs)
+	// FIXME: (v2-store) mediaserve is temporarily disabled until it uses storev2.
 
 	if err = s.setupRoutes(); err != nil {
 		return nil, err
@@ -315,10 +294,10 @@ func (s *Server) Shutdown() (err error) {
 		err = errors.Join(err, fmt.Errorf("could not shutdown blob store: %w", serr))
 	}
 
-	// Shutdown the storev2 database
-	if s.storev2 != nil {
-		if serr := s.storev2.Close(); serr != nil {
-			err = errors.Join(err, fmt.Errorf("could not shutdown storev2: %w", serr))
+	// Shutdown the database store
+	if s.store != nil {
+		if serr := s.store.Close(); serr != nil {
+			err = errors.Join(err, fmt.Errorf("could not shutdown store: %w", serr))
 		}
 	}
 

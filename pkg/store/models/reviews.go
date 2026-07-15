@@ -1,120 +1,116 @@
 package models
 
 import (
-	"fmt"
-	"math"
+	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
 
-// Review is a progress report of a user's feedback on a particular experiment. It
-// does not capture individual feedback items, but provides a view to the user and
-// the experiment of who is required to provide feedback and who has completed it.
+// Review is one persisted review request row.
 type Review struct {
-	BaseModel
-	ExperimentID ulid.ULID         `json:"experiment_id"` // The ID of the experiment this review belongs to
-	UserID       ulid.ULID         `json:"user_id"`       // The ID of the user this review is for
-	Status       enum.ReviewStatus `json:"status"`        // The status of the review (e.g. pending, completed)
-	NextCase     ulid.ULID         `json:"next_case"`     // The ID of the next test case the user should review
-	Completed    int64             `json:"completed"`     // The number of test cases the user has completed
-	Total        int64             `json:"total"`         // The total number of test cases in the experiment
-	user         *User             `json:"-"`             // The user who is reviewing the experiment
-}
-
-type ReviewPage struct {
-	Page
-	Reviews []*Review
-}
-
-// Allows filter of reviews by experiment ID and user ID.
-type ReviewCursor struct {
-	ULIDCursor
+	tidal.BaseModel
 	ExperimentID ulid.ULID
 	UserID       ulid.ULID
+	Status       enum.ReviewStatus
 }
 
-var _ Model = (*Review)(nil)
+var _ tidal.Model = (*Review)(nil)
 
-//===========================================================================
-// Database Methods
-//===========================================================================
+var reviewFields = [6]string{
+	"id",
+	"experiment_id",
+	"user_id",
+	"status",
+	"created",
+	"modified",
+}
 
-func (r *Review) Scan(scanner Scanner) error {
-	// TODO: load the number of test cases and completed feedback from the database
-	r.user = &User{}
+// Scan reads a review row from the database.
+func (r *Review) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&r.ID,
 		&r.ExperimentID,
 		&r.UserID,
 		&r.Status,
-		&r.NextCase,
-		&r.Completed,
-		&r.Total,
 		&r.Created,
 		&r.Modified,
-		&r.user.ID,
-		&r.user.Name,
-		&r.user.Email,
-		&r.user.Avatar,
-		&r.user.Created,
-		&r.user.Modified,
 	)
 }
 
-func (r *Review) Params() []any {
-	return []any{
-		r.ID,
-		r.ExperimentID,
-		r.UserID,
-		r.Status,
-		r.NextCase,
-		r.Completed,
-		r.Total,
-		r.Created,
-		r.Modified,
+// Fields returns the review columns for the given operation.
+func (r *Review) Fields(_ tidal.Operation) []string {
+	return reviewFields[:]
+}
+
+// Params returns named arguments for insert and update operations.
+func (r *Review) Params(op tidal.Operation) []sql.NamedArg {
+	switch op {
+	case tidal.Update:
+		return []sql.NamedArg{
+			{Name: "status", Value: r.Status},
+			{Name: "modified", Value: r.Modified},
+			{Name: "id", Value: r.ID},
+		}
+	default:
+		return []sql.NamedArg{
+			{Name: "id", Value: r.ID},
+			{Name: "experiment_id", Value: r.ExperimentID},
+			{Name: "user_id", Value: r.UserID},
+			{Name: "status", Value: r.Status},
+			{Name: "created", Value: r.Created},
+			{Name: "modified", Value: r.Modified},
+		}
 	}
 }
 
-func (r *Review) UpdateParams() []any {
-	return []any{
-		r.UserID,
-		r.Status,
-		r.NextCase,
-		r.Completed,
-		r.Total,
-		r.Modified,
-		r.ID,
+// Compare provides a stable total ordering over all persisted Review fields.
+func (r *Review) Compare(other *Review) int {
+	if r == nil || other == nil {
+		if r == other {
+			return 0
+		}
+		if r == nil {
+			return -1
+		}
+		return 1
 	}
-}
 
-//===========================================================================
-// Helper Methods
-//===========================================================================
-
-func (r *Review) Progress() float64 {
-	if r.Total == 0 {
-		return 0.0
+	if c := r.BaseModel.Compare(other.BaseModel); c != 0 {
+		return c
 	}
-	return float64(r.Completed) / float64(r.Total)
-}
-
-func (r *Review) ProgressString() string {
-	return fmt.Sprintf("%0.0f%%", math.Round(r.Progress()*100))
-}
-
-//===========================================================================
-// Associations
-//===========================================================================
-
-func (r *Review) User() (*User, error) {
-	if r.user == nil {
-		return nil, errors.ErrMissingAssociation
+	if c := r.ExperimentID.Compare(other.ExperimentID); c != 0 {
+		return c
 	}
-	return r.user, nil
+	if c := r.UserID.Compare(other.UserID); c != 0 {
+		return c
+	}
+	switch {
+	case r.Status < other.Status:
+		return -1
+	case r.Status > other.Status:
+		return 1
+	}
+	if c := r.Created.Compare(other.Created); c != 0 {
+		return c
+	}
+	return r.Modified.Compare(other.Modified)
 }
 
-func (r *Review) SetUser(user *User) {
-	r.user = user
+// Equal reports whether two Review values are field-for-field identical.
+func (r *Review) Equal(other *Review) bool {
+	if r == nil || other == nil {
+		return r == other
+	}
+	return r.Compare(other) == 0
+}
+
+//============================================================================
+// Resource
+//============================================================================
+
+func (r *Review) Resource() resource.Resource {
+	return resource.Review
 }

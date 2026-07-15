@@ -17,9 +17,3 @@ func ResetDefaultPurser() {
 func SealShibbolethForTest(lck purser.Locker) ([]byte, error) {
 	return sealShibboleth(lck)
 }
-
-// ShibbolethNSForTest is the shibboleth seal namespace (tests only).
-func ShibbolethNSForTest() string { return shibbolethNS }
-
-// ShibbolethPlainForTest is the shibboleth plaintext (tests only).
-func ShibbolethPlainForTest() string { return shibbolethPlain }
