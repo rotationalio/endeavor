@@ -26,6 +26,7 @@ export function initializeAddProviderModal(root = document) {
 
   //resetTestConnectionGate();
 
+  // Show only the selected authentication fields and validate active inputs.
   const updateAuthFields = (authTypeSelect) => {
     document.querySelectorAll("[data-provider-auth-type]").forEach((container) => {
       const active = container.dataset.providerAuthType === authTypeSelect.value;
@@ -42,11 +43,25 @@ export function initializeAddProviderModal(root = document) {
     updateAuthFields(authTypeSelect);
   }
 
+  // Handle auth type changes for inputs inserted dynamically by HTMX.
   if (document.body.dataset.providerAuthTypeBound !== "true") {
     document.body.dataset.providerAuthTypeBound = "true";
     document.body.addEventListener("change", (event) => {
       if (event.target.id === "providerCredentialType") {
         updateAuthFields(event.target);
+      }
+    });
+  }
+
+  // Show the provider modal after HTMX inserts it on demand.
+  if (document.body.dataset.providerModalBound !== "true") {
+    document.body.dataset.providerModalBound = "true";
+    document.body.addEventListener("htmx:afterSwap", (event) => {
+      if (event.target.id !== "addProviderModalContainer") return;
+
+      const modal = document.getElementById("addProviderModal");
+      if (modal) {
+        bootstrap.Modal.getOrCreateInstance(modal).show();
       }
     });
   }
@@ -80,12 +95,14 @@ export function initializeAddProviderModal(root = document) {
 
 }
 
+// Bind API key visibility controls after HTMX inserts the provider form.
 document.body.addEventListener("htmx:afterSettle", (event) => {
   const button = event.target.querySelector("#toggleProviderAPIKeyButton");
   if (!button) return;
   button.addEventListener("click", toggleProviderAPIKey);
 });
 
+// Toggle the API key between masked and visible text.
 function toggleProviderAPIKey() {
   const input = document.getElementById("providerAPIKey");
   const icon = document.getElementById("toggleProviderAPIKeyIcon");
