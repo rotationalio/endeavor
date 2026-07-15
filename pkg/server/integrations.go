@@ -87,7 +87,7 @@ func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out 
 	}
 
 	if integrations, err = s.store.ListIntegrations(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return nil, s.ReplyStoreError(err, "integration")
+		return nil, s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if out, err = api.NewIntegrationList(integrations, paging.NewPage(&in.PageQuery)); err != nil {
@@ -122,7 +122,7 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 		if errors.Is(err, errors.ErrAlreadyExists) {
 			return api.Error(http.StatusConflict, err, "integration already exists")
 		}
-		return s.ReplyStoreError(err, "integration")
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if err = s.tasks.Queue(
@@ -237,7 +237,7 @@ func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) *errors.HT
 func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id ulid.ULID) (out *api.Integration, _ *errors.HTTPError) {
 	var (
 		err          error
-		storeErrName = "integration"
+		storeErrName = resource.Integration
 		integration  *models.Integration
 		prompts      []*models.MCPPrompt
 		resources    []*models.MCPResource
@@ -246,7 +246,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 
 	err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
 		if integration, terr = tx.RetrieveIntegration(id); terr != nil {
-			storeErrName = "integration"
+			storeErrName = resource.Integration
 			return terr
 		}
 
@@ -254,42 +254,42 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 
 		var promptsCursor tidal.Cursor[*models.MCPPrompt]
 		if promptsCursor, terr = tx.ListMCPPrompts(capabilityFilter); terr != nil {
-			storeErrName = "integration prompts"
+			storeErrName = resource.IntegrationPrompt
 			return terr
 		}
 		prompts, terr = promptsCursor.List()
 		_ = promptsCursor.CloseRows()
 		if terr != nil {
-			storeErrName = "integration prompts"
+			storeErrName = resource.IntegrationPrompt
 			return terr
 		}
 
 		var resourcesCursor tidal.Cursor[*models.MCPResource]
 		if resourcesCursor, terr = tx.ListMCPResources(capabilityFilter); terr != nil {
-			storeErrName = "integration resources"
+			storeErrName = resource.IntegrationResource
 			return terr
 		}
 		resources, terr = resourcesCursor.List()
 		_ = resourcesCursor.CloseRows()
 		if terr != nil {
-			storeErrName = "integration resources"
+			storeErrName = resource.IntegrationResource
 			return terr
 		}
 
 		var toolsCursor tidal.Cursor[*models.MCPTool]
 		if toolsCursor, terr = tx.ListMCPTools(capabilityFilter); terr != nil {
-			storeErrName = "integration tools"
+			storeErrName = resource.IntegrationTool
 			return terr
 		}
 		tools, terr = toolsCursor.List()
 		_ = toolsCursor.CloseRows()
 		if terr != nil {
-			storeErrName = "integration tools"
+			storeErrName = resource.IntegrationTool
 			return terr
 		}
 
 		if terr = tx.LoadMCPToolAssociations(tools, integration); terr != nil {
-			storeErrName = "integration tools"
+			storeErrName = resource.IntegrationTool
 			return terr
 		}
 		return nil
@@ -363,7 +363,7 @@ func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.
 	integration.ID = id
 
 	if err = s.store.UpdateIntegration(ctx, integration); err != nil {
-		return s.ReplyStoreError(err, "integration")
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if out, err = api.NewIntegration(integration); err != nil {
@@ -385,7 +385,7 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 	}
 
 	if err := s.store.DeleteIntegration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "integration")
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if htmx.TriggerDeleteEvent(c, htmx.HTMXIntegration) {

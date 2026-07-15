@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -45,7 +46,7 @@ func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.
 	}
 
 	if out, err = s.store.ListNotifications(ctx, queryFilter); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	c.JSON(http.StatusOK, api.NewNotificationList(out, &in.PageQuery))
@@ -78,7 +79,7 @@ func (s *Server) CreateNotification(ctx context.Context, c *gin.Context) *errors
 
 	// Create the notification in the store.
 	if err = s.store.CreateNotification(ctx, notification); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	c.JSON(http.StatusCreated, api.NewNotification(notification))
@@ -100,7 +101,7 @@ func (s *Server) RetrieveNotification(ctx context.Context, c *gin.Context) (herr
 
 	// Retrieve the notification from the store.
 	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	c.JSON(http.StatusOK, api.NewNotification(notification))
@@ -140,7 +141,7 @@ func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *
 
 	// Retrieve the notification from the store.
 	if err = s.store.UpdateNotification(ctx, notification); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	c.JSON(http.StatusOK, api.NewNotification(notification))
@@ -169,7 +170,7 @@ func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (he
 
 	// Retrieve the notification from the store.
 	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	// Update the notification read status.
@@ -177,7 +178,7 @@ func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (he
 
 	// Update the notification in the store.
 	if err = s.store.UpdateNotification(ctx, notification); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	c.JSON(http.StatusOK, api.NewNotification(notification))
@@ -198,7 +199,7 @@ func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *
 
 	// Delete the notification from the store.
 	if err = s.store.DeleteNotification(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
 	c.Status(http.StatusNoContent)
