@@ -12,8 +12,8 @@
     </div>
 </div>
 
-<input id="providerEndpoint" name="endpoint" type="url" class="form-control" value="{{ .Endpoint }}" required hidden>
-<input id="providerCatalogURL" name="catalog_url" type="url" class="form-control" value="{{ .CatalogURL }}" required hidden>
+<input id="providerEndpoint" name="endpoint" type="hidden" value="{{ .Endpoint }}">
+<input id="providerCatalogURL" name="catalog_url" type="hidden" value="{{ .CatalogURL }}">
 <input id="providerCredentialType" name="credential.credentials.type" type="hidden" value="{{ $defaultAuthType }}">
 
 <!-- API Key -->
