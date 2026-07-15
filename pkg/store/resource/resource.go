@@ -26,6 +26,9 @@ const (
 	ModelGovernancePolicy
 	Grant
 	Integration
+	IntegrationPrompt
+	IntegrationResource
+	IntegrationTool
 	License
 	Media
 	Metric
@@ -33,19 +36,13 @@ const (
 	Notification
 	Object
 	Provider
+	ProviderCredential
 	Review
 	Schema
 	Task
 	TaskVersion
 	TestCase
 	User
-
-	// TODO: remove after v1 api has been replaced.
-	Run
-	Feedback
-	MCPPrompt
-	MCPResource
-	MCPTool
 )
 
 var resourceNames = []string{
@@ -60,6 +57,9 @@ var resourceNames = []string{
 	"mgp",
 	"grant",
 	"integration",
+	"integration_prompt",
+	"integration_resource",
+	"integration_tool",
 	"license",
 	"media",
 	"metric",
@@ -67,17 +67,11 @@ var resourceNames = []string{
 	"notification",
 	"object",
 	"provider",
+	"provider_credential",
 	"review",
 	"schema",
 	"task",
 	"task_version",
 	"test_case",
 	"user",
-
-	// TODO: remove after v1 api has been replaced.
-	"run",
-	"feedback",
-	"mcp_prompt",
-	"mcp_resource",
-	"mcp_tool",
 }

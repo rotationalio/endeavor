@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -46,7 +47,7 @@ func (s *Server) ListMedia(ctx context.Context, c *gin.Context) (herr *errors.HT
 	}
 
 	if out, err = s.store.ListMedia(ctx, queryFilter); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery))
@@ -93,7 +94,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	c.JSON(http.StatusCreated, api.NewMedia(media))
@@ -115,7 +116,7 @@ func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	if rc, err = s.blobs.Get(ctx, out.URI); err != nil {
@@ -155,7 +156,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	// No [api.Media.File] on update. Only normalize when the client sent a name.
@@ -172,7 +173,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if err = s.store.UpdateMedia(ctx, out); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	c.JSON(http.StatusOK, api.NewMedia(out))
@@ -192,11 +193,11 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	if err = s.store.DeleteMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	if err = s.blobs.Delete(ctx, media.URI); err != nil {

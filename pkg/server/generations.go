@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -58,7 +59,7 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	}
 
 	if out, err = s.store.ListGenerations(ctx, listFilter); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.JSON(http.StatusOK, api.NewGenerationList(out, in))
@@ -87,7 +88,7 @@ func (s *Server) CreateGeneration(ctx context.Context, c *gin.Context) *errors.H
 	}
 
 	if err = s.store.CreateGeneration(ctx, generation); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.JSON(http.StatusCreated, api.NewGeneration(generation))
@@ -107,7 +108,7 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	if out, err = s.store.RetrieveGeneration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.JSON(http.StatusOK, api.NewGeneration(out))
@@ -142,7 +143,7 @@ func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *er
 	generation.ID = id
 
 	if err = s.store.UpdateGeneration(ctx, generation); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.JSON(http.StatusOK, api.NewGeneration(generation))
@@ -161,7 +162,7 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	if err = s.store.DeleteGeneration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.Status(http.StatusNoContent)
