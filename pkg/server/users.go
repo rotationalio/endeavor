@@ -42,27 +42,23 @@ func (s *Server) ListUsers(ctx context.Context, c *gin.Context) *errors.HTTPErro
 }
 
 // Webhook to update or create a user's cached record from Quarterdeck.
+// TODO: replace this with proper OAUTH2/OIDC user syncing.
 func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err  error
-		in   *api.User
+		in   *api.SyncUser
 		user *models.User
 	)
 
-	// Bind the request body to the model input
-	// NOTE: any JSON keys sent by Quarterdeck that aren't used here will be
-	// ignored by BindJSON
-	in = &api.User{}
+	in = &api.SyncUser{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse user data")
 	}
 
-	// ID is required for sync operations
-	if in.DTO.ID.IsZero() {
+	if in.ID.IsZero() {
 		return api.Error(http.StatusBadRequest, errors.MissingField("id"), "missing required field: id")
 	}
 
-	// Get the model user and update timestamps
 	if user, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process user data")
 	}
@@ -72,12 +68,10 @@ func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (he
 
 	// Try to update the user, creating them if they don't exist
 	if err = s.store.UpdateUser(ctx, user); err != nil {
-		// For any error other than "not found", return the error
 		if !errors.Is(err, tidal.ErrNotFound) {
 			return api.Error(http.StatusInternalServerError, err, "could not create user")
 		}
 
-		// User not found, so create the user instead
 		if err = s.store.CreateUser(ctx, user); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not create user")
 		}
@@ -88,6 +82,7 @@ func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (he
 }
 
 // Webhook to delete a user's cached record from Quarterdeck.
+// TODO: replace this with proper OAUTH2/OIDC user syncing.
 func (s *Server) SyncDeleteUser(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
