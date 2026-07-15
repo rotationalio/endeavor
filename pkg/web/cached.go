@@ -39,6 +39,9 @@ var (
 // The renderer will set the content type onto the header of the response, which can
 // be used to cache the content type and set on outgoing responses.
 func (c *CachedResponse) Header() http.Header {
+	if c.header == nil {
+		c.header = make(http.Header, 1)
+	}
 	return c.header
 }
 
@@ -50,7 +53,6 @@ func (c *CachedResponse) Write(b []byte) (n int, err error) {
 		c.buffer = bytes.NewBuffer(make([]byte, 0, len(b)))
 		c.data = nil
 		c.contentLength = 0
-		c.header = http.Header{}
 	}
 
 	n, err = c.buffer.Write(b)
