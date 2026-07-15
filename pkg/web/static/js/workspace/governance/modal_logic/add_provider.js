@@ -78,19 +78,21 @@ export function initializeAddProviderModal(root = document) {
     });
   }
 
-  // Toggle visibility for the masked API key field.
-  const button = root.querySelector("#toggleProviderAPIKeyButton")
-    || document.getElementById("toggleProviderAPIKeyButton");
-  if (button && button.dataset.toggleBound !== "true") {
-    button.dataset.toggleBound = "true";
+}
 
-    button.addEventListener("click", () => {
-      const input = document.getElementById("providerAPIKey");
-      const icon = document.getElementById("toggleProviderAPIKeyIcon");
-      if (!input || !icon) return;
-      input.type = input.type === "password" ? "text" : "password";
-      icon.classList.toggle("fa-eye");
-      icon.classList.toggle("fa-eye-slash");
-    });
-  }
+document.body.addEventListener("htmx:afterSettle", (event) => {
+  const button = event.target.querySelector("#toggleProviderAPIKeyButton");
+  if (!button) return;
+  button.addEventListener("click", toggleProviderAPIKey);
+});
+
+function toggleProviderAPIKey() {
+  const input = document.getElementById("providerAPIKey");
+  const icon = document.getElementById("toggleProviderAPIKeyIcon");
+  if (!input || !icon) return;
+
+  const isPasswordType = input.type === "password";
+  input.type = isPasswordType ? "text" : "password";
+  icon.classList.toggle("fa-eye", isPasswordType);
+  icon.classList.toggle("fa-eye-slash", !isPasswordType);
 }
