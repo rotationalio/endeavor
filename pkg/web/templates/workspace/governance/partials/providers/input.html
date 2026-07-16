@@ -32,8 +32,9 @@
 <div class="mb-4" id="providerCredentialTypeContainer">
     <label for="providerCredentialType" class="form-label fw-semibold">Credential Type<span class="text-danger">*</span></label>
     <div class="input-group">
-        <select id="providerCredentialType" name="credential.credentials.type" class="form-select" required>
+        <select id="providerCredentialType" name="credential.credentials.type" class="form-select select2" required>
             {{ range .AuthTypes }}
+            <!-- TODO: Get a display name for the auth type -->
                 <option value="{{ . }}"{{ if eq . $defaultAuthType }} selected{{ end }}>{{ . }}</option>
             {{ end }}
         </select>

@@ -1,54 +1,42 @@
 {{ with .ProviderSelectList }}
-<div id="addProviderModal" class="modal fade" tabindex="-1" aria-labelledby="addProviderModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header align-items-start">
-                <div>
-                    <h3 class="modal-title">Add Model Provider</h3>
-                    <p class="mb-0">
-                        Connect a model provider so Endeavor can use its models for prototyping and production workflows.
-                    </p>
-                </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" hx-ext="form-json"
+    hx-disabled-elt="#addProviderButton" data-bs-backdrop="static" hx-validate="true">
+    <div class="modal-body">
+        <!-- Provider -->
+        <div class="mb-4">
+            <label for="providerName" class="form-label fw-semibold">Provider<span class="text-danger">*</span></label>
+            <select id="providerName" class="form-select select2" required hx-get=""
+                hx-target="#providerInputContainer" hx-swap="innerHTML" hx-trigger="provider-type-change">
+                <option value="">Select a provider...</option>
+                {{ range .Providers }}
+                {{ if .Name }}
+                <option value="{{ .Value }}" data-provider-type="{{ .Value }}">{{ .Name }}</option>
+                {{ end }}
+                {{ end }}
+            </select>
+        </div>
+        <!-- Provider Input Container -->
+        <div id="providerInputContainer"></div>
+    </div>
+    <div class="modal-footer">
+        <div class="w-100 d-flex align-items-center gap-2">
+            <i class="fa-solid fa-lock"></i>
+            <p class="mb-0">Credentials are stored securely and will not be shown again after saving.</p>
+        </div>
+        <div class="w-100 d-flex justify-content-between align-items-center">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                Cancel
+            </button>
+            <div class="d-flex gap-2">
+                <button type="button" id="testConnectionButton" class="btn btn-primary"
+                    hx-post="/providers/test-connection" hx-swap="none" hx-disabled-elt="#testConnectionButton">
+                    Test Connection
+                </button>
+                <button type="submit" id="addProviderButton" class="btn btn-primary">
+                    Add Provider
+                </button>
             </div>
-            <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" hx-ext="form-json" hx-disabled-elt="#addProviderButton" data-bs-backdrop="static" hx-validate="true">
-                <div class="modal-body">
-                    <!-- Provider -->
-                    <div class="mb-4">
-                        <label for="providerName" class="form-label fw-semibold">Provider<span class="text-danger">*</span></label>
-                        <select name="provider_type" id="providerName" class="form-select select2" required hx-get="" hx-target="#providerInputContainer" hx-swap="innerHTML" hx-trigger="provider-type-change">
-                            <option value="">Select a provider...</option>
-                            {{ range .Providers }}
-                                {{ if .Name }}
-                                    <option value="{{ .Value }}" data-provider-type="{{ .Value }}">{{ .Name }}</option>
-                                {{ end }}
-                            {{ end }}
-                        </select>
-                    </div>
-                    <!-- Provider Input Container -->
-                    <div id="providerInputContainer"></div>
-                </div>
-                <div class="modal-footer">
-                    <div class="w-100 d-flex align-items-center gap-2">
-                        <i class="fa-solid fa-lock"></i>
-                        <p class="mb-0">Credentials are stored securely and will not be shown again after saving.</p>
-                    </div>
-                    <div class="w-100 d-flex justify-content-between align-items-center">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                            Cancel
-                        </button>
-                        <div class="d-flex gap-2">
-                            <button type="button" id="testConnectionButton" class="btn btn-primary" hx-post="/providers/test-connection" hx-swap="none" hx-disabled-elt="#testConnectionButton">
-                                Test Connection
-                            </button>
-                            <button type="submit" id="addProviderButton" class="btn btn-primary">
-                                Add Provider
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </form>
         </div>
     </div>
-</div>
+</form>
 {{ end }}

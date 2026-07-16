@@ -19,7 +19,7 @@
       </button>
       <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="addItemButton">
         <li>
-          <button type="button" class="dropdown-item" id="addProviderItem" hx-get="/v2/providers/types" hx-target="#addProviderModalContainer" hx-swap="innerHTML">
+          <button type="button" class="dropdown-item" id="addProviderItem" data-bs-toggle="modal" data-bs-target="#addProviderModal">
             Provider
           </button>
         </li>
@@ -85,7 +85,7 @@
     </div>
   </div>
 </div>
-<div id="addProviderModalContainer"></div>
+{{ template "addProviderModal" . }}
 {{ template "addGlobalCatalogRuleModal" . }}
 {{ end }}
 {{ define "appcode"}}
