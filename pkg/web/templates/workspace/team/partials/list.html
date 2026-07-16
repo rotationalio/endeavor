@@ -16,6 +16,7 @@
             <th scope="col">Email</th>
             <th scope="col">Date Added</th>
             <th scope="col">Last Update</th>
+            <!-- <th scope="col">Actions</th> -->
           </tr>
         </thead>
         <tbody>
@@ -34,6 +35,27 @@
             <td>{{ .Email }}</td>
             <td>{{ datetime .DTO.Created.Local }}</td>
             <td>{{ moment .DTO.Modified }}</td>
+        <!--     <td>
+              <div class="card-actions">
+                <div class="dropdown position-relative">
+                  <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                    <span class="visually-hidden">View Task Actions</span>
+                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                  </a>
+                  <div class="dropdown-menu dropdown-menu-end">
+                    <button type="button" class="dropdown-item" hx-get="/v2/users/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
+                      <i class="align-middle far fa-fw fa-eye"></i>
+                      <span class="align-middle">Edit</span>
+                    </button>
+                    <button type="button" class="dropdown-item" hx-get="/v2/users/{{ .ID }}/delete" data-bs-toggle="modal"
+                      data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                      <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                      <span class="align-middle">Delete</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </td> -->
           </tr>
           {{ end }}
           {{ else }}
