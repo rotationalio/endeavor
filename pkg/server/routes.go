@@ -256,7 +256,7 @@ func (s *Server) setupRoutes() (err error) {
 		agents := v2a.Group("/agents")
 		{
 			agents.GET("", Handler("api.v2.listAgents", s.ListAgents(agentListTemplate)))
-			agents.GET("/dashboard/agents", Handler("api.v2.listAgents", s.ListAgents(agentDashboardTemplate)))
+			agents.GET("/dashboard", Handler("api.v2.listAgents", s.ListAgents(agentDashboardTemplate)))
 			agents.POST("", Handler("api.v2.createAgent", s.CreateAgent))
 			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.RetrieveAgent(agentDetailTemplate)))
 			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))

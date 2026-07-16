@@ -62,9 +62,10 @@ var agentFields = [8]string{
 	"modified",
 }
 
-var agentSummaryFields = [6]string{
+var agentSummaryFields = [7]string{
 	"id",
 	"name",
+	"description",
 	"slug",
 	"bao_id",
 	"created",
@@ -79,6 +80,7 @@ func (a *Agent) Scan(op tidal.Operation, scanner tidal.Scanner) error {
 		return scanner.Scan(
 			&a.ID,
 			&a.Name,
+			&a.Description,
 			&a.Slug,
 			&a.BAOID,
 			&a.Created,

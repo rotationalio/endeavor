@@ -28,6 +28,8 @@
   </div>
 </div>
 {{ end }}
+{{ template "dashsummary" . }}
+
 <!-- <div hx-get="" hx-trigger="load, agent-created from:body, agent-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -35,6 +37,7 @@
     </div>
   </div>
 </div> -->
+<div hx-get="/v2/agents/dashboard" hx-trigger="load"></div>
 {{ template "addAgentModal" }}
 {{ end }}
 
