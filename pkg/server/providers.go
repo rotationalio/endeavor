@@ -588,7 +588,7 @@ func (s *Server) addCredCleanupEvent(ctx context.Context, event string, provider
 //=============================================================================
 
 const (
-	listProviderTypesTemplate = "workspace/governance/partials/options.html"
+	listProviderTypesTemplate = "workspace/governance/forms/add_provider.html"
 )
 
 // Returns the static provider-type select options.
@@ -607,10 +607,6 @@ func (s *Server) ListProviderTypes() HandlerFunc {
 	)
 
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-		if !htmx.IsHTMXRequest(c) {
-			return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider types endpoint only available to user interface")
-		}
-
 		// Write the cached template into the response body.
 		c.DataFromReader(http.StatusOK, cached.ContentLength(), cached.ContentType(), cached.Reader(), nil)
 		return nil
@@ -618,8 +614,7 @@ func (s *Server) ListProviderTypes() HandlerFunc {
 }
 
 const (
-	// TODO: this is a simple partial that should be refactored or replaced.
-	providerTypeDefaultsTemplate = "workspace/governance/partials/providers/create.html"
+	providerTypeDefaultsTemplate = "workspace/governance/partials/providers/input.html"
 )
 
 // Returns a single [api.ProviderDefaultOptions] for a provider type.
@@ -646,10 +641,6 @@ func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 	}
 
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-		if !htmx.IsHTMXRequest(c) {
-			return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider type endpoint only available to user interface")
-		}
-
 		var (
 			ok           bool
 			err          error

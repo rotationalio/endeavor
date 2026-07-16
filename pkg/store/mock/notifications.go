@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -15,6 +16,7 @@ import (
 
 const (
 	ListNotifications    = "ListNotifications"
+	MarkAllNotifications = "MarkAllNotifications"
 	CreateNotification   = "CreateNotification"
 	RetrieveNotification = "RetrieveNotification"
 	UpdateNotification   = "UpdateNotification"
@@ -27,6 +29,14 @@ func (s *Store) ListNotifications(filter filter.ListFilter) (tidal.Cursor[*model
 		return s.OnListNotifications(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListNotifications))
+}
+
+func (s *Store) MarkAllNotifications(recipientID ulid.ULID, isRead bool) (sql.Result, error) {
+	if s.OnMarkAllNotifications != nil {
+		s.calls[MarkAllNotifications]++
+		return s.OnMarkAllNotifications(recipientID, isRead)
+	}
+	panic(errors.Fmt("%s callback is not mocked", MarkAllNotifications))
 }
 
 func (s *Store) CreateNotification(notification *models.Notification) (sql.Result, error) {

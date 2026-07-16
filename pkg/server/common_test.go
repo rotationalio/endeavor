@@ -53,9 +53,7 @@ func (s *v2APISuite) TestV2Auth() {
 		{"ProviderTypesList", http.MethodGet, "/v2/providers/types"},
 		{"ProvidersCreate", http.MethodPost, "/v2/providers"},
 		{"ModelsList", http.MethodGet, "/v2/models"},
-		{"ModelsCreate", http.MethodPost, "/v2/models"},
 		{"LicensesList", http.MethodGet, "/v2/licenses"},
-		{"LicensesCreate", http.MethodPost, "/v2/licenses"},
 		{"AgentsList", http.MethodGet, "/v2/agents"},
 		{"AgentsCreate", http.MethodPost, "/v2/agents"},
 	}

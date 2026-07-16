@@ -17,7 +17,9 @@
         {{ range .Providers }}
         <tr>
             <!-- Model Provider Name -->
-            <td class="fw-semibold">{{ .Name }}</td>
+            <td class="fw-semibold">
+                <a href="/providers/{{ .Slug }}">{{ .Name }}</a>
+            </td>
             {{/*
             <!-- Provider Status -->
             <!--   <td>
