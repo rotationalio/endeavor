@@ -32,8 +32,8 @@
               </div>
             </td>
             <td>{{ .Email }}</td>
-            <td>{{ datetime .Created.Local }}</td>
-            <td>{{ moment .Modified.Local }}</td>
+            <td>{{ datetime .DTO.Created.Local }}</td>
+            <td>{{ moment .DTO.Modified }}</td>
           </tr>
           {{ end }}
           {{ else }}
