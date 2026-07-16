@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -30,12 +31,12 @@ func TestModelValidate(t *testing.T) {
 			Name:       "gpt-4",
 			UsageID:    ulid.Make(),
 		}
-		err := m.Validate(true)
+		err := m.Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
 	})
 
 	t.Run("create requires provider id and name", func(t *testing.T) {
-		err := (&api.Model{}).Validate(true)
+		err := (&api.Model{}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "provider_id", "name")
 	})
 
@@ -43,7 +44,7 @@ func TestModelValidate(t *testing.T) {
 		m := &api.Model{
 			ProviderID: ulid.Make(),
 		}
-		errtest.RequireValidationFields(t, m.Validate(false), "name")
+		errtest.RequireValidationFields(t, m.Validate(http.MethodPut), "name")
 	})
 }
 

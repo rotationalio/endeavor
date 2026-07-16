@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -21,6 +22,7 @@ const (
 	UpdateTask               = "UpdateTask"
 	DeleteTask               = "DeleteTask"
 	VerifyAndUpdateTaskState = "VerifyAndUpdateTaskState"
+	NextExperimentName       = "NextExperimentName"
 )
 
 func (s *Store) ListTasks(filter filter.ListFilter) (tidal.Cursor[*models.Task], error) {
@@ -89,4 +91,12 @@ func (s *Store) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 		return s.OnVerifyAndUpdateTaskState(taskID)
 	}
 	panic(errors.Fmt("%s callback is not mocked", VerifyAndUpdateTaskState))
+}
+
+func (s *Store) NextExperimentName(arg sql.NamedArg) (string, error) {
+	if s.OnNextExperimentName != nil {
+		s.calls[NextExperimentName]++
+		return s.OnNextExperimentName(arg)
+	}
+	panic(errors.Fmt("%s callback is not mocked", NextExperimentName))
 }

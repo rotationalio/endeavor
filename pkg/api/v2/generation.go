@@ -3,6 +3,7 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
+	"net/http"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -139,16 +140,19 @@ func (g *Generation) Model() (*models.Generation, error) {
 }
 
 // Validate checks generation payload constraints for create or update requests.
-func (g *Generation) Validate(create bool) (err error) {
-	err = g.DTO.Validate(create)
+func (g *Generation) Validate(method string) (err error) {
+	err = g.DTO.Validate(method)
 
 	hasTaskVersion := !g.TaskVersionID.IsZero()
 	hasExperiment := !g.ExperimentID.IsZero()
-	if create {
+
+	// TODO: you can't create a generation via the API, so why are we checking POST?
+	switch method {
+	case http.MethodPost:
 		if hasTaskVersion == hasExperiment {
 			err = errors.ValidationError(err, errors.IncorrectField("task_version_id", "exactly one of task_version_id or experiment_id is required"))
 		}
-	} else {
+	default:
 		if hasTaskVersion {
 			err = errors.ValidationError(err, errors.ReadOnlyField("task_version_id"))
 		}

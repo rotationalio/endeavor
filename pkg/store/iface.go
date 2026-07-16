@@ -412,6 +412,9 @@ type TaskStore interface {
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	DeleteTask(sql.NamedArg) (sql.Result, error)
 	VerifyAndUpdateTaskState(ulid.ULID) error
+
+	// NextExperimentName generates a default name for a new experiment.
+	NextExperimentName(sql.NamedArg) (string, error)
 }
 
 type TaskTestCaseStore interface {

@@ -108,6 +108,7 @@ func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Cont
 }
 
 // CreateModel creates a new model.
+// TODO: can the user create models via the API? If not, this needs to be removed.
 func (s *Server) CreateModel(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err   error
@@ -120,7 +121,7 @@ func (s *Server) CreateModel(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return api.Error(http.StatusBadRequest, err, "could not parse model data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(http.MethodPost); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
 	}
 
@@ -157,6 +158,7 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 }
 
 // UpdateModel updates an existing model.
+// TODO: can the user update models via the API? If not, this needs to be removed.
 func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
@@ -174,7 +176,7 @@ func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse model data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(http.MethodPut); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
 	}
 

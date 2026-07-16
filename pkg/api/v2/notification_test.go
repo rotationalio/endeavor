@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 
@@ -36,11 +37,11 @@ func TestNotificationValidate(t *testing.T) {
 			Reference:   enum.NotificationReferenceExperiment,
 			ReferenceID: ulid.Make(),
 		}
-		errtest.RequireValidationFields(t, n.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, n.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.Notification{}).Validate(true)
+		err := (&api.Notification{}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "type", "title", "message", "reference", "reference_id", "recipient")
 	})
 
@@ -52,7 +53,7 @@ func TestNotificationValidate(t *testing.T) {
 			Reference:   enum.NotificationReferenceExperiment,
 			ReferenceID: ulid.Make(),
 		}
-		require.NoError(t, n.Validate(false))
+		require.NoError(t, n.Validate(http.MethodPut))
 	})
 
 	// TODO: Sender and Recipient validation

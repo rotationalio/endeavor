@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"net/http"
 	"testing"
 	"time"
 
@@ -26,12 +27,12 @@ func TestGenerationValidate(t *testing.T) {
 			InputModality:  1,
 			OutputModality: 1,
 		}
-		errtest.RequireValidationFields(t, g.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, g.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires one parent relation", func(t *testing.T) {
 		g := &api.Generation{}
-		errtest.RequireValidationFields(t, g.Validate(true), "task_version_id")
+		errtest.RequireValidationFields(t, g.Validate(http.MethodPost), "task_version_id")
 	})
 }
 

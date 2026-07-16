@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -31,12 +32,12 @@ func TestProviderValidate(t *testing.T) {
 			CatalogURL: "https://example.com/catalog",
 			Usage:      &api.Usage{},
 		}
-		err := p.Validate(true)
+		err := p.Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.Provider{}).Validate(true)
+		err := (&api.Provider{}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
@@ -44,7 +45,7 @@ func TestProviderValidate(t *testing.T) {
 		p := &api.Provider{
 			Endpoint: "https://api.openai.com",
 		}
-		errtest.RequireValidationFields(t, p.Validate(false), "name", "catalog_url")
+		errtest.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url")
 	})
 
 }
@@ -118,24 +119,24 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 				APIKey: "secret",
 			},
 		}
-		errtest.RequireValidationFields(t, form.Validate(), "auth_type", "last_used", "created", "modified")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified")
 	})
 
 	t.Run("requires name and credentials", func(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{}
-		errtest.RequireValidationFields(t, form.Validate(), "name", "credentials")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "name", "credentials")
 	})
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
 		form := &api.ProviderCredentialUpdateForm{}
-		errtest.RequireValidationFields(t, form.Validate(), "name", "is_default")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPut), "name", "is_default")
 
 		form = &api.ProviderCredentialUpdateForm{Name: "Renamed"}
-		require.NoError(t, form.Validate())
+		require.NoError(t, form.Validate(http.MethodPut))
 
 		makeDefault := true
 		form = &api.ProviderCredentialUpdateForm{IsDefault: &makeDefault}
-		require.NoError(t, form.Validate())
+		require.NoError(t, form.Validate(http.MethodPut))
 	})
 }
 

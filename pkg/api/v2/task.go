@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/http"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -124,9 +125,9 @@ func (t *Task) Model() (out *models.Task, err error) {
 }
 
 // Check the business rules for a task that is sent to the API.
-func (t *Task) Validate(create bool) (err error) {
+func (t *Task) Validate(method string) (err error) {
 	t.Normalize()
-	err = t.DTO.Validate(create)
+	err = t.DTO.Validate(method)
 
 	// Name and Description are required.
 	if t.Name == "" {
@@ -153,7 +154,7 @@ func (t *Task) Validate(create bool) (err error) {
 
 	// Validate the BAO if provided
 	if t.BAO != nil {
-		if verr := t.BAO.Validate(create); verr != nil {
+		if verr := t.BAO.Validate(method); verr != nil {
 			err = errors.ValidationError(err, errors.IncorrectField("bao", verr.Error()))
 		}
 	}
@@ -164,9 +165,9 @@ func (t *Task) Validate(create bool) (err error) {
 	}
 
 	// Metrics can be provided on create but not on update.
-	if create {
+	if method == http.MethodPost {
 		for i, m := range t.Metrics {
-			if verr := m.Validate(create); verr != nil {
+			if verr := m.Validate(method); verr != nil {
 				err = errors.ValidationError(err, errors.IncorrectFieldAtIndex("metrics", i, verr.Error()))
 			}
 		}

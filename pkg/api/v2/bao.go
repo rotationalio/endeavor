@@ -87,13 +87,13 @@ func (b *BAO) Model() (*models.BAO, error) {
 // BAO Validation
 //=============================================================================
 
-func (b *BAO) Validate(create bool) (err error) {
+func (b *BAO) Validate(method string) (err error) {
 	if b == nil {
 		return nil
 	}
 
 	b.Normalize()
-	err = b.DTO.Validate(create)
+	err = b.DTO.Validate(method)
 
 	if b.Objectives == "" {
 		err = errors.ValidationError(err, errors.MissingField("objectives"))
