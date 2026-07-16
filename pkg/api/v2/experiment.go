@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/http"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -119,12 +120,62 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 	return out, nil
 }
 
-func (e *Experiment) Validate(create bool) (err error) {
-	e.Normalize()
-	err = e.DTO.Validate(create)
+// Instead of creating a new experiment model, patch the existing experiment model with
+// the data from the request body unless it is zero valued then ignore it.
+//
+// TODO: move this to the database layer for better SQL performance.
+// It is currently here because that would require an update to tidal.
+func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
+	if e.Name != "" {
+		experiment.Name = e.Name
+	}
+	if e.Slug != "" {
+		experiment.Slug = e.Slug
+	}
+	if e.Description != "" {
+		experiment.Description = nullString(e.Description)
+	}
 
-	// Name is required
-	if e.Name == "" {
+	// Handle other fields only if the status is still draft mode.
+	if experiment.Status == enum.ExperimentStatusDraft {
+		// Can only set the status to ready if it is currently in draft mode.
+		if e.Status != enum.ExperimentStatusUnknown {
+			experiment.Status = e.Status
+		}
+
+		if e.InputType != "" {
+			experiment.InputType = e.InputType
+		}
+		if !e.InputModality.IsZero() {
+			experiment.InputModality = e.InputModality
+		}
+		if e.OutputType != "" {
+			experiment.OutputType = e.OutputType
+		}
+		if !e.OutputModality.IsZero() {
+			experiment.OutputModality = e.OutputModality
+		}
+		if e.Renderer != render.Unknown {
+			experiment.Renderer = e.Renderer
+		}
+		if !e.Prompts.IsZero() {
+			experiment.Prompts = nullJSON(e.Prompts)
+		}
+		if !e.Parameters.IsZero() {
+			experiment.Parameters = nullJSON(e.Parameters)
+		}
+	}
+
+	return nil
+}
+
+func (e *Experiment) Validate(method string) (err error) {
+	e.Normalize()
+	err = e.DTO.Validate(method)
+
+	// Name is required on PUT requests but not on PATCH or POST requests.
+	// On a POST request if there is no name, then a name will be generated.
+	if e.Name == "" && method == http.MethodPut {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 
@@ -141,9 +192,8 @@ func (e *Experiment) Validate(create bool) (err error) {
 		err = errors.ValidationError(err, errors.IncorrectField("status", "users may only set the status to 'ready'"))
 	}
 
-	if create {
-		// Required fields on create
-		// TODO: these should be validated on update if the experiment is in a draft state.
+	// Handle required fields on PUT requests only.
+	if method == http.MethodPut {
 		if e.InputType == "" {
 			err = errors.ValidationError(err, errors.MissingField("input_type"))
 		}
@@ -159,11 +209,50 @@ func (e *Experiment) Validate(create bool) (err error) {
 		if e.Renderer == render.Unknown {
 			err = errors.ValidationError(err, errors.MissingField("renderer"))
 		}
+		if e.Prompts.IsZero() {
+			err = errors.ValidationError(err, errors.MissingField("prompts"))
+		}
 	}
 
 	// Usage should be a read-only field.
 	if e.Usage != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+	}
+
+	return err
+}
+
+// If the status is not draft mode and the method is PATCH, then additional validation
+// occurs for read only fields that are immutable.
+func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStatus) (err error) {
+	e.Normalize()
+	err = e.Validate(method)
+
+	if method == http.MethodPatch && status != enum.ExperimentStatusDraft {
+		if e.Status != enum.ExperimentStatusUnknown {
+			err = errors.ReadOnlyField("status")
+		}
+		if e.InputType != "" {
+			err = errors.ReadOnlyField("input_type")
+		}
+		if e.InputModality.IsZero() {
+			err = errors.ReadOnlyField("input_modality")
+		}
+		if e.OutputType != "" {
+			err = errors.ReadOnlyField("output_type")
+		}
+		if e.OutputModality.IsZero() {
+			err = errors.ReadOnlyField("output_modality")
+		}
+		if e.Renderer != render.Unknown {
+			err = errors.ReadOnlyField("renderer")
+		}
+		if e.Prompts.IsZero() {
+			err = errors.ReadOnlyField("prompts")
+		}
+		if e.Parameters.IsZero() {
+			err = errors.ReadOnlyField("parameters")
+		}
 	}
 
 	return err

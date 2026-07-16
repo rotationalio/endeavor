@@ -110,7 +110,7 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse integration data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "")
 	}
 
@@ -353,7 +353,7 @@ func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse integration data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate integration data")
 	}
 

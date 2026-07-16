@@ -5,41 +5,20 @@ package api_test
 import (
 	"database/sql"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
-// License Validation
-//=============================================================================
-
-// TestLicenseValidate verifies license create and update validation rules.
-func TestLicenseValidate(t *testing.T) {
-	t.Run("validate calls dto read only checks", func(t *testing.T) {
-		l := &api.License{
-			DTO:  api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
-			Name: "MIT",
-		}
-		errtest.RequireValidationFields(t, l.Validate(true), "id", "created", "modified")
-	})
-
-	t.Run("create requires name", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.License{}).Validate(true), "name")
-	})
-}
-
-//=============================================================================
 // License Conversions
 //=============================================================================
 
-// TestLicenseModelRoundTrip verifies store-to-API conversion and back for license fields.
-func TestLicenseModelRoundTrip(t *testing.T) {
+// TestLicenseFromModel verifies store-to-API conversion for license fields.
+func TestLicenseFromModel(t *testing.T) {
 	store := &models.License{
 		Name:     "MIT",
 		Slug:     "mit",
@@ -50,10 +29,6 @@ func TestLicenseModelRoundTrip(t *testing.T) {
 
 	out := api.NewLicense(store)
 	require.Equal(t, "MIT text", out.License)
-
-	back, err := out.Model()
-	require.NoError(t, err)
-	require.True(t, store.Equal(back))
 }
 
 //=============================================================================

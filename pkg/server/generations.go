@@ -66,35 +66,6 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	return nil
 }
 
-// CreateGeneration creates a new generation.
-func (s *Server) CreateGeneration(ctx context.Context, c *gin.Context) *errors.HTTPError {
-	var (
-		err        error
-		in         *api.Generation
-		generation *models.Generation
-	)
-
-	in = &api.Generation{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
-	}
-
-	if err = in.Validate(true); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
-	}
-
-	if generation, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
-	}
-
-	if err = s.store.CreateGeneration(ctx, generation); err != nil {
-		return s.ReplyStoreError(err, resource.Generation)
-	}
-
-	c.JSON(http.StatusCreated, api.NewGeneration(generation))
-	return nil
-}
-
 // RetrieveGeneration returns a single generation by ID.
 func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -112,41 +83,6 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	c.JSON(http.StatusOK, api.NewGeneration(out))
-	return nil
-}
-
-// UpdateGeneration updates an existing generation.
-func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err        error
-		id         ulid.ULID
-		in         *api.Generation
-		generation *models.Generation
-	)
-
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
-	}
-
-	in = &api.Generation{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
-	}
-
-	if err = in.Validate(false); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
-	}
-
-	if generation, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
-	}
-	generation.ID = id
-
-	if err = s.store.UpdateGeneration(ctx, generation); err != nil {
-		return s.ReplyStoreError(err, resource.Generation)
-	}
-
-	c.JSON(http.StatusOK, api.NewGeneration(generation))
 	return nil
 }
 

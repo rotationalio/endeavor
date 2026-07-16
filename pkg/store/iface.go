@@ -343,6 +343,7 @@ type ModelRestrictionsStore interface {
 
 type NotificationStore interface {
 	ListNotifications(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
+	MarkAllNotifications(recipientID ulid.ULID, isRead bool) (sql.Result, error)
 	CreateNotification(*models.Notification) (sql.Result, error)
 	RetrieveNotification(ulid.ULID) (*models.Notification, error)
 	UpdateNotification(*models.Notification) error
@@ -412,6 +413,9 @@ type TaskStore interface {
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	DeleteTask(sql.NamedArg) (sql.Result, error)
 	VerifyAndUpdateTaskState(ulid.ULID) error
+
+	// NextExperimentName generates a default name for a new experiment.
+	NextExperimentName(sql.NamedArg) (string, error)
 }
 
 type TaskTestCaseStore interface {

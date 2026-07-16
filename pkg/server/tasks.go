@@ -94,7 +94,7 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return api.Error(http.StatusBadRequest, err, "could not parse task data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate task data")
 	}
 
@@ -188,7 +188,7 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return api.Error(http.StatusBadRequest, err, "could not parse task data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate task data")
 	}
 

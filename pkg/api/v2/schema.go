@@ -131,9 +131,9 @@ func (s *Schema) Model() (*models.Schema, error) {
 //=============================================================================
 
 // Validate checks schema payload constraints for create or update requests.
-func (s *Schema) Validate(create bool) (err error) {
+func (s *Schema) Validate(method string) (err error) {
 	s.Normalize()
-	err = s.DTO.Validate(create)
+	err = s.DTO.Validate(method)
 
 	if s.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))

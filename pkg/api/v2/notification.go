@@ -3,14 +3,9 @@ package api
 // Notification API types and conversions for storev2 notifications.
 
 import (
-	"strings"
-
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -46,11 +41,14 @@ type NotificationCounts struct {
 // NotificationListQuery binds list query parameters for notifications.
 type NotificationListQuery struct {
 	paging.PageQuery
-	RecipientID string `url:"recipient_id" form:"recipient_id"`
 }
 
-type NotificationReadRequest struct {
-	IsRead bool `json:"is_read"`
+// MarkNotification is used to mark notifications as read or unread. If the
+// mark_read flag is true, the notifications will be marked as read, otherwise they
+// will be marked as unread. This is used to mark all notifications or a specific
+// notification as read depending on the endpoint.
+type MarkNotification struct {
+	MarkRead bool `json:"mark_read"`
 }
 
 //=============================================================================
@@ -100,93 +98,6 @@ func NewNotificationList(notifications []*models.Notification, query *paging.Pag
 		out.Counts.TotalCount++
 	}
 	return out
-}
-
-//=============================================================================
-// Notification Conversions
-//=============================================================================
-
-// Normalize trims user-controlled string fields before validation or conversion.
-func (n *Notification) Normalize() {
-	if n == nil {
-		return
-	}
-
-	n.Title = strings.TrimSpace(n.Title)
-	n.Message = strings.TrimSpace(n.Message)
-}
-
-// Model converts the API notification into a store notification.
-func (n *Notification) Model() (*models.Notification, error) {
-	if n == nil {
-		return nil, nil
-	}
-
-	n.Normalize()
-
-	out := &models.Notification{
-		BaseModel:     tidal.BaseModel{ID: n.ID, Created: fields.Time(n.Created), Modified: fields.Time(n.Modified)},
-		Type:          n.Type,
-		Title:         n.Title,
-		Message:       n.Message,
-		IsRead:        n.IsRead,
-		ReferenceType: enum.NullNotificationReference{NotificationReference: n.Reference, Valid: n.Reference != enum.NotificationReferenceUnknown},
-		ReferenceID:   nullULID(n.ReferenceID),
-	}
-
-	if n.Sender != nil {
-		out.SenderID = nullULID(n.Sender.DTO.ID)
-	}
-
-	if n.Recipient != nil {
-		out.RecipientID = n.Recipient.DTO.ID
-	}
-
-	return out, nil
-}
-
-//=============================================================================
-// Notification Validation
-//=============================================================================
-
-// Validate checks notification payload constraints for create or update requests.
-func (n *Notification) Validate(create bool) (err error) {
-	n.Normalize()
-	err = n.DTO.Validate(create)
-
-	if n.Type == enum.NotificationTypeUnknown {
-		err = errors.ValidationError(err, errors.MissingField("type"))
-	}
-	if n.Title == "" {
-		err = errors.ValidationError(err, errors.MissingField("title"))
-	}
-	if n.Message == "" {
-		err = errors.ValidationError(err, errors.MissingField("message"))
-	}
-	if n.Reference == enum.NotificationReferenceUnknown {
-		err = errors.ValidationError(err, errors.MissingField("reference"))
-	}
-	if create && n.ReferenceID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("reference_id"))
-	}
-
-	if n.Sender != nil {
-		if create && n.Sender.DTO.ID.IsZero() {
-			err = errors.ValidationError(err, errors.MissingField("sender.id"))
-		}
-	}
-
-	if create && n.Recipient == nil {
-		err = errors.ValidationError(err, errors.MissingField("recipient"))
-	}
-
-	if n.Recipient != nil {
-		if create && n.Recipient.DTO.ID.IsZero() {
-			err = errors.ValidationError(err, errors.MissingField("recipient.id"))
-		}
-	}
-
-	return err
 }
 
 //=============================================================================

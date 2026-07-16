@@ -171,6 +171,35 @@ func ValidationError(err error, errs ...*FieldError) error {
 	return verr
 }
 
+// If you have a child field that returns validation errors, then this method will join
+// the child errors into a single validation error for the parent field. It will also
+// ensure that the errors are prefixed with the chield field's name. E.g. if the child
+// fields are "name" and "description", then the errors will be "child.name" and
+// "child.description", there is no need for the child to know what the parent field is.
+func SubfieldValidationError(err, suberr error, field string) error {
+	// If no suberr occurred then do not modify the parent error.
+	if suberr == nil {
+		return err
+	}
+
+	// Check the type of the suberr
+	switch child := suberr.(type) {
+	case *FieldError:
+		// Convert the field error to a subfield error and append to the validation errors.
+		return ValidationError(err, child.Subfield(field))
+	case ValidationErrors:
+		// Convert all of the field errors to subfield errors and append to the validation errors.
+		for _, fieldError := range child {
+			err = ValidationError(err, fieldError.Subfield(field))
+		}
+		return err
+	default:
+		// Otherwise this is simply an incorrect field
+		return ValidationError(err, IncorrectField(field, suberr.Error()))
+	}
+
+}
+
 //=============================================================================
 // Validation Helpers
 //=============================================================================
