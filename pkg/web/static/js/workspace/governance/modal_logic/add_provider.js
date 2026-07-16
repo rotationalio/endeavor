@@ -103,17 +103,18 @@ export function initializeAddProviderModal(root = document) {
 
 }
 
-// Bind API key visibility controls after HTMX inserts the provider form.
+// Bind password visibility controls after HTMX inserts the provider form.
 document.body.addEventListener("htmx:afterSettle", (event) => {
-  const button = event.target.querySelector("#toggleProviderAPIKeyButton");
-  if (!button) return;
-  button.addEventListener("click", toggleProviderAPIKey);
+  event.target.querySelectorAll(".toggleProviderPasswordButton").forEach((button) => {
+    button.addEventListener("click", toggleProviderPassword);
+  });
 });
 
-// Toggle the API key between masked and visible text.
-function toggleProviderAPIKey() {
-  const input = document.getElementById("providerAPIKey");
-  const icon = document.getElementById("toggleProviderAPIKeyIcon");
+// Toggle a password field between masked and visible text.
+function toggleProviderPassword(event) {
+  const button = event.currentTarget;
+  const input = document.getElementById(button.dataset.passwordTarget);
+  const icon = button.querySelector("i");
   if (!input || !icon) return;
 
   const isPasswordType = input.type === "password";
