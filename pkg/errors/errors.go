@@ -32,6 +32,9 @@ var (
 	ErrUnimplemented      = errors.New("operation is not implemented for this backend")
 	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
 
+	// API and Server errors
+	ErrHTMXOnly = errors.New("this endpoint is only available to user interface requests")
+
 	// Model errors
 	ErrBAOAgentReference       = errors.New("BAO does not reference this agent")
 	ErrBAOAssociation          = errors.New("associated BAO does not match the one assigned to the agent or task")
