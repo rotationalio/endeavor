@@ -437,6 +437,8 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/dashboard/index.html", out)
 }
 
+// TODO: Get the tasks from the database via the agent ID and pass
+// to the template using a Handlerfunc.
 func (s *Server) ExperimentsPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.experimentsPage")
 	defer func() { spanEnd("rendered experiments page", nil) }()
