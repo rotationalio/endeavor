@@ -588,7 +588,7 @@ func (s *Server) addCredCleanupEvent(ctx context.Context, event string, provider
 //=============================================================================
 
 const (
-	listProviderTypesTemplate = "workspace/governance/partials/options.html"
+	listProviderTypesTemplate = "workspace/governance/forms/add_provider.html"
 )
 
 // Returns the static provider-type select options.
@@ -614,8 +614,7 @@ func (s *Server) ListProviderTypes() HandlerFunc {
 }
 
 const (
-	// TODO: this is a simple partial that should be refactored or replaced.
-	providerTypeDefaultsTemplate = "workspace/governance/partials/providers/create.html"
+	providerTypeDefaultsTemplate = "workspace/governance/partials/providers/input.html"
 )
 
 // Returns a single [api.ProviderDefaultOptions] for a provider type.
