@@ -21,6 +21,14 @@ textarea {
     }
 }
 
+/* Convert solid icon to a regular icon */
+.outline-icon {
+    color: transparent;
+    /* Make the solid center invisible. */
+    -webkit-text-stroke: 1px var(--bs-gray-700);
+    /* Create the outer border (adjust thickness and color). */
+}
+
 .select2-container--bootstrap-5 .select2-selection--multiple {
     display: flex !important;
     flex-wrap: wrap !important;
@@ -111,15 +119,19 @@ textarea {
 }
 
 /* Styles the input/output for prompts e.g. model output and rendered prompts */
-pre.llm-io {
-    white-space: pre-wrap;
+.llm-io {
     word-break: break-word;
     font-family: 'Poppins', sans-serif;
     font-size: .95rem;
-    color: #212529;
+    line-height: 2;
     min-height: 128px;
     max-height: 768px;
     overflow-y: auto;
+}
+
+/* Add padding to pre elements inside prompts */
+.chroma-pre {
+    padding: 1rem;
 }
 
 /* Avatar styles */
@@ -225,7 +237,8 @@ pre.llm-io {
 }
 
 /* Upload File Dropzone Styles */
-.file-dropzone, .file-dropzone-danger {
+.file-dropzone,
+.file-dropzone-danger {
     border: 2px dashed var(--bs-border-color);
     cursor: pointer;
     transition: all 0.2s ease-in-out;
@@ -265,7 +278,7 @@ pre.llm-io {
     max-height: min(70vh, 28rem);
 }
 
-.compass-tasks-card .compass-task-nav > .nav-link:not(.active) {
+.compass-tasks-card .compass-task-nav>.nav-link:not(.active) {
     background-color: var(--bs-body-bg);
 }
 
@@ -273,8 +286,8 @@ pre.llm-io {
  * Index compass pills set .active to white bg; Bootstrap nav-pills .active keeps light pill text color.
  * Together that yields invisible labels. Force readable text on the tasks left rail only.
  */
-.compass-tasks-card .compass-task-nav > .nav-link.active,
-.compass-tasks-card .compass-task-nav > .nav-link.active .compass-task-tab-label {
+.compass-tasks-card .compass-task-nav>.nav-link.active,
+.compass-tasks-card .compass-task-nav>.nav-link.active .compass-task-tab-label {
     color: var(--bs-body-color) !important;
 }
 
@@ -324,6 +337,7 @@ pre.llm-io {
 
 /* Align connector in center of step circle when nav-link has py-2 (< 768px): circle center = 0.5rem + 1rem = 1.5rem */
 @media (max-width: 767.98px) {
+
     .compass-stepper-item::before,
     .compass-stepper-item::after {
         top: 1.5rem;
@@ -363,30 +377,48 @@ pre.llm-io {
     .compass-stepper-description {
         display: none !important;
     }
+
     .compass-stepper-title {
         font-size: 12px;
     }
 }
 
 /* Hide sections while tasks are being generated, leaving only the loading indicator visible */
-#compass-content.compass-loading > section {
+#compass-content.compass-loading>section {
     display: none;
 }
 
 /* Recording Dot Pulse Animation */
 .recording-dot {
     animation: recording-dot-pulse 1.2s ease-in-out infinite;
-  }
-  .recording-dot:nth-child(1) { animation-delay: 0s; }
-  .recording-dot:nth-child(2) { animation-delay: 0.2s; }
-  .recording-dot:nth-child(3) { animation-delay: 0.4s; }
-  
-  @keyframes recording-dot-pulse {
-    0%, 80%, 100% { opacity: 0.25; }
-    40% { opacity: 1; }
-  }
+}
 
-  /* Evaluations Table Styles */
-  .d-flex:has(#evaluationsTableBttn .btn) {
+.recording-dot:nth-child(1) {
+    animation-delay: 0s;
+}
+
+.recording-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.recording-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes recording-dot-pulse {
+
+    0%,
+    80%,
+    100% {
+        opacity: 0.25;
+    }
+
+    40% {
+        opacity: 1;
+    }
+}
+
+/* Evaluations Table Styles */
+.d-flex:has(#evaluationsTableBttn .btn) {
     gap: 1.5rem;
-  } 
+}

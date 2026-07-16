@@ -1,4 +1,5 @@
 import { initializeSelect2 } from "../../ui/select2.js";
+import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 
 // Initialize Select2
 htmx.onLoad((content) => {
@@ -51,3 +52,24 @@ document.body.addEventListener("htmx:afterRequest", function (e) {
   }
 });
 
+document.body.addEventListener("htmx:afterSettle", (e) => {
+  // Add chroma-pre class to pre elements inside prompts for
+  // custom CSS.
+  const promptEls = document.querySelectorAll('.prompt');
+  promptEls.forEach(prompt => {
+    const preEl = prompt.querySelectorAll('pre');
+    preEl.forEach(pre => {
+      pre.classList.add('chroma-pre');
+    });
+  });
+  
+  const copyPromptBtn = document.querySelectorAll('.copy-prompt-btn');
+  copyPromptBtn.forEach(btn => {
+    const prompt = btn.parentElement?.nextElementSibling;
+    const iconEl = btn.querySelector('.copy-prompt-icon');
+    btn.addEventListener('click', () => {
+      copyToClipboard(prompt);
+      toggleIcon(iconEl, 'fa-copy', 'fa-check');
+    });
+  });
+})
