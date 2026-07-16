@@ -14,7 +14,9 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// TODO: implement MarkAllNotificationsRead for v1 parity if needed.
+const (
+	markAllNotificationsSQL = "UPDATE notifications SET is_read=:is_read WHERE recipient_id=:recipient_id"
+)
 
 //===========================================================================
 // Txn Methods
@@ -25,6 +27,13 @@ func (tx *Txn) ListNotifications(filter filter.ListFilter) (tidal.Cursor[*models
 		return b.ListNotifications(filter)
 	}
 	return crud.Notifications.List(tx.Tx, filter)
+}
+
+func (tx *Txn) MarkAllNotifications(recipientID ulid.ULID, isRead bool) (sql.Result, error) {
+	if b, ok := tx.Tx.(NotificationStore); ok {
+		return b.MarkAllNotifications(recipientID, isRead)
+	}
+	return tx.Exec(markAllNotificationsSQL, sql.Named("recipient_id", recipientID), sql.Named("is_read", isRead))
 }
 
 func (tx *Txn) CreateNotification(notification *models.Notification) (sql.Result, error) {
@@ -70,6 +79,13 @@ func (s *Store) ListNotifications(ctx context.Context, filter filter.ListFilter)
 		return terr
 	})
 	return out, err
+}
+
+func (s *Store) MarkAllNotifications(ctx context.Context, recipientID ulid.ULID, isRead bool) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.MarkAllNotifications(recipientID, isRead)
+		return err
+	})
 }
 
 func (s *Store) CreateNotification(ctx context.Context, notification *models.Notification) error {

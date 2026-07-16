@@ -16,6 +16,7 @@ import (
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
@@ -322,14 +323,14 @@ func (s *Server) setupRoutes() (err error) {
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
 		}
 
-		notifications := v2a.Group("/notifications")
+		// UI notifications routes (no JSON API documentation)
+		notifications := v2a.Group("/notifications", htmx.Only)
 		{
-			notifications.GET("", Handler("api.v2.listNotifications", s.ListNotifications))
-			notifications.POST("", Handler("api.v2.createNotification", s.CreateNotification))
-			notifications.GET("/:id", Handler("api.v2.retrieveNotification", s.RetrieveNotification))
-			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
-			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
-			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
+			notifications.GET("", Handler("ui.v2.listNotifications", s.ListNotifications))
+			notifications.POST("", Handler("ui.v2.markAllNotifications", s.MarkAllNotifications))
+			notifications.GET("/:id", Handler("ui.v2.retrieveNotification", s.RetrieveNotification))
+			notifications.PATCH("/:id", Handler("ui.v2.markNotification", s.MarkNotification))
+			notifications.DELETE("/:id", Handler("ui.v2.deleteNotification", s.DeleteNotification))
 		}
 
 		providers := v2a.Group("/providers")
@@ -351,8 +352,9 @@ func (s *Server) setupRoutes() (err error) {
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 
-			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes()))
-			providers.GET("/types/:type", Handler("api.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
+			// UI provider type routes (no JSON API documentation)
+			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
+			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
 		}
 
 		integrations := v2a.Group("/integrations")
