@@ -3,6 +3,7 @@ package api_test
 import (
 	"database/sql"
 	"encoding/base64"
+	"net/http"
 	"testing"
 	"time"
 
@@ -35,43 +36,71 @@ func TestMediaValidate(t *testing.T) {
 				Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
 			},
 		}
-		errtest.RequireValidationFields(t, media.Validate(true), "id", "created", "modified")
+		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "id", "created", "modified")
 	})
 
 	t.Run("create requires name and file", func(t *testing.T) {
 		media := &api.Media{ContentType: "application/octet-stream"}
-		errtest.RequireValidationFields(t, media.Validate(true), "file", "name")
+		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "file", "name")
 	})
 
-	t.Run("update requires name", func(t *testing.T) {
-		media := &api.Media{
-			Description: "Test Description",
-			ContentType: "application/octet-stream",
+	t.Run("update requires name without id", func(t *testing.T) {
+		for _, method := range []string{http.MethodPut, http.MethodPatch} {
+			t.Run(method, func(t *testing.T) {
+				id := ulid.Null
+				media := &api.Media{
+					Description: "Test Description",
+					ContentType: "application/octet-stream",
+				}
+				errtest.RequireValidationFields(t, media.Validate(method, id), "name")
+			})
 		}
-		errtest.RequireValidationFields(t, media.Validate(false), "name")
+	})
+
+	t.Run("update does not require name with id", func(t *testing.T) {
+		for _, method := range []string{http.MethodPut, http.MethodPatch} {
+			t.Run(method, func(t *testing.T) {
+				id := ulid.Make()
+				media := &api.Media{
+					Description: "Test Description",
+					ContentType: "application/octet-stream",
+				}
+				require.NoError(t, media.Validate(method, id))
+			})
+		}
 	})
 
 	t.Run("file not allowed on update", func(t *testing.T) {
-		media := &api.Media{
-			Name:        "Test Media",
-			Description: "Test Description",
-			ContentType: "application/octet-stream",
-			File: &api.JSONFormsFile{
-				Type: "application/octet-stream",
-				Name: "Test Media",
-				Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
-			},
+		for _, method := range []string{http.MethodPut, http.MethodPatch} {
+			t.Run(method, func(t *testing.T) {
+				id := ulid.Make()
+				media := &api.Media{
+					Name:        "Test Media",
+					Description: "Test Description",
+					ContentType: "application/octet-stream",
+					File: &api.JSONFormsFile{
+						Type: "application/octet-stream",
+						Name: "Test Media",
+						Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
+					},
+				}
+				errtest.RequireValidationFields(t, media.Validate(method, id), "file")
+			})
 		}
-		errtest.RequireValidationFields(t, media.Validate(false), "file")
 	})
 
 	t.Run("successful update", func(t *testing.T) {
-		media := &api.Media{
-			Name:        "Test Media",
-			Description: "Test Description",
-			ContentType: "application/octet-stream",
+		for _, method := range []string{http.MethodPut, http.MethodPatch} {
+			t.Run(method, func(t *testing.T) {
+				id := ulid.Make()
+				media := &api.Media{
+					Name:        "Test Media",
+					Description: "Test Description",
+					ContentType: "application/octet-stream",
+				}
+				require.NoError(t, media.Validate(method, id))
+			})
 		}
-		require.NoError(t, media.Validate(false))
 	})
 }
 

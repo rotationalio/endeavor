@@ -58,10 +58,11 @@ var (
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")
 
 	// Experiment Run Errors
-	ErrMissingLLM       = errors.New("no LLM configured for experiment")
-	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
-	ErrNoTestCases      = errors.New("no test cases available for experiment")
-	ErrNotRunnableState = errors.New("experiment must be marked as ready to be run")
+	ErrMissingLLM          = errors.New("no LLM configured for experiment")
+	ErrMissingPrompts      = errors.New("no prompts configured for experiment")
+	ErrNoTestCases         = errors.New("no test cases available for experiment")
+	ErrNotRunnableState    = errors.New("experiment must be marked as ready to be run")
+	ErrImmutableExperiment = errors.New("once experiments are executed, their inference parameters cannot be changed")
 
 	// Logical backup / restore (.endb)
 	ErrTargetNotEmpty = errors.New("target database is not empty for require-empty restore")

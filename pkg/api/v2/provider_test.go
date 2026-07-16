@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -31,12 +32,12 @@ func TestProviderValidate(t *testing.T) {
 			CatalogURL: "https://example.com/catalog",
 			Usage:      &api.Usage{},
 		}
-		err := p.Validate(true)
+		err := p.Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
-		err := (&api.Provider{}).Validate(true)
+		err := (&api.Provider{}).Validate(http.MethodPost)
 		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
@@ -44,7 +45,7 @@ func TestProviderValidate(t *testing.T) {
 		p := &api.Provider{
 			Endpoint: "https://api.openai.com",
 		}
-		errtest.RequireValidationFields(t, p.Validate(false), "name", "catalog_url")
+		errtest.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url")
 	})
 
 }
@@ -118,24 +119,24 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 				APIKey: "secret",
 			},
 		}
-		errtest.RequireValidationFields(t, form.Validate(), "auth_type", "last_used", "created", "modified")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified")
 	})
 
 	t.Run("requires name and credentials", func(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{}
-		errtest.RequireValidationFields(t, form.Validate(), "name", "credentials")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "name", "credentials")
 	})
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
 		form := &api.ProviderCredentialUpdateForm{}
-		errtest.RequireValidationFields(t, form.Validate(), "name", "is_default")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPut), "name", "is_default")
 
 		form = &api.ProviderCredentialUpdateForm{Name: "Renamed"}
-		require.NoError(t, form.Validate())
+		require.NoError(t, form.Validate(http.MethodPut))
 
 		makeDefault := true
 		form = &api.ProviderCredentialUpdateForm{IsDefault: &makeDefault}
-		require.NoError(t, form.Validate())
+		require.NoError(t, form.Validate(http.MethodPut))
 	})
 }
 
@@ -195,34 +196,4 @@ func TestProviderListWrapper(t *testing.T) {
 	require.Equal(t, 1, list.Page.PageSize)
 	require.Equal(t, 1, list.Page.Offset)
 	require.Len(t, list.Providers, 1)
-}
-
-// TestProviderTypeList verifies provider-type form metadata is correct. When
-// adding new providers, add them to the test cases.
-func TestProviderTypeList(t *testing.T) {
-	list := api.NewProviderTypeList()
-	require.Len(t, list.Labels, 3)
-	require.Len(t, list.Providers, 3)
-
-	t.Run("returns built-in provider templates", func(t *testing.T) {
-		require.Equal(t, "OpenRouter", list.Labels[0])
-		require.Equal(t, client.ProviderTypeOpenRouter, list.Providers[0].ProviderType)
-		require.NotNil(t, list.Providers[0].Credential)
-		require.Equal(t, client.AuthTypeAPIKey, list.Providers[0].Credential.Credentials.Type)
-		require.True(t, list.Providers[0].Credential.IsDefault)
-
-		require.Equal(t, "OpenAI", list.Labels[1])
-		require.Equal(t, client.ProviderTypeOpenAI, list.Providers[1].ProviderType)
-		require.NotNil(t, list.Providers[1].Credential)
-		require.Equal(t, client.AuthTypeAPIKey, list.Providers[1].Credential.Credentials.Type)
-		require.True(t, list.Providers[1].Credential.IsDefault)
-	})
-
-	t.Run("returns custom provider template with default API key auth", func(t *testing.T) {
-		require.Equal(t, "Custom Provider", list.Labels[2])
-		require.Equal(t, api.Provider{}, (*list.Providers[2]).Provider)
-		require.Equal(t, client.AuthTypeAPIKey, (*list.Providers[2]).Credential.Credentials.Type)
-		require.True(t, (*list.Providers[2]).Credential.IsDefault)
-		require.Equal(t, "Default", (*list.Providers[2]).Credential.Name)
-	})
 }

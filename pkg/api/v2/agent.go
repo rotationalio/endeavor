@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/http"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -136,9 +137,9 @@ func (a *Agent) Model() (*models.Agent, error) {
 // Agent Validation
 //=============================================================================
 
-func (a *Agent) Validate(create bool) (err error) {
+func (a *Agent) Validate(method string) (err error) {
 	a.Normalize()
-	err = a.DTO.Validate(create)
+	err = a.DTO.Validate(method)
 
 	if a.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
@@ -155,8 +156,13 @@ func (a *Agent) Validate(create bool) (err error) {
 	}
 
 	if a.BAO != nil {
-		baoCreate := create || a.BAO.ID.IsZero()
-		if berr := a.BAO.Validate(baoCreate); berr != nil {
+		// Treat the BAO as a create operation if it didn't previously exist on the agent.
+		baoMethod := method
+		if method != http.MethodPost && a.BAO.ID.IsZero() {
+			baoMethod = http.MethodPost
+		}
+
+		if berr := a.BAO.Validate(baoMethod); berr != nil {
 			var verrs errors.ValidationErrors
 			if errors.As(berr, &verrs) {
 				err = errors.ValidationError(err, verrs.Prefix("bao")...)

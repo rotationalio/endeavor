@@ -59,7 +59,7 @@ func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPE
 		return api.Error(http.StatusBadRequest, err, "could not parse schema data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate schema data")
 	}
 
@@ -113,7 +113,7 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 		return api.Error(http.StatusBadRequest, err, "could not parse schema data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate schema data")
 	}
 

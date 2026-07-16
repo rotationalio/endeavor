@@ -193,17 +193,28 @@ func (m *Media) Model() (out *models.Media, err error) {
 // Media Validation
 //=============================================================================
 
-// Validate checks media payload constraints for create or update requests.
-func (m *Media) Validate(create bool) (err error) {
-	m.Normalize()
-	err = m.DTO.Validate(create)
+// Validate checks media payload constraints for create or update requests. This method
+// requires the media ID to be passed in to ensure that normalization utilizes the ID
+// field in the filename fallback.
+func (m *Media) Validate(method string, id ulid.ULID) (err error) {
+	// First check the DTO constaints
+	err = m.DTO.Validate(method)
 
-	if create && m.File == nil {
-		err = errors.ValidationError(err, errors.MissingField("file"))
+	// Set the ID on the media to ensure normalization utilizes the ID field.
+	m.ID = id
+	m.Normalize()
+
+	switch method {
+	case http.MethodPost:
+		if m.File == nil {
+			err = errors.ValidationError(err, errors.MissingField("file"))
+		}
+	case http.MethodPut, http.MethodPatch:
+		if m.File != nil {
+			err = errors.ValidationError(err, errors.ReadOnlyField("file"))
+		}
 	}
-	if !create && m.File != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("file"))
-	}
+
 	if m.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}

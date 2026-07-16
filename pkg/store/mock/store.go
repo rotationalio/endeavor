@@ -305,6 +305,7 @@ type Store struct {
 	OnUpdateTask               func(*models.Task) error
 	OnDeleteTask               func(sql.NamedArg) (sql.Result, error)
 	OnVerifyAndUpdateTaskState func(ulid.ULID) error
+	OnNextExperimentName       func(sql.NamedArg) (string, error)
 
 	// TaskTestCaseStore callbacks
 	OnListTaskTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
