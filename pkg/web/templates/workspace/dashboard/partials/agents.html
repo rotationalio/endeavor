@@ -16,7 +16,7 @@
                     <div class="col-12">
                         <ol class="list-group list-group-flush">
                             {{ range $idx, $agent := .Agents }}
-                            <li class="list-group-item border rounded mb-3">
+                            <li class="list-group-item border rounded mb-3 position-relative">
                                 <div class="d-flex align-items-center">
                                     <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white me-3"
                                         style="width: 32px; height: 32px; font-size: 14px; font-weight: 600;">
@@ -24,15 +24,10 @@
                                     </div>
                                     <div class="flex-grow-1">
                                         <a href="/agents/{{ if $agent.Slug }}{{ $agent.Slug }}{{ else }}{{ $agent.ID }}{{ end }}"
-                                            class="text-decoration-none">
+                                            class="stretched-link text-decoration-none">
                                             <h4 class="mb-1">{{ $agent.Name }}</h4>
                                             <p class="mb-0 text-muted">{{ truncate $agent.Description 80 }}</p>
                                         </a>
-                                    </div>
-                                    <div class="mt-auto">
-                                        <a href="/agents/{{ if $agent.Slug }}{{ $agent.Slug }}{{ else }}{{ $agent.ID }}{{ end }}"
-                                        class="btn btn-outline-secondary" style="width: 100px;">View
-                                    </a>
                                     </div>
                                 </div>
                             </li>
