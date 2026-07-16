@@ -3,16 +3,12 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
-	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -122,86 +118,4 @@ func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 	}
 
 	return out
-}
-
-//=============================================================================
-// Model Conversions
-//=============================================================================
-
-// Normalize trims user-controlled string fields before validation or conversion.
-func (m *Model) Normalize() {
-	if m == nil {
-		return
-	}
-
-	m.Name = strings.TrimSpace(m.Name)
-	m.Slug = strings.TrimSpace(m.Slug)
-	m.Description = strings.TrimSpace(m.Description)
-	m.Author = strings.TrimSpace(m.Author)
-	m.Size = strings.TrimSpace(m.Size)
-	m.Endpoint = strings.TrimSpace(m.Endpoint)
-}
-
-// Model converts the API model into a store model.
-func (m *Model) Model() (*models.Model, error) {
-	if m == nil {
-		return nil, nil
-	}
-
-	m.Normalize()
-
-	out := &models.Model{
-		BaseModel:      tidal.BaseModel{ID: m.ID, Created: fields.Time(m.Created), Modified: fields.Time(m.Modified)},
-		ProviderID:     nullULID(m.ProviderID),
-		Name:           m.Name,
-		Slug:           m.Slug,
-		Description:    nullString(m.Description),
-		Links:          nullJSON(m.Links),
-		Author:         nullString(m.Author),
-		Published:      fields.Time(m.Published),
-		LicenseID:      nullULID(m.LicenseID),
-		InputModality:  m.InputModality.NullModality(),
-		OutputModality: m.OutputModality.NullModality(),
-		Architecture:   nullJSON(m.Architecture),
-		Size:           nullString(m.Size),
-		ContextSize:    nullInt32FromPtr(m.ContextSize),
-		Parameters:     nullJSON(m.Parameters),
-		Pricing:        nullJSON(m.Pricing),
-		InputCost:      nullFloat64FromPtr(m.InputCost),
-		OutputCost:     nullFloat64FromPtr(m.OutputCost),
-		TPMLimit:       nullInt32FromPtr(m.TPMLimit),
-		RPMLimit:       nullInt32FromPtr(m.RPMLimit),
-		Limits:         nullJSON(m.Limits),
-		IsModerated:    nullBoolFromPtr(m.IsModerated),
-		EnergyUsage:    nullJSON(m.EnergyUsage),
-		APIType:        m.APIType,
-		Endpoint:       nullString(m.Endpoint),
-		AuthType:       m.AuthType,
-		Credentials:    nullULID(m.Credentials),
-		UsageID:        nullULID(m.UsageID),
-	}
-
-	return out, nil
-}
-
-//=============================================================================
-// Model Validation
-//=============================================================================
-
-// Validate checks model payload constraints for create or update requests.
-func (m *Model) Validate(create bool) (err error) {
-	m.Normalize()
-	err = m.DTO.Validate(create)
-
-	if create && m.ProviderID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("provider_id"))
-	}
-	if !m.UsageID.IsZero() { // UsageID is set in the database, not by the user
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage_id"))
-	}
-	if m.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
-	}
-
-	return err
 }

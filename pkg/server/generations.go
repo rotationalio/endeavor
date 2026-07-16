@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -58,39 +59,10 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	}
 
 	if out, err = s.store.ListGenerations(ctx, listFilter); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.JSON(http.StatusOK, api.NewGenerationList(out, in))
-	return nil
-}
-
-// CreateGeneration creates a new generation.
-func (s *Server) CreateGeneration(ctx context.Context, c *gin.Context) *errors.HTTPError {
-	var (
-		err        error
-		in         *api.Generation
-		generation *models.Generation
-	)
-
-	in = &api.Generation{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
-	}
-
-	if err = in.Validate(true); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
-	}
-
-	if generation, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
-	}
-
-	if err = s.store.CreateGeneration(ctx, generation); err != nil {
-		return s.ReplyStoreError(err, "generation")
-	}
-
-	c.JSON(http.StatusCreated, api.NewGeneration(generation))
 	return nil
 }
 
@@ -107,45 +79,10 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	if out, err = s.store.RetrieveGeneration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.JSON(http.StatusOK, api.NewGeneration(out))
-	return nil
-}
-
-// UpdateGeneration updates an existing generation.
-func (s *Server) UpdateGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err        error
-		id         ulid.ULID
-		in         *api.Generation
-		generation *models.Generation
-	)
-
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
-	}
-
-	in = &api.Generation{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation data")
-	}
-
-	if err = in.Validate(false); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation data")
-	}
-
-	if generation, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process generation data")
-	}
-	generation.ID = id
-
-	if err = s.store.UpdateGeneration(ctx, generation); err != nil {
-		return s.ReplyStoreError(err, "generation")
-	}
-
-	c.JSON(http.StatusOK, api.NewGeneration(generation))
 	return nil
 }
 
@@ -161,7 +98,7 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	if err = s.store.DeleteGeneration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "generation")
+		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	c.Status(http.StatusNoContent)

@@ -3,56 +3,21 @@ package api_test
 // Unit tests for APIv2 model types.
 
 import (
-	"database/sql"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
-
-//=============================================================================
-// Model Validation
-//=============================================================================
-
-// TestModelValidate verifies model create and update validation rules.
-func TestModelValidate(t *testing.T) {
-	t.Run("validate calls dto read only checks", func(t *testing.T) {
-		m := &api.Model{
-			DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
-			ProviderID: ulid.Make(),
-			Name:       "gpt-4",
-			UsageID:    ulid.Make(),
-		}
-		err := m.Validate(true)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage_id")
-	})
-
-	t.Run("create requires provider id and name", func(t *testing.T) {
-		err := (&api.Model{}).Validate(true)
-		errtest.RequireValidationFields(t, err, "provider_id", "name")
-	})
-
-	t.Run("update keeps requiring name", func(t *testing.T) {
-		m := &api.Model{
-			ProviderID: ulid.Make(),
-		}
-		errtest.RequireValidationFields(t, m.Validate(false), "name")
-	})
-}
 
 //=============================================================================
 // Model Conversions
 //=============================================================================
 
-// TestModelModelRoundTrip verifies store-to-API conversion and back for core model fields.
-func TestModelModelRoundTrip(t *testing.T) {
+// TestModelConverstion verifies store-to-API conversion for core model fields.
+func TestModelConverstion(t *testing.T) {
 	providerID := ulid.Make()
 	licenseID := ulid.Make()
 	store := &models.Model{
@@ -66,66 +31,6 @@ func TestModelModelRoundTrip(t *testing.T) {
 	out := api.NewModel(store)
 	require.Equal(t, providerID, out.ProviderID)
 	require.Equal(t, licenseID, out.LicenseID)
-
-	back, err := out.Model()
-	require.NoError(t, err)
-	require.True(t, store.Equal(back))
-}
-
-// TestModelModelRoundTripNullableFields verifies optional model fields round-trip correctly.
-func TestModelModelRoundTripNullableFields(t *testing.T) {
-	t.Run("OptionalScalarsAndJSON", func(t *testing.T) {
-		published := time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
-		inputModality := modality.Text | modality.Image
-		contextSize := int32(8192)
-		inputCost := 0.01
-		moderated := true
-
-		store := &models.Model{
-			Name:          "gpt-4",
-			Slug:          "gpt-4",
-			Description:   sql.NullString{String: "desc", Valid: true},
-			Links:         fields.NullJSONB{JSONB: fields.JSONB(`["https://example.com"]`), Valid: true},
-			Author:        sql.NullString{String: "OpenAI", Valid: true},
-			Published:     fields.Time(published),
-			InputModality: inputModality.NullModality(),
-			ContextSize:   sql.NullInt32{Int32: contextSize, Valid: true},
-			InputCost:     sql.NullFloat64{Float64: inputCost, Valid: true},
-			IsModerated:   sql.NullBool{Bool: moderated, Valid: true},
-			Architecture:  fields.NullJSONB{JSONB: fields.JSONB(`{"type":"transformer"}`), Valid: true},
-		}
-		store.ID = ulid.Make()
-		store.ProviderID = ulid.NullULID{ULID: ulid.Make(), Valid: true}
-
-		out := api.NewModel(store)
-		require.Equal(t, "desc", out.Description)
-		require.JSONEq(t, `["https://example.com"]`, string(out.Links))
-		require.Equal(t, "OpenAI", out.Author)
-		require.Equal(t, published, out.Published)
-		require.Equal(t, inputModality, out.InputModality)
-		require.NotNil(t, out.ContextSize)
-		require.Equal(t, contextSize, *out.ContextSize)
-		require.NotNil(t, out.InputCost)
-		require.InDelta(t, inputCost, *out.InputCost, 0.0001)
-		require.NotNil(t, out.IsModerated)
-		require.True(t, *out.IsModerated)
-
-		back, err := out.Model()
-		require.NoError(t, err)
-		require.True(t, store.Equal(back))
-	})
-
-	t.Run("OmitsUnsetOptionalFields", func(t *testing.T) {
-		store := &models.Model{Name: "bare", Slug: "bare"}
-		store.ID = ulid.Make()
-		store.ProviderID = ulid.NullULID{ULID: ulid.Make(), Valid: true}
-
-		out := api.NewModel(store)
-		require.Empty(t, out.Description)
-		require.True(t, out.Published.IsZero())
-		require.Zero(t, out.InputModality)
-		require.True(t, out.LicenseID.IsZero())
-	})
 }
 
 //=============================================================================

@@ -32,6 +32,9 @@ var (
 	ErrUnimplemented      = errors.New("operation is not implemented for this backend")
 	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
 
+	// API and Server errors
+	ErrHTMXOnly = errors.New("this endpoint is only available to user interface requests")
+
 	// Model errors
 	ErrBAOAgentReference       = errors.New("BAO does not reference this agent")
 	ErrBAOAssociation          = errors.New("associated BAO does not match the one assigned to the agent or task")
@@ -58,10 +61,11 @@ var (
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")
 
 	// Experiment Run Errors
-	ErrMissingLLM       = errors.New("no LLM configured for experiment")
-	ErrMissingPrompts   = errors.New("no prompts configured for experiment")
-	ErrNoTestCases      = errors.New("no test cases available for experiment")
-	ErrNotRunnableState = errors.New("experiment must be marked as ready to be run")
+	ErrMissingLLM          = errors.New("no LLM configured for experiment")
+	ErrMissingPrompts      = errors.New("no prompts configured for experiment")
+	ErrNoTestCases         = errors.New("no test cases available for experiment")
+	ErrNotRunnableState    = errors.New("experiment must be marked as ready to be run")
+	ErrImmutableExperiment = errors.New("once experiments are executed, their inference parameters cannot be changed")
 
 	// Logical backup / restore (.endb)
 	ErrTargetNotEmpty = errors.New("target database is not empty for require-empty restore")

@@ -263,23 +263,18 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		return nil, nil, nil, nil
 	}
 
-	defaults := api.DefaultProvider(client.ProviderTypeOpenRouter)
+	defaults := api.DefaultProviderOptions(client.ProviderTypeOpenRouter)
 	if defaults == nil {
 		return nil, nil, nil, fmt.Errorf("%w: default openrouter provider missing", ErrTranslationNotImplemented)
 	}
-	provider, err := defaults.Model()
-	if err != nil {
-		return nil, nil, nil, err
-	}
+	provider := defaults.Model()
 	provider.Prepare(tidal.Create)
-
 	t.provider[client.ProviderTypeOpenRouter] = provider.ID
 
 	creds := &client.Credentials{
 		Type:   client.AuthTypeAPIKey,
 		APIKey: strings.TrimSpace(key),
 	}
-
 	providerCred := &v2models.ProviderCredential{
 		ProviderID: provider.ID,
 		// Set SecretID when credentials are materialized into coffer during restore.
@@ -861,9 +856,9 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			TaskID:         row.TaskID,
 			ModelID:        modelID,
 			InputType:      defaultTextMIME,
-			InputModality:  int16(modality.Text),
+			InputModality:  modality.Text,
 			OutputType:     defaultTextMIME,
-			OutputModality: int16(modality.Text),
+			OutputModality: modality.Text,
 			Renderer:       render.Go,
 			Prompts:        marshalNullJSONB(row.Prompts),
 			Parameters:     marshalNullJSONB(row.ModelParams),

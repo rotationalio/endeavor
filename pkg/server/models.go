@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -98,41 +99,12 @@ func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Cont
 			if errors.Is(err, errors.ErrNotFound) {
 				return nil, api.Error(http.StatusNotFound, err, "provider not found")
 			}
-			return nil, s.ReplyStoreError(err, "provider")
+			return nil, s.ReplyStoreError(err, resource.Provider)
 		}
-		return nil, s.ReplyStoreError(err, "model")
+		return nil, s.ReplyStoreError(err, resource.Model)
 	}
 
 	return out, nil
-}
-
-// CreateModel creates a new model.
-func (s *Server) CreateModel(ctx context.Context, c *gin.Context) *errors.HTTPError {
-	var (
-		err   error
-		in    *api.Model
-		model *models.Model
-	)
-
-	in = &api.Model{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse model data")
-	}
-
-	if err = in.Validate(true); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
-	}
-
-	if model, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process model data")
-	}
-
-	if err = s.store.CreateModel(ctx, model); err != nil {
-		return s.ReplyStoreError(err, "model")
-	}
-
-	c.JSON(http.StatusCreated, api.NewModel(model))
-	return nil
 }
 
 // RetrieveModel returns a single model by ID.
@@ -148,63 +120,9 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if out, err = s.store.RetrieveModel(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "model")
+		return s.ReplyStoreError(err, resource.Model)
 	}
 
 	c.JSON(http.StatusOK, api.NewModel(out))
-	return nil
-}
-
-// UpdateModel updates an existing model.
-func (s *Server) UpdateModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err   error
-		id    any
-		in    *api.Model
-		model *models.Model
-	)
-
-	if id, herr = ParseIdentifier(c, "id"); herr != nil {
-		return herr
-	}
-
-	in = &api.Model{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse model data")
-	}
-
-	if err = in.Validate(false); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate model data")
-	}
-
-	if model, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process model data")
-	}
-
-	model.SetIdentifier(id)
-	if err = s.store.UpdateModel(ctx, model); err != nil {
-		return s.ReplyStoreError(err, "model")
-	}
-
-	c.JSON(http.StatusOK, api.NewModel(model))
-	return nil
-}
-
-// DeleteModel deletes a model by ID.
-func (s *Server) DeleteModel(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		id  any
-		err error
-	)
-
-	if id, herr = ParseIdentifier(c, "id"); herr != nil {
-		return herr
-	}
-
-	if err = s.store.DeleteModel(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "model")
-	}
-
-	c.Status(http.StatusNoContent)
 	return nil
 }

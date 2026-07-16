@@ -9,6 +9,7 @@ import (
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -23,7 +24,7 @@ func (s *Server) PostIntegrationOAuthBegin(ctx context.Context, c *gin.Context) 
 	}
 
 	if _, err = s.store.RetrieveIntegration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "integration")
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if _, ok := mcp.SnapshotGateway(); !ok {
@@ -57,7 +58,7 @@ func (s *Server) PostIntegrationOAuthCancel(ctx context.Context, c *gin.Context)
 	}
 
 	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "integration")
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if _, ok := mcp.SnapshotGateway(); !ok {
@@ -78,7 +79,7 @@ func (s *Server) GetIntegrationOAuthStatus(ctx context.Context, c *gin.Context) 
 	}
 
 	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "integration")
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	st := mcp.IntegrationOAuthConnectStatus(ctx, id)

@@ -6,12 +6,12 @@ import (
 	"database/sql"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -46,7 +46,7 @@ func (s *Server) ListMedia(ctx context.Context, c *gin.Context) (herr *errors.HT
 	}
 
 	if out, err = s.store.ListMedia(ctx, queryFilter); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery))
@@ -68,7 +68,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse media data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method, ulid.Null); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "invalid media data")
 	}
 
@@ -93,7 +93,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	c.JSON(http.StatusCreated, api.NewMedia(media))
@@ -115,7 +115,7 @@ func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	if rc, err = s.blobs.Get(ctx, out.URI); err != nil {
@@ -137,6 +137,7 @@ func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *error
 }
 
 // UpdateMedia updates an existing media object.
+// TODO: it appears this is implemented as a PATCH endpoint, should ensure the route is PATCH, not PUT
 func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
@@ -154,15 +155,21 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not parse media data")
 	}
 
-	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+	// NOTE: to ensure that normalization utilizes the ID field, we set it on the
+	// input model before validating. This will override the ID field if specified by
+	// the user without returning a readonly error.
+	if err = in.Validate(c.Request.Method, id); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "invalid media data")
 	}
 
-	// No [api.Media.File] on update. Only normalize when the client sent a name.
-	// TODO: Move to Validate() method?
-	if strings.TrimSpace(in.Name) != "" {
-		in.ID = id
-		out.Name = in.NormalizeFilename()
+	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Media)
+	}
+
+	// NOTE: normalization occurs in the Validate() method.
+	// NOTE: update is PATCH, we only update the fields provided by the client.
+	if in.Name != "" {
+		out.Name = in.Name
 	}
 	if in.ContentType != "" {
 		out.ContentType = in.ContentType
@@ -172,7 +179,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if err = s.store.UpdateMedia(ctx, out); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	c.JSON(http.StatusOK, api.NewMedia(out))
@@ -192,11 +199,11 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	if err = s.store.DeleteMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "media")
+		return s.ReplyStoreError(err, resource.Media)
 	}
 
 	if err = s.blobs.Delete(ctx, media.URI); err != nil {

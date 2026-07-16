@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 
@@ -51,7 +52,7 @@ func RunProviderAdd(ctx context.Context, opts ProviderAddOptions) (err error) {
 	if err != nil {
 		return err
 	}
-	if err = payload.Validate(true); err != nil {
+	if err = payload.Validate(http.MethodPost); err != nil {
 		return err
 	}
 
@@ -205,7 +206,8 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
 func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.Credentials, error) {
 	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
-		return api.DefaultProvider(client.ProviderTypeOpenRouter),
+		defaults := api.DefaultProviderOptions(client.ProviderTypeOpenRouter)
+		return defaults.APIModel(),
 			&client.Credentials{
 				Type:   client.AuthTypeAPIKey,
 				APIKey: strings.TrimSpace(opts.OpenRouterAPIKey),
@@ -335,15 +337,15 @@ func applyProviderTypeDefaults(
 	providerType client.ProviderType,
 	endpoint, catalogURL, apiTypeRaw string,
 ) (string, string, string) {
-	if defaults := api.DefaultProvider(providerType); defaults != nil {
+	if defaults := api.DefaultProviderOptions(providerType); defaults != nil {
 		if endpoint == "" {
 			endpoint = defaults.Endpoint
 		}
 		if catalogURL == "" {
 			catalogURL = defaults.CatalogURL
 		}
-		if apiTypeRaw == "" && defaults.APIType != client.APITypeUnknown {
-			apiTypeRaw = defaults.APIType.String()
+		if apiTypeRaw == "" && len(defaults.APITypes) > 0 && defaults.APITypes[0] != client.APITypeUnknown {
+			apiTypeRaw = defaults.APITypes[0].String()
 		}
 	}
 

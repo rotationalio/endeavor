@@ -9,14 +9,28 @@ const (
 	ProviderTypeUnknown ProviderType = iota
 	ProviderTypeMock
 	ProviderTypeOpenAI
+	ProviderTypeOpenAICompatible
 	ProviderTypeOpenRouter
-	ProviderTypeCustom // API-based custom provider types
 )
 
-var providerTypeNames = []string{
-	"unknown",
-	"mock",
-	"openai",
-	"openrouter",
-	"custom",
+var providerTypeNames = [][]string{
+	{
+		"unknown",
+		"mock",
+		"openai",
+		"openai_compat",
+		"openrouter",
+	},
+	{
+		"Unknown",
+		"Mock",
+		"OpenAI",
+		"OpenAI Compatible",
+		"OpenRouter",
+	},
+}
+
+// Returns a human-friendly provider type name.
+func (p ProviderType) DisplayName() string {
+	return providerTypeNames[1][p]
 }

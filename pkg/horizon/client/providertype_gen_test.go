@@ -7,8 +7,8 @@ import (
 )
 
 func TestProviderType(t *testing.T) {
-	suite := enumify.TestSuite[ProviderType, []string]{
-		Values: []ProviderType{ProviderTypeUnknown, ProviderTypeMock, ProviderTypeOpenAI, ProviderTypeOpenRouter, ProviderTypeCustom},
+	suite := enumify.TestSuite[ProviderType, [][]string]{
+		Values: []ProviderType{ProviderTypeUnknown, ProviderTypeMock, ProviderTypeOpenAI, ProviderTypeOpenAICompatible, ProviderTypeOpenRouter},
 		Names:  providerTypeNames,
 		ICase:  true,
 		ISpace: true,

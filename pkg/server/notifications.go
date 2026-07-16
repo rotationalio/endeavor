@@ -7,7 +7,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -18,80 +23,110 @@ import (
 // Notification Handlers
 //=============================================================================
 
-// ListNotifications returns a paginated list of notifications.
+// ListNotifications returns a paginated list of notifications for the logged in user.
+// This is an HTMX-only endpoint so no JSON output is returned.
 func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err         error
-		recipientID ulid.ULID
+		userID      ulid.ULID
+		claims      *auth.Claims
+		subjectType auth.SubjectType
 		in          api.NotificationListQuery
 		out         []*models.Notification
-		queryFilter *filter.Filter
+		query       *filter.Filter
 	)
+
+	// Get the authentication claims to determine the user identity.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	// Get the user ID from the claims. If no ID is specified or the subject type is
+	// not a user (e.g. an API Key) then return an unauthorized error.
+	if subjectType, userID, err = claims.SubjectID(); err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
 
 	// Parse URL parameters from the input request.
 	if err = c.ShouldBindQuery(&in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse notification list query")
 	}
 
-	// Parse recipient ID from URL parameters.
-	if recipientID, err = ulid.Parse(in.RecipientID); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse recipient ID")
-	}
-
 	// Filter by recipient ID.
-	queryFilter = in.Filter(DefaultListOrder)
-	if !recipientID.IsZero() {
-		queryFilter = queryFilter.Where("recipient_id", filter.Eq, recipientID)
+	query = in.Filter(DefaultListOrder).Where("recipient_id", filter.Eq, userID)
+	if out, err = s.store.ListNotifications(ctx, query); err != nil {
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
-	if out, err = s.store.ListNotifications(ctx, queryFilter); err != nil {
-		return s.ReplyStoreError(err, "notification")
-	}
-
-	c.JSON(http.StatusOK, api.NewNotificationList(out, &in.PageQuery))
+	// Render the notifications list partial.
+	c.HTML(
+		http.StatusOK,
+		"components/notifications/partials/list.html",
+		scene.New(c).WithAPIData(api.NewNotificationList(out, &in.PageQuery)),
+	)
 	return nil
 }
 
-// CreateNotification creates a new notification.
-func (s *Server) CreateNotification(ctx context.Context, c *gin.Context) *errors.HTTPError {
+// MarkAllNotifications marks all notifications as read or unread for the logged in user.
+// This is an HTMX-only endpoint so no JSON output is returned.
+func (s *Server) MarkAllNotifications(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err          error
-		in           *api.Notification
-		notification *models.Notification
+		err         error
+		userID      ulid.ULID
+		claims      *auth.Claims
+		subjectType auth.SubjectType
+		in          api.MarkNotification
 	)
 
-	// Bind request body to the notification model.
-	in = &api.Notification{}
-	if err = c.BindJSON(&in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse notification data")
+	// Get the authentication claims to determine the user identity.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
 	}
 
-	// Validate the notification request.
-	if err = in.Validate(true); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate notification data")
+	// Get the user ID from the claims. If no ID is specified or the subject type is
+	// not a user (e.g. an API Key) then return an unauthorized error.
+	if subjectType, userID, err = claims.SubjectID(); err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
 	}
 
-	// Convert the API type to the notification database model.
-	if notification, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process notification data")
+	// Parse the input request.
+	if err = c.ShouldBindJSON(&in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse mark notification request")
 	}
 
-	// Create the notification in the store.
-	if err = s.store.CreateNotification(ctx, notification); err != nil {
-		return s.ReplyStoreError(err, "notification")
+	// Execute the mark all notifications operation on the database.
+	if err = s.store.MarkAllNotifications(ctx, userID, in.MarkRead); err != nil {
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
-	c.JSON(http.StatusCreated, api.NewNotification(notification))
+	// Set an HTMX event to refresh the notifications list.
+	htmx.TriggerUpdateEvent(c, htmx.HTMXNotification)
 	return nil
 }
 
-// RetrieveNotification returns a single notification by ID.
+// RetrieveNotification returns a single notification by ID. If the notification does
+// not belong to the logged in user a 404 error is returned. This is an HTMX-only endpoint
+// so no JSON output is returned.
 func (s *Server) RetrieveNotification(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err          error
 		id           ulid.ULID
+		claims       *auth.Claims
+		subjectType  auth.SubjectType
+		userID       ulid.ULID
 		notification *models.Notification
 	)
+
+	// Get the authentication claims to determine the user identity.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	// Get the user ID from the claims. If no ID is specified or the subject type is
+	// not a user (e.g. an API Key) then return an unauthorized error.
+	if subjectType, userID, err = claims.SubjectID(); err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
 
 	// Parse notification ID from URL parameters.
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -100,105 +135,135 @@ func (s *Server) RetrieveNotification(ctx context.Context, c *gin.Context) (herr
 
 	// Retrieve the notification from the store.
 	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "notification")
+		return s.ReplyStoreError(err, resource.Notification)
 	}
 
-	c.JSON(http.StatusOK, api.NewNotification(notification))
+	// If the notification does not belong to the logged in user a 404 error is returned.
+	if notification.RecipientID != userID {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "notification not found")
+	}
+
+	// Render the notification detail partial.
+	c.HTML(
+		http.StatusOK,
+		"components/notifications/partials/detail.html",
+		scene.New(c).WithAPIData(api.NewNotification(notification)),
+	)
 	return nil
 }
 
-// UpdateNotification updates an existing notification.
-func (s *Server) UpdateNotification(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+// MarkNotification marks a notification as read or unread for the logged in user.
+// If the notification does not belong to the logged in user a 404 error is returned.
+// This is an HTMX-only endpoint so no JSON output is returned.
+func (s *Server) MarkNotification(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err          error
 		id           ulid.ULID
-		in           *api.Notification
+		userID       ulid.ULID
+		claims       *auth.Claims
+		subjectType  auth.SubjectType
+		in           api.MarkNotification
 		notification *models.Notification
 	)
+
+	// Get the authentication claims to determine the user identity.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	// Get the user ID from the claims. If no ID is specified or the subject type is
+	// not a user (e.g. an API Key) then return an unauthorized error.
+	if subjectType, userID, err = claims.SubjectID(); err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
 
 	// Parse notification ID from URL parameters.
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	// Bind request body to the notification model.
-	in = &api.Notification{}
-	if err = c.BindJSON(&in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse notification data")
+	// Parse the input request.
+	if err = c.ShouldBindJSON(&in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse mark notification request")
 	}
 
-	// Validate the notification request.
-	if err = in.Validate(false); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate notification data")
+	// Mark notification as read or unread.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if notification, err = tx.RetrieveNotification(id); err != nil {
+			return err
+		}
+
+		// If the notification does not belong to the logged in user a 404 error is returned.
+		if notification.RecipientID != userID {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "notification not found")
+		}
+
+		// Update the notification with the new read status.
+		notification.IsRead = in.MarkRead
+		return tx.UpdateNotification(notification)
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Notification)
+		}
 	}
 
-	// Convert the API type to the notification database model.
-	in.ID = id
-	if notification, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process notification data")
-	}
-
-	// Retrieve the notification from the store.
-	if err = s.store.UpdateNotification(ctx, notification); err != nil {
-		return s.ReplyStoreError(err, "notification")
-	}
-
-	c.JSON(http.StatusOK, api.NewNotification(notification))
+	// Set an HTMX event to refresh the notifications list.
+	htmx.TriggerUpdateEvent(c, htmx.HTMXNotification)
 	return nil
 }
 
-// UpdateNotificationRead updates the read status of a notification.
-func (s *Server) UpdateNotificationRead(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err          error
-		id           ulid.ULID
-		in           *api.NotificationReadRequest
-		notification *models.Notification
-	)
-
-	// Parse notification ID from URL parameters.
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
-	}
-
-	// Bind request body to the notification read request model.
-	in = &api.NotificationReadRequest{}
-	if err = c.BindJSON(&in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse notification read request")
-	}
-
-	// Retrieve the notification from the store.
-	if notification, err = s.store.RetrieveNotification(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "notification")
-	}
-
-	// Update the notification read status.
-	notification.IsRead = in.IsRead
-
-	// Update the notification in the store.
-	if err = s.store.UpdateNotification(ctx, notification); err != nil {
-		return s.ReplyStoreError(err, "notification")
-	}
-
-	c.JSON(http.StatusOK, api.NewNotification(notification))
-	return nil
-}
-
-// DeleteNotification deletes a notification by ID.
+// DeleteNotification deletes a notification by ID. If the notification does not belong
+// to the logged in user a 404 error is returned. This is an HTMX-only endpoint so no
+// JSON output is returned.
 func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err error
-		id  ulid.ULID
+		err          error
+		id           ulid.ULID
+		claims       *auth.Claims
+		subjectType  auth.SubjectType
+		userID       ulid.ULID
+		notification *models.Notification
 	)
+
+	// Get the authentication claims to determine the user identity.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	// Get the user ID from the claims. If no ID is specified or the subject type is
+	// not a user (e.g. an API Key) then return an unauthorized error.
+	if subjectType, userID, err = claims.SubjectID(); err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
 
 	// Parse notification ID from URL parameters.
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	// Delete the notification from the store.
-	if err = s.store.DeleteNotification(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "notification")
+	// Retrieve the notification from the store.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if notification, err = tx.RetrieveNotification(id); err != nil {
+			return err
+		}
+
+		// If the notification does not belong to the logged in user a 404 error is returned.
+		if notification.RecipientID != userID {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "notification not found")
+		}
+
+		_, err = tx.DeleteNotification(id)
+		return err
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Notification)
+		}
 	}
 
 	c.Status(http.StatusNoContent)

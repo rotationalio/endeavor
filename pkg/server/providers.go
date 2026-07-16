@@ -16,6 +16,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -40,7 +42,7 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	}
 
 	if providers, err = s.store.ListProviders(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	out := api.NewProviderList(providers, &in.PageQuery)
@@ -68,7 +70,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if err = in.Validate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider data")
 	}
 
@@ -98,7 +100,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", provider.ID, secretID, derr)
 		}
 
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -113,7 +115,6 @@ const (
 	providerDetailTemplate = "workspace/providers/partials/single.html"
 	providerEditTemplate   = "workspace/providers/partials/edit.html"
 	providerDeleteTemplate = "components/modals/delete.html"
-	providerDetailResource = "provider"
 )
 
 // RetrieveProvider returns a single provider by ID.
@@ -131,7 +132,7 @@ func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
 		}
 
 		if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
-			return s.ReplyStoreError(err, "provider")
+			return s.ReplyStoreError(err, resource.Provider)
 		}
 
 		out = api.NewProvider(provider)
@@ -140,7 +141,7 @@ func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(providerDetailResource, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Provider, out.Name, out.URL(true)).WithAPIData(out),
 		})
 		return nil
 	}
@@ -165,9 +166,9 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
 	}
 
-	if verr := in.Validate(false); verr != nil {
-		if vlist, ok := verr.(errors.ValidationErrors); ok {
-			err = errors.ValidationError(err, vlist...)
+	if verr := in.Validate(c.Request.Method); verr != nil {
+		if errList, ok := verr.(errors.ValidationErrors); ok {
+			err = errors.ValidationError(err, errList...)
 		} else {
 			err = errors.ValidationError(err, errors.IncorrectField("provider", verr.Error()))
 		}
@@ -188,7 +189,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 		provider.UsageID = current.UsageID
 		return tx.UpdateProvider(provider)
 	}); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -221,7 +222,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 	}
 
 	if err = s.store.UpdateProviderStatus(ctx, id, status); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	c.Status(http.StatusNoContent)
@@ -240,7 +241,7 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if err = s.store.DeleteProvider(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -326,9 +327,9 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
 		if listError {
-			return s.ReplyStoreError(err, "provider credentials")
+			return s.ReplyStoreError(err, resource.ProviderCredential)
 		}
-		return s.ReplyStoreError(err, "provider")
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -361,7 +362,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential data")
 	}
-	if err = in.Validate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 
@@ -401,7 +402,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
-		return s.ReplyStoreError(err, "provider credential")
+		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
 	if shouldSetDefault {
@@ -418,7 +419,6 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 const (
 	providerCredentialDeleteTemplate = "components/modals/delete.html"
-	providerCredentialResource       = "provider credential"
 )
 
 // RetrieveProviderCredential returns a single provider credential by ID.
@@ -440,7 +440,7 @@ func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
 		}
 
 		if credential, err = s.store.RetrieveProviderCredential(ctx, providerID, secretID); err != nil {
-			return s.ReplyStoreError(err, "provider credential")
+			return s.ReplyStoreError(err, resource.ProviderCredential)
 		}
 
 		out = api.NewProviderCredential(credential)
@@ -449,7 +449,7 @@ func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(providerCredentialResource, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.ProviderCredential, out.Name, out.URL(true)).WithAPIData(out),
 		})
 		return nil
 	}
@@ -477,7 +477,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential data")
 	}
-	if err = in.Validate(); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 
@@ -508,7 +508,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
-		return s.ReplyStoreError(err, "provider credential")
+		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -551,7 +551,7 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 		}
-		return s.ReplyStoreError(err, "provider credential")
+		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
 	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
@@ -584,19 +584,79 @@ func (s *Server) addCredCleanupEvent(ctx context.Context, event string, provider
 }
 
 //=============================================================================
-// Provider Type List
+// Provider Types
 //=============================================================================
 
-// This list is static, so generate it once and reuse it.
-var providerTypeList = api.NewProviderTypeList()
+const (
+	listProviderTypesTemplate = "workspace/governance/forms/add_provider.html"
+)
 
-// ListProviderTypes returns the static provider-type create-form metadata.
-func (s *Server) ListProviderTypes(_ context.Context, c *gin.Context) *errors.HTTPError {
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     providerTypeList,
-		HTMLName: "workspace/governance/partials/options.html",
-		HTMLData: scene.New(c).WithAPIData(providerTypeList),
-	})
-	return nil
+// Returns the static provider-type select options.
+//
+// NOTE: the handler func is initialized when the route is created and that is when the
+// HTMX template is rendered. The rendered template is essentially cached into memory
+// and returned as fast as possible.
+//
+// NOTE: if the template is incorrect then this method will panic when routes are created.
+func (s *Server) ListProviderTypes() HandlerFunc {
+	// Initialize the providerSelectList once and cache it in memory on the stack.
+	// NOTE: no other variables are allocated on the stack for memory safety.
+	cached := s.CacheTemplate(
+		listProviderTypesTemplate,
+		scene.New(nil).WithAPIData(api.NewProviderSelectList()),
+	)
+
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		// Write the cached template into the response body.
+		c.DataFromReader(http.StatusOK, cached.ContentLength(), cached.ContentType(), cached.Reader(), nil)
+		return nil
+	}
+}
+
+const (
+	providerTypeDefaultsTemplate = "workspace/governance/partials/providers/input.html"
+)
+
+// Returns a single [api.ProviderDefaultOptions] for a provider type.
+// HTMX Only Endpoint - no API documentation required.
+//
+// NOTE: the handler func is initialized when the route is created and that is when the
+// HTMX template is rendered. The rendered template is essentially cached into memory
+// and returned as fast as possible.
+//
+// NOTE: if the template is incorrect then this method will panic when routes are created.
+func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
+	// Create a cache map for the default options for each provider type.
+	cached := make(
+		map[client.ProviderType]*web.CachedResponse,
+		len(api.AvailableProviderTypes),
+	)
+
+	// Generate the rendered templates for each provider type.
+	for _, availableType := range api.AvailableProviderTypes {
+		cached[availableType] = s.CacheTemplate(
+			providerTypeDefaultsTemplate,
+			scene.New(nil).WithAPIData(api.DefaultProviderOptions(availableType)),
+		)
+	}
+
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			ok           bool
+			err          error
+			providerType client.ProviderType
+			defaults     *web.CachedResponse
+		)
+
+		if providerType, err = client.ParseProviderType(c.Param("type")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse provider type")
+		}
+
+		if defaults, ok = cached[providerType]; !ok {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider type not found")
+		}
+
+		c.DataFromReader(http.StatusOK, defaults.ContentLength(), defaults.ContentType(), defaults.Reader(), nil)
+		return nil
+	}
 }

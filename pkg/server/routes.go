@@ -16,6 +16,7 @@ import (
 	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
@@ -44,6 +45,8 @@ func (s *Server) setupRoutes() (err error) {
 	// TODO: Ensure all of the below setup is necessary and compatible with v2 API.
 
 	// Setup HTML template renderer.
+	// NOTE: this mut be run before any routes are created to support cached static
+	// HTML templates that are rendered from configuration or in memory data.
 	if s.router.HTMLRender, err = web.NewRender(web.Templates()); err != nil {
 		return err
 	}
@@ -274,12 +277,23 @@ func (s *Server) setupRoutes() (err error) {
 			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
 		}
 
+		// TODO: add list generations endpoint for the experiment
+		experiments := v2a.Group("/experiments")
+		{
+			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
+			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
+			experiments.PATCH("/:id", Handler("api.v2.patchExperiment", s.UpdateExperiment))
+			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
+			experiments.GET("/:id/edit", Handler("api.v2.editExperimentForm", s.RetrieveExperiment(experimentEditTemplate)))
+			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))
+			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
+			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
+		}
+
 		generations := v2a.Group("/generations")
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
-			generations.POST("", Handler("api.v2.createGeneration", s.CreateGeneration))
 			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
-			generations.PUT("/:id", Handler("api.v2.updateGeneration", s.UpdateGeneration))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 
 			// TODO: add "/:id/media" subroutes after v2 media endpoints land.
@@ -289,10 +303,7 @@ func (s *Server) setupRoutes() (err error) {
 		licenses := v2a.Group("/licenses")
 		{
 			licenses.GET("", Handler("api.v2.listLicenses", s.ListLicenses))
-			licenses.POST("", Handler("api.v2.createLicense", s.CreateLicense))
 			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
-			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
-			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
 
 		media := v2a.Group("/media")
@@ -309,20 +320,17 @@ func (s *Server) setupRoutes() (err error) {
 		models := v2a.Group("/models")
 		{
 			models.GET("", Handler("api.v2.listModels", s.ListModels))
-			models.POST("", Handler("api.v2.createModel", s.CreateModel))
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
-			models.PUT("/:id", Handler("api.v2.updateModel", s.UpdateModel))
-			models.DELETE("/:id", Handler("api.v2.deleteModel", s.DeleteModel))
 		}
 
-		notifications := v2a.Group("/notifications")
+		// UI notifications routes (no JSON API documentation)
+		notifications := v2a.Group("/notifications", htmx.Only)
 		{
-			notifications.GET("", Handler("api.v2.listNotifications", s.ListNotifications))
-			notifications.POST("", Handler("api.v2.createNotification", s.CreateNotification))
-			notifications.GET("/:id", Handler("api.v2.retrieveNotification", s.RetrieveNotification))
-			notifications.PUT("/:id", Handler("api.v2.updateNotification", s.UpdateNotification))
-			notifications.PATCH("/:id/read", Handler("api.v2.updateNotificationRead", s.UpdateNotificationRead))
-			notifications.DELETE("/:id", Handler("api.v2.deleteNotification", s.DeleteNotification))
+			notifications.GET("", Handler("ui.v2.listNotifications", s.ListNotifications))
+			notifications.POST("", Handler("ui.v2.markAllNotifications", s.MarkAllNotifications))
+			notifications.GET("/:id", Handler("ui.v2.retrieveNotification", s.RetrieveNotification))
+			notifications.PATCH("/:id", Handler("ui.v2.markNotification", s.MarkNotification))
+			notifications.DELETE("/:id", Handler("ui.v2.deleteNotification", s.DeleteNotification))
 		}
 
 		providers := v2a.Group("/providers")
@@ -344,7 +352,9 @@ func (s *Server) setupRoutes() (err error) {
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 
-			providers.GET("/types", Handler("api.v2.listProviderTypes", s.ListProviderTypes))
+			// UI provider type routes (no JSON API documentation)
+			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
+			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
 		}
 
 		integrations := v2a.Group("/integrations")
@@ -379,6 +389,9 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
+
+			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
+			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 		}
 
 		users := v2a.Group("/users")

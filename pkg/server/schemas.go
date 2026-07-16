@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -38,7 +39,7 @@ func (s *Server) ListSchemas(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	}
 
 	if out, err = s.store.ListSchemas(ctx, f); err != nil {
-		return s.ReplyStoreError(err, "schema")
+		return s.ReplyStoreError(err, resource.Schema)
 	}
 
 	c.JSON(http.StatusOK, api.NewSchemaList(out, paging.NewPage(&in.PageQuery)))
@@ -58,7 +59,7 @@ func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPE
 		return api.Error(http.StatusBadRequest, err, "could not parse schema data")
 	}
 
-	if err = in.Validate(true); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate schema data")
 	}
 
@@ -67,7 +68,7 @@ func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPE
 	}
 
 	if err = s.store.CreateSchema(ctx, schema); err != nil {
-		return s.ReplyStoreError(err, "schema")
+		return s.ReplyStoreError(err, resource.Schema)
 	}
 
 	c.JSON(http.StatusCreated, api.NewSchema(schema))
@@ -87,7 +88,7 @@ func (s *Server) RetrieveSchema(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if out, err = s.store.RetrieveSchema(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "schema")
+		return s.ReplyStoreError(err, resource.Schema)
 	}
 
 	c.JSON(http.StatusOK, api.NewSchema(out))
@@ -112,7 +113,7 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 		return api.Error(http.StatusBadRequest, err, "could not parse schema data")
 	}
 
-	if err = in.Validate(false); err != nil {
+	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate schema data")
 	}
 
@@ -122,7 +123,7 @@ func (s *Server) UpdateSchema(ctx context.Context, c *gin.Context) (herr *errors
 
 	schema.SetIdentifier(id)
 	if err = s.store.UpdateSchema(ctx, schema); err != nil {
-		return s.ReplyStoreError(err, "schema")
+		return s.ReplyStoreError(err, resource.Schema)
 	}
 
 	c.JSON(http.StatusOK, api.NewSchema(schema))
@@ -141,7 +142,7 @@ func (s *Server) DeleteSchema(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	if err = s.store.DeleteSchema(ctx, id); err != nil {
-		return s.ReplyStoreError(err, "schema")
+		return s.ReplyStoreError(err, resource.Schema)
 	}
 
 	c.Status(http.StatusNoContent)
