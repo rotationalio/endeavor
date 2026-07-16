@@ -188,25 +188,23 @@ func (s Scene) AgentDetail() *api.Agent {
 	return nil
 }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) ExperimentList() *api.ExperimentList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.ExperimentList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) ExperimentList() *api.ExperimentList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ExperimentList); ok {
+			return out
+		}
+	}
+	return nil
+}
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) ExperimentDetail() *api.Experiment {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.Experiment); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) ExperimentDetail() *api.Experiment {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Experiment); ok {
+			return out
+		}
+	}
+	return nil
+}
 
 func (s Scene) TaskList() *api.TaskList {
 	if data, ok := s[APIData]; ok {

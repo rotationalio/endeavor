@@ -129,18 +129,34 @@
   </section>
 
   <!-- Experiments -->
-  <section id="task-experiments">
-    <div class="mb-4">
-      <div id="experiments" hx-get="/v1/tasks/{{ .ID }}/experiments"
-        hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
-        <div class="d-flex justify-content-center">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+  <section>
+    <div class="card">
+      <div class="card-body">
+        <div class="mb-3 d-flex align-items-center justify-content-between">
+          <h3 class="card-title">Task Experiments</h3>
+          <button type="button" hx-post="/v2/tasks/{{ $taskID }}/experiments" class="btn btn-primary">
+            <i class="fas fa-fw fa-plus"></i>
+            <span>Experiment</span>
+          </button>
+        </div>
+        <section id="task-experiments">
+          <div class="mb-4">
+            <div id="experiments" hx-get="/v2/tasks/{{ $taskID }}/experiments"
+              hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+              <div class="d-flex justify-content-center">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
         </div>
       </div>
     </div>
   </section>
+
+
 
   <!-- Test Cases -->
  <!--  <div class="mb-4" id="task-testcases">
@@ -155,7 +171,7 @@
   </div> -->
 
   <!-- Metrics -->
-  <div class="mb-4" id="task-metrics">
+<!--   <div class="mb-4" id="task-metrics">
     <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
       hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
       <div class="d-flex justify-content-center">
@@ -164,6 +180,6 @@
         </div>
       </div>
     </div>
-  </div>
+  </div> -->
 </section>
 {{ end }}

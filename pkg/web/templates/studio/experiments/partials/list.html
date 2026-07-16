@@ -1,76 +1,63 @@
 {{ with .ExperimentList }}
-<section>
-  <div class="card">
-    <div class="card-body">
-      <div class="mb-3 d-flex align-items-center justify-content-between">
-        <h3 class="card-title">Task Experiments</h3>
-        <a href="/experiments/create" class="btn btn-primary">
-          <i class="fas fa-fw fa-plus"></i>
-          <span>Experiment</span>
-        </a>
-      </div>
-      {{ if .Experiments }}
-      <table id="experiments-table" class="table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Reviewers</th>
-            <th>Status</th>
-            <th>Created</th>
-            <th>Last Updated</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{ range .Experiments }}
-          {{ $url := "" }}
-          {{ if eq .Status 1 }}
-          {{ $url = printf "/experiments/%s/edit" .Slug }}
-          {{ else }}
-          {{ $url = printf "/experiments/%s" .Slug }}
-          {{ end }}
-          <tr>
-            <td>
-              <a href="{{ $url }}" class="text-decoration-none">{{ .Name }}</a>
-            </td>
-            <!-- TODO: Display reviewers avatar -->
-            <td></td>
-            <td>
-              <span class="badge badge-subtle-{{ .Status.Color }} text-uppercase">{{  .Status }}</span>
-            </td>
-            <td>{{ datetime .Created }}</td>
-            <td>{{ moment .Modified }}</td>
-            <td>
-              <div class="card-actions">
-                <div class="dropdown position-relative">
-                  <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                    <span class="visually-hidden">View Experiment Actions</span>
-                    <i class="fas fa-fw fa-ellipsis-h"></i>
-                  </a>
-                  <div class="dropdown-menu dropdown-menu-end">
-                    <button type="button" class="dropdown-item" hx-post="/v1/experiments/{{ .ID }}/clone"
-                      hx-swap="none">
-                      <i class="align-middle far fa-fw fa-copy"></i>
-                      <span class="align-middle">Copy</span>
-                    </button>
-                    <button type="button" class="dropdown-item" hx-get="/v1/experiments/{{ .ID }}?modal=delete"
-                      data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                      <i class="align-middle far fa-fw fa-trash-alt"></i>
-                      <span class="align-middle">Delete</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </td>
-          </tr>
-          {{ end }}
-        </tbody>
-      </table>
-        {{ else }}
-        {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Create an experiment to evaluate your task's performance!" }}
-        {{ end }}
-      </div>
-    </div>
-  </div>
-</section>
+{{ if .Experiments }}
+<table id="experiments-table" class="table">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Reviewers</th>
+      <th>Status</th>
+      <th>Created</th>
+      <th>Last Updated</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ range .Experiments }}
+    {{ $url := "" }}
+    {{ if eq .Status 1 }}
+    {{ $url = printf "/experiments/%s/edit" .Slug }}
+    {{ else }}
+    {{ $url = printf "/experiments/%s" .Slug }}
+    {{ end }}
+    <tr>
+      <td>
+        <a href="{{ $url }}" class="text-decoration-none">{{ .Name }}</a>
+      </td>
+      <!-- TODO: Display reviewers avatar -->
+      <td></td>
+      <td>
+        <span class="badge badge-subtle-{{ .Status.Color }} text-uppercase">{{ .Status }}</span>
+      </td>
+      <td>{{ datetime .Created }}</td>
+      <td>{{ moment .Modified }}</td>
+      <td>
+        <div class="card-actions">
+          <div class="dropdown position-relative">
+            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+              <span class="visually-hidden">View Experiment Actions</span>
+              <i class="fas fa-fw fa-ellipsis-h"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-end">
+              <button type="button" class="dropdown-item" hx-post="/v2/experiments/{{ .ID }}/clone" hx-swap="none">
+                <i class="align-middle far fa-fw fa-copy"></i>
+                <span class="align-middle">Copy</span>
+              </button>
+              <button type="button" class="dropdown-item" hx-get="/v2/experiments/{{ .ID }}/delete"
+                data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                <i class="align-middle far fa-fw fa-trash-alt"></i>
+                <span class="align-middle">Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    {{ end }}
+  </tbody>
+</table>
+{{ else }}
+<div>
+  {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Create an experiment to evaluate your task's performance!" }}
+</div>
+{{ end }}
 {{ end }}
