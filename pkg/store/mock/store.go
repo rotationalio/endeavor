@@ -239,6 +239,7 @@ type Store struct {
 
 	// NotificationStore callbacks
 	OnListNotifications    func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
+	OnMarkAllNotifications func(ulid.ULID, bool) (sql.Result, error)
 	OnCreateNotification   func(*models.Notification) (sql.Result, error)
 	OnRetrieveNotification func(ulid.ULID) (*models.Notification, error)
 	OnUpdateNotification   func(*models.Notification) error

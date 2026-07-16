@@ -607,10 +607,6 @@ func (s *Server) ListProviderTypes() HandlerFunc {
 	)
 
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-		if !htmx.IsHTMXRequest(c) {
-			return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider types endpoint only available to user interface")
-		}
-
 		// Write the cached template into the response body.
 		c.DataFromReader(http.StatusOK, cached.ContentLength(), cached.ContentType(), cached.Reader(), nil)
 		return nil
@@ -645,10 +641,6 @@ func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 	}
 
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-		if !htmx.IsHTMXRequest(c) {
-			return api.Error(http.StatusNotAcceptable, ErrHTMXOnly, "provider type endpoint only available to user interface")
-		}
-
 		var (
 			ok           bool
 			err          error

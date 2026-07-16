@@ -3,13 +3,8 @@ package api
 // License API types and conversions for storev2 licenses.
 
 import (
-	"strings"
-
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/fields"
 )
 
 //=============================================================================
@@ -72,55 +67,4 @@ func NewLicenseList(licenses []*models.License, query *paging.PageQuery) *Licens
 	}
 
 	return out
-}
-
-//=============================================================================
-// License Conversions
-//=============================================================================
-
-// Normalize trims user-controlled string fields before validation or conversion.
-func (l *License) Normalize() {
-	if l == nil {
-		return
-	}
-
-	l.Name = strings.TrimSpace(l.Name)
-	l.Slug = strings.TrimSpace(l.Slug)
-	l.License = strings.TrimSpace(l.License)
-	l.Category = strings.TrimSpace(l.Category)
-}
-
-// Model converts the API license into a store license.
-func (l *License) Model() (*models.License, error) {
-	if l == nil {
-		return nil, nil
-	}
-
-	l.Normalize()
-
-	out := &models.License{
-		BaseModel: tidal.BaseModel{ID: l.ID, Created: fields.Time(l.Created), Modified: fields.Time(l.Modified)},
-		Name:      l.Name,
-		Slug:      l.Slug,
-		License:   nullString(l.License),
-		Category:  l.Category,
-	}
-
-	return out, nil
-}
-
-//=============================================================================
-// License Validation
-//=============================================================================
-
-// Validate checks license payload constraints for create or update requests.
-func (l *License) Validate(method string) (err error) {
-	l.Normalize()
-	err = l.DTO.Validate(method)
-
-	if l.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
-	}
-
-	return err
 }
