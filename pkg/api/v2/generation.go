@@ -3,15 +3,11 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
-	"net/http"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -106,62 +102,6 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 	}
 
 	return out
-}
-
-// Model converts the API generation into a store generation.
-func (g *Generation) Model() (*models.Generation, error) {
-	if g == nil {
-		return nil, nil
-	}
-
-	out := &models.Generation{
-		BaseModel:      tidal.BaseModel{ID: g.ID, Created: fields.Time(g.Created), Modified: fields.Time(g.Modified)},
-		TaskVersionID:  nullULID(g.TaskVersionID),
-		ExperimentID:   nullULID(g.ExperimentID),
-		Title:          nullString(g.Title),
-		Error:          nullString(g.Error),
-		Context:        nullJSON(g.Context),
-		Prompt:         nullString(g.Prompt),
-		InputModality:  g.InputModality.NullModality(),
-		OutputModality: g.OutputModality.NullModality(),
-		OutputText:     nullString(g.OutputText),
-		Started:        fields.Time(g.Started),
-		Latency:        nullInt64FromPtr(g.Latency),
-		InputTokens:    nullInt64FromPtr(g.InputTokens),
-		OutputTokens:   nullInt64FromPtr(g.OutputTokens),
-		TotalTokens:    nullInt64FromPtr(g.TotalTokens),
-		TokenUsage:     nullJSON(g.TokenUsage),
-		APICost:        nullFloat64FromPtr(g.APICost),
-		EnergyCost:     nullFloat64FromPtr(g.EnergyCost),
-		EnergyUsage:    nullJSON(g.EnergyUsage),
-	}
-
-	return out, nil
-}
-
-// Validate checks generation payload constraints for create or update requests.
-func (g *Generation) Validate(method string) (err error) {
-	err = g.DTO.Validate(method)
-
-	hasTaskVersion := !g.TaskVersionID.IsZero()
-	hasExperiment := !g.ExperimentID.IsZero()
-
-	// TODO: you can't create a generation via the API, so why are we checking POST?
-	switch method {
-	case http.MethodPost:
-		if hasTaskVersion == hasExperiment {
-			err = errors.ValidationError(err, errors.IncorrectField("task_version_id", "exactly one of task_version_id or experiment_id is required"))
-		}
-	default:
-		if hasTaskVersion {
-			err = errors.ValidationError(err, errors.ReadOnlyField("task_version_id"))
-		}
-		if hasExperiment {
-			err = errors.ValidationError(err, errors.ReadOnlyField("experiment_id"))
-		}
-	}
-
-	return err
 }
 
 //=============================================================================

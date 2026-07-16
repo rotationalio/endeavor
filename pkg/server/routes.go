@@ -292,9 +292,7 @@ func (s *Server) setupRoutes() (err error) {
 		generations := v2a.Group("/generations")
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
-			generations.POST("", Handler("api.v2.createGeneration", s.CreateGeneration))
 			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
-			generations.PUT("/:id", Handler("api.v2.updateGeneration", s.UpdateGeneration))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 
 			// TODO: add "/:id/media" subroutes after v2 media endpoints land.
@@ -304,10 +302,7 @@ func (s *Server) setupRoutes() (err error) {
 		licenses := v2a.Group("/licenses")
 		{
 			licenses.GET("", Handler("api.v2.listLicenses", s.ListLicenses))
-			licenses.POST("", Handler("api.v2.createLicense", s.CreateLicense))
 			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
-			licenses.PUT("/:id", Handler("api.v2.updateLicense", s.UpdateLicense))
-			licenses.DELETE("/:id", Handler("api.v2.deleteLicense", s.DeleteLicense))
 		}
 
 		media := v2a.Group("/media")
@@ -324,10 +319,7 @@ func (s *Server) setupRoutes() (err error) {
 		models := v2a.Group("/models")
 		{
 			models.GET("", Handler("api.v2.listModels", s.ListModels))
-			models.POST("", Handler("api.v2.createModel", s.CreateModel))
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
-			models.PUT("/:id", Handler("api.v2.updateModel", s.UpdateModel))
-			models.DELETE("/:id", Handler("api.v2.deleteModel", s.DeleteModel))
 		}
 
 		notifications := v2a.Group("/notifications")
