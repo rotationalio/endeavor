@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/auth"
 )
@@ -400,6 +401,15 @@ func (s Scene) ProviderSelectList() *api.ProviderSelectList {
 func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ProviderDefaultOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) MimeTypeOptions() []media.Type {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.([]media.Type); ok {
 			return out
 		}
 	}
