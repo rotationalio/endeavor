@@ -134,7 +134,7 @@
       <div class="card-body">
         <div class="mb-3 d-flex align-items-center justify-content-between">
           <h3 class="card-title">Task Experiments</h3>
-          <button type="button" hx-post="/v2/tasks/{{ $taskID }}/experiments" class="btn btn-primary">
+          <button type="button" hx-post="/v2/tasks/{{ $taskID }}/experiments" hx-ext="form-json" hx-vals="{}" class="btn btn-primary">
             <i class="fas fa-fw fa-plus"></i>
             <span>Experiment</span>
           </button>
