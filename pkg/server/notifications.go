@@ -17,8 +17,6 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// JSON-only APIv2 notification routes and handlers.
-
 //=============================================================================
 // Notification Handlers
 //=============================================================================
@@ -264,6 +262,10 @@ func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *
 		default:
 			return s.ReplyStoreError(err, resource.Notification)
 		}
+	}
+
+	if htmx.TriggerDeleteEvent(c, htmx.HTMXNotification) {
+		return nil
 	}
 
 	c.Status(http.StatusNoContent)

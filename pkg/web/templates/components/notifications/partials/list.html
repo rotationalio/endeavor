@@ -13,7 +13,7 @@
   <!-- Begin range for the list group items / notifications -->
   {{ range .Notifications }}
   <!-- TODO: If the reference is an experiment get its name and URL -->
-   <form {{ if not .IsRead }} hx-ext="form-json" hx-patch="/v1/notifications/{{ .ID }}/read" hx-trigger="mouseenter once" hx-swap="outerHTML" hx-vals='{ "is_read": true }'{{ end }} data-stayopen="true">
+   <form {{ if not .IsRead }} hx-ext="form-json" hx-patch="/v2/notifications" hx-trigger="mouseenter once" hx-swap="outerHTML" hx-vals='{ "mark_read": true }'{{ end }} data-stayopen="true">
     <div class="list-group-item">
       <div class="row g-0 align-items-start">
         <div class="col-2">

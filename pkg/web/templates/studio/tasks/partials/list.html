@@ -57,9 +57,9 @@
                     <i class="align-middle far fa-fw fa-eye"></i>
                     <span class="align-middle">View</span>
                   </a>
-                  <button class="dropdown-item" hx-get="/v2/tasks/{{ .ID }}/delete" data-bs-toggle="modal"
+                  <button type="button" class="dropdown-item" hx-get="/v2/tasks/{{ .ID }}/delete" data-bs-toggle="modal"
                     data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                    <i class="align-middle far fa-fw fa-trash-alt"></i>
+                    <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
                     <span class="align-middle">Delete</span>
                   </button>
                 </div>
