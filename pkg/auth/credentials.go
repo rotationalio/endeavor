@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
 
 var (
@@ -16,9 +15,8 @@ var (
 	ErrMissingCredentialValue = errors.New("one or more credential values are missing")
 )
 
-// Credentials is a union of all the possible credential types.
-// TODO: specify workload identity provider credentials.
-// SECURITY NOTE: The credentials are stored and exported in plain text!
+// Credentials is a union of all the possible credential types. Set credentials
+// using Set* and get credentials using Get* methods.
 type Credentials struct {
 	Type AuthType `json:"type" yaml:"type" msg:"type"`
 
@@ -42,6 +40,8 @@ type Credentials struct {
 
 	// AuthTypeOAuth2Refresh
 	RefreshToken string `json:"refresh_token,omitempty" yaml:"refreshToken,omitempty" msg:"refreshToken,omitempty"`
+
+	// TODO: specify workload identity provider credentials.
 }
 
 // ===========================================================================
@@ -168,26 +168,6 @@ func (c *Credentials) Clear() {
 // ===========================================================================
 // Setters and getters
 // ===========================================================================
-
-// Converts a [Credentials] type to a horizon [client.CredentialsType].
-func (c *Credentials) CredentialsType() client.CredentialsType {
-	switch c.Type {
-	case AuthTypeAPIKey:
-		return client.CredentialsTypeAPIKey
-	case AuthTypeToken:
-		return client.CredentialsTypeToken
-	case AuthTypeBasic:
-		return client.CredentialsTypeBasic
-	case AuthTypeOAuth2Client:
-		return client.CredentialsTypeOAuth2Client
-	case AuthTypeOAuth2Refresh:
-		return client.CredentialsTypeOAuth2Refresh
-	case AuthTypeOpenAIOrganization:
-		return client.CredentialsTypeOpenAIOrganization
-	default:
-		return client.CredentialsTypeUnknown
-	}
-}
 
 // Sets the API key, unsetting the other credential types.
 func (c *Credentials) SetAPIKey(key string) {

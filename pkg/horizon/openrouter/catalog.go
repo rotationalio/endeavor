@@ -4,28 +4,21 @@ import (
 	"context"
 	"net/url"
 
+	"go.rtnl.ai/endeavor/pkg/auth"   // TODO: cannot import this from endeavor
 	"go.rtnl.ai/endeavor/pkg/errors" // TODO: cannot import this from endeavor
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/store/models" // TODO: cannot import this from endeavor
+	"go.rtnl.ai/endeavor/pkg/horizon"
 )
 
 type CatalogClient struct {
 	url   *url.URL
-	creds *client.Credentials
+	creds *auth.Credentials
 }
 
-func NewCatalogClient(catalogURL string, creds *client.Credentials) (*CatalogClient, error) {
-	u, err := url.Parse(catalogURL)
-	if err != nil {
-		return nil, errors.ErrInvalidURL
-	}
-	if creds == nil {
-		return nil, errors.ErrInvalidCredentials
-	}
-	return &CatalogClient{url: u, creds: creds}, nil
+func NewCatalogClient(url *url.URL, creds *auth.Credentials) (*CatalogClient, error) {
+	return &CatalogClient{url: url, creds: creds}, nil
 }
 
-func (c *CatalogClient) FetchCatalog(_ context.Context) ([]models.Model, error) {
-	// TODO: fetch and map OpenRouter model catalog to []models.Model
+func (c *CatalogClient) FetchCatalog(_ context.Context) ([]horizon.Model, error) {
+	// TODO: fetch and map OpenRouter model catalog to []horizon.Model
 	return nil, errors.ErrUnimplemented
 }
