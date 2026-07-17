@@ -13,8 +13,6 @@ import (
 	"go.rtnl.ai/tidal/filter"
 )
 
-const sqlCreateUser = "INSERT INTO users (id, email, name, created, modified) VALUES (:id, :email, :name, :created, :modified)"
-
 //===========================================================================
 // Txn Methods
 //===========================================================================
@@ -38,7 +36,7 @@ func (tx *Txn) CreateUserAsIs(user *models.User) (sql.Result, error) {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.CreateUserAsIs(user)
 	}
-	return tx.Exec(sqlCreateUser, user.Params(tidal.Create)...)
+	return tx.Exec(crud.Users.Queries.Create, user.Params(tidal.Create)...)
 }
 
 func (tx *Txn) RetrieveUser(id sql.NamedArg) (*models.User, error) {
