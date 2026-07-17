@@ -2,6 +2,8 @@
 // HTMX Event Listeners
 // --------------------------------------------------------------------------------
 
+import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+
 document.body.addEventListener("feedback-updated", () => {
   const successMessage = document.getElementById("success-message");
   const feedbackSubmitBtn = document.getElementById("feedback-submit-btn");
@@ -47,6 +49,16 @@ document.addEventListener("htmx:afterSettle", () => {
     bounds: "#quill-editor"
   })
   editor.root.style.minHeight = "100px";
+
+  const copyPromptBtn = document.querySelectorAll('.copy-prompt-btn');
+  copyPromptBtn.forEach(btn => {
+    const prompt = btn.parentElement?.nextElementSibling;
+    const iconEl = btn.querySelector('.copy-prompt-icon');
+    btn.addEventListener('click', () => {
+      copyToClipboard(prompt);
+      toggleIcon(iconEl, 'fa-copy', 'fa-check');
+    });
+  });
 })
 
 document.body.addEventListener("htmx:configRequest", function (e) {

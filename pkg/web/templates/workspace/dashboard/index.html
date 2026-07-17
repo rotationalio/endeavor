@@ -28,17 +28,123 @@
   </div>
 </div>
 {{ end }}
-<div hx-get="/v1/dashboard-summary/main" hx-trigger="load, agent-created from:body, agent-deleted from:body">
+{{ template "dashsummary" . }}
+
+<!-- <div hx-get="" hx-trigger="load, agent-created from:body, agent-deleted from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
-</div>
-{{ template "addAgentModal" }}
-{{ end }}
+</div> -->
 
-{{ define "appcode" }}
-<script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
-<script src='{{ static "/js/studio/dashboard/index.js" }}' type="module"></script>
-{{ end }}
+<div class="row">
+  <div class="col-12 col-md-6">
+    <div class="card h-100">
+      <div class="card-body pb-0">
+        <div hx-get="/v2/agents/dashboard" hx-trigger="load"></div>
+      </div>
+    </div>
+  </div>
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-body pb-0">
+          <div class="row">
+            <div class="col-auto">
+              <h3>Quick Actions</h3>
+              <p class="text-muted">Take one of these next steps to get started</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-12">
+              <ul class="list-group list-group-flush">
+                <li class="list-group-item border rounded mb-3">
+                  <div class="d-flex align-items-center">
+                    <div
+                      class="d-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info me-3"
+                      style="width: 32px; height: 32px;">
+                      <i class="fas fa-fw fa-robot"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h4 class="mb-1">Start Prototyping</h4>
+                      <p class="mb-0 text-muted">Use Compass to help you quickly prototype an agent
+                      </p>
+                    </div>
+                    <a href="/compass" class="btn btn-outline-secondary" style="width: 100px;">Prototype
+                    </a>
+                  </div>
+                </li>
+                <li class="list-group-item border rounded mb-3">
+                  <div class="d-flex align-items-center">
+                    <div
+                      class="d-flex align-items-center justify-content-center rounded-circle bg-warning-subtle text-warning me-3"
+                      style="width: 32px; height: 32px;">
+                      <i class="fas fa-fw fa-brain"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h4 class="mb-1">Configure Providers</h4>
+                      <p class="mb-0 text-muted">Manage model providers and configure governance settings</p>
+                    </div>
+                    <a href="/governance" class="btn btn-outline-secondary" style="width: 100px;">Configure
+                    </a>
+                  </div>
+                </li>
+                <li class="list-group-item border rounded mb-3">
+                  <div class="d-flex align-items-center">
+                    <div
+                      class="d-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary me-3"
+                      style="width: 32px; height: 32px;">
+                      <i class="fas fa-fw fa-plus"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h4 class="mb-1">Create an agent</h4>
+                      <p class="mb-0 text-muted">Add a new agent to your workspace</p>
+                    </div>
+                    <button class="btn btn-outline-secondary" style="width: 100px;" data-bs-toggle="modal"
+                      data-bs-target="#addAgentModal">Create
+                    </button>
+                  </div>
+                </li>
+                <li class="list-group-item border rounded mb-3">
+                  <div class="d-flex align-items-center">
+                    <div
+                      class="d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success me-3"
+                      style="width: 32px; height: 32px;">
+                      <i class="fas fa-fw fa-users-cog"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h4 class="mb-1">Invite teammates</h4>
+                      <p class="mb-0 text-muted">Manage team members and access</p>
+                    </div>
+                    <a href="/team" class="btn btn-outline-secondary" style="width: 100px;">Invite</a>
+                  </div>
+                </li>
+                <li class="list-group-item border rounded">
+                  <div class="d-flex align-items-center">
+                    <div
+                      class="d-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary me-3"
+                      style="width: 32px; height: 32px;">
+                      <i class="fas fa-fw fa-wrench"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                      <h4 class="mb-1">Connect tools</h4>
+                      <p class="mb-0 text-muted">Add MCP servers and tools for agents</p>
+                    </div>
+                    <a href="/tools" class="btn btn-outline-secondary" style="width: 100px;">Connect</a>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{ template "addAgentModal" }}
+  {{ end }}
+
+  {{ define "appcode" }}
+  <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
+  <script src='{{ static "/js/studio/dashboard/index.js" }}' type="module"></script>
+  {{ end }}

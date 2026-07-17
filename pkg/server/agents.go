@@ -15,33 +15,40 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 )
 
-func (s *Server) ListAgents(ctx context.Context, c *gin.Context) *errors.HTTPError {
-	var (
-		err    error
-		in     *api.AgentListQuery
-		out    *api.AgentList
-		agents []*models.Agent
-	)
+const (
+	agentListTemplate      = "workspace/agents/partials/list.html"
+	agentDashboardTemplate = "workspace/dashboard/partials/agents.html"
+)
 
-	in = &api.AgentListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse agent list query")
+func (s *Server) ListAgents(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err    error
+			in     *api.AgentListQuery
+			out    *api.AgentList
+			agents []*models.Agent
+		)
+
+		in = &api.AgentListQuery{}
+		if err = c.BindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse agent list query")
+		}
+
+		if agents, err = s.store.ListAgents(ctx, in.Filter(DefaultListOrder)); err != nil {
+			return s.ReplyStoreError(err, resource.Agent)
+		}
+
+		out = api.NewAgentList(agents, &in.PageQuery)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if agents, err = s.store.ListAgents(ctx, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, resource.Agent)
-	}
-
-	out = api.NewAgentList(agents, &in.PageQuery)
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/agents/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-
-	return nil
 }
 
 func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPError {
