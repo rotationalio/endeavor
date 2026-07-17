@@ -85,22 +85,74 @@
                     <!-- TODO: Replace w/ call to endpoint for MIME type options -->
                     <div class="row mb-3">
                       <div class="col-6">
-                        <label for="input_types" class="form-label fw-semibold">Input Type</label>
+                         <div class="d-flex align-items-center gap-1">
+                          <label for="input_types" class="form-label fw-semibold">Input Type</label>
+                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                            title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
+                        </div>
                         <select id="input_types" name="input_type" class="form-control select2"
                           data-placeholder="Select input type">
                           <option value="application/json">JSON</option>
-                          <option value="text/markdown">Markdown</option>
-                          <option value="text/plain">Plain Text</option>
                         </select>
                       </div>
+                      <!-- TODO: Confirm if output type MIME/TYPE should also only be application/json -->
                       <div class="col-6">
-                        <label for="output_types" class="form-label fw-semibold">Output Type</label>
+                        <div class="d-flex align-items-center gap-1">
+                          <label for="output_types" class="form-label fw-semibold">Output Type</label>
+                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                            title="MIME type of model responses. Affects how results are displayed and validated."></i>
+                        </div>
                         <select id="output_types" name="output_type" class="form-control select2"
                           data-placeholder="Select output type">
                           <option value="application/json">JSON</option>
                           <option value="text/markdown">Markdown</option>
                           <option value="text/plain">Plain Text</option>
                         </select>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-6">
+                        <div class="mb-3">
+                          <div class="d-flex align-items-center gap-1">
+                            <label for="input_modality" class="form-label fw-semibold">Input Modality</label>
+                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                              title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
+                          </div>
+                          <select id="input_modality" name="input_modality" class="form-control select2"
+                            data-placeholder="Select input modality">
+                            <!-- TODO: Move to template so that the options may be reusable -->
+                            <option value="1">Text</option>
+                            <option value="2">Image</option>
+                            <option value="3">Audio</option>
+                            <option value="4">Video</option>
+                            <option value="5">Document</option>
+                            <option value="6">Spatial</option>
+                            <option value="7">Time Series</option>
+                            <option value="8">Robotic</option>
+                            <option value="9">Genomic</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="col-6">
+                        <div class="mb-3">
+                          <div class="d-flex align-items-center gap-1">
+                            <label for="output_modality" class="form-label fw-semibold">Output Modality</label>
+                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                              title="Type of content the model will generate (e.g. text, image, audio). Ensures the model matches your output requirements."></i>
+                          </div>
+                          <select id="output_modality" name="output_modality" class="form-control select2"
+                            data-placeholder="Select output modality">
+                            <option value="1">Text</option>
+                            <option value="2">Image</option>
+                            <option value="3">Audio</option>
+                            <option value="4">Video</option>
+                            <option value="5">Document</option>
+                            <option value="6">Spatial</option>
+                            <option value="7">Time Series</option>
+                            <option value="8">Robotic</option>
+                            <option value="9">Genomic</option>
+                          </select>
+                        </div>
                       </div>
                     </div>
                     <div class="mb-3">
@@ -111,8 +163,8 @@
                       <div class="col-4">
                         <div class="mb-3">
                           <div class="d-flex align-items-center gap-1">
-                            <label for="temperature" class="form-label fw-semibold mb-0">Temperature</label>
-                            <i class="fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                            <label for="temperature" class="form-label fw-semibold">Temperature</label>
+                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                               title="Controls randomness. Lower values (0) are deterministic, higher values increase creativity."></i>
                           </div>
                           <input type="text" class="form-control" id="temperature" name="model_params.temperature">
@@ -121,8 +173,8 @@
                       <div class="col-4">
                         <div class="mb-3">
                           <div class="d-flex align-items-center gap-1">
-                            <label for="max_tokens" class="form-label fw-semibold mb-0">Max Tokens</label>
-                            <i class="fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                            <label for="max_tokens" class="form-label fw-semibold">Max Tokens</label>
+                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                               title="Maximum number of tokens in the response. Controls output length."></i>
                           </div>
                           <input type="text" class="form-control" id="max_tokens" name="model_params.max_tokens">
@@ -131,8 +183,8 @@
                       <div class="col-4">
                         <div class="mb-3">
                           <div class="d-flex align-items-center gap-1">
-                            <label for="top_p" class="form-label fw-semibold mb-0">Top P</label>
-                            <i class="fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                            <label for="top_p" class="form-label fw-semibold">Top P</label>
+                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                               title="A filter that controls for the most probable words. A higher top-p value results in more diverse text; a lower value results in more predictable text."></i>
                           </div>
                           <input type="text" class="form-control" id="top_p" name="model_params.top_p">
