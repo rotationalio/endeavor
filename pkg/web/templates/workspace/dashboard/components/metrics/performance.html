@@ -1,6 +1,6 @@
 {{ define "performance-metrics" }}
 <div class="tab-pane" id="performance" role="tabpanel">
-  <h2>Performance Metrics</h2>
+  <h2 class="text-muted">Performance Metrics</h2>
   <p class="text-muted">Monitor responsiveness and reliability signals</p>
   <div class="row g-4">
       <div class="col-12 col-sm-6 col-xxl-3">
@@ -9,11 +9,11 @@
                   <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                           <p class="fs-4 text-muted">Average Latency</p>
-                          <h2 class="h1">{{ .AvgLatency }}</h2>
+                          <h2 class="h1 text-muted">{{ if .AvgLatency }}{{ .AvgLatency }}ms{{ else }}0ms{{ end }}</h2>
                       </div>
                       <div class="d-inline-block ms-3">
-                          <div class="stat">
-                              <i class="align-middle fas fa-fw fa-clock text-primary"></i>
+                          <div class="stat bg-secondary-subtle">
+                              <i class="align-middle fas fa-fw fa-clock text-muted"></i>
                           </div>
                       </div>
                   </div>
@@ -26,11 +26,11 @@
                   <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                           <p class="fs-4 text-muted">Min Latency</p>
-                          <h2 class="h1">{{ .MinLatency }}</h2>
+                          <h2 class="h1 text-muted">{{ if .MinLatency }}{{ .MinLatency }}ms{{ else }}0ms{{ end }}</h2>
                       </div>
                       <div class="d-inline-block ms-3">
-                          <div class="stat">
-                              <i class="align-middle fas fa-fw fa-down-long text-primary"></i>
+                          <div class="stat bg-secondary-subtle">
+                              <i class="align-middle fas fa-fw fa-down-long text-muted"></i>
                           </div>
                       </div>
                   </div>
@@ -43,11 +43,11 @@
                   <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                           <p class="fs-4 text-muted">Max Latency</p>
-                          <h2 class="h1">{{ .MaxLatency }}</h2>
+                          <h2 class="h1 text-muted">{{ if .MaxLatency }}{{ .MaxLatency }}ms{{ else }}0ms{{ end }}</h2>
                       </div>
                       <div class="d-inline-block ms-3">
-                          <div class="stat">
-                              <i class="align-middle fas fa-fw fa-up-long text-primary"></i>
+                          <div class="stat bg-secondary-subtle">
+                              <i class="align-middle fas fa-fw fa-up-long text-muted"></i>
                           </div>
                       </div>
                   </div>
@@ -60,11 +60,11 @@
                   <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                           <p class="fs-4 text-muted">Total Latency</p>
-                          <h2 class="h1">{{ .TotalLatency }}</h2>
+                          <h2 class="h1 text-muted">{{ if .TotalLatency }}{{ .TotalLatency }}ms{{ else }}0ms{{ end }}</h2>
                       </div>
                       <div class="d-inline-block ms-3">
-                          <div class="stat">
-                              <i class="align-middle fas fa-fw fa-stopwatch text-primary"></i>
+                          <div class="stat bg-secondary-subtle">
+                              <i class="align-middle fas fa-fw fa-stopwatch text-muted"></i>
                           </div>
                       </div>
                   </div>
