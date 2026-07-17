@@ -242,12 +242,12 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.GET("/docs", s.APIDocs)
 
 		// Authentication proxy endpoint
-		v2o.Any("/authenticate", s.QuarterdeckProxy())
-		v2o.Any("/reauthenticate", s.QuarterdeckProxy())
+		v2o.Any("/authenticate", Handler("api.v2.authenticate", s.QuarterdeckProxyHandler()))
+		v2o.Any("/reauthenticate", Handler("api.v2.reauthenticate", s.QuarterdeckProxyHandler()))
 
 		// Forgot/Reset password proxy endpoint
-		v2o.Any("/forgot-password", s.QuarterdeckProxy())
-		v2o.Any("/reset-password", s.QuarterdeckProxy())
+		v2o.Any("/forgot-password", Handler("api.v2.forgotPassword", s.QuarterdeckProxyHandler()))
+		v2o.Any("/reset-password", Handler("api.v2.resetPassword", s.QuarterdeckProxyHandler()))
 
 		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].

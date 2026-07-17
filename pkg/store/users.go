@@ -11,8 +11,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
+
+const sqlCreateUser = "INSERT INTO users (id, email, name, created, modified) VALUES (:id, :email, :name, :created, :modified)"
 
 //===========================================================================
 // Txn Methods
@@ -32,11 +33,19 @@ func (tx *Txn) CreateUser(user *models.User) (sql.Result, error) {
 	return crud.Users.Create(tx.Tx, user)
 }
 
-func (tx *Txn) RetrieveUser(id ulid.ULID) (*models.User, error) {
+// Creates a user as-is, with no prep or validation.
+func (tx *Txn) CreateUserAsIs(user *models.User) (sql.Result, error) {
+	if b, ok := tx.Tx.(UserStore); ok {
+		return b.CreateUserAsIs(user)
+	}
+	return tx.Exec(sqlCreateUser, user.Params(tidal.Create)...)
+}
+
+func (tx *Txn) RetrieveUser(id sql.NamedArg) (*models.User, error) {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.RetrieveUser(id)
 	}
-	return crud.Users.Retrieve(tx.Tx, sql.Named("id", id))
+	return crud.Users.Retrieve(tx.Tx, id)
 }
 
 func (tx *Txn) UpdateUser(user *models.User) error {
@@ -46,11 +55,11 @@ func (tx *Txn) UpdateUser(user *models.User) error {
 	return crud.Users.Update(tx.Tx, user)
 }
 
-func (tx *Txn) DeleteUser(id ulid.ULID) (sql.Result, error) {
+func (tx *Txn) DeleteUser(id sql.NamedArg) (sql.Result, error) {
 	if b, ok := tx.Tx.(UserStore); ok {
 		return b.DeleteUser(id)
 	}
-	return crud.Users.Delete(tx.Tx, sql.Named("id", id))
+	return crud.Users.Delete(tx.Tx, id)
 }
 
 //===========================================================================
@@ -80,7 +89,15 @@ func (s *Store) CreateUser(ctx context.Context, user *models.User) error {
 	})
 }
 
-func (s *Store) RetrieveUser(ctx context.Context, id ulid.ULID) (user *models.User, err error) {
+// Creates a user as-is, with no prep or validation.
+func (s *Store) CreateUserAsIs(ctx context.Context, user *models.User) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.CreateUserAsIs(user)
+		return err
+	})
+}
+
+func (s *Store) RetrieveUser(ctx context.Context, id sql.NamedArg) (user *models.User, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		user, terr = tx.RetrieveUser(id)
 		return terr
@@ -94,7 +111,7 @@ func (s *Store) UpdateUser(ctx context.Context, user *models.User) error {
 	})
 }
 
-func (s *Store) DeleteUser(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteUser(ctx context.Context, id sql.NamedArg) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteUser(id)
 		return err
