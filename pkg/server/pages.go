@@ -458,6 +458,7 @@ func (s *Server) ExperimentsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/experiments/index.html", out)
 }
 
+// TODO: Remove this page.
 func (s *Server) ExperimentsCreate(c *gin.Context) {
 	ctx, _, spanEnd := newSpan(c, "ui.experimentsCreate")
 	defer func() { spanEnd("rendered experiment create", nil) }()
@@ -488,6 +489,9 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
+	// TODO: Pass agent created to the scene?
+	// TODO: Confirm if ExperimentExists is still necessary.
+
 	if experimentID, err = s.store.ExperimentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
@@ -501,6 +505,7 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 	out := scene.New(c).ForPage("experiments")
 	out["ID"] = experimentID
 	out["Slug"] = scene.GetSession(c).ExperimentSlug
+	// TODO: Confirm if ExperimentCreated is still necessary.
 	out["ExperimentCreated"] = c.Query("created") != ""
 
 	c.HTML(http.StatusOK, "studio/experiments/edit.html", out)

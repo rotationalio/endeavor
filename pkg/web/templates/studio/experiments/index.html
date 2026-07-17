@@ -24,7 +24,17 @@
       <div class="card">
         <div class="card-body">
           <div class="mb-4">
-            <h2 class="h4 mb-3">Experiment Overview</h2>
+            <div class="d-flex justify-content-between">
+              <h2 class="h4 mb-3">Experiment Overview</h2>
+              <div class="save-indicator">
+                <span class="saving text-muted">
+                  <i class="fas fa-spinner fa-spin me-1"></i>Saving...
+                </span>
+                <span class="saved text-success">
+                  <i class="fas fa-check me-1"></i>Saved
+                </span>
+              </div>
+            </div>
             <div class="mb-3">
               <label for="experiment_name" class="form-label fw-semibold">
                 Experiment Name<span class="text-danger">*</span>
@@ -280,7 +290,7 @@
       <div class="d-flex justify-content-between">
         <a href="/tasks/{{ .Session.TaskID }}" class="btn btn-outline-secondary">Cancel</a>
         <div class="d-flex justify-content-end gap-1">
-          <button name="status" value="ready" type="submit" class="btn btn-primary">Create &amp; Run Experiment</button>
+          <button name="status" value="ready" type="submit" class="btn btn-primary">Run Experiment</button>
         </div>
       </div>
     </form>
