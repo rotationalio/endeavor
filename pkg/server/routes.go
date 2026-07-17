@@ -428,14 +428,6 @@ func (s *Server) setupRoutes() (err error) {
 		v1oDisabled.GET("/docs/openapi.:ext", s.disabledV1Handler)
 		v1oDisabled.GET("/docs", s.disabledV1Handler)
 
-		// Authentication proxy endpoint
-		v1oDisabled.Any("/authenticate", s.disabledV1Handler)
-		v1oDisabled.Any("/reauthenticate", s.disabledV1Handler)
-
-		// Forgot/Reset password proxy endpoint
-		v1oDisabled.Any("/forgot-password", s.disabledV1Handler)
-		v1oDisabled.Any("/reset-password", s.disabledV1Handler)
-
 		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
 		v1oDisabled.GET("/oauth/callback/mcp", s.disabledV1Handler)
@@ -466,20 +458,6 @@ func (s *Server) setupRoutes() (err error) {
 			llms.DELETE("/:id", s.disabledV1Handler)
 			llms.GET("/options", s.disabledV1Handler)
 			llms.GET("/:id/preview", s.disabledV1Handler)
-		}
-
-		users := v1aDisabled.Group("/users")
-		{
-			users.GET("", s.disabledV1Handler)
-			users.POST("", s.disabledV1Handler)
-			users.GET("/:id", s.disabledV1Handler)
-			users.PUT("/:id", s.disabledV1Handler)
-			users.DELETE("/:id", s.disabledV1Handler)
-			users.POST("/:id/password", s.disabledV1Handler)
-
-			// Webhooks for Quarterdeck to sync users
-			users.POST("/sync", s.disabledV1Handler)
-			users.DELETE("/sync/:id", s.disabledV1Handler)
 		}
 
 		// Integrations endpoint
