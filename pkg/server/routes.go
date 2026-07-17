@@ -154,6 +154,7 @@ func (s *Server) setupRoutes() (err error) {
 			profile.GET("/delete", s.DeleteAccount)
 		}
 
+		// TODO: rename this to models
 		llms := ui.Group("/llms")
 		{
 			llms.GET("/:id", s.LLMDetailPage)
@@ -216,6 +217,12 @@ func (s *Server) setupRoutes() (err error) {
 			studio.GET("/test-cases", s.TestCasesPage)
 			studio.GET("/workflows", s.WorkflowsPage)
 			studio.GET("/environments", s.EnvironmentsPage)
+		}
+
+		// Components routes are cached form-elements that are dynamically rendered.
+		components := ui.Group("/components")
+		{
+			components.GET("/mimetypes/select", htmx.Only, Handler("ui.v2.mimeTypeOptions", s.SelectMimeType()))
 		}
 
 		// FIXME: (v2-store) re-enable docs UI routes after v2-only docs handlers are available.

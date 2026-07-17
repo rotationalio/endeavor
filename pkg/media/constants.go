@@ -18,10 +18,13 @@ const (
 
 const UnknownMediaType Type = "unknown/unknown"
 
+const AllMediaTypes = "*/*"
+
 // Application Media Types
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#application
 // NOTE: not a comprehensive list of all application media types.
 const (
+	ApplicationAll                       Type = "application/*"
 	ApplicationActiveMessage             Type = "application/activemessage"
 	ApplicationActivityJSON              Type = "application/activity+json"
 	ApplicationAppleFile                 Type = "application/applefile"
@@ -135,6 +138,7 @@ const (
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#audio
 // NOTE: not a comprehensive list of all audio media types.
 const (
+	AudioAll         Type = "audio/*"
 	Audio3GPP        Type = "audio/3gpp"
 	Audio3GPP2       Type = "audio/3gpp2"
 	AudioAAC         Type = "audio/aac"
@@ -177,12 +181,14 @@ const (
 // Example Media Types
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#example
 const (
+	ExampleAll     Type = "example/*"
 	ExampleExample Type = "example/example"
 )
 
 // Font Media Types
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#font
 const (
+	FontAll        Type = "font/*"
 	FontCollection Type = "font/collection"
 	FontOTF        Type = "font/otf"
 	FontSFNT       Type = "font/sfnt"
@@ -194,6 +200,7 @@ const (
 // Haptics Media Types
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#haptics
 const (
+	HapticsAll  Type = "haptics/*"
 	HapticsIVS  Type = "haptics/ivs"
 	HapticsHJIF Type = "haptics/hjif"
 	HapticsHMPG Type = "haptics/hmpg"
@@ -203,6 +210,7 @@ const (
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#image
 // NOTE: not a comprehensive list of all image media types.
 const (
+	ImageAll          Type = "image/*"
 	ImageAces         Type = "image/aces"
 	ImageAPNG         Type = "image/apng"
 	ImageAVCI         Type = "image/avci"
@@ -234,6 +242,7 @@ const (
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#message
 // NOTE: not a comprehensive list of all message media types.
 const (
+	MessageAll                           Type = "message/*"
 	MessageBHTTP                         Type = "message/bhttp"
 	MessageCPIM                          Type = "message/cpim"
 	MessageDeliveryStatus                Type = "message/delivery-status"
@@ -263,6 +272,7 @@ const (
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#model
 // NOTE: not a comprehensive list of all model media types.
 const (
+	ModelAll        Type = "model/*"
 	Model3MF        Type = "model/3mf"
 	ModelE57        Type = "model/e57"
 	ModelExample    Type = "model/example"
@@ -309,6 +319,7 @@ const (
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#text
 // NOTE: not a comprehensive list of all text media types.
 const (
+	TextAll                     Type = "text/*"
 	TextCacheManifest           Type = "text/cache-manifest"
 	TextCalendar                Type = "text/calendar"
 	TextCQL                     Type = "text/cql"
@@ -350,6 +361,7 @@ const (
 // See: https://www.iana.org/assignments/media-types/media-types.xhtml#video
 // NOTE: not a comprehensive list of all video media types.
 const (
+	VideoAll          Type = "video/*"
 	Video3GPP         Type = "video/3gpp"
 	Video3GPP2        Type = "video/3gpp2"
 	Video3GPPTT       Type = "video/3gpp-tt"
