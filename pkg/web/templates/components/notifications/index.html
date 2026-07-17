@@ -1,3 +1,3 @@
 {{ define "notifications" }}
-<div style="max-height: 350px; overflow-y: auto;" hx-get="/v1/notifications?recipient_id={{ .UserID }}" hx-trigger="load, every 3600s, notification-updated from:body"></div>
+<div style="max-height: 350px; overflow-y: auto;" hx-get="/v2/notifications" hx-trigger="load, every 3600s, notification-updated from:body"></div>
 {{ end }}
