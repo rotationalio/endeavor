@@ -10,14 +10,13 @@ import (
 	"go.opentelemetry.io/otel"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/ulid"
 )
 
 // tracer instruments HTTP calls made by this OpenRouter client.
@@ -216,25 +215,25 @@ func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, mess
 
 // Creates a new OpenRouter API v1 client from a client configuration.
 func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
-	if clientConfig.Type != enum.ClientTypeInference {
-		return nil, fmt.Errorf("client type is not inference: %s", clientConfig.Type)
-	}
-
 	if clientConfig.Credentials == nil {
 		return nil, fmt.Errorf("client credentials are required")
 	}
 
-	if clientConfig.Credentials.Type != client.AuthTypeAPIKey {
-		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
+	if clientConfig.Credentials.CredentialsType() != client.CredentialsTypeAPIKey {
+		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.CredentialsType())
 	}
 
-	if clientConfig.Credentials.APIKey == "" {
+	key, err := clientConfig.Credentials.GetAPIKey()
+	if err != nil {
+		return nil, err
+	}
+	if key == "" {
 		return nil, fmt.Errorf("client api key is required")
 	}
 
 	infer := config.InferenceConfig{
-		EndpointURL: clientConfig.Endpoint,
-		APIKey:      clientConfig.Credentials.APIKey,
+		EndpointURL: clientConfig.InferenceEndpoint,
+		APIKey:      key,
 	}
 	if err := infer.Validate(); err != nil {
 		return nil, err
@@ -251,12 +250,10 @@ func (c *OpenRouterV1) Export() (*client.Config, error) {
 	}
 
 	return &client.Config{
-		ID:       ulid.Zero, // ID is not used for OpenRouter API v1 clients
-		Type:     enum.ClientTypeInference,
-		Name:     "Rotational.ai OpenRouter API v1 Client",
-		Endpoint: c.endpoint.String(),
-		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+		Name:              "Rotational.ai OpenRouter API v1 Client",
+		InferenceEndpoint: c.endpoint.String(),
+		Credentials: &auth.Credentials{
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: token,
 		},
 	}, nil

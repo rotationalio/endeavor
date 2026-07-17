@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/confire/contest"
+	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
 )
@@ -421,7 +421,7 @@ func TestBeaconConfigValidateAllowsMissingCredentials(t *testing.T) {
 	c := config.BeaconConfig{
 		BeaconURL:   "https://beacon.example.com",
 		BeaconTTL:   5 * time.Minute,
-		Credentials: client.Credentials{},
+		Credentials: auth.Credentials{},
 	}
 	require.NoError(t, c.Validate(), "missing credentials should not fail validation on their own")
 	require.False(t, c.RefreshEnabled(), "refresh should be disabled until URL, TTL, and credentials are all present")

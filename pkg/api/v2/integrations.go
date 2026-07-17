@@ -8,7 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -27,7 +27,7 @@ type Integration struct {
 	Capabilities    *Capability    `json:"capabilities,omitempty"`
 	ServerInfo      map[string]any `json:"serverInfo,omitempty"`
 	Instructions    string         `json:"instructions,omitempty"`
-	Status          client.Status  `json:"status"`
+	Status          enum.Status    `json:"status"`
 	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
 	Resources       []*MCPResource `json:"resources,omitempty"`
 	Tools           []*MCPTool     `json:"tools,omitempty"`
@@ -249,7 +249,7 @@ func (m *Integration) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
 
-	if method != http.MethodPost && m.Status == client.StatusUnknown {
+	if method != http.MethodPost && m.Status == enum.StatusUnknown {
 		err = errors.ValidationError(err, errors.MissingField("status"))
 	}
 

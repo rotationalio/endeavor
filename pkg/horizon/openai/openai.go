@@ -5,15 +5,13 @@
 package openai
 
 import (
-	"errors"
 	"fmt"
 
 	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
-	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg" // TODO: cannot import this from endeavor
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/http"
+	"go.rtnl.ai/endeavor/pkg/http" // TODO: cannot import this from endeavor
 )
 
 // Default options for the OpenAI client.
@@ -28,8 +26,8 @@ var defaultOptions = []option.RequestOption{
 // Creates a new OpenAI client from the Endeavor configuration.
 // TODO: allow passing in an http client to use for testing.
 func New(conf client.Config) (*oai.Client, error) {
-	if conf.Type != enum.ClientTypeInference {
-		return nil, errors.New("invalid client type")
+	if err := conf.Validate(); err != nil {
+		return nil, err
 	}
 
 	opts := make([]option.RequestOption, 0, len(defaultOptions)+5)
@@ -37,8 +35,8 @@ func New(conf client.Config) (*oai.Client, error) {
 
 	// Add the endpoint to the options. If not set, the client will use the default
 	// endpoint, which might come from environment variables (via the sdk).
-	if conf.Endpoint != "" {
-		opts = append(opts, option.WithBaseURL(conf.Endpoint))
+	if conf.InferenceEndpoint != "" {
+		opts = append(opts, option.WithBaseURL(conf.InferenceEndpoint))
 	}
 
 	// Add the credentials. APIKey and the older style organization credentials are
@@ -46,17 +44,19 @@ func New(conf client.Config) (*oai.Client, error) {
 	// TODO: support workload identity provider credentials.
 	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
-		switch conf.Credentials.Type {
-		case client.AuthTypeAPIKey:
-			opts = append(opts, option.WithAPIKey(conf.Credentials.APIKey))
-		case client.AuthTypeOpenAIOrganization:
-			opts = append(opts,
-				option.WithAPIKey(conf.Credentials.APIKey),
-				option.WithOrganization(conf.Credentials.Organization),
-				option.WithProject(conf.Credentials.Project),
-			)
-		default:
-			return nil, errors.New("invalid credential type")
+		switch conf.Credentials.CredentialsType() {
+		case client.CredentialsTypeAPIKey:
+			key, err := conf.Credentials.GetAPIKey()
+			if err != nil {
+				return nil, err
+			}
+			opts = append(opts, option.WithAPIKey(key))
+		case client.CredentialsTypeOpenAIOrganization:
+			organization, project, err := conf.Credentials.GetOpenAIOrganization()
+			if err != nil {
+				return nil, err
+			}
+			opts = append(opts, option.WithOrganization(organization), option.WithProject(project))
 		}
 	}
 

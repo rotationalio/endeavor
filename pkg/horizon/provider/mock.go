@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models" // TODO: cannot import this from endeavor
 )
 
 var ErrMockNotImplemented = errors.New("mock function is not implemented")

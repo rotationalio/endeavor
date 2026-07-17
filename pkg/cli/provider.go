@@ -11,9 +11,10 @@ import (
 	"strings"
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
@@ -204,12 +205,12 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 }
 
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
-func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.Credentials, error) {
+func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *auth.Credentials, error) {
 	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
-		defaults := api.DefaultProviderOptions(client.ProviderTypeOpenRouter)
+		defaults := api.DefaultProviderOptions(enum.ProviderTypeOpenRouter)
 		return defaults.APIModel(),
-			&client.Credentials{
-				Type:   client.AuthTypeAPIKey,
+			&auth.Credentials{
+				Type:   auth.AuthTypeAPIKey,
 				APIKey: strings.TrimSpace(opts.OpenRouterAPIKey),
 			},
 			nil
@@ -236,7 +237,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 		return nil, nil, fmt.Errorf("provider add requires --name or --jsonfile")
 	}
 
-	providerType, err := client.ParseProviderType(strings.TrimSpace(opts.Type))
+	providerType, err := enum.ParseProviderType(strings.TrimSpace(opts.Type))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -251,12 +252,12 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 		return nil, nil, fmt.Errorf("provider add requires --endpoint and --catalog-url")
 	}
 
-	apiType, err := client.ParseAPIType(apiTypeRaw)
+	apiType, err := enum.ParseAPIType(apiTypeRaw)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	var creds *client.Credentials
+	var creds *auth.Credentials
 	if strings.TrimSpace(opts.APIKey) != "" {
 		creds, err = credentialsFromOptions("", opts.APIKey)
 		if err != nil {
@@ -277,14 +278,14 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 }
 
 // credentialsFromOptions builds credentials from JSON file or direct flags.
-func credentialsFromOptions(jsonPath, apiKey string) (*client.Credentials, error) {
+func credentialsFromOptions(jsonPath, apiKey string) (*auth.Credentials, error) {
 	if path := strings.TrimSpace(jsonPath); path != "" {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
 
-		creds := &client.Credentials{}
+		creds := &auth.Credentials{}
 		if err = json.Unmarshal(data, creds); err != nil {
 			return nil, err
 		}
@@ -296,9 +297,9 @@ func credentialsFromOptions(jsonPath, apiKey string) (*client.Credentials, error
 		return nil, err
 	}
 
-	creds := &client.Credentials{Type: authType}
+	creds := &auth.Credentials{Type: authType}
 	switch authType {
-	case client.AuthTypeAPIKey:
+	case auth.AuthTypeAPIKey:
 		creds.APIKey = strings.TrimSpace(apiKey)
 	default:
 		return nil, fmt.Errorf("provider update-creds only supports api_key flags; use --jsonfile for other auth types")
@@ -308,18 +309,18 @@ func credentialsFromOptions(jsonPath, apiKey string) (*client.Credentials, error
 }
 
 // inferAuthTypeFromCredentialFlags maps provided credential flags to auth type.
-func inferAuthTypeFromCredentialFlags(apiKey string) (client.AuthType, error) {
+func inferAuthTypeFromCredentialFlags(apiKey string) (auth.AuthType, error) {
 	if strings.TrimSpace(apiKey) != "" {
-		return client.AuthTypeAPIKey, nil
+		return auth.AuthTypeAPIKey, nil
 	}
 
-	return client.AuthTypeUnknown, fmt.Errorf(
+	return auth.AuthTypeUnknown, fmt.Errorf(
 		"unable to infer credential auth type from flags; provide --api-key or use --jsonfile",
 	)
 }
 
 // storeCredentials stores credentials as a new coffer JSON secret.
-func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferConfig, creds *client.Credentials) (ulid.ULID, error) {
+func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferConfig, creds *auth.Credentials) (ulid.ULID, error) {
 	if creds == nil {
 		return ulid.Zero, fmt.Errorf("credentials are required")
 	}
@@ -334,7 +335,7 @@ func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferCon
 
 // applyProviderTypeDefaults applies provider-specific and global defaults.
 func applyProviderTypeDefaults(
-	providerType client.ProviderType,
+	providerType enum.ProviderType,
 	endpoint, catalogURL, apiTypeRaw string,
 ) (string, string, string) {
 	if defaults := api.DefaultProviderOptions(providerType); defaults != nil {
@@ -344,14 +345,14 @@ func applyProviderTypeDefaults(
 		if catalogURL == "" {
 			catalogURL = defaults.CatalogURL
 		}
-		if apiTypeRaw == "" && len(defaults.APITypes) > 0 && defaults.APITypes[0] != client.APITypeUnknown {
+		if apiTypeRaw == "" && len(defaults.APITypes) > 0 && defaults.APITypes[0] != enum.APITypeUnknown {
 			apiTypeRaw = defaults.APITypes[0].String()
 		}
 	}
 
 	// Fallback defaults that currently apply to all provider types.
 	if apiTypeRaw == "" {
-		apiTypeRaw = client.APITypeOpenAIChatCompletions.String()
+		apiTypeRaw = enum.APITypeOpenAIChatCompletions.String()
 	}
 
 	return endpoint, catalogURL, apiTypeRaw

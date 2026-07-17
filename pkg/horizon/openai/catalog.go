@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/url"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors" // TODO: cannot import this from endeavor
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/models" // TODO: cannot import this from endeavor
 )
 
 type CatalogClient struct {

@@ -8,7 +8,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -33,7 +33,7 @@ func TestIntegrationCompare(t *testing.T) {
 			ProtocolVersion: sql.NullString{String: "protocol_version", Valid: true},
 			Capabilities:    nil,
 			Instructions:    sql.NullString{},
-			Status:          client.StatusPending,
+			Status:          enum.StatusPending,
 			LastRefresh:     fields.Timestamp{},
 		}
 		serverInteg := storeInteg.Copy()
@@ -63,7 +63,7 @@ func TestIntegrationCompare(t *testing.T) {
 			ProtocolVersion: sql.NullString{String: "protocol_version", Valid: true},
 			Capabilities:    nil,
 			Instructions:    sql.NullString{},
-			Status:          client.StatusPending,
+			Status:          enum.StatusPending,
 			LastRefresh:     fields.Timestamp{},
 		}
 		serverInteg := storeInteg.Copy()
@@ -72,7 +72,7 @@ func TestIntegrationCompare(t *testing.T) {
 		serverInteg.BaseModel.ID = ulid.MakeSecure()
 		serverInteg.BaseModel.Created = fields.Time(time.Now())
 		serverInteg.BaseModel.Modified = fields.Time(time.Now())
-		serverInteg.Status = client.StatusDisabled
+		serverInteg.Status = enum.StatusDisabled
 		serverInteg.LastRefresh = fields.Time(time.Now())
 
 		// Test
@@ -100,7 +100,7 @@ func TestIntegrationCompare(t *testing.T) {
 			ProtocolVersion: sql.NullString{String: "protocol_version", Valid: true},
 			Capabilities:    nil, // intentionally nil
 			Instructions:    sql.NullString{},
-			Status:          client.StatusPending,
+			Status:          enum.StatusPending,
 			LastRefresh:     fields.Timestamp{},
 		}
 		serverInteg, err := storeInteg.CopyFromInit(&mcpsdk.InitializeResult{
@@ -140,7 +140,7 @@ func TestIntegrationCompare(t *testing.T) {
 			ProtocolVersion: sql.NullString{String: "protocol_version", Valid: true},
 			Capabilities:    nil, // intentionally nil
 			Instructions:    sql.NullString{},
-			Status:          client.StatusPending,
+			Status:          enum.StatusPending,
 			LastRefresh:     fields.Timestamp{},
 		}
 		serverInteg, err := storeInteg.CopyFromInit(&mcpsdk.InitializeResult{
@@ -193,7 +193,7 @@ func TestIntegrationCompare(t *testing.T) {
 			ProtocolVersion: sql.NullString{String: "protocol_version", Valid: true},
 			Capabilities:    nil,
 			Instructions:    sql.NullString{},
-			Status:          client.StatusPending,
+			Status:          enum.StatusPending,
 			LastRefresh:     fields.Timestamp{},
 		}
 		serverInteg := storeInteg.Copy()
