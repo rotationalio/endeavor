@@ -256,18 +256,35 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 // Provider Model Handlers
 //=============================================================================
 
-// ListProviderModels returns models for a provider. Does not return restricted models.
+// ListProviderModels returns models for a provider. Does not return restricted
+// models unless explicitly requested.
 func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		slugOrID any
+		id       ulid.ULID
 		models   *api.ModelList
+		query    *api.ModelListQuery
+		err      error
 	)
 
 	if slugOrID, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
-	if models, herr = s.fetchModelListUnrestrictedOnly(ctx, c, slugOrID); herr != nil {
+	if id, err = s.store.ProviderExists(ctx, slugOrID); err != nil {
+		if errors.Is(herr, errors.ErrNotFound) {
+			return api.Error(http.StatusNotFound, herr, "provider not found")
+		}
+		return s.ReplyStoreError(herr, resource.Provider)
+	}
+
+	query = &api.ModelListQuery{}
+	if err = c.BindQuery(query); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model list query")
+	}
+	query.ProviderID = id
+
+	if models, herr = s.fetchModelList(ctx, query); herr != nil {
 		return herr
 	}
 

@@ -14,75 +14,48 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
 // Model Handlers
 //=============================================================================
 
-// ListModels returns a paginated list of models. Does not return restricted models.
-func (s *Server) ListModels(ctx context.Context, c *gin.Context) (err *errors.HTTPError) {
-	var out *api.ModelList
-	if out, err = s.fetchModelListUnrestrictedOnly(ctx, c, nil); err != nil {
-		return err
-	}
-
-	// TODO: HTMX negotiation for models
-	c.JSON(http.StatusOK, out)
-	return nil
-}
-
-// fetchModelListUnrestrictedOnly loads models, optionally scoped to a parent
-// provider. The provider identifier may be a ULID or slug, or nil. Does not
-// return restricted models. Errors returned are wrapped in [errors.HTTPError]
-// response so callers may return them directly to the user.
-func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Context, providerID any) (*api.ModelList, *errors.HTTPError) {
+// ListModels returns a paginated list of models. Does not return restricted
+// models unless explicitly requested.
+func (s *Server) ListModels(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		query        *api.ModelListQuery
-		queryFilter  *filter.Filter
-		err          error
-		providerULID ulid.ULID
-		modelRows    []*models.Model
+		query *api.ModelListQuery
+		out   *api.ModelList
+		err   error
 	)
 
 	query = &api.ModelListQuery{}
 	if err = c.BindQuery(query); err != nil {
-		return nil, api.Error(http.StatusBadRequest, err, "could not parse model list query")
+		return api.Error(http.StatusBadRequest, err, "could not parse model list query")
 	}
 
-	var (
-		filterByProvider bool
-		providerResolved bool
-	)
-	switch id := providerID.(type) {
-	case nil:
-		filterByProvider = false
-	case ulid.ULID:
-		filterByProvider = !id.IsZero()
-	case string:
-		filterByProvider = id != ""
-	default:
-		// fallback to [storev2.ProviderExists] to handle any other types
-		filterByProvider = true
+	if out, herr = s.fetchModelList(ctx, query); herr != nil {
+		return herr
 	}
+
+	// TODO: HTMX negotiation for models list
+	c.JSON(http.StatusOK, out)
+	return nil
+}
+
+// Loads models, optionally scoped to a parent provider. The provider identifier
+// may be a ULID or slug, or nil. Errors returned are wrapped in [errors.HTTPError]
+// response so callers may return them directly to the user.
+func (s *Server) fetchModelList(ctx context.Context, query *api.ModelListQuery) (*api.ModelList, *errors.HTTPError) {
+	var (
+		queryFilter *filter.Filter
+		err         error
+		modelRows   []*models.Model
+	)
 
 	var out *api.ModelList
 	if err := s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		// TODO: use [filter.Is] when it is implemented in tidal
-		queryFilter = query.Filter(DefaultListOrder).Where("restricted", filter.Eq, false)
-
-		if filterByProvider {
-			if providerULID, err = tx.ProviderExists(providerID); err != nil {
-				return err
-			}
-			if providerULID.IsZero() {
-				return errors.ErrNotFound
-			}
-			providerResolved = true
-			// TODO: use [filter.Is] when it is implemented in tidal
-			queryFilter = queryFilter.Where("provider_id", filter.Eq, providerULID)
-		}
+		queryFilter = query.Filter(DefaultListOrder)
 
 		var cursor tidal.Cursor[*models.Model]
 		if cursor, err = tx.ListModels(queryFilter); err != nil {
@@ -95,12 +68,6 @@ func (s *Server) fetchModelListUnrestrictedOnly(ctx context.Context, c *gin.Cont
 		out = api.NewModelList(modelRows, &query.PageQuery)
 		return nil
 	}); err != nil {
-		if filterByProvider && !providerResolved {
-			if errors.Is(err, errors.ErrNotFound) {
-				return nil, api.Error(http.StatusNotFound, err, "provider not found")
-			}
-			return nil, s.ReplyStoreError(err, resource.Provider)
-		}
 		return nil, s.ReplyStoreError(err, resource.Model)
 	}
 
