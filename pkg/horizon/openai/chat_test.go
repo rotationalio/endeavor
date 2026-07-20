@@ -12,8 +12,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
-	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/x/semver"
 )
 

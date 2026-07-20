@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/x/semver"
 )
 

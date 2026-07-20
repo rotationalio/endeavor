@@ -32,7 +32,7 @@ import (
 	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	eperrors "go.rtnl.ai/endeavor/pkg/errors"
-	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
