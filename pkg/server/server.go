@@ -23,6 +23,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
@@ -153,7 +154,7 @@ func New() (s *Server, err error) {
 		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
 		if err = beacon.EnsureTaskArchive(ectx); err != nil {
 			ecancel()
-			return nil, errors.Join(err, errors.ErrTaskArchiveBootstrapFailed)
+			return nil, errors.Join(err, horizonErrors.ErrTaskArchiveBootstrapFailed)
 		}
 		ecancel()
 
