@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
+	"go.rtnl.ai/endeavor/pkg/server/horizon"
 )
 
 // zipOK reports whether path points to a non-empty file that validates as a
@@ -33,10 +34,10 @@ func zipOK(path string) (ok bool, err error) {
 	defer loader.Close()
 
 	// Attempt to load handlers from the archive (validates structure/content).
-	// TODO: don't use the loader for validation.
-	// if _, err = horizon.Handlers(loader); err != nil {
-	// 	return false, &ArchiveError{Op: "handlers", Err: err}
-	// }
+	// TODO: don't use the handlers for validation.
+	if _, err = horizon.Handlers(loader); err != nil {
+		return false, &ArchiveError{Op: "handlers", Err: err}
+	}
 
 	// If all checks pass, the archive is valid.
 	return true, nil
