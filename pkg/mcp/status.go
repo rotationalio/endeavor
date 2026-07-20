@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
@@ -19,7 +19,7 @@ import (
 
 // setIntegrationStatus writes integration status via the gateway store and maps
 // [errors.ErrNotFound] to [ErrIntegrationNotFound].
-func setIntegrationStatus(ctx context.Context, integrationID ulid.ULID, status enum.Status) (err error) {
+func setIntegrationStatus(ctx context.Context, integrationID ulid.ULID, status client.Status) (err error) {
 	gw, ok := SnapshotGateway()
 	if !ok {
 		return ErrMCPShutdown
@@ -29,7 +29,7 @@ func setIntegrationStatus(ctx context.Context, integrationID ulid.ULID, status e
 
 // updateIntegrationStatus writes integration status via gw's store and maps
 // [errors.ErrNotFound] to [ErrIntegrationNotFound].
-func updateIntegrationStatus(ctx context.Context, gw *Gateway, integrationID ulid.ULID, status enum.Status) (err error) {
+func updateIntegrationStatus(ctx context.Context, gw *Gateway, integrationID ulid.ULID, status client.Status) (err error) {
 	if err = gw.store.UpdateIntegrationStatus(ctx, integrationID, status); err == nil {
 		return nil
 	}
@@ -43,7 +43,7 @@ func updateIntegrationStatus(ctx context.Context, gw *Gateway, integrationID uli
 // allowOAuthUpdate is true, then this function will persist an integration
 // status even if an OAuth connect is in progress, otherwise it will skip
 // persisting the status to prevent race conditions.
-func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure error, allowOAuthUpdate bool) (written enum.Status, matchedFailure bool, persistErr error) {
+func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure error, allowOAuthUpdate bool) (written client.Status, matchedFailure bool, persistErr error) {
 	if failure == nil {
 		return 0, false, nil
 	}
@@ -73,7 +73,7 @@ func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure erro
 	}
 
 	// If the failure error does not map to a status, persist an error status.
-	if err := gw.store.AtomicUpdateIntegrationStatus(ctx, integrationID, enum.StatusPending, enum.StatusError); err != nil {
+	if err := gw.store.AtomicUpdateIntegrationStatus(ctx, integrationID, client.StatusPending, client.StatusError); err != nil {
 		if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.ErrCASFailed) {
 			return 0, false, nil
 		}
@@ -82,28 +82,28 @@ func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure erro
 	return 0, false, nil
 }
 
-// statusFromErr maps transport/OAuth errors to [enum.ClientStatusRegRequired] or
-// [enum.ClientStatusAuthRequired]. httpRecorder is optional: when non-nil,
-// the last 401/403 response implies [enum.ClientStatusAuthRequired] before
+// statusFromErr maps transport/OAuth errors to [client.ClientStatusRegRequired] or
+// [client.ClientStatusAuthRequired]. httpRecorder is optional: when non-nil,
+// the last 401/403 response implies [client.ClientStatusAuthRequired] before
 // the error-chain heuristic.
-func statusFromErr(err error, httpRecorder *lastHTTPStatusTransport) (status enum.Status, ok bool) {
+func statusFromErr(err error, httpRecorder *lastHTTPStatusTransport) (status client.Status, ok bool) {
 	if err == nil {
 		return 0, false
 	}
 	if errors.Is(err, oauthclient.ErrRegistrationRequired) {
-		return enum.StatusRegRequired, true
+		return client.StatusRegRequired, true
 	}
 	if errors.Is(err, oauthclient.ErrOAuthInteractiveRequired) {
-		return enum.StatusAuthRequired, true
+		return client.StatusAuthRequired, true
 	}
 	if httpRecorder != nil {
 		if code, seen := httpRecorder.lastStatusCode(); seen &&
 			(code == http.StatusUnauthorized || code == http.StatusForbidden) {
-			return enum.StatusAuthRequired, true
+			return client.StatusAuthRequired, true
 		}
 	}
 	if chainAuthFail(err) {
-		return enum.StatusAuthRequired, true
+		return client.StatusAuthRequired, true
 	}
 	return 0, false
 }

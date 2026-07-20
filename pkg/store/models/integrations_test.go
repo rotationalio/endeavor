@@ -3,7 +3,7 @@ package models_test
 import (
 	"testing"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 
 	"github.com/stretchr/testify/require"
@@ -34,18 +34,18 @@ func TestIntegration_Prepare(t *testing.T) {
 		integration.Prepare(tidal.Create)
 		suite.AssertBaseModelPrepared(t, &integration.BaseModel, tidal.Create)
 		require.Equal(t, "Test Integration", integration.Name)
-		require.Equal(t, enum.StatusPending, integration.Status)
+		require.Equal(t, client.StatusPending, integration.Status)
 	})
 	t.Run("Update", func(t *testing.T) {
 		integration := &Integration{
 			BaseModel: suite.MockBase,
 			Name:      "Test Integration 2",
-			Status:    enum.StatusConnected,
+			Status:    client.StatusConnected,
 		}
 		integration.Prepare(tidal.Update)
 		suite.AssertBaseModelPrepared(t, &integration.BaseModel, tidal.Update)
 		require.Equal(t, "Test Integration 2", integration.Name)
-		require.Equal(t, enum.StatusConnected, integration.Status)
+		require.Equal(t, client.StatusConnected, integration.Status)
 	})
 }
 

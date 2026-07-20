@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
@@ -207,7 +206,7 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
 func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.Credentials, error) {
 	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
-		defaults := api.DefaultProviderOptions(enum.ProviderTypeOpenRouter)
+		defaults := api.DefaultProviderOptions(client.ProviderTypeOpenRouter)
 		return defaults.APIModel(),
 			&client.Credentials{
 				Type:   client.AuthTypeAPIKey,
@@ -237,7 +236,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 		return nil, nil, fmt.Errorf("provider add requires --name or --jsonfile")
 	}
 
-	providerType, err := enum.ParseProviderType(strings.TrimSpace(opts.Type))
+	providerType, err := client.ParseProviderType(strings.TrimSpace(opts.Type))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -252,7 +251,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 		return nil, nil, fmt.Errorf("provider add requires --endpoint and --catalog-url")
 	}
 
-	apiType, err := enum.ParseAPIType(apiTypeRaw)
+	apiType, err := client.ParseAPIType(apiTypeRaw)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -335,7 +334,7 @@ func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferCon
 
 // applyProviderTypeDefaults applies provider-specific and global defaults.
 func applyProviderTypeDefaults(
-	providerType enum.ProviderType,
+	providerType client.ProviderType,
 	endpoint, catalogURL, apiTypeRaw string,
 ) (string, string, string) {
 	if defaults := api.DefaultProviderOptions(providerType); defaults != nil {
@@ -345,14 +344,14 @@ func applyProviderTypeDefaults(
 		if catalogURL == "" {
 			catalogURL = defaults.CatalogURL
 		}
-		if apiTypeRaw == "" && len(defaults.APITypes) > 0 && defaults.APITypes[0] != enum.APITypeUnknown {
+		if apiTypeRaw == "" && len(defaults.APITypes) > 0 && defaults.APITypes[0] != client.APITypeUnknown {
 			apiTypeRaw = defaults.APITypes[0].String()
 		}
 	}
 
 	// Fallback defaults that currently apply to all provider types.
 	if apiTypeRaw == "" {
-		apiTypeRaw = enum.APITypeOpenAIChatCompletions.String()
+		apiTypeRaw = client.APITypeOpenAIChatCompletions.String()
 	}
 
 	return endpoint, catalogURL, apiTypeRaw

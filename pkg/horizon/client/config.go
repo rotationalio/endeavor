@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/ulid"
 )
 
@@ -18,13 +17,13 @@ var (
 
 // Configuration for a [Client].
 type Config struct {
-	ID                ulid.ULID         `json:"id" yaml:"id" msg:"id"`                                                 // The ID of the client
-	Name              string            `json:"name" yaml:"name" msg:"name"`                                           // The name of the client
-	APIType           enum.APIType      `json:"api_type" yaml:"api_type" msg:"api_type"`                               // The API type of the client
-	InferenceEndpoint string            `json:"inference_endpoint" yaml:"inference_endpoint" msg:"inference_endpoint"` // The inference endpoint URL of the client
-	ProviderType      enum.ProviderType `json:"provider_type" yaml:"provider_type" msg:"provider_type"`                // The provider type of the client
-	CatalogEndpoint   string            `json:"catalog_endpoint" yaml:"catalog_endpoint" msg:"catalog_endpoint"`       // The catalog endpoint URL of the client
-	Credentials       *Credentials      `json:"credentials" yaml:"credentials" msg:"credentials"`                      // The credentials for the client
+	ID                ulid.ULID    `json:"id" yaml:"id" msg:"id"`                                                 // The ID of the client
+	Name              string       `json:"name" yaml:"name" msg:"name"`                                           // The name of the client
+	APIType           APIType      `json:"api_type" yaml:"api_type" msg:"api_type"`                               // The API type of the client
+	InferenceEndpoint string       `json:"inference_endpoint" yaml:"inference_endpoint" msg:"inference_endpoint"` // The inference endpoint URL of the client
+	ProviderType      ProviderType `json:"provider_type" yaml:"provider_type" msg:"provider_type"`                // The provider type of the client
+	CatalogEndpoint   string       `json:"catalog_endpoint" yaml:"catalog_endpoint" msg:"catalog_endpoint"`       // The catalog endpoint URL of the client
+	Credentials       *Credentials `json:"credentials" yaml:"credentials" msg:"credentials"`                      // The credentials for the client
 
 	// Cached URLs
 

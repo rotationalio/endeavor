@@ -9,7 +9,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	henum "go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/ulid"
@@ -338,7 +338,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      JSONB
 	Instructions    sql.NullString
-	Status          henum.Status
+	Status          client.Status
 	LastRefresh     sql.NullTime
 }
 

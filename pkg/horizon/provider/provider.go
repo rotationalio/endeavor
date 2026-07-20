@@ -5,7 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
@@ -43,23 +43,23 @@ func New(ctx context.Context, provider *models.Provider, credential *models.Prov
 		}
 	}()
 
-	provider.Status = enum.StatusInitializing
+	provider.Status = client.StatusInitializing
 
 	// var creds *client.Credentials
 	// if creds, err = coffer.RetrieveCredentials(ctx, coffer.ProviderCredentialsNamespace, credential.SecretID); err != nil {
-	// 	provider.Status = enum.StatusError
+	// 	provider.Status = client.StatusError
 	// 	return nil, err
 	// }
 
 	// inference, err := NewInferenceClient(provider, creds)
 	// if err != nil {
-	// 	provider.Status = enum.StatusError
+	// 	provider.Status = client.StatusError
 	// 	return nil, err
 	// }
 
 	// catalog, err := NewCatalogClient(provider, creds)
 	// if err != nil {
-	// 	provider.Status = enum.StatusError
+	// 	provider.Status = client.StatusError
 	// 	return nil, err
 	// }
 
@@ -70,11 +70,11 @@ func New(ctx context.Context, provider *models.Provider, credential *models.Prov
 	}
 
 	if err = out.CheckConnectivity(ctx); err != nil {
-		provider.Status = enum.StatusError
+		provider.Status = client.StatusError
 		return nil, err
 	}
 
-	provider.Status = enum.StatusConnected
+	provider.Status = client.StatusConnected
 	return out, nil
 }
 
@@ -108,11 +108,11 @@ func (p *ProviderClient) CheckConnectivity(_ context.Context) error {
 // 	}
 
 // 	switch provider.APIType {
-// 	case enum.APITypeMock:
+// 	case client.APITypeMock:
 // 		return NewMockInferenceClient(), nil
-// 	case enum.APITypeOpenAIChatCompletions:
+// 	case client.APITypeOpenAIChatCompletions:
 // 		return openai.NewChatCompletions(conf)
-// 	case enum.APITypeOpenAIResponses:
+// 	case client.APITypeOpenAIResponses:
 // 		return openai.NewResponses(conf)
 // 	default:
 // 		return nil, errors.ErrUnsupportedAPIType
@@ -123,11 +123,11 @@ func (p *ProviderClient) CheckConnectivity(_ context.Context) error {
 // // [models.Provider.ProviderType] to determine the appropriate client implementation.
 // func NewCatalogClient(provider *models.Provider, creds *client.Credentials) (CatalogClient, error) {
 // 	switch provider.ProviderType {
-// 	case enum.ProviderTypeMock:
+// 	case client.ProviderTypeMock:
 // 		return NewMockCatalogClient(), nil
-// 	case enum.ProviderTypeOpenRouter:
+// 	case client.ProviderTypeOpenRouter:
 // 		return openrouter.NewCatalogClient(provider.CatalogURL, creds)
-// 	case enum.ProviderTypeOpenAI, enum.ProviderTypeOpenAICompatible:
+// 	case client.ProviderTypeOpenAI, enum.ProviderTypeOpenAICompatible:
 // 		return openai.NewCatalogClient(provider.CatalogURL, creds)
 // 	default:
 // 		return nil, errors.ErrUnsupportedProviderType

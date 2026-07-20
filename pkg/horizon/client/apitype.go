@@ -1,4 +1,4 @@
-package enum
+package client
 
 //go:generate enumify -names apiTypeNames
 

@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -63,9 +62,9 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Slug:          "openai",
 		Link:          sql.NullString{String: "https://openai.com", Valid: true},
 		Description:   sql.NullString{String: "Provider", Valid: true},
-		ProviderType:  enum.ProviderTypeOpenAI,
+		ProviderType:  client.ProviderTypeOpenAI,
 		Endpoint:      "https://api.openai.com",
-		APIType:       enum.APITypeOpenAIChatCompletions,
+		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
 	}

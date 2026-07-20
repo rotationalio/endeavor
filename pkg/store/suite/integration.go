@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -26,7 +25,7 @@ func NewIntegration() *models.Integration {
 		Capabilities:    &models.Capabilities{Prompts: &models.PromptCapability{ListChanged: true}},
 		ServerInfo:      fields.NullJSONB{JSONB: fields.JSONB(`{"name":"conformance"}`), Valid: true},
 		Instructions:    sql.NullString{String: "Conformance instructions", Valid: true},
-		Status:          enum.StatusPending,
+		Status:          client.StatusPending,
 		LastRefresh:     fields.Time(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)),
 		UsageID:         ulid.NullULID{},
 	}
@@ -43,7 +42,7 @@ func UpdateIntegration(i *models.Integration) {
 	i.Capabilities = &models.Capabilities{Tools: &models.ToolCapability{ListChanged: true}}
 	i.ServerInfo = fields.NullJSONB{JSONB: fields.JSONB(`{"name":"updated"}`), Valid: true}
 	i.Instructions = sql.NullString{String: "Updated instructions", Valid: true}
-	i.Status = enum.StatusConnected
+	i.Status = client.StatusConnected
 	i.LastRefresh = fields.Time(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC))
 	i.UsageID = ulid.NullULID{}
 }

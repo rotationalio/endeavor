@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -19,9 +19,9 @@ func NewProvider() *models.Provider {
 		Name:          fmt.Sprintf("Conformance Provider %s", suffix),
 		Link:          sql.NullString{Valid: true, String: "https://example.com"},
 		Description:   sql.NullString{Valid: true, String: "Conformance provider description"},
-		ProviderType:  enum.ProviderTypeOpenAI,
+		ProviderType:  client.ProviderTypeOpenAI,
 		Endpoint:      "https://example.com/api",
-		APIType:       enum.APITypeOpenAIChatCompletions,
+		APIType:       client.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
 		Extra:         fields.NullJSONB{JSONB: fields.JSONB(`{"region":"us"}`), Valid: true},
@@ -36,9 +36,9 @@ func UpdateProvider(p *models.Provider) {
 	p.Slug = "updated-conformance-provider"
 	p.Link = sql.NullString{Valid: true, String: "https://example.com/docs"}
 	p.Description = sql.NullString{Valid: true, String: "Updated provider description"}
-	p.ProviderType = enum.ProviderTypeOpenRouter
+	p.ProviderType = client.ProviderTypeOpenRouter
 	p.Endpoint = "https://example.com/api/v2"
-	p.APIType = enum.APITypeOpenAIResponses
+	p.APIType = client.APITypeOpenAIResponses
 	p.CatalogURL = "https://example.com/catalog/v2"
 	p.CatalogCached = fields.Time(cached)
 	p.Extra = fields.NullJSONB{JSONB: fields.JSONB(`{"region":"eu"}`), Valid: true}

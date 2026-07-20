@@ -7,7 +7,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -42,7 +41,7 @@ type Model struct {
 	Limits         NestedJSON        `json:"limits,omitempty"`
 	IsModerated    *bool             `json:"is_moderated,omitempty"`
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
-	APIType        enum.APIType      `json:"api_type,omitzero"`
+	APIType        client.APIType    `json:"api_type,omitzero"`
 	Endpoint       string            `json:"endpoint,omitzero"`
 	AuthType       client.AuthType   `json:"auth_type,omitzero"`
 	Credentials    ulid.ULID         `json:"credentials,omitzero"`

@@ -4,7 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -18,7 +18,7 @@ const (
 
 // AtomicUpdateIntegrationStatus reads the row, verifies expect, then updates with a
 // conditional write (SQLite has no SELECT FOR UPDATE).
-func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next enum.Status) error {
+func (t *tx) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next client.Status) error {
 	if id.IsZero() {
 		return errors.ErrMissingID
 	}

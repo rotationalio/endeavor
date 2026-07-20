@@ -6,11 +6,11 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -69,7 +69,7 @@ func (tx *Txn) UpdateProvider(provider *models.Provider) (err error) {
 }
 
 // UpdateProviderStatus sets status and the modified timestamp for id.
-func (tx *Txn) UpdateProviderStatus(ulidOrSlug any, status enum.Status) (err error) {
+func (tx *Txn) UpdateProviderStatus(ulidOrSlug any, status client.Status) (err error) {
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return err
@@ -173,7 +173,7 @@ func (s *Store) UpdateProvider(ctx context.Context, provider *models.Provider) e
 	})
 }
 
-func (s *Store) UpdateProviderStatus(ctx context.Context, ulidOrSlug any, status enum.Status) error {
+func (s *Store) UpdateProviderStatus(ctx context.Context, ulidOrSlug any, status client.Status) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateProviderStatus(ulidOrSlug, status)
 	})

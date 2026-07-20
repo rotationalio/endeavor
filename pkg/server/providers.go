@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -200,14 +200,14 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	return nil
 }
 
-// UpdateProviderStatus updates the [enum.Status] of a provider. Use the status
-// name strings from [enum.StatusNames] as the status parameter.
+// UpdateProviderStatus updates the [client.Status] of a provider. Use the status
+// name strings from [client.StatusNames] as the status parameter.
 func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err    error
 		id     any
 		st     string
-		status enum.Status
+		status client.Status
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -217,7 +217,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 	if st = c.Param("status"); st == "" {
 		return api.Error(http.StatusBadRequest, nil, "could not parse provider status")
 	}
-	if status, err = enum.ParseStatus(st); err != nil {
+	if status, err = client.ParseStatus(st); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider status")
 	}
 
@@ -628,7 +628,7 @@ const (
 func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 	// Create a cache map for the default options for each provider type.
 	cached := make(
-		map[enum.ProviderType]*web.CachedResponse,
+		map[client.ProviderType]*web.CachedResponse,
 		len(api.AvailableProviderTypes),
 	)
 
@@ -644,11 +644,11 @@ func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 		var (
 			ok           bool
 			err          error
-			providerType enum.ProviderType
+			providerType client.ProviderType
 			defaults     *web.CachedResponse
 		)
 
-		if providerType, err = enum.ParseProviderType(c.Param("type")); err != nil {
+		if providerType, err = client.ParseProviderType(c.Param("type")); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse provider type")
 		}
 
