@@ -47,14 +47,22 @@ func New(conf client.Config) (*oai.Client, error) {
 	// TODO: support workload identity provider credentials.
 	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
-		switch conf.Credentials.Type {
+		switch conf.Credentials.Type() {
 		case auth.AuthTypeAPIKey:
-			opts = append(opts, option.WithAPIKey(conf.Credentials.APIKey))
+			apiKey, err := conf.Credentials.APIKey()
+			if err != nil {
+				return nil, err
+			}
+			opts = append(opts, option.WithAPIKey(apiKey))
 		case auth.AuthTypeOpenAIOrganization:
+			apiKey, organization, project, err := conf.Credentials.OpenAIOrganization()
+			if err != nil {
+				return nil, err
+			}
 			opts = append(opts,
-				option.WithAPIKey(conf.Credentials.APIKey),
-				option.WithOrganization(conf.Credentials.Organization),
-				option.WithProject(conf.Credentials.Project),
+				option.WithAPIKey(apiKey),
+				option.WithOrganization(organization),
+				option.WithProject(project),
 			)
 		default:
 			return nil, errors.New("invalid credential type")

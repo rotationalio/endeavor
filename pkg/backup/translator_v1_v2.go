@@ -14,8 +14,8 @@ import (
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
@@ -77,7 +77,7 @@ type V2TranslatedData struct {
 	Metrics             []*v2models.Metric
 	Models              []*v2models.Model
 	Notifications       []*v2models.Notification
-	Credentials         []*client.Credentials
+	Credentials         []*credentials.Credentials
 	ProviderCredentials []*v2models.ProviderCredential
 	Providers           []*v2models.Provider
 	Reviews             []*v2models.Review
@@ -255,7 +255,7 @@ func (t *TranslatorV1V2) Translate(src *V1ArchiveData) (out *V2TranslatedData, e
 
 // GenerateDefaultProviders synthesizes default v2 providers/credentials for OpenRouter
 // as long as there is an inference API key in the config.
-func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*client.Credentials, error) {
+func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*credentials.Credentials, error) {
 	conf, err := config.Get()
 	if err != nil {
 		return nil, nil, nil, err
@@ -273,10 +273,7 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 	provider.Prepare(tidal.Create)
 	t.provider[clienttype.ProviderTypeOpenRouter] = provider.ID
 
-	creds := &client.Credentials{
-		Type:   auth.AuthTypeAPIKey,
-		APIKey: strings.TrimSpace(key),
-	}
+	creds := credentials.APIKey(strings.TrimSpace(key))
 	providerCred := &v2models.ProviderCredential{
 		ProviderID: provider.ID,
 		// Set SecretID when credentials are materialized into coffer during restore.
@@ -287,7 +284,7 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		Modified:  provider.Modified,
 	}
 
-	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*client.Credentials{creds}, nil
+	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
 }
 
 // TranslateUsers maps v1 users directly to v2 users.

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -277,7 +277,7 @@ func (p *ProviderCredential) Normalize() {
 // ProviderCredentialCreateForm is the API payload for provider credential create.
 type ProviderCredentialCreateForm struct {
 	ProviderCredential
-	Credentials *client.Credentials `json:"credentials"`
+	Credentials *credentials.Credentials `json:"credentials"`
 }
 
 // Normalize trims user-controlled credential metadata before validation.
@@ -301,7 +301,7 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 		ProviderID: providerID,
 		SecretID:   secretID,
 		Name:       p.Name,
-		AuthType:   p.Credentials.Type,
+		AuthType:   p.Credentials.Type(),
 		IsDefault:  p.IsDefault,
 		SelfHosted: p.SelfHosted,
 	}

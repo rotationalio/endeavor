@@ -11,6 +11,7 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/cache"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -225,17 +226,18 @@ func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
 		return nil, fmt.Errorf("client credentials are required")
 	}
 
-	if clientConfig.Credentials.Type != auth.AuthTypeAPIKey {
-		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
+	if clientConfig.Credentials.Type() != auth.AuthTypeAPIKey {
+		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type())
 	}
 
-	if clientConfig.Credentials.APIKey == "" {
-		return nil, fmt.Errorf("client api key is required")
+	apiKey, err := clientConfig.Credentials.APIKey()
+	if err != nil {
+		return nil, fmt.Errorf("client api key is required: %w", err)
 	}
 
 	infer := config.InferenceConfig{
 		EndpointURL: clientConfig.Endpoint,
-		APIKey:      clientConfig.Credentials.APIKey,
+		APIKey:      apiKey,
 	}
 	if err := infer.Validate(); err != nil {
 		return nil, err
@@ -252,14 +254,11 @@ func (c *OpenRouterV1) Export() (*client.Config, error) {
 	}
 
 	return &client.Config{
-		ID:       ulid.Zero, // ID is not used for OpenRouter API v1 clients
-		Type:     enum.ClientTypeInference,
-		Name:     "Rotational.ai OpenRouter API v1 Client",
-		Endpoint: c.endpoint.String(),
-		Credentials: &client.Credentials{
-			Type:   auth.AuthTypeAPIKey,
-			APIKey: token,
-		},
+		ID:          ulid.Zero, // ID is not used for OpenRouter API v1 clients
+		Type:        enum.ClientTypeInference,
+		Name:        "Rotational.ai OpenRouter API v1 Client",
+		Endpoint:    c.endpoint.String(),
+		Credentials: credentials.APIKey(token),
 	}, nil
 }
 

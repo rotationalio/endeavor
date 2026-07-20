@@ -12,7 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 	"go.rtnl.ai/x/semver"
@@ -34,12 +34,9 @@ func TestChatIntegration(t *testing.T) {
 
 	conftest.InstallConfig(t, "")
 	conf := client.Config{
-		Type: enum.ClientTypeInference,
-		Credentials: &client.Credentials{
-			Type:   auth.AuthTypeAPIKey,
-			APIKey: conftest.RequireOpenRouterAPIKey(t),
-		},
-		Endpoint: conftest.RequireOpenRouterEndpointURL(t),
+		Type:        enum.ClientTypeInference,
+		Credentials: credtest.APIKey(conftest.RequireOpenRouterAPIKey(t)),
+		Endpoint:    conftest.RequireOpenRouterEndpointURL(t),
 	}
 
 	client, err := openai.NewChatCompletions(conf)

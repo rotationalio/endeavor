@@ -73,7 +73,15 @@ func TestInit_ok(t *testing.T) {
 	require.True(t, ok)
 	require.NotNil(t, j)
 
+	j2, ok := coffer.DefaultJSON()
+	require.True(t, ok)
+	require.Same(t, j, j2)
+
 	s, ok := coffer.DefaultString()
 	require.True(t, ok)
 	require.NotNil(t, s)
+
+	s2, ok := coffer.DefaultString()
+	require.True(t, ok)
+	require.Same(t, s, s2)
 }

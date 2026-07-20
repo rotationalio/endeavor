@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -116,10 +116,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 				Modified:  time.Now(),
 				IsDefault: true,
 			},
-			Credentials: &client.Credentials{
-				Type:   auth.AuthTypeAPIKey,
-				APIKey: "secret",
-			},
+			Credentials: credentials.APIKey("secret"),
 		}
 		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified")
 	})
@@ -171,10 +168,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 			IsDefault:  true,
 			SelfHosted: true,
 		},
-		Credentials: &client.Credentials{
-			Type:   auth.AuthTypeAPIKey,
-			APIKey: "secret",
-		},
+		Credentials: credentials.APIKey("secret"),
 	}
 	model := form.Model(row.ProviderID, row.SecretID)
 	require.Equal(t, row.ProviderID, model.ProviderID)

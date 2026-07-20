@@ -186,16 +186,20 @@ func TestProviderHelpers(t *testing.T) {
 		require.Equal(t, "https://openrouter.ai/api/v1", payload.Endpoint)
 		require.Equal(t, "https://openrouter.ai/api/v1/models", payload.CatalogURL)
 		require.Equal(t, clienttype.APITypeOpenAIChatCompletions, payload.APIType)
-		require.Equal(t, auth.AuthTypeAPIKey, creds.Type)
-		require.Equal(t, "secret", creds.APIKey)
+		require.Equal(t, auth.AuthTypeAPIKey, creds.Type())
+		key, err := creds.APIKey()
+		require.NoError(t, err)
+		require.Equal(t, "secret", key)
 	})
 
 	t.Run("credentialsFromOptions infers api key auth and trims", func(t *testing.T) {
 		creds, err := CredentialsFromOptionsForTest("", "  secret  ")
 		require.NoError(t, err)
 		require.NotNil(t, creds)
-		require.Equal(t, auth.AuthTypeAPIKey, creds.Type)
-		require.Equal(t, "secret", creds.APIKey)
+		require.Equal(t, auth.AuthTypeAPIKey, creds.Type())
+		key, err := creds.APIKey()
+		require.NoError(t, err)
+		require.Equal(t, "secret", key)
 	})
 }
 

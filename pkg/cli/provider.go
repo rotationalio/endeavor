@@ -12,8 +12,8 @@ import (
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -97,18 +97,18 @@ func RunProviderAdd(ctx context.Context, opts ProviderAddOptions) (err error) {
 		ProviderID: model.ID,
 		SecretID:   credID,
 		Name:       defaultProviderCredentialName,
-		AuthType:   creds.Type,
+		AuthType:   creds.Type(),
 		// Promote to default after create to satisfy unique-default constraint.
 		IsDefault: false,
 	}
 	if err = st.CreateProviderCredential(ctx, row); err != nil {
-		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
 			return fmt.Errorf("create provider credential: %w (cleanup: %v)", err, derr)
 		}
 		return err
 	}
 	if err = st.SetDefaultProviderCredential(ctx, model.ID, credID); err != nil {
-		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
 			return fmt.Errorf("set default provider credential: %w (cleanup: %v)", err, derr)
 		}
 		return err
@@ -165,7 +165,7 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 			ProviderID: id,
 			SecretID:   newCredID,
 			Name:       defaultProviderCredentialName,
-			AuthType:   creds.Type,
+			AuthType:   creds.Type(),
 			// Promote after delete/set-default to satisfy unique-default constraint.
 			IsDefault: false,
 		}
@@ -188,7 +188,7 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 		}
 		return tx.SetDefaultProviderCredential(id, newCredID)
 	}); err != nil {
-		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, newCredID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, newCredID); derr != nil {
 			return fmt.Errorf("rotate provider credentials: %w (cleanup: %v)", err, derr)
 		}
 		return err
@@ -197,7 +197,7 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 	fmt.Printf("New Credentials ID: %s\n", newCredID.String())
 
 	if hasDefault && err == nil {
-		if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, currentDefault.SecretID); err != nil {
+		if err = credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, currentDefault.SecretID); err != nil {
 			return err
 		}
 	}
@@ -206,14 +206,11 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 }
 
 // providerCreateFromOptions builds a provider create payload from flags or JSON file.
-func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.Credentials, error) {
+func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *credentials.Credentials, error) {
 	if strings.TrimSpace(opts.OpenRouterAPIKey) != "" { // ignore all other options with '--openrouter <api-key>'
 		defaults := api.DefaultProviderOptions(clienttype.ProviderTypeOpenRouter)
 		return defaults.APIModel(),
-			&client.Credentials{
-				Type:   auth.AuthTypeAPIKey,
-				APIKey: strings.TrimSpace(opts.OpenRouterAPIKey),
-			},
+			credentials.APIKey(strings.TrimSpace(opts.OpenRouterAPIKey)),
 			nil
 	}
 
@@ -258,7 +255,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 		return nil, nil, err
 	}
 
-	var creds *client.Credentials
+	var creds *credentials.Credentials
 	if strings.TrimSpace(opts.APIKey) != "" {
 		creds, err = credentialsFromOptions("", opts.APIKey)
 		if err != nil {
@@ -279,14 +276,14 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *client.
 }
 
 // credentialsFromOptions builds credentials from JSON file or direct flags.
-func credentialsFromOptions(jsonPath, apiKey string) (*client.Credentials, error) {
+func credentialsFromOptions(jsonPath, apiKey string) (*credentials.Credentials, error) {
 	if path := strings.TrimSpace(jsonPath); path != "" {
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
 
-		creds := &client.Credentials{}
+		creds := &credentials.Credentials{}
 		if err = json.Unmarshal(data, creds); err != nil {
 			return nil, err
 		}
@@ -298,15 +295,12 @@ func credentialsFromOptions(jsonPath, apiKey string) (*client.Credentials, error
 		return nil, err
 	}
 
-	creds := &client.Credentials{Type: authType}
 	switch authType {
 	case auth.AuthTypeAPIKey:
-		creds.APIKey = strings.TrimSpace(apiKey)
+		return credentials.APIKey(strings.TrimSpace(apiKey)), nil
 	default:
 		return nil, fmt.Errorf("provider update-creds only supports api_key flags; use --jsonfile for other auth types")
 	}
-
-	return creds, nil
 }
 
 // inferAuthTypeFromCredentialFlags maps provided credential flags to auth type.
@@ -321,7 +315,7 @@ func inferAuthTypeFromCredentialFlags(apiKey string) (auth.AuthType, error) {
 }
 
 // storeCredentials stores credentials as a new coffer JSON secret.
-func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferConfig, creds *client.Credentials) (ulid.ULID, error) {
+func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferConfig, creds *credentials.Credentials) (ulid.ULID, error) {
 	if creds == nil {
 		return ulid.Zero, fmt.Errorf("credentials are required")
 	}
@@ -331,7 +325,7 @@ func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferCon
 	if err := coffer.Init(ctx, st, cfg); err != nil {
 		return ulid.Zero, err
 	}
-	return coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, creds)
+	return credentials.Store(ctx, coffer.ProviderCredentialsNamespace, creds)
 }
 
 // applyProviderTypeDefaults applies provider-specific and global defaults.
