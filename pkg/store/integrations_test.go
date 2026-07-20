@@ -3,7 +3,7 @@ package store_test
 import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -50,12 +50,12 @@ func (s *storeSuite) TestIntegrationCreateDefaultStatus() {
 	ctx := s.Context()
 
 	integration := suite.NewIntegration()
-	integration.Status = clienttype.StatusUnknown
+	integration.Status = types.StatusUnknown
 	require.NoError(s.T(), s.Store.CreateIntegration(ctx, integration))
 
 	retrieved, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), clienttype.StatusPending, retrieved.Status)
+	require.Equal(s.T(), types.StatusPending, retrieved.Status)
 }
 
 // TestIntegrationListByStatus verifies list filters by persisted status.
@@ -66,13 +66,13 @@ func (s *storeSuite) TestIntegrationListByStatus() {
 	s.applyTestFixture("list_integrations_by_status.sql")
 
 	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).
-		Where("status", filter.Eq, clienttype.StatusConnected))
+		Where("status", filter.Eq, types.StatusConnected))
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(t, clienttype.StatusConnected, row.Status)
+		require.Equal(t, types.StatusConnected, row.Status)
 		if row.ID == testdata.ListFilterConnectedIntegrationID {
 			found = true
 			require.Equal(t, "List Filter Connected Integration", row.Name)
@@ -114,25 +114,25 @@ func (s *storeSuite) TestIntegrationUpdateStatus() {
 	t := s.T()
 
 	s.Run("UpdateIntegrationStatus", func() {
-		require.NoError(t, s.Store.UpdateIntegrationStatus(ctx, suite.IntegrationID, clienttype.StatusConnected))
+		require.NoError(t, s.Store.UpdateIntegrationStatus(ctx, suite.IntegrationID, types.StatusConnected))
 
 		retrieved, err := s.Store.RetrieveIntegration(ctx, suite.IntegrationID)
 		require.NoError(t, err)
-		require.Equal(t, clienttype.StatusConnected, retrieved.Status)
+		require.Equal(t, types.StatusConnected, retrieved.Status)
 	})
 
 	s.Run("AtomicUpdateIntegrationStatus", func() {
 		require.NoError(t, s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
-			clienttype.StatusConnected, clienttype.StatusPending))
+			types.StatusConnected, types.StatusPending))
 
 		retrieved, err := s.Store.RetrieveIntegration(ctx, suite.IntegrationID)
 		require.NoError(t, err)
-		require.Equal(t, clienttype.StatusPending, retrieved.Status)
+		require.Equal(t, types.StatusPending, retrieved.Status)
 	})
 
 	s.Run("AtomicUpdateIntegrationStatusCASFailed", func() {
 		err := s.Store.AtomicUpdateIntegrationStatus(ctx, suite.IntegrationID,
-			clienttype.StatusConnected, clienttype.StatusPending)
+			types.StatusConnected, types.StatusPending)
 		require.ErrorIs(t, err, errors.ErrCASFailed)
 	})
 }

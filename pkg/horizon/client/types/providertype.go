@@ -1,4 +1,4 @@
-package clienttype
+package types
 
 //go:generate enumify -names providerTypeNames
 

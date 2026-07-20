@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
@@ -256,7 +256,7 @@ type IntegrationCategoryStore interface {
 type IntegrationStoreBackend interface {
 	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
 	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next clienttype.Status) error
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next types.Status) error
 }
 
 type IntegrationStore interface {
@@ -265,7 +265,7 @@ type IntegrationStore interface {
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
 	// UpdateIntegrationStatus sets status and the modified timestamp for id.
-	UpdateIntegrationStatus(id ulid.ULID, status clienttype.Status) error
+	UpdateIntegrationStatus(id ulid.ULID, status types.Status) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
 	IntegrationStoreBackend
 }
@@ -355,7 +355,7 @@ type ProviderStore interface {
 	CreateProvider(*models.Provider) (sql.Result, error)
 	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
-	UpdateProviderStatus(sql.NamedArg, clienttype.Status) error
+	UpdateProviderStatus(sql.NamedArg, types.Status) error
 	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }

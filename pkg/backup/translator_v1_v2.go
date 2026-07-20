@@ -17,7 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -96,7 +96,7 @@ type TranslatorV1V2 struct {
 	agentBAO                 map[ulid.ULID]ulid.ULID
 	taskBAO                  map[ulid.ULID]ulid.ULID
 	metricID                 map[ulid.ULID]map[string]int
-	provider                 map[clienttype.ProviderType]ulid.ULID
+	provider                 map[types.ProviderType]ulid.ULID
 	agentsByID               map[ulid.ULID]struct{}
 	taskIDs                  map[ulid.ULID]struct{}
 	usersByID                map[ulid.ULID]struct{}
@@ -137,7 +137,7 @@ var missingLLMSentinelModel = v2models.Model{
 	Description:    toNullString("Synthesized during v1 to v2 migration for orphaned experiments.llm_id references."),
 	InputModality:  modality.Text.NullModality(),
 	OutputModality: modality.Text.NullModality(),
-	APIType:        clienttype.APITypeUnknown,
+	APIType:        types.APITypeUnknown,
 	AuthType:       auth.AuthTypeUnknown,
 }
 
@@ -265,13 +265,13 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		return nil, nil, nil, nil
 	}
 
-	defaults := api.DefaultProviderOptions(clienttype.ProviderTypeOpenRouter)
+	defaults := api.DefaultProviderOptions(types.ProviderTypeOpenRouter)
 	if defaults == nil {
 		return nil, nil, nil, fmt.Errorf("%w: default openrouter provider missing", ErrTranslationNotImplemented)
 	}
 	provider := defaults.Model()
 	provider.Prepare(tidal.Create)
-	t.provider[clienttype.ProviderTypeOpenRouter] = provider.ID
+	t.provider[types.ProviderTypeOpenRouter] = provider.ID
 
 	creds := credentials.APIKey(strings.TrimSpace(key))
 	providerCred := &v2models.ProviderCredential{
@@ -706,7 +706,7 @@ func (t *TranslatorV1V2) TranslateCofferKeys(rows []*v1models.CofferKey) ([]*v2m
 
 // TranslateLLMs maps llms_v1 rows to v2 models and optional deduped license rows.
 //
-// The translator expects a [clienttype.ProviderTypeOpenRouter] provider from
+// The translator expects a [types.ProviderTypeOpenRouter] provider from
 // GenerateDefaultProviders and maps every LLM to that provider. License rows
 // are deduped by slug and reused across models.
 func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model, []*v2models.License, error) {
@@ -714,7 +714,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 		return nil, nil, nil
 	}
 
-	providerID, ok := t.provider[clienttype.ProviderTypeOpenRouter]
+	providerID, ok := t.provider[types.ProviderTypeOpenRouter]
 	if !ok || providerID.IsZero() {
 		return nil, nil, fmt.Errorf("%w: llms_v1 -> models requires synthesized provider", ErrTranslationNotImplemented)
 	}
@@ -793,7 +793,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 			TPMLimit:       parseNullInt32FromInt64(row.TokensPerMinute),
 			RPMLimit:       parseNullInt32FromInt64(row.RequestsPerMinute),
 			Limits:         llmLimits(row),
-			APIType:        clienttype.APITypeUnknown,
+			APIType:        types.APITypeUnknown,
 			Endpoint:       toNullString(row.Endpoint),
 			AuthType:       auth.AuthTypeUnknown,
 			Credentials:    ulid.NullULID{},
@@ -832,7 +832,7 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			sentinelID, hasSentinel := t.llmToModel[ulid.Zero]
 			if !hasSentinel || sentinelID.IsZero() {
 				sentinel := missingLLMSentinelModel
-				if providerID, ok := t.provider[clienttype.ProviderTypeOpenRouter]; ok && !providerID.IsZero() {
+				if providerID, ok := t.provider[types.ProviderTypeOpenRouter]; ok && !providerID.IsZero() {
 					sentinel.ProviderID = ulid.NullULID{ULID: providerID, Valid: true}
 				}
 				*models = append(*models, &sentinel)
@@ -1228,7 +1228,7 @@ func (t *TranslatorV1V2) resetState() {
 	t.agentBAO = make(map[ulid.ULID]ulid.ULID)
 	t.taskBAO = make(map[ulid.ULID]ulid.ULID)
 	t.metricID = make(map[ulid.ULID]map[string]int)
-	t.provider = make(map[clienttype.ProviderType]ulid.ULID)
+	t.provider = make(map[types.ProviderType]ulid.ULID)
 	t.agentsByID = make(map[ulid.ULID]struct{})
 	t.taskIDs = make(map[ulid.ULID]struct{})
 	t.usersByID = make(map[ulid.ULID]struct{})

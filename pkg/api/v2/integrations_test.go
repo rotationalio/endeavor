@@ -12,7 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -67,7 +67,7 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 		},
 		ServerInfo:   mustJSONB(t, map[string]any{"name": "server"}),
 		Instructions: nullableString("Use the tools carefully."),
-		Status:       clienttype.StatusConnected,
+		Status:       types.StatusConnected,
 	}
 
 	out, err := api.NewIntegration(store)

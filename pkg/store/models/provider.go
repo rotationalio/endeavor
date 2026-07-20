@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -19,18 +19,18 @@ import (
 // successfully invoke the provider services.
 type Provider struct {
 	tidal.BaseModel
-	Name          string                  // Name of the provider
-	Slug          string                  // Slug for reference in URLs
-	Link          sql.NullString          // Link to the provider's website or documentation
-	Description   sql.NullString          // Brief description of the provider
-	ProviderType  clienttype.ProviderType // External provider identity (catalog, pricing, usage, account)
-	Endpoint      string                  // The endpoint URL for the provider API
-	APIType       clienttype.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
-	CatalogURL    string                  // The URL for the provider's model catalog
-	CatalogCached fields.Timestamp        // When the model catalog was last cached (zero = never)
-	Extra         fields.NullJSONB        // Additional provider-specific configuration
-	UsageID       ulid.NullULID           // The ID of the cached usage aggregate for this provider
-	Status        clienttype.Status       // Current provider connection status.
+	Name          string             // Name of the provider
+	Slug          string             // Slug for reference in URLs
+	Link          sql.NullString     // Link to the provider's website or documentation
+	Description   sql.NullString     // Brief description of the provider
+	ProviderType  types.ProviderType // External provider identity (catalog, pricing, usage, account)
+	Endpoint      string             // The endpoint URL for the provider API
+	APIType       types.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
+	CatalogURL    string             // The URL for the provider's model catalog
+	CatalogCached fields.Timestamp   // When the model catalog was last cached (zero = never)
+	Extra         fields.NullJSONB   // Additional provider-specific configuration
+	UsageID       ulid.NullULID      // The ID of the cached usage aggregate for this provider
+	Status        types.Status       // Current provider connection status.
 }
 
 var (

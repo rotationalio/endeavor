@@ -4,7 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -63,7 +63,7 @@ func (s *Store) UpdateProvider(provider *models.Provider) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
 }
 
-func (s *Store) UpdateProviderStatus(id sql.NamedArg, status clienttype.Status) error {
+func (s *Store) UpdateProviderStatus(id sql.NamedArg, status types.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}

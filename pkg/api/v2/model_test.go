@@ -14,7 +14,7 @@ import (
 	apiv2testdata "go.rtnl.ai/endeavor/pkg/api/v2/testdata"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -223,10 +223,10 @@ func TestModelListQueryFilter(t *testing.T) {
 	})
 
 	t.Run("api type", func(t *testing.T) {
-		ids := listIDs(&api.ModelListQuery{APIType: clienttype.APITypeOpenAIChatCompletions})
+		ids := listIDs(&api.ModelListQuery{APIType: types.APITypeOpenAIChatCompletions})
 		require.ElementsMatch(t, []ulid.ULID{apiv2testdata.ModelFilterAPICompletionsID}, ids)
 
-		ids = listIDs(&api.ModelListQuery{APIType: clienttype.APITypeMock})
+		ids = listIDs(&api.ModelListQuery{APIType: types.APITypeMock})
 		require.Contains(t, ids, apiv2testdata.ModelFilterAPIMockID, apiv2testdata.ModelFilterBaselineID)
 		require.NotContains(t, ids, apiv2testdata.ModelFilterAPICompletionsID)
 	})

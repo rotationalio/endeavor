@@ -11,7 +11,7 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -34,7 +34,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
-	Status          clienttype.Status
+	Status          types.Status
 	LastRefresh     fields.Timestamp
 	UsageID         ulid.NullULID
 }
@@ -129,8 +129,8 @@ func (i *Integration) Params(op tidal.Operation) []sql.NamedArg {
 func (i *Integration) Prepare(op tidal.Operation) {
 	i.BaseModel.Prepare(op)
 
-	if op == tidal.Create && i.Status == clienttype.StatusUnknown {
-		i.Status = clienttype.StatusPending
+	if op == tidal.Create && i.Status == types.StatusUnknown {
+		i.Status = types.StatusPending
 	}
 }
 

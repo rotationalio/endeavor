@@ -14,7 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -64,9 +64,9 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Slug:          "openai",
 		Link:          sql.NullString{String: "https://openai.com", Valid: true},
 		Description:   sql.NullString{String: "Provider", Valid: true},
-		ProviderType:  clienttype.ProviderTypeOpenAI,
+		ProviderType:  types.ProviderTypeOpenAI,
 		Endpoint:      "https://api.openai.com",
-		APIType:       clienttype.APITypeOpenAIChatCompletions,
+		APIType:       types.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
 	}

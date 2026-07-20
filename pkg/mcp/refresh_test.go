@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -284,7 +284,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 	none := fields.Timestamp{}
 
 	type statusCase struct {
-		status   clienttype.Status
+		status   types.Status
 		label    string
 		expected bool
 	}
@@ -300,15 +300,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    fresh,
 			startup: true,
 			cases: []statusCase{
-				{clienttype.StatusUnknown, "unknown", true},
-				{clienttype.StatusPending, "pending", true},
-				{clienttype.StatusDisabled, "disabled", false}, // only false for disabled
-				{clienttype.StatusDisconnected, "disconnected", true},
-				{clienttype.StatusInitializing, "initializing", true},
-				{clienttype.StatusConnected, "connected", true},
-				{clienttype.StatusError, "error", true},
-				{clienttype.StatusAuthRequired, "auth_required", true},
-				{clienttype.StatusRegRequired, "reg_required", true},
+				{types.StatusUnknown, "unknown", true},
+				{types.StatusPending, "pending", true},
+				{types.StatusDisabled, "disabled", false}, // only false for disabled
+				{types.StatusDisconnected, "disconnected", true},
+				{types.StatusInitializing, "initializing", true},
+				{types.StatusConnected, "connected", true},
+				{types.StatusError, "error", true},
+				{types.StatusAuthRequired, "auth_required", true},
+				{types.StatusRegRequired, "reg_required", true},
 			},
 		},
 		{
@@ -316,15 +316,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    stale,
 			startup: true,
 			cases: []statusCase{
-				{clienttype.StatusUnknown, "unknown", true},
-				{clienttype.StatusPending, "pending", true},
-				{clienttype.StatusDisabled, "disabled", false}, // only false for disabled
-				{clienttype.StatusDisconnected, "disconnected", true},
-				{clienttype.StatusInitializing, "initializing", true},
-				{clienttype.StatusConnected, "connected", true},
-				{clienttype.StatusError, "error", true},
-				{clienttype.StatusAuthRequired, "auth_required", true},
-				{clienttype.StatusRegRequired, "reg_required", true},
+				{types.StatusUnknown, "unknown", true},
+				{types.StatusPending, "pending", true},
+				{types.StatusDisabled, "disabled", false}, // only false for disabled
+				{types.StatusDisconnected, "disconnected", true},
+				{types.StatusInitializing, "initializing", true},
+				{types.StatusConnected, "connected", true},
+				{types.StatusError, "error", true},
+				{types.StatusAuthRequired, "auth_required", true},
+				{types.StatusRegRequired, "reg_required", true},
 			},
 		},
 		{
@@ -332,15 +332,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			last:    none,
 			startup: true,
 			cases: []statusCase{
-				{clienttype.StatusUnknown, "unknown", true},
-				{clienttype.StatusPending, "pending", true},
-				{clienttype.StatusDisabled, "disabled", false}, // only false for disabled
-				{clienttype.StatusDisconnected, "disconnected", true},
-				{clienttype.StatusInitializing, "initializing", true},
-				{clienttype.StatusConnected, "connected", true},
-				{clienttype.StatusError, "error", true},
-				{clienttype.StatusAuthRequired, "auth_required", true},
-				{clienttype.StatusRegRequired, "reg_required", true},
+				{types.StatusUnknown, "unknown", true},
+				{types.StatusPending, "pending", true},
+				{types.StatusDisabled, "disabled", false}, // only false for disabled
+				{types.StatusDisconnected, "disconnected", true},
+				{types.StatusInitializing, "initializing", true},
+				{types.StatusConnected, "connected", true},
+				{types.StatusError, "error", true},
+				{types.StatusAuthRequired, "auth_required", true},
+				{types.StatusRegRequired, "reg_required", true},
 			},
 		},
 		{
@@ -349,15 +349,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// always queue unknown, pending, disconnected
-				{clienttype.StatusUnknown, "unknown", true},
-				{clienttype.StatusPending, "pending", true},
-				{clienttype.StatusDisabled, "disabled", false},
-				{clienttype.StatusDisconnected, "disconnected", true},
-				{clienttype.StatusInitializing, "initializing", false},
-				{clienttype.StatusConnected, "connected", false},
-				{clienttype.StatusError, "error", false},
-				{clienttype.StatusAuthRequired, "auth_required", false},
-				{clienttype.StatusRegRequired, "reg_required", false},
+				{types.StatusUnknown, "unknown", true},
+				{types.StatusPending, "pending", true},
+				{types.StatusDisabled, "disabled", false},
+				{types.StatusDisconnected, "disconnected", true},
+				{types.StatusInitializing, "initializing", false},
+				{types.StatusConnected, "connected", false},
+				{types.StatusError, "error", false},
+				{types.StatusAuthRequired, "auth_required", false},
+				{types.StatusRegRequired, "reg_required", false},
 			},
 		},
 		{
@@ -366,15 +366,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// never queue disabled, error, auth_required, reg_required
-				{clienttype.StatusUnknown, "unknown", true},
-				{clienttype.StatusPending, "pending", true},
-				{clienttype.StatusDisabled, "disabled", false},
-				{clienttype.StatusDisconnected, "disconnected", true},
-				{clienttype.StatusInitializing, "initializing", true},
-				{clienttype.StatusConnected, "connected", true},
-				{clienttype.StatusError, "error", false},
-				{clienttype.StatusAuthRequired, "auth_required", false},
-				{clienttype.StatusRegRequired, "reg_required", false},
+				{types.StatusUnknown, "unknown", true},
+				{types.StatusPending, "pending", true},
+				{types.StatusDisabled, "disabled", false},
+				{types.StatusDisconnected, "disconnected", true},
+				{types.StatusInitializing, "initializing", true},
+				{types.StatusConnected, "connected", true},
+				{types.StatusError, "error", false},
+				{types.StatusAuthRequired, "auth_required", false},
+				{types.StatusRegRequired, "reg_required", false},
 			},
 		},
 		{
@@ -383,15 +383,15 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 			startup: false,
 			cases: []statusCase{
 				// never queue disabled, error, auth_required, reg_required
-				{clienttype.StatusUnknown, "unknown", true},
-				{clienttype.StatusPending, "pending", true},
-				{clienttype.StatusDisabled, "disabled", false},
-				{clienttype.StatusDisconnected, "disconnected", true},
-				{clienttype.StatusInitializing, "initializing", true},
-				{clienttype.StatusConnected, "connected", true},
-				{clienttype.StatusError, "error", false},
-				{clienttype.StatusAuthRequired, "auth_required", false},
-				{clienttype.StatusRegRequired, "reg_required", false},
+				{types.StatusUnknown, "unknown", true},
+				{types.StatusPending, "pending", true},
+				{types.StatusDisabled, "disabled", false},
+				{types.StatusDisconnected, "disconnected", true},
+				{types.StatusInitializing, "initializing", true},
+				{types.StatusConnected, "connected", true},
+				{types.StatusError, "error", false},
+				{types.StatusAuthRequired, "auth_required", false},
+				{types.StatusRegRequired, "reg_required", false},
 			},
 		},
 	}

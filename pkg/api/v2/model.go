@@ -7,7 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
@@ -21,33 +21,33 @@ import (
 // Model is the API representation of a storev2 LLM model.
 type Model struct {
 	DTO
-	ProviderID     ulid.ULID          `json:"provider_id,omitzero"`
-	Name           string             `json:"name"`
-	Slug           string             `json:"slug,omitzero"`
-	Description    string             `json:"description,omitzero"`
-	Links          NestedJSON         `json:"links,omitempty"`
-	Author         string             `json:"author,omitzero"`
-	Published      time.Time          `json:"published,omitzero"`
-	LicenseID      ulid.ULID          `json:"license_id,omitzero"`
-	InputModality  modality.Modality  `json:"input_modality,omitzero"`
-	OutputModality modality.Modality  `json:"output_modality,omitzero"`
-	Architecture   NestedJSON         `json:"architecture,omitempty"`
-	Size           string             `json:"size,omitzero"`
-	ContextSize    *int32             `json:"context_size,omitempty"`
-	Parameters     NestedJSON         `json:"parameters,omitempty"`
-	Pricing        NestedJSON         `json:"pricing,omitempty"`
-	InputCost      *float64           `json:"input_cost,omitempty"`
-	OutputCost     *float64           `json:"output_cost,omitempty"`
-	TPMLimit       *int32             `json:"tpm_limit,omitempty"`
-	RPMLimit       *int32             `json:"rpm_limit,omitempty"`
-	Limits         NestedJSON         `json:"limits,omitempty"`
-	IsModerated    *bool              `json:"is_moderated,omitempty"`
-	EnergyUsage    NestedJSON         `json:"energy_usage,omitempty"`
-	APIType        clienttype.APIType `json:"api_type,omitzero"`
-	Endpoint       string             `json:"endpoint,omitzero"`
-	AuthType       auth.AuthType      `json:"auth_type,omitzero"`
-	Credentials    ulid.ULID          `json:"credentials,omitzero"`
-	UsageID        ulid.ULID          `json:"usage_id,omitzero"`
+	ProviderID     ulid.ULID         `json:"provider_id,omitzero"`
+	Name           string            `json:"name"`
+	Slug           string            `json:"slug,omitzero"`
+	Description    string            `json:"description,omitzero"`
+	Links          NestedJSON        `json:"links,omitempty"`
+	Author         string            `json:"author,omitzero"`
+	Published      time.Time         `json:"published,omitzero"`
+	LicenseID      ulid.ULID         `json:"license_id,omitzero"`
+	InputModality  modality.Modality `json:"input_modality,omitzero"`
+	OutputModality modality.Modality `json:"output_modality,omitzero"`
+	Architecture   NestedJSON        `json:"architecture,omitempty"`
+	Size           string            `json:"size,omitzero"`
+	ContextSize    *int32            `json:"context_size,omitempty"`
+	Parameters     NestedJSON        `json:"parameters,omitempty"`
+	Pricing        NestedJSON        `json:"pricing,omitempty"`
+	InputCost      *float64          `json:"input_cost,omitempty"`
+	OutputCost     *float64          `json:"output_cost,omitempty"`
+	TPMLimit       *int32            `json:"tpm_limit,omitempty"`
+	RPMLimit       *int32            `json:"rpm_limit,omitempty"`
+	Limits         NestedJSON        `json:"limits,omitempty"`
+	IsModerated    *bool             `json:"is_moderated,omitempty"`
+	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
+	APIType        types.APIType     `json:"api_type,omitzero"`
+	Endpoint       string            `json:"endpoint,omitzero"`
+	AuthType       auth.AuthType     `json:"auth_type,omitzero"`
+	Credentials    ulid.ULID         `json:"credentials,omitzero"`
+	UsageID        ulid.ULID         `json:"usage_id,omitzero"`
 }
 
 // ModelList is the paginated list response for models.
@@ -60,21 +60,21 @@ type ModelList struct {
 type ModelListQuery struct {
 	paging.PageQuery
 
-	Restricted       *bool              `json:"restricted,omitzero"`         // Return models that have the matching Restricted flag (default is false).
-	ProviderID       ulid.ULID          `json:"provider_id,omitzero"`        // Return models that are associated with this provider ID.
-	Author           string             `json:"author,omitzero"`             // Return models that have this author.
-	PublishedAfter   time.Time          `json:"published_after,omitzero"`    // Return models published after this time.
-	PublishedBefore  time.Time          `json:"published_before,omitzero"`   // Return models published before this time.
-	InputModality    modality.Modality  `json:"input_modality,omitzero"`     // Return models with this exact input modality.
-	OutputModality   modality.Modality  `json:"output_modality,omitzero"`    // Return models with this exact output modality.
-	ContextSizeAbove int32              `json:"context_size_above,omitzero"` // Return models with a context size greater than this value.
-	InputCostLimit   float64            `json:"input_cost_limit,omitzero"`   // Return models with an input cost less than this value.
-	OutputCostLimit  float64            `json:"output_cost_limit,omitzero"`  // Return models with an output cost less than this value.
-	TPMLimit         int32              `json:"tpm_limit,omitzero"`          // Return models with a TPM limit greater than this value.
-	RPMLimit         int32              `json:"rpm_limit,omitzero"`          // Return models with an RPM limit greater than this value.
-	IsModerated      *bool              `json:"is_moderated,omitzero"`       // Return models that have the matching IsModerated flag (default returns all models).
-	APIType          clienttype.APIType `json:"api_type,omitzero"`           // Return models that have this API type.
-	AuthType         auth.AuthType      `json:"auth_type,omitzero"`          // Return models that have this authentication type.
+	Restricted       *bool             `json:"restricted,omitzero"`         // Return models that have the matching Restricted flag (default is false).
+	ProviderID       ulid.ULID         `json:"provider_id,omitzero"`        // Return models that are associated with this provider ID.
+	Author           string            `json:"author,omitzero"`             // Return models that have this author.
+	PublishedAfter   time.Time         `json:"published_after,omitzero"`    // Return models published after this time.
+	PublishedBefore  time.Time         `json:"published_before,omitzero"`   // Return models published before this time.
+	InputModality    modality.Modality `json:"input_modality,omitzero"`     // Return models with this exact input modality.
+	OutputModality   modality.Modality `json:"output_modality,omitzero"`    // Return models with this exact output modality.
+	ContextSizeAbove int32             `json:"context_size_above,omitzero"` // Return models with a context size greater than this value.
+	InputCostLimit   float64           `json:"input_cost_limit,omitzero"`   // Return models with an input cost less than this value.
+	OutputCostLimit  float64           `json:"output_cost_limit,omitzero"`  // Return models with an output cost less than this value.
+	TPMLimit         int32             `json:"tpm_limit,omitzero"`          // Return models with a TPM limit greater than this value.
+	RPMLimit         int32             `json:"rpm_limit,omitzero"`          // Return models with an RPM limit greater than this value.
+	IsModerated      *bool             `json:"is_moderated,omitzero"`       // Return models that have the matching IsModerated flag (default returns all models).
+	APIType          types.APIType     `json:"api_type,omitzero"`           // Return models that have this API type.
+	AuthType         auth.AuthType     `json:"auth_type,omitzero"`          // Return models that have this authentication type.
 
 	// TODO: by license slug (can't do it with this filter interface because we need a join or a subquery)
 	// TODO: filter by modality (need to determine how to do so efficiently since modalities are packed integers)

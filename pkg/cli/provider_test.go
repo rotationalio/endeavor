@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
@@ -27,7 +27,7 @@ func TestRunProviderAdd(t *testing.T) {
 
 		err := RunProviderAdd(context.Background(), ProviderAddOptions{
 			DSN:    dsn,
-			Type:   clienttype.ProviderTypeOpenRouter.String(),
+			Type:   types.ProviderTypeOpenRouter.String(),
 			Name:   "OpenRouter",
 			Slug:   "openrouter-no-coffer",
 			APIKey: "secret",
@@ -43,7 +43,7 @@ func TestRunProviderAdd(t *testing.T) {
 		slug := "openrouter-add-success"
 		err := RunProviderAdd(context.Background(), ProviderAddOptions{
 			DSN:    dsn,
-			Type:   clienttype.ProviderTypeOpenRouter.String(),
+			Type:   types.ProviderTypeOpenRouter.String(),
 			Name:   "OpenRouter",
 			Slug:   slug,
 			APIKey: "secret",
@@ -82,7 +82,7 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 		slug := "openrouter-update-success"
 		require.NoError(t, RunProviderAdd(context.Background(), ProviderAddOptions{
 			DSN:    dsn,
-			Type:   clienttype.ProviderTypeOpenRouter.String(),
+			Type:   types.ProviderTypeOpenRouter.String(),
 			Name:   "OpenRouter",
 			Slug:   slug,
 			APIKey: "first-secret",
@@ -122,7 +122,7 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 		slug := "openrouter-update-insert-default"
 		require.NoError(t, RunProviderAdd(context.Background(), ProviderAddOptions{
 			DSN:    dsn,
-			Type:   clienttype.ProviderTypeOpenRouter.String(),
+			Type:   types.ProviderTypeOpenRouter.String(),
 			Name:   "OpenRouter",
 			Slug:   slug,
 			APIKey: "first-secret",
@@ -175,7 +175,7 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 func TestProviderHelpers(t *testing.T) {
 	t.Run("providerCreateFromOptions applies openrouter defaults", func(t *testing.T) {
 		payload, creds, err := ProviderCreateFromOptionsForTest(ProviderAddOptions{
-			Type:   clienttype.ProviderTypeOpenRouter.String(),
+			Type:   types.ProviderTypeOpenRouter.String(),
 			Name:   "OpenRouter",
 			APIKey: "secret",
 		})
@@ -185,7 +185,7 @@ func TestProviderHelpers(t *testing.T) {
 
 		require.Equal(t, "https://openrouter.ai/api/v1", payload.Endpoint)
 		require.Equal(t, "https://openrouter.ai/api/v1/models", payload.CatalogURL)
-		require.Equal(t, clienttype.APITypeOpenAIChatCompletions, payload.APIType)
+		require.Equal(t, types.APITypeOpenAIChatCompletions, payload.APIType)
 		require.Equal(t, auth.AuthTypeAPIKey, creds.Type())
 		key, err := creds.APIKey()
 		require.NoError(t, err)

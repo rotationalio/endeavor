@@ -11,7 +11,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -355,7 +355,7 @@ func (t *IntegrationRefreshTask) persistRefreshErr(ctx context.Context, cause er
 		return cause
 	}
 	if written != 0 {
-		if written == clienttype.StatusRegRequired {
+		if written == types.StatusRegRequired {
 			t.logError(ctx, cause, "integration marked reg_required (client registration not available)", true)
 		} else {
 			t.logError(ctx, cause, "integration marked auth_required pending browser oauth", true)
@@ -599,19 +599,19 @@ func (t *IntegrationRefreshTask) logError(ctx context.Context, err error, msg st
 
 // skipRefreshStatuses lists integration statuses for which the refresh
 // controller must not queue periodic refresh work.
-var skipRefreshStatuses = map[clienttype.Status]struct{}{
-	clienttype.StatusAuthRequired: {},
-	clienttype.StatusRegRequired:  {},
-	clienttype.StatusError:        {},
+var skipRefreshStatuses = map[types.Status]struct{}{
+	types.StatusAuthRequired: {},
+	types.StatusRegRequired:  {},
+	types.StatusError:        {},
 }
 
 // alwaysQueueRefreshStatuses lists integration statuses for which the refresh
 // controller must queue periodic refresh work regardless of the last refresh
 // time.
-var alwaysQueueRefreshStatuses = map[clienttype.Status]struct{}{
-	clienttype.StatusDisconnected: {},
-	clienttype.StatusPending:      {},
-	clienttype.StatusUnknown:      {},
+var alwaysQueueRefreshStatuses = map[types.Status]struct{}{
+	types.StatusDisconnected: {},
+	types.StatusPending:      {},
+	types.StatusUnknown:      {},
 }
 
 // shouldQueueIntegrationRefresh reports whether the refresh controller should queue
@@ -625,7 +625,7 @@ var alwaysQueueRefreshStatuses = map[clienttype.Status]struct{}{
 // - Other statuses follow the refresh interval TTL.
 func shouldQueueIntegrationRefresh(integ *models.Integration, interval time.Duration, startup bool) bool {
 	// Never queue disabled integrations
-	if integ.Status == clienttype.StatusDisabled {
+	if integ.Status == types.StatusDisabled {
 		return false
 	}
 
