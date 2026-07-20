@@ -11,9 +11,9 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/mcp/compare"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
-	"go.rtnl.ai/endeavor/pkg/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"

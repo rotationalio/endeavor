@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -131,7 +132,7 @@ var validConfig = config.Config{
 		EndpointURL: "http://openai.example.com",
 		APIKey:      "apikey",
 	},
-	Horizon: config.HorizonConfig{
+	Horizon: horizon.Config{
 		RendererCacheSize: 4,
 	},
 	MCP: config.MCPConfig{

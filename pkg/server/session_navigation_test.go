@@ -21,7 +21,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	mockv2 "go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"

@@ -1,11 +1,11 @@
-package handler_test
+package horizon_test
 
 import (
 	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/handler"
+	"go.rtnl.ai/endeavor/pkg/server/horizon"
 )
 
 func TestJoinURI(t *testing.T) {
@@ -19,7 +19,7 @@ func TestJoinURI(t *testing.T) {
 
 	for i, tc := range tests {
 		t.Run(fmt.Sprintf("TC%02d", i), func(t *testing.T) {
-			require.Equal(t, tc.expected, handler.JoinURI(tc.input...))
+			require.Equal(t, tc.expected, horizon.JoinURI(tc.input...))
 		})
 	}
 }

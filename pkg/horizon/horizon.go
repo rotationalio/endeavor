@@ -10,11 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 //============================================================================
@@ -208,7 +207,7 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 	// TODO: Handle attachments and mime type better.
 	// TODO: Identify the params that were actually used by the LLM and add them to the result.
 	if len(response.Output) == 0 {
-		return nil, errors.New("no output returned from the LLM")
+		return nil, errors.ErrNoModelOutput
 	}
 
 	// TODO: Handle multiple outputs better.
@@ -253,7 +252,9 @@ var (
 func Render(prompts Prompts, context Context) (input []Message, err error) {
 	// Ensure the renderer cache is initialized only once.
 	renderInit.Do(func() {
-		size := config.MustGet().Horizon.RendererCacheSize
+		config, _ := GetConfig()
+		size := config.RendererCacheSize
+
 		if rendererCache, renderErr = render.NewCache(size, nil); renderErr != nil {
 			slog.Error("could not initialize renderer cache", slog.Any("error", renderErr))
 		}

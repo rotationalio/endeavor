@@ -1,9 +1,4 @@
-//go:build endeavor_horizon_runner
-
-// FIXME: (endeavor-horizon-runner) enable and update this DB importer when the
-// Endeavor Horizon runner is implemented.
-
-package db
+package horizon
 
 import (
 	"context"
@@ -13,14 +8,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/tidal"
 )
 
 // Importer wraps a write transaction to the Endeavor database to import agents and
 // tasks from an exported source such as a file.
 // TODO: importer tests from a mock store.
 type Importer struct {
-	tx  txn.Txn
+	tx  *store.Txn
 	err error
 	ctx context.Context
 }
@@ -59,15 +54,15 @@ func (i *Importer) Agent(agents ...*horizon.Agent) error {
 		// TODO: Unify database models and horizon models.
 		// TODO: Handle environments defined by the agent.
 		in := &models.Agent{
-			BaseModel: models.BaseModel{
+			BaseModel: tidal.BaseModel{
 				ID: agent.ID,
 			},
 			Slug:        agent.Slug,
 			Name:        agent.Name,
-			Description: agent.Description,
+			Description: sql.NullString{String: agent.Description, Valid: agent.Description != ""},
 		}
 
-		if i.err = i.tx.CreateAgent(in); i.err != nil {
+		if _, i.err = i.tx.CreateAgent(in); i.err != nil {
 			return i.err
 		}
 	}
@@ -90,16 +85,17 @@ func (i *Importer) Task(tasks ...*horizon.Task) error {
 	for _, task := range tasks {
 		// TODO: Unify database models and horizon models.
 		// TODO: Handle task state from the promoted experiments.
+		// TODO: Ensure the task is associated with an agent.
 		in := &models.Task{
-			BaseModel: models.BaseModel{
+			BaseModel: tidal.BaseModel{
 				ID: task.ID,
 			},
 			Slug:        task.Slug,
 			Name:        task.Name,
-			Description: task.Description,
+			Description: sql.NullString{String: task.Description, Valid: task.Description != ""},
 		}
 
-		if i.err = i.tx.CreateTask(in); i.err != nil {
+		if _, i.err = i.tx.CreateTask(in); i.err != nil {
 			return i.err
 		}
 	}
