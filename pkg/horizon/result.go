@@ -3,7 +3,7 @@ package horizon
 import (
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 )
 
 //============================================================================

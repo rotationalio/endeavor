@@ -7,7 +7,7 @@ import (
 	"io"
 	"mime/multipart"
 
-	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 )
 
 const DefaultKey = "context"

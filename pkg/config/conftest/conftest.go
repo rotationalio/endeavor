@@ -66,6 +66,7 @@ import (
 	"github.com/joho/godotenv"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/secure"
 	tsuite "go.rtnl.ai/tidal/suite"
@@ -118,7 +119,7 @@ func Unmarked() config.Config {
 			EndpointURL: "mock://",
 			APIKey:      "apikey",
 		},
-		Horizon: config.HorizonConfig{
+		Horizon: horizon.Config{
 			RendererCacheSize: 4,
 		},
 		Compass: config.CompassConfig{

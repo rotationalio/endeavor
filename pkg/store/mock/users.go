@@ -2,11 +2,11 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -14,11 +14,12 @@ import (
 //===========================================================================
 
 const (
-	ListUsers    = "ListUsers"
-	CreateUser   = "CreateUser"
-	RetrieveUser = "RetrieveUser"
-	UpdateUser   = "UpdateUser"
-	DeleteUser   = "DeleteUser"
+	ListUsers      = "ListUsers"
+	CreateUser     = "CreateUser"
+	CreateUserAsIs = "CreateUserAsIs"
+	RetrieveUser   = "RetrieveUser"
+	UpdateUser     = "UpdateUser"
+	DeleteUser     = "DeleteUser"
 )
 
 func (s *Store) ListUsers(filter filter.ListFilter) (tidal.Cursor[*models.User], error) {
@@ -40,7 +41,18 @@ func (s *Store) CreateUser(user *models.User) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateUser))
 }
 
-func (s *Store) RetrieveUser(id ulid.ULID) (*models.User, error) {
+func (s *Store) CreateUserAsIs(user *models.User) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateUserAsIs != nil {
+		s.calls[CreateUserAsIs]++
+		return s.OnCreateUserAsIs(user)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateUserAsIs))
+}
+
+func (s *Store) RetrieveUser(id sql.NamedArg) (*models.User, error) {
 	if s.OnRetrieveUser != nil {
 		s.calls[RetrieveUser]++
 		return s.OnRetrieveUser(id)
@@ -59,7 +71,7 @@ func (s *Store) UpdateUser(user *models.User) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateUser))
 }
 
-func (s *Store) DeleteUser(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteUser(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}

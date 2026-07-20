@@ -1,9 +1,4 @@
-//go:build endeavor_horizon_runner
-
-// FIXME: (endeavor-horizon-runner) enable and update this DB exporter when the
-// Endeavor Horizon runner is implemented.
-
-package db
+package horizon
 
 import (
 	"context"
@@ -14,14 +9,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/txn"
+	"go.rtnl.ai/tidal"
 )
 
 // Exporter wraps a read transaction to the Endeavor database to export agents and
 // transactions to an import destination such as a file.
 // TODO: exporter tests from a mock store.
 type Exporter struct {
-	tx  txn.Txn
+	tx  *store.Txn
 	err error
 	ctx context.Context
 }
@@ -60,19 +55,20 @@ func (e *Exporter) Agents() iter.Seq[*horizon.Agent] {
 
 	// Create a database cursor to iterate over the agents.
 	// TODO: Handle pagination or implement streaming reads over the database.
-	var page *models.AgentPage
-	if page, e.err = e.tx.ListAgents(nil); e.err != nil {
+	var cursor tidal.Cursor[*models.Agent]
+	if cursor, e.err = e.tx.ListAgents(nil); e.err != nil {
 		return empty[*horizon.Agent]()
 	}
 
 	return func(yield func(*horizon.Agent) bool) {
-		for _, agent := range page.Agents {
+		for cursor.Next() {
 			// TODO: Unify database models and horizon models.
+			agent, _ := cursor.Model()
 			out := &horizon.Agent{
 				ID:          agent.ID,
 				Slug:        agent.Slug,
 				Name:        agent.Name,
-				Description: agent.Description,
+				Description: agent.Description.String,
 			}
 
 			if !yield(out) {
@@ -100,27 +96,31 @@ func (e *Exporter) Tasks() iter.Seq[*horizon.Task] {
 	// TODO: Do not start by querying the agents, but instead iterate over all the tasks.
 	// TODO: Handle pagination or implement streaming reads over the database.
 	// NOTE: in order to use the current store interface, we need to query the agents first.
-	var page *models.AgentPage
-	if page, e.err = e.tx.ListAgents(nil); e.err != nil {
+	var agents tidal.Cursor[*models.Agent]
+	if agents, e.err = e.tx.ListAgents(nil); e.err != nil {
 		return empty[*horizon.Task]()
 	}
 
 	return func(yield func(*horizon.Task) bool) {
-		for _, agent := range page.Agents {
-			// TODO: Handle pagination or implement streaming reads over the database.
-			var page *models.TaskPage
-			if page, e.err = e.tx.ListTasks(agent.ID, nil); e.err != nil {
+		for agents.Next() {
+			agent, _ := agents.Model()
+			query := (&tidal.Filter{}).Where("agent_id", tidal.Eq, agent.ID)
+
+			var tasks tidal.Cursor[*models.Task]
+			if tasks, e.err = e.tx.ListTasks(query); e.err != nil {
 				return
 			}
 
-			for _, task := range page.Tasks {
+			for tasks.Next() {
+				task, _ := tasks.Model()
+
 				// TODO: Unify database models and horizon models.
 				// TODO: Handle task state from the promoted experiments.
 				out := &horizon.Task{
 					ID:          task.ID,
 					Slug:        task.Slug,
 					Name:        task.Name,
-					Description: task.Description,
+					Description: task.Description.String,
 				}
 
 				if !yield(out) {

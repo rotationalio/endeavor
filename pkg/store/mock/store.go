@@ -357,11 +357,12 @@ type Store struct {
 	OnRecordUsage    func(resource.Reference, *models.Generation) error
 
 	// UserStore callbacks
-	OnListUsers    func(filter.ListFilter) (tidal.Cursor[*models.User], error)
-	OnCreateUser   func(*models.User) (sql.Result, error)
-	OnRetrieveUser func(ulid.ULID) (*models.User, error)
-	OnUpdateUser   func(*models.User) error
-	OnDeleteUser   func(ulid.ULID) (sql.Result, error)
+	OnListUsers      func(filter.ListFilter) (tidal.Cursor[*models.User], error)
+	OnCreateUser     func(*models.User) (sql.Result, error)
+	OnCreateUserAsIs func(*models.User) (sql.Result, error)
+	OnRetrieveUser   func(sql.NamedArg) (*models.User, error)
+	OnUpdateUser     func(*models.User) error
+	OnDeleteUser     func(sql.NamedArg) (sql.Result, error)
 }
 
 func Open(uri *dsn.DSN) (*Store, error) {

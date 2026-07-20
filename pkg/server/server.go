@@ -18,14 +18,15 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/beacon"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/beacon"
-	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
+	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -153,7 +154,7 @@ func New() (s *Server, err error) {
 		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
 		if err = beacon.EnsureTaskArchive(ectx); err != nil {
 			ecancel()
-			return nil, errors.Join(err, errors.ErrTaskArchiveBootstrapFailed)
+			return nil, errors.Join(err, horizonErrors.ErrTaskArchiveBootstrapFailed)
 		}
 		ecancel()
 
