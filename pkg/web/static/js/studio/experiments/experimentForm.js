@@ -97,10 +97,10 @@ function dismissExperimentCreatedAlert() {
 }
 
 // Use jQuery validate to validate the form.
-document.addEventListener("DOMContentLoaded", () => {
+/* document.addEventListener("DOMContentLoaded", () => {
   formValidation("#createExperimentForm");
   dismissExperimentCreatedAlert();
-});
+}); */
 
 // Handle user selecting/deselecting the "all tools" checkbox in the draft form.
 $(document).on("change", ".allTools", function () {
@@ -114,7 +114,7 @@ $(document).on("change", ".allTools", function () {
 
 // Show the "Saved!" button in the draft form after the experiment is updated
 // successfully, and reset the button to "Save Draft" after 3 seconds.
-document.body.addEventListener("experiment-updated", () => {
+/* document.body.addEventListener("experiment-updated", () => {
   const saveDraftBtn = document.getElementById("saveDraftBtn");
   if (!saveDraftBtn) {
     return;
@@ -129,19 +129,19 @@ document.body.addEventListener("experiment-updated", () => {
     saveDraftBtn.classList.add("btn-secondary");
     saveDraftBtn.textContent = "Save Draft";
   }, 3000);
-});
+}); */
 
 // The edit experiment form will be swapped, so it must be validated once the DOM is settled.
-$(document).on("htmx:afterSettle", function (event) {
+/* $(document).on("htmx:afterSettle", function (event) {
   const editExperimentForm = "#editExperimentForm";
   const $editForm = $(editExperimentForm);
   if ($editForm.length === 0 || !$.contains(event.detail.target, $editForm[0])) {
     return;
   }
   formValidation(editExperimentForm);
-});
+}); */
 
-$(document).on("htmx:configRequest", function (evt) {
+/* $(document).on("htmx:configRequest", function (evt) {
   const elt = evt.detail?.elt;
   const p = evt.detail.parameters;
   const integration = p["available_capabilities.integration"];
@@ -169,4 +169,4 @@ $(document).on("htmx:configRequest", function (evt) {
       $("#integrationCardList").empty();
     }
   }
-});
+}); */

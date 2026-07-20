@@ -3,11 +3,6 @@
 {{ $agentName := .Session.Agent }}
 {{ $taskName := .Session.Task }}
 
-{{ $agentCreated := "" }}
-{{ if .AgentCreated }}
-{{ $agentCreated = datetime .AgentCreated }}
-{{ end }}
-
 {{ with .ExperimentDetail }}
 <section>
   <div>
@@ -19,46 +14,46 @@
       <a href="/docs/experiments" target="_blank" class="text-muted"><i
           class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div>
-    <form id="createExperimentForm" hx-patch="/v2/tasks/{{ .Session.TaskID }}/experiments" hx-trigger="keyup changed delay:1s from:input, change from:select" hx-ext="form-json"
-      hx-params="not testcase_id" hx-validate="true">
+    <form id="experimentForm">      
       <!-- Experiment Overview -->
       <div class="card">
         <div class="card-body">
           <div class="mb-4">
             <h2 class="h4 mb-3">Experiment Overview</h2>
-            <div class="mb-3">
-              <label for="experiment_name" class="form-label fw-semibold">
-                Experiment Name<span class="text-danger">*</span>
-              </label>
-              <input type="text" class="form-control" id="experiment_name" name="name" required>
-            </div>
-            <div class="mb-3">
-              <label for="experiment_description" class="form-label fw-semibold">
-                Experiment Description<span class="text-danger">*</span>
-              </label>
-              <textarea class="form-control" id="experiment_description" name="description" rows="3"
-                required></textarea>
-            </div>
-            <div class="mb-3">
-              <label for="experiment_slug" class="form-label fw-semibold">
-                Experiment Slug<span class="text-danger">*</span>
-              </label>
-              <input type="text" class="form-control" id="experiment_slug" name="slug" required>
+            <div id="overview" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:500ms from:#overview, change delay:500ms from:#overview" hx-include="this" hx-vals='{ "status": "draft" }'>
+              <div class="mb-4">
+                <label for="experiment_name" class="form-label fw-semibold">
+                  Experiment Name<span class="text-danger">*</span>
+                </label>
+                <input type="text" class="overview form-control" id="experiment_name" name="name" required {{ if .Name }}value="{{ .Name }}"{{ end }}>
+              </div>
+              <div class="mb-4">
+                <label for="experiment_description" class="form-label fw-semibold">
+                  Experiment Description<span class="text-danger">*</span>
+                </label>
+                <textarea class="textarea-overview form-control" id="experiment_description" name="description" rows="3"
+                  required>{{ if .Description }}{{ .Description }}{{ end }}</textarea>
+              </div>
+              <div class="mb-4">
+                <label for="experiment_slug" class="form-label fw-semibold">
+                  Experiment Slug<span class="text-danger">*</span>
+                </label>
+                <input type="text" class="overview form-control" id="experiment_slug" name="slug" required {{ if .Slug }}value="{{ .Slug }}"{{ end }}>
+              </div>
             </div>
 
             <div class="border p-3">
               <span class="text-muted">Target Task</span>
-              <p class="fw-semibold mb-0">{{ .Session.Task }}</p>
-              <p class="mb-0">Agent: {{ .Session.Agent }} &bull; Created: {{ datetime .Session.Task }}</p>
+              <p class="fw-semibold mb-0">{{ $taskName }}</p>
+              <p class="mb-0">Agent: {{ $agentName }} &bull; Created: {{ $taskName }}</p>
             </div>
           </div>
 
           <!-- TODO: Display last created experiment for the task if one exists -->
-
-          <div class="border-top mb-3"></div>
+          <div class="border-top mb-4"></div>
 
           <!-- Tabs -->
-          <div class="row mb-3">
+          <div class="row mb-4">
             <div class="col-12">
               <div class="tab ms-2">
                 <ul class="nav nav-underline" role="tablist">
@@ -78,126 +73,132 @@
 
                 <div class="tab-content shadow-none px-0">
                   <div class="tab-pane active" id="model" role="tabpanel">
-                    <div class="mb-3">
+                    <div class="mb-4">
                       <h2 class="h4 mb-0">Model Selection</h2>
                       <p class="text-muted mb-0">
                         Choose a model and configure generation parameters.
                       </p>
                     </div>
                     <!-- TODO: Replace w/ call to endpoint for MIME type options -->
-                    <div class="row mb-3">
-                      <div class="col-6">
-                         <div class="d-flex align-items-center gap-1">
-                          <label for="input_types" class="form-label fw-semibold">Input Type</label>
-                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                            title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
-                        </div>
-                        <select id="input_types" name="input_type" class="form-control select2"
-                          data-placeholder="Select input type">
-                          <option value="application/json">JSON</option>
-                        </select>
-                      </div>
-                      <!-- TODO: Confirm if output type MIME/TYPE should also only be application/json -->
-                      <div class="col-6">
-                        <div class="d-flex align-items-center gap-1">
-                          <label for="output_types" class="form-label fw-semibold">Output Type</label>
-                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                            title="MIME type of model responses. Affects how results are displayed and validated."></i>
-                        </div>
-                        <select id="output_types" name="output_type" class="form-control select2"
-                          data-placeholder="Select output type">
-                          <option value="application/json">JSON</option>
-                          <option value="text/markdown">Markdown</option>
-                          <option value="text/plain">Plain Text</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="row">
-                      <div class="col-6">
-                        <div class="mb-3">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="input_modality" class="form-label fw-semibold">Input Modality</label>
+                     <div id="model-selection" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:500ms from:#model-selection, change delay:500ms from:#model-selection" hx-ext="form-json" hx-include="this" hx-vals='{ "status": "draft" }'>
+                      <div class="row mb-4">
+                        <div class="col-6">
+                           <div class="d-flex align-items-center gap-1">
+                            <label for="input_types" class="form-label fw-semibold">Input Type</label>
                             <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
+                              title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
                           </div>
-                          <select id="input_modality" name="input_modality" class="form-control select2"
-                            data-placeholder="Select input modality">
-                            <!-- TODO: Move to template so that the options may be reusable -->
-                            <option value="1">Text</option>
-                            <option value="2">Image</option>
-                            <option value="3">Audio</option>
-                            <option value="4">Video</option>
-                            <option value="5">Document</option>
-                            <option value="6">Spatial</option>
-                            <option value="7">Time Series</option>
-                            <option value="8">Robotic</option>
-                            <option value="9">Genomic</option>
+                          <select id="input_types" name="input_type" class="model-selection form-control select2" data-toggle="select2"
+                            data-placeholder="Select input type" {{ if .InputType }}value="{{ .InputType }}"{{ end }}>
+                            <option value="">Select input type</option>
+                            <option value="application/json">JSON</option>
+                          </select>
+                        </div>
+                        <!-- TODO: Confirm if output type MIME/TYPE should also only be application/json -->
+                        <div class="col-6">
+                          <div class="d-flex align-items-center gap-1">
+                            <label for="output_types" class="form-label fw-semibold">Output Type</label>
+                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                              title="MIME type of model responses. Affects how results are displayed and validated."></i>
+                          </div>
+                          <select id="output_types" name="output_type" class="model-selection form-control select2"
+                            data-toggle="select2" data-placeholder="Select output type" {{ if .OutputType }}value="{{ .OutputType }}"{{ end }}>
+                            <option value="">Select output type</option>
+                            <option value="application/json">JSON</option>
+                            <option value="text/markdown">Markdown</option>
+                            <option value="text/plain">Plain Text</option>
                           </select>
                         </div>
                       </div>
-                      <div class="col-6">
-                        <div class="mb-3">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="output_modality" class="form-label fw-semibold">Output Modality</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="Type of content the model will generate (e.g. text, image, audio). Ensures the model matches your output requirements."></i>
+                      <div class="row">
+                        <div class="col-6">
+                          <div class="mb-4">
+                            <div class="d-flex align-items-center gap-1">
+                              <label for="input_modality" class="form-label fw-semibold">Input Modality</label>
+                              <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
+                            </div>
+                            <select id="input_modality" name="input_modality" class="model-selection form-control select2" data-omit-empty data-json-type="number"
+                              data-toggle="select2" data-placeholder="Select input modality" {{ if .InputModality }}value="{{ .InputModality }}"{{ end }}>
+                              <!-- TODO: Move to template so that the options may be reusable -->
+                              <option value="">Select input modality</option>
+                              <option value="1">Text</option>
+                              <option value="2">Image</option>
+                              <option value="3">Audio</option>
+                              <option value="4">Video</option>
+                              <option value="5">Document</option>
+                              <option value="6">Spatial</option>
+                              <option value="7">Time Series</option>
+                              <option value="8">Robotic</option>
+                              <option value="9">Genomic</option>
+                            </select>
                           </div>
-                          <select id="output_modality" name="output_modality" class="form-control select2"
-                            data-placeholder="Select output modality">
-                            <option value="1">Text</option>
-                            <option value="2">Image</option>
-                            <option value="3">Audio</option>
-                            <option value="4">Video</option>
-                            <option value="5">Document</option>
-                            <option value="6">Spatial</option>
-                            <option value="7">Time Series</option>
-                            <option value="8">Robotic</option>
-                            <option value="9">Genomic</option>
-                          </select>
+                        </div>
+                        <div class="col-6">
+                          <div class="mb-4">
+                            <div class="d-flex align-items-center gap-1">
+                              <label for="output_modality" class="form-label fw-semibold">Output Modality</label>
+                              <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="Type of content the model will generate (e.g. text, image, audio). Ensures the model matches your output requirements."></i>
+                            </div>
+                            <select id="output_modality" name="output_modality" class="model-selection form-control select2" data-omit-empty data-json-type="number"
+                              data-toggle="select2" data-placeholder="Select output modality" {{ if .OutputModality }}value="{{ .OutputModality }}"{{ end }}>
+                              <option value="">Select output modality</option>
+                              <option value="1">Text</option>
+                              <option value="2">Image</option>
+                              <option value="3">Audio</option>
+                              <option value="4">Video</option>
+                              <option value="5">Document</option>
+                              <option value="6">Spatial</option>
+                              <option value="7">Time Series</option>
+                              <option value="8">Robotic</option>
+                              <option value="9">Genomic</option>
+                            </select>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div class="mb-3">
-                      <div hx-get="/v2/models" hx-trigger="load"></div>
-                    </div>
-                    <div class="row">
-                      <p class="form-label fw-semibold">Model Parameters</p>
-                      <div class="col-4">
-                        <div class="mb-3">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="temperature" class="form-label fw-semibold">Temperature</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="Controls randomness. Lower values (0) are deterministic, higher values increase creativity."></i>
-                          </div>
-                          <input type="text" class="form-control" id="temperature" name="model_params.temperature">
-                        </div>
+                      <div class="mb-4">
+                        <div hx-get="/v2/models" hx-trigger="load"></div>
                       </div>
-                      <div class="col-4">
-                        <div class="mb-3">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="max_tokens" class="form-label fw-semibold">Max Tokens</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="Maximum number of tokens in the response. Controls output length."></i>
+                      <div class="row">
+                        <p class="form-label fw-semibold">Model Parameters</p>
+                        <div class="col-4">
+                          <div class="mb-4">
+                            <div class="d-flex align-items-center gap-1">
+                              <label for="temperature" class="form-label fw-semibold">Temperature</label>
+                              <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="Controls randomness. Lower values (0) are deterministic, higher values increase creativity."></i>
+                            </div>
+                            <input type="text" class="model-selection form-control" id="temperature" name="model_params.temperature">
                           </div>
-                          <input type="text" class="form-control" id="max_tokens" name="model_params.max_tokens">
                         </div>
-                      </div>
-                      <div class="col-4">
-                        <div class="mb-3">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="top_p" class="form-label fw-semibold">Top P</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="A filter that controls for the most probable words. A higher top-p value results in more diverse text; a lower value results in more predictable text."></i>
+                        <div class="col-4">
+                          <div class="mb-4">
+                            <div class="d-flex align-items-center gap-1">
+                              <label for="max_tokens" class="form-label fw-semibold">Max Tokens</label>
+                              <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="Maximum number of tokens in the response. Controls output length."></i>
+                            </div>
+                            <input type="text" class="model-selection form-control" id="max_tokens" name="model_params.max_tokens">
                           </div>
-                          <input type="text" class="form-control" id="top_p" name="model_params.top_p">
                         </div>
-                      </div>
+                        <div class="col-4">
+                          <div class="mb-4">
+                            <div class="d-flex align-items-center gap-1">
+                              <label for="top_p" class="form-label fw-semibold">Top P</label>
+                              <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                                title="A filter that controls for the most probable words. A higher top-p value results in more diverse text; a lower value results in more predictable text."></i>
+                            </div>
+                            <input type="text" class="model-selection form-control" id="top_p" name="model_params.top_p">
+                          </div>
+                        </div>
+                     </div>
                     </div>
                   </div>
 
                   <div class="tab-pane" id="prompts" role="tabpanel">
                     <!-- Prompt Configuration -->
-                    <div class="mb-3">
+                    <div class="mb-4">
                       <h2 class="h4 mb-0">Prompt Configuration</h2>
                       <p class="card-text text-muted mb-0">
                         Define baseline prompts and preview output before running experiments.
@@ -205,7 +206,7 @@
                     </div>
                     <div class="row">
                       <div class="col-6">
-                        <div class="mb-3">
+                        <div class="mb-4">
                           <label for="prompts_system" class="form-label fw-semibold"
                             style="margin-bottom: 18px;">System
                             Prompt<span class="text-danger ms-1">*</span></label>
@@ -215,7 +216,7 @@
                           <input type="hidden" name="prompts.0.role" value="system">
                           <input type="hidden" name="prompts.0.renderer" value="go">
                         </div>
-                        <div class="mb-3">
+                        <div class="mb-4">
                           <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
                             User Prompt<span class="text-danger ms-1">*</span>
                           </label>
@@ -251,9 +252,9 @@
                       </div>
                       <div id="testCasesBttns" class="d-flex align-items-center gap-2"></div>
                     </div>
-                    <!-- <div hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases?page_size=1000&compact=true"
+                    {{/* <!-- <div hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases?page_size=1000&compact=true"
             hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
-          </div> -->
+          </div> --> */}}
                   </div>
 
                   <div class="tab-pane" id="integrations" role="tabpanel">
@@ -280,12 +281,12 @@
       </div>
 
       <div class="d-flex justify-content-between">
-        <a href="/tasks/{{ .Session.TaskID }}" class="btn btn-outline-secondary">Cancel</a>
+        <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
         <!-- TODO: Disable button until user selects model and test cases -->
-        <button type="button" class="btn btn-primary" name="status" value="ready" hx-put="/v2/tasks/{{ .Session.TaskID }}/experiments" hx-ext="form-json" hx-params="not testcase_id">Run Experiment</button>
+        <button type="button" class="btn btn-primary" name="status" value="ready" >Run Experiment</button>
       </div>
     </form>
   </div>
-  {{ template "addTestCasesModal" dict "ID" .Session.TaskID }}
+  {{ template "addTestCasesModal" dict "ID" $taskID }}
 </section>
 {{ end }}
