@@ -55,7 +55,7 @@ func (c BeaconConfig) RefreshEnabled() bool {
 
 // GetBasicAuth returns the configured Beacon Basic auth credentials.
 func (c BeaconConfig) GetBasicAuth() (username, password string) {
-	// We already validated that the credentials are basic client.
+	// We already validated that the credentials are basic auth.
 	username, password, _ = c.Credentials.GetBasicAuth()
 	return username, password
 }

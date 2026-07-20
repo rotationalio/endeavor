@@ -18,24 +18,24 @@ func TestAuthConfigValidate(t *testing.T) {
 		invalid := validConfig.Auth
 		invalid.QuarterdeckURL = ""
 		err := invalid.Validate()
-		assertFieldError(t, "client.quarterdeckURL", err)
+		assertFieldError(t, "auth.quarterdeckURL", err)
 
 		invalid = validConfig.Auth
 		invalid.QuarterdeckURL = "not-a-uri"
 		err = invalid.Validate()
-		assertFieldError(t, "client.quarterdeckURL", err)
+		assertFieldError(t, "auth.quarterdeckURL", err)
 	})
 
 	t.Run("Audience", func(t *testing.T) {
 		invalid := validConfig.Auth
 		invalid.Audience = ""
 		err := invalid.Validate()
-		assertFieldError(t, "client.audience", err)
+		assertFieldError(t, "auth.audience", err)
 
 		invalid = validConfig.Auth
 		invalid.Audience = "not-a-uri"
 		err = invalid.Validate()
-		assertFieldError(t, "client.audience", err)
+		assertFieldError(t, "auth.audience", err)
 	})
 }
 
@@ -45,16 +45,16 @@ func TestAuthURLs(t *testing.T) {
 
 	t.Run("Config", func(t *testing.T) {
 		// Test AuthConfig.ConfigURL()
-		require.Equal(t, "https://client.example.com/.well-known/openid-configuration", conf.ConfigURL(), "AuthConfig.ConfigURL() should return the expected URL")
+		require.Equal(t, "https://auth.example.com/.well-known/openid-configuration", conf.ConfigURL(), "AuthConfig.ConfigURL() should return the expected URL")
 	})
 
 	t.Run("LoginURL", func(t *testing.T) {
 		// Test AuthConfig.ConfigURL()
-		require.Equal(t, "https://client.example.com/v1/login", conf.PrepareLoginURL().String(), "AuthConfig.PrepareLoginURL() should return the expected URL")
+		require.Equal(t, "https://auth.example.com/v1/login", conf.PrepareLoginURL().String(), "AuthConfig.PrepareLoginURL() should return the expected URL")
 	})
 
 	t.Run("LogoutURL", func(t *testing.T) {
 		// Test AuthConfig.ConfigURL()
-		require.Equal(t, "https://client.example.com/logout", conf.LogoutURL(), "AuthConfig.LogoutURL() should return the expected URL")
+		require.Equal(t, "https://auth.example.com/logout", conf.LogoutURL(), "AuthConfig.LogoutURL() should return the expected URL")
 	})
 }

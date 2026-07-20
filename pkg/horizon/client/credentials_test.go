@@ -15,12 +15,12 @@ func TestCredentialsValidate(t *testing.T) {
 		errtest.RequireValidationFields(t, creds.Validate(), "credentials")
 	})
 
-	t.Run("Missiclient.t.CustomFieldPath", func(t *testing.T) {
+	t.Run("MissingDTOCustomFieldPath", func(t *testing.T) {
 		var creds *client.Credentials
 		errtest.RequireValidationFields(t, creds.ValidateFor("integration.credentials"), "integration.credentials")
 	})
 
-	t.Run("Blankclient.mFieldPathFallsBackToCredentials", func(t *testing.T) {
+	t.Run("BlankCustomFieldPathFallsBackToCredentials", func(t *testing.T) {
 		var creds *client.Credentials
 		errtest.RequireValidationFields(t, creds.ValidateFor("   "), "credentials")
 	})

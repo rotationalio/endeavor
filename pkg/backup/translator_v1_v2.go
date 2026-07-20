@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/api/v2"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"

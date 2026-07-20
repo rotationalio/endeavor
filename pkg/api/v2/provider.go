@@ -516,7 +516,7 @@ func DefaultProviderOptions(providerType client.ProviderType) *ProviderDefaultOp
 			ProviderType: client.ProviderTypeOpenAI,
 			Endpoint:     "https://openai.com/api/v1",
 			CatalogURL:   "https://openai.com/api/v1/models",
-			// OpenAI supports OpenAI API types and both API key and OpenAI organization client.
+			// OpenAI supports OpenAI API types and both API key and OpenAI organization auth.
 			APITypes:  []client.APIType{client.APITypeOpenAIChatCompletions, client.APITypeOpenAIResponses},
 			AuthTypes: []client.AuthType{client.AuthTypeAPIKey, client.AuthTypeOpenAIOrganization},
 		}

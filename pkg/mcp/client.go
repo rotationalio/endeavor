@@ -145,7 +145,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 
 	// Step 2 — RFC 9728 / MCP protected resource metadata + auth server metadata.
 	var octx oauthclient.OAuthContext
-	octx, err = teltrace.RunInSpan(ctx, tracer, "mcp.oclient.resolve_service_key", "resolved oauth service key",
+	octx, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.resolve_service_key", "resolved oauth service key",
 		func(ctx2 context.Context) (oauthclient.OAuthContext, error) {
 			return oauthmcpextra.ResolveOAuthContext(ctx2, integration.Endpoint.String, httpClient)
 		})
@@ -154,8 +154,8 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	}
 
 	span.SetAttributes(
-		attrs.String("mcp.oclient.app_url", octx.ServiceKey.AppURL),
-		attrs.String("mcp.oclient.issuer_url", octx.ServiceKey.IssuerURL),
+		attrs.String("mcp.oauth.app_url", octx.ServiceKey.AppURL),
+		attrs.String("mcp.oauth.issuer_url", octx.ServiceKey.IssuerURL),
 	)
 
 	// Callback URL for MCP integration browser OAuth (must match [IntegrationOAuthCallbackPath] route).
@@ -163,11 +163,11 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 	if redirectURL, err = oauthclient.RedirectURL(gw.oauthPublicOrigin, IntegrationOAuthCallbackPath); err != nil {
 		return nil, err
 	}
-	span.SetAttributes(attrs.String("mcp.oclient.callback_redirect_uri", redirectURL))
+	span.SetAttributes(attrs.String("mcp.oauth.callback_redirect_uri", redirectURL))
 
 	// Step 3 — dynamic registration or load stored client_id (and optional secret).
 	var regApp oauthclient.RegisteredApp
-	regApp, err = teltrace.RunInSpan(ctx, tracer, "mcp.oclient.registration_get_or_create", "registration resolved",
+	regApp, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.registration_get_or_create", "registration resolved",
 		func(regCtx context.Context) (oauthclient.RegisteredApp, error) {
 			r, regErr := gw.registrationStore.GetOrCreate(regCtx, octx.ServiceKey, httpClient, octx.AuthServer.RegistrationEndpoint,
 				oauthclient.RegistrationOptions{
@@ -176,19 +176,19 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 				})
 			if regErr == nil {
 				trace.SpanFromContext(regCtx).SetAttributes(
-					attrs.String("oclient.client_id", r.ClientID),
-					attribute.Bool("oclient.client_secret_present", r.ClientSecret != ""),
+					attrs.String("oauth.client_id", r.ClientID),
+					attribute.Bool("oauth.client_secret_present", r.ClientSecret != ""),
 				)
 			}
 			return r, regErr
 		},
 		trace.WithAttributes(
-			attribute.Bool("mcp.oclient.has_registration_endpoint", octx.AuthServer.RegistrationEndpoint != ""),
+			attribute.Bool("mcp.oauth.has_registration_endpoint", octx.AuthServer.RegistrationEndpoint != ""),
 		),
 	)
 
 	if err != nil {
-		teltrace.AddSpanEvent(ctx, "mcp.oclient.registration_failed")
+		teltrace.AddSpanEvent(ctx, "mcp.oauth.registration_failed")
 		return nil, err
 	}
 
@@ -221,32 +221,32 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 		if u, parseErr := url.Parse(authURL); parseErr == nil {
 			authHost = u.Host
 		}
-		teltrace.AddSpanEvent(ctx2, "mcp.oclient.wait_registered",
+		teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_registered",
 			attrs.ULID(resource.Integration, integration.ID),
-			attrs.Int("oclient.state.len", len(st)),
-			attrs.String("oclient.authorize_url.host", authHost))
+			attrs.Int("oauth.state.len", len(st)),
+			attrs.String("oauth.authorize_url.host", authHost))
 
 		// Block until the browser callback completes the code exchange.
 		select {
 		case r := <-ch:
 			if r.Err != nil {
-				teltrace.AddSpanEvent(ctx2, "mcp.oclient.wait_resolved",
-					attrs.String("mcp.oclient.wait.outcome", "waiter_error"))
+				teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
+					attrs.String("mcp.oauth.wait.outcome", "waiter_error"))
 				return "", "", r.Err
 			}
-			teltrace.AddSpanEvent(ctx2, "mcp.oclient.wait_resolved",
-				attrs.String("mcp.oclient.wait.outcome", "code_ok"))
+			teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
+				attrs.String("mcp.oauth.wait.outcome", "code_ok"))
 			return r.Code.Code, r.Code.State, nil
 		case <-ctx2.Done():
-			teltrace.AddSpanEvent(ctx2, "mcp.oclient.wait_resolved",
-				attrs.String("mcp.oclient.wait.outcome", "ctx_canceled"))
+			teltrace.AddSpanEvent(ctx2, "mcp.oauth.wait_resolved",
+				attrs.String("mcp.oauth.wait.outcome", "ctx_canceled"))
 			return "", "", ctx2.Err()
 		}
 	}
 
 	// Perform code exchange (PKCE + token exchange).
 	var ares *authcode.Result
-	ares, err = teltrace.RunInSpan(ctx, tracer, "mcp.oclient.authcode_grant", "authcode grant finished",
+	ares, err = teltrace.RunInSpan(ctx, tracer, "mcp.oauth.authcode_grant", "authcode grant finished",
 		func(grantCtx context.Context) (*authcode.Result, error) {
 			return authcode.Perform(authcode.PerformParams{
 				Ctx:         grantCtx,
@@ -260,7 +260,7 @@ func NewClient(ctx context.Context, integrationID ulid.ULID) (c *Client, err err
 		})
 
 	if err != nil {
-		teltrace.AddSpanEvent(ctx, "mcp.oclient.authcode_failed")
+		teltrace.AddSpanEvent(ctx, "mcp.oauth.authcode_failed")
 		return nil, err
 	}
 
@@ -477,7 +477,7 @@ func httpClientForMCPStream(transport http.RoundTripper) *http.Client {
 // Private: Client session (reconnect, close, repair)
 // -----------------------------------------------------------------------------
 
-// reconnectAnonymous attempts to reconnect to the MCP server without Oclient.
+// reconnectAnonymous attempts to reconnect to the MCP server without OAuth.
 // Caller must hold sess’s exclusive lock via e.
 func (c *Client) reconnectAnonymous(ctx context.Context, e *session.ExclusiveSession) (err error) {
 	var (
@@ -588,7 +588,7 @@ func (c *Client) reconnectSession(ctx context.Context, e *session.ExclusiveSessi
 	// Close and clear any existing SDK session before dialing a replacement.
 	c.closeSession(e)
 
-	// Set the integration status to [client.IntegrationStatusPending] before connecting.
+	// Set the integration status to [enum.IntegrationStatusPending] before connecting.
 	if err = setIntegrationStatus(ctx, c.Integration.ID, client.StatusPending); err != nil {
 		return err
 	}

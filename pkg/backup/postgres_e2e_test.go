@@ -69,8 +69,8 @@ func e2eBootstrap() (blobDir string, err error) {
 		Root:  staticRoot,
 		URL:   "https://cdn.example.com/static/",
 	}
-	conf.client.QuarterdeckURL = "http://127.0.0.1:9"
-	conf.client.Audience = authtest.Audience
+	conf.Auth.QuarterdeckURL = "http://127.0.0.1:9"
+	conf.Auth.Audience = authtest.Audience
 	conf.Telemetry.Enabled = false
 	conf.Blobs = blobs.Config{URI: "file://" + filepath.ToSlash(blobDir)}
 	conf.Backup = config.BackupConfig{EnableAPI: false}
