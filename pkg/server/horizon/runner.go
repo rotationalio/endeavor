@@ -1,8 +1,9 @@
-package handler
+package horizon
 
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -16,7 +17,11 @@ type Runner struct {
 	client *openai.ChatCompletionsClient
 }
 
-func LoadRunner(conf horizon.Config) (_ horizon.Runner, err error) {
+func LoadRunner() (_ horizon.Runner, err error) {
+	var conf config.Config
+	if conf, err = config.Get(); err != nil {
+		return nil, err
+	}
 
 	// Convert the inference config to a client config.
 	// TODO: this is a temporary conversion, the client config should be based on providers
@@ -24,9 +29,9 @@ func LoadRunner(conf horizon.Config) (_ horizon.Runner, err error) {
 		Type: enum.ClientTypeInference,
 		Credentials: &client.Credentials{
 			Type:   client.AuthTypeAPIKey,
-			APIKey: conf.APIKey,
+			APIKey: conf.Inference.APIKey,
 		},
-		Endpoint: conf.EndpointURL,
+		Endpoint: conf.Inference.EndpointURL,
 	}
 
 	runner := &Runner{}

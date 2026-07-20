@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
-	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
+	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -717,7 +717,7 @@ func (s *Server) reloadTaskRoutes() (err error) {
 
 	// Extract the set of Horizon handlers from the archive.
 	var handlers []horizon.Handler
-	if handlers, err = horizon.Handlers(s.conf.Horizon, loader); err != nil {
+	if handlers, err = horizon.Handlers(loader); err != nil {
 		return err
 	}
 

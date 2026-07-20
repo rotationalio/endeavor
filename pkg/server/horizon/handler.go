@@ -1,4 +1,4 @@
-package handler
+package horizon
 
 import (
 	"iter"
@@ -31,7 +31,7 @@ type Handler struct {
 }
 
 // Loads the set of task handlers from the source exporter.
-func Handlers(conf horizon.Config, src horizon.Exporter) (handlers []Handler, err error) {
+func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	// Load the agents to match the tasks to their agents.
 	agentIDs := make(map[ulid.ULID]*horizon.Agent)
 	agentSlugs := make(map[string]*horizon.Agent)
@@ -52,7 +52,7 @@ func Handlers(conf horizon.Config, src horizon.Exporter) (handlers []Handler, er
 	// Create the temporary runner for these tasks.
 	// TODO: the runner should be the Endeavor runner here.
 	var runner horizon.Runner
-	if runner, err = LoadRunner(conf); err != nil {
+	if runner, err = LoadRunner(); err != nil {
 		return nil, err
 	}
 

@@ -134,8 +134,6 @@ var validConfig = config.Config{
 	},
 	Horizon: horizon.Config{
 		RendererCacheSize: 4,
-		EndpointURL:       "http://openai.example.com",
-		APIKey:            "apikey",
 	},
 	MCP: config.MCPConfig{
 		RefreshControllerInterval:  1 * time.Minute,
