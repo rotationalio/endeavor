@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -179,9 +177,6 @@ func TestTransfer(t *testing.T) {
 }
 
 func TestRender(t *testing.T) {
-	config.Set(conftest.Config())
-	t.Cleanup(config.Reset)
-
 	t.Run("Sorted", func(t *testing.T) {
 		// This is the happy path test that ensures prompts are rendered correctly
 		// and returned sorted by the prompt index rather than the order of the prompts.

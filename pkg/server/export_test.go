@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
+	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 )
 

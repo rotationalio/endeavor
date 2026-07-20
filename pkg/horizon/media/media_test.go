@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	. "go.rtnl.ai/endeavor/pkg/media"
+	. "go.rtnl.ai/endeavor/pkg/horizon/media"
 )
 
 func TestParse(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
-	horizon "go.rtnl.ai/endeavor/pkg/horizon/handler"
+	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
