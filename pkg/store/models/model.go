@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -48,7 +48,7 @@ type Model struct {
 	EnergyUsage    fields.NullJSONB      // Energy usage metadata for the model
 	APIType        enum.APIType          // Model-specific API; unknown inherits Provider.APIType
 	Endpoint       sql.NullString        // Override endpoint URL for the model
-	AuthType       auth.AuthType         // The authentication method used to access the model
+	AuthType       client.AuthType       // The authentication method used to access the model
 	Credentials    ulid.NullULID         // The ID of the credentials used to access the model
 	UsageID        ulid.NullULID         // The ID of the cached usage aggregate for this model
 	Restricted     bool                  // Whether the model is restricted by a governance policy

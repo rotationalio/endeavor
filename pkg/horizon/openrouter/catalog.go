@@ -4,17 +4,18 @@ import (
 	"context"
 	"net/url"
 
-	"go.rtnl.ai/endeavor/pkg/auth"   // TODO: cannot import this from endeavor
+	// TODO: cannot import this from endeavor
 	"go.rtnl.ai/endeavor/pkg/errors" // TODO: cannot import this from endeavor
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
 
 type CatalogClient struct {
 	url   *url.URL
-	creds *auth.Credentials
+	creds *client.Credentials
 }
 
-func NewCatalogClient(url *url.URL, creds *auth.Credentials) (*CatalogClient, error) {
+func NewCatalogClient(url *url.URL, creds *client.Credentials) (*CatalogClient, error) {
 	return &CatalogClient{url: url, creds: creds}, nil
 }
 

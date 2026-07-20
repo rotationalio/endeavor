@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -44,7 +44,7 @@ type Model struct {
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 	APIType        enum.APIType      `json:"api_type,omitzero"`
 	Endpoint       string            `json:"endpoint,omitzero"`
-	AuthType       auth.AuthType     `json:"auth_type,omitzero"`
+	AuthType       client.AuthType   `json:"auth_type,omitzero"`
 	Credentials    ulid.ULID         `json:"credentials,omitzero"`
 	UsageID        ulid.ULID         `json:"usage_id,omitzero"`
 }

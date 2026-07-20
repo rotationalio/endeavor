@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
@@ -109,14 +109,14 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{
 			ProviderCredential: api.ProviderCredential{
 				Name:      "Primary",
-				AuthType:  auth.AuthTypeAPIKey,
+				AuthType:  client.AuthTypeAPIKey,
 				LastUsed:  time.Now(),
 				Created:   time.Now(),
 				Modified:  time.Now(),
 				IsDefault: true,
 			},
-			Credentials: &auth.Credentials{
-				Type:   auth.AuthTypeAPIKey,
+			Credentials: &client.Credentials{
+				Type:   client.AuthTypeAPIKey,
 				APIKey: "secret",
 			},
 		}
@@ -147,7 +147,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		ProviderID: ulid.Make(),
 		SecretID:   ulid.Make(),
 		Name:       "Primary",
-		AuthType:   auth.AuthTypeAPIKey,
+		AuthType:   client.AuthTypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
 		Created:    fields.TimeNow(),
@@ -170,15 +170,15 @@ func TestProviderCredentialConversions(t *testing.T) {
 			IsDefault:  true,
 			SelfHosted: true,
 		},
-		Credentials: &auth.Credentials{
-			Type:   auth.AuthTypeAPIKey,
+		Credentials: &client.Credentials{
+			Type:   client.AuthTypeAPIKey,
 			APIKey: "secret",
 		},
 	}
 	model := form.Model(row.ProviderID, row.SecretID)
 	require.Equal(t, row.ProviderID, model.ProviderID)
 	require.Equal(t, row.SecretID, model.SecretID)
-	require.Equal(t, auth.AuthTypeAPIKey, model.AuthType)
+	require.Equal(t, client.AuthTypeAPIKey, model.AuthType)
 	require.True(t, model.SelfHosted)
 }
 

@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/auth"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -76,7 +76,7 @@ type V2TranslatedData struct {
 	Metrics             []*v2models.Metric
 	Models              []*v2models.Model
 	Notifications       []*v2models.Notification
-	Credentials         []*auth.Credentials
+	Credentials         []*client.Credentials
 	ProviderCredentials []*v2models.ProviderCredential
 	Providers           []*v2models.Provider
 	Reviews             []*v2models.Review
@@ -137,7 +137,7 @@ var missingLLMSentinelModel = v2models.Model{
 	InputModality:  modality.Text.NullModality(),
 	OutputModality: modality.Text.NullModality(),
 	APIType:        enum.APITypeUnknown,
-	AuthType:       auth.AuthTypeUnknown,
+	AuthType:       client.AuthTypeUnknown,
 }
 
 // NewTranslatorV1V2 constructs a reusable translator with mapping context.
@@ -254,7 +254,7 @@ func (t *TranslatorV1V2) Translate(src *V1ArchiveData) (out *V2TranslatedData, e
 
 // GenerateDefaultProviders synthesizes default v2 providers/credentials for OpenRouter
 // as long as there is an inference API key in the config.
-func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*auth.Credentials, error) {
+func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*client.Credentials, error) {
 	conf, err := config.Get()
 	if err != nil {
 		return nil, nil, nil, err
@@ -272,21 +272,21 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 	provider.Prepare(tidal.Create)
 	t.provider[enum.ProviderTypeOpenRouter] = provider.ID
 
-	creds := &auth.Credentials{
-		Type:   auth.AuthTypeAPIKey,
+	creds := &client.Credentials{
+		Type:   client.AuthTypeAPIKey,
 		APIKey: strings.TrimSpace(key),
 	}
 	providerCred := &v2models.ProviderCredential{
 		ProviderID: provider.ID,
 		// Set SecretID when credentials are materialized into coffer during restore.
 		Name:      "Default",
-		AuthType:  auth.AuthTypeAPIKey,
+		AuthType:  client.AuthTypeAPIKey,
 		IsDefault: true,
 		Created:   provider.Created,
 		Modified:  provider.Modified,
 	}
 
-	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*auth.Credentials{creds}, nil
+	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*client.Credentials{creds}, nil
 }
 
 // TranslateUsers maps v1 users directly to v2 users.
@@ -506,7 +506,7 @@ func (t *TranslatorV1V2) TranslateIntegrations(rows []*v1models.Integration) ([]
 			Meta:            toNullJSONB(row.Meta),
 			Name:            row.Name,
 			Endpoint:        toNullString(row.Endpoint),
-			AuthType:        auth.AuthTypeUnknown,
+			AuthType:        client.AuthTypeUnknown,
 			Credentials:     ulid.NullULID{}, // unused for now
 			ProtocolVersion: toNullString(row.ProtocolVersion),
 			Capabilities:    mapCapabilities(row.Capabilities),
@@ -797,7 +797,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 			Limits:         llmLimits(row),
 			APIType:        enum.APITypeUnknown,
 			Endpoint:       toNullString(row.Endpoint),
-			AuthType:       auth.AuthTypeUnknown,
+			AuthType:       client.AuthTypeUnknown,
 			Credentials:    ulid.NullULID{},
 			UsageID:        ulid.NullULID{},
 		})

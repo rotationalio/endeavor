@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/auth" // TODO: cannot import this from endeavor
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/ulid"
 )
@@ -25,7 +24,7 @@ type Config struct {
 	InferenceEndpoint string            `json:"inference_endpoint" yaml:"inference_endpoint" msg:"inference_endpoint"` // The inference endpoint URL of the client
 	ProviderType      enum.ProviderType `json:"provider_type" yaml:"provider_type" msg:"provider_type"`                // The provider type of the client
 	CatalogEndpoint   string            `json:"catalog_endpoint" yaml:"catalog_endpoint" msg:"catalog_endpoint"`       // The catalog endpoint URL of the client
-	Credentials       *auth.Credentials `json:"credentials" yaml:"credentials" msg:"credentials"`                      // The credentials for the client
+	Credentials       *Credentials      `json:"credentials" yaml:"credentials" msg:"credentials"`                      // The credentials for the client
 
 	// Cached URLs
 

@@ -3,7 +3,6 @@ package horizon
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
@@ -22,17 +21,17 @@ type Tasks []Task
 // A single, independent unit of work that can be executed, including all of the
 // necessary inputs, outputs, clients, capabilities, and other configuration.
 type Task struct {
-	ID           ulid.ULID       `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                               // The ID of the task
-	Slug         string          `json:"slug" yaml:"slug" msg:"slug"`                                                       // The slug of the task
-	Name         string          `json:"name" yaml:"name" msg:"name"`                                                       // The name of the task
-	Description  string          `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"`    // The description of the task
-	Version      semver.Version  `json:"version" yaml:"version" msg:"version"`                                              // The version of the task
-	Input        Schema          `json:"input,omitempty" yaml:"input,omitempty" msg:"input,omitempty"`                      // The input schema of the task
-	Output       Schema          `json:"output" yaml:"output" msg:"output"`                                                 // The output type of the task
-	LLM          LLM             `json:"llm" yaml:"llm" msg:"llm"`                                                          // The LLM used for the task
-	Prompts      Prompts         `json:"prompts" yaml:"prompts" msg:"prompts"`                                              // The prompts used for the task
-	Clients      []client.Config `json:"clients,omitempty" yaml:"clients,omitempty" msg:"clients,omitempty"`                // The clients used for the task
-	Capabilities *Capabilities   `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
+	ID          ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                            // The ID of the task
+	Slug        string         `json:"slug" yaml:"slug" msg:"slug"`                                                    // The slug of the task
+	Name        string         `json:"name" yaml:"name" msg:"name"`                                                    // The name of the task
+	Description string         `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the task
+	Version     semver.Version `json:"version" yaml:"version" msg:"version"`                                           // The version of the task
+	Input       Schema         `json:"input,omitempty" yaml:"input,omitempty" msg:"input,omitempty"`                   // The input schema of the task
+	Output      Schema         `json:"output" yaml:"output" msg:"output"`                                              // The output type of the task
+	LLM         LLM            `json:"llm" yaml:"llm" msg:"llm"`                                                       // The LLM used for the task
+	Prompts     Prompts        `json:"prompts" yaml:"prompts" msg:"prompts"`                                           // The prompts used for the task
+	// Clients      []client.Config `json:"clients,omitempty" yaml:"clients,omitempty" msg:"clients,omitempty"`                // The clients used for the task
+	Capabilities *Capabilities `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
 }
 
 // Defines an LLM used for a task by slug and parameters.

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -40,7 +40,7 @@ func NewModel() *models.Model {
 		EnergyUsage:    fields.NullJSONB{JSONB: fields.JSONB(`{"kwh":0.1}`), Valid: true},
 		APIType:        enum.APITypeOpenAIChatCompletions,
 		Endpoint:       sql.NullString{Valid: true, String: "https://example.com/v1"},
-		AuthType:       auth.AuthTypeAPIKey,
+		AuthType:       client.AuthTypeAPIKey,
 		UsageID:        ulid.NullULID{},
 	}
 }
@@ -71,6 +71,6 @@ func UpdateModel(m *models.Model) {
 	m.EnergyUsage = fields.NullJSONB{JSONB: fields.JSONB(`{"kwh":0.2}`), Valid: true}
 	m.APIType = enum.APITypeOpenAIResponses
 	m.Endpoint = sql.NullString{Valid: true, String: "https://example.com/v2"}
-	m.AuthType = auth.AuthTypeToken
+	m.AuthType = client.AuthTypeToken
 	m.Credentials = ulid.NullULID{}
 }

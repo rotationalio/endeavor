@@ -20,7 +20,7 @@ import (
 // OAuth integration — public API
 // -----------------------------------------------------------------------------
 
-// OAuth phase strings (used in the workspace/tools/oauth.html template).
+// OAuth phase strings (used in the workspace/tools/oclient.html template).
 const (
 	OAuthPhaseIdle            = "idle"
 	OAuthPhaseRunning         = "running"
@@ -32,7 +32,7 @@ const (
 const oauthCancelWaitTimeout = 5 * time.Second
 
 // IntegrationOAuthCallbackPath is the URL path (under the app’s public origin) used as
-// redirect_uri for MCP integration browser OAuth. It must match the unauthenticated route
+// redirect_uri for MCP integration browser Oclient. It must match the unauthenticated route
 // registered by the HTTP server ([pkg/server/routes.go]).
 const IntegrationOAuthCallbackPath = "/v2/oauth/callback/mcp"
 

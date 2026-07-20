@@ -70,7 +70,7 @@ type OAuthContext struct {
 // and returns a normalized [ServiceKey] and [AuthServerMetadata]. MCP-only fallbacks are not applied;
 // use package mcpextra for that.
 func ResolveOAuthContext(ctx context.Context, appURL string, httpClient *http.Client) (OAuthContext, error) {
-	ctx, _, spanEnd := teltrace.StartSpan(ctx, discoveryTracer, "oauth.client.resolve_context")
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, discoveryTracer, "oclient.client.resolve_context")
 	var err error
 	defer func() { spanEnd("oauth resolve context finished", err) }()
 
@@ -78,13 +78,13 @@ func ResolveOAuthContext(ctx context.Context, appURL string, httpClient *http.Cl
 	if err != nil {
 		switch {
 		case norm == "":
-			teltrace.AddSpanEvent(ctx, "oauth.discovery.normalize_app_failed")
+			teltrace.AddSpanEvent(ctx, "oclient.discovery.normalize_app_failed")
 		case errors.Is(err, ErrProtectedResourceMetadataUnavailable):
-			teltrace.AddSpanEvent(ctx, "oauth.discovery.prm_failed")
+			teltrace.AddSpanEvent(ctx, "oclient.discovery.prm_failed")
 		case errors.Is(err, ErrAuthorizationServerMetadataUnavailable):
-			teltrace.AddSpanEvent(ctx, "oauth.discovery.as_metadata_failed")
+			teltrace.AddSpanEvent(ctx, "oclient.discovery.as_metadata_failed")
 		case errors.Is(err, ErrNoAuthorizationServers):
-			teltrace.AddSpanEvent(ctx, "oauth.discovery.no_authorization_servers")
+			teltrace.AddSpanEvent(ctx, "oclient.discovery.no_authorization_servers")
 		}
 		return OAuthContext{}, err
 	}
@@ -92,7 +92,7 @@ func ResolveOAuthContext(ctx context.Context, appURL string, httpClient *http.Cl
 	octx, err := ComposeOAuthContext(ctx, norm, asm)
 	if err != nil {
 		if errors.Is(err, ErrAuthServerMetadataMissingIssuer) {
-			teltrace.AddSpanEvent(ctx, "oauth.discovery.as_missing_issuer")
+			teltrace.AddSpanEvent(ctx, "oclient.discovery.as_missing_issuer")
 		}
 		return OAuthContext{}, err
 	}

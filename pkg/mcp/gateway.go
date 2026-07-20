@@ -37,7 +37,7 @@ type Gateway struct {
 	sdkClient *mcpsdk.Client
 	cache     cache.SafeMap[ulid.ULID, *Client]
 
-	// OAuth state server for MCP integration OAuth.
+	// OAuth state server for MCP integration Oclient.
 	registrationStore *oauthclient.RegistrationStore
 	oauthWait         *wait.Registry[ulid.ULID]
 	oauthConnectJobs  sync.Map

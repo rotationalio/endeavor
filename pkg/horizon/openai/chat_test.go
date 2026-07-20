@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -33,8 +32,8 @@ func TestChatIntegration(t *testing.T) {
 
 	conftest.InstallConfig(t, "")
 	conf := client.Config{
-		Credentials: &auth.Credentials{
-			Type:   auth.AuthTypeAPIKey,
+		Credentials: &client.Credentials{
+			Type:   client.AuthTypeAPIKey,
 			APIKey: conftest.RequireOpenRouterAPIKey(t),
 		},
 		InferenceEndpoint: conftest.RequireOpenRouterEndpointURL(t),

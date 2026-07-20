@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
@@ -21,7 +21,7 @@ func NewIntegration() *models.Integration {
 		Meta:            fields.NullJSONB{JSONB: fields.JSONB(`{"source":"conformance"}`), Valid: true},
 		Name:            "Test Integration",
 		Endpoint:        sql.NullString{String: "https://example.com/mcp", Valid: true},
-		AuthType:        auth.AuthTypeAPIKey,
+		AuthType:        client.AuthTypeAPIKey,
 		ProtocolVersion: sql.NullString{String: "2025-03-26", Valid: true},
 		Capabilities:    &models.Capabilities{Prompts: &models.PromptCapability{ListChanged: true}},
 		ServerInfo:      fields.NullJSONB{JSONB: fields.JSONB(`{"name":"conformance"}`), Valid: true},
@@ -37,7 +37,7 @@ func UpdateIntegration(i *models.Integration) {
 	i.Meta = fields.NullJSONB{JSONB: fields.JSONB(`{"source":"updated"}`), Valid: true}
 	i.Name = "Test Integration 2"
 	i.Endpoint = sql.NullString{String: "https://example.com/mcp/v2", Valid: true}
-	i.AuthType = auth.AuthTypeToken
+	i.AuthType = client.AuthTypeToken
 	i.Credentials = ulid.NullULID{}
 	i.ProtocolVersion = sql.NullString{String: "2025-06-01", Valid: true}
 	i.Capabilities = &models.Capabilities{Tools: &models.ToolCapability{ListChanged: true}}

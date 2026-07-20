@@ -6,14 +6,14 @@ import (
 	"context"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/ulid"
 )
 
 // StoreCredentials stores credentials as a new coffer JSON secret in namespace.
 // You can use coffer.Namespace* constants for the namespace.
-func StoreCredentials(ctx context.Context, namespace string, creds *auth.Credentials) (ulid.ULID, error) {
+func StoreCredentials(ctx context.Context, namespace string, creds *client.Credentials) (ulid.ULID, error) {
 	if creds == nil {
 		return ulid.Zero, fmt.Errorf("credentials are required")
 	}
@@ -58,8 +58,8 @@ func DeleteCredentialsUnlessFK(ctx context.Context, namespace string, id ulid.UL
 // credentials if they are not referenced by any other rows. If the deleting
 // the old credentials fails, the replacement credentials are still stored and
 // both the new ID and the error are returned. You can use coffer.Namespace*
-// constants for the namespace.
-func ReplaceCredentials(ctx context.Context, namespace string, oldID ulid.ULID, creds *auth.Credentials) (newID ulid.ULID, err error) {
+// constants for the namespace.client.
+func ReplaceCredentials(ctx context.Context, namespace string, oldID ulid.ULID, creds *client.Credentials) (newID ulid.ULID, err error) {
 	if newID, err = StoreCredentials(ctx, namespace, creds); err != nil {
 		return ulid.Zero, err
 	}
@@ -71,7 +71,7 @@ func ReplaceCredentials(ctx context.Context, namespace string, oldID ulid.ULID, 
 
 // RetrieveCredentials retrieves credentials from coffer. You can use
 // coffer.Namespace* constants for the namespace.
-func RetrieveCredentials(ctx context.Context, namespace string, id ulid.ULID) (creds *auth.Credentials, err error) {
+func RetrieveCredentials(ctx context.Context, namespace string, id ulid.ULID) (creds *client.Credentials, err error) {
 	p, ok := DefaultJSON()
 	if !ok {
 		return nil, fmt.Errorf("coffer is not initialized")

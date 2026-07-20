@@ -5,14 +5,14 @@ import (
 	"time"
 
 	"go.rtnl.ai/confire"
-	"go.rtnl.ai/endeavor/pkg/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
 
 // BeaconConfig specifies the configuration for Beacon fixture refresh.
 type BeaconConfig struct {
-	BeaconURL   string           `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
-	BeaconTTL   time.Duration    `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
-	Credentials auth.Credentials `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
+	BeaconURL   string             `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
+	BeaconTTL   time.Duration      `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
+	Credentials client.Credentials `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
 }
 
 // Validate validates Beacon settings if they are configured.
@@ -28,8 +28,8 @@ func (c BeaconConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
-	if c.Credentials.Type != auth.AuthTypeUnknown {
-		if c.Credentials.Type != auth.AuthTypeBasic {
+	if c.Credentials.Type != client.AuthTypeUnknown {
+		if c.Credentials.Type != client.AuthTypeBasic {
 			err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
 		} else if _, _, cerr := c.Credentials.GetBasicAuth(); cerr != nil {
 			err = confire.Join(err, confire.Invalid("", "credentials", cerr.Error()))
@@ -55,7 +55,7 @@ func (c BeaconConfig) RefreshEnabled() bool {
 
 // GetBasicAuth returns the configured Beacon Basic auth credentials.
 func (c BeaconConfig) GetBasicAuth() (username, password string) {
-	// We already validated that the credentials are basic auth.
+	// We already validated that the credentials are basic client.
 	username, password, _ = c.Credentials.GetBasicAuth()
 	return username, password
 }

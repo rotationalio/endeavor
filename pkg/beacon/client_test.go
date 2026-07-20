@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/beacon"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 )
 
 // TestFetchFixtures verifies Beacon fixture fetch behavior over HTTP.
@@ -54,8 +54,8 @@ func testConfig(base string) config.BeaconConfig {
 	return config.BeaconConfig{
 		BeaconURL: base,
 		BeaconTTL: time.Minute,
-		Credentials: auth.Credentials{
-			Type:     auth.AuthTypeBasic,
+		Credentials: client.Credentials{
+			Type:     client.AuthTypeBasic,
 			Username: "beacon",
 			Password: "secret",
 		},

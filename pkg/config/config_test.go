@@ -11,11 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/confire/contest"
-	"go.rtnl.ai/endeavor/pkg/auth"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
 )
@@ -31,7 +31,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_CONSOLE_LOG":                                "true",
 	"ENDEAVOR_BIND_ADDR":                                  ":8000",
 	"ENDEAVOR_ORIGIN":                                     "https://example.com",
-	"ENDEAVOR_ALLOW_ORIGINS":                              "https://example.com,https://auth.example.com,https://db.example.com",
+	"ENDEAVOR_ALLOW_ORIGINS":                              "https://example.com,https://client.example.com,https://db.example.com",
 	"ENDEAVOR_DOCS_NAME":                                  "Endeavor API Docs",
 	"ENDEAVOR_COMPASS_URL":                                "http://compass.example.com/",
 	"ENDEAVOR_ORGANIZATION_ID":                            "chaindrive",
@@ -44,7 +44,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_STATIC_SERVE":                               "false",
 	"ENDEAVOR_STATIC_ROOT":                                "../web/static",
 	"ENDEAVOR_STATIC_URL":                                 "https://example.com/static",
-	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://auth.example.com",
+	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://client.example.com",
 	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
 	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
 	"ENDEAVOR_CSRF_SECRET":                                "123abc",
@@ -85,7 +85,7 @@ var validConfig = config.Config{
 	ConsoleLog:        true,
 	BindAddr:          ":8000",
 	Origin:            "https://example.com",
-	AllowOrigins:      []string{"https://example.com", "https://auth.example.com", "https://db.example.com"},
+	AllowOrigins:      []string{"https://example.com", "https://client.example.com", "https://db.example.com"},
 	DocsName:          "Endeavor API Docs",
 	OrganizationID:    "chaindrive",
 	DatabaseURL:       "postgres://foo:bar@localhost:5432/baz",
@@ -103,7 +103,7 @@ var validConfig = config.Config{
 		URL:   "https://example.com/static",
 	},
 	Auth: config.AuthConfig{
-		QuarterdeckURL: "https://auth.example.com",
+		QuarterdeckURL: "https://client.example.com",
 		Audience:       "https://example.com",
 	},
 	CSRF: config.CSRFConfig{
@@ -421,14 +421,14 @@ func TestBeaconConfigValidateAllowsMissingCredentials(t *testing.T) {
 	c := config.BeaconConfig{
 		BeaconURL:   "https://beacon.example.com",
 		BeaconTTL:   5 * time.Minute,
-		Credentials: auth.Credentials{},
+		Credentials: client.Credentials{},
 	}
 	require.NoError(t, c.Validate(), "missing credentials should not fail validation on their own")
 	require.False(t, c.RefreshEnabled(), "refresh should be disabled until URL, TTL, and credentials are all present")
 }
 
 func TestCookieDomain(t *testing.T) {
-	// Test origins for http://example.com, https://example.com, https://auth.example.com
+	// Test origins for http://example.com, https://example.com, https://client.example.com
 	// http://localhost:8000, etc.
 	t.Run("ParseDomain", func(t *testing.T) {
 		tests := []struct {
@@ -444,8 +444,8 @@ func TestCookieDomain(t *testing.T) {
 				domain: "example.com",
 			},
 			{
-				origin: "https://auth.example.com",
-				domain: "auth.example.com",
+				origin: "https://client.example.com",
+				domain: "client.example.com",
 			},
 			{
 				origin: "http://localhost:8000",
@@ -471,7 +471,7 @@ func TestCookieDomain(t *testing.T) {
 }
 
 func TestCookieDomains(t *testing.T) {
-	// Test https://example.com, https://auth.example.com, https://db.example.com
+	// Test https://example.com, https://client.example.com, https://db.example.com
 	// Test http://localhost:8000, http://localhost:8888, http://localhost:4444
 	t.Run("ParseDomains", func(t *testing.T) {
 		tests := []struct {
@@ -479,16 +479,16 @@ func TestCookieDomains(t *testing.T) {
 			domains []string
 		}{
 			{
-				origins: []string{"https://example.com", "https://auth.example.com", "https://db.example.com"},
-				domains: []string{"example.com", "auth.example.com", "db.example.com"},
+				origins: []string{"https://example.com", "https://client.example.com", "https://db.example.com"},
+				domains: []string{"example.com", "client.example.com", "db.example.com"},
 			},
 			{
 				origins: []string{"http://localhost:8000", "http://localhost:8888", "http://localhost:4444"},
 				domains: []string{"localhost"},
 			},
 			{
-				origins: []string{"https://example.com", "https://auth.example.com", "https://db.example.com", "http://localhost:8000", "http://localhost:8888", "http://localhost:4444"},
-				domains: []string{"example.com", "auth.example.com", "db.example.com", "localhost"},
+				origins: []string{"https://example.com", "https://client.example.com", "https://db.example.com", "http://localhost:8000", "http://localhost:8888", "http://localhost:4444"},
+				domains: []string{"example.com", "client.example.com", "db.example.com", "localhost"},
 			},
 		}
 

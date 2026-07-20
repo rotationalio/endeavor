@@ -9,9 +9,9 @@ import (
 
 	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
-	"go.rtnl.ai/endeavor/pkg" // TODO: cannot import this from endeavor
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/http" // TODO: cannot import this from endeavor
+	"go.rtnl.ai/endeavor/pkg/http"
 )
 
 // Default options for the OpenAI client.
@@ -44,14 +44,14 @@ func New(conf client.Config) (*oai.Client, error) {
 	// TODO: support workload identity provider credentials.
 	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
-		switch conf.Credentials.CredentialsType() {
-		case client.CredentialsTypeAPIKey:
+		switch conf.Credentials.Type {
+		case client.AuthTypeAPIKey:
 			key, err := conf.Credentials.GetAPIKey()
 			if err != nil {
 				return nil, err
 			}
 			opts = append(opts, option.WithAPIKey(key))
-		case client.CredentialsTypeOpenAIOrganization:
+		case client.AuthTypeOpenAIOrganization:
 			organization, project, err := conf.Credentials.GetOpenAIOrganization()
 			if err != nil {
 				return nil, err

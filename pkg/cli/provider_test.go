@@ -8,11 +8,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/auth"
 	. "go.rtnl.ai/endeavor/pkg/cli"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -57,7 +57,7 @@ func TestRunProviderAdd(t *testing.T) {
 		rows := mustProviderCredentialsByProviderID(t, st, provider.ID)
 		require.Len(t, rows, 1)
 		require.Equal(t, "default", rows[0].Name)
-		require.Equal(t, auth.AuthTypeAPIKey, rows[0].AuthType)
+		require.Equal(t, client.AuthTypeAPIKey, rows[0].AuthType)
 		require.True(t, rows[0].IsDefault)
 
 		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, rows[0].SecretID)
@@ -186,7 +186,7 @@ func TestProviderHelpers(t *testing.T) {
 		require.Equal(t, "https://openrouter.ai/api/v1", payload.Endpoint)
 		require.Equal(t, "https://openrouter.ai/api/v1/models", payload.CatalogURL)
 		require.Equal(t, enum.APITypeOpenAIChatCompletions, payload.APIType)
-		require.Equal(t, auth.AuthTypeAPIKey, creds.Type)
+		require.Equal(t, client.AuthTypeAPIKey, creds.Type)
 		require.Equal(t, "secret", creds.APIKey)
 	})
 
@@ -194,7 +194,7 @@ func TestProviderHelpers(t *testing.T) {
 		creds, err := CredentialsFromOptionsForTest("", "  secret  ")
 		require.NoError(t, err)
 		require.NotNil(t, creds)
-		require.Equal(t, auth.AuthTypeAPIKey, creds.Type)
+		require.Equal(t, client.AuthTypeAPIKey, creds.Type)
 		require.Equal(t, "secret", creds.APIKey)
 	})
 }
