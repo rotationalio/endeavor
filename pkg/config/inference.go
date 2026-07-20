@@ -6,11 +6,6 @@ import (
 	"go.rtnl.ai/confire"
 )
 
-// HorizonConfig specifies the configuration for the horizon server
-type HorizonConfig struct {
-	RendererCacheSize int `split_words:"true" default:"128" desc:"the size of the renderer cache"`
-}
-
 // InferenceConfig specifies the configuration for the inference client
 // TODO: replace with providers configuration loaded from the database.
 type InferenceConfig struct {
@@ -29,13 +24,6 @@ func (c InferenceConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Required("inference", "endpointURL"))
 	}
 
-	return err
-}
-
-func (c HorizonConfig) Validate() (err error) {
-	if c.RendererCacheSize < 1 {
-		err = confire.Join(err, confire.Invalid("horizon", "rendererCacheSize", "must be greater than 0"))
-	}
 	return err
 }
 

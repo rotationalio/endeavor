@@ -717,7 +717,7 @@ func (s *Server) reloadTaskRoutes() (err error) {
 
 	// Extract the set of Horizon handlers from the archive.
 	var handlers []horizon.Handler
-	if handlers, err = horizon.Handlers(loader); err != nil {
+	if handlers, err = horizon.Handlers(s.conf.Horizon, loader); err != nil {
 		return err
 	}
 

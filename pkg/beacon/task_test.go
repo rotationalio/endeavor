@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/beacon"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/horizon/beacon"
 )
 
 // TestStartBackgroundRefreshDisabled verifies disabled refresh configurations are no-ops.

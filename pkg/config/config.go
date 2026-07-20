@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/confire/validate"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -46,7 +47,7 @@ type Config struct {
 	CSRF              CSRFConfig
 	Secure            secure.Config
 	Inference         InferenceConfig
-	Horizon           HorizonConfig
+	Horizon           horizon.Config
 	MCP               MCPConfig
 	Tasks             TasksConfig
 	Compass           CompassConfig

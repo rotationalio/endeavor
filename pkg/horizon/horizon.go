@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -253,7 +252,9 @@ var (
 func Render(prompts Prompts, context Context) (input []Message, err error) {
 	// Ensure the renderer cache is initialized only once.
 	renderInit.Do(func() {
-		size := config.MustGet().Horizon.RendererCacheSize
+		// TODO: get the config from a render factory.
+		size := 116
+		// size := config.MustGet().Horizon.RendererCacheSize
 		if rendererCache, renderErr = render.NewCache(size, nil); renderErr != nil {
 			slog.Error("could not initialize renderer cache", slog.Any("error", renderErr))
 		}
