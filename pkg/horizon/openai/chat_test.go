@@ -9,10 +9,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 	"go.rtnl.ai/x/semver"
@@ -33,10 +33,11 @@ func TestChatIntegration(t *testing.T) {
 	}
 
 	conftest.InstallConfig(t, "")
-	conf := client.Config{
-		Type:        enum.ClientTypeInference,
-		Credentials: credtest.APIKey(conftest.RequireOpenRouterAPIKey(t)),
-		Endpoint:    conftest.RequireOpenRouterEndpointURL(t),
+	conf := config.Provider{
+		APIType:           types.APITypeOpenAIChatCompletions,
+		ProviderType:      types.ProviderTypeOpenRouter,
+		Credentials:       credtest.APIKey(conftest.RequireOpenRouterAPIKey(t)),
+		InferenceEndpoint: conftest.RequireOpenRouterEndpointURL(t),
 	}
 
 	client, err := openai.NewChatCompletions(conf)

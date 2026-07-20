@@ -13,9 +13,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -216,27 +216,23 @@ func (c *OpenRouterV1) ChatCompleteBatch(ctx context.Context, model string, mess
 // Import and Export
 // ===========================================================================
 
-// Creates a new OpenRouter API v1 client from a client configuration.
-func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
-	if clientConfig.Type != enum.ClientTypeInference {
-		return nil, fmt.Errorf("client type is not inference: %s", clientConfig.Type)
-	}
-
-	if clientConfig.Credentials == nil {
+// Creates a new OpenRouter API v1 client from a provider configuration.
+func Import(providerConfig *horizonconfig.Provider) (*OpenRouterV1, error) {
+	if providerConfig.Credentials == nil {
 		return nil, fmt.Errorf("client credentials are required")
 	}
 
-	if clientConfig.Credentials.Type() != auth.AuthTypeAPIKey {
-		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type())
+	if providerConfig.Credentials.Type() != auth.AuthTypeAPIKey {
+		return nil, fmt.Errorf("client credentials type is not api key: %s", providerConfig.Credentials.Type())
 	}
 
-	apiKey, err := clientConfig.Credentials.APIKey()
+	apiKey, err := providerConfig.Credentials.APIKey()
 	if err != nil {
 		return nil, fmt.Errorf("client api key is required: %w", err)
 	}
 
 	infer := config.InferenceConfig{
-		EndpointURL: clientConfig.Endpoint,
+		EndpointURL: providerConfig.InferenceEndpoint,
 		APIKey:      apiKey,
 	}
 	if err := infer.Validate(); err != nil {
@@ -245,20 +241,20 @@ func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
 	return New(infer)
 }
 
-// Exports the client configuration for the OpenRouter API v1 client.
+// Exports the provider configuration for the OpenRouter API v1 client.
 // SECURITY NOTE: The credentials are stored and exported in plain text!
-func (c *OpenRouterV1) Export() (*client.Config, error) {
+func (c *OpenRouterV1) Export() (*horizonconfig.Provider, error) {
 	token, err := c.creds.AccessToken()
 	if err != nil {
 		return nil, err
 	}
 
-	return &client.Config{
-		ID:          ulid.Zero, // ID is not used for OpenRouter API v1 clients
-		Type:        enum.ClientTypeInference,
-		Name:        "Rotational.ai OpenRouter API v1 Client",
-		Endpoint:    c.endpoint.String(),
-		Credentials: credentials.APIKey(token),
+	return &horizonconfig.Provider{
+		ID:                ulid.Zero, // ID is not used for OpenRouter API v1 clients
+		Name:              "Rotational.ai OpenRouter API v1 Client",
+		ProviderType:      types.ProviderTypeOpenRouter,
+		InferenceEndpoint: c.endpoint.String(),
+		Credentials:       credentials.APIKey(token),
 	}, nil
 }
 

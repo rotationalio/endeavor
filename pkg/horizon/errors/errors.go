@@ -6,8 +6,10 @@ import (
 )
 
 var (
-	ErrNoModelOutput              = errors.New("no output response returned from the model")
+	ErrInvalidCatalogEndpoint     = errors.New("invalid catalog endpoint")
+	ErrInvalidInferenceEndpoint   = errors.New("invalid inference endpoint")
 	ErrNoJSONSchema               = errors.New("cannot derive JSON schema without schema data or URI")
+	ErrNoModelOutput              = errors.New("no output response returned from the model")
 	ErrTaskArchiveBootstrapFailed = errors.New("horizon task archive bootstrap failed")
 )
 
