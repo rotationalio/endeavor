@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 	"go.rtnl.ai/x/semver"
@@ -35,7 +36,7 @@ func TestChatIntegration(t *testing.T) {
 	conf := client.Config{
 		Type: enum.ClientTypeInference,
 		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: conftest.RequireOpenRouterAPIKey(t),
 		},
 		Endpoint: conftest.RequireOpenRouterEndpointURL(t),

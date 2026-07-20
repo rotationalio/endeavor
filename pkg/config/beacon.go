@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 )
 
 // BeaconConfig specifies the configuration for Beacon fixture refresh.
@@ -28,8 +29,8 @@ func (c BeaconConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
-	if c.Credentials.Type != client.AuthTypeUnknown {
-		if c.Credentials.Type != client.AuthTypeBasic {
+	if c.Credentials.Type != auth.AuthTypeUnknown {
+		if c.Credentials.Type != auth.AuthTypeBasic {
 			err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
 		} else if _, _, cerr := c.Credentials.GetBasicAuth(); cerr != nil {
 			err = confire.Join(err, confire.Invalid("", "credentials", cerr.Error()))

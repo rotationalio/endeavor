@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 )
 
 // TestCredentialsValidate verifies complete auth-type-specific validation behavior.
@@ -26,34 +27,34 @@ func TestCredentialsValidate(t *testing.T) {
 	})
 
 	t.Run("APIKeyValid", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: "secret"}
+		creds := &client.Credentials{Type: auth.AuthTypeAPIKey, APIKey: "secret"}
 		require.NoError(t, creds.Validate())
 	})
 
 	t.Run("APIKeyValidTrimsWhitespace", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: "  secret  "}
+		creds := &client.Credentials{Type: auth.AuthTypeAPIKey, APIKey: "  secret  "}
 		require.NoError(t, creds.Validate())
 		require.Equal(t, "secret", creds.APIKey)
 	})
 
 	t.Run("MissingAPIKey", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeAPIKey}
+		creds := &client.Credentials{Type: auth.AuthTypeAPIKey}
 		errtest.RequireValidationFields(t, creds.Validate(), "api_key")
 	})
 
 	t.Run("TokenValid", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeToken, Token: "token-value"}
+		creds := &client.Credentials{Type: auth.AuthTypeToken, Token: "token-value"}
 		require.NoError(t, creds.Validate())
 	})
 
 	t.Run("MissingToken", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeToken}
+		creds := &client.Credentials{Type: auth.AuthTypeToken}
 		errtest.RequireValidationFields(t, creds.Validate(), "token")
 	})
 
 	t.Run("BasicValid", func(t *testing.T) {
 		creds := &client.Credentials{
-			Type:     client.AuthTypeBasic,
+			Type:     auth.AuthTypeBasic,
 			Username: "username",
 			Password: "password",
 		}
@@ -61,13 +62,13 @@ func TestCredentialsValidate(t *testing.T) {
 	})
 
 	t.Run("BasicMissingFields", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeBasic}
+		creds := &client.Credentials{Type: auth.AuthTypeBasic}
 		errtest.RequireValidationFields(t, creds.Validate(), "username", "password")
 	})
 
 	t.Run("OAuth2ClientValid", func(t *testing.T) {
 		creds := &client.Credentials{
-			Type:         client.AuthTypeOAuth2Client,
+			Type:         auth.AuthTypeOAuth2Client,
 			ClientID:     "client-id",
 			ClientSecret: "client-secret",
 		}
@@ -75,26 +76,26 @@ func TestCredentialsValidate(t *testing.T) {
 	})
 
 	t.Run("OAuth2ClientMissingFields", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeOAuth2Client}
+		creds := &client.Credentials{Type: auth.AuthTypeOAuth2Client}
 		errtest.RequireValidationFields(t, creds.Validate(), "client_id", "client_secret")
 	})
 
 	t.Run("OAuth2RefreshValid", func(t *testing.T) {
 		creds := &client.Credentials{
-			Type:         client.AuthTypeOAuth2Refresh,
+			Type:         auth.AuthTypeOAuth2Refresh,
 			RefreshToken: "refresh-token",
 		}
 		require.NoError(t, creds.Validate())
 	})
 
 	t.Run("OAuth2RefreshMissingRefreshToken", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeOAuth2Refresh}
+		creds := &client.Credentials{Type: auth.AuthTypeOAuth2Refresh}
 		errtest.RequireValidationFields(t, creds.Validate(), "refresh_token")
 	})
 
 	t.Run("OpenAIOrganizationValid", func(t *testing.T) {
 		creds := &client.Credentials{
-			Type:         client.AuthTypeOpenAIOrganization,
+			Type:         auth.AuthTypeOpenAIOrganization,
 			Organization: "org",
 			Project:      "project",
 		}
@@ -102,7 +103,7 @@ func TestCredentialsValidate(t *testing.T) {
 	})
 
 	t.Run("OpenAIOrganizationMissingFields", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthTypeOpenAIOrganization}
+		creds := &client.Credentials{Type: auth.AuthTypeOpenAIOrganization}
 		errtest.RequireValidationFields(t, creds.Validate(), "organization", "project")
 	})
 
@@ -113,7 +114,7 @@ func TestCredentialsValidate(t *testing.T) {
 	})
 
 	t.Run("UnsupportedType", func(t *testing.T) {
-		creds := &client.Credentials{Type: client.AuthType(255)}
+		creds := &client.Credentials{Type: auth.AuthType(255)}
 		errtest.RequireValidationFields(t, creds.Validate(), "type")
 	})
 }
@@ -128,34 +129,34 @@ func TestCredentialsNormalize(t *testing.T) {
 		{
 			name: "APIKey",
 			in: &client.Credentials{
-				Type:   client.AuthTypeAPIKey,
+				Type:   auth.AuthTypeAPIKey,
 				APIKey: "  secret  ",
 			},
 			want: &client.Credentials{
-				Type:   client.AuthTypeAPIKey,
+				Type:   auth.AuthTypeAPIKey,
 				APIKey: "secret",
 			},
 		},
 		{
 			name: "Token",
 			in: &client.Credentials{
-				Type:  client.AuthTypeToken,
+				Type:  auth.AuthTypeToken,
 				Token: "  token-value  ",
 			},
 			want: &client.Credentials{
-				Type:  client.AuthTypeToken,
+				Type:  auth.AuthTypeToken,
 				Token: "token-value",
 			},
 		},
 		{
 			name: "Basic",
 			in: &client.Credentials{
-				Type:     client.AuthTypeBasic,
+				Type:     auth.AuthTypeBasic,
 				Username: "  user  ",
 				Password: "  pass  ",
 			},
 			want: &client.Credentials{
-				Type:     client.AuthTypeBasic,
+				Type:     auth.AuthTypeBasic,
 				Username: "user",
 				Password: "pass",
 			},
@@ -163,12 +164,12 @@ func TestCredentialsNormalize(t *testing.T) {
 		{
 			name: "OAuth2Client",
 			in: &client.Credentials{
-				Type:         client.AuthTypeOAuth2Client,
+				Type:         auth.AuthTypeOAuth2Client,
 				ClientID:     "  client-id  ",
 				ClientSecret: "  client-secret  ",
 			},
 			want: &client.Credentials{
-				Type:         client.AuthTypeOAuth2Client,
+				Type:         auth.AuthTypeOAuth2Client,
 				ClientID:     "client-id",
 				ClientSecret: "client-secret",
 			},
@@ -176,23 +177,23 @@ func TestCredentialsNormalize(t *testing.T) {
 		{
 			name: "OAuth2Refresh",
 			in: &client.Credentials{
-				Type:         client.AuthTypeOAuth2Refresh,
+				Type:         auth.AuthTypeOAuth2Refresh,
 				RefreshToken: "  refresh-token  ",
 			},
 			want: &client.Credentials{
-				Type:         client.AuthTypeOAuth2Refresh,
+				Type:         auth.AuthTypeOAuth2Refresh,
 				RefreshToken: "refresh-token",
 			},
 		},
 		{
 			name: "OpenAIOrganization",
 			in: &client.Credentials{
-				Type:         client.AuthTypeOpenAIOrganization,
+				Type:         auth.AuthTypeOpenAIOrganization,
 				Organization: "  org  ",
 				Project:      "  project  ",
 			},
 			want: &client.Credentials{
-				Type:         client.AuthTypeOpenAIOrganization,
+				Type:         auth.AuthTypeOpenAIOrganization,
 				Organization: "org",
 				Project:      "project",
 			},

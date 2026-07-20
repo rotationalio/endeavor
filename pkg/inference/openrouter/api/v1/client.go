@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -224,7 +225,7 @@ func Import(clientConfig *client.Config) (*OpenRouterV1, error) {
 		return nil, fmt.Errorf("client credentials are required")
 	}
 
-	if clientConfig.Credentials.Type != client.AuthTypeAPIKey {
+	if clientConfig.Credentials.Type != auth.AuthTypeAPIKey {
 		return nil, fmt.Errorf("client credentials type is not api key: %s", clientConfig.Credentials.Type)
 	}
 
@@ -256,7 +257,7 @@ func (c *OpenRouterV1) Export() (*client.Config, error) {
 		Name:     "Rotational.ai OpenRouter API v1 Client",
 		Endpoint: c.endpoint.String(),
 		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: token,
 		},
 	}, nil

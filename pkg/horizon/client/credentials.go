@@ -4,13 +4,14 @@ import (
 	"strings"
 
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 )
 
 // Credentials is a union of all the possible credential types.
 // TODO: specify workload identity provider credentials.
 // SECURITY NOTE: The credentials are stored and exported in plain text!
 type Credentials struct {
-	Type AuthType `json:"type" yaml:"type" msg:"type"`
+	Type auth.AuthType `json:"type" yaml:"type" msg:"type"`
 
 	// AuthTypeAPIKey
 	APIKey string `json:"api_key,omitempty" yaml:"apikey,omitempty" msg:"apikey,omitempty"`
@@ -63,7 +64,7 @@ func (c *Credentials) Validate() (err error) {
 	// Allow unknown/empty credentials for optional embedding contexts (e.g. config
 	// structs). API handlers should call ValidateFor("credentials") when the
 	// payload must be explicit and typed.
-	if c.Type == AuthTypeUnknown && !c.hasValues() {
+	if c.Type == auth.AuthTypeUnknown && !c.hasValues() {
 		return nil
 	}
 
@@ -84,38 +85,38 @@ func (c *Credentials) ValidateFor(field string) (err error) {
 
 	c.Normalize()
 
-	if c.Type == AuthTypeUnknown {
+	if c.Type == auth.AuthTypeUnknown {
 		return apperrors.ValidationError(err, apperrors.IncorrectField("type", "must be a supported auth type"))
 	}
 
 	switch c.Type {
-	case AuthTypeAPIKey:
+	case auth.AuthTypeAPIKey:
 		if c.APIKey == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("api_key"))
 		}
-	case AuthTypeToken:
+	case auth.AuthTypeToken:
 		if c.Token == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("token"))
 		}
-	case AuthTypeBasic:
+	case auth.AuthTypeBasic:
 		if c.Username == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("username"))
 		}
 		if c.Password == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("password"))
 		}
-	case AuthTypeOAuth2Client:
+	case auth.AuthTypeOAuth2Client:
 		if c.ClientID == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("client_id"))
 		}
 		if c.ClientSecret == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("client_secret"))
 		}
-	case AuthTypeOAuth2Refresh:
+	case auth.AuthTypeOAuth2Refresh:
 		if c.RefreshToken == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("refresh_token"))
 		}
-	case AuthTypeOpenAIOrganization:
+	case auth.AuthTypeOpenAIOrganization:
 		if c.Organization == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("organization"))
 		}
@@ -146,7 +147,7 @@ func (c *Credentials) GetAPIKey() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != AuthTypeAPIKey {
+	if c.Type != auth.AuthTypeAPIKey {
 		return "", ErrWrongAuthType
 	}
 	if c.APIKey == "" {
@@ -160,7 +161,7 @@ func (c *Credentials) GetToken() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != AuthTypeToken {
+	if c.Type != auth.AuthTypeToken {
 		return "", ErrWrongAuthType
 	}
 	if c.Token == "" {
@@ -174,7 +175,7 @@ func (c *Credentials) GetBasicAuth() (username, password string, err error) {
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != AuthTypeBasic {
+	if c.Type != auth.AuthTypeBasic {
 		return "", "", ErrWrongAuthType
 	}
 	if c.Username == "" || c.Password == "" {
@@ -188,7 +189,7 @@ func (c *Credentials) GetOAuth2Client() (clientID, clientSecret string, err erro
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != AuthTypeOAuth2Client {
+	if c.Type != auth.AuthTypeOAuth2Client {
 		return "", "", ErrWrongAuthType
 	}
 	if c.ClientID == "" || c.ClientSecret == "" {
@@ -202,7 +203,7 @@ func (c *Credentials) GetOAuth2Refresh() (string, error) {
 	if c == nil {
 		return "", ErrCredentialsNil
 	}
-	if c.Type != AuthTypeOAuth2Refresh {
+	if c.Type != auth.AuthTypeOAuth2Refresh {
 		return "", ErrWrongAuthType
 	}
 	if c.RefreshToken == "" {
@@ -216,7 +217,7 @@ func (c *Credentials) GetOpenAIOrganization() (organization, project string, err
 	if c == nil {
 		return "", "", ErrCredentialsNil
 	}
-	if c.Type != AuthTypeOpenAIOrganization {
+	if c.Type != auth.AuthTypeOpenAIOrganization {
 		return "", "", ErrWrongAuthType
 	}
 	if c.Organization == "" || c.Project == "" {

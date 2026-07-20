@@ -1,4 +1,4 @@
-package client
+package auth
 
 //go:generate enumify -names AuthTypeNames
 

@@ -23,7 +23,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
@@ -190,8 +190,8 @@ type Store struct {
 	OnCreateIntegration             func(*models.Integration) (sql.Result, error)
 	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(*models.Integration) error
-	OnUpdateIntegrationStatus       func(ulid.ULID, client.Status) error
-	OnAtomicUpdateIntegrationStatus func(ulid.ULID, client.Status, client.Status) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, clienttype.Status) error
+	OnAtomicUpdateIntegrationStatus func(ulid.ULID, clienttype.Status, clienttype.Status) error
 	OnDeleteIntegration             func(ulid.ULID) (sql.Result, error)
 
 	// LicenseStore callbacks
@@ -257,7 +257,7 @@ type Store struct {
 	OnCreateProvider       func(*models.Provider) (sql.Result, error)
 	OnRetrieveProvider     func(sql.NamedArg) (*models.Provider, error)
 	OnUpdateProvider       func(*models.Provider) error
-	OnUpdateProviderStatus func(sql.NamedArg, client.Status) error
+	OnUpdateProviderStatus func(sql.NamedArg, clienttype.Status) error
 	OnDeleteProvider       func(sql.NamedArg) (sql.Result, error)
 	OnProviderExists       func(sql.NamedArg) (ulid.ULID, error)
 

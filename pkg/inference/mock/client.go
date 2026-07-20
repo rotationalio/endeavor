@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/ulid"
 )
@@ -88,7 +89,7 @@ func (c *Client) Export() (*client.Config, error) {
 		Name:     "Mock Client",
 		Endpoint: "mock://localhost:8080",
 		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: "mock",
 		},
 	}, nil

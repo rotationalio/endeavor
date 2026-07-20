@@ -13,6 +13,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -62,9 +64,9 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Slug:          "openai",
 		Link:          sql.NullString{String: "https://openai.com", Valid: true},
 		Description:   sql.NullString{String: "Provider", Valid: true},
-		ProviderType:  client.ProviderTypeOpenAI,
+		ProviderType:  clienttype.ProviderTypeOpenAI,
 		Endpoint:      "https://api.openai.com",
-		APIType:       client.APITypeOpenAIChatCompletions,
+		APIType:       clienttype.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
 	}
@@ -108,14 +110,14 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{
 			ProviderCredential: api.ProviderCredential{
 				Name:      "Primary",
-				AuthType:  client.AuthTypeAPIKey,
+				AuthType:  auth.AuthTypeAPIKey,
 				LastUsed:  time.Now(),
 				Created:   time.Now(),
 				Modified:  time.Now(),
 				IsDefault: true,
 			},
 			Credentials: &client.Credentials{
-				Type:   client.AuthTypeAPIKey,
+				Type:   auth.AuthTypeAPIKey,
 				APIKey: "secret",
 			},
 		}
@@ -146,7 +148,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		ProviderID: ulid.Make(),
 		SecretID:   ulid.Make(),
 		Name:       "Primary",
-		AuthType:   client.AuthTypeAPIKey,
+		AuthType:   auth.AuthTypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
 		Created:    fields.TimeNow(),
@@ -170,14 +172,14 @@ func TestProviderCredentialConversions(t *testing.T) {
 			SelfHosted: true,
 		},
 		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: "secret",
 		},
 	}
 	model := form.Model(row.ProviderID, row.SecretID)
 	require.Equal(t, row.ProviderID, model.ProviderID)
 	require.Equal(t, row.SecretID, model.SecretID)
-	require.Equal(t, client.AuthTypeAPIKey, model.AuthType)
+	require.Equal(t, auth.AuthTypeAPIKey, model.AuthType)
 	require.True(t, model.SelfHosted)
 }
 

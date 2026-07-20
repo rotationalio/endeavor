@@ -8,7 +8,7 @@ import (
 	"go.rtnl.ai/tidal"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/fields"
@@ -26,9 +26,9 @@ func (s *storeSuite) TestProviderCRUDRoundTrip() {
 
 	provider := &models.Provider{
 		Name:         fmt.Sprintf("Store Provider %s", suffix),
-		ProviderType: client.ProviderTypeOpenAI,
+		ProviderType: clienttype.ProviderTypeOpenAI,
 		Endpoint:     "https://example.com/api",
-		APIType:      client.APITypeOpenAIChatCompletions,
+		APIType:      clienttype.APITypeOpenAIChatCompletions,
 		CatalogURL:   "https://example.com/catalog",
 		Extra:        fields.NullJSONB{JSONB: fields.JSONB(`{"region":"us"}`), Valid: true},
 	}

@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
@@ -408,7 +409,7 @@ func TestExport(t *testing.T) {
 	require.Equal(t, "Rotational.ai OpenRouter API v1 Client", out.Name)
 	require.Equal(t, "https://openrouter.example/api", out.Endpoint)
 	require.NotNil(t, out.Credentials)
-	require.Equal(t, client.AuthTypeAPIKey, out.Credentials.Type)
+	require.Equal(t, auth.AuthTypeAPIKey, out.Credentials.Type)
 	require.Equal(t, "secret-key", out.Credentials.APIKey)
 }
 
@@ -419,7 +420,7 @@ func TestImport(t *testing.T) {
 		Type:     enum.ClientTypeInference,
 		Endpoint: "https://openrouter.ai/api/v1",
 		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: "k",
 		},
 	}
@@ -447,7 +448,7 @@ func TestImport(t *testing.T) {
 	t.Run("wrong_credentials_type", func(t *testing.T) {
 		// OAuth/token-style creds are not supported for this importer; only API key.
 		bad := *valid
-		bad.Credentials = &client.Credentials{Type: client.AuthTypeToken, Token: "t"}
+		bad.Credentials = &client.Credentials{Type: auth.AuthTypeToken, Token: "t"}
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "credentials type is not api key")
@@ -456,7 +457,7 @@ func TestImport(t *testing.T) {
 	t.Run("empty_api_key", func(t *testing.T) {
 		// API key string must be non-empty so the client can set Authorization on requests.
 		bad := *valid
-		bad.Credentials = &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: ""}
+		bad.Credentials = &client.Credentials{Type: auth.AuthTypeAPIKey, APIKey: ""}
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "api key is required")

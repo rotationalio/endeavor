@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 )
 
@@ -28,7 +29,7 @@ func LoadRunner() (_ horizon.Runner, err error) {
 	clientConf := client.Config{
 		Type: enum.ClientTypeInference,
 		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
+			Type:   auth.AuthTypeAPIKey,
 			APIKey: conf.Inference.APIKey,
 		},
 		Endpoint: conf.Inference.EndpointURL,

@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	clienttype "go.rtnl.ai/endeavor/pkg/horizon/client/type"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
@@ -45,9 +46,9 @@ type Model struct {
 	Limits         fields.NullJSONB      // Additional rate or usage limits
 	IsModerated    sql.NullBool          // Whether the provider moderates model outputs
 	EnergyUsage    fields.NullJSONB      // Energy usage metadata for the model
-	APIType        client.APIType        // Model-specific API; unknown inherits Provider.APIType
+	APIType        clienttype.APIType    // Model-specific API; unknown inherits Provider.APIType
 	Endpoint       sql.NullString        // Override endpoint URL for the model
-	AuthType       client.AuthType       // The authentication method used to access the model
+	AuthType       auth.AuthType         // The authentication method used to access the model
 	Credentials    ulid.NullULID         // The ID of the credentials used to access the model
 	UsageID        ulid.NullULID         // The ID of the cached usage aggregate for this model
 	Restricted     bool                  // Whether the model is restricted by a governance policy
