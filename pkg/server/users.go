@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -73,18 +75,25 @@ func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusInternalServerError, err, "could not process user data")
 	}
 	user.Cached = fields.TimeNow()
-	user.Created = fields.Time(user.Cached.Time())
-	user.Modified = fields.Time(user.Cached.Time())
+	user.Modified = user.Cached
 
-	// Try to update the user, creating them if they don't exist
-	if err = s.store.UpdateUser(ctx, user); err != nil {
-		if !errors.Is(err, tidal.ErrNotFound) {
-			return api.Error(http.StatusInternalServerError, err, "could not create user")
-		}
+	err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		// Try to update the user, creating them if they don't exist
+		if err = tx.UpdateUser(user); err != nil {
+			if !errors.Is(err, tidal.ErrNotFound) {
+				return err
+			}
 
-		if err = s.store.CreateUser(ctx, user); err != nil {
-			return api.Error(http.StatusInternalServerError, err, "could not create user")
+			// Create the user as-is so the ID is set properly.
+			user.Created = user.Cached
+			if _, err = tx.CreateUserAsIs(user); err != nil {
+				return err
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return s.ReplyStoreError(err, resource.User)
 	}
 
 	c.JSON(http.StatusOK, api.NewUser(user))
@@ -103,7 +112,7 @@ func (s *Server) SyncDeleteUser(ctx context.Context, c *gin.Context) (herr *erro
 		return herr
 	}
 
-	if err = s.store.DeleteUser(ctx, id); err != nil {
+	if err = s.store.DeleteUser(ctx, sql.Named("id", id)); err != nil {
 		return s.ReplyStoreError(err, resource.User)
 	}
 
