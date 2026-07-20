@@ -483,7 +483,9 @@ type UsageStore interface {
 type UserStore interface {
 	ListUsers(filter.ListFilter) (tidal.Cursor[*models.User], error)
 	CreateUser(*models.User) (sql.Result, error)
-	RetrieveUser(ulid.ULID) (*models.User, error)
+	// Creates a user as-is, with no prep or validation.
+	CreateUserAsIs(*models.User) (sql.Result, error)
+	RetrieveUser(sql.NamedArg) (*models.User, error)
 	UpdateUser(*models.User) error
-	DeleteUser(ulid.ULID) (sql.Result, error)
+	DeleteUser(sql.NamedArg) (sql.Result, error)
 }
