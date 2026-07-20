@@ -4,11 +4,11 @@ import (
 	"database/sql"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/fields"

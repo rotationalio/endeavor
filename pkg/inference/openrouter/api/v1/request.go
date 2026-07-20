@@ -28,7 +28,7 @@ func userAgent() string {
 }
 
 // NewRequest resolves method and path against the client endpoint, applies query params and
-// options, and sets JSON Accept/Content-Type plus Bearer client. Non-nil body bytes from
+// options, and sets JSON Accept/Content-Type plus Bearer auth. Non-nil body bytes from
 // [WithData] are sent as the raw request body.
 func (c *OpenRouterV1) NewRequest(ctx context.Context, method, path string, options ...RequestOption) (req *http.Request, err error) {
 	opts := &Options{}

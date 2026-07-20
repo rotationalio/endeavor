@@ -229,7 +229,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 // [mcp.IntegrationRefreshTask] would mark an integration auth_required while a workspace OAuth
 // connect job is still in flight (refresh exits early when an interactive connect job is running).
 // Expected: [mcp.IntegrationRefreshTask.Do] while the job awaits the browser must not set
-// [go.rtnl.ai/endeavor/pkg/client.IntegrationStatusAuthRequired] on the shared integration; after
+// [go.rtnl.ai/endeavor/pkg/enum.IntegrationStatusAuthRequired] on the shared integration; after
 // simulating the browser GET to the authorize URL, the connect job reaches phase succeeded before teardown.
 //
 // Real [mcp.BeginIntegrationOAuthConnect] is safe here: refresh returns before [cache.SafeMap.GetOrCreate],
@@ -264,7 +264,7 @@ func TestOAuthE2E_RefreshSkipsAuthRequiredDuringBrowserOAuth(t *testing.T) {
 // TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob ensures we still persist auth_required when
 // there is no in-flight connect job (guards against skipping the mark unconditionally).
 // Expected: [mcp.IntegrationRefreshTask.Do] completes without error and the shared integration’s
-// status becomes [go.rtnl.ai/endeavor/pkg/client.IntegrationStatusAuthRequired] because OAuth is required and no workspace connect job is active.
+// status becomes [go.rtnl.ai/endeavor/pkg/enum.IntegrationStatusAuthRequired] because OAuth is required and no workspace connect job is active.
 func TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob(t *testing.T) {
 	// Setup — fake MCP + IdP; no BeginIntegrationOAuthConnect, so refresh does not early-exit for an in-flight connect job.
 	id, sh, _, st := setupOAuthE2E(t, nil)
@@ -296,7 +296,7 @@ func TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR(t *testing.T) {
 }
 
 // TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR ensures the workspace
-// OAuth connect job persists [client.ClientStatusRegRequired] when
+// OAuth connect job persists [enum.ClientStatusRegRequired] when
 // registration_endpoint is absent (production passes allowOAuthUpdate for this
 // failure).
 func TestOAuthE2E_OAuthConnectPersistsRegRequiredWithoutDCR(t *testing.T) {

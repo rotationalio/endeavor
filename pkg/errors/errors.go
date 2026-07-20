@@ -83,18 +83,9 @@ var (
 	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
 
-	// Horizon errors
-	ErrCatalogRequired         = errors.New("catalog client is required but missing")
-	ErrInferenceRequired       = errors.New("inference client is required but missing")
-	ErrProviderRequired        = errors.New("provider is required but missing")
-	ErrUnsupportedProviderType = errors.New("unsupported provider type")
-	ErrUnsupportedAPIType      = errors.New("unsupported api type")
-	ErrInvalidURL              = errors.New("invalid url")
-	ErrInvalidCredentials      = errors.New("invalid credentials")
-
 	// This shouldn't happen errors
-	ErrUnknown       = errors.New("an unknown error occurred")
-	ErrUnimplemented = errors.New("operation is not implemented")
+	ErrUnknown        = errors.New("an unknown error occurred")
+	ErrNotImplemented = errors.New("operation is not implemented")
 )
 
 // In is a helper function to check if an error is in a list of errors.

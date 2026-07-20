@@ -275,7 +275,7 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls(t *te
 
 // TestShouldQueueIntegrationRefresh verifies periodic and startup refresh scheduling rules.
 // Cases are grouped into six sections: startup vs periodic, each with fresh, stale, or no
-// last refresh. Every [client.ClientStatus] is spelled out in each section.
+// last refresh. Every [enum.ClientStatus] is spelled out in each section.
 func TestShouldQueueIntegrationRefresh(t *testing.T) {
 	const interval = time.Hour
 	now := time.Now()

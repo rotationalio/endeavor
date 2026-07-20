@@ -82,9 +82,9 @@ func persistErrStatus(ctx context.Context, integrationID ulid.ULID, failure erro
 	return 0, false, nil
 }
 
-// statusFromErr maps transport/OAuth errors to [client.ClientStatusRegRequired] or
-// [client.ClientStatusAuthRequired]. httpRecorder is optional: when non-nil,
-// the last 401/403 response implies [client.ClientStatusAuthRequired] before
+// statusFromErr maps transport/OAuth errors to [enum.ClientStatusRegRequired] or
+// [enum.ClientStatusAuthRequired]. httpRecorder is optional: when non-nil,
+// the last 401/403 response implies [enum.ClientStatusAuthRequired] before
 // the error-chain heuristic.
 func statusFromErr(err error, httpRecorder *lastHTTPStatusTransport) (status client.Status, ok bool) {
 	if err == nil {

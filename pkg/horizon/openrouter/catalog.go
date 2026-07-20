@@ -21,5 +21,5 @@ func NewCatalogClient(url *url.URL, creds *client.Credentials) (*CatalogClient, 
 
 func (c *CatalogClient) FetchCatalog(_ context.Context) ([]horizon.Model, error) {
 	// TODO: fetch and map OpenRouter model catalog to []horizon.Model
-	return nil, errors.ErrUnimplemented
+	return nil, errors.ErrNotImplemented
 }

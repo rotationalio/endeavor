@@ -60,14 +60,14 @@ func (tx *Txn) AggregateUsage(usage *models.Usage) error {
 	if b, ok := tx.Tx.(UsageStoreBackend); ok {
 		return b.AggregateUsage(usage)
 	}
-	return errors.ErrUnimplemented
+	return errors.ErrNotImplemented
 }
 
 func (tx *Txn) RecordUsage(ref resource.Reference, generation *models.Generation) error {
 	if b, ok := tx.Tx.(UsageStoreBackend); ok {
 		return b.RecordUsage(ref, generation)
 	}
-	return errors.ErrUnimplemented
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================
