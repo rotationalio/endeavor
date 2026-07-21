@@ -96,12 +96,6 @@ function dismissExperimentCreatedAlert() {
   }, EXPERIMENT_CREATED_ALERT_DISMISS_MS);
 }
 
-// Use jQuery validate to validate the form.
-/* document.addEventListener("DOMContentLoaded", () => {
-  formValidation("#createExperimentForm");
-  dismissExperimentCreatedAlert();
-}); */
-
 // Handle user selecting/deselecting the "all tools" checkbox in the draft form.
 $(document).on("change", ".allTools", function () {
   const isChecked = this.checked;
@@ -131,17 +125,17 @@ $(document).on("change", ".allTools", function () {
   }, 3000);
 }); */
 
-// The edit experiment form will be swapped, so it must be validated once the DOM is settled.
-/* $(document).on("htmx:afterSettle", function (event) {
-  const editExperimentForm = "#editExperimentForm";
-  const $editForm = $(editExperimentForm);
-  if ($editForm.length === 0 || !$.contains(event.detail.target, $editForm[0])) {
+// The experiment form will be swapped, so it must be validated once the DOM is settled.
+$(document).on("htmx:afterSettle", function (event) {
+  const experimentForm = "#experimentForm";
+  const $experimentForm = $(experimentForm);
+  if ($experimentForm.length === 0 || !$.contains(event.detail.target, $experimentForm[0])) {
     return;
   }
-  formValidation(editExperimentForm);
-}); */
+  formValidation(experimentForm);
+});
 
-/* $(document).on("htmx:configRequest", function (evt) {
+$(document).on("htmx:configRequest", function (evt) {
   const elt = evt.detail?.elt;
   const p = evt.detail.parameters;
   const integration = p["available_capabilities.integration"];
@@ -169,4 +163,4 @@ $(document).on("change", ".allTools", function () {
       $("#integrationCardList").empty();
     }
   }
-}); */
+});
