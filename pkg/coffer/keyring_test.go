@@ -35,32 +35,53 @@ func TestOpenKeyring_ok(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestOpenKeyring_missingRow rejects when a configured key has no DB row.
-func TestOpenKeyring_missingRow(t *testing.T) {
+// TestOpenKeyring_autoRegistersMissingNamespace inserts a row when config adds a namespace.
+func TestOpenKeyring_autoRegistersMissingNamespace(t *testing.T) {
 	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	st := mockStoreWithKeys(t, liveKeyRow(t, coffer.DefaultNamespace, defLck))
 	cfg := config.CofferConfig{Keys: map[string]config.CofferKey{
 		coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
 		"acme":                  config.CofferKey(conftest.TestCofferKey2PEM),
 	}}
+
+	kr, err := coffer.OpenKeyring(context.Background(), st, cfg)
+	require.NoError(t, err)
+	_, err = kr.LockerFor("acme")
+	require.NoError(t, err)
+}
+
+// TestOpenKeyring_autoRegistersEmptyDatabase inserts the default namespace on first startup.
+func TestOpenKeyring_autoRegistersEmptyDatabase(t *testing.T) {
+	st := mockStoreWithKeys(t)
+	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
+	require.NoError(t, err)
+}
+
+// TestOpenKeyring_keyIDMismatch rejects when config key id differs from the live row.
+func TestOpenKeyring_keyIDMismatch(t *testing.T) {
+	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
+	st := mockStoreWithKeys(t, liveKeyRow(t, coffer.DefaultNamespace, defLck))
+	cfg := config.CofferConfig{Keys: map[string]config.CofferKey{
+		coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferKey2PEM),
+	}}
 	_, err := coffer.OpenKeyring(context.Background(), st, cfg)
 	require.Error(t, err)
 	require.ErrorIs(t, err, coffer.ErrActiveSetMismatch)
+	require.Contains(t, err.Error(), "retire")
 }
 
-// TestOpenKeyring_retiredRow rejects when the DB row for a namespace is retired.
-func TestOpenKeyring_retiredRow(t *testing.T) {
+// TestOpenKeyring_retiredRowAutoRegisters when the only row for a namespace is retired.
+func TestOpenKeyring_retiredRowAutoRegisters(t *testing.T) {
 	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, coffer.DefaultNamespace, defLck)
 	row.Retired = fields.TimeNow()
 	st := mockStoreWithKeys(t, row)
 	_, err := coffer.OpenKeyring(context.Background(), st, defaultTestConfig())
-	require.Error(t, err)
-	require.ErrorIs(t, err, coffer.ErrActiveSetMismatch)
+	require.NoError(t, err)
 }
 
-// TestOpenKeyring_namespaceMismatch rejects when row namespace differs from config.
-func TestOpenKeyring_namespaceMismatch(t *testing.T) {
+// TestOpenKeyring_orphanLiveRow rejects when a live DB row is not in config.
+func TestOpenKeyring_orphanLiveRow(t *testing.T) {
 	defLck := testLocker(t, conftest.TestCofferDefaultPEM)
 	row := liveKeyRow(t, coffer.DefaultNamespace, defLck)
 	row.Namespace = "wrong"

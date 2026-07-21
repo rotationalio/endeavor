@@ -11,9 +11,6 @@ var (
 	// ErrNilStore indicates a nil [store.CofferStore] was passed to coffer.
 	ErrNilStore = errors.New("coffer: nil store")
 
-	// ErrKeyNotRegistered indicates a configured key has no live DB row.
-	ErrKeyNotRegistered = errors.New("coffer: key not registered")
-
 	// ErrKeyRetired indicates a configured key row is retired.
 	ErrKeyRetired = errors.New("coffer: key retired")
 

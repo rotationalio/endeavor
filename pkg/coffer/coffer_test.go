@@ -9,10 +9,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
-	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/filter"
 )
 
 // TestDefault_BeforeInit returns false when Init has not run.
@@ -26,14 +22,11 @@ func TestDefault_BeforeInit(t *testing.T) {
 	require.False(t, ok)
 }
 
-// TestInit_OpenKeyringRequiresKeys fails when the mock store has no key rows.
-func TestInit_OpenKeyringRequiresKeys(t *testing.T) {
+// TestInit_autoRegistersKeys inserts coffer_keys rows when the store has none yet.
+func TestInit_autoRegistersKeys(t *testing.T) {
 	coffer.ResetDefaultPurser()
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
-	backend.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
-		return mock.SliceCursor([]*models.CofferKey{}), nil
-	}
 
 	cfg := config.CofferConfig{
 		Enabled: true,
@@ -43,8 +36,8 @@ func TestInit_OpenKeyringRequiresKeys(t *testing.T) {
 	}
 	require.NoError(t, cfg.Validate())
 
-	err = coffer.Init(context.Background(), st, cfg)
-	require.Error(t, err)
+	wireMockKeys(t, backend, config.CofferConfig{})
+	require.NoError(t, coffer.Init(context.Background(), st, cfg))
 }
 
 // TestInit_ok installs Default, DefaultJSON, and DefaultString accessors.

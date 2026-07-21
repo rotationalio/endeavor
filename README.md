@@ -142,21 +142,22 @@ docker compose --profile beacon down
 
 ### Coffer key (local development)
 
-After `cp .env.template .env` and with Postgres up (`docker compose up`), initialize coffer once by either generating a new key or registering an existing PEM. Then set `ENDEAVOR_COFFER_KEYS` in `.env` to the value printed by `--print-env`.
+After `cp .env.template .env` and with Postgres up (`docker compose up`), generate a default-namespace key and set `ENDEAVOR_COFFER_KEYS` in `.env` to the value printed by `--print-env`. The server auto-registers the key in `coffer_keys` on first startup—no separate register step is required for local dev.
 
-Generate + register a new default-namespace key:
+Generate a new default-namespace key:
 
 ```shell
 go build -o tmp/bin/endeavor ./cmd/endeavor
 mkdir -p tmp/coffer
 ./tmp/bin/endeavor coffer generate \
   --output ./tmp/coffer/default.pem \
-  --register \
   --namespace "" \
   --print-env
 ```
 
-Register an existing PEM (without generating a new key):
+Set `ENDEAVOR_COFFER_KEYS` in `.env` to the value printed by `--print-env`, then start the server.
+
+To register a key row before startup (optional), or when using an existing PEM file:
 
 ```shell
 ./tmp/bin/endeavor coffer register \
@@ -164,8 +165,6 @@ Register an existing PEM (without generating a new key):
   --namespace "" \
   --print-env
 ```
-
-Once those commands are run, set `ENDEAVOR_COFFER_KEYS` in `.env` to the value printed by `--print-env` to enable the default namespace key.
 
 For full coffer behavior, key format, lifecycle, and rotation commands, see [Coffer (secret encryption at rest)](#coffer-secret-encryption-at-rest) below.
 
@@ -346,7 +345,7 @@ endeavor db migrate-v1-to-v2 --dsn "postgres://..." --include-media --verbose
 ENDEAVOR_COFFER_KEYS='":"<base64-pkcs8>","acme":"<base64-pkcs8>"'
 ```
 
-Values are one line of standard base64 PKCS#8 DER per namespace. Startup **verifies** each configured key against `coffer_keys` (row exists, not retired, shibboleth decrypts)—it does **not** auto-insert keys. Register keys with either **`endeavor coffer generate --register`** (new key) or **`endeavor coffer register --input ...`** (existing PEM).
+Values are one line of standard base64 PKCS#8 DER per namespace. Startup **verifies** each configured key against `coffer_keys` (shibboleth decrypts when a live row exists). Namespaces with no live row are **auto-registered** on first startup—put the key in `ENDEAVOR_COFFER_KEYS` and start the server. When a live row exists but the key id differs, startup fails; run **`endeavor coffer retire`** to rotate secrets onto the new key.
 
 ### Key lifecycle
 
@@ -354,10 +353,10 @@ Values are one line of standard base64 PKCS#8 DER per namespace. Startup **verif
 # Write a PEM key file; --print-env emits base64 for ENDEAVOR_COFFER_KEYS (stdout only).
 endeavor coffer generate --output ./key.pem --print-env
 
-# Register a live coffer_keys row (--dsn defaults to ENDEAVOR_DATABASE_URL).
+# Optional: register a live coffer_keys row before startup (--dsn defaults to ENDEAVOR_DATABASE_URL).
 endeavor coffer generate --output ./key.pem --register --namespace ""
 
-# Register an existing PEM key file (without generating a new key).
+# Optional: register an existing PEM key file (without generating a new key).
 endeavor coffer register --input ./key.pem --namespace ""
 
 # Retire defaults to dry-run; --no-dry-run performs the rotation transaction.
