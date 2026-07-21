@@ -16,7 +16,8 @@ import (
 )
 
 const (
-	agentExistsSQL = "SELECT id FROM agents WHERE %s = :%s"
+	agentExistsSQL    = "SELECT id FROM agents WHERE %s = :%s"
+	agentTaskCountSQL = "SELECT COUNT(*) AS task_count, COUNT(DISTINCT CASE WHEN status = 'deployed' THEN id END) AS deployed_task_count FROM tasks WHERE agent_id = :id"
 )
 
 //===========================================================================
@@ -56,6 +57,26 @@ func (tx *Txn) AgentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 		return ulid.Zero, err
 	}
 	return uid, nil
+}
+
+func (tx *Txn) RetrieveAgentInfo(agent *models.Agent) (info *models.AgentInfo, err error) {
+	info = &models.AgentInfo{}
+	if err = tx.QueryRow(agentTaskCountSQL, sql.Named("id", agent.ID)).Scan(&info.TaskCount, &info.DeployedTaskCount); err != nil {
+		return nil, err
+	}
+
+	if !agent.UsageID.Valid {
+		return info, nil
+	}
+
+	var usage *models.Usage
+	if usage, err = tx.RetrieveUsage(agent.UsageID.ULID); err != nil {
+		return nil, err
+	}
+	info.TokenCount = sql.NullInt64{Int64: usage.TotalTokens.Total(), Valid: true}
+	info.TotalCost = sql.NullFloat64{Float64: usage.APICost.Total(), Valid: true}
+
+	return info, nil
 }
 
 // RetrieveAgent returns an agent by ULID or slug.
@@ -140,7 +161,10 @@ func (s *Store) AgentExists(ctx context.Context, ulidOrSlug any) (uid ulid.ULID,
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
 func (s *Store) RetrieveAgent(ctx context.Context, ulidOrSlug any) (agent *models.Agent, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		agent, terr = tx.RetrieveAgent(ulidOrSlug)
+		if agent, terr = tx.RetrieveAgent(ulidOrSlug); terr != nil {
+			return terr
+		}
+		agent.Info, terr = tx.RetrieveAgentInfo(agent)
 		return terr
 	})
 	return agent, err
