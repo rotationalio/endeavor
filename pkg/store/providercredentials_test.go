@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
@@ -33,7 +33,7 @@ func (s *storeSuite) TestProviderCredentialCRUDRoundTrip() {
 		ProviderID: provider.ID,
 		SecretID:   secret.ID,
 		Name:       "Primary",
-		AuthType:   client.AuthTypeAPIKey,
+		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
 	}
@@ -84,14 +84,14 @@ func (s *storeSuite) TestSetDefaultProviderCredential() {
 		ProviderID: provider.ID,
 		SecretID:   secretA.ID,
 		Name:       "Primary",
-		AuthType:   client.AuthTypeAPIKey,
+		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 	}))
 	require.NoError(s.T(), s.Store.CreateProviderCredential(ctx, &models.ProviderCredential{
 		ProviderID: provider.ID,
 		SecretID:   secretB.ID,
 		Name:       "Secondary",
-		AuthType:   client.AuthTypeAPIKey,
+		AuthType:   auth.TypeAPIKey,
 		IsDefault:  false,
 	}))
 
@@ -123,7 +123,7 @@ func (s *storeSuite) TestUpdateProviderCredentialLastUsed() {
 		ProviderID: provider.ID,
 		SecretID:   secret.ID,
 		Name:       "Primary",
-		AuthType:   client.AuthTypeAPIKey,
+		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 	}))
 

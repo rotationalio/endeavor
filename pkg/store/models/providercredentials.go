@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -19,7 +19,7 @@ type ProviderCredential struct {
 	ProviderID ulid.ULID
 	SecretID   ulid.ULID
 	Name       string
-	AuthType   client.AuthType
+	AuthType   auth.Type
 	IsDefault  bool
 	SelfHosted bool
 	LastUsed   fields.Timestamp

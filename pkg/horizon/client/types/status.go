@@ -1,4 +1,4 @@
-package client
+package types
 
 //go:generate enumify -names statusNames
 

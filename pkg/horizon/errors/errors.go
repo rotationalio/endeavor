@@ -6,9 +6,27 @@ import (
 )
 
 var (
-	ErrNoModelOutput              = errors.New("no output response returned from the model")
-	ErrNoJSONSchema               = errors.New("cannot derive JSON schema without schema data or URI")
+	// Catalog-related errors
+	ErrCatalogRequired        = errors.New("catalog client is required")
+	ErrInvalidCatalogEndpoint = errors.New("invalid catalog endpoint")
+
+	// Inference-related errors
+	ErrInferenceRequired        = errors.New("inference client is required")
+	ErrInvalidInferenceEndpoint = errors.New("invalid inference endpoint")
+	ErrNoModelOutput            = errors.New("no output response returned from the model")
+
+	// Task-related errors
 	ErrTaskArchiveBootstrapFailed = errors.New("horizon task archive bootstrap failed")
+
+	// Schema-related errors
+	ErrNoJSONSchema = errors.New("cannot derive JSON schema without schema data or URI")
+
+	// API/Provider errors
+	ErrUnsupportedAPIType      = errors.New("unsupported API type")
+	ErrUnsupportedProviderType = errors.New("unsupported provider type")
+
+	// General errors
+	ErrNotImplemented = errors.New("not implemented")
 )
 
 // Reduce namespacing conflicts by adding error functions from the errors package.

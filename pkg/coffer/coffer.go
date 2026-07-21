@@ -5,8 +5,9 @@ package coffer
 // Application code works with plaintext through [purser.Purser] (see [Init], [Default],
 // [DefaultJSON], [DefaultString]). Postgres stores opaque ciphertext in coffer_secrets;
 // coffer_keys holds per-namespace key metadata and shibboleth proofs. Active PKCS#8 keys
-// come from [config.CofferConfig.Keys]; [OpenKeyring] verifies them at startup (no bootstrap).
-// Operator commands for key lifecycle are implemented in go.rtnl.ai/endeavor/pkg/cli.
+// come from [config.CofferConfig.Keys]; [OpenKeyring] verifies them at startup and
+// auto-registers namespaces that have no live row yet. Key rotation still requires the
+// operator retire flow in go.rtnl.ai/endeavor/pkg/cli.
 //
 // FUN FACT: A coffer on a ship is a sturdy, lockable chest or strongbox in
 // which valuables such as money, important papers, or precious items were
@@ -22,6 +23,7 @@ import (
 	"sync"
 
 	"go.opentelemetry.io/otel"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/purser"
@@ -31,14 +33,16 @@ import (
 )
 
 var (
-	tracer        = otel.Tracer("go.rtnl.ai/endeavor/pkg/coffer")
-	mu            sync.RWMutex
-	defaultPurser *purser.Purser
+	tracer              = otel.Tracer("go.rtnl.ai/endeavor/pkg/coffer")
+	mu                  sync.RWMutex
+	defaultPurser       *purser.Purser
+	defaultJSONPurser   *jsonpurser.Purser
+	defaultStringPurser *stringpurser.Purser
 )
 
 // Init wires the coffer secret store and installs the process-default [purser.Purser].
 // It is a no-op when [config.CofferConfig.Enabled] is false; tests opt in by setting
-// Enabled=true and providing key material plus seeded coffer_keys rows.
+// Enabled=true and providing key material; coffer_keys rows may be seeded or auto-registered.
 func Init(ctx context.Context, st CofferStore, cfg config.CofferConfig) error {
 	if !cfg.Enabled {
 		rlog.Debug("coffer: disabled")
@@ -69,9 +73,23 @@ func Init(ctx context.Context, st CofferStore, cfg config.CofferConfig) error {
 		return fmt.Errorf("%w: %w", ErrInit, err)
 	}
 
+	jp, err := jsonpurser.New(p)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInit, err)
+	}
+
+	sp, err := stringpurser.New(p)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInit, err)
+	}
+
 	mu.Lock()
 	defaultPurser = p
+	defaultJSONPurser = jp
+	defaultStringPurser = sp
 	mu.Unlock()
+
+	credentials.SetDefaultJSON(DefaultJSON)
 
 	rlog.Debug("coffer: initialized")
 	return nil
@@ -87,28 +105,22 @@ func Default() (*purser.Purser, bool) {
 	return defaultPurser, true
 }
 
-// DefaultJSON returns a JSON wrapper backed by the default [purser.Purser].
+// DefaultJSON returns the JSON wrapper registered by [Init], if any.
 func DefaultJSON() (*jsonpurser.Purser, bool) {
-	p, ok := Default()
-	if !ok {
+	mu.RLock()
+	defer mu.RUnlock()
+	if defaultJSONPurser == nil {
 		return nil, false
 	}
-	w, err := jsonpurser.New(p)
-	if err != nil {
-		return nil, false
-	}
-	return w, true
+	return defaultJSONPurser, true
 }
 
-// DefaultString returns a string wrapper backed by the default [purser.Purser].
+// DefaultString returns the string wrapper registered by [Init], if any.
 func DefaultString() (*stringpurser.Purser, bool) {
-	p, ok := Default()
-	if !ok {
+	mu.RLock()
+	defer mu.RUnlock()
+	if defaultStringPurser == nil {
 		return nil, false
 	}
-	w, err := stringpurser.New(p)
-	if err != nil {
-		return nil, false
-	}
-	return w, true
+	return defaultStringPurser, true
 }

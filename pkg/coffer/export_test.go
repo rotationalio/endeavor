@@ -1,6 +1,7 @@
 package coffer
 
 import (
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/x/purser"
 )
 
@@ -10,7 +11,10 @@ import (
 func ResetDefaultPurser() {
 	mu.Lock()
 	defaultPurser = nil
+	defaultJSONPurser = nil
+	defaultStringPurser = nil
 	mu.Unlock()
+	credentials.SetDefaultJSON(nil)
 }
 
 // SealShibbolethForTest seals the startup proof value (tests only).

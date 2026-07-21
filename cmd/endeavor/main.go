@@ -112,14 +112,14 @@ func main() {
 				Name:        "coffer",
 				Usage:       "manage coffer encryption keys (generate, register, retire)",
 				Category:    "operator",
-				Description: "Operator tools for namespace-scoped PKCS#8 keys used by coffer at rest. Active keys must be registered in coffer_keys and listed in ENDEAVOR_COFFER_KEYS before the server starts; startup verifies rows but never auto-inserts keys.",
+				Description: "Operator tools for namespace-scoped PKCS#8 keys used by coffer at rest. List keys in ENDEAVOR_COFFER_KEYS; startup verifies them and auto-registers namespaces with no live row. Use retire to rotate keys when the configured key id differs from the live row.",
 				Commands: []*cli.Command{
 					// --- Generate Key ---
 					{
 						Name:        "generate",
 						Usage:       "create a new X25519 PKCS#8 PEM key file",
 						ArgsUsage:   " ",
-						Description: "Generate a purser v1 private key and write it to --output (mode 0600). By default this only writes the PEM file and prints key_id metadata on stderr. Use --print-env when you need a value for ENDEAVOR_COFFER_KEYS. Pass --register to insert a coffer_keys row (requires --dsn). The server does not register keys at startup.",
+						Description: "Generate a purser v1 private key and write it to --output (mode 0600). By default this only writes the PEM file and prints key_id metadata on stderr. Use --print-env when you need a value for ENDEAVOR_COFFER_KEYS. Pass --register to insert a coffer_keys row before first startup (optional; the server auto-registers missing namespaces).",
 						Action:      runCofferGenerate,
 						Flags: []cli.Flag{
 							&cli.StringFlag{

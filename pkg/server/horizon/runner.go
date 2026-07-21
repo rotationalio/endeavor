@@ -4,9 +4,10 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
+	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 )
 
@@ -23,19 +24,16 @@ func LoadRunner() (_ horizon.Runner, err error) {
 		return nil, err
 	}
 
-	// Convert the inference config to a client config.
-	// TODO: this is a temporary conversion, the client config should be based on providers
-	clientConf := client.Config{
-		Type: enum.ClientTypeInference,
-		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
-			APIKey: conf.Inference.APIKey,
-		},
-		Endpoint: conf.Inference.EndpointURL,
+	// Convert the inference config to a provider config.
+	// TODO: this is a temporary conversion, the provider config should come from stored providers
+	providerConf := horizonconfig.Provider{
+		APIType:           types.APITypeOpenAIChatCompletions,
+		Credentials:       credtest.APIKey(conf.Inference.APIKey),
+		InferenceEndpoint: conf.Inference.EndpointURL,
 	}
 
 	runner := &Runner{}
-	if runner.client, err = openai.NewChatCompletions(clientConf); err != nil {
+	if runner.client, err = openai.NewChatCompletions(providerConf); err != nil {
 		return nil, err
 	}
 
