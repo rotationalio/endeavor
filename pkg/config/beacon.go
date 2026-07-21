@@ -6,14 +6,13 @@ import (
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 )
 
 // BeaconConfig specifies the configuration for Beacon fixture refresh.
 type BeaconConfig struct {
-	BeaconURL   string                  `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
-	BeaconTTL   time.Duration           `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
-	Credentials credentials.Credentials `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
+	BeaconURL   string             `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
+	BeaconTTL   time.Duration      `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
+	Credentials credentials.Config `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
 }
 
 // Validate validates Beacon settings if they are configured.
@@ -29,12 +28,8 @@ func (c BeaconConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
-	if c.Credentials.Type() != auth.TypeUnknown {
-		if c.Credentials.Type() != auth.TypeBasic {
-			err = confire.Join(err, confire.Invalid("", "credentials", "must use the basic auth type"))
-		} else if _, _, cerr := c.Credentials.Basic(); cerr != nil {
-			err = confire.Join(err, confire.Invalid("", "credentials", cerr.Error()))
-		}
+	if err = c.Credentials.Validate("credentials"); err != nil {
+		err = confire.Join(err, err)
 	}
 
 	return err
@@ -45,7 +40,9 @@ func (c BeaconConfig) ReadyForFetch() bool {
 	if c.BeaconURL == "" {
 		return false
 	}
-	_, _, err := c.Credentials.Basic()
+
+	creds := c.Credentials.Credentials()
+	_, _, err := creds.Basic()
 	return err == nil
 }
 
@@ -57,6 +54,7 @@ func (c BeaconConfig) RefreshEnabled() bool {
 // GetBasicAuth returns the configured Beacon Basic auth credentials.
 func (c BeaconConfig) GetBasicAuth() (username, password string) {
 	// We already validated that the credentials are basic auth.
-	username, password, _ = c.Credentials.Basic()
+	creds := c.Credentials.Credentials()
+	username, password, _ = creds.Basic()
 	return username, password
 }

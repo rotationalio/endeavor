@@ -15,7 +15,7 @@ import (
 // the underlying values from modification.
 type Credentials struct {
 	// wire hides the internal details of the credentials from the public API
-	// while allowing marshalling and unmarshalling to/from JSON and YAML.
+	// while allowing marshalling and unmarshaling to/from JSON and YAML.
 	wire internal.CredentialsWire
 }
 

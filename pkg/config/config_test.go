@@ -421,7 +421,7 @@ func TestBeaconConfigValidateAllowsMissingCredentials(t *testing.T) {
 	c := config.BeaconConfig{
 		BeaconURL:   "https://beacon.example.com",
 		BeaconTTL:   5 * time.Minute,
-		Credentials: credentials.Credentials{},
+		Credentials: credentials.Config{},
 	}
 	require.NoError(t, c.Validate(), "missing credentials should not fail validation on their own")
 	require.False(t, c.RefreshEnabled(), "refresh should be disabled until URL, TTL, and credentials are all present")
