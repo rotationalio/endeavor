@@ -5,8 +5,9 @@ package coffer
 // Application code works with plaintext through [purser.Purser] (see [Init], [Default],
 // [DefaultJSON], [DefaultString]). Postgres stores opaque ciphertext in coffer_secrets;
 // coffer_keys holds per-namespace key metadata and shibboleth proofs. Active PKCS#8 keys
-// come from [config.CofferConfig.Keys]; [OpenKeyring] verifies them at startup (no bootstrap).
-// Operator commands for key lifecycle are implemented in go.rtnl.ai/endeavor/pkg/cli.
+// come from [config.CofferConfig.Keys]; [OpenKeyring] verifies them at startup and
+// auto-registers namespaces that have no live row yet. Key rotation still requires the
+// operator retire flow in go.rtnl.ai/endeavor/pkg/cli.
 //
 // FUN FACT: A coffer on a ship is a sturdy, lockable chest or strongbox in
 // which valuables such as money, important papers, or precious items were
@@ -41,7 +42,7 @@ var (
 
 // Init wires the coffer secret store and installs the process-default [purser.Purser].
 // It is a no-op when [config.CofferConfig.Enabled] is false; tests opt in by setting
-// Enabled=true and providing key material plus seeded coffer_keys rows.
+// Enabled=true and providing key material; coffer_keys rows may be seeded or auto-registered.
 func Init(ctx context.Context, st CofferStore, cfg config.CofferConfig) error {
 	if !cfg.Enabled {
 		rlog.Debug("coffer: disabled")
