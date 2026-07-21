@@ -23,7 +23,7 @@ func (s *storeSuite) TestNotificationCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateNotification(ctx, notification))
 	require.False(s.T(), notification.ID.IsZero())
 
-	rows, err := s.Store.ListNotifications(ctx, (&filter.Filter{}).Where("id", filter.Eq, notification.ID))
+	rows, err := s.Store.ListNotifications(ctx, filter.Where("id", filter.Eq, notification.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), enum.NotificationTypeReviewRequest, rows[0].Type)
@@ -96,7 +96,7 @@ func (s *storeSuite) TestNotificationListByRecipient() {
 
 	s.applyTestFixture("list_notifications_by_recipient.sql")
 
-	rows, err := s.Store.ListNotifications(ctx, (&filter.Filter{}).Where("recipient_id", filter.Eq, suite.UserBID))
+	rows, err := s.Store.ListNotifications(ctx, filter.Where("recipient_id", filter.Eq, suite.UserBID))
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 

@@ -23,7 +23,7 @@ func (s *storeSuite) TestMediaCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateMedia(ctx, media))
 	require.False(s.T(), media.ID.IsZero())
 
-	rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).Where("id", filter.Eq, media.ID))
+	rows, err := s.Store.ListMedia(ctx, filter.Where("id", filter.Eq, media.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), media.Equal(rows[0]))
@@ -80,8 +80,7 @@ func (s *storeSuite) TestMediaListFilters() {
 	s.applyTestFixture("list_media_filters.sql")
 
 	s.Run("by content type", func() {
-		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
-			Where("content_type", filter.Eq, "application/pdf"))
+		rows, err := s.Store.ListMedia(ctx, filter.Where("content_type", filter.Eq, "application/pdf"))
 		require.NoError(t, err)
 		require.NotEmpty(t, rows)
 
@@ -98,9 +97,8 @@ func (s *storeSuite) TestMediaListFilters() {
 	})
 
 	s.Run("by created by", func() {
-		rows, err := s.Store.ListMedia(ctx, (&filter.Filter{}).
-			Where("content_type", filter.Eq, "image/png").
-			Where("created_by", filter.Eq, suite.UserAID))
+		rows, err := s.Store.ListMedia(ctx, filter.Where("content_type", filter.Eq, "image/png").
+			And("created_by", filter.Eq, suite.UserAID))
 		require.NoError(t, err)
 		require.Len(t, rows, 1)
 		require.Equal(t, testdata.ListFilterUserPNGMediaID, rows[0].ID)

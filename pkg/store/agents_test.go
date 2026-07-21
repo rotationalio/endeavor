@@ -20,7 +20,7 @@ func (s *storeSuite) TestAgentCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateAgent(ctx, agent))
 	require.False(s.T(), agent.ID.IsZero())
 
-	rows, err := s.Store.ListAgents(ctx, (&filter.Filter{}).Where("id", filter.Eq, agent.ID))
+	rows, err := s.Store.ListAgents(ctx, filter.Where("id", filter.Eq, agent.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), agent.ID, rows[0].ID)

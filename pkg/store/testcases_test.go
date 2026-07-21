@@ -22,7 +22,7 @@ func (s *storeSuite) TestTestCaseCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateTestCase(ctx, testCase))
 	require.False(s.T(), testCase.ID.IsZero())
 
-	rows, err := s.Store.ListTestCases(ctx, (&filter.Filter{}).Where("id", filter.Eq, testCase.ID))
+	rows, err := s.Store.ListTestCases(ctx, filter.Where("id", filter.Eq, testCase.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), testCase.Title, rows[0].Title)

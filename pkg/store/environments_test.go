@@ -21,7 +21,7 @@ func (s *storeSuite) TestEnvironmentCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateEnvironment(ctx, environment))
 	require.False(s.T(), environment.ID.IsZero())
 
-	rows, err := s.Store.ListEnvironments(ctx, (&filter.Filter{}).Where("id", filter.Eq, environment.ID))
+	rows, err := s.Store.ListEnvironments(ctx, filter.Where("id", filter.Eq, environment.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), environment.Equal(rows[0]))

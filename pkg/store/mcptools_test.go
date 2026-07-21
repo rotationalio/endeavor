@@ -23,7 +23,7 @@ func (s *storeSuite) TestMCPToolCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateMCPTool(ctx, tool))
 	require.False(s.T(), tool.ID.IsZero())
 
-	rows, err := s.Store.ListMCPTools(ctx, (&filter.Filter{}).Where("id", filter.Eq, tool.ID))
+	rows, err := s.Store.ListMCPTools(ctx, filter.Where("id", filter.Eq, tool.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), tool.Equal(rows[0]))
@@ -80,7 +80,7 @@ func (s *storeSuite) TestMCPToolAssociations() {
 
 	tools, err := s.Store.ListMCPTools(
 		ctx,
-		(&filter.Filter{}).Where("id", filter.Eq, tool.ID),
+		filter.Where("id", filter.Eq, tool.ID),
 	)
 	require.NoError(s.T(), err)
 	require.Len(s.T(), tools, 1)
@@ -98,7 +98,7 @@ func (s *storeSuite) TestMCPToolAssociations() {
 	require.Equal(s.T(), outputSchema.ID, retrieved.OutputSchema.ID)
 
 	require.NoError(s.T(), s.Store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		cursor, err := tx.ListMCPTools((&filter.Filter{}).Where("id", filter.Eq, tool.ID))
+		cursor, err := tx.ListMCPTools(filter.Where("id", filter.Eq, tool.ID))
 		if err != nil {
 			return err
 		}

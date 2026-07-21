@@ -21,7 +21,7 @@ func (s *storeSuite) TestCategoryCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateCategory(ctx, category))
 	require.False(s.T(), category.ID.IsZero())
 
-	rows, err := s.Store.ListCategories(ctx, (&filter.Filter{}).Where("id", filter.Eq, category.ID))
+	rows, err := s.Store.ListCategories(ctx, filter.Where("id", filter.Eq, category.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), category.Equal(rows[0]))

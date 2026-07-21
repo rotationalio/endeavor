@@ -151,7 +151,7 @@ func runRetireIntegration(t *testing.T, st coffer.CofferStore, oldKey, newKey co
 	require.NoError(t, verifyShibbolethForTest(newLck, newRow), "shibboleth must verify for new key")
 
 	// --- Verify old key has no live secrets ---
-	n, err := st.CountCofferSecrets(ctx, (&filter.Filter{}).Where("key_id", filter.Eq, oldLck.KeyID()))
+	n, err := st.CountCofferSecrets(ctx, filter.Where("key_id", filter.Eq, oldLck.KeyID()))
 	require.NoError(t, err)
 	require.Equal(t, int64(0), n, "no live secrets should remain for the old key")
 
