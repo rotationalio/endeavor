@@ -82,7 +82,7 @@ func OpenAIOrganization(apiKey, organization, project string) *Credentials {
 	}}
 }
 
-// MarshalJSON returns a mapping of the underlying credential data without exposing it to 
+// MarshalJSON returns a mapping of the underlying credential data without exposing it to
 // external access or modification using an internal type. Only the values that are present
 // are marshaled and all others excluded or ignored preserving the Union type properties.
 func (c *Credentials) MarshalJSON() ([]byte, error) {
