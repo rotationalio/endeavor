@@ -48,7 +48,7 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		conf.Tasks.EnableLoader = true
 		conf.Tasks.LoaderPath = "compass.zip"
 		b := testConfig("http://beacon.example.com")
-		b.BeaconTTL = 0
+		b.TTL = 0
 		conf.Tasks.Beacon = b
 		marked, err := conf.Mark()
 		require.NoError(t, err)

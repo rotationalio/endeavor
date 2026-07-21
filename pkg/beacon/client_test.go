@@ -52,8 +52,12 @@ func TestFetchFixtures(t *testing.T) {
 // testConfig returns a valid Beacon config for client tests.
 func testConfig(base string) config.BeaconConfig {
 	return config.BeaconConfig{
-		BeaconURL:   base,
-		BeaconTTL:   time.Minute,
-		Credentials: *credentials.Basic("beacon", "secret"),
+		URL: base,
+		TTL: time.Minute,
+		Credentials: credentials.Config{
+			Type:     "basic",
+			Username: "beacon",
+			Password: "secret",
+		},
 	}
 }
