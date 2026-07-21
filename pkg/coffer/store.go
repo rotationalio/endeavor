@@ -40,5 +40,5 @@ type CofferStore interface {
 
 // keyIDFilter builds a filter matching coffer rows by key_id.
 func keyIDFilter(keyID []byte) filter.ListFilter {
-	return (&filter.Filter{}).Where("key_id", filter.Eq, keyID)
+	return filter.Where("key_id", filter.Eq, keyID)
 }

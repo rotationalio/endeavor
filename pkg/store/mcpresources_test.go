@@ -22,7 +22,7 @@ func (s *storeSuite) TestMCPResourceCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateMCPResource(ctx, resource))
 	require.False(s.T(), resource.ID.IsZero())
 
-	rows, err := s.Store.ListMCPResources(ctx, (&filter.Filter{}).Where("id", filter.Eq, resource.ID))
+	rows, err := s.Store.ListMCPResources(ctx, filter.Where("id", filter.Eq, resource.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), resource.Equal(rows[0]))
@@ -58,8 +58,7 @@ func (s *storeSuite) TestMCPResourceListByMimeType() {
 
 	s.applyTestFixture("list_mcpresources_by_mime_type.sql")
 
-	rows, err := s.Store.ListMCPResources(ctx, (&filter.Filter{}).
-		Where("mime_type", filter.Eq, "text/plain"))
+	rows, err := s.Store.ListMCPResources(ctx, filter.Where("mime_type", filter.Eq, "text/plain"))
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 

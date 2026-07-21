@@ -22,7 +22,7 @@ func (s *storeSuite) TestReviewCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateReview(ctx, review))
 	require.False(s.T(), review.ID.IsZero())
 
-	rows, err := s.Store.ListReviews(ctx, (&filter.Filter{}).Where("id", filter.Eq, review.ID))
+	rows, err := s.Store.ListReviews(ctx, filter.Where("id", filter.Eq, review.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), enum.ReviewStatusInvited, rows[0].Status)

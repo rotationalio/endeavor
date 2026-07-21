@@ -24,7 +24,7 @@ func (s *storeSuite) TestUserCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateUser(ctx, user))
 	require.False(s.T(), user.ID.IsZero())
 
-	rows, err := s.Store.ListUsers(ctx, (&filter.Filter{}).Where("id", filter.Eq, user.ID))
+	rows, err := s.Store.ListUsers(ctx, filter.Where("id", filter.Eq, user.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), user.Equal(rows[0]))

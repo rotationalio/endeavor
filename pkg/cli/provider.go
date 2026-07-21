@@ -359,7 +359,7 @@ func resolveDefaultProviderCredentialForUpdate(ctx context.Context, st *store.St
 		return nil, false, err
 	}
 
-	rows, err := st.ListProviderCredentials(ctx, (&filter.Filter{}).Where("provider_id", filter.Eq, providerID))
+	rows, err := st.ListProviderCredentials(ctx, filter.Where("provider_id", filter.Eq, providerID))
 	if err != nil {
 		return nil, false, err
 	}

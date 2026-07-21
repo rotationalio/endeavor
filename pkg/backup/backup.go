@@ -1,4 +1,4 @@
-//go:build legacy_backup
+//go:build ignore
 
 // FIXME: (v2-store) retained legacy backup generation; migrate it to storev2 before re-enabling.
 

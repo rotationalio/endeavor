@@ -22,9 +22,9 @@ func (s *storeSuite) TestCofferSecretCRUDRoundTrip() {
 	secret.Namespace = "store-secret-ns"
 	require.NoError(s.T(), s.Store.CreateCofferSecret(ctx, secret))
 
-	rows, err := s.Store.ListCofferSecrets(ctx, (&filter.Filter{}).
+	rows, err := s.Store.ListCofferSecrets(ctx, filter.
 		Where("namespace", filter.Eq, secret.Namespace).
-		Where("id", filter.Eq, secret.ID))
+		And("id", filter.Eq, secret.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), secret.Equal(rows[0]))
@@ -51,13 +51,13 @@ func (s *storeSuite) TestCofferSecretCountByKeyID() {
 	ctx := s.Context()
 
 	keyID := suite.CofferKeyID.Bytes()
-	n, err := s.Store.CountCofferSecrets(ctx, (&filter.Filter{}).Where("key_id", filter.Eq, []byte("missing-key-id")))
+	n, err := s.Store.CountCofferSecrets(ctx, filter.Where("key_id", filter.Eq, []byte("missing-key-id")))
 	require.NoError(s.T(), err)
 	require.Zero(s.T(), n)
 
 	s.applyTestFixture("coffer_secret_count.sql")
 
-	n, err = s.Store.CountCofferSecrets(ctx, (&filter.Filter{}).Where("key_id", filter.Eq, keyID))
+	n, err = s.Store.CountCofferSecrets(ctx, filter.Where("key_id", filter.Eq, keyID))
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), int64(1), n)
 }

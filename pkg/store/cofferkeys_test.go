@@ -25,8 +25,7 @@ func (s *storeSuite) TestCofferKeyCRUDRoundTrip() {
 	key.Namespace = "store-roundtrip-ns"
 	require.NoError(s.T(), s.Store.CreateCofferKey(ctx, key))
 
-	rows, err := s.Store.ListCofferKeys(ctx, (&filter.Filter{}).
-		Where("namespace", filter.Eq, key.Namespace))
+	rows, err := s.Store.ListCofferKeys(ctx, filter.Where("namespace", filter.Eq, key.Namespace))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), key.Namespace, rows[0].Namespace)

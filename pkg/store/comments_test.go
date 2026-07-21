@@ -23,7 +23,7 @@ func (s *storeSuite) TestCommentCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateComment(ctx, comment))
 	require.False(s.T(), comment.ID.IsZero())
 
-	rows, err := s.Store.ListComments(ctx, (&filter.Filter{}).Where("id", filter.Eq, comment.ID))
+	rows, err := s.Store.ListComments(ctx, filter.Where("id", filter.Eq, comment.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), comment.Content, rows[0].Content)
@@ -82,9 +82,9 @@ func (s *storeSuite) TestCommentListByObject() {
 
 	s.applyTestFixture("list_comments_by_object.sql")
 
-	rows, err := s.Store.ListComments(ctx, (&filter.Filter{}).
+	rows, err := s.Store.ListComments(ctx, filter.
 		Where("object_id", filter.Eq, suite.ExperimentID).
-		Where("object_type", filter.Eq, enum.ContentTypeExperiment))
+		And("object_type", filter.Eq, enum.ContentTypeExperiment))
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	require.Equal(t, testdata.ListFilterCommentID, rows[0].ID)

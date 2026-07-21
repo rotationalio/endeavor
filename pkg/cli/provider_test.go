@@ -258,7 +258,7 @@ func openStore(t *testing.T, dsn string) *store.Store {
 func mustProviderBySlug(t *testing.T, st *store.Store, slug string) *models.Provider {
 	t.Helper()
 
-	rows, err := st.ListProviders(context.Background(), (&filter.Filter{}).Where("slug", filter.Eq, slug))
+	rows, err := st.ListProviders(context.Background(), filter.Where("slug", filter.Eq, slug))
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	return rows[0]
@@ -266,7 +266,7 @@ func mustProviderBySlug(t *testing.T, st *store.Store, slug string) *models.Prov
 
 func mustProviderCredentialsByProviderID(t *testing.T, st *store.Store, providerID ulid.ULID) []*models.ProviderCredential {
 	t.Helper()
-	rows, err := st.ListProviderCredentials(context.Background(), (&filter.Filter{}).Where("provider_id", filter.Eq, providerID))
+	rows, err := st.ListProviderCredentials(context.Background(), filter.Where("provider_id", filter.Eq, providerID))
 	require.NoError(t, err)
 	return rows
 }

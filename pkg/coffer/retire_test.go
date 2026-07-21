@@ -160,7 +160,7 @@ func TestRetire_live_commitsWhenAllStepsSucceed(t *testing.T) {
 	require.True(t, newRow.Retired.IsZero())
 	require.NoError(t, verifyShibbolethForTest(newLck, newRow))
 
-	n, err := st.CountCofferSecrets(context.Background(), (&filter.Filter{}).Where("key_id", filter.Eq, oldLck.KeyID()))
+	n, err := st.CountCofferSecrets(context.Background(), filter.Where("key_id", filter.Eq, oldLck.KeyID()))
 	require.NoError(t, err)
 	require.Equal(t, int64(0), n)
 
