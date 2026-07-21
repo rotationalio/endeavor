@@ -8,22 +8,22 @@ type Type uint8
 
 const (
 	TypeUnknown            Type = iota // unknown authentication type
-	TypeNone                           // no authentication required
 	TypeAPIKey                         // API key
 	TypeToken                          // token
 	TypeBasic                          // basic authentication
 	TypeOAuth2Client                   // OAuth 2.0 client credentials
 	TypeOAuth2Refresh                  // OAuth 2.0 refresh token
 	TypeOpenAIOrganization             // OpenAI organization
+	TypeNone                           // no authentication required
 )
 
 var typeNames = []string{
 	"unknown",
-	"none",
 	"api_key",
 	"token",
 	"basic",
 	"oauth2_client",
 	"oauth2_refresh",
 	"oai_organization",
+	"none",
 }

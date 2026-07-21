@@ -9,12 +9,15 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	"go.rtnl.ai/endeavor/pkg/horizon/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/http"
 )
 
 //=============================================================================
 // CatalogClient
 //=============================================================================
+
+// ConnectivityModel is the model used for provider connectivity checks.
+const ConnectivityModel = "gpt-4o-mini"
 
 // CatalogClient fetches model metadata from the OpenAI models API.
 // See https://platform.openai.com/docs/api-reference/models
@@ -29,22 +32,34 @@ func NewCatalog(conf config.Provider) (*CatalogClient, error) {
 
 // Fetch returns models from the OpenAI catalog.
 func (c *CatalogClient) Fetch(ctx context.Context, policies ...governance.Policy) ([]catalog.Model, error) {
-	// FIXME: GET conf.CatalogEndpoint, decode with DecodeListJSON, apply governance
-	// policies. Use the default http client from pkg/http the way we do for the
-	// openai inference generations client.
-	_ = ctx
-	_ = policies
-	return nil, errors.ErrNotImplemented
+	body, err := http.CatalogGet(ctx, c.conf.CatalogEndpoint, "", c.conf.Credentials)
+	if err != nil {
+		return nil, err
+	}
+
+	models, err := DecodeListJSON(body)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = policies // TODO: governance filters are not implemented yet
+
+	return models, nil
 }
 
 // Retrieve returns one model from the OpenAI catalog.
 func (c *CatalogClient) Retrieve(ctx context.Context, modelID string) (*catalog.Model, error) {
-	// FIXME: GET conf.CatalogEndpoint/{model}, decode with DecodeModelJSON. Use the
-	// default http client from pkg/http the way we do for the openai inference
-	// generations client.
-	_ = ctx
-	_ = modelID
-	return nil, errors.ErrNotImplemented
+	body, err := http.CatalogGet(ctx, c.conf.CatalogEndpoint, modelID, c.conf.Credentials)
+	if err != nil {
+		return nil, err
+	}
+
+	model, err := DecodeModelJSON(body)
+	if err != nil {
+		return nil, err
+	}
+
+	return &model, nil
 }
 
 //=============================================================================

@@ -7,14 +7,22 @@ import (
 
 var (
 	// Catalog-related errors
-	ErrCatalogRequired         = errors.New("catalog client is required")
+	ErrCatalogConnectivity     = errors.New("catalog connectivity check failed")
 	ErrCatalogEndpointRequired = errors.New("catalog endpoint is required")
+	ErrCatalogRequired         = errors.New("catalog client is required")
 	ErrInvalidCatalogEndpoint  = errors.New("invalid catalog endpoint")
+	ErrModelSlugRequired       = errors.New("catalog model has no slug")
+	ErrNoCatalogModels         = errors.New("catalog returned no models")
 
 	// Inference-related errors
+	ErrInferenceConnectivity    = errors.New("inference connectivity check failed")
 	ErrInferenceRequired        = errors.New("inference client is required")
 	ErrInvalidInferenceEndpoint = errors.New("invalid inference endpoint")
 	ErrNoModelOutput            = errors.New("no output response returned from the model")
+
+	// HTTP-related errors
+	ErrRequestFailed             = errors.New("HTTP request failed")
+	ErrUnsupportedCredentialType = errors.New("unsupported credential type for HTTP requests")
 
 	// Task-related errors
 	ErrTaskArchiveBootstrapFailed = errors.New("horizon task archive bootstrap failed")
@@ -23,10 +31,10 @@ var (
 	ErrNoJSONSchema = errors.New("cannot derive JSON schema without schema data or URI")
 
 	// Configuration errors
+	ErrInvalidCredentials      = errors.New("invalid credentials")
 	ErrInvalidID               = errors.New("invalid ID")
 	ErrUnsupportedAPIType      = errors.New("unsupported API type")
 	ErrUnsupportedProviderType = errors.New("unsupported provider type")
-	ErrInvalidCredentials      = errors.New("invalid credentials")
 
 	// General errors
 	ErrNotImplemented = errors.New("not implemented")
