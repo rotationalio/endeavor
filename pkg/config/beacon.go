@@ -28,8 +28,8 @@ func (c BeaconConfig) Validate() (err error) {
 		err = confire.Join(err, confire.Invalid("", "beaconTTL", "must be between 1m and 24h"))
 	}
 
-	if err = c.Credentials.Validate("credentials"); err != nil {
-		err = confire.Join(err, err)
+	if verr := c.Credentials.Validate("credentials"); verr != nil {
+		err = confire.Join(err, verr)
 	}
 
 	return err
