@@ -10,7 +10,8 @@ import (
 )
 
 // Credentials is a union of all the possible credential types. The credentials
-// are stored and exported in plain text.
+// are stored and exported in JSON using an internal map struct to protect
+// the underlying values from modification.
 type Credentials struct {
 	typ          auth.AuthType
 	apiKey       string
@@ -70,7 +71,9 @@ func OpenAIOrganization(apiKey, organization, project string) *Credentials {
 	}
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSON returns a mapping of the underlying credential data without exposing it to 
+// external access or modification using an internal type. Only the values that are present
+// are marshaled and all others excluded or ignored preserving the Union type properties.
 func (c *Credentials) MarshalJSON() ([]byte, error) {
 	if c == nil {
 		return json.Marshal(nil)
