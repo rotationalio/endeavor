@@ -442,8 +442,6 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/dashboard/index.html", out)
 }
 
-// TODO: Get the tasks from the database via the agent ID and pass
-// to the template using a Handlerfunc.
 func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
@@ -451,10 +449,10 @@ func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *err
 	)
 
 	s.BindStudioSession(c, StudioListView())
-
 	out := scene.New(c).ForPage("experiments")
 
-	if session := scene.GetSession(c); session != nil {
+	// Get the tasks for the agent.
+	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
 		in := &api.TaskListQuery{}
 		in.PageSize = 1000
 
@@ -472,7 +470,8 @@ func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *err
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
-		out["Tasks"] = tasks
+		// Add tasks to the scene.
+		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
 	}
 
 	c.HTML(http.StatusOK, "studio/experiments/index.html", out)
@@ -494,9 +493,6 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 		identifier = c.Param("id")
 	}
 
-	// TODO: Pass agent created to the scene?
-	// TODO: Confirm if ExperimentExists is still necessary.
-
 	if experimentID, err = s.store.ExperimentExists(ctx, identifier); err != nil {
 		s.NotFound(c)
 		return
@@ -510,7 +506,6 @@ func (s *Server) ExperimentsEdit(c *gin.Context) {
 	out := scene.New(c).ForPage("experiments")
 	out["ID"] = experimentID
 	out["Slug"] = scene.GetSession(c).ExperimentSlug
-	// TODO: Confirm if ExperimentCreated is still necessary.
 	out["ExperimentCreated"] = c.Query("created") != ""
 
 	c.HTML(http.StatusOK, "studio/experiments/edit.html", out)
