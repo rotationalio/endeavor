@@ -23,7 +23,7 @@ func (s *storeSuite) TestUsageCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
 	require.False(s.T(), usage.ID.IsZero())
 
-	rows, err := s.Store.ListUsages(ctx, (&filter.Filter{}).Where("id", filter.Eq, usage.ID))
+	rows, err := s.Store.ListUsages(ctx, filter.Where("id", filter.Eq, usage.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), usage.Equal(rows[0]))

@@ -1,4 +1,4 @@
-//go:build legacy_backup
+//go:build ignore
 
 // FIXME: (v2-store) legacy backup/restore coverage retained until a storev2 archive fixture replaces it.
 

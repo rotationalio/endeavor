@@ -39,7 +39,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateTaskTestCase(ctx, suite.NewTaskTestCase())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListTaskTestCases(ctx, (&filter.Filter{}).Where("task_id", filter.Eq, suite.TaskID))
+				rows, err := s.Store.ListTaskTestCases(ctx, filter.Where("task_id", filter.Eq, suite.TaskID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -59,7 +59,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateTaskVersionIntegration(ctx, suite.NewTaskVersionIntegration())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListTaskVersionIntegrations(ctx, (&filter.Filter{}).Where("task_version_id", filter.Eq, suite.TaskVersionID))
+				rows, err := s.Store.ListTaskVersionIntegrations(ctx, filter.Where("task_version_id", filter.Eq, suite.TaskVersionID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -79,7 +79,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateExperimentPrompt(ctx, suite.NewExperimentPrompt())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListExperimentPrompts(ctx, (&filter.Filter{}).Where("experiment_id", filter.Eq, suite.ExperimentID))
+				rows, err := s.Store.ListExperimentPrompts(ctx, filter.Where("experiment_id", filter.Eq, suite.ExperimentID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -99,7 +99,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateExperimentResource(ctx, suite.NewExperimentResource())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListExperimentResources(ctx, (&filter.Filter{}).Where("experiment_id", filter.Eq, suite.ExperimentID))
+				rows, err := s.Store.ListExperimentResources(ctx, filter.Where("experiment_id", filter.Eq, suite.ExperimentID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -119,7 +119,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateExperimentTool(ctx, suite.NewExperimentTool())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListExperimentTools(ctx, (&filter.Filter{}).Where("experiment_id", filter.Eq, suite.ExperimentID))
+				rows, err := s.Store.ListExperimentTools(ctx, filter.Where("experiment_id", filter.Eq, suite.ExperimentID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -139,7 +139,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateGenerationMedia(ctx, suite.NewGenerationMedia())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListGenerationMedia(ctx, (&filter.Filter{}).Where("generation_id", filter.Eq, suite.GenerationID))
+				rows, err := s.Store.ListGenerationMedia(ctx, filter.Where("generation_id", filter.Eq, suite.GenerationID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -159,7 +159,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateIntegrationCategory(ctx, suite.NewIntegrationCategory())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListIntegrationCategories(ctx, (&filter.Filter{}).Where("integration_id", filter.Eq, suite.IntegrationID))
+				rows, err := s.Store.ListIntegrationCategories(ctx, filter.Where("integration_id", filter.Eq, suite.IntegrationID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -179,7 +179,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateTestCaseAttachment(ctx, suite.NewTestCaseAttachment())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListTestCaseAttachments(ctx, (&filter.Filter{}).Where("test_case_version_id", filter.Eq, suite.TestCaseVersionID))
+				rows, err := s.Store.ListTestCaseAttachments(ctx, filter.Where("test_case_version_id", filter.Eq, suite.TestCaseVersionID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -256,7 +256,7 @@ func (s *storeSuite) TestMutableCompositeCRUDRoundTrips() {
 				return s.Store.CreateTaskEnvironment(ctx, suite.NewTaskEnvironment())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListTaskEnvironments(ctx, (&filter.Filter{}).Where("task_version_id", filter.Eq, suite.TaskVersionID))
+				rows, err := s.Store.ListTaskEnvironments(ctx, filter.Where("task_version_id", filter.Eq, suite.TaskVersionID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -284,7 +284,7 @@ func (s *storeSuite) TestMutableCompositeCRUDRoundTrips() {
 				return s.Store.CreateExperimentTestCase(ctx, suite.NewExperimentTestCase())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListExperimentTestCases(ctx, (&filter.Filter{}).Where("experiment_id", filter.Eq, suite.ExperimentID))
+				rows, err := s.Store.ListExperimentTestCases(ctx, filter.Where("experiment_id", filter.Eq, suite.ExperimentID))
 				return len(rows), err
 			},
 			retrieve: func() error {
@@ -312,7 +312,7 @@ func (s *storeSuite) TestMutableCompositeCRUDRoundTrips() {
 				return s.Store.CreateScore(ctx, suite.NewScore())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListScores(ctx, (&filter.Filter{}).Where("generation_id", filter.Eq, suite.GenerationID))
+				rows, err := s.Store.ListScores(ctx, filter.Where("generation_id", filter.Eq, suite.GenerationID))
 				return len(rows), err
 			},
 			retrieve: func() error {

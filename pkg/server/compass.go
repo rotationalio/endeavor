@@ -1,4 +1,4 @@
-//go:build legacy_v1
+//go:build ignore
 
 // FIXME: (v2-store) keep legacy Compass handlers behind build tag until v2-only Compass flow is implemented.
 
@@ -14,7 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass/v1"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"

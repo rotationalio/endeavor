@@ -1,8 +1,8 @@
 package horizon
 
 import (
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
-	"go.rtnl.ai/endeavor/pkg/media"
 )
 
 // Request is meant to generalize all task parameters that are being sent in a single

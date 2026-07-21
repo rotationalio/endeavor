@@ -22,7 +22,7 @@ import (
 	"github.com/yuin/goldmark"
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/web/buildassets"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"

@@ -16,7 +16,7 @@
             <th scope="col">Email</th>
             <th scope="col">Date Added</th>
             <th scope="col">Last Update</th>
-            <!-- <th scope="col">Actions</th> -->
+            {{/* <!-- <th scope="col">Actions</th> --> */}}
           </tr>
         </thead>
         <tbody>
@@ -35,7 +35,7 @@
             <td>{{ .Email }}</td>
             <td>{{ datetime .DTO.Created.Local }}</td>
             <td>{{ moment .DTO.Modified }}</td>
-        <!--     <td>
+        {{/* <!--     <td>
               <div class="card-actions">
                 <div class="dropdown position-relative">
                   <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
@@ -55,7 +55,7 @@
                   </div>
                 </div>
               </div>
-            </td> -->
+            </td> --> */}}
           </tr>
           {{ end }}
           {{ else }}

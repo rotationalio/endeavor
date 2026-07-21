@@ -25,7 +25,7 @@ func (s *storeSuite) TestGrantCRUDRoundTrip() {
 	require.NoError(s.T(), err)
 	require.NoError(s.T(), s.Store.CreateGrant(ctx, grant))
 
-	rows, err := s.Store.ListGrants(ctx, (&filter.Filter{}).Where("id", filter.Eq, grant.ID))
+	rows, err := s.Store.ListGrants(ctx, filter.Where("id", filter.Eq, grant.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), grant.ID, rows[0].ID)
