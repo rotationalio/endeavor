@@ -83,13 +83,11 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	// Order, limit, and offset are handled by the PageQuery.Filter method.
 	f := q.PageQuery.Filter(defaultOrder...)
 
-	// TODO: use tidal.Is for some/most of these equality checks once that is available
-
 	if q.Restricted == nil || !*q.Restricted {
 		// default to false if not set
-		f = f.Where("restricted", filter.Eq, false)
+		f = f.Where("restricted", filter.Is, filter.False)
 	} else if *q.Restricted {
-		f = f.Where("restricted", filter.Eq, true)
+		f = f.Where("restricted", filter.Is, filter.True)
 	}
 
 	if !q.ProviderID.IsZero() {
@@ -137,7 +135,11 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	}
 
 	if q.IsModerated != nil {
-		f = f.Where("is_moderated", filter.Eq, *q.IsModerated)
+		if *q.IsModerated {
+			f = f.Where("is_moderated", filter.Is, filter.True)
+		} else {
+			f = f.Where("is_moderated", filter.Is, filter.False)
+		}
 	}
 
 	if q.APIType != 0 {
