@@ -24,7 +24,7 @@ func (s *storeSuite) TestExperimentCRUDRoundTrip() {
 	require.False(s.T(), experiment.ID.IsZero())
 	require.NotEmpty(s.T(), experiment.Slug)
 
-	rows, err := s.Store.ListExperiments(ctx, (&filter.Filter{}).Where("id", filter.Eq, experiment.ID))
+	rows, err := s.Store.ListExperiments(ctx, filter.Where("id", filter.Eq, experiment.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), experiment.ID, rows[0].ID)

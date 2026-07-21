@@ -203,7 +203,7 @@ func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) *errors.HT
 	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
 		// FIXME: (v2-store) temporary compatibility path:
 		// read selected tools from experiment_tools until Experiment API carries tool IDs.
-		toolRows, listErr := s.store.ListExperimentTools(c.Request.Context(), (&filter.Filter{}).Where("experiment_id", filter.Eq, experimentID))
+		toolRows, listErr := s.store.ListExperimentTools(c.Request.Context(), filter.Where("experiment_id", filter.Eq, experimentID))
 		if listErr == nil && len(toolRows) > 0 {
 			for _, row := range toolRows {
 				selectedTools[row.ToolID.String()] = true
@@ -250,7 +250,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 			return terr
 		}
 
-		capabilityFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, integration.ID)
+		capabilityFilter := filter.Where("integration_id", filter.Eq, integration.ID)
 
 		var promptsCursor tidal.Cursor[*models.MCPPrompt]
 		if promptsCursor, terr = tx.ListMCPPrompts(capabilityFilter); terr != nil {

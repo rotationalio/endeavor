@@ -22,7 +22,7 @@ func (s *storeSuite) TestMCPPromptCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateMCPPrompt(ctx, prompt))
 	require.False(s.T(), prompt.ID.IsZero())
 
-	rows, err := s.Store.ListMCPPrompts(ctx, (&filter.Filter{}).Where("id", filter.Eq, prompt.ID))
+	rows, err := s.Store.ListMCPPrompts(ctx, filter.Where("id", filter.Eq, prompt.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), prompt.Equal(rows[0]))
@@ -58,8 +58,7 @@ func (s *storeSuite) TestMCPPromptListByIntegration() {
 
 	s.applyTestFixture("list_mcpprompts_by_integration.sql")
 
-	rows, err := s.Store.ListMCPPrompts(ctx, (&filter.Filter{}).
-		Where("integration_id", filter.Eq, suite.IntegrationID))
+	rows, err := s.Store.ListMCPPrompts(ctx, filter.Where("integration_id", filter.Eq, suite.IntegrationID))
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 

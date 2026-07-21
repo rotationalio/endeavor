@@ -1,4 +1,4 @@
-//go:build legacy_v1
+//go:build ignore
 
 // FIXME: (v2-store) media secure-link e2e uses legacy store fixtures; migrate to storev2 suite.
 

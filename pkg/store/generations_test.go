@@ -20,7 +20,7 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateGeneration(ctx, generation))
 	require.False(s.T(), generation.ID.IsZero())
 
-	rows, err := s.Store.ListGenerations(ctx, (&filter.Filter{}).Where("id", filter.Eq, generation.ID))
+	rows, err := s.Store.ListGenerations(ctx, filter.Where("id", filter.Eq, generation.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), generation.Equal(rows[0]))

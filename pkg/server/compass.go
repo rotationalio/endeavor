@@ -1,4 +1,4 @@
-//go:build legacy_v1
+//go:build ignore
 
 // FIXME: (v2-store) keep legacy Compass handlers behind build tag until v2-only Compass flow is implemented.
 

@@ -23,7 +23,7 @@ func (s *storeSuite) TestBAOCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateBAO(ctx, bao))
 	require.False(s.T(), bao.ID.IsZero())
 
-	rows, err := s.Store.ListBAOs(ctx, (&filter.Filter{}).Where("id", filter.Eq, bao.ID))
+	rows, err := s.Store.ListBAOs(ctx, filter.Where("id", filter.Eq, bao.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), bao.Equal(rows[0]))

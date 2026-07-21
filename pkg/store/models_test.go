@@ -20,7 +20,7 @@ func (s *storeSuite) TestModelCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateModel(ctx, model))
 	require.False(s.T(), model.ID.IsZero())
 
-	rows, err := s.Store.ListModels(ctx, (&filter.Filter{}).Where("id", filter.Eq, model.ID))
+	rows, err := s.Store.ListModels(ctx, filter.Where("id", filter.Eq, model.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), model.Name, rows[0].Name)

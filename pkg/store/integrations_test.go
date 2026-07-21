@@ -23,7 +23,7 @@ func (s *storeSuite) TestIntegrationCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateIntegration(ctx, integration))
 	require.False(s.T(), integration.ID.IsZero())
 
-	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).Where("id", filter.Eq, integration.ID))
+	rows, err := s.Store.ListIntegrations(ctx, filter.Where("id", filter.Eq, integration.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), integration.Equal(rows[0]))
@@ -65,8 +65,7 @@ func (s *storeSuite) TestIntegrationListByStatus() {
 
 	s.applyTestFixture("list_integrations_by_status.sql")
 
-	rows, err := s.Store.ListIntegrations(ctx, (&filter.Filter{}).
-		Where("status", filter.Eq, client.StatusConnected))
+	rows, err := s.Store.ListIntegrations(ctx, filter.Where("status", filter.Eq, client.StatusConnected))
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 
