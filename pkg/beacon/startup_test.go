@@ -30,7 +30,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 
 		// Set up Beacon config with the test server's URL and disable periodic refresh.
 		conf := testConfig(srv.URL)
-		conf.BeaconTTL = 0
+		conf.TTL = 0
 		installTasksZipBeacon(t, true, target, conf)
 
 		// We should be able to bootstrap the task archive even when refresh is off.

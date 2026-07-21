@@ -67,6 +67,11 @@ var testEnv = contest.Env{
 	"ENDEAVOR_COMPASS_TIMEOUT":                                       "150s",
 	"ENDEAVOR_TASKS_ENABLE_LOADER":                                   "true",
 	"ENDEAVOR_TASKS_LOADER_PATH":                                     "/dev/export/tasks/zipfile.zip",
+	"ENDEAVOR_TASKS_BEACON_URL":                                      "https://beacon.example.com",
+	"ENDEAVOR_TASKS_BEACON_TTL":                                      "5m",
+	"ENDEAVOR_TASKS_BEACON_CREDENTIALS_TYPE":                         "basic",
+	"ENDEAVOR_TASKS_BEACON_CREDENTIALS_USERNAME":                     "beacon",
+	"ENDEAVOR_TASKS_BEACON_CREDENTIALS_PASSWORD":                     "secret",
 	"ENDEAVOR_RADISH_WORKERS":                                        "8",
 	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
@@ -142,6 +147,15 @@ var validConfig = config.Config{
 	Tasks: config.TasksConfig{
 		EnableLoader: true,
 		LoaderPath:   "/dev/export/tasks/zipfile.zip",
+		Beacon: config.BeaconConfig{
+			URL: "https://beacon.example.com",
+			TTL: 5 * time.Minute,
+			Credentials: credentials.Config{
+				Type:     "basic",
+				Username: "beacon",
+				Password: "secret",
+			},
+		},
 	},
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",
@@ -419,8 +433,8 @@ func TestValidate(t *testing.T) {
 
 func TestBeaconConfigValidateAllowsMissingCredentials(t *testing.T) {
 	c := config.BeaconConfig{
-		BeaconURL:   "https://beacon.example.com",
-		BeaconTTL:   5 * time.Minute,
+		URL:         "https://beacon.example.com",
+		TTL:         5 * time.Minute,
 		Credentials: credentials.Config{},
 	}
 	require.NoError(t, c.Validate(), "missing credentials should not fail validation on their own")
