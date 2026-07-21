@@ -1,6 +1,7 @@
 package modality_test
 
 import (
+	"encoding/json"
 	"iter"
 	"math"
 	"strconv"
@@ -9,6 +10,125 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/horizon/modality"
 )
+
+func TestModality_Parse(t *testing.T) {
+	t.Run("Valid", func(t *testing.T) {
+		testCases := []struct {
+			input    any
+			expected Modality
+		}{
+			{input: "text", expected: Text},
+			{input: "Image", expected: Image},
+			{input: "AUDIO", expected: Audio},
+			{input: " video ", expected: Video},
+			{input: "doCumEnt", expected: Document},
+			{input: "spatial  ", expected: Spatial},
+			{input: "\ttimeseries", expected: TimeSeries},
+			{input: "\tRobotic", expected: Robotic},
+			{input: "Genomic", expected: Genomic},
+			{input: []string{"Text", "image"}, expected: Text | Image},
+			{input: []string{"text", "Image", "audio"}, expected: Text | Image | Audio},
+			{input: []string{"text", "IMAGE", " audio", "video"}, expected: Text | Image | Audio | Video},
+			{input: []string{"Text", "Image", "Audio", "Video", "Document"}, expected: Text | Image | Audio | Video | Document},
+			{input: "\ttext | Image | AUDIO | vIDeo | Document    \t", expected: Text | Image | Audio | Video | Document},
+			{input: uint8(16), expected: Document},
+			{input: uint16(16), expected: Document},
+			{input: uint32(16), expected: Document},
+			{input: uint64(16), expected: Document},
+			{input: int8(16), expected: Document},
+			{input: int16(16), expected: Document},
+			{input: int32(16), expected: Document},
+			{input: int64(16), expected: Document},
+			{input: int(16), expected: Document},
+			{input: uint(16), expected: Document},
+		}
+
+		for _, tc := range testCases {
+			m, err := Parse(tc.input)
+			require.NoError(t, err, "expected no error for input %T", tc.input)
+			require.Equal(t, tc.expected, m, "expected %q but got %q", tc.expected.String(), m.String())
+		}
+	})
+
+	t.Run("Invalid", func(t *testing.T) {
+		testCases := []struct {
+			input    any
+			expected string
+		}{
+			{
+				input:    true,
+				expected: "cannot parse bool into Modality",
+			},
+			{
+				input:    "invalid",
+				expected: "invalid modality \"invalid\"",
+			},
+			{
+				input:    []string{"text", "invalid"},
+				expected: "invalid modality \"invalid\"",
+			},
+		}
+
+		for _, tc := range testCases {
+			m, err := Parse(tc.input)
+			require.Error(t, err, "expected error but got none for input %T", tc.input)
+			require.EqualError(t, err, tc.expected, "unexpected error for input %T", tc.input)
+			require.Equal(t, Modality(0), m, "expected 0 but got %T", m)
+		}
+	})
+
+	t.Run("Serializers", func(t *testing.T) {
+		t.Run("String", func(t *testing.T) {
+			for mode := range Combinations() {
+				s := mode.String()
+				require.NotEmpty(t, s, "expected non-empty string for modality %q", mode.String())
+
+				cmp, err := Parse(s)
+				require.NoError(t, err, "could not parse modality %q", s)
+				require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+			}
+		})
+
+		t.Run("Binary", func(t *testing.T) {
+			for mode := range Combinations() {
+				buf, err := mode.MarshalBinary()
+				require.NoError(t, err, "could not marshal modality %q", mode.String())
+				require.NotNil(t, buf, "expected non-nil buffer for modality %q", mode.String())
+
+				cmp, err := Parse(buf)
+				require.NoError(t, err, "could not parse modality %q", buf)
+				require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+			}
+		})
+
+		t.Run("Text", func(t *testing.T) {
+			for mode := range Combinations() {
+				buf, err := mode.MarshalText()
+				require.NoError(t, err, "could not marshal modality %q", mode.String())
+				require.NotNil(t, buf, "expected non-nil buffer for modality %q", mode.String())
+
+				cmp, err := Parse(string(buf))
+				require.NoError(t, err, "could not parse modality %q", string(buf))
+				require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+			}
+		})
+
+		t.Run("JSON", func(t *testing.T) {
+			for mode := range Combinations() {
+				buf, err := mode.MarshalJSON()
+				require.NoError(t, err, "could not marshal modality %q", mode.String())
+				require.NotNil(t, buf, "expected non-nil buffer for modality %q", mode.String())
+
+				var v any
+				require.NoError(t, json.Unmarshal(buf, &v), "could not unmarshal modality %q", buf)
+
+				cmp, err := Parse(v)
+				require.NoError(t, err, "could not parse modality %q", v)
+				require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+			}
+		})
+	})
+}
 
 func TestIntConversion(t *testing.T) {
 	// Modality depends on the standard library int types converting signed and unsigned
@@ -437,6 +557,79 @@ func TestNullModality_Value(t *testing.T) {
 		require.Nil(t, val, "expected nil but got %T", val)
 	})
 
+}
+
+func TestModality_SerializeJSON(t *testing.T) {
+	for mode := range Combinations() {
+		buf, err := mode.MarshalJSON()
+		require.NoError(t, err, "could not marshal modality %q", mode.String())
+		require.NotNil(t, buf, "expected non-nil buffer for modality %q", mode.String())
+
+		var cmp Modality
+		require.NoError(t, cmp.UnmarshalJSON(buf), "could not unmarshal modality %q", mode.String())
+		require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+	}
+}
+
+func TestModality_MarshalJSON(t *testing.T) {
+	testCases := []struct {
+		mode     Modality
+		expected string
+	}{
+		{mode: 0, expected: "[]"},
+		{mode: Text, expected: `["Text"]`},
+		{mode: Image | Audio, expected: `["Image","Audio"]`},
+		{mode: Document | Text | TimeSeries, expected: `["Text","Document","TimeSeries"]`},
+	}
+
+	for _, tc := range testCases {
+		data, err := json.Marshal(tc.mode)
+		require.NoError(t, err, "could not marshal modality %q", tc.mode.String())
+		require.Equal(t, []byte(tc.expected), data, "expected data serialization")
+	}
+}
+
+func TestModality_UnmarshalJSON(t *testing.T) {
+	testCases := []struct {
+		data     []byte
+		expected Modality
+	}{
+		{data: []byte("[]"), expected: Modality(0)},
+		{data: []byte(`""`), expected: Modality(0)},
+		{data: []byte(`["text"]`), expected: Text},
+		{data: []byte(`["image", "audio"]`), expected: Image | Audio},
+		{data: []byte(`"Image | Audio | Document"`), expected: Image | Audio | Document},
+	}
+
+	for _, tc := range testCases {
+		var m Modality
+		require.NoError(t, json.Unmarshal(tc.data, &m), "could not unmarshal modality %q", tc.data)
+		require.Equal(t, tc.expected, m, "expected %q but got %q", tc.expected.String(), m.String())
+	}
+}
+
+func TestModality_SerializeBinary(t *testing.T) {
+	for mode := range Combinations() {
+		buf, err := mode.MarshalBinary()
+		require.NoError(t, err, "could not marshal modality %q", mode.String())
+		require.NotNil(t, buf, "expected non-nil buffer for modality %q", mode.String())
+
+		var cmp Modality
+		require.NoError(t, cmp.UnmarshalBinary(buf), "could not unmarshal modality %q", mode.String())
+		require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+	}
+}
+
+func TestModality_SerializeText(t *testing.T) {
+	for mode := range Combinations() {
+		buf, err := mode.MarshalText()
+		require.NoError(t, err, "could not marshal modality %q", mode.String())
+		require.NotNil(t, buf, "expected non-nil buffer for modality %q", mode.String())
+
+		var cmp Modality
+		require.NoError(t, cmp.UnmarshalText(buf), "could not unmarshal modality %q", mode.String())
+		require.Equal(t, mode, cmp, "expected %q but got %q", mode.String(), cmp.String())
+	}
 }
 
 // Using the formula 2^n where n is the number of modalities, we can generate all
