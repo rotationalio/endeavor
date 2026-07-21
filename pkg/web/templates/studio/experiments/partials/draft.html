@@ -14,13 +14,13 @@
       <a href="/docs/experiments" target="_blank" class="text-muted"><i
           class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div>
-    <form id="experimentForm">      
+    <form id="experimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s" hx-ext="form-json">      
       <!-- Experiment Overview -->
       <div class="card">
         <div class="card-body">
           <div class="mb-4">
             <h2 class="h4 mb-3">Experiment Overview</h2>
-            <div id="overview" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s from:#overview, change delay:1s from:#overview" hx-ext="form-json" hx-include="this">
+            <div id="overview">
               <div class="mb-4">
                 <label for="experiment_name" class="form-label fw-semibold">
                   Experiment Name<span class="text-danger">*</span>
@@ -80,7 +80,7 @@
                       </p>
                     </div>
                     <!-- TODO: Replace w/ call to endpoint for MIME type options -->
-                     <div id="model-selection" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s from:#model-selection, change changed delay:1s from:#model-selection" hx-ext="form-json" hx-include="this">
+                     <div hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s from:#model-selection, change changed delay:1s from:#model-selection" hx-ext="form-json">
                       <div class="row mb-4">
                         <div class="col-6">
                            <div class="d-flex align-items-center gap-1">
@@ -91,7 +91,7 @@
                           <select id="input_types" name="input_type" class="model-selection form-select select2" data-toggle="select2"
                              data-placeholder="Select input type">
                             <option value="">Select input type</option>
-                            <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>JSON</option>
+                            <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>application/json</option>
                           </select>
                         </div>
                         <div class="col-6">
@@ -100,12 +100,12 @@
                             <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                               title="MIME type of model responses. Affects how results are displayed and validated."></i>
                           </div>
-                          <select id="output_types" name="output_type" class="model-selection form-select select2"
-                            data-toggle="select2" data-placeholder="Select output type">
+                          <select id="output_types" name="output_type" class="model-selection form-select select2" 
+                            hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend"
+                            data-selected="{{ .OutputType }}" data-toggle="select2" data-placeholder="Select output type"
+                            hx-on::after-swap="if(this.dataset.selected) { this.value = this.dataset.selected; $(this).trigger('change.select2'); }"
+                            >
                             <option value="">Select output type</option>
-                            <option value="application/json" {{ if eq .OutputType "application/json" }}selected{{ end }}>JSON</option>
-                            <option value="text/markdown" {{ if eq .OutputType "text/markdown" }}selected{{ end }}>Markdown</option>
-                            <option value="text/plain" {{ if eq .OutputType "text/plain" }}selected{{ end }}>Plain Text</option>
                           </select>
                         </div>
                       </div>
