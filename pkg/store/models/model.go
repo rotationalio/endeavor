@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -414,4 +415,29 @@ func (m *Model) SetIdentifier(id any) {
 	default:
 		panic(fmt.Sprintf("invalid identifier type: %T", id))
 	}
+}
+
+//============================================================================
+// Policy Governance
+//============================================================================
+
+func (m *Model) ApplyPolicy(policy *ModelGovernancePolicy) (err error) {
+	var gp GovernancePolicy
+
+	switch policy.PolicyType {
+	case enum.PolicyTypeLicense:
+		if gp, err = NewLicensePolicy(policy); err != nil {
+			return err
+		}
+	case enum.PolicyTypeModel:
+		if gp, err = NewModelPolicy(policy); err != nil {
+			return err
+		}
+	default:
+		return fmt.Errorf("invalid policy type: %s", policy.PolicyType)
+	}
+
+	m.Restricted = gp.IsRestricted(m)
+	m.RestrictedBy = append(m.RestrictedBy, policy)
+	return nil
 }
