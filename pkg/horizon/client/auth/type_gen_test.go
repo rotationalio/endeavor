@@ -8,7 +8,7 @@ import (
 
 func TestType(t *testing.T) {
 	suite := enumify.TestSuite[Type, []string]{
-		Values: []Type{TypeUnknown, TypeAPIKey, TypeToken, TypeBasic, TypeOAuth2Client, TypeOAuth2Refresh, TypeOpenAIOrganization},
+		Values: []Type{TypeUnknown, TypeNone, TypeAPIKey, TypeToken, TypeBasic, TypeOAuth2Client, TypeOAuth2Refresh, TypeOpenAIOrganization},
 		Names:  typeNames,
 		ICase:  true,
 		ISpace: true,

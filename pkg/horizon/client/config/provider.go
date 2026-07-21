@@ -25,15 +25,37 @@ type Provider struct {
 	catalog   *url.URL
 }
 
+// Checks that the provider configuration is valid.
 func (p *Provider) Validate() error {
+	// Require an ID.
+	if p.ID.IsZero() {
+		return errors.ErrInvalidID
+	}
+
+	// Require API type and inference endpoint.
+	if p.APIType == types.APITypeUnknown {
+		return errors.ErrUnsupportedAPIType
+	}
 	if _, err := url.Parse(p.InferenceEndpoint); err != nil {
 		return errors.Join(errors.ErrInvalidInferenceEndpoint, err)
 	}
-	if p.CatalogEndpoint != "" {
-		if _, err := url.Parse(p.CatalogEndpoint); err != nil {
-			return errors.Join(errors.ErrInvalidCatalogEndpoint, err)
-		}
+
+	// Require provider type and catalog endpoint.
+	if p.ProviderType == types.ProviderTypeUnknown {
+		return errors.ErrUnsupportedProviderType
 	}
+	if _, err := url.Parse(p.CatalogEndpoint); err != nil {
+		return errors.Join(errors.ErrInvalidCatalogEndpoint, err)
+	}
+
+	// Require credentials is not unknown and is valid.
+	if p.Credentials == nil || p.Credentials.Type() == auth.TypeUnknown {
+		return errors.ErrInvalidCredentials
+	}
+	if err := p.Credentials.Validate(); err != nil {
+		return errors.Join(errors.ErrInvalidCredentials, err)
+	}
+
 	return nil
 }
 

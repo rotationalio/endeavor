@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
+	"go.rtnl.ai/endeavor/pkg/horizon/openrouter"
 )
 
 //===============================================
@@ -40,7 +41,8 @@ var (
 	_ Inference = (*openai.ResponsesClient)(nil)
 
 	_ Catalog = (*mock.MockCatalog)(nil)
-	//TODO: add OpenRouter and OpenAI catalog clients.
+	_ Catalog = (*openai.CatalogClient)(nil)
+	_ Catalog = (*openrouter.CatalogClient)(nil)
 )
 
 //===============================================
@@ -108,7 +110,7 @@ func (p *Provider) RetrieveModel(ctx context.Context, modelID string) (*catalog.
 
 // CheckConnectivity runs basic inference and catalog connectivity checks.
 func (p *Provider) CheckConnectivity(_ context.Context) (types.Status, error) {
-	// TODO: run basic inference and catalog connectivity checks.
+	// FIXME: run basic inference and catalog connectivity checks.
 	return types.StatusUnknown, errors.ErrNotImplemented
 }
 
@@ -134,11 +136,9 @@ func newCatalog(conf config.Provider) (Catalog, error) {
 	case types.ProviderTypeMock:
 		return mock.NewCatalog(), nil
 	case types.ProviderTypeOpenRouter:
-		// TODO: return openrouter catalog client.
-		return nil, errors.ErrUnsupportedProviderType
+		return openrouter.NewCatalog(conf)
 	case types.ProviderTypeOpenAI, types.ProviderTypeOpenAICompatible:
-		// TODO: return openai catalog client.
-		return nil, errors.ErrUnsupportedProviderType
+		return openai.NewCatalog(conf)
 	default:
 		return nil, errors.ErrUnsupportedProviderType
 	}

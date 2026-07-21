@@ -7,8 +7,9 @@ import (
 
 var (
 	// Catalog-related errors
-	ErrCatalogRequired        = errors.New("catalog client is required")
-	ErrInvalidCatalogEndpoint = errors.New("invalid catalog endpoint")
+	ErrCatalogRequired         = errors.New("catalog client is required")
+	ErrCatalogEndpointRequired = errors.New("catalog endpoint is required")
+	ErrInvalidCatalogEndpoint  = errors.New("invalid catalog endpoint")
 
 	// Inference-related errors
 	ErrInferenceRequired        = errors.New("inference client is required")
@@ -21,9 +22,11 @@ var (
 	// Schema-related errors
 	ErrNoJSONSchema = errors.New("cannot derive JSON schema without schema data or URI")
 
-	// API/Provider errors
+	// Configuration errors
+	ErrInvalidID               = errors.New("invalid ID")
 	ErrUnsupportedAPIType      = errors.New("unsupported API type")
 	ErrUnsupportedProviderType = errors.New("unsupported provider type")
+	ErrInvalidCredentials      = errors.New("invalid credentials")
 
 	// General errors
 	ErrNotImplemented = errors.New("not implemented")

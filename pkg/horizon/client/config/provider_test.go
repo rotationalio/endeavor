@@ -1,0 +1,72 @@
+package config_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/horizon/errors"
+	"go.rtnl.ai/ulid"
+)
+
+func TestProviderValidate(t *testing.T) {
+	t.Run("accepts valid config", func(t *testing.T) {
+		require.NoError(t, validProvider().Validate())
+	})
+
+	t.Run("requires ID", func(t *testing.T) {
+		conf := validProvider()
+		conf.ID = ulid.Zero
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidID)
+	})
+
+	t.Run("requires supported API type", func(t *testing.T) {
+		conf := validProvider()
+		conf.APIType = types.APITypeUnknown
+		require.ErrorIs(t, conf.Validate(), errors.ErrUnsupportedAPIType)
+	})
+
+	t.Run("requires valid inference endpoint", func(t *testing.T) {
+		conf := validProvider()
+		conf.InferenceEndpoint = "://bad"
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidInferenceEndpoint)
+	})
+
+	t.Run("requires supported provider type", func(t *testing.T) {
+		conf := validProvider()
+		conf.ProviderType = types.ProviderTypeUnknown
+		require.ErrorIs(t, conf.Validate(), errors.ErrUnsupportedProviderType)
+	})
+
+	t.Run("requires valid catalog endpoint", func(t *testing.T) {
+		conf := validProvider()
+		conf.CatalogEndpoint = "://bad"
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidCatalogEndpoint)
+	})
+
+	t.Run("requires credentials", func(t *testing.T) {
+		conf := validProvider()
+		conf.Credentials = nil
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidCredentials)
+	})
+
+	t.Run("requires valid credentials", func(t *testing.T) {
+		conf := validProvider()
+		conf.Credentials = credentials.APIKey("")
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidCredentials)
+	})
+}
+
+func validProvider() *config.Provider {
+	return &config.Provider{
+		ID:                ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"),
+		InferenceEndpoint: "https://openrouter.ai/api/v1",
+		CatalogEndpoint:   "https://openrouter.ai/api/v1/models",
+		ProviderType:      types.ProviderTypeOpenRouter,
+		APIType:           types.APITypeOpenAIChatCompletions,
+		Credentials:       credtest.APIKey("secret"),
+	}
+}

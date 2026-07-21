@@ -19,15 +19,17 @@ type Credentials struct {
 	wire internal.CredentialsWire
 }
 
-// Ensure we meet the horizon/client/auth.Credential interface.
 var _ auth.Credential = (*Credentials)(nil)
 
-// Type returns the credential auth type.
-func (c *Credentials) Type() auth.Type {
-	if c == nil {
-		return auth.TypeUnknown
-	}
-	return c.wire.Type
+//=============================================================================
+// Constructors
+//=============================================================================
+
+// None returns [Credentials] for no authentication.
+func None() *Credentials {
+	return &Credentials{wire: internal.CredentialsWire{
+		Type: auth.TypeNone,
+	}}
 }
 
 // APIKey returns [Credentials] for API key auth.
@@ -82,6 +84,10 @@ func OpenAIOrganization(apiKey, organization, project string) *Credentials {
 	}}
 }
 
+//=============================================================================
+// Serialization
+//=============================================================================
+
 // MarshalJSON returns a mapping of the underlying credential data without exposing it to
 // external access or modification using an internal type. Only the values that are present
 // are marshaled and all others excluded or ignored preserving the Union type properties.
@@ -114,6 +120,10 @@ func (c *Credentials) UnmarshalYAML(value *yaml.Node) error {
 	return value.Decode(&c.wire)
 }
 
+//=============================================================================
+// Normalization
+//=============================================================================
+
 // Normalize trims user-controlled credential fields.
 func (c *Credentials) Normalize() {
 	if c == nil {
@@ -131,6 +141,10 @@ func (c *Credentials) Normalize() {
 	w.ClientSecret = strings.TrimSpace(w.ClientSecret)
 	w.RefreshToken = strings.TrimSpace(w.RefreshToken)
 }
+
+//=============================================================================
+// Validation
+//=============================================================================
 
 // Validate checks auth-type-specific credential requirements for the default
 // credentials field name. If the Credentials are empty, no validation is
@@ -208,6 +222,18 @@ func (c *Credentials) ValidateFor(field string) (err error) {
 	return err
 }
 
+//=============================================================================
+// Type and predicates
+//=============================================================================
+
+// Type returns the credential auth type.
+func (c *Credentials) Type() auth.Type {
+	if c == nil {
+		return auth.TypeUnknown
+	}
+	return c.wire.Type
+}
+
 // Zero returns true if the normalized Credentials are empty.
 func (c *Credentials) Zero() bool {
 	c.Normalize()
@@ -222,6 +248,18 @@ func (c *Credentials) Zero() bool {
 		w.ClientID == "" &&
 		w.ClientSecret == "" &&
 		w.RefreshToken == ""
+}
+
+//=============================================================================
+// Accessors
+//=============================================================================
+
+// None returns true if no authentication is required.
+func (c *Credentials) None() bool {
+	if c == nil {
+		return false
+	}
+	return c.wire.Type == auth.TypeNone
 }
 
 // APIKey returns the API key if the [Credentials.Type] matches
