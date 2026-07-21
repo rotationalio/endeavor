@@ -410,7 +410,7 @@ func TestExport(t *testing.T) {
 	require.Equal(t, "Rotational.ai OpenRouter API v1 Client", out.Name)
 	require.Equal(t, "https://openrouter.example/api", out.InferenceEndpoint)
 	require.NotNil(t, out.Credentials)
-	require.Equal(t, auth.AuthTypeAPIKey, out.Credentials.Type())
+	require.Equal(t, auth.TypeAPIKey, out.Credentials.Type())
 	key, err := out.Credentials.APIKey()
 	require.NoError(t, err)
 	require.Equal(t, "secret-key", key)

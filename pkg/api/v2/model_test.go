@@ -232,10 +232,10 @@ func TestModelListQueryFilter(t *testing.T) {
 	})
 
 	t.Run("auth type", func(t *testing.T) {
-		ids := listIDs(&api.ModelListQuery{AuthType: auth.AuthTypeToken})
+		ids := listIDs(&api.ModelListQuery{AuthType: auth.TypeToken})
 		require.ElementsMatch(t, []ulid.ULID{apiv2testdata.ModelFilterAuthTokenID}, ids)
 
-		ids = listIDs(&api.ModelListQuery{AuthType: auth.AuthTypeAPIKey})
+		ids = listIDs(&api.ModelListQuery{AuthType: auth.TypeAPIKey})
 		require.Contains(t, ids, apiv2testdata.ModelFilterAuthAPIKeyID, apiv2testdata.ModelFilterBaselineID)
 		require.NotContains(t, ids, apiv2testdata.ModelFilterAuthTokenID)
 	})

@@ -296,7 +296,7 @@ func credentialsFromOptions(jsonPath, apiKey string) (*credentials.Credentials, 
 	}
 
 	switch authType {
-	case auth.AuthTypeAPIKey:
+	case auth.TypeAPIKey:
 		return credentials.APIKey(strings.TrimSpace(apiKey)), nil
 	default:
 		return nil, fmt.Errorf("provider update-creds only supports api_key flags; use --jsonfile for other auth types")
@@ -304,12 +304,12 @@ func credentialsFromOptions(jsonPath, apiKey string) (*credentials.Credentials, 
 }
 
 // inferAuthTypeFromCredentialFlags maps provided credential flags to auth type.
-func inferAuthTypeFromCredentialFlags(apiKey string) (auth.AuthType, error) {
+func inferAuthTypeFromCredentialFlags(apiKey string) (auth.Type, error) {
 	if strings.TrimSpace(apiKey) != "" {
-		return auth.AuthTypeAPIKey, nil
+		return auth.TypeAPIKey, nil
 	}
 
-	return auth.AuthTypeUnknown, fmt.Errorf(
+	return auth.TypeUnknown, fmt.Errorf(
 		"unable to infer credential auth type from flags; provide --api-key or use --jsonfile",
 	)
 }

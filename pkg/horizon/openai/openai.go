@@ -43,13 +43,13 @@ func New(conf config.Provider) (*oai.Client, error) {
 	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
 		switch conf.Credentials.Type() {
-		case auth.AuthTypeAPIKey:
+		case auth.TypeAPIKey:
 			apiKey, err := conf.Credentials.APIKey()
 			if err != nil {
 				return nil, err
 			}
 			opts = append(opts, option.WithAPIKey(apiKey))
-		case auth.AuthTypeOpenAIOrganization:
+		case auth.TypeOpenAIOrganization:
 			apiKey, organization, project, err := conf.Credentials.OpenAIOrganization()
 			if err != nil {
 				return nil, err

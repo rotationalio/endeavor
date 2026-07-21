@@ -28,7 +28,7 @@ type Integration struct {
 	Meta            fields.NullJSONB
 	Name            string
 	Endpoint        sql.NullString
-	AuthType        auth.AuthType
+	AuthType        auth.Type
 	Credentials     ulid.NullULID
 	ProtocolVersion sql.NullString
 	Capabilities    *Capabilities

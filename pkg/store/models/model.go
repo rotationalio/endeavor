@@ -49,7 +49,7 @@ type Model struct {
 	EnergyUsage    fields.NullJSONB      // Energy usage metadata for the model
 	APIType        types.APIType         // Model-specific API; unknown inherits Provider.APIType
 	Endpoint       sql.NullString        // Override endpoint URL for the model
-	AuthType       auth.AuthType         // The authentication method used to access the model
+	AuthType       auth.Type             // The authentication method used to access the model
 	Credentials    ulid.NullULID         // The ID of the credentials used to access the model
 	UsageID        ulid.NullULID         // The ID of the cached usage aggregate for this model
 	Restricted     bool                  // Whether the model is restricted by a governance policy

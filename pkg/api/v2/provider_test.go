@@ -110,7 +110,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{
 			ProviderCredential: api.ProviderCredential{
 				Name:      "Primary",
-				AuthType:  auth.AuthTypeAPIKey,
+				AuthType:  auth.TypeAPIKey,
 				LastUsed:  time.Now(),
 				Created:   time.Now(),
 				Modified:  time.Now(),
@@ -145,7 +145,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		ProviderID: ulid.Make(),
 		SecretID:   ulid.Make(),
 		Name:       "Primary",
-		AuthType:   auth.AuthTypeAPIKey,
+		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
 		Created:    fields.TimeNow(),
@@ -173,7 +173,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 	model := form.Model(row.ProviderID, row.SecretID)
 	require.Equal(t, row.ProviderID, model.ProviderID)
 	require.Equal(t, row.SecretID, model.SecretID)
-	require.Equal(t, auth.AuthTypeAPIKey, model.AuthType)
+	require.Equal(t, auth.TypeAPIKey, model.AuthType)
 	require.True(t, model.SelfHosted)
 }
 

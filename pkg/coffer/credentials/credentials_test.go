@@ -101,7 +101,7 @@ func TestCredentialsValidate(t *testing.T) {
 	})
 
 	t.Run("UnsupportedType", func(t *testing.T) {
-		creds := credentials.NewForTest(auth.AuthType(255))
+		creds := credentials.NewForTest(auth.Type(255))
 		errtest.RequireValidationFields(t, creds.Validate(), "type")
 	})
 }
@@ -154,8 +154,8 @@ func TestCredentialsNormalize(t *testing.T) {
 }
 
 func TestCredentialsType(t *testing.T) {
-	require.Equal(t, auth.AuthTypeAPIKey, credentials.APIKey("k").Type())
-	require.Equal(t, auth.AuthTypeUnknown, (*credentials.Credentials)(nil).Type())
+	require.Equal(t, auth.TypeAPIKey, credentials.APIKey("k").Type())
+	require.Equal(t, auth.TypeUnknown, (*credentials.Credentials)(nil).Type())
 }
 
 func TestCredentialsJSONRoundTrip(t *testing.T) {
@@ -180,39 +180,39 @@ func assertCredentialFieldsEqual(t *testing.T, want, got *credentials.Credential
 	t.Helper()
 
 	switch want.Type() {
-	case auth.AuthTypeAPIKey:
+	case auth.TypeAPIKey:
 		wantKey, err := want.APIKey()
 		require.NoError(t, err)
 		gotKey, err := got.APIKey()
 		require.NoError(t, err)
 		require.Equal(t, wantKey, gotKey)
-	case auth.AuthTypeToken:
+	case auth.TypeToken:
 		wantToken, err := want.Token()
 		require.NoError(t, err)
 		gotToken, err := got.Token()
 		require.NoError(t, err)
 		require.Equal(t, wantToken, gotToken)
-	case auth.AuthTypeBasic:
+	case auth.TypeBasic:
 		wantUser, wantPass, err := want.Basic()
 		require.NoError(t, err)
 		gotUser, gotPass, err := got.Basic()
 		require.NoError(t, err)
 		require.Equal(t, wantUser, gotUser)
 		require.Equal(t, wantPass, gotPass)
-	case auth.AuthTypeOAuth2Client:
+	case auth.TypeOAuth2Client:
 		wantID, wantSecret, err := want.OAuth2Client()
 		require.NoError(t, err)
 		gotID, gotSecret, err := got.OAuth2Client()
 		require.NoError(t, err)
 		require.Equal(t, wantID, gotID)
 		require.Equal(t, wantSecret, gotSecret)
-	case auth.AuthTypeOAuth2Refresh:
+	case auth.TypeOAuth2Refresh:
 		wantRefresh, err := want.OAuth2Refresh()
 		require.NoError(t, err)
 		gotRefresh, err := got.OAuth2Refresh()
 		require.NoError(t, err)
 		require.Equal(t, wantRefresh, gotRefresh)
-	case auth.AuthTypeOpenAIOrganization:
+	case auth.TypeOpenAIOrganization:
 		wantKey, wantOrg, wantProject, err := want.OpenAIOrganization()
 		require.NoError(t, err)
 		gotKey, gotOrg, gotProject, err := got.OpenAIOrganization()

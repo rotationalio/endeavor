@@ -19,7 +19,7 @@ type ProviderCredential struct {
 	ProviderID ulid.ULID
 	SecretID   ulid.ULID
 	Name       string
-	AuthType   auth.AuthType
+	AuthType   auth.Type
 	IsDefault  bool
 	SelfHosted bool
 	LastUsed   fields.Timestamp

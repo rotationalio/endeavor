@@ -138,7 +138,7 @@ var missingLLMSentinelModel = v2models.Model{
 	InputModality:  modality.Text.NullModality(),
 	OutputModality: modality.Text.NullModality(),
 	APIType:        types.APITypeUnknown,
-	AuthType:       auth.AuthTypeUnknown,
+	AuthType:       auth.TypeUnknown,
 }
 
 // NewTranslatorV1V2 constructs a reusable translator with mapping context.
@@ -278,7 +278,7 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		ProviderID: provider.ID,
 		// Set SecretID when credentials are materialized into coffer during restore.
 		Name:      "Default",
-		AuthType:  auth.AuthTypeAPIKey,
+		AuthType:  auth.TypeAPIKey,
 		IsDefault: true,
 		Created:   provider.Created,
 		Modified:  provider.Modified,
@@ -504,7 +504,7 @@ func (t *TranslatorV1V2) TranslateIntegrations(rows []*v1models.Integration) ([]
 			Meta:            toNullJSONB(row.Meta),
 			Name:            row.Name,
 			Endpoint:        toNullString(row.Endpoint),
-			AuthType:        auth.AuthTypeUnknown,
+			AuthType:        auth.TypeUnknown,
 			Credentials:     ulid.NullULID{}, // unused for now
 			ProtocolVersion: toNullString(row.ProtocolVersion),
 			Capabilities:    mapCapabilities(row.Capabilities),
@@ -795,7 +795,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 			Limits:         llmLimits(row),
 			APIType:        types.APITypeUnknown,
 			Endpoint:       toNullString(row.Endpoint),
-			AuthType:       auth.AuthTypeUnknown,
+			AuthType:       auth.TypeUnknown,
 			Credentials:    ulid.NullULID{},
 			UsageID:        ulid.NullULID{},
 		})

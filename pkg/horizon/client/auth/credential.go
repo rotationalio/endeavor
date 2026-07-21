@@ -2,7 +2,7 @@ package auth
 
 // Credential is the common interface for client credential payloads.
 type Credential interface {
-	Type() AuthType
+	Type() Type
 	APIKey() (string, error)
 	Token() (string, error)
 	Basic() (username, password string, err error)

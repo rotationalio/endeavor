@@ -7,7 +7,7 @@ var _ auth.Credential = (*TestCredential)(nil)
 
 // TestCredential is a minimal auth.Credential for horizon package tests.
 type TestCredential struct {
-	typ          auth.AuthType
+	typ          auth.Type
 	apiKey       string
 	organization string
 	project      string
@@ -20,42 +20,42 @@ type TestCredential struct {
 }
 
 // Type returns the credential auth type.
-func (c *TestCredential) Type() auth.AuthType {
+func (c *TestCredential) Type() auth.Type {
 	if c == nil {
-		return auth.AuthTypeUnknown
+		return auth.TypeUnknown
 	}
 	return c.typ
 }
 
 // APIKey returns test credentials for API key auth.
 func APIKey(apiKey string) *TestCredential {
-	return &TestCredential{typ: auth.AuthTypeAPIKey, apiKey: apiKey}
+	return &TestCredential{typ: auth.TypeAPIKey, apiKey: apiKey}
 }
 
 // Token returns test credentials for bearer token auth.
 func Token(token string) *TestCredential {
-	return &TestCredential{typ: auth.AuthTypeToken, token: token}
+	return &TestCredential{typ: auth.TypeToken, token: token}
 }
 
 // Basic returns test credentials for HTTP basic auth.
 func Basic(username, password string) *TestCredential {
-	return &TestCredential{typ: auth.AuthTypeBasic, username: username, password: password}
+	return &TestCredential{typ: auth.TypeBasic, username: username, password: password}
 }
 
 // OAuth2Client returns test credentials for OAuth2 client credentials.
 func OAuth2Client(clientID, clientSecret string) *TestCredential {
-	return &TestCredential{typ: auth.AuthTypeOAuth2Client, clientID: clientID, clientSecret: clientSecret}
+	return &TestCredential{typ: auth.TypeOAuth2Client, clientID: clientID, clientSecret: clientSecret}
 }
 
 // OAuth2Refresh returns test credentials for OAuth2 refresh token auth.
 func OAuth2Refresh(refreshToken string) *TestCredential {
-	return &TestCredential{typ: auth.AuthTypeOAuth2Refresh, refreshToken: refreshToken}
+	return &TestCredential{typ: auth.TypeOAuth2Refresh, refreshToken: refreshToken}
 }
 
 // OpenAIOrganization returns test credentials for OpenAI organization/project auth.
 func OpenAIOrganization(apiKey, organization, project string) *TestCredential {
 	return &TestCredential{
-		typ:          auth.AuthTypeOpenAIOrganization,
+		typ:          auth.TypeOpenAIOrganization,
 		apiKey:       apiKey,
 		organization: organization,
 		project:      project,
