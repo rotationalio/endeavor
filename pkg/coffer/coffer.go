@@ -23,6 +23,7 @@ import (
 	"sync"
 
 	"go.opentelemetry.io/otel"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/purser"
@@ -32,9 +33,11 @@ import (
 )
 
 var (
-	tracer        = otel.Tracer("go.rtnl.ai/endeavor/pkg/coffer")
-	mu            sync.RWMutex
-	defaultPurser *purser.Purser
+	tracer              = otel.Tracer("go.rtnl.ai/endeavor/pkg/coffer")
+	mu                  sync.RWMutex
+	defaultPurser       *purser.Purser
+	defaultJSONPurser   *jsonpurser.Purser
+	defaultStringPurser *stringpurser.Purser
 )
 
 // Init wires the coffer secret store and installs the process-default [purser.Purser].
@@ -70,9 +73,23 @@ func Init(ctx context.Context, st CofferStore, cfg config.CofferConfig) error {
 		return fmt.Errorf("%w: %w", ErrInit, err)
 	}
 
+	jp, err := jsonpurser.New(p)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInit, err)
+	}
+
+	sp, err := stringpurser.New(p)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrInit, err)
+	}
+
 	mu.Lock()
 	defaultPurser = p
+	defaultJSONPurser = jp
+	defaultStringPurser = sp
 	mu.Unlock()
+
+	credentials.SetDefaultJSON(DefaultJSON)
 
 	rlog.Debug("coffer: initialized")
 	return nil
@@ -88,28 +105,22 @@ func Default() (*purser.Purser, bool) {
 	return defaultPurser, true
 }
 
-// DefaultJSON returns a JSON wrapper backed by the default [purser.Purser].
+// DefaultJSON returns the JSON wrapper registered by [Init], if any.
 func DefaultJSON() (*jsonpurser.Purser, bool) {
-	p, ok := Default()
-	if !ok {
+	mu.RLock()
+	defer mu.RUnlock()
+	if defaultJSONPurser == nil {
 		return nil, false
 	}
-	w, err := jsonpurser.New(p)
-	if err != nil {
-		return nil, false
-	}
-	return w, true
+	return defaultJSONPurser, true
 }
 
-// DefaultString returns a string wrapper backed by the default [purser.Purser].
+// DefaultString returns the string wrapper registered by [Init], if any.
 func DefaultString() (*stringpurser.Purser, bool) {
-	p, ok := Default()
-	if !ok {
+	mu.RLock()
+	defer mu.RUnlock()
+	if defaultStringPurser == nil {
 		return nil, false
 	}
-	w, err := stringpurser.New(p)
-	if err != nil {
-		return nil, false
-	}
-	return w, true
+	return defaultStringPurser, true
 }

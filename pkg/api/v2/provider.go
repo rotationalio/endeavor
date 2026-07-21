@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -23,18 +25,18 @@ import (
 // Provider is the API representation of a storev2 provider.
 type Provider struct {
 	DTO
-	Name          string              `json:"name"`
-	Slug          string              `json:"slug,omitzero"`
-	Link          string              `json:"link,omitzero"`
-	Description   string              `json:"description,omitzero"`
-	ProviderType  client.ProviderType `json:"provider_type,omitzero"`
-	Endpoint      string              `json:"endpoint"`
-	APIType       client.APIType      `json:"api_type,omitzero"`
-	CatalogURL    string              `json:"catalog_url"`
-	CatalogCached time.Time           `json:"catalog_cached,omitzero"`
-	AuthType      client.AuthType     `json:"auth_type,omitzero"`
-	Extra         NestedJSON          `json:"extra,omitempty"`
-	Usage         *Usage              `json:"usage,omitempty"`
+	Name          string             `json:"name"`
+	Slug          string             `json:"slug,omitzero"`
+	Link          string             `json:"link,omitzero"`
+	Description   string             `json:"description,omitzero"`
+	ProviderType  types.ProviderType `json:"provider_type,omitzero"`
+	Endpoint      string             `json:"endpoint"`
+	APIType       types.APIType      `json:"api_type,omitzero"`
+	CatalogURL    string             `json:"catalog_url"`
+	CatalogCached time.Time          `json:"catalog_cached,omitzero"`
+	AuthType      auth.Type          `json:"auth_type,omitzero"`
+	Extra         NestedJSON         `json:"extra,omitempty"`
+	Usage         *Usage             `json:"usage,omitempty"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -229,15 +231,15 @@ func (p *ProviderCreateForm) Model() (*models.Provider, error) {
 
 // ProviderCredential is the API representation of a provider credentials row.
 type ProviderCredential struct {
-	ProviderID ulid.ULID       `json:"provider_id"`
-	SecretID   ulid.ULID       `json:"secret_id"`
-	Name       string          `json:"name"`
-	AuthType   client.AuthType `json:"auth_type,omitzero"`
-	IsDefault  bool            `json:"is_default"`
-	SelfHosted bool            `json:"self_hosted"`
-	LastUsed   time.Time       `json:"last_used,omitzero"`
-	Created    time.Time       `json:"created,omitzero"`
-	Modified   time.Time       `json:"modified,omitzero"`
+	ProviderID ulid.ULID `json:"provider_id"`
+	SecretID   ulid.ULID `json:"secret_id"`
+	Name       string    `json:"name"`
+	AuthType   auth.Type `json:"auth_type,omitzero"`
+	IsDefault  bool      `json:"is_default"`
+	SelfHosted bool      `json:"self_hosted"`
+	LastUsed   time.Time `json:"last_used,omitzero"`
+	Created    time.Time `json:"created,omitzero"`
+	Modified   time.Time `json:"modified,omitzero"`
 }
 
 // NewProviderCredential converts a store credential row into an API credential.
@@ -275,7 +277,7 @@ func (p *ProviderCredential) Normalize() {
 // ProviderCredentialCreateForm is the API payload for provider credential create.
 type ProviderCredentialCreateForm struct {
 	ProviderCredential
-	Credentials *client.Credentials `json:"credentials"`
+	Credentials *credentials.Credentials `json:"credentials"`
 }
 
 // Normalize trims user-controlled credential metadata before validation.
@@ -299,7 +301,7 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 		ProviderID: providerID,
 		SecretID:   secretID,
 		Name:       p.Name,
-		AuthType:   p.Credentials.Type,
+		AuthType:   p.Credentials.Type(),
 		IsDefault:  p.IsDefault,
 		SelfHosted: p.SelfHosted,
 	}
@@ -314,7 +316,7 @@ func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
 
 	p.Normalize()
 
-	if p.AuthType != client.AuthTypeUnknown {
+	if p.AuthType != auth.TypeUnknown {
 		err = errors.ValidationError(err, errors.ReadOnlyField("auth_type"))
 	}
 	if !p.LastUsed.IsZero() {
@@ -434,11 +436,11 @@ type ProviderSelectList struct {
 
 // The provider types that are available for selection.
 // NOTE: update this list when new provider types become available!
-var AvailableProviderTypes = [3]client.ProviderType{
+var AvailableProviderTypes = [3]types.ProviderType{
 	// No unknown or mock provider types here, only concrete provider types.
-	client.ProviderTypeOpenAI,
-	client.ProviderTypeOpenAICompatible,
-	client.ProviderTypeOpenRouter,
+	types.ProviderTypeOpenAI,
+	types.ProviderTypeOpenAICompatible,
+	types.ProviderTypeOpenRouter,
 }
 
 // Returns provider-type select options.
@@ -465,14 +467,14 @@ func NewProviderSelectList() *ProviderSelectList {
 type ProviderDefaultOptions struct {
 	Name         string
 	Link         string
-	ProviderType client.ProviderType
+	ProviderType types.ProviderType
 	Endpoint     string
 	CatalogURL   string
-	APITypes     []client.APIType  // first is the default
-	AuthTypes    []client.AuthType // first is the default
+	APITypes     []types.APIType // first is the default
+	AuthTypes    []auth.Type     // first is the default
 }
 
-// Returns a default provider for a given [client.ProviderType]. Slugs are not
+// Returns a default provider for a given [types.ProviderType]. Slugs are not
 // set; they will be generated by the database from the name or the caller may
 // set it. The description is set to the current date and time in RFC3339
 // format. Fields that are included are defaults; other choices may be supported
@@ -484,41 +486,41 @@ type ProviderDefaultOptions struct {
 // NOTE: the handler only initiates this list one when the route is created and then
 // serializes the data so that the response is cached. The only time this select list
 // will change is when the AvailableProviderTypes list is updated.
-func DefaultProviderOptions(providerType client.ProviderType) *ProviderDefaultOptions {
+func DefaultProviderOptions(providerType types.ProviderType) *ProviderDefaultOptions {
 	switch providerType {
-	case client.ProviderTypeOpenAICompatible:
+	case types.ProviderTypeOpenAICompatible:
 		return &ProviderDefaultOptions{
-			Name:         client.ProviderTypeOpenAICompatible.DisplayName(),
+			Name:         types.ProviderTypeOpenAICompatible.DisplayName(),
 			Link:         "",
-			ProviderType: client.ProviderTypeOpenAICompatible,
+			ProviderType: types.ProviderTypeOpenAICompatible,
 			Endpoint:     "",
 			CatalogURL:   "",
 			// Allow a custom provider to support all OpenAI API types and all
 			// auth types (all auth types may not be supported yet).
-			APITypes:  []client.APIType{client.APITypeOpenAIChatCompletions, client.APITypeOpenAIResponses},
-			AuthTypes: []client.AuthType{client.AuthTypeAPIKey, client.AuthTypeToken, client.AuthTypeBasic, client.AuthTypeOAuth2Client, client.AuthTypeOAuth2Refresh, client.AuthTypeOpenAIOrganization},
+			APITypes:  []types.APIType{types.APITypeOpenAIChatCompletions, types.APITypeOpenAIResponses},
+			AuthTypes: []auth.Type{auth.TypeAPIKey, auth.TypeToken, auth.TypeBasic, auth.TypeOAuth2Client, auth.TypeOAuth2Refresh, auth.TypeOpenAIOrganization},
 		}
-	case client.ProviderTypeOpenRouter:
+	case types.ProviderTypeOpenRouter:
 		return &ProviderDefaultOptions{
-			Name:         client.ProviderTypeOpenRouter.DisplayName(),
+			Name:         types.ProviderTypeOpenRouter.DisplayName(),
 			Link:         "https://openrouter.ai",
-			ProviderType: client.ProviderTypeOpenRouter,
+			ProviderType: types.ProviderTypeOpenRouter,
 			Endpoint:     "https://openrouter.ai/api/v1",
 			CatalogURL:   "https://openrouter.ai/api/v1/models",
 			// OpenRouter supports OpenAI API types and API keys.
-			APITypes:  []client.APIType{client.APITypeOpenAIChatCompletions, client.APITypeOpenAIResponses},
-			AuthTypes: []client.AuthType{client.AuthTypeAPIKey},
+			APITypes:  []types.APIType{types.APITypeOpenAIChatCompletions, types.APITypeOpenAIResponses},
+			AuthTypes: []auth.Type{auth.TypeAPIKey},
 		}
-	case client.ProviderTypeOpenAI:
+	case types.ProviderTypeOpenAI:
 		return &ProviderDefaultOptions{
-			Name:         client.ProviderTypeOpenAI.DisplayName(),
+			Name:         types.ProviderTypeOpenAI.DisplayName(),
 			Link:         "https://openai.com",
-			ProviderType: client.ProviderTypeOpenAI,
+			ProviderType: types.ProviderTypeOpenAI,
 			Endpoint:     "https://openai.com/api/v1",
 			CatalogURL:   "https://openai.com/api/v1/models",
 			// OpenAI supports OpenAI API types and both API key and OpenAI organization auth.
-			APITypes:  []client.APIType{client.APITypeOpenAIChatCompletions, client.APITypeOpenAIResponses},
-			AuthTypes: []client.AuthType{client.AuthTypeAPIKey, client.AuthTypeOpenAIOrganization},
+			APITypes:  []types.APIType{types.APITypeOpenAIChatCompletions, types.APITypeOpenAIResponses},
+			AuthTypes: []auth.Type{auth.TypeAPIKey, auth.TypeOpenAIOrganization},
 		}
 	default:
 		return nil

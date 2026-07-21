@@ -11,8 +11,8 @@ import (
 	oai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
 	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/http"
 )
 
@@ -22,23 +22,19 @@ var defaultOptions = []option.RequestOption{
 	option.WithHeader("User-Agent", fmt.Sprintf("Endeavor/%s", pkg.Version(true))), // Set the User-Agent header to the Endeavor version
 	option.WithEnvironmentProduction(),                                             // Use the production environment by default
 	option.WithMaxRetries(0),                                                       // Endeavor handles retries internally
-	option.WithRequestTimeout(client.DefaultTimeout),                               // Set the default request timeout
+	option.WithRequestTimeout(config.DefaultTimeout),                               // Set the default request timeout
 }
 
 // Creates a new OpenAI client from the Endeavor configuration.
 // TODO: allow passing in an http client to use for testing.
-func New(conf client.Config) (*oai.Client, error) {
-	if conf.Type != enum.ClientTypeInference {
-		return nil, errors.New("invalid client type")
-	}
-
+func New(conf config.Provider) (*oai.Client, error) {
 	opts := make([]option.RequestOption, 0, len(defaultOptions)+5)
 	opts = append(opts, defaultOptions...)
 
 	// Add the endpoint to the options. If not set, the client will use the default
 	// endpoint, which might come from environment variables (via the sdk).
-	if conf.Endpoint != "" {
-		opts = append(opts, option.WithBaseURL(conf.Endpoint))
+	if conf.InferenceEndpoint != "" {
+		opts = append(opts, option.WithBaseURL(conf.InferenceEndpoint))
 	}
 
 	// Add the credentials. APIKey and the older style organization credentials are
@@ -46,14 +42,22 @@ func New(conf client.Config) (*oai.Client, error) {
 	// TODO: support workload identity provider credentials.
 	// See: https://github.com/openai/openai-go#workload-identity-authentication
 	if conf.Credentials != nil {
-		switch conf.Credentials.Type {
-		case client.AuthTypeAPIKey:
-			opts = append(opts, option.WithAPIKey(conf.Credentials.APIKey))
-		case client.AuthTypeOpenAIOrganization:
+		switch conf.Credentials.Type() {
+		case auth.TypeAPIKey:
+			apiKey, err := conf.Credentials.APIKey()
+			if err != nil {
+				return nil, err
+			}
+			opts = append(opts, option.WithAPIKey(apiKey))
+		case auth.TypeOpenAIOrganization:
+			apiKey, organization, project, err := conf.Credentials.OpenAIOrganization()
+			if err != nil {
+				return nil, err
+			}
 			opts = append(opts,
-				option.WithAPIKey(conf.Credentials.APIKey),
-				option.WithOrganization(conf.Credentials.Organization),
-				option.WithProject(conf.Credentials.Project),
+				option.WithAPIKey(apiKey),
+				option.WithOrganization(organization),
+				option.WithProject(project),
 			)
 		default:
 			return nil, errors.New("invalid credential type")

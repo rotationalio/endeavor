@@ -14,10 +14,12 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	horizonconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
@@ -390,8 +392,8 @@ func TestChatCompletion(t *testing.T) {
 // OpenRouterV1.Export / Import
 //===========================================================================
 
-// TestExport verifies [OpenRouterV1.Export] round-trips inference settings into [horizon.ClientConfig]
-// (type, human-readable name, endpoint URL, API key credentials). ID is zero for this client variant.
+// TestExport verifies [OpenRouterV1.Export] round-trips inference settings into [config.Provider]
+// (provider type, human-readable name, inference endpoint URL, API key credentials). ID is zero for this client variant.
 func TestExport(t *testing.T) {
 	// No httptest: Export is pure projection of in-memory client config.
 	cl, err := api.New(config.InferenceConfig{
@@ -404,24 +406,23 @@ func TestExport(t *testing.T) {
 	require.NoError(t, err)
 	// OpenRouter export does not assign a persistent client ULID.
 	require.Equal(t, ulid.Zero, out.ID)
-	require.Equal(t, enum.ClientTypeInference, out.Type)
+	require.Equal(t, types.ProviderTypeOpenRouter, out.ProviderType)
 	require.Equal(t, "Rotational.ai OpenRouter API v1 Client", out.Name)
-	require.Equal(t, "https://openrouter.example/api", out.Endpoint)
+	require.Equal(t, "https://openrouter.example/api", out.InferenceEndpoint)
 	require.NotNil(t, out.Credentials)
-	require.Equal(t, client.AuthTypeAPIKey, out.Credentials.Type)
-	require.Equal(t, "secret-key", out.Credentials.APIKey)
+	require.Equal(t, auth.TypeAPIKey, out.Credentials.Type())
+	key, err := out.Credentials.APIKey()
+	require.NoError(t, err)
+	require.Equal(t, "secret-key", key)
 }
 
-// TestImport checks [api.Import] preconditions: inference client type, API-key credentials shape, and non-empty key.
+// TestImport checks [api.Import] preconditions: API-key credentials shape, and non-empty key.
 // Success path should produce a client whose Export matches the supplied endpoint and key.
 func TestImport(t *testing.T) {
-	valid := &client.Config{
-		Type:     enum.ClientTypeInference,
-		Endpoint: "https://openrouter.ai/api/v1",
-		Credentials: &client.Credentials{
-			Type:   client.AuthTypeAPIKey,
-			APIKey: "k",
-		},
+	valid := &horizonconfig.Provider{
+		ProviderType:      types.ProviderTypeOpenRouter,
+		InferenceEndpoint: "https://openrouter.ai/api/v1",
+		Credentials:       credentials.APIKey("k"),
 	}
 
 	t.Run("success", func(t *testing.T) {
@@ -431,8 +432,12 @@ func TestImport(t *testing.T) {
 		require.NotNil(t, c)
 		exp, err := c.Export()
 		require.NoError(t, err)
-		require.Equal(t, valid.Endpoint, exp.Endpoint)
-		require.Equal(t, valid.Credentials.APIKey, exp.Credentials.APIKey)
+		require.Equal(t, valid.InferenceEndpoint, exp.InferenceEndpoint)
+		wantKey, err := valid.Credentials.APIKey()
+		require.NoError(t, err)
+		gotKey, err := exp.Credentials.APIKey()
+		require.NoError(t, err)
+		require.Equal(t, wantKey, gotKey)
 	})
 
 	t.Run("nil_credentials", func(t *testing.T) {
@@ -447,7 +452,7 @@ func TestImport(t *testing.T) {
 	t.Run("wrong_credentials_type", func(t *testing.T) {
 		// OAuth/token-style creds are not supported for this importer; only API key.
 		bad := *valid
-		bad.Credentials = &client.Credentials{Type: client.AuthTypeToken, Token: "t"}
+		bad.Credentials = credentials.Token("t")
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "credentials type is not api key")
@@ -456,7 +461,7 @@ func TestImport(t *testing.T) {
 	t.Run("empty_api_key", func(t *testing.T) {
 		// API key string must be non-empty so the client can set Authorization on requests.
 		bad := *valid
-		bad.Credentials = &client.Credentials{Type: client.AuthTypeAPIKey, APIKey: ""}
+		bad.Credentials = credentials.APIKey("")
 		_, err := api.Import(&bad)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "api key is required")
