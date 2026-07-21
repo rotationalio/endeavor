@@ -192,7 +192,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			experiments := studio.Group("/experiments")
 			{
-				experiments.GET("", s.ExperimentsPage)
+				experiments.GET("", Handler("ui.experimentsPage", s.ExperimentsPage))
 				// experiments.GET("/create", s.ExperimentsCreate)
 				experiments.GET("/:id/edit", s.ExperimentsEdit)
 				experiments.GET("/:id", s.ExperimentsDetailPage)
