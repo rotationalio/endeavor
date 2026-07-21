@@ -2,6 +2,8 @@ package modality
 
 import (
 	"database/sql/driver"
+	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -58,6 +60,79 @@ var names = [9]string{
 	"TimeSeries",
 	"Robotic",
 	"Genomic",
+}
+
+var namesMap = map[string]Modality{
+	"text":       Text,
+	"image":      Image,
+	"audio":      Audio,
+	"video":      Video,
+	"document":   Document,
+	"spatial":    Spatial,
+	"timeseries": TimeSeries,
+	"robotic":    Robotic,
+	"genomic":    Genomic,
+}
+
+func Parse(val any) (Modality, error) {
+	switch v := val.(type) {
+	case string:
+		arr := strings.Split(v, "|")
+		return parseArray(arr)
+	case []any:
+		arr := make([]string, len(v))
+		for i, v := range v {
+			var ok bool
+			if arr[i], ok = v.(string); !ok {
+				return 0, fmt.Errorf("cannot parse %T into Modality", v)
+			}
+		}
+		return parseArray(arr)
+	case []string:
+		return parseArray(v)
+	case []byte:
+		m := Modality(0)
+		if err := m.UnmarshalBinary(v); err != nil {
+			return 0, err
+		}
+		return m, nil
+	case uint8:
+		return Modality(v), nil
+	case uint16:
+		return Modality(v), nil
+	case uint32:
+		return Modality(v), nil
+	case uint64:
+		return Modality(v), nil
+	case int8:
+		return Modality(v), nil
+	case int16:
+		return Modality(v), nil
+	case int32:
+		return Modality(v), nil
+	case int64:
+		return Modality(v), nil
+	case int:
+		return Modality(v), nil
+	case uint:
+		return Modality(v), nil
+	default:
+		return 0, fmt.Errorf("cannot parse %T into Modality", val)
+	}
+}
+
+func parseArray(arr []string) (Modality, error) {
+	m := Modality(0)
+	for _, v := range arr {
+		if s := strings.TrimSpace(strings.ToLower(v)); s != "" {
+			if n, ok := namesMap[s]; ok {
+				m |= n
+			} else {
+				return Modality(0), fmt.Errorf("invalid modality %q", v)
+			}
+		}
+	}
+	return Modality(m), nil
 }
 
 func (m Modality) String() string {
@@ -209,4 +284,70 @@ func (n NullModality) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return n.Modality.Value()
+}
+
+//============================================================================
+// Serialization and Deserialization
+//============================================================================
+
+// MarshalJSON returns the modality as a string array containing the names of the
+// modalities that are set. If the modality is zero valued then an empty array is
+// returned. Even if there is only one modality set, an array is returned.
+func (m Modality) MarshalJSON() ([]byte, error) {
+	val := make([]string, 0, len(modes))
+	for _, mode := range modes {
+		if m&mode != 0 {
+			val = append(val, mode.String())
+		}
+	}
+	return json.Marshal(val)
+}
+
+// UnmarshalJSON parses string arrays and strings into a modality.
+func (m *Modality) UnmarshalJSON(data []byte) (err error) {
+	// Parse data into a primitive type e.g. string or string array
+	var v any
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+
+	var n Modality
+	if n, err = Parse(v); err != nil {
+		return err
+	}
+
+	*m = n
+	return nil
+}
+
+// Returns the varint encoded binary representation of the modality.
+func (m Modality) MarshalBinary() ([]byte, error) {
+	buf := make([]byte, binary.MaxVarintLen16)
+	n := binary.PutUvarint(buf, uint64(m))
+	return buf[:n], nil
+}
+
+// Decodes the varint encoded binary representation of the modality.
+func (m *Modality) UnmarshalBinary(data []byte) error {
+	v, n := binary.Uvarint(data)
+	if n <= 0 {
+		return fmt.Errorf("invalid varint encoding: %d", n)
+	}
+	*m = Modality(v)
+	return nil
+}
+
+// Returns the String representation of the modality.
+func (m Modality) MarshalText() ([]byte, error) {
+	return []byte(m.String()), nil
+}
+
+// Parses the String representation of the modality.
+func (m *Modality) UnmarshalText(data []byte) (err error) {
+	var o Modality
+	if o, err = Parse(string(data)); err != nil {
+		return err
+	}
+	*m = o
+	return nil
 }
