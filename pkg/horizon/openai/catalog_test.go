@@ -2,14 +2,16 @@ package openai_test
 
 import (
 	"context"
-	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 )
@@ -18,12 +20,14 @@ import (
 // Decode tests
 //=============================================================================
 
+// TestDecodeModelJSON verifies a single OpenAI model payload decodes into catalog.Model.
 func TestDecodeModelJSON(t *testing.T) {
 	model, err := openai.DecodeModelJSON([]byte(exampleModelJSON))
 	require.NoError(t, err)
 	assertExampleGPT4oModel(t, model)
 }
 
+// TestDecodeListJSON verifies an OpenAI list-models payload decodes every entry.
 func TestDecodeListJSON(t *testing.T) {
 	models, err := openai.DecodeListJSON([]byte(exampleListJSON))
 	require.NoError(t, err)
@@ -36,7 +40,33 @@ func TestDecodeListJSON(t *testing.T) {
 	}
 }
 
-// --- Example JSON and Assertion Helpers ---
+//=============================================================================
+// Catalog client tests
+//=============================================================================
+
+// TestFetch exercises CatalogClient.Fetch against a stub HTTP server.
+func TestFetch(t *testing.T) {
+	client := testCatalogClientWithServer(t)
+
+	models, err := client.Fetch(context.Background())
+	require.NoError(t, err)
+	require.Len(t, models, 3)
+	assertExampleGPT4oModel(t, models[0])
+}
+
+// TestRetrieve exercises CatalogClient.Retrieve against the OpenAI single-model endpoint.
+func TestRetrieve(t *testing.T) {
+	client := testCatalogClientWithServer(t)
+
+	model, err := client.Retrieve(context.Background(), expectedGPT4oSlug)
+	require.NoError(t, err)
+	require.NotNil(t, model)
+	assertExampleGPT4oModel(t, *model)
+}
+
+//=============================================================================
+// Example JSON and Assertion Helpers
+//=============================================================================
 
 // Example captured from GET https://api.openai.com/v1/models/gpt-4o
 const exampleModelJSON = `{
@@ -46,18 +76,23 @@ const exampleModelJSON = `{
 	"owned_by": "system"
 }`
 
+// exampleListJSON is a list-models response containing three copies of exampleModelJSON.
 const exampleListJSON = `{
 	"object": "list",
 	"data": [` + exampleModelJSON + `,` + exampleModelJSON + `,` + exampleModelJSON + `]
 }`
 
 const (
-	expectedGPT4oSlug   = "gpt-4o"
+	// expectedGPT4oSlug is the model ID from the example fixture.
+	expectedGPT4oSlug = "gpt-4o"
+	// expectedGPT4oAuthor is the owned_by field from the example fixture.
 	expectedGPT4oAuthor = "system"
 )
 
+// expectedGPT4oPublished is the created timestamp from the example fixture.
 var expectedGPT4oPublished = time.Unix(1715367049, 0)
 
+// assertExampleGPT4oModel checks that model matches the example gpt-4o fixture.
 func assertExampleGPT4oModel(t *testing.T, model catalog.Model) {
 	t.Helper()
 
@@ -94,22 +129,29 @@ func assertExampleGPT4oModel(t *testing.T, model catalog.Model) {
 }
 
 //=============================================================================
-// Live tests
+// Live tests and helpers
 //=============================================================================
 
-func TestDecodeListJSONLive(t *testing.T) {
+// TestFetchLive calls the real OpenAI models API. Skipped with -short or when
+// OPENAI_API_KEY is unset.
+func TestFetchLive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping live OpenAI catalog test in short mode")
 	}
 
+	// TODO: no public endpoint for this API; need to add an API key for CI testing.
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
 		t.Skip("OPENAI_API_KEY not set")
 	}
 
-	body := fetchCatalogJSON(t, "https://api.openai.com/v1/models", "Bearer "+apiKey)
+	client, err := openai.NewCatalog(config.Provider{
+		CatalogEndpoint: "https://api.openai.com/v1/models",
+		Credentials:     credtest.APIKey(apiKey),
+	})
+	require.NoError(t, err)
 
-	models, err := openai.DecodeListJSON(body)
+	models, err := client.Fetch(context.Background())
 	require.NoError(t, err)
 	require.Greater(t, len(models), 1)
 
@@ -122,25 +164,33 @@ func TestDecodeListJSONLive(t *testing.T) {
 	}
 }
 
-func fetchCatalogJSON(t *testing.T, endpoint, authorization string) []byte {
+// testCatalogClientWithServer returns a catalog client backed by an httptest server
+// serving the example list and single-model fixtures.
+func testCatalogClientWithServer(t *testing.T) *openai.CatalogClient {
 	t.Helper()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		require.Equal(t, "Bearer test-key", r.Header.Get("Authorization"))
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/models":
+			_, err := w.Write([]byte(exampleListJSON))
+			require.NoError(t, err)
+		case "/v1/models/gpt-4o":
+			_, err := w.Write([]byte(exampleModelJSON))
+			require.NoError(t, err)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(ts.Close)
+
+	client, err := openai.NewCatalog(config.Provider{
+		CatalogEndpoint: ts.URL + "/v1/models",
+		Credentials:     credtest.APIKey("test-key"),
+	})
 	require.NoError(t, err)
-	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	require.Equal(t, http.StatusOK, resp.StatusCode, "response: %s", string(body))
-
-	return body
+	return client
 }

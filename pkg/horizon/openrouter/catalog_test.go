@@ -2,13 +2,15 @@ package openrouter_test
 
 import (
 	"context"
-	"io"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -19,6 +21,7 @@ import (
 // Decode tests
 //=============================================================================
 
+// TestDecodeModelJSON verifies a single OpenRouter model payload decodes into catalog.Model.
 func TestDecodeModelJSON(t *testing.T) {
 	client := testCatalogClient(t)
 
@@ -27,6 +30,7 @@ func TestDecodeModelJSON(t *testing.T) {
 	assertExampleGPT4Model(t, model)
 }
 
+// TestDecodeListJSON verifies an OpenRouter list-models payload decodes every entry.
 func TestDecodeListJSON(t *testing.T) {
 	client := testCatalogClient(t)
 
@@ -41,7 +45,33 @@ func TestDecodeListJSON(t *testing.T) {
 	}
 }
 
-// --- Example JSON and Assertion Helpers ---
+//=============================================================================
+// Catalog client tests
+//=============================================================================
+
+// TestFetch exercises CatalogClient.Fetch against a stub HTTP server.
+func TestFetch(t *testing.T) {
+	client, origin := testCatalogClientWithServer(t)
+
+	models, err := client.Fetch(context.Background())
+	require.NoError(t, err)
+	require.Len(t, models, 3)
+	assertExampleGPT4Model(t, models[0], origin)
+}
+
+// TestRetrieve exercises CatalogClient.Retrieve against the OpenRouter single-model endpoint.
+func TestRetrieve(t *testing.T) {
+	client, origin := testCatalogClientWithServer(t)
+
+	model, err := client.Retrieve(context.Background(), "openai/gpt-4")
+	require.NoError(t, err)
+	require.NotNil(t, model)
+	assertExampleGPT4Model(t, *model, origin)
+}
+
+//=============================================================================
+// Fixtures
+//=============================================================================
 
 // Example captured from GET https://openrouter.ai/api/v1/models?q=openai/gpt-4.
 //
@@ -124,10 +154,13 @@ const exampleModelJSON = `{
 	}
 }`
 
+// exampleListJSON is a list-models response containing three copies of exampleModelJSON.
 const exampleListJSON = `{"data":[` + exampleModelJSON + `,` + exampleModelJSON + `,` + exampleModelJSON + `]}`
 
+// expectedGPT4Desc is the description string asserted for the example GPT-4 model.
 const expectedGPT4Desc = "OpenAI's flagship model, GPT-4 is a large-scale multimodal language model capable of solving difficult problems with greater accuracy than previous models due to its broader general knowledge and advanced reasoning..."
 
+// expectedGPT4Params is the supported_parameters list from the example model fixture.
 var expectedGPT4Params = []string{
 	"frequency_penalty",
 	"logit_bias",
@@ -146,8 +179,15 @@ var expectedGPT4Params = []string{
 	"top_p",
 }
 
-func assertExampleGPT4Model(t *testing.T, model catalog.Model) {
+// assertExampleGPT4Model checks that model matches the example GPT-4 fixture.
+// An optional catalogOrigin overrides the default OpenRouter host used for relative link URLs.
+func assertExampleGPT4Model(t *testing.T, model catalog.Model, catalogOrigin ...string) {
 	t.Helper()
+
+	origin := "https://openrouter.ai"
+	if len(catalogOrigin) > 0 {
+		origin = strings.TrimRight(catalogOrigin[0], "/")
+	}
 
 	require.Equal(t, types.ProviderTypeOpenRouter, model.ProviderType)
 	require.Equal(t, "openai/gpt-4", model.Slug)
@@ -250,7 +290,7 @@ func assertExampleGPT4Model(t *testing.T, model catalog.Model) {
 	require.Equal(t, catalog.Link{
 		Tag:     "details",
 		Display: "Model Details",
-		URL:     "https://openrouter.ai/api/v1/models/openai/gpt-4/endpoints",
+		URL:     origin + "/api/v1/models/openai/gpt-4/endpoints",
 	}, model.Links[0])
 	require.Equal(t, catalog.Link{
 		Tag:     "hugging_face",
@@ -267,18 +307,18 @@ func assertExampleGPT4Model(t *testing.T, model catalog.Model) {
 }
 
 //=============================================================================
-// Live tests
+// Live tests and helpers
 //=============================================================================
 
-func TestDecodeListJSONLive(t *testing.T) {
+// TestFetchLive calls the real OpenRouter models API. Skipped with -short.
+func TestFetchLive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping live OpenRouter catalog test in short mode")
 	}
 
 	client := testCatalogClient(t)
-	body := fetchCatalogJSON(t, client.Config().CatalogEndpoint, "")
 
-	models, err := client.DecodeListJSON(body)
+	models, err := client.Fetch(context.Background())
 	require.NoError(t, err)
 	require.Greater(t, len(models), 1)
 
@@ -291,29 +331,7 @@ func TestDecodeListJSONLive(t *testing.T) {
 	}
 }
 
-func fetchCatalogJSON(t *testing.T, endpoint, authorization string) []byte {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	require.NoError(t, err)
-	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	require.Equal(t, http.StatusOK, resp.StatusCode, "response: %s", string(body))
-
-	return body
-}
-
+// testCatalogClient returns a catalog client pointed at the production OpenRouter endpoint.
 func testCatalogClient(t *testing.T) *openrouter.CatalogClient {
 	t.Helper()
 
@@ -322,4 +340,36 @@ func testCatalogClient(t *testing.T) *openrouter.CatalogClient {
 	})
 	require.NoError(t, err)
 	return client
+}
+
+// testCatalogClientWithServer returns a catalog client backed by an httptest server
+// serving the example list and single-model fixtures. The server origin is returned
+// so link assertions can resolve relative catalog URLs correctly.
+func testCatalogClientWithServer(t *testing.T) (*openrouter.CatalogClient, string) {
+	t.Helper()
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodGet, r.Method)
+		require.Equal(t, "Bearer test-key", r.Header.Get("Authorization"))
+
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/v1/models":
+			_, err := w.Write([]byte(exampleListJSON))
+			require.NoError(t, err)
+		case "/api/v1/model/openai/gpt-4":
+			_, err := w.Write([]byte(`{"data":` + exampleModelJSON + `}`))
+			require.NoError(t, err)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(ts.Close)
+
+	client, err := openrouter.NewCatalog(config.Provider{
+		CatalogEndpoint: ts.URL + "/api/v1/models",
+		Credentials:     credtest.APIKey("test-key"),
+	})
+	require.NoError(t, err)
+	return client, ts.URL
 }
