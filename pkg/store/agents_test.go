@@ -2,10 +2,12 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -119,4 +121,41 @@ func (s *storeSuite) TestAgentSlugUniqueness() {
 // TestAgentDeleteRestricted verifies an agent referenced by a task cannot be deleted.
 func (s *storeSuite) TestAgentDeleteRestricted() {
 	require.ErrorIs(s.T(), s.Store.DeleteAgent(s.Context(), suite.AgentID), errors.TidalErrDeleteRestricted)
+}
+
+func (s *storeSuite) TestAgentInfo() {
+	ctx := s.Context()
+	t := s.T()
+
+	// Create usage for the agent
+	usage := suite.NewUsage()
+	require.NoError(t, s.Store.CreateUsage(ctx, usage))
+
+	// Create agent with usage
+	agent := suite.NewAgent()
+	agent.UsageID = ulid.NullULID{ULID: usage.ID, Valid: true}
+	require.NoError(t, s.Store.CreateAgent(ctx, agent))
+
+	// Create tasks for the agent
+	task := suite.NewTask()
+	task.AgentID = agent.ID
+	require.NoError(t, s.Store.CreateTask(ctx, task))
+
+	task = suite.NewTask()
+	task.AgentID = agent.ID
+	task.Status = enum.TaskStateDeployed
+	require.NoError(t, s.Store.CreateTask(ctx, task))
+
+	// Ensure agent fields are populated
+	retrieved, err := s.Store.RetrieveAgent(ctx, agent.ID)
+	require.NoError(t, err)
+	require.Equal(t, agent.ID, retrieved.ID)
+	require.Equal(t, agent.Name, retrieved.Name)
+	require.Equal(t, agent.Slug, retrieved.Slug)
+
+	// AgentInfo should be populated
+	require.Equal(t, int64(2), retrieved.Info.TaskCount.Int64)
+	require.Equal(t, int64(1), retrieved.Info.DeployedTaskCount.Int64)
+	require.Equal(t, usage.TotalTokens.Total(), retrieved.Info.TokenCount.Int64)
+	require.Equal(t, usage.APICost.Total(), retrieved.Info.TotalCost.Float64)
 }
