@@ -24,7 +24,7 @@ func (s *storeSuite) TestMetricCRUDRoundTrip() {
 	require.False(s.T(), metric.ID.IsZero())
 	require.NotEmpty(s.T(), metric.Slug)
 
-	rows, err := s.Store.ListMetrics(ctx, (&filter.Filter{}).Where("id", filter.Eq, metric.ID))
+	rows, err := s.Store.ListMetrics(ctx, filter.Where("id", filter.Eq, metric.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), metric.Equal(rows[0]))
@@ -69,8 +69,7 @@ func (s *storeSuite) TestMetricListByTask() {
 
 	s.applyTestFixture("list_metrics_by_task.sql")
 
-	rows, err := s.Store.ListMetrics(ctx, (&filter.Filter{}).
-		Where("task_id", filter.Eq, suite.TaskID))
+	rows, err := s.Store.ListMetrics(ctx, filter.Where("task_id", filter.Eq, suite.TaskID))
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 

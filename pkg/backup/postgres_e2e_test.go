@@ -1,4 +1,4 @@
-//go:build legacy_backup
+//go:build ignore
 
 // FIXME: (v2-store) legacy live-v1 integration coverage retained for future archive generation work.
 

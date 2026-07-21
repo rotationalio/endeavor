@@ -25,7 +25,7 @@ func (s *storeSuite) TestTaskCRUDRoundTrip() {
 	require.False(s.T(), task.ID.IsZero())
 	require.NotEmpty(s.T(), task.Slug)
 
-	rows, err := s.Store.ListTasks(ctx, (&filter.Filter{}).Where("id", filter.Eq, task.ID))
+	rows, err := s.Store.ListTasks(ctx, filter.Where("id", filter.Eq, task.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), task.ID, rows[0].ID)

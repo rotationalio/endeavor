@@ -21,7 +21,7 @@ func (s *storeSuite) TestSchemaCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateSchema(ctx, schema))
 	require.False(s.T(), schema.ID.IsZero())
 
-	rows, err := s.Store.ListSchemas(ctx, (&filter.Filter{}).Where("id", filter.Eq, schema.ID))
+	rows, err := s.Store.ListSchemas(ctx, filter.Where("id", filter.Eq, schema.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.True(s.T(), schema.Equal(rows[0]))

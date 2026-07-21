@@ -211,7 +211,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Retrieve the integration's capabilities from the store
-	toolsFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, t.IntegrationID)
+	toolsFilter := filter.Where("integration_id", filter.Eq, t.IntegrationID)
 	var toolsCursor tidal.Cursor[*models.MCPTool]
 	if toolsCursor, err = readTxn.ListMCPTools(toolsFilter); err != nil {
 		_ = readTxn.Rollback()
@@ -228,7 +228,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	resourcesFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, t.IntegrationID)
+	resourcesFilter := filter.Where("integration_id", filter.Eq, t.IntegrationID)
 	var resourcesCursor tidal.Cursor[*models.MCPResource]
 	if resourcesCursor, err = readTxn.ListMCPResources(resourcesFilter); err != nil {
 		_ = readTxn.Rollback()
@@ -241,7 +241,7 @@ func (t *IntegrationRefreshTask) Do(ctx context.Context) (err error) {
 		return err
 	}
 
-	promptsFilter := (&filter.Filter{}).Where("integration_id", filter.Eq, t.IntegrationID)
+	promptsFilter := filter.Where("integration_id", filter.Eq, t.IntegrationID)
 	var promptsCursor tidal.Cursor[*models.MCPPrompt]
 	if promptsCursor, err = readTxn.ListMCPPrompts(promptsFilter); err != nil {
 		_ = readTxn.Rollback()

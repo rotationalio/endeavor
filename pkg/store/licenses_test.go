@@ -20,7 +20,7 @@ func (s *storeSuite) TestLicenseCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateLicense(ctx, license))
 	require.False(s.T(), license.ID.IsZero())
 
-	rows, err := s.Store.ListLicenses(ctx, (&filter.Filter{}).Where("id", filter.Eq, license.ID))
+	rows, err := s.Store.ListLicenses(ctx, filter.Where("id", filter.Eq, license.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
 	require.Equal(s.T(), license.Name, rows[0].Name)
