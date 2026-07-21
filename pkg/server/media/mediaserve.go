@@ -1,4 +1,4 @@
-//go:build legacy_v1
+//go:build ignore
 
 // FIXME: (v2-store) media/serve is disabled in default builds until fully migrated.
 
