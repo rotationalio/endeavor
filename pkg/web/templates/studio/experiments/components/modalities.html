@@ -1,11 +1,11 @@
 {{ define "modalities" }}
-<option value="text">Text</option>
-<option value="image">Image</option>
-<option value="audio">Audio</option>
-<option value="video">Video</option>
-<option value="document">Document</option>
-<option value="spatial">Spatial</option>
-<option value="timeseries">Time Series</option>
-<option value="robotic">Robotic</option>
-<option value="genomic">Genomic</option>
+<option value="text" {{ if .IsText }}selected{{ end }}>Text</option>
+<option value="image" {{ if .IsImage }}selected{{ end }}>Image</option>
+<option value="audio" {{ if .IsAudio }}selected{{ end }}>Audio</option>
+<option value="video" {{ if .IsVideo }}selected{{ end }}>Video</option>
+<option value="document" {{ if .IsDocument }}selected{{ end }}>Document</option>
+<option value="spatial" {{ if .IsSpatial }}selected{{ end }}>Spatial</option>
+<option value="timeseries" {{ if .IsTimeSeries }}selected{{ end }}>Time Series</option>
+<option value="robotic" {{ if .IsRobotic }}selected{{ end }}>Robotic</option>
+<option value="genomic" {{ if .IsGenomic }}selected{{ end }}>Genomic</option>
 {{ end }}

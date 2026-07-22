@@ -106,29 +106,6 @@ $(document).on("change", ".allTools", function () {
 // HTMX Event Listeners
 // --------------------------------------------------------------------------------
 
-// Show "Saving..." indicator when autosave starts
-document.body.addEventListener("htmx:beforeRequest", (evt) => {
-  if (evt.detail.elt.id === "experimentForm") {
-    const indicator = document.getElementById("saveIndicator");
-    if (indicator) {
-      indicator.innerHTML = '<div class="d-flex align-items-center gap-2"><i class="fas fa-circle-notch fa-spin text-primary"></i><span class="fw-semibold">Saving...</span></div>';
-      indicator.style.display = "block";
-    }
-  }
-});
-
-// Show "Saved" when backend confirms update, then hide after 5 seconds
-document.body.addEventListener("experiment-updated", () => {
-  const indicator = document.getElementById("saveIndicator");
-  if (indicator) {
-    indicator.innerHTML = '<div class="d-flex align-items-center gap-2"><i class="fas fa-check text-success"></i><span class="fw-semibold text-success">Saved</span></div>';
-    
-    setTimeout(() => {
-      indicator.style.display = "none";
-    }, 5000);
-  }
-});
-
 // The experiment form will be swapped, so it must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
   const experimentForm = "#experimentForm";
