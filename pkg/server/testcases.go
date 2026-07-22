@@ -14,11 +14,55 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
+// List test cases implements the global list testcases endpoint that can be filtered
+// by agent ID, task ID, and experiment ID using query parameters.
 func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		in  *api.TestCaseListQuery
+		out *api.TestCaseList
+	)
+
+	// Parse the query parameters.
+	in = &api.TestCaseListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case list query")
+	}
+
+	// List the test cases.
+	if out, herr = s.listTestCases(ctx, in); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
+}
+
+func (s *Server) listTestCases(ctx context.Context, in *api.TestCaseListQuery) (out *api.TestCaseList, herr *errors.HTTPError) {
+	var (
+		err       error
+		query     *filter.Filter
+		testcases []*models.TestCase
+	)
+
+	// TODO: filter by agent ID, task ID, and experiment ID
+	query = in.Filter(DefaultListOrder)
+	if testcases, err = s.store.ListTestCases(ctx, query); err != nil {
+		return nil, s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	out = api.NewTestCaseList(testcases, &in.PageQuery)
+	return out, nil
+
 }
 
 // Creates a new test case along with the first test case version using the supplied
@@ -192,8 +236,15 @@ func (s *Server) RetrieveTestCaseVersion(ctx context.Context, c *gin.Context) (h
 func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
+		id  ulid.ULID
 		in  *api.TestCaseForm
+		tc  *models.TestCase
+		tv  *models.TestCaseVersion
 	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
 
 	in = &api.TestCaseForm{}
 	if err = c.BindJSON(in); err != nil {
@@ -203,6 +254,67 @@ func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 	if err = in.Validate(c.Request.Method); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate test case form data")
 	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		if tc, tv, err = in.Models(); err != nil {
+			return err
+		}
+
+		// Ensure the model IDs are set from the URL parameters.
+		tc.ID = id
+		tv.TestCaseID = id
+
+		// Update the test case.
+		if err = tx.UpdateTestCase(tc); err != nil {
+			return err
+		}
+
+		// Retrieve the latest version of the test case for comparison.
+		var latestVersion *models.TestCaseVersion
+		if latestVersion, err = tx.RetrieveLatestTestCaseVersion(tc.ID); err != nil {
+			return err
+		}
+
+		// If the test case version has changed, create a new version of the test case.
+		// TODO: handle the comparison of attachments that would necessitate a new version.
+		if latestVersion.Changed(tv) {
+			tv.Version = latestVersion.Version + 1
+			if _, err = tx.CreateTestCaseVersion(tv); err != nil {
+				return err
+			}
+
+			// Handle any attachments on the version.
+			for _, attachment := range in.Attachments {
+				if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
+					TestCaseVersionID: tv.ID,
+					MediaID:           attachment,
+				}); err != nil {
+					return err
+				}
+			}
+		}
+
+		// Retrieve the test case to return to the frontend.
+		if tc, err = tx.RetrieveTestCase(tc.ID); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.TestCase)
+		}
+	}
+
+	// Handle HTMX requests as necessary.
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, htmx.HTMXTestCase)
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewTestCase(tc))
 	return nil
 }
 

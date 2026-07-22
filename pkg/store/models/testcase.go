@@ -293,6 +293,16 @@ func (t *TestCaseVersion) Equal(other *TestCaseVersion) bool {
 		t.Created.Equal(other.Created)
 }
 
+// Changed reports whether the input TestCaseVersion differs from the receiver in such
+// a way that requires a new version to be created. E.g. it ignores the ID, Version,
+// TestCaseID, and Created fields and only directly checks the editable fields: context,
+// context type, and generation ID.
+func (t *TestCaseVersion) Changed(other *TestCaseVersion) bool {
+	return !t.Context.Equal(other.Context) ||
+		t.ContextType != other.ContextType ||
+		CompareNullULID(t.GenerationID, other.GenerationID) != 0
+}
+
 // Compare provides a stable total ordering over all persisted TestCaseAttachment fields.
 func (t *TestCaseAttachment) Compare(other *TestCaseAttachment) int {
 	if t == nil || other == nil {
