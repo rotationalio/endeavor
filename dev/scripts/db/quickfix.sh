@@ -20,3 +20,6 @@ export PGDATABASE=endeavor
 
 psql -c "ALTER TABLE test_case_versions RENAME COLUMN input_data TO context;"
 psql -c "ALTER TABLE test_case_versions RENAME COLUMN input_type TO context_type;"
+
+psql -c "ALTER TABLE model_governance_policies ADD COLUMN provider_id UUID DEFAULT NULL"
+psql -c "ALTER TABLE model_governance_policies ADD CONSTRAINT fk_model_governance_policies_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL"

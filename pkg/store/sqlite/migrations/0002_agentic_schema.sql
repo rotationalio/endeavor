@@ -39,12 +39,15 @@ CREATE TABLE IF NOT EXISTS model_licenses (
 -- TODO: This table is not fully fleshed out yet and is subject to change.
 CREATE TABLE IF NOT EXISTS model_governance_policies (
     id              BLOB PRIMARY KEY,
+    provider_id     BLOB DEFAULT NULL,
     name            TEXT NOT NULL,
     description     TEXT DEFAULT NULL,
     policy_type     TEXT,
     constraints     BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+
+    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL
 );
 
 
