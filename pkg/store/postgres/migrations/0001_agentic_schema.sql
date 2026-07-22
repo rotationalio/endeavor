@@ -111,6 +111,7 @@ CREATE TABLE IF NOT EXISTS model_licenses (
 -- TODO: This table is not fully fleshed out yet and is subject to change.
 CREATE TABLE IF NOT EXISTS model_governance_policies (
     id              UUID PRIMARY KEY,
+    provider_id     UUID DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     policy_type     enumify,
@@ -479,6 +480,9 @@ ALTER TABLE providers
 -- Provider deletions cascade to all associated provider credentials.
 ALTER TABLE provider_credentials
     ADD CONSTRAINT fk_provider_credentials_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE;
+
+ALTER TABLE model_governance_policies
+    ADD CONSTRAINT fk_model_governance_policies_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
 
 -- NOTE: if a provider is deleted we cannot delete any models that are associated with
 -- a task or experiment. This means that any unassociated provider models must be

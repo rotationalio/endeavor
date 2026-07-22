@@ -16,3 +16,6 @@ psql -c "ALTER TABLE experiments ALTER COLUMN input_type SET DEFAULT NULL"
 psql -c "ALTER TABLE experiments ALTER COLUMN input_modality SET DEFAULT NULL"
 psql -c "ALTER TABLE experiments ALTER COLUMN output_type SET DEFAULT NULL"
 psql -c "ALTER TABLE experiments ALTER COLUMN output_modality SET DEFAULT NULL"
+
+psql -c "ALTER TABLE model_governance_policies ADD COLUMN provider_id UUID DEFAULT NULL"
+psql -c "ALTER TABLE model_governance_policies ADD CONSTRAINT fk_model_governance_policies_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL"
