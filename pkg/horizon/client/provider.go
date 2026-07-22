@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
@@ -35,17 +36,6 @@ type Catalog interface {
 	Retrieve(ctx context.Context, modelID string) (*catalog.Model, error)
 }
 
-// Ensure interfaces are implemented correctly.
-var (
-	_ Inference = (*mock.MockInference)(nil)
-	_ Inference = (*openai.ChatCompletionsClient)(nil)
-	_ Inference = (*openai.ResponsesClient)(nil)
-
-	_ Catalog = (*mock.MockCatalog)(nil)
-	_ Catalog = (*openai.CatalogClient)(nil)
-	_ Catalog = (*openrouter.CatalogClient)(nil)
-)
-
 //===============================================
 // Provider
 //===============================================
@@ -57,9 +47,23 @@ type Provider struct {
 	catalog   Catalog
 }
 
-// NewProvider creates a new provider client for the given configuration.
-// TODO: cache the provider client and reuse it if the configuration is the same.
-func NewProvider(conf config.Provider) (p *Provider, err error) {
+//===============================================
+// Constructor
+//===============================================
+
+// A cache of [Provider] clients by [config.Provider].
+var providerCache = &cache.SafeMap[config.Provider, *Provider]{}
+
+// Returns a [Provider] client for the given configuration. Clients are cached
+// by [config.Provider] to avoid creating multiple clients for the same
+// configuration.
+func NewProvider(conf config.Provider) (*Provider, error) {
+	return providerCache.GetOrCreate(conf, func(c config.Provider) (*Provider, error) {
+		return newProvider(c)
+	})
+}
+
+func newProvider(conf config.Provider) (p *Provider, err error) {
 	if err = conf.Validate(); err != nil {
 		return nil, err
 	}
@@ -115,11 +119,6 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 		return types.StatusError, errors.ErrInferenceRequired
 	}
 
-	if p.conf.ProviderType == types.ProviderTypeMock || p.conf.APIType == types.APITypeMock {
-		// Mock assumes connectivity is always successful.
-		return types.StatusConnected, nil
-	}
-
 	model, err := connectivityTestModel(p, ctx)
 	if err != nil {
 		return types.StatusError, err
@@ -127,8 +126,9 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 
 	req := &horizon.Request{
 		Model:  model.Slug,
-		Params: params.New(map[string]any{params.MaxTokens: int64(1)}),
+		Params: params.New(map[string]any{params.MaxTokens: int64(10)}),
 		Input: []horizon.Message{
+			{Role: horizon.RoleSystem, Content: "respond with one word"},
 			{Role: horizon.RoleUser, Content: "ping"},
 		},
 	}
@@ -152,17 +152,7 @@ func connectivityTestModel(p *Provider, ctx context.Context) (*catalog.Model, er
 	case types.ProviderTypeOpenAI:
 		return retrieveConnectivityModel(p, ctx, openai.ConnectivityModel)
 	case types.ProviderTypeOpenAICompatible:
-		// Fallback to the cheapest model for connectivity testing
-		// when we have a generic provider.
-		models, err := p.FetchCatalog(ctx)
-		if err != nil {
-			return nil, errors.Join(errors.ErrCatalogConnectivity, err)
-		}
-		model, err := cheapestCatalogModel(models)
-		if err != nil {
-			return nil, err
-		}
-		return retrieveConnectivityModel(p, ctx, model.Slug)
+		return retrieveConnectivityModel(p, ctx, p.conf.DefaultModel)
 	default:
 		return nil, errors.ErrUnsupportedProviderType
 	}
@@ -178,60 +168,6 @@ func retrieveConnectivityModel(p *Provider, ctx context.Context, modelID string)
 		return nil, errors.ErrModelSlugRequired
 	}
 	return model, nil
-}
-
-// Returns the cheapest model from the provider catalog or the first model if
-// no cost data is available.
-func cheapestCatalogModel(models []catalog.Model) (*catalog.Model, error) {
-	if len(models) == 0 {
-		return nil, errors.ErrNoCatalogModels
-	}
-
-	var fallback *catalog.Model
-	var cheapest *catalog.Model
-	var minCost float64
-	foundCost := false
-
-	for i := range models {
-		m := &models[i]
-		if m.Slug == "" {
-			continue
-		}
-		if fallback == nil {
-			fallback = m
-		}
-		cost, ok := connectivityModelCost(m)
-		if !ok {
-			continue
-		}
-		if !foundCost || cost < minCost {
-			foundCost = true
-			minCost = cost
-			cheapest = m
-		}
-	}
-
-	if cheapest != nil {
-		return cheapest, nil
-	}
-	if fallback != nil {
-		return fallback, nil
-	}
-	return nil, errors.ErrNoCatalogModels
-}
-
-// Returns the cost of a model if available.
-func connectivityModelCost(m *catalog.Model) (float64, bool) {
-	if m.InputCost != nil && m.OutputCost != nil {
-		return *m.InputCost + *m.OutputCost, true
-	}
-	if m.InputCost != nil {
-		return *m.InputCost, true
-	}
-	if m.OutputCost != nil {
-		return *m.OutputCost, true
-	}
-	return 0, false
 }
 
 //===============================================

@@ -32,6 +32,7 @@ var (
 
 	// Configuration errors
 	ErrInvalidCredentials      = errors.New("invalid credentials")
+	ErrInvalidDefaultModel     = errors.New("invalid default model")
 	ErrInvalidID               = errors.New("invalid ID")
 	ErrUnsupportedAPIType      = errors.New("unsupported API type")
 	ErrUnsupportedProviderType = errors.New("unsupported provider type")

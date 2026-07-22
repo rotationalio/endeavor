@@ -20,24 +20,14 @@ func ApplyCreds(req *http.Request, cred auth.Credential) error {
 	}
 
 	switch cred.Type() {
+	case auth.TypeNone:
+		return nil
 	case auth.TypeAPIKey:
 		apiKey, err := cred.(auth.APIKey).APIKey()
 		if err != nil {
 			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+apiKey)
-	case auth.TypeToken:
-		token, err := cred.(auth.Token).Token()
-		if err != nil {
-			return err
-		}
-		req.Header.Set("Authorization", "Bearer "+token)
-	case auth.TypeBasic:
-		username, password, err := cred.(auth.Basic).Basic()
-		if err != nil {
-			return err
-		}
-		req.SetBasicAuth(username, password)
 	case auth.TypeOpenAIOrganization:
 		apiKey, organization, project, err := cred.(auth.OpenAIOrganization).OpenAIOrganization()
 		if err != nil {

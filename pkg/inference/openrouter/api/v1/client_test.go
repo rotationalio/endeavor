@@ -407,7 +407,6 @@ func TestExport(t *testing.T) {
 	// OpenRouter export does not assign a persistent client ULID.
 	require.Equal(t, ulid.Zero, out.ID)
 	require.Equal(t, types.ProviderTypeOpenRouter, out.ProviderType)
-	require.Equal(t, "Rotational.ai OpenRouter API v1 Client", out.Name)
 	require.Equal(t, "https://openrouter.example/api", out.InferenceEndpoint)
 	require.NotNil(t, out.Credentials)
 	require.Equal(t, auth.TypeAPIKey, out.Credentials.Type())

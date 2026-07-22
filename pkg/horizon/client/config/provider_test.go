@@ -58,6 +58,13 @@ func TestProviderValidate(t *testing.T) {
 		conf.Credentials = credentials.APIKey("")
 		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidCredentials)
 	})
+
+	t.Run("requires valid default model", func(t *testing.T) {
+		conf := validProvider()
+		conf.ProviderType = types.ProviderTypeOpenAICompatible
+		conf.DefaultModel = ""
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidDefaultModel)
+	})
 }
 
 func validProvider() *config.Provider {
@@ -67,6 +74,7 @@ func validProvider() *config.Provider {
 		CatalogEndpoint:   "https://openrouter.ai/api/v1/models",
 		ProviderType:      types.ProviderTypeOpenRouter,
 		APIType:           types.APITypeOpenAIChatCompletions,
+		DefaultModel:      "default/model",
 		Credentials:       credtest.APIKey("secret"),
 	}
 }

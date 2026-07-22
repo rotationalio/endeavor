@@ -251,7 +251,6 @@ func (c *OpenRouterV1) Export() (*horizonconfig.Provider, error) {
 
 	return &horizonconfig.Provider{
 		ID:                ulid.Zero, // ID is not used for OpenRouter API v1 clients
-		Name:              "Rotational.ai OpenRouter API v1 Client",
 		ProviderType:      types.ProviderTypeOpenRouter,
 		InferenceEndpoint: c.endpoint.String(),
 		Credentials:       credentials.APIKey(token),
