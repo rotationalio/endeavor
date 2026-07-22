@@ -356,6 +356,7 @@ type ProviderStore interface {
 	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
 	UpdateProviderStatus(sql.NamedArg, types.Status) error
+	UpdateProviderCatalogCached(sql.NamedArg, time.Time) error
 	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }
@@ -366,6 +367,7 @@ type ProviderCredentialStore interface {
 	RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error)
 	UpdateProviderCredential(*models.ProviderCredential) error
 	UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error
+	UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error
 	SetDefaultProviderCredential(providerID, secretID ulid.ULID) error
 	DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error)
 }

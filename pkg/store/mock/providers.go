@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
@@ -16,13 +17,14 @@ import (
 //===========================================================================
 
 const (
-	ListProviders        = "ListProviders"
-	CreateProvider       = "CreateProvider"
-	RetrieveProvider     = "RetrieveProvider"
-	UpdateProvider       = "UpdateProvider"
-	UpdateProviderStatus = "UpdateProviderStatus"
-	DeleteProvider       = "DeleteProvider"
-	ProviderExists       = "ProviderExists"
+	ListProviders               = "ListProviders"
+	CreateProvider              = "CreateProvider"
+	RetrieveProvider            = "RetrieveProvider"
+	UpdateProvider              = "UpdateProvider"
+	UpdateProviderStatus        = "UpdateProviderStatus"
+	UpdateProviderCatalogCached = "UpdateProviderCatalogCached"
+	DeleteProvider              = "DeleteProvider"
+	ProviderExists              = "ProviderExists"
 )
 
 func (s *Store) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
@@ -72,6 +74,17 @@ func (s *Store) UpdateProviderStatus(id sql.NamedArg, status types.Status) error
 		return s.OnUpdateProviderStatus(id, status)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateProviderStatus))
+}
+
+func (s *Store) UpdateProviderCatalogCached(id sql.NamedArg, cached time.Time) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateProviderCatalogCached != nil {
+		s.calls[UpdateProviderCatalogCached]++
+		return s.OnUpdateProviderCatalogCached(id, cached)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateProviderCatalogCached))
 }
 
 func (s *Store) DeleteProvider(id sql.NamedArg) (sql.Result, error) {
