@@ -7,7 +7,7 @@ import (
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 )
 
 // Client for the OpenAI Responses API.
@@ -16,7 +16,7 @@ type ResponsesClient struct {
 }
 
 // Creates a new [ResponsesClient] from the given client configuration.
-func NewResponses(conf client.Config) (rc *ResponsesClient, err error) {
+func NewResponses(conf config.Provider) (rc *ResponsesClient, err error) {
 	rc = &ResponsesClient{}
 	if rc.client, err = New(conf); err != nil {
 		return nil, err

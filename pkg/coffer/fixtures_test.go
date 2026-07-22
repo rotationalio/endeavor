@@ -4,6 +4,7 @@ package coffer_test
 
 import (
 	"bytes"
+	"database/sql"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -53,26 +54,16 @@ func openMockStore(t *testing.T) (*store.Store, *mock.Store) {
 	return st, backend
 }
 
-// mockStoreWithKeys wires List/Retrieve coffer key hooks for the given live rows.
+// mockStoreWithKeys wires List/Retrieve/Create coffer key hooks for the given live rows.
 func mockStoreWithKeys(t *testing.T, rows ...*models.CofferKey) coffer.CofferStore {
 	t.Helper()
 	st, backend := openMockStore(t)
-	backend.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
-		out := append([]*models.CofferKey(nil), rows...)
-		return mock.SliceCursor(out), nil
-	}
-	backend.OnRetrieveCofferKey = func(keyID []byte) (*models.CofferKey, error) {
-		for _, row := range rows {
-			if string(row.KeyID) == string(keyID) {
-				return row, nil
-			}
-		}
-		return nil, errors.TidalErrNotFound
-	}
+	live := append([]*models.CofferKey(nil), rows...)
+	wireMockCofferKeys(backend, &live)
 	return st
 }
 
-// wireMockKeys sets List/Retrieve key hooks to serve live rows for every namespace in cfg.
+// wireMockKeys sets List/Retrieve/Create key hooks to serve live rows for every namespace in cfg.
 func wireMockKeys(t testing.TB, m *mock.Store, cfg config.CofferConfig) {
 	t.Helper()
 	if m == nil {
@@ -93,20 +84,29 @@ func wireMockKeys(t testing.TB, m *mock.Store, cfg config.CofferConfig) {
 		rows = append(rows, row)
 	}
 
+	wireMockCofferKeys(m, &rows)
+}
+
+// wireMockCofferKeys wires coffer key callbacks backed by the mutable live slice.
+func wireMockCofferKeys(m *mock.Store, live *[]*models.CofferKey) {
 	m.OnListCofferKeys = func(filter.ListFilter) (tidal.Cursor[*models.CofferKey], error) {
-		out := make([]*models.CofferKey, 0, len(rows))
-		for _, r := range rows {
+		out := make([]*models.CofferKey, 0, len(*live))
+		for _, r := range *live {
 			out = append(out, cloneCofferKey(r))
 		}
 		return mock.SliceCursor(out), nil
 	}
 	m.OnRetrieveCofferKey = func(keyID []byte) (*models.CofferKey, error) {
-		for _, r := range rows {
+		for _, r := range *live {
 			if bytes.Equal(r.KeyID, keyID) {
 				return cloneCofferKey(r), nil
 			}
 		}
 		return nil, errors.TidalErrNotFound
+	}
+	m.OnCreateCofferKey = func(row *models.CofferKey) (sql.Result, error) {
+		*live = append(*live, cloneCofferKey(row))
+		return nil, nil
 	}
 }
 

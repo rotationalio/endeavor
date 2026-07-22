@@ -14,7 +14,7 @@
 // [Client] groups remote operations: [Client.Models] and [Client.ModelInfo] return [ai.Model]
 // metadata; [Client.RemainingBalance] reports credits; [Client.ChatComplete],
 // [Client.ChatCompleteStream], and [Client.ChatCompleteBatch] run chat with [ai.ChatMessage] slices and
-// optional [ai.Option] values; [Client.Export] produces a [horizon.ClientConfig] for downstream use.
+// optional [ai.Option] values; [Client.Export] produces a [config.Provider] for downstream use.
 //
 // # Messages and multimodal input
 //
@@ -56,7 +56,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	clientconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/inference/mock"
 	"go.rtnl.ai/endeavor/pkg/inference/openrouter/api/v1"
@@ -96,8 +96,8 @@ type Client interface {
 	ChatCompleteStream(ctx context.Context, model string, messages []*ai.ChatMessage, opts ...ai.Option) (chan *ai.ChatResponse, error)
 	ChatCompleteBatch(ctx context.Context, model string, messages [][]*ai.ChatMessage, opts ...ai.Option) ([]*ai.ChatResponse, error)
 
-	// Export to a client configuration
-	Export() (*client.Config, error)
+	// Export to a provider configuration
+	Export() (*clientconfig.Provider, error)
 }
 
 // Ensure that all clients implement the Client interface.

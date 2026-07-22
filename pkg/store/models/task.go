@@ -162,6 +162,19 @@ func (t *Task) Validate(op tidal.Operation) (err error) {
 	return err
 }
 
+//============================================================================
+// TaskInfo
+//============================================================================
+
+func (t *TaskInfo) Scan(scanner tidal.Scanner) error {
+	return scanner.Scan(
+		&t.VersionCount,
+		&t.ExperimentCount,
+		&t.TestCaseCount,
+		&t.MetricCount,
+	)
+}
+
 //=============================================================================
 // TaskVersion
 //=============================================================================

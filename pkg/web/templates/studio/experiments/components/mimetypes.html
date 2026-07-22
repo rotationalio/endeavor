@@ -1,0 +1,5 @@
+{{ with .MimeTypeOptions }}
+  {{ range . }}
+  <option value="{{ . }}">{{ . }}</option>
+  {{ end }}
+{{ end }}

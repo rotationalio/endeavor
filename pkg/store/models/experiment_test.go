@@ -1,9 +1,11 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/ulid"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -31,10 +33,10 @@ func TestExperiment_ValidateInvalid(t *testing.T) {
 	t.Run("MissingName", func(t *testing.T) {
 		experiment := &Experiment{
 			TaskID:         suite.MockULID,
-			ModelID:        suite.MockULID,
-			InputType:      "application/json",
+			ModelID:        ulid.NullULID{ULID: suite.MockULID, Valid: true},
+			InputType:      sql.NullString{String: "application/json", Valid: true},
 			InputModality:  1,
-			OutputType:     "text/plain",
+			OutputType:     sql.NullString{String: "text/plain", Valid: true},
 			OutputModality: 1,
 			Renderer:       render.Go,
 			Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[]`), Valid: true},

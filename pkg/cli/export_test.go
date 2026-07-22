@@ -7,17 +7,17 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/x/purser"
 )
 
 // providerCreateFromOptionsForTest exposes provider create from options for tests.
-func ProviderCreateFromOptionsForTest(opts ProviderAddOptions) (*api.Provider, *client.Credentials, error) {
+func ProviderCreateFromOptionsForTest(opts ProviderAddOptions) (*api.Provider, *credentials.Credentials, error) {
 	return providerCreateFromOptions(opts)
 }
 
 // credentialsFromOptionsForTest exposes credentials from options for tests.
-func CredentialsFromOptionsForTest(jsonPath, apiKey string) (*client.Credentials, error) {
+func CredentialsFromOptionsForTest(jsonPath, apiKey string) (*credentials.Credentials, error) {
 	return credentialsFromOptions(jsonPath, apiKey)
 }
 

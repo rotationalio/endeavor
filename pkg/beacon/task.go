@@ -82,7 +82,7 @@ func (t *refreshTask) Do(ctx context.Context) (err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "beacon.refresh.task",
 		trace.WithAttributes(
 			attrs.String("tasks.zip_path", t.zipPath),
-			attrs.Duration("beacon.refresh.ttl", t.config.BeaconTTL),
+			attrs.Duration("beacon.refresh.ttl", t.config.TTL),
 		))
 	defer func() { spanEnd("beacon refresh task completed", err) }()
 
@@ -101,12 +101,12 @@ func (t *refreshTask) Do(ctx context.Context) (err error) {
 	}
 
 	// Schedule the next refresh task after the specified TTL.
-	if err = t.queue.Delay(t.config.BeaconTTL, newRefreshTask(t.queue, t.client, t.config, t.zipPath, t.reload), refreshTaskOptions()...); err != nil {
+	if err = t.queue.Delay(t.config.TTL, newRefreshTask(t.queue, t.client, t.config, t.zipPath, t.reload), refreshTaskOptions()...); err != nil {
 		rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
 		return err
 	}
 
-	rlog.DebugAttrs(ctx, "beacon refresh: task archive refreshed", slog.String("tasks.zip_path", t.zipPath), slog.Duration("beacon.refresh.ttl", t.config.BeaconTTL))
+	rlog.DebugAttrs(ctx, "beacon refresh: task archive refreshed", slog.String("tasks.zip_path", t.zipPath), slog.Duration("beacon.refresh.ttl", t.config.TTL))
 	return nil
 }
 
