@@ -139,7 +139,6 @@ func (s *Server) setupRoutes() (err error) {
 	ui := s.router.Group("", authenticate)
 	{
 		ui.GET("/", s.Dashboard)
-		ui.GET("/registry", s.LLMRegistryPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
@@ -155,9 +154,10 @@ func (s *Server) setupRoutes() (err error) {
 		}
 
 		// TODO: rename this to models
-		llms := ui.Group("/llms")
+		registry := ui.Group("/registry")
 		{
-			llms.GET("/:id", s.LLMDetailPage)
+			registry.GET("", s.ModelRegistryPage)
+			registry.GET("/:id", s.ModelDetailPage)
 		}
 
 		tools := ui.Group("/tools")

@@ -7,11 +7,13 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 )
@@ -38,8 +40,12 @@ func (s *Server) ListModels(ctx context.Context, c *gin.Context) (herr *errors.H
 		return herr
 	}
 
-	// TODO: HTMX negotiation for models list
-	c.JSON(http.StatusOK, out)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/registry/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

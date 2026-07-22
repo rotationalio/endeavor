@@ -414,6 +414,24 @@ func (s Scene) MimeTypeOptions() []media.Type {
 	return nil
 }
 
+func (s Scene) ModelList() *api.ModelList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ModelDetail() *api.Model {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Model); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================
