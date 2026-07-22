@@ -111,6 +111,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 			ProviderCredential: api.ProviderCredential{
 				Name:      "Primary",
 				AuthType:  auth.TypeAPIKey,
+				Status:    types.StatusConnected,
 				LastUsed:  time.Now(),
 				Created:   time.Now(),
 				Modified:  time.Now(),
@@ -118,7 +119,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 			},
 			Credentials: credentials.APIKey("secret"),
 		}
-		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified", "status")
 	})
 
 	t.Run("requires name and credentials", func(t *testing.T) {
@@ -148,6 +149,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
+		Status:     types.StatusConnected,
 		Created:    fields.TimeNow(),
 		Modified:   fields.TimeNow(),
 	}
@@ -156,6 +158,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 	require.Equal(t, row.Name, out.Name)
 	require.Equal(t, row.AuthType, out.AuthType)
 	require.Equal(t, row.SelfHosted, out.SelfHosted)
+	require.Equal(t, row.Status, out.Status)
 
 	list := api.NewProviderCredentialList([]*models.ProviderCredential{row}, &paging.PageQuery{PageSize: 1, Offset: 0})
 	require.NotNil(t, list.Page)

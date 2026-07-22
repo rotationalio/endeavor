@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
     last_used       TIMESTAMPTZ DEFAULT NULL,
+    status          enumify NOT NULL DEFAULT 'unknown',
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (provider_id, secret_id)
@@ -111,6 +112,7 @@ CREATE TABLE IF NOT EXISTS model_licenses (
 -- TODO: This table is not fully fleshed out yet and is subject to change.
 CREATE TABLE IF NOT EXISTS model_governance_policies (
     id              UUID PRIMARY KEY,
+    provider_id     UUID DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     policy_type     enumify,
@@ -386,8 +388,8 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
     id              UUID PRIMARY KEY,
     version         INTEGER DEFAULT 1 NOT NULL,
     test_case_id    UUID NOT NULL,
-    input_data      JSONB DEFAULT NULL,
-    input_type      VARCHAR(256) NOT NULL,
+    context         JSONB DEFAULT NULL,
+    context_type    VARCHAR(256) NOT NULL,
     generation_id   UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(test_case_id, version)
@@ -479,6 +481,9 @@ ALTER TABLE providers
 -- Provider deletions cascade to all associated provider credentials.
 ALTER TABLE provider_credentials
     ADD CONSTRAINT fk_provider_credentials_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE;
+
+ALTER TABLE model_governance_policies
+    ADD CONSTRAINT fk_model_governance_policies_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
 
 -- NOTE: if a provider is deleted we cannot delete any models that are associated with
 -- a task or experiment. This means that any unassociated provider models must be

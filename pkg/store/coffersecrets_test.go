@@ -59,7 +59,7 @@ func (s *storeSuite) TestCofferSecretCountByKeyID() {
 
 	n, err = s.Store.CountCofferSecrets(ctx, filter.Where("key_id", filter.Eq, keyID))
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), int64(1), n)
+	require.Equal(s.T(), int64(2), n) // one secret from the base ref and one from the test fixture
 }
 
 // TestCofferSecretCompareAndSwap verifies CAS update and failure paths.

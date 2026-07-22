@@ -18,24 +18,24 @@
       "description": "Service health and version (no authentication required)"
     },
     {
+      "name": "Authentication",
+      "description": "Login, password reset, and OAuth callback endpoints (no authentication required)"
+    },
+    {
       "name": "Agents",
       "description": "Agent resources with JSON and selected HTMX/HTML responses"
     },
     {
-      "name": "Environments",
-      "description": "Runtime environment configurations"
+      "name": "Tasks",
+      "description": "Task resources with JSON and selected HTMX/HTML responses"
     },
     {
       "name": "Generations",
       "description": "Generation records linked to experiments or task versions"
     },
     {
-      "name": "Integrations",
-      "description": "MCP server integrations and OAuth connection management"
-    },
-    {
-      "name": "Media",
-      "description": "Media objects and metadata"
+      "name": "Environments",
+      "description": "Runtime environment configurations"
     },
     {
       "name": "Providers",
@@ -50,16 +50,20 @@
       "description": "License definitions for models"
     },
     {
-      "name": "Notifications",
-      "description": "User notification messages and read state"
-    },
-    {
       "name": "Schemas",
       "description": "Structured schema definitions for model I/O and validation"
     },
     {
-      "name": "Tasks",
-      "description": "Task resources"
+      "name": "Integrations",
+      "description": "MCP server integrations and OAuth connection management"
+    },
+    {
+      "name": "Media",
+      "description": "Media objects and metadata"
+    },
+    {
+      "name": "Notifications",
+      "description": "User notification messages and read state"
     },
     {
       "name": "Users",
@@ -1522,27 +1526,75 @@
         }
       }
     },
-    "/v2/providers/types": {
-      "get": {
+    "/v2/providers/test-connectivity": {
+      "post": {
         "tags": [
           "Providers"
         ],
-        "summary": "List provider templates",
-        "description": "Returns provider create templates for onboarding.\nIncludes one template for each built-in provider type and one zero-value custom template.\n",
-        "operationId": "listV2ProviderTypes",
+        "summary": "Test provider connectivity from create form",
+        "description": "Runs catalog and inference connectivity checks using a provider create form without persisting the provider or credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nDoes not update stored status values.\n",
+        "operationId": "testV2ProviderFormConnectivity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderCreateForm"
+              },
+              "example": {
+                "name": "OpenRouter",
+                "endpoint": "https://openrouter.ai/api/v1",
+                "catalog_url": "https://openrouter.ai/api/v1/models",
+                "provider_type": "openrouter",
+                "api_type": "oai_completions",
+                "credential": {
+                  "name": "Primary",
+                  "is_default": true,
+                  "credentials": {
+                    "type": "api_key",
+                    "api_key": "sk-..."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Provider templates",
+            "description": "Connectivity check completed",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProviderTypeList"
+                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                },
+                "examples": {
+                  "connected": {
+                    "summary": "Successful connectivity check",
+                    "value": {
+                      "success": true,
+                      "status": "connected"
+                    }
+                  },
+                  "auth_required": {
+                    "summary": "Invalid or missing credentials",
+                    "value": {
+                      "success": false,
+                      "status": "auth_required",
+                      "message": "inference connectivity check failed"
+                    }
+                  }
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -1658,6 +1710,103 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/test-connectivity": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Test provider connectivity",
+        "description": "Runs catalog and inference connectivity checks against the provider using its default credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider and default credential stored status values when the check result differs from the current value.\n",
+        "operationId": "testV2ProviderConnectivity",
+        "responses": {
+          "200": {
+            "description": "Connectivity check completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                },
+                "examples": {
+                  "connected": {
+                    "summary": "Successful connectivity check",
+                    "value": {
+                      "success": true,
+                      "status": "connected"
+                    }
+                  },
+                  "auth_required": {
+                    "summary": "Invalid or missing credentials",
+                    "value": {
+                      "success": false,
+                      "status": "auth_required",
+                      "message": "inference connectivity check failed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/status/{status}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        },
+        {
+          "name": "status",
+          "in": "path",
+          "required": true,
+          "description": "Provider connection status name",
+          "schema": {
+            "$ref": "#/components/schemas/ProviderStatus"
+          }
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Update provider status",
+        "description": "Sets the provider connection status directly without running a connectivity check.\nUse status name strings from the ProviderStatus enum.\n",
+        "operationId": "updateV2ProviderStatus",
+        "responses": {
+          "204": {
+            "description": "Provider status updated"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -1830,6 +1979,65 @@
         "responses": {
           "204": {
             "description": "Provider credential deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/providers/{id}/credentials/{secret_id}/test-connectivity": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        },
+        {
+          "$ref": "#/components/parameters/secretId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Test provider credential connectivity",
+        "description": "Runs catalog and inference connectivity checks against the provider using the specified credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider and credential stored status values when the check result differs from the current value.\n",
+        "operationId": "testV2ProviderCredentialConnectivity",
+        "responses": {
+          "200": {
+            "description": "Connectivity check completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                },
+                "examples": {
+                  "connected": {
+                    "summary": "Successful connectivity check",
+                    "value": {
+                      "success": true,
+                      "status": "connected"
+                    }
+                  },
+                  "catalog_error": {
+                    "summary": "Catalog lookup failed",
+                    "value": {
+                      "success": false,
+                      "status": "error",
+                      "message": "catalog connectivity check failed"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -3288,7 +3496,13 @@
     },
     "/v2/authenticate": {
       "get": {
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Authenticate",
+        "description": "Quarterdeck authentication proxy. Does not require authentication.",
+        "operationId": "authenticateV2",
+        "security": [],
         "responses": {
           "200": {
             "description": "OK"
@@ -3298,7 +3512,13 @@
     },
     "/v2/reauthenticate": {
       "get": {
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Reauthenticate",
+        "description": "Quarterdeck reauthentication proxy. Does not require authentication.",
+        "operationId": "reauthenticateV2",
+        "security": [],
         "responses": {
           "200": {
             "description": "OK"
@@ -3308,7 +3528,13 @@
     },
     "/v2/forgot-password": {
       "get": {
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Forgot password",
+        "description": "Quarterdeck forgot-password proxy. Does not require authentication.",
+        "operationId": "forgotPasswordV2",
+        "security": [],
         "responses": {
           "200": {
             "description": "OK"
@@ -3318,7 +3544,13 @@
     },
     "/v2/reset-password": {
       "get": {
+        "tags": [
+          "Authentication"
+        ],
         "summary": "Reset password",
+        "description": "Quarterdeck reset-password proxy. Does not require authentication.",
+        "operationId": "resetPasswordV2",
+        "security": [],
         "responses": {
           "200": {
             "description": "OK"
@@ -3328,7 +3560,13 @@
     },
     "/v2/oauth/callback/mcp": {
       "get": {
+        "tags": [
+          "Integrations"
+        ],
         "summary": "MCP OAuth callback",
+        "description": "Browser OAuth redirect handler for MCP integrations. Does not require authentication.",
+        "operationId": "mcpIntegrationOAuthCallbackV2",
+        "security": [],
         "responses": {
           "200": {
             "description": "OK"
@@ -3338,7 +3576,42 @@
     },
     "/v2/media/secure/{filename}": {
       "get": {
+        "tags": [
+          "Media"
+        ],
         "summary": "Download secure media",
+        "description": "Temporary signed download link for a media file.",
+        "operationId": "downloadSecureMediaV2",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/providers/types": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "List provider templates",
+        "description": "HTMX partial that returns provider create templates for the web UI.",
+        "operationId": "listV2ProviderTypesUI",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/providers/types/{type}": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Provider type defaults",
+        "description": "HTMX partial that returns default field values for a provider type.",
+        "operationId": "retrieveV2ProviderTypeDefaultsUI",
         "responses": {
           "200": {
             "description": "OK"
@@ -3348,7 +3621,12 @@
     },
     "/v2/providers/{id}/edit": {
       "get": {
+        "tags": [
+          "Providers"
+        ],
         "summary": "Edit provider form",
+        "description": "HTMX partial for the provider edit modal.",
+        "operationId": "editV2ProviderUI",
         "responses": {
           "200": {
             "description": "OK"
@@ -3358,7 +3636,12 @@
     },
     "/v2/providers/{id}/delete": {
       "get": {
+        "tags": [
+          "Providers"
+        ],
         "summary": "Delete provider confirmation",
+        "description": "HTMX partial for the provider delete confirmation modal.",
+        "operationId": "deleteV2ProviderModalUI",
         "responses": {
           "200": {
             "description": "OK"
@@ -3368,7 +3651,12 @@
     },
     "/v2/providers/{id}/credentials/{secret_id}/delete": {
       "get": {
+        "tags": [
+          "Providers"
+        ],
         "summary": "Delete provider credential confirmation",
+        "description": "HTMX partial for the provider credential delete confirmation modal.",
+        "operationId": "deleteV2ProviderCredentialModalUI",
         "responses": {
           "200": {
             "description": "OK"
@@ -3378,7 +3666,12 @@
     },
     "/v2/tasks/{id}/edit": {
       "get": {
+        "tags": [
+          "Tasks"
+        ],
         "summary": "Edit task form",
+        "description": "HTMX partial for the task edit modal.",
+        "operationId": "editV2TaskUI",
         "responses": {
           "200": {
             "description": "OK"
@@ -3388,7 +3681,12 @@
     },
     "/v2/tasks/{id}/delete": {
       "get": {
+        "tags": [
+          "Tasks"
+        ],
         "summary": "Delete task confirmation",
+        "description": "HTMX partial for the task delete confirmation modal.",
+        "operationId": "deleteV2TaskModalUI",
         "responses": {
           "200": {
             "description": "OK"
@@ -3687,6 +3985,41 @@
           "oauth2_refresh",
           "oai_organization"
         ]
+      },
+      "ProviderStatus": {
+        "type": "string",
+        "description": "Provider connection status",
+        "enum": [
+          "unknown",
+          "pending",
+          "disabled",
+          "disconnected",
+          "initializing",
+          "connected",
+          "error",
+          "auth_required",
+          "reg_required"
+        ]
+      },
+      "ProviderConnectionTestResult": {
+        "type": "object",
+        "required": [
+          "success",
+          "status"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether catalog and inference connectivity checks succeeded"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProviderStatus"
+          },
+          "message": {
+            "type": "string",
+            "description": "Error detail when `success` is false"
+          }
+        }
       },
       "Integration": {
         "type": "object",
@@ -4905,6 +5238,10 @@
           },
           "api_type": {
             "$ref": "#/components/schemas/APIType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProviderStatus",
+            "readOnly": true
           },
           "catalog_url": {
             "type": "string",

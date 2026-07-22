@@ -122,10 +122,6 @@ func Unmarked() config.Config {
 		Horizon: horizon.Config{
 			RendererCacheSize: 4,
 		},
-		Compass: config.CompassConfig{
-			Base:    "http://localhost:8080/",
-			Timeout: 150 * time.Second,
-		},
 		Radish: config.RadishConfig{
 			Workers:   1,
 			QueueSize: 0,

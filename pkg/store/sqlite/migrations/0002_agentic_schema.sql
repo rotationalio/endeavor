@@ -39,12 +39,15 @@ CREATE TABLE IF NOT EXISTS model_licenses (
 -- TODO: This table is not fully fleshed out yet and is subject to change.
 CREATE TABLE IF NOT EXISTS model_governance_policies (
     id              BLOB PRIMARY KEY,
+    provider_id     BLOB DEFAULT NULL,
     name            TEXT NOT NULL,
     description     TEXT DEFAULT NULL,
     policy_type     TEXT,
     constraints     BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+
+    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL
 );
 
 
@@ -82,6 +85,7 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
     last_used       DATETIME DEFAULT NULL,
+    status          TEXT NOT NULL DEFAULT 'unknown',
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (provider_id, secret_id),
@@ -456,8 +460,8 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
     id              BLOB PRIMARY KEY,
     version         INTEGER DEFAULT 1 NOT NULL,
     test_case_id    BLOB NOT NULL,
-    input_data      BLOB DEFAULT NULL,
-    input_type      TEXT NOT NULL,
+    context         BLOB DEFAULT NULL,
+    context_type    TEXT NOT NULL,
     generation_id   BLOB DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     UNIQUE(test_case_id, version),

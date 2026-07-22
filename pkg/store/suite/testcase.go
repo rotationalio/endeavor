@@ -30,8 +30,8 @@ func NewTestCaseVersion() *models.TestCaseVersion {
 		ID:           ulid.MakeSecure(),
 		Version:      2,
 		TestCaseID:   TestCaseID,
-		InputData:    fields.NullJSONB{JSONB: fields.JSONB(`{"prompt":"create"}`), Valid: true},
-		InputType:    "application/json",
+		Context:      fields.NullJSONB{JSONB: fields.JSONB(`{"prompt":"create"}`), Valid: true},
+		ContextType:  "application/json",
 		GenerationID: ulid.NullULID{ULID: GenerationID, Valid: true},
 		Created:      fields.Time(MockCreated),
 	}
@@ -39,8 +39,8 @@ func NewTestCaseVersion() *models.TestCaseVersion {
 
 // UpdateTestCaseVersion mutates a test case version row for update roundtrip tests.
 func UpdateTestCaseVersion(tcv *models.TestCaseVersion) {
-	tcv.InputData = fields.NullJSONB{JSONB: fields.JSONB(`{"prompt":"update"}`), Valid: true}
-	tcv.InputType = "text/plain"
+	tcv.Context = fields.NullJSONB{JSONB: fields.JSONB(`{"prompt":"update"}`), Valid: true}
+	tcv.ContextType = "text/plain"
 	tcv.GenerationID = ulid.NullULID{}
 }
 

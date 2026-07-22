@@ -356,6 +356,7 @@ type ProviderStore interface {
 	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
 	UpdateProviderStatus(sql.NamedArg, types.Status) error
+	UpdateProviderCatalogCached(sql.NamedArg, time.Time) error
 	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }
@@ -366,6 +367,7 @@ type ProviderCredentialStore interface {
 	RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error)
 	UpdateProviderCredential(*models.ProviderCredential) error
 	UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error
+	UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error
 	SetDefaultProviderCredential(providerID, secretID ulid.ULID) error
 	DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error)
 }
@@ -458,6 +460,8 @@ type TestCaseStore interface {
 type TestCaseVersionStore interface {
 	ListTestCaseVersions(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)
 	CreateTestCaseVersion(*models.TestCaseVersion) (sql.Result, error)
+	RetrieveLatestTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
+	RetrieveVersionForTestCase(ulid.ULID, int) (*models.TestCaseVersion, error)
 	RetrieveTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
 	UpdateTestCaseVersion(*models.TestCaseVersion) error
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)
@@ -474,6 +478,7 @@ type UsageStoreBackend interface {
 type UsageStore interface {
 	ListUsages(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	CreateUsage(*models.Usage) (sql.Result, error)
+	UpsertUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	UpdateUsage(*models.Usage) error
 	DeleteUsage(ulid.ULID) (sql.Result, error)

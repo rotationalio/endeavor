@@ -37,6 +37,7 @@ type Provider struct {
 	AuthType      auth.Type          `json:"auth_type,omitzero"`
 	Extra         NestedJSON         `json:"extra,omitempty"`
 	Usage         *Usage             `json:"usage,omitempty"`
+	Status        types.Status       `json:"status,omitzero"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -57,6 +58,7 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: p.CatalogCached.Time(),
 		Extra:         jsonValue(p.Extra),
+		Status:        p.Status,
 	}
 
 	return out
@@ -119,6 +121,9 @@ func (p *Provider) Validate(method string) (err error) {
 	}
 	if p.Usage != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+	}
+	if p.Status != types.StatusUnknown {
+		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
 	}
 	return err
 }
@@ -231,15 +236,16 @@ func (p *ProviderCreateForm) Model() (*models.Provider, error) {
 
 // ProviderCredential is the API representation of a provider credentials row.
 type ProviderCredential struct {
-	ProviderID ulid.ULID `json:"provider_id"`
-	SecretID   ulid.ULID `json:"secret_id"`
-	Name       string    `json:"name"`
-	AuthType   auth.Type `json:"auth_type,omitzero"`
-	IsDefault  bool      `json:"is_default"`
-	SelfHosted bool      `json:"self_hosted"`
-	LastUsed   time.Time `json:"last_used,omitzero"`
-	Created    time.Time `json:"created,omitzero"`
-	Modified   time.Time `json:"modified,omitzero"`
+	ProviderID ulid.ULID    `json:"provider_id"`
+	SecretID   ulid.ULID    `json:"secret_id"`
+	Name       string       `json:"name"`
+	AuthType   auth.Type    `json:"auth_type,omitzero"`
+	IsDefault  bool         `json:"is_default"`
+	SelfHosted bool         `json:"self_hosted"`
+	LastUsed   time.Time    `json:"last_used,omitzero"`
+	Created    time.Time    `json:"created,omitzero"`
+	Modified   time.Time    `json:"modified,omitzero"`
+	Status     types.Status `json:"status,omitzero"`
 }
 
 // NewProviderCredential converts a store credential row into an API credential.
@@ -258,6 +264,7 @@ func NewProviderCredential(p *models.ProviderCredential) *ProviderCredential {
 		LastUsed:   p.LastUsed.Time(),
 		Created:    p.Created.Time(),
 		Modified:   p.Modified.Time(),
+		Status:     p.Status,
 	}
 }
 
@@ -327,6 +334,9 @@ func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
 	}
 	if !p.Modified.IsZero() {
 		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+	}
+	if p.Status != types.StatusUnknown {
+		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
 	}
 	if p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
@@ -554,4 +564,15 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
 	}
+}
+
+//=============================================================================
+// Provider Connection Test Result
+//=============================================================================
+
+// ProviderConnectionTestResult is the result of a provider connection test.
+type ProviderConnectionTestResult struct {
+	Success bool         `json:"success"`
+	Status  types.Status `json:"status"`
+	Error   string       `json:"message,omitempty"`
 }

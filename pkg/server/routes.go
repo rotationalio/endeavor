@@ -263,6 +263,13 @@ func (s *Server) setupRoutes() (err error) {
 		// FIXME: (v2-store) replace the 503 backup route with storev2 archive generation.
 		v2a.GET("/backup", s.disabledV2Handler)
 
+		dashboard := v2a.Group("/dashboard")
+		{
+			dashboard.GET("/operations", Handler("api.v2.operationsMetrics", s.OperationsMetrics(operationsMetricsTemplate)))
+			dashboard.GET("/usage", Handler("api.v2.usageMetrics", s.UsageMetrics(usageMetricsTemplate)))
+			dashboard.GET("/performance", Handler("api.v2.performanceMetrics", s.PerformanceMetrics(performanceMetricsTemplate)))
+		}
+
 		agents := v2a.Group("/agents")
 		{
 			agents.GET("", Handler("api.v2.listAgents", s.ListAgents(agentListTemplate)))
@@ -345,9 +352,11 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
 			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
+			providers.POST("/test-connectivity", Handler("api.v2.testProviderFormConnectivity", s.TestProviderFormConnectivity))
 			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider(providerDetailTemplate)))
 			providers.GET("/:id/edit", Handler("api.v2.editProvider", s.RetrieveProvider(providerEditTemplate)))
 			providers.GET("/:id/delete", Handler("api.v2.deleteProviderModal", s.RetrieveProvider(providerDeleteTemplate)))
+			providers.GET("/:id/test-connectivity", Handler("api.v2.testProviderConnectivity", s.TestProviderConnectivity))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
@@ -356,6 +365,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.GET("/:id/credentials/:secret_id/test-connectivity", Handler("api.v2.testProviderCredentialConnectivity", s.TestProviderCredentialConnectivity))
 			providers.GET("/:id/credentials/:secret_id/delete", Handler("api.v2.deleteProviderCredentialModal", s.RetrieveProviderCredential(providerCredentialDeleteTemplate)))
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
@@ -400,6 +410,21 @@ func (s *Server) setupRoutes() (err error) {
 
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
+		}
+
+		testcases := v2a.Group("/testcases")
+		{
+			testcases.GET("", Handler("api.v2.listTestCases", s.ListTestCases))
+			testcases.POST("", Handler("api.v2.createTestCase", s.CreateTestCase))
+			testcases.GET("/:id", Handler("api.v2.retrieveTestCase", s.RetrieveTestCase(testcaseDetailTemplate)))
+			testcases.GET("/:id/edit", Handler("api.v2.editTestCaseForm", s.RetrieveTestCase(testcaseEditTemplate)))
+			testcases.GET("/:id/delete", Handler("api.v2.deleteTestCaseModal", s.RetrieveTestCase(testcaseDeleteTemplate)))
+			testcases.PUT("/:id", Handler("api.v2.updateTestCase", s.UpdateTestCase))
+			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
+
+			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion))
+			// testcases.POST("/:id/versions/:version/prompt", Handler("api.v2.promptTestCaseVersion", s.PromptTestCaseVersion))
+			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
 		}
 
 		users := v2a.Group("/users")
@@ -537,16 +562,6 @@ func (s *Server) setupRoutes() (err error) {
 				comments.PUT("/:commentID", s.disabledV1Handler)
 				comments.DELETE("/:commentID", s.disabledV1Handler)
 			}
-		}
-
-		// Test cases endpoint
-		testCases := v1aDisabled.Group("/testcases")
-		{
-			testCases.GET("/:id", s.disabledV1Handler)
-			testCases.PUT("/:id", s.disabledV1Handler)
-			testCases.DELETE("/:id", s.disabledV1Handler)
-			testCases.GET("/:id/edit", s.disabledV1Handler)
-			testCases.POST("/prompt", s.disabledV1Handler)
 		}
 
 		// Media endpoint
