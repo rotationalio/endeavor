@@ -44,13 +44,13 @@ func New(conf config.Provider) (*oai.Client, error) {
 	if conf.Credentials != nil {
 		switch conf.Credentials.Type() {
 		case auth.TypeAPIKey:
-			apiKey, err := conf.Credentials.APIKey()
+			apiKey, err := conf.Credentials.(auth.APIKey).APIKey()
 			if err != nil {
 				return nil, err
 			}
 			opts = append(opts, option.WithAPIKey(apiKey))
 		case auth.TypeOpenAIOrganization:
-			apiKey, organization, project, err := conf.Credentials.OpenAIOrganization()
+			apiKey, organization, project, err := conf.Credentials.(auth.OpenAIOrganization).OpenAIOrganization()
 			if err != nil {
 				return nil, err
 			}

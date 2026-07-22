@@ -226,7 +226,7 @@ func Import(providerConfig *horizonconfig.Provider) (*OpenRouterV1, error) {
 		return nil, fmt.Errorf("client credentials type is not api key: %s", providerConfig.Credentials.Type())
 	}
 
-	apiKey, err := providerConfig.Credentials.APIKey()
+	apiKey, err := providerConfig.Credentials.(auth.APIKey).APIKey()
 	if err != nil {
 		return nil, fmt.Errorf("client api key is required: %w", err)
 	}

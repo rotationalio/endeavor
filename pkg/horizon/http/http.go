@@ -15,31 +15,31 @@ import (
 
 // ApplyCreds sets HTTP authentication headers on req from cred.
 func ApplyCreds(req *http.Request, cred auth.Credential) error {
-	if cred == nil || cred.None() {
+	if cred == nil || cred.(auth.None).None() {
 		return nil
 	}
 
 	switch cred.Type() {
 	case auth.TypeAPIKey:
-		apiKey, err := cred.APIKey()
+		apiKey, err := cred.(auth.APIKey).APIKey()
 		if err != nil {
 			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+apiKey)
 	case auth.TypeToken:
-		token, err := cred.Token()
+		token, err := cred.(auth.Token).Token()
 		if err != nil {
 			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
 	case auth.TypeBasic:
-		username, password, err := cred.Basic()
+		username, password, err := cred.(auth.Basic).Basic()
 		if err != nil {
 			return err
 		}
 		req.SetBasicAuth(username, password)
 	case auth.TypeOpenAIOrganization:
-		apiKey, organization, project, err := cred.OpenAIOrganization()
+		apiKey, organization, project, err := cred.(auth.OpenAIOrganization).OpenAIOrganization()
 		if err != nil {
 			return err
 		}
