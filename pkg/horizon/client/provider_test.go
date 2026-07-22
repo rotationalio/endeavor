@@ -138,15 +138,27 @@ func TestCheckConnectivity_OpenRouter(t *testing.T) {
 		Credentials:       credtest.APIKey(apiKey),
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	// Connected
+
 	provider, err := client.NewProvider(conf)
 	require.NoError(t, err)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
 
 	status, err := provider.CheckConnectivity(ctx)
 	require.NoError(t, err)
 	require.Equal(t, types.StatusConnected, status)
+
+	// Unauthorized
+
+	conf.Credentials = credtest.APIKey("invalid")
+	provider, err = client.NewProvider(conf)
+	require.NoError(t, err)
+
+	status, err = provider.CheckConnectivity(ctx)
+	require.ErrorIs(t, err, errors.ErrInferenceConnectivity)
+	require.Equal(t, types.StatusAuthRequired, status)
 }
 
 //=============================================================================

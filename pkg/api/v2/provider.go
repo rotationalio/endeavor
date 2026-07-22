@@ -37,6 +37,7 @@ type Provider struct {
 	AuthType      auth.Type          `json:"auth_type,omitzero"`
 	Extra         NestedJSON         `json:"extra,omitempty"`
 	Usage         *Usage             `json:"usage,omitempty"`
+	Status        types.Status       `json:"status,omitzero"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -57,6 +58,7 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: p.CatalogCached.Time(),
 		Extra:         jsonValue(p.Extra),
+		Status:        p.Status,
 	}
 
 	return out
@@ -554,4 +556,15 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
 	}
+}
+
+//=============================================================================
+// Provider Connection Test Result
+//=============================================================================
+
+// ProviderConnectionTestResult is the result of a provider connection test.
+type ProviderConnectionTestResult struct {
+	Success bool         `json:"success"`
+	Status  types.Status `json:"status"`
+	Error   string       `json:"message,omitempty"`
 }

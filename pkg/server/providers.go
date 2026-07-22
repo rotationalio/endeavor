@@ -14,6 +14,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -144,6 +146,89 @@ func (s *Server) RetrieveProvider(htmlName string) HandlerFunc {
 			HTMLName: htmlName,
 			HTMLData: scene.New(c).WithResource(resource.Provider, out.Name, out.URL(true)).WithAPIData(out),
 		})
+		return nil
+	}
+}
+
+// TestProviderConnectivity tests the connectivity of a provider. If defaultCred
+// is true, it tests the connectivity of the provider using the default provider
+// credential, otherwise it tests the connectivity of the provider credential
+// associated with the secret ID from the path parameter.
+func (s *Server) TestProviderConnectivity(defaultCred bool) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err      error
+			id       any
+			secretID ulid.ULID
+			provider *models.Provider
+			pCreds   []*models.ProviderCredential
+			creds    *credentials.Credentials
+			status   types.Status
+			serr     error
+		)
+
+		if id, herr = ParseIdentifier(c, "id"); herr != nil {
+			return herr
+		}
+
+		if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Provider)
+		}
+
+		if defaultCred {
+			f := filter.Where("provider_id", filter.Eq, provider.ID).And("is_default", filter.Eq, true)
+			if pCreds, err = s.store.ListProviderCredentials(ctx, f); err != nil {
+				return s.ReplyStoreError(err, resource.ProviderCredential)
+			}
+			if len(pCreds) != 1 {
+				return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider credential not found")
+			}
+			secretID = pCreds[0].SecretID
+		} else {
+			sid := c.Param("secret_id")
+			if sid == "" {
+				return api.Error(http.StatusBadRequest, errors.ErrNotFound, "provider credential secret ID is required")
+			}
+			if secretID, err = ulid.Parse(sid); err != nil {
+				return api.Error(http.StatusBadRequest, err, "could not parse provider credential secret ID")
+			}
+		}
+
+		if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
+		}
+
+		conf := config.Provider{
+			ID:                provider.ID,
+			APIType:           provider.APIType,
+			InferenceEndpoint: provider.Endpoint,
+			ProviderType:      provider.ProviderType,
+			CatalogEndpoint:   provider.CatalogURL,
+			Credentials:       creds,
+		}
+
+		client, err := client.NewProvider(conf)
+		if err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not create provider client")
+		}
+
+		status, serr = client.CheckConnectivity(ctx)
+
+		if provider.Status != status {
+			if err = s.store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
+				return s.ReplyStoreError(err, resource.Provider)
+			}
+		}
+
+		result := &api.ProviderConnectionTestResult{
+			Success: serr == nil,
+			Status:  status,
+		}
+		if serr != nil {
+			result.Error = serr.Error()
+		}
+
+		c.JSON(http.StatusOK, result)
 		return nil
 	}
 }

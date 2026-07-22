@@ -36,26 +36,31 @@
       var logoURL = '{{ static "/img/white-logo.png" }}';
       var docsLabel = document.getElementById('scalar-api-reference').dataset.docsLabel || 'Endeavor API Reference';
 
-      // GET → POST → PUT → DELETE; within a method, list (collection) paths before get-by-id.
-      var methodOrder = ['get', 'post', 'put', 'delete'];
+      // GET → POST → PUT → PATCH → DELETE; within a method, list (collection) paths before get-by-id.
+      var methodOrder = ['get', 'post', 'put', 'patch', 'delete'];
       var methodRank = {};
       methodOrder.forEach(function (name, i) { methodRank[name] = i; });
 
+      // Matches tag names in openapi.yaml; unlisted tags sort alphabetically after these.
       var tagOrder = [
-        // TODO: fix this when we refactor the backend data models; also update the json/yaml files
-        // Agent model hierarchy:
-        // agents -> tasks
-        // tasks -> experiments, test cases, and metrics
-        // experiments -> generations
+        'Status',
+        'Authentication',
+        // Agent workflow
         'Agents',
         'Tasks',
-        'Experiments',
-        'Test Cases',
-        'Metrics',
         'Generations',
-        // Other stuff
-        'LLMs',
-        'Backup',
+        // Runtime and inference
+        'Environments',
+        'Providers',
+        'Models',
+        'Licenses',
+        'Schemas',
+        // Integrations and content
+        'Integrations',
+        'Media',
+        // Platform
+        'Notifications',
+        'Users',
       ];
       var tagRank = {};
       tagOrder.forEach(function (name, i) { tagRank[name] = i; });
@@ -158,7 +163,7 @@
 
       Scalar.createApiReference('#scalar-api-reference', {
         // OpenAPI spec
-        url: '/v1/docs/openapi.json',
+        url: '/v2/docs/openapi.json',
         metaData: { title: 'Endeavor API Documentation' },
 
         // Layout & display
