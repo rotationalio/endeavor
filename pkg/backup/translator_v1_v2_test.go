@@ -65,8 +65,8 @@ func TestTranslatorV1V2_MissingLLMUsesSingleSentinelModel(t *testing.T) {
 	require.Len(t, out.Experiments, 2)
 
 	sentinelID := out.Models[0].ID
-	require.Equal(t, sentinelID, out.Experiments[0].ModelID)
-	require.Equal(t, sentinelID, out.Experiments[1].ModelID)
+	require.Equal(t, sentinelID, out.Experiments[0].ModelID.ULID)
+	require.Equal(t, sentinelID, out.Experiments[1].ModelID.ULID)
 	require.Equal(t, "migrated-v1-missing-model-sentinel", out.Models[0].Slug)
 }
 
