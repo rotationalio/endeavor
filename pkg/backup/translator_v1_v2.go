@@ -1717,12 +1717,12 @@ func mediaTypeToNullModality(m media.Type) modality.NullModality {
 }
 
 // normalizeMIME trims a MIME value and falls back when missing.
-func normalizeMIME(in, fallback string) string {
+func normalizeMIME(in, fallback string) media.Type {
 	in = strings.TrimSpace(in)
 	if in == "" {
-		return fallback
+		return media.Type(fallback)
 	}
-	return in
+	return media.Type(in)
 }
 
 // parseNullInt32 parses a nullable numeric string into sql.NullInt32.

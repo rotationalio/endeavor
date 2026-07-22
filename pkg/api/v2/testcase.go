@@ -1,6 +1,8 @@
 package api
 
 import (
+	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,8 +24,8 @@ type TestCase struct {
 
 // Allows versions to be listed for selection.
 type TestCaseVersionURLs struct {
-	Version int    `json:"version"`
-	URL     string `json:"url"`
+	Version int    `json:"version"` // used for display
+	URL     string `json:"url"`     // used to fetch the version detail with htmx
 }
 
 // Detail view of a version of a test case.
@@ -48,13 +50,18 @@ type TestCaseAttachment struct {
 }
 
 // Used to create a new test case with the first version.
-// TODO: allow the association of attachments to the test case.
 type TestCaseForm struct {
-	Title       string               `json:"title"`                // required title of the test case
-	Description string               `json:"description,omitzero"` // optional description of the test case
-	Context     NestedJSON           `json:"context"`              // renders the prompt template, must be empty object
-	ContextType media.Type           `json:"context_type"`         // must be a text media type
-	Attachments []TestCaseAttachment `json:"attachments,omitempty"`
+	Title       string     `json:"title"`                // required title of the test case
+	Description string     `json:"description,omitzero"` // optional description of the test case
+	Context     NestedJSON `json:"context"`              // renders the prompt template, must be empty object
+	ContextType media.Type `json:"context_type"`         // must be a text media type
+
+	// Attachments must be created using the media API and associated with the test case version.
+	Attachments []ulid.ULID `json:"attachments,omitempty"` // optional attachments to associate with the test case
+
+	// Associations are only allowed on create.
+	TaskID       ulid.ULID `json:"task_id,omitzero"`       // optional task ID to associate with the test case (only on create)
+	ExperimentID ulid.ULID `json:"experiment_id,omitzero"` // optional experiment ID to associate with the test case (only on create)
 }
 
 type TestCaseList struct {
@@ -63,15 +70,6 @@ type TestCaseList struct {
 }
 
 type TestCaseListQuery struct {
-	paging.PageQuery
-}
-
-type TestCaseVersionList struct {
-	Page             *paging.Page       `json:"page"`
-	TestCaseVersions []*TestCaseVersion `json:"testcase_versions"`
-}
-
-type TestCaseVersionListQuery struct {
 	paging.PageQuery
 }
 
@@ -122,45 +120,11 @@ func NewTestCaseList(testCases []*models.TestCase, query *paging.PageQuery) *Tes
 	return out
 }
 
-func (t *TestCase) Model() (out *models.TestCase, err error) {
-	if t == nil {
-		return nil, nil
+func (t *TestCase) URL() string {
+	if !t.ID.IsZero() {
+		return "/v2/testcases/" + t.ID.String()
 	}
-
-	t.Normalize()
-
-	// NOTE: id, created, and modified are always read-fields; no need to set them here.
-	out = &models.TestCase{
-		Title:         t.Title,
-		Description:   nullString(t.Description),
-		GoldenExample: ulid.NullULID{ULID: t.GoldenExample, Valid: !t.GoldenExample.IsZero()},
-	}
-
-	return out, nil
-}
-
-func (t *TestCase) Normalize() {
-	if t == nil {
-		return
-	}
-
-	t.Title = strings.TrimSpace(t.Title)
-	t.Description = strings.TrimSpace(t.Description)
-}
-
-func (t *TestCase) Validate(method string) (err error) {
-	t.Normalize()
-	err = t.DTO.Validate(method)
-
-	if t.Title == "" {
-		err = errors.ValidationError(err, errors.MissingField("title"))
-	}
-
-	if len(t.Versions) != 0 {
-		err = errors.ValidationError(err, errors.ReadOnlyField("versions"))
-	}
-
-	return err
+	return "#undef"
 }
 
 //============================================================================
@@ -184,4 +148,75 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 	// TODO: add the attachments to the test case version
 
 	return out
+}
+
+//============================================================================
+// TestCaseForm Methods
+//============================================================================
+
+func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
+	if t == nil {
+		return nil, nil, nil
+	}
+
+	t.Normalize()
+
+	tc = &models.TestCase{
+		Title:       t.Title,
+		Description: nullString(t.Description),
+	}
+
+	tv = &models.TestCaseVersion{
+		Context:     nullJSON(t.Context),
+		ContextType: t.ContextType,
+	}
+
+	return tc, tv, nil
+}
+
+func (t *TestCaseForm) Normalize() {
+	if t == nil {
+		return
+	}
+
+	t.Title = strings.TrimSpace(t.Title)
+	t.Description = strings.TrimSpace(t.Description)
+
+	// Remove all zero valued IDs from the attachments slice.
+	t.Attachments = slices.DeleteFunc(t.Attachments, func(id ulid.ULID) bool {
+		return id.IsZero()
+	})
+}
+
+func (t *TestCaseForm) Validate(method string) (err error) {
+	t.Normalize()
+
+	if t.Title == "" {
+		err = errors.ValidationError(err, errors.MissingField("title"))
+	}
+
+	if t.Context.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("context"))
+	}
+
+	if merr := t.ContextType.Validate(); merr != nil {
+		err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
+	} else {
+		// Context type must be text or application types.
+		if !t.ContextType.IsText() && !t.ContextType.IsApplication() {
+			err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
+		}
+	}
+
+	// Associations are only allowed on create.
+	if method != http.MethodPost {
+		if !t.TaskID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("task_id", "task associations are only allowed on create"))
+		}
+		if !t.ExperimentID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("experiment_id", "experiment associations are only allowed on create"))
+		}
+	}
+
+	return err
 }
