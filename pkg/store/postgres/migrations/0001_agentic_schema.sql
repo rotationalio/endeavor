@@ -288,6 +288,10 @@ CREATE TABLE IF NOT EXISTS generation_media (
 -- horizon configuration to execute AI model generations. Experiments can be "promoted"
 -- into a production state by creating a task version record associated with the
 -- experiment.
+--
+-- NOTE: several required fields are currently nullable to support draft mode
+-- experiments. Rather than a database constraint, these should be validated by the
+-- application layer before the draft status is changed.
 CREATE TABLE IF NOT EXISTS experiments (
     id                  UUID PRIMARY KEY,
     name                VARCHAR(256) NOT NULL,
@@ -296,12 +300,12 @@ CREATE TABLE IF NOT EXISTS experiments (
     status              enumify,
     task_id             UUID NOT NULL,
     usage_id            UUID DEFAULT NULL,
-    model_id            UUID NOT NULL,
-    input_type          VARCHAR(256) NOT NULL,
-    input_modality      SMALLINT NOT NULL,
+    model_id            UUID DEFAULT NULL,
+    input_type          VARCHAR(256) DEFAULT NULL,
+    input_modality      SMALLINT DEFAULT NULL,
     input_schema_id     UUID DEFAULT NULL,
-    output_type         VARCHAR(256) NOT NULL,
-    output_modality     SMALLINT NOT NULL,
+    output_type         VARCHAR(256) DEFAULT NULL,
+    output_modality     SMALLINT DEFAULT NULL,
     output_schema_id    UUID DEFAULT NULL,
     renderer            enumify DEFAULT 'go'::enumify,
     prompts             JSONB DEFAULT '[]'::JSONB,

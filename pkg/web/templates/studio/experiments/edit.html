@@ -7,7 +7,7 @@
 </div>
 {{ end }}
 <!-- Experiment Details -->
-<section id="experiment-details" hx-get="/v1/experiments/{{ .ID }}/edit" hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
+<section id="experiment-details" hx-get="/v2/experiments/{{ .ID }}/edit" hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
   <div class="d-flex justify-content-center my-4">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>

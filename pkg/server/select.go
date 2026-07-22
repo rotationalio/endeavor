@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	mimeTypeOptionsTemplate = "studio/components/mimetypes.html"
+	mimeTypeOptionsTemplate = "studio/experiments/components/mimetypes.html"
 )
 
 // Returns the static mimetype select options.
