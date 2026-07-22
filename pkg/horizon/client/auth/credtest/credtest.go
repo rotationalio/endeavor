@@ -1,7 +1,10 @@
 // Package credtest provides bare-bones [auth.Credential] values for horizon tests.
 package credtest
 
-import "go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+import (
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/errors"
+)
 
 var _ auth.Credential = (*TestCredential)(nil)
 
@@ -19,13 +22,7 @@ type TestCredential struct {
 	refreshToken string
 }
 
-// Type returns the credential auth type.
-func (c *TestCredential) Type() auth.Type {
-	if c == nil {
-		return auth.TypeUnknown
-	}
-	return c.typ
-}
+// --- Constructors ---
 
 // APIKey returns test credentials for API key auth.
 func APIKey(apiKey string) *TestCredential {
@@ -60,6 +57,32 @@ func OpenAIOrganization(apiKey, organization, project string) *TestCredential {
 		organization: organization,
 		project:      project,
 	}
+}
+
+// --- Methods ---
+
+// Type returns the credential auth type.
+func (c *TestCredential) Type() auth.Type {
+	if c == nil {
+		return auth.TypeUnknown
+	}
+	return c.typ
+}
+
+// Validates the credential is not unknown.
+func (c *TestCredential) Validate() error {
+	if c == nil || c.typ == auth.TypeUnknown {
+		return errors.ErrInvalidCredentials
+	}
+	return nil
+}
+
+// None returns true if no authentication is required.
+func (c *TestCredential) None() bool {
+	if c == nil {
+		return false
+	}
+	return c.typ == auth.TypeNone
 }
 
 func (c *TestCredential) APIKey() (string, error) {

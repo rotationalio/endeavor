@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 
+	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
@@ -11,6 +12,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
+	"go.rtnl.ai/endeavor/pkg/horizon/openrouter"
+	"go.rtnl.ai/endeavor/pkg/horizon/params"
 )
 
 //===============================================
@@ -33,16 +36,6 @@ type Catalog interface {
 	Retrieve(ctx context.Context, modelID string) (*catalog.Model, error)
 }
 
-// Ensure interfaces are implemented correctly.
-var (
-	_ Inference = (*mock.MockInference)(nil)
-	_ Inference = (*openai.ChatCompletionsClient)(nil)
-	_ Inference = (*openai.ResponsesClient)(nil)
-
-	_ Catalog = (*mock.MockCatalog)(nil)
-	//TODO: add OpenRouter and OpenAI catalog clients.
-)
-
 //===============================================
 // Provider
 //===============================================
@@ -54,9 +47,23 @@ type Provider struct {
 	catalog   Catalog
 }
 
-// NewProvider creates a new provider client for the given configuration.
-// TODO: cache the provider client and reuse it if the configuration is the same.
-func NewProvider(conf config.Provider) (p *Provider, err error) {
+//===============================================
+// Constructor
+//===============================================
+
+// A cache of [Provider] clients by [config.Provider].
+var providerCache = &cache.SafeMap[config.Provider, *Provider]{}
+
+// Returns a [Provider] client for the given configuration. Clients are cached
+// by [config.Provider] to avoid creating multiple clients for the same
+// configuration.
+func NewProvider(conf config.Provider) (*Provider, error) {
+	return providerCache.GetOrCreate(conf, func(c config.Provider) (*Provider, error) {
+		return newProvider(c)
+	})
+}
+
+func newProvider(conf config.Provider) (p *Provider, err error) {
 	if err = conf.Validate(); err != nil {
 		return nil, err
 	}
@@ -74,13 +81,9 @@ func NewProvider(conf config.Provider) (p *Provider, err error) {
 	return p, nil
 }
 
-// Config returns the configuration for this provider client.
-func (p *Provider) Config() config.Provider {
-	if p == nil {
-		return config.Provider{}
-	}
-	return p.conf
-}
+//=============================================================================
+// API Methods
+//=============================================================================
 
 // Generate executes an inference request.
 func (p *Provider) Generate(ctx context.Context, req *horizon.Request) (*horizon.Response, error) {
@@ -106,16 +109,72 @@ func (p *Provider) RetrieveModel(ctx context.Context, modelID string) (*catalog.
 	return p.catalog.Retrieve(ctx, modelID)
 }
 
+//=============================================================================
+// Connectivity
+//=============================================================================
+
 // CheckConnectivity runs basic inference and catalog connectivity checks.
-func (p *Provider) CheckConnectivity(_ context.Context) (types.Status, error) {
-	// TODO: run basic inference and catalog connectivity checks.
-	return types.StatusUnknown, errors.ErrNotImplemented
+func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) {
+	if p == nil {
+		return types.StatusError, errors.ErrInferenceRequired
+	}
+
+	model, err := connectivityTestModel(p, ctx)
+	if err != nil {
+		return types.StatusError, err
+	}
+
+	req := &horizon.Request{
+		Model:  model.Slug,
+		Params: params.New(map[string]any{params.MaxTokens: int64(10)}),
+		Input: []horizon.Message{
+			{Role: horizon.RoleSystem, Content: "respond with one word"},
+			{Role: horizon.RoleUser, Content: "ping"},
+		},
+	}
+
+	rep, err := p.Generate(ctx, req)
+	if err != nil {
+		return types.StatusError, errors.Join(errors.ErrInferenceConnectivity, err)
+	}
+	if rep == nil {
+		return types.StatusError, errors.ErrNoModelOutput
+	}
+
+	return types.StatusConnected, nil
+}
+
+// Returns the model to use for connectivity testing.
+func connectivityTestModel(p *Provider, ctx context.Context) (*catalog.Model, error) {
+	switch p.conf.ProviderType {
+	case types.ProviderTypeOpenRouter:
+		return retrieveConnectivityModel(p, ctx, openrouter.ConnectivityModel)
+	case types.ProviderTypeOpenAI:
+		return retrieveConnectivityModel(p, ctx, openai.ConnectivityModel)
+	case types.ProviderTypeOpenAICompatible:
+		return retrieveConnectivityModel(p, ctx, p.conf.DefaultModel)
+	default:
+		return nil, errors.ErrUnsupportedProviderType
+	}
+}
+
+// Retrieves a model from the provider catalog by model ID.
+func retrieveConnectivityModel(p *Provider, ctx context.Context, modelID string) (*catalog.Model, error) {
+	model, err := p.RetrieveModel(ctx, modelID)
+	if err != nil {
+		return nil, errors.Join(errors.ErrCatalogConnectivity, err)
+	}
+	if model == nil || model.Slug == "" {
+		return nil, errors.ErrModelSlugRequired
+	}
+	return model, nil
 }
 
 //===============================================
 // Factories
 //===============================================
 
+// Creates a new inference client for the given configuration.
 func newInference(conf config.Provider) (Inference, error) {
 	switch conf.APIType {
 	case types.APITypeMock:
@@ -129,16 +188,15 @@ func newInference(conf config.Provider) (Inference, error) {
 	}
 }
 
+// Creates a new catalog client for the given configuration.
 func newCatalog(conf config.Provider) (Catalog, error) {
 	switch conf.ProviderType {
 	case types.ProviderTypeMock:
 		return mock.NewCatalog(), nil
 	case types.ProviderTypeOpenRouter:
-		// TODO: return openrouter catalog client.
-		return nil, errors.ErrUnsupportedProviderType
+		return openrouter.NewCatalog(conf)
 	case types.ProviderTypeOpenAI, types.ProviderTypeOpenAICompatible:
-		// TODO: return openai catalog client.
-		return nil, errors.ErrUnsupportedProviderType
+		return openai.NewCatalog(conf)
 	default:
 		return nil, errors.ErrUnsupportedProviderType
 	}

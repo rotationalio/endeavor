@@ -7,14 +7,14 @@ package auth
 type Type uint8
 
 const (
-	TypeUnknown Type = iota
-	TypeAPIKey
-	TypeToken
-	TypeBasic
-	TypeOAuth2Client
-	TypeOAuth2Refresh
-	TypeOpenAIOrganization
-	// TODO: other auth types
+	TypeUnknown            Type = iota // unknown authentication type
+	TypeAPIKey                         // API key
+	TypeToken                          // token
+	TypeBasic                          // basic authentication
+	TypeOAuth2Client                   // OAuth 2.0 client credentials
+	TypeOAuth2Refresh                  // OAuth 2.0 refresh token
+	TypeOpenAIOrganization             // OpenAI organization
+	TypeNone                           // no authentication required
 )
 
 var typeNames = []string{
@@ -25,4 +25,5 @@ var typeNames = []string{
 	"oauth2_client",
 	"oauth2_refresh",
 	"oai_organization",
+	"none",
 }

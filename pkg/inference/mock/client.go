@@ -85,7 +85,6 @@ func Import(_ *config.Provider) (*Client, error) {
 func (c *Client) Export() (*config.Provider, error) {
 	return &config.Provider{
 		ID:                ulid.MakeSecure(),
-		Name:              "Mock Client",
 		APIType:           types.APITypeMock,
 		ProviderType:      types.ProviderTypeMock,
 		InferenceEndpoint: "mock://localhost:8080",
