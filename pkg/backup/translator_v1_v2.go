@@ -1628,7 +1628,7 @@ func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, input bool, created, modi
 	return ulid.NullULID{ULID: schemaID, Valid: true}, nil
 }
 
-// testcaseInputData builds v2 test_case_versions.input_data from v1 input_context and
+// testcaseInputData builds v2 test_case_versions.context from v1 input_context and
 // preserves expected/output_type as migration metadata for later inspection.
 func testcaseInputData(row *v1models.TestCase) fields.NullJSONB {
 	data := marshalNullJSONB(row.InputContext)
