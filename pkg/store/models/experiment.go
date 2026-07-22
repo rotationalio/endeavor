@@ -29,11 +29,11 @@ type Experiment struct {
 	Status         enum.ExperimentStatus
 	TaskID         ulid.ULID
 	UsageID        ulid.NullULID
-	ModelID        ulid.ULID
-	InputType      string
+	ModelID        ulid.NullULID
+	InputType      sql.NullString
 	InputModality  modality.Modality
 	InputSchemaID  ulid.NullULID
-	OutputType     string
+	OutputType     sql.NullString
 	OutputModality modality.Modality
 	OutputSchemaID ulid.NullULID
 	Renderer       render.Type
@@ -175,12 +175,8 @@ func (e *Experiment) Validate(op tidal.Operation) (err error) {
 		requireSlugWhenName(e.Name, e.Slug),
 		requireNonEmpty(e.Name),
 		requireNonEmpty(e.Slug),
-		requireNonEmpty(e.InputType),
-		requireNonEmpty(e.OutputType),
 		requireMaxLength(e.Name, maxVarchar256),
 		requireMaxLength(e.Slug, maxVarchar256),
-		requireMaxLength(e.InputType, maxVarchar256),
-		requireMaxLength(e.OutputType, maxVarchar256),
 	)
 }
 
@@ -461,6 +457,9 @@ func (e *Experiment) Compare(other *Experiment) int {
 	if c := strings.Compare(e.Slug, other.Slug); c != 0 {
 		return c
 	}
+	if c := CompareNullString(e.Description, other.Description); c != 0 {
+		return c
+	}
 	if c := CompareInt64(int64(e.Status), int64(other.Status)); c != 0 {
 		return c
 	}
@@ -470,10 +469,10 @@ func (e *Experiment) Compare(other *Experiment) int {
 	if c := CompareNullULID(e.UsageID, other.UsageID); c != 0 {
 		return c
 	}
-	if c := e.ModelID.Compare(other.ModelID); c != 0 {
+	if c := CompareNullULID(e.ModelID, other.ModelID); c != 0 {
 		return c
 	}
-	if c := strings.Compare(e.InputType, other.InputType); c != 0 {
+	if c := CompareNullString(e.InputType, other.InputType); c != 0 {
 		return c
 	}
 	if c := CompareInt64(int64(e.InputModality), int64(other.InputModality)); c != 0 {
@@ -482,7 +481,7 @@ func (e *Experiment) Compare(other *Experiment) int {
 	if c := CompareNullULID(e.InputSchemaID, other.InputSchemaID); c != 0 {
 		return c
 	}
-	if c := strings.Compare(e.OutputType, other.OutputType); c != 0 {
+	if c := CompareNullString(e.OutputType, other.OutputType); c != 0 {
 		return c
 	}
 	if c := CompareInt64(int64(e.OutputModality), int64(other.OutputModality)); c != 0 {
@@ -517,11 +516,11 @@ func (e *Experiment) Equal(other *Experiment) bool {
 		e.Status == other.Status &&
 		e.TaskID == other.TaskID &&
 		CompareNullULID(e.UsageID, other.UsageID) == 0 &&
-		e.ModelID == other.ModelID &&
-		e.InputType == other.InputType &&
+		CompareNullULID(e.ModelID, other.ModelID) == 0 &&
+		CompareNullString(e.InputType, other.InputType) == 0 &&
 		e.InputModality == other.InputModality &&
 		CompareNullULID(e.InputSchemaID, other.InputSchemaID) == 0 &&
-		e.OutputType == other.OutputType &&
+		CompareNullString(e.OutputType, other.OutputType) == 0 &&
 		e.OutputModality == other.OutputModality &&
 		CompareNullULID(e.OutputSchemaID, other.OutputSchemaID) == 0 &&
 		e.Renderer == other.Renderer &&

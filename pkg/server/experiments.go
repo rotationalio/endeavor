@@ -190,11 +190,22 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 		}
 
 		out = api.NewExperiment(experiment)
+		data := scene.New(c).WithResource(resource.Experiment, out.Name, out.URL(true)).WithAPIData(out)
+
+		// Add the agent created date to the data to display in the experiment form.
+		if htmx.IsHTMXRequest(c) && htmlName == experimentEditTemplate {
+			if session := scene.GetSession(c); session != nil && session.AgentID != nil {
+				if agent, err := s.store.RetrieveAgent(ctx, *session.AgentID); err == nil {
+					data["AgentCreated"] = agent.Created.Time().Local().Format("Jan 02, 2006 15:04")
+				}
+			}
+		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(resource.Experiment, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: data,
 		})
 		return nil
 	}

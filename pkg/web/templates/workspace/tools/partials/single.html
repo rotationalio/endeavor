@@ -35,10 +35,12 @@
             <h5 class="text-muted">Protocol Version</h5>
             <p>{{ if .ProtocolVersion }}{{ .ProtocolVersion }}{{ else }}N/A{{ end }}</p>
           </div>
+          {{ if .ServerInfo }}
           <div class="col-6">
-            <h5 class="text-muted">Category</h5>
-            <p>{{ if .Category }}{{ .Category }}{{ else }}N/A{{ end }}</p>
+            <h5 class="text-muted">Server Version</h5>
+            <p>{{ with index .ServerInfo "version" }}{{ . }}{{ else }}N/A{{ end }}</p>
           </div>
+          {{ end }}
         </div>
         <div class="row">
           <div class="col-6">
@@ -54,7 +56,7 @@
           </div>
           <div class="col-6">
             <h5 class="text-muted">Date Added</h5>
-            <p>{{ .Created.Format "January 2, 2006" }}</p>
+            <p>{{ .Created.Local.Format "January 2, 2006" }}</p>
           </div>
         </div>
       </div>

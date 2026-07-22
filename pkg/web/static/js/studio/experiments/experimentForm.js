@@ -96,12 +96,6 @@ function dismissExperimentCreatedAlert() {
   }, EXPERIMENT_CREATED_ALERT_DISMISS_MS);
 }
 
-// Use jQuery validate to validate the form.
-document.addEventListener("DOMContentLoaded", () => {
-  formValidation("#createExperimentForm");
-  dismissExperimentCreatedAlert();
-});
-
 // Handle user selecting/deselecting the "all tools" checkbox in the draft form.
 $(document).on("change", ".allTools", function () {
   const isChecked = this.checked;
@@ -112,33 +106,14 @@ $(document).on("change", ".allTools", function () {
 // HTMX Event Listeners
 // --------------------------------------------------------------------------------
 
-// Show the "Saved!" button in the draft form after the experiment is updated
-// successfully, and reset the button to "Save Draft" after 3 seconds.
-document.body.addEventListener("experiment-updated", () => {
-  const saveDraftBtn = document.getElementById("saveDraftBtn");
-  if (!saveDraftBtn) {
-    return;
-  }
-
-  saveDraftBtn.classList.remove("btn-secondary");
-  saveDraftBtn.classList.add("btn-success");
-  saveDraftBtn.textContent = "Saved Draft!";
-
-  setTimeout(() => {
-    saveDraftBtn.classList.remove("btn-success");
-    saveDraftBtn.classList.add("btn-secondary");
-    saveDraftBtn.textContent = "Save Draft";
-  }, 3000);
-});
-
-// The edit experiment form will be swapped, so it must be validated once the DOM is settled.
+// The experiment form will be swapped, so it must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
-  const editExperimentForm = "#editExperimentForm";
-  const $editForm = $(editExperimentForm);
-  if ($editForm.length === 0 || !$.contains(event.detail.target, $editForm[0])) {
+  const experimentForm = "#experimentForm";
+  const $experimentForm = $(experimentForm);
+  if ($experimentForm.length === 0 || !$.contains(event.detail.target, $experimentForm[0])) {
     return;
   }
-  formValidation(editExperimentForm);
+  formValidation(experimentForm);
 });
 
 $(document).on("htmx:configRequest", function (evt) {
