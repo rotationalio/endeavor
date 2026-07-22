@@ -336,11 +336,13 @@ type Store struct {
 	OnDeleteTestCaseAttachment   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// TestCaseStore callbacks
-	OnListTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
-	OnCreateTestCase   func(*models.TestCase) (sql.Result, error)
-	OnRetrieveTestCase func(ulid.ULID) (*models.TestCase, error)
-	OnUpdateTestCase   func(*models.TestCase) error
-	OnDeleteTestCase   func(ulid.ULID) (sql.Result, error)
+	OnListTestCases                 func(filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
+	OnCreateTestCase                func(*models.TestCase) (sql.Result, error)
+	OnRetrieveLatestTestCaseVersion func(ulid.ULID) (*models.TestCaseVersion, error)
+	OnRetrieveVersionForTestCase    func(ulid.ULID, int) (*models.TestCaseVersion, error)
+	OnRetrieveTestCase              func(ulid.ULID) (*models.TestCase, error)
+	OnUpdateTestCase                func(*models.TestCase) error
+	OnDeleteTestCase                func(ulid.ULID) (sql.Result, error)
 
 	// TestCaseVersionStore callbacks
 	OnListTestCaseVersions    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)
@@ -353,6 +355,7 @@ type Store struct {
 	OnListUsages     func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	OnCreateUsage    func(*models.Usage) (sql.Result, error)
 	OnRetrieveUsage  func(ulid.ULID) (*models.Usage, error)
+	OnUpsertUsage    func(*models.Usage) (sql.Result, error)
 	OnUpdateUsage    func(*models.Usage) error
 	OnDeleteUsage    func(ulid.ULID) (sql.Result, error)
 	OnAggregateUsage func(*models.Usage) error

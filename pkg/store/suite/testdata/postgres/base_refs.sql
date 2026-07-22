@@ -49,7 +49,7 @@ INSERT INTO test_cases (id, title)
 VALUES
     ('00000000-0000-4000-8000-00000000001e', 'Fixture Test Case');
 
-INSERT INTO test_case_versions (id, version, test_case_id, input_type)
+INSERT INTO test_case_versions (id, version, test_case_id, context_type)
 VALUES
     ('00000000-0000-4000-8000-00000000001f', 1, '00000000-0000-4000-8000-00000000001e', 'application/json');
 

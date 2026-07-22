@@ -35,6 +35,8 @@ const (
 	Model
 	Notification
 	Object
+	OperationMetrics
+	PerformanceMetrics
 	Provider
 	ProviderCredential
 	Review
@@ -42,6 +44,9 @@ const (
 	Task
 	TaskVersion
 	TestCase
+	TestCaseVersion
+	TestCaseAttachment
+	UsageMetrics
 	User
 )
 
@@ -66,6 +71,8 @@ var resourceNames = []string{
 	"model",
 	"notification",
 	"object",
+	"operation_metrics",
+	"performance_metrics",
 	"provider",
 	"provider_credential",
 	"review",
@@ -73,5 +80,8 @@ var resourceNames = []string{
 	"task",
 	"task_version",
 	"test_case",
+	"test_case_version",
+	"test_case_attachment",
+	"usage_metrics",
 	"user",
 }

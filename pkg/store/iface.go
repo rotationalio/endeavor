@@ -460,6 +460,8 @@ type TestCaseStore interface {
 type TestCaseVersionStore interface {
 	ListTestCaseVersions(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)
 	CreateTestCaseVersion(*models.TestCaseVersion) (sql.Result, error)
+	RetrieveLatestTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
+	RetrieveVersionForTestCase(ulid.ULID, int) (*models.TestCaseVersion, error)
 	RetrieveTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
 	UpdateTestCaseVersion(*models.TestCaseVersion) error
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)
@@ -476,6 +478,7 @@ type UsageStoreBackend interface {
 type UsageStore interface {
 	ListUsages(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	CreateUsage(*models.Usage) (sql.Result, error)
+	UpsertUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	UpdateUsage(*models.Usage) error
 	DeleteUsage(ulid.ULID) (sql.Result, error)

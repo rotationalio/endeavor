@@ -67,6 +67,7 @@ const (
 	HTMXRun                = "run"
 	HTMXPromptTemplate     = "prompt-template"
 	HTMXTestCase           = "test-case"
+	HTMXTestCaseVersion    = "test-case-version"
 	HTMXReview             = "review"
 	HTMXFeedback           = "feedback"
 	HTMXComment            = "comment"
