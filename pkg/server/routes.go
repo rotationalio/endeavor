@@ -263,6 +263,13 @@ func (s *Server) setupRoutes() (err error) {
 		// FIXME: (v2-store) replace the 503 backup route with storev2 archive generation.
 		v2a.GET("/backup", s.disabledV2Handler)
 
+		dashboard := v2a.Group("/dashboard")
+		{
+			dashboard.GET("/operations", Handler("api.v2.operationsMetrics", s.OperationsMetrics(operationsMetricsTemplate)))
+			dashboard.GET("/usage", Handler("api.v2.usageMetrics", s.UsageMetrics(usageMetricsTemplate)))
+			dashboard.GET("/performance", Handler("api.v2.performanceMetrics", s.PerformanceMetrics(performanceMetricsTemplate)))
+		}
+
 		agents := v2a.Group("/agents")
 		{
 			agents.GET("", Handler("api.v2.listAgents", s.ListAgents(agentListTemplate)))
