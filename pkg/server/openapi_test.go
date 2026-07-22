@@ -82,7 +82,7 @@ func TestOpenAPIHandlerServesRenderedJSON(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(rec)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/docs/openapi.json", nil)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/v2/docs/openapi.json", nil)
 	ctx.Params = gin.Params{{Key: "ext", Value: "json"}}
 
 	// Action: invoke the OpenAPI handler.
@@ -120,6 +120,7 @@ func TestAPIDocsHTMLRendersTitleLabel(t *testing.T) {
 
 	// Assertion: Title is on the mount node; script reads dataset, not Go template syntax.
 	require.Contains(t, out, `data-docs-label="Endeavor API Docs"`)
+	require.Contains(t, out, "url: '/v2/docs/openapi.json'")
 	require.Contains(t, out, "dataset.docsLabel")
 	require.Contains(t, out, "endeavor-home-link")
 	require.Contains(t, out, "onLoaded:")

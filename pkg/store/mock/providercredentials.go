@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -21,6 +22,7 @@ const (
 	RetrieveProviderCredential       = "RetrieveProviderCredential"
 	UpdateProviderCredential         = "UpdateProviderCredential"
 	UpdateProviderCredentialLastUsed = "UpdateProviderCredentialLastUsed"
+	UpdateProviderCredentialStatus   = "UpdateProviderCredentialStatus"
 	SetDefaultProviderCredential     = "SetDefaultProviderCredential"
 	DeleteProviderCredential         = "DeleteProviderCredential"
 )
@@ -72,6 +74,17 @@ func (s *Store) UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID,
 		return s.OnUpdateProviderCredentialLastUsed(providerID, secretID, lastUsed)
 	}
 	panic(errors.Fmt("%s callback is not mocked", UpdateProviderCredentialLastUsed))
+}
+
+func (s *Store) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateProviderCredentialStatus != nil {
+		s.calls[UpdateProviderCredentialStatus]++
+		return s.OnUpdateProviderCredentialStatus(providerID, secretID, status)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateProviderCredentialStatus))
 }
 
 func (s *Store) DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error) {

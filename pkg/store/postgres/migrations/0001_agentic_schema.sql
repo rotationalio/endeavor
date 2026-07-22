@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
     last_used       TIMESTAMPTZ DEFAULT NULL,
+    status          enumify NOT NULL DEFAULT 'unknown',
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (provider_id, secret_id)

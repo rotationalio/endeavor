@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     self_hosted     BOOLEAN NOT NULL DEFAULT FALSE,
     last_used       DATETIME DEFAULT NULL,
+    status          TEXT NOT NULL DEFAULT 'unknown',
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (provider_id, secret_id),

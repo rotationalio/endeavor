@@ -26,6 +26,7 @@ var (
 	MediaID            ulid.ULID
 	CofferKeyID        ulid.ULID
 	CofferKeyIDRotated ulid.ULID
+	CofferSecretID     ulid.ULID
 )
 
 func init() {
@@ -50,4 +51,5 @@ func init() {
 	MediaID, _ = ulid.UUID("00000000-0000-4000-8000-000000000025")
 	CofferKeyID, _ = ulid.UUID("00000000-0000-4000-8000-000000000026")
 	CofferKeyIDRotated, _ = ulid.UUID("00000000-0000-4000-8000-000000000027")
+	CofferSecretID, _ = ulid.UUID("00000000-0000-4000-8000-000000000028")
 }

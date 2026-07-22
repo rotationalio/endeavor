@@ -3,6 +3,7 @@ package store_test
 import (
 	"database/sql"
 	"fmt"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
@@ -84,4 +85,16 @@ func (s *storeSuite) TestProviderExists() {
 	// A random ULID that was never created should not exist.
 	_, err = s.Store.ProviderExists(ctx, ulid.MakeSecure())
 	require.ErrorIs(err, tidal.ErrNotFound)
+}
+
+// TestUpdateProviderCatalogCached verifies catalog_cached updates by provider id.
+func (s *storeSuite) TestUpdateProviderCatalogCached() {
+	ctx := s.Context()
+
+	cached := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
+	require.NoError(s.T(), s.Store.UpdateProviderCatalogCached(ctx, sql.Named("id", suite.ProviderID), cached))
+
+	retrieved, err := s.Store.RetrieveProvider(ctx, suite.ProviderID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), cached, retrieved.CatalogCached.Time())
 }
