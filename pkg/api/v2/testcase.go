@@ -162,3 +162,26 @@ func (t *TestCase) Validate(method string) (err error) {
 
 	return err
 }
+
+//============================================================================
+// TestCaseVersion Methods
+//============================================================================
+
+func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
+	if tv == nil {
+		return nil
+	}
+
+	out := &TestCaseVersion{
+		ID:          tv.ID,
+		Version:     tv.Version,
+		Context:     NestedJSON(tv.Context.JSONB),
+		ContextType: media.Type(tv.ContextType),
+		Created:     tv.Created.Time(),
+		Attachments: []TestCaseAttachment{},
+	}
+
+	// TODO: add the attachments to the test case version
+
+	return out
+}

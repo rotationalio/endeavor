@@ -5,12 +5,18 @@ package store
 import (
 	"context"
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+)
+
+const (
+	lastestTestCaseVersionSQL = "SELECT * FROM test_case_versions WHERE test_case_id=:id ORDER BY version DESC LIMIT 1"
+	versionForTestCaseSQL     = "SELECT * FROM test_case_versions WHERE test_case_id=:id AND version=:version"
 )
 
 //===========================================================================
@@ -29,6 +35,30 @@ func (tx *Txn) CreateTestCaseVersion(version *models.TestCaseVersion) (sql.Resul
 		return b.CreateTestCaseVersion(version)
 	}
 	return crud.TestCaseVersions.Create(tx.Tx, version)
+}
+
+func (tx *Txn) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (out *models.TestCaseVersion, err error) {
+	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
+		return b.RetrieveLatestTestCaseVersion(testcaseID)
+	}
+
+	out = &models.TestCaseVersion{}
+	if err = tx.QueryRow(lastestTestCaseVersionSQL, sql.Named("id", testcaseID)).Scan(out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (out *models.TestCaseVersion, err error) {
+	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
+		return b.RetrieveVersionForTestCase(testcaseID, version)
+	}
+
+	out = &models.TestCaseVersion{}
+	if err = tx.QueryRow(versionForTestCaseSQL, sql.Named("id", testcaseID), sql.Named("version", version)).Scan(out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (tx *Txn) RetrieveTestCaseVersion(id ulid.ULID) (*models.TestCaseVersion, error) {
@@ -74,6 +104,22 @@ func (s *Store) CreateTestCaseVersion(ctx context.Context, version *models.TestC
 		_, err := tx.CreateTestCaseVersion(version)
 		return err
 	})
+}
+
+func (s *Store) RetrieveLatestTestCaseVersion(ctx context.Context, testcaseID ulid.ULID) (version *models.TestCaseVersion, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		version, terr = tx.RetrieveLatestTestCaseVersion(testcaseID)
+		return terr
+	})
+	return version, err
+}
+
+func (s *Store) RetrieveVersionForTestCase(ctx context.Context, testcaseID ulid.ULID, version int) (out *models.TestCaseVersion, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		out, terr = tx.RetrieveVersionForTestCase(testcaseID, version)
+		return terr
+	})
+	return out, err
 }
 
 func (s *Store) RetrieveTestCaseVersion(ctx context.Context, id ulid.ULID) (version *models.TestCaseVersion, err error) {

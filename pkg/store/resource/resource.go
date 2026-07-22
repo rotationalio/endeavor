@@ -42,6 +42,8 @@ const (
 	Task
 	TaskVersion
 	TestCase
+	TestCaseVersion
+	TestCaseAttachment
 	User
 )
 
@@ -73,5 +75,7 @@ var resourceNames = []string{
 	"task",
 	"task_version",
 	"test_case",
+	"test_case_version",
+	"test_case_attachment",
 	"user",
 }
