@@ -2,6 +2,7 @@
 {{ $agentID := .Session.AgentID }}
 {{ $agentName := .Session.Agent }}
 {{ $taskName := .Session.Task }}
+{{ $agentCreated := .AgentCreated }}
 
 {{ with .ExperimentDetail }}
 <section>
@@ -51,7 +52,7 @@
           <div class="border p-3">
             <span class="text-muted">Target Task</span>
             <p class="fw-semibold mb-0">{{ $taskName }}</p>
-            <p class="mb-0">Agent: {{ $agentName }} &bull;</p>
+            <p class="mb-0">Agent: {{ $agentName }} &bull; Created: {{ $agentCreated }}</p>
           </div>
         </div>
 
