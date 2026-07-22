@@ -21,6 +21,13 @@ import (
 const (
 	taskExistsSQL = "SELECT id FROM tasks WHERE %s = :%s"
 
+	taskInfoSQL = `SELECT
+    (SELECT COUNT(*) FROM task_versions WHERE task_id=:task_id) AS version_count,
+    (SELECT COUNT(*) FROM experiments WHERE task_id=:task_id) AS experiments_count,
+    (SELECT COUNT(*) FROM task_test_cases WHERE task_id=:task_id) AS testcase_count,
+    (SELECT COUNT(*) FROM metrics WHERE task_id=:task_id) AS metrics_count
+	`
+
 	verifyTaskStateSQL = `SELECT
 	(SELECT COUNT(*) FROM experiments WHERE task_id = :task_id) AS experiment_count,
 	(SELECT COUNT(*) FROM task_test_cases WHERE task_id = :task_id) AS testcase_count,
@@ -77,7 +84,7 @@ func (tx *Txn) TaskExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 
 // RetrieveTask returns a task by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
-func (tx *Txn) RetrieveTask(ulidOrSlug any) (*models.Task, error) {
+func (tx *Txn) RetrieveTask(ulidOrSlug any) (task *models.Task, err error) {
 	arg, err := argumentFromID(ulidOrSlug)
 	if err != nil {
 		return nil, err
@@ -85,7 +92,19 @@ func (tx *Txn) RetrieveTask(ulidOrSlug any) (*models.Task, error) {
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.RetrieveTask(arg)
 	}
-	return crud.Tasks.Retrieve(tx.Tx, arg)
+
+	// Retrieve the task first
+	if task, err = crud.Tasks.Retrieve(tx.Tx, arg); err != nil {
+		return nil, err
+	}
+
+	// Retrieve the task info
+	task.Info = &models.TaskInfo{}
+	if err = task.Info.Scan(tx.QueryRow(taskInfoSQL, sql.Named("task_id", task.ID))); err != nil {
+		return nil, err
+	}
+
+	return task, nil
 }
 
 func (tx *Txn) UpdateTask(task *models.Task) error {

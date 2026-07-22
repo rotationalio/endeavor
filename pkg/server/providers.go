@@ -12,8 +12,9 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -78,7 +79,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
 
-	if secretID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in.Credential.Credentials); err != nil {
+	if secretID, err = credentials.Store(ctx, coffer.ProviderCredentialsNamespace, in.Credential.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
@@ -96,7 +97,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 
 		return nil
 	}); err != nil {
-		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", provider.ID, secretID, derr)
 		}
 
@@ -200,14 +201,14 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	return nil
 }
 
-// UpdateProviderStatus updates the [client.Status] of a provider. Use the status
-// name strings from [client.StatusNames] as the status parameter.
+// UpdateProviderStatus updates the [types.Status] of a provider. Use the status
+// name strings from [types.StatusNames] as the status parameter.
 func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err    error
 		id     any
 		st     string
-		status client.Status
+		status types.Status
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -217,7 +218,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 	if st = c.Param("status"); st == "" {
 		return api.Error(http.StatusBadRequest, nil, "could not parse provider status")
 	}
-	if status, err = client.ParseStatus(st); err != nil {
+	if status, err = types.ParseStatus(st); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider status")
 	}
 
@@ -383,7 +384,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 
-	if secretID, err = coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, in.Credentials); err != nil {
+	if secretID, err = credentials.Store(ctx, coffer.ProviderCredentialsNamespace, in.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
@@ -412,7 +413,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 		return err
 	}); err != nil {
-		if derr := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerID, secretID, derr)
 		}
 
@@ -571,7 +572,7 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
-	if err = coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
+	if err = credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
 		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerID, secretID, err)
 	}
 
@@ -645,7 +646,7 @@ const (
 func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 	// Create a cache map for the default options for each provider type.
 	cached := make(
-		map[client.ProviderType]*web.CachedResponse,
+		map[types.ProviderType]*web.CachedResponse,
 		len(api.AvailableProviderTypes),
 	)
 
@@ -661,11 +662,11 @@ func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 		var (
 			ok           bool
 			err          error
-			providerType client.ProviderType
+			providerType types.ProviderType
 			defaults     *web.CachedResponse
 		)
 
-		if providerType, err = client.ParseProviderType(c.Param("type")); err != nil {
+		if providerType, err = types.ParseProviderType(c.Param("type")); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse provider type")
 		}
 

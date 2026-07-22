@@ -10,7 +10,7 @@ import (
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 )
 
@@ -24,7 +24,7 @@ type ChatCompletionsClient struct {
 }
 
 // Creates a new [ChatCompletionsClient] from the given client configuration.
-func NewChatCompletions(conf client.Config) (cc *ChatCompletionsClient, err error) {
+func NewChatCompletions(conf config.Provider) (cc *ChatCompletionsClient, err error) {
 	cc = &ChatCompletionsClient{}
 	if cc.client, err = New(conf); err != nil {
 		return nil, err
@@ -42,7 +42,7 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 
 	// Execute the chat completions API request.
 	var completion *openai.ChatCompletion
-	if completion, err = cc.client.Chat.Completions.New(ctx, body, option.WithRequestTimeout(client.DefaultTimeout)); err != nil {
+	if completion, err = cc.client.Chat.Completions.New(ctx, body, option.WithRequestTimeout(config.DefaultTimeout)); err != nil {
 		// TODO: handle errors in a standardized way
 		return nil, err
 	}

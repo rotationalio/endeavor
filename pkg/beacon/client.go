@@ -33,7 +33,7 @@ func New(conf config.BeaconConfig) (*Client, error) {
 // NewWithHTTPClient creates a Beacon client with an injected HTTP client for tests.
 func NewWithHTTPClient(conf config.BeaconConfig, httpClient *http.Client) (_ *Client, err error) {
 	var baseURL *url.URL
-	if baseURL, err = url.Parse(conf.BeaconURL); err != nil {
+	if baseURL, err = url.Parse(conf.URL); err != nil {
 		return nil, err
 	}
 	if baseURL.Scheme == "" || baseURL.Host == "" {

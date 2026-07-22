@@ -17,6 +17,7 @@ import (
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -752,7 +753,7 @@ func materializeProviderCredentialSecrets(ctx context.Context, store coffer.Coff
 		if creds == nil {
 			continue
 		}
-		secretID, err := coffer.StoreCredentials(ctx, coffer.ProviderCredentialsNamespace, creds)
+		secretID, err := credentials.Store(ctx, coffer.ProviderCredentialsNamespace, creds)
 		if err != nil {
 			return created, err
 		}
@@ -795,7 +796,7 @@ func (s cofferTxView) CreateCofferSecret(_ context.Context, row *v2models.Coffer
 func cleanupCredentialSecrets(ctx context.Context, ids []ulid.ULID) error {
 	var out error
 	for _, secretID := range ids {
-		if err := coffer.DeleteCredentialsUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
+		if err := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
 			out = errors.Join(out, err)
 		}
 	}

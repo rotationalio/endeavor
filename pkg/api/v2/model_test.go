@@ -13,7 +13,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	apiv2testdata "go.rtnl.ai/endeavor/pkg/api/v2/testdata"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -222,19 +223,19 @@ func TestModelListQueryFilter(t *testing.T) {
 	})
 
 	t.Run("api type", func(t *testing.T) {
-		ids := listIDs(&api.ModelListQuery{APIType: client.APITypeOpenAIChatCompletions})
+		ids := listIDs(&api.ModelListQuery{APIType: types.APITypeOpenAIChatCompletions})
 		require.ElementsMatch(t, []ulid.ULID{apiv2testdata.ModelFilterAPICompletionsID}, ids)
 
-		ids = listIDs(&api.ModelListQuery{APIType: client.APITypeMock})
+		ids = listIDs(&api.ModelListQuery{APIType: types.APITypeMock})
 		require.Contains(t, ids, apiv2testdata.ModelFilterAPIMockID, apiv2testdata.ModelFilterBaselineID)
 		require.NotContains(t, ids, apiv2testdata.ModelFilterAPICompletionsID)
 	})
 
 	t.Run("auth type", func(t *testing.T) {
-		ids := listIDs(&api.ModelListQuery{AuthType: client.AuthTypeToken})
+		ids := listIDs(&api.ModelListQuery{AuthType: auth.TypeToken})
 		require.ElementsMatch(t, []ulid.ULID{apiv2testdata.ModelFilterAuthTokenID}, ids)
 
-		ids = listIDs(&api.ModelListQuery{AuthType: client.AuthTypeAPIKey})
+		ids = listIDs(&api.ModelListQuery{AuthType: auth.TypeAPIKey})
 		require.Contains(t, ids, apiv2testdata.ModelFilterAuthAPIKeyID, apiv2testdata.ModelFilterBaselineID)
 		require.NotContains(t, ids, apiv2testdata.ModelFilterAuthTokenID)
 	})
