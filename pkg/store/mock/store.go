@@ -353,6 +353,7 @@ type Store struct {
 	OnListUsages     func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	OnCreateUsage    func(*models.Usage) (sql.Result, error)
 	OnRetrieveUsage  func(ulid.ULID) (*models.Usage, error)
+	OnUpsertUsage    func(*models.Usage) (sql.Result, error)
 	OnUpdateUsage    func(*models.Usage) error
 	OnDeleteUsage    func(ulid.ULID) (sql.Result, error)
 	OnAggregateUsage func(*models.Usage) error
