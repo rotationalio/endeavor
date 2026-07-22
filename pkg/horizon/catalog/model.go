@@ -56,3 +56,33 @@ type Model struct {
 	Restricted bool                `json:"restricted,omitempty"`
 	Policies   []governance.Policy `json:"policies,omitzero"`
 }
+
+//=============================================================================
+// Governance Subject Implementation
+//=============================================================================
+
+var _ governance.Subject = (*Model)(nil)
+
+// LicenseName returns the license that governs use of the model.
+func (m *Model) LicenseName() string {
+	if m == nil {
+		return ""
+	}
+	return m.License
+}
+
+// ContextSizeValue returns the maximum context size in tokens.
+func (m *Model) ContextSizeValue() (int32, bool) {
+	if m == nil || m.ContextSize == nil {
+		return 0, false
+	}
+	return *m.ContextSize, true
+}
+
+// InputCostValue returns the estimated cost per unit of input tokens.
+func (m *Model) InputCostValue() (float64, bool) {
+	if m == nil || m.InputCost == nil {
+		return 0, false
+	}
+	return *m.InputCost, true
+}
