@@ -12,6 +12,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -32,6 +33,18 @@ func (tx *Txn) CreateUsage(usage *models.Usage) (sql.Result, error) {
 		return b.CreateUsage(usage)
 	}
 	return crud.Usage.Create(tx.Tx, usage)
+}
+
+func (tx *Txn) UpsertUsage(usage *models.Usage) (_ sql.Result, err error) {
+	if _, err = tx.RetrieveUsage(usage.ID); err != nil {
+		if errors.Is(err, tidal.ErrNotFound) {
+			usage.Created = fields.TimeNow()
+			usage.Modified = usage.Created
+			return tx.Exec(crud.Usage.Queries.Create, usage.Params(tidal.Create)...)
+		}
+		return nil, err
+	}
+	return nil, tx.UpdateUsage(usage)
 }
 
 // RetrieveUsage retrieves a usage row by its ULID.
@@ -93,6 +106,13 @@ func (s *Store) ListUsages(ctx context.Context, filter filter.ListFilter) (out [
 func (s *Store) CreateUsage(ctx context.Context, usage *models.Usage) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.CreateUsage(usage)
+		return err
+	})
+}
+
+func (s *Store) UpsertUsage(ctx context.Context, usage *models.Usage) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		_, err := tx.UpsertUsage(usage)
 		return err
 	})
 }

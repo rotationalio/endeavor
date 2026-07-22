@@ -19,6 +19,7 @@ const (
 	ListUsages     = "ListUsages"
 	CreateUsage    = "CreateUsage"
 	RetrieveUsage  = "RetrieveUsage"
+	UpsertUsage    = "UpsertUsage"
 	UpdateUsage    = "UpdateUsage"
 	DeleteUsage    = "DeleteUsage"
 	AggregateUsage = "AggregateUsage"
@@ -50,6 +51,17 @@ func (s *Store) RetrieveUsage(id ulid.ULID) (*models.Usage, error) {
 		return s.OnRetrieveUsage(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveUsage))
+}
+
+func (s *Store) UpsertUsage(usage *models.Usage) (sql.Result, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnUpsertUsage != nil {
+		s.calls[UpsertUsage]++
+		return s.OnUpsertUsage(usage)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpsertUsage))
 }
 
 func (s *Store) UpdateUsage(usage *models.Usage) error {

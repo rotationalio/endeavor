@@ -474,6 +474,7 @@ type UsageStoreBackend interface {
 type UsageStore interface {
 	ListUsages(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
 	CreateUsage(*models.Usage) (sql.Result, error)
+	UpsertUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	UpdateUsage(*models.Usage) error
 	DeleteUsage(ulid.ULID) (sql.Result, error)
