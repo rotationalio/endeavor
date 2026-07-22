@@ -1013,8 +1013,8 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 			ID:           versionID,
 			Version:      1,
 			TestCaseID:   row.ID,
-			InputData:    testcaseInputData(row),
-			InputType:    normalizeMIME(string(row.InputType), defaultTextMIME),
+			Context:      testcaseInputData(row),
+			ContextType:  normalizeMIME(string(row.InputType), defaultTextMIME),
 			GenerationID: ulid.NullULID{},
 			Created:      fields.Time(row.Created),
 		}
