@@ -56,8 +56,11 @@ var providerCache = &cache.SafeMap[config.Provider, *Provider]{}
 
 // Returns a [Provider] client for the given configuration. Clients are cached
 // by [config.Provider] to avoid creating multiple clients for the same
-// configuration.
+// configuration, unless [config.Provider.NoCache] is true.
 func NewProvider(conf config.Provider) (*Provider, error) {
+	if conf.NoCache {
+		return newProvider(conf)
+	}
 	return providerCache.GetOrCreate(conf, func(c config.Provider) (*Provider, error) {
 		return newProvider(c)
 	})

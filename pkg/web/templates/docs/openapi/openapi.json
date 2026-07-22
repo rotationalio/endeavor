@@ -1526,6 +1526,82 @@
         }
       }
     },
+    "/v2/providers/test-connectivity": {
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Test provider connectivity from create form",
+        "description": "Runs catalog and inference connectivity checks using a provider create form without persisting the provider or credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nDoes not update stored status values.\n",
+        "operationId": "testV2ProviderFormConnectivity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderCreateForm"
+              },
+              "example": {
+                "name": "OpenRouter",
+                "endpoint": "https://openrouter.ai/api/v1",
+                "catalog_url": "https://openrouter.ai/api/v1/models",
+                "provider_type": "openrouter",
+                "api_type": "oai_completions",
+                "credential": {
+                  "name": "Primary",
+                  "is_default": true,
+                  "credentials": {
+                    "type": "api_key",
+                    "api_key": "sk-..."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connectivity check completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                },
+                "examples": {
+                  "connected": {
+                    "summary": "Successful connectivity check",
+                    "value": {
+                      "success": true,
+                      "status": "connected"
+                    }
+                  },
+                  "auth_required": {
+                    "summary": "Invalid or missing credentials",
+                    "value": {
+                      "success": false,
+                      "status": "auth_required",
+                      "message": "inference connectivity check failed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/providers/{id}": {
       "parameters": [
         {
@@ -1652,7 +1728,7 @@
           "Providers"
         ],
         "summary": "Test provider connectivity",
-        "description": "Runs catalog and inference connectivity checks against the provider using its default credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider's stored status when the check result differs from the current value.\n",
+        "description": "Runs catalog and inference connectivity checks against the provider using its default credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider and default credential stored status values when the check result differs from the current value.\n",
         "operationId": "testV2ProviderConnectivity",
         "responses": {
           "200": {
@@ -1933,7 +2009,7 @@
           "Providers"
         ],
         "summary": "Test provider credential connectivity",
-        "description": "Runs catalog and inference connectivity checks against the provider using the specified credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider's stored status when the check result differs from the current value.\n",
+        "description": "Runs catalog and inference connectivity checks against the provider using the specified credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider and credential stored status values when the check result differs from the current value.\n",
         "operationId": "testV2ProviderCredentialConnectivity",
         "responses": {
           "200": {
