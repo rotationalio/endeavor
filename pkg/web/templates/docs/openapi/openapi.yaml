@@ -1180,42 +1180,6 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
       - $ref: "#/components/parameters/secretId"
-    get:
-      tags:
-        - Providers
-      summary: Test provider credential connectivity
-      description: |
-        Runs catalog and inference connectivity checks against the provider using the specified credential.
-        Returns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.
-        Updates the provider's stored status when the check result differs from the current value.
-      operationId: testV2ProviderCredentialConnectivity
-      responses:
-        "200":
-          description: Connectivity check completed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProviderConnectionTestResult"
-              examples:
-                connected:
-                  summary: Successful connectivity check
-                  value:
-                    success: true
-                    status: connected
-                catalog_error:
-                  summary: Catalog lookup failed
-                  value:
-                    success: false
-                    status: error
-                    message: catalog connectivity check failed
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
     put:
       tags:
         - Providers
@@ -1256,6 +1220,46 @@ paths:
       responses:
         "204":
           description: Provider credential deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/providers/{id}/credentials/{secret_id}/test-connectivity:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/secretId"
+    get:
+      tags:
+        - Providers
+      summary: Test provider credential connectivity
+      description: |
+        Runs catalog and inference connectivity checks against the provider using the specified credential.
+        Returns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.
+        Updates the provider's stored status when the check result differs from the current value.
+      operationId: testV2ProviderCredentialConnectivity
+      responses:
+        "200":
+          description: Connectivity check completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderConnectionTestResult"
+              examples:
+                connected:
+                  summary: Successful connectivity check
+                  value:
+                    success: true
+                    status: connected
+                catalog_error:
+                  summary: Catalog lookup failed
+                  value:
+                    success: false
+                    status: error
+                    message: catalog connectivity check failed
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
