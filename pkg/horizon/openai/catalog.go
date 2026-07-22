@@ -42,13 +42,11 @@ func (c *CatalogClient) Fetch(ctx context.Context, policies ...governance.Policy
 		return nil, err
 	}
 
-	_ = policies // TODO: governance filters are not implemented yet
-
-	return models, nil
+	return catalog.ApplyAll(models, policies...)
 }
 
 // Retrieve returns one model from the OpenAI catalog.
-func (c *CatalogClient) Retrieve(ctx context.Context, modelID string) (*catalog.Model, error) {
+func (c *CatalogClient) Retrieve(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error) {
 	body, err := http.CatalogGet(ctx, c.conf.CatalogEndpoint, modelID, c.conf.Credentials)
 	if err != nil {
 		return nil, err
@@ -56,6 +54,10 @@ func (c *CatalogClient) Retrieve(ctx context.Context, modelID string) (*catalog.
 
 	model, err := DecodeModelJSON(body)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := catalog.ApplyPolicies(&model, policies...); err != nil {
 		return nil, err
 	}
 

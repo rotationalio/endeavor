@@ -31,8 +31,9 @@ type Catalog interface {
 	Fetch(ctx context.Context, policies ...governance.Policy) ([]catalog.Model, error)
 
 	// Retrieve returns a model from the provider catalog by model ID (ID may
-	// differ from provider to provider). Does not apply governance policies.
-	Retrieve(ctx context.Context, modelID string) (*catalog.Model, error)
+	// differ from provider to provider), restricted by the included governance
+	// policies.
+	Retrieve(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error)
 }
 
 //===============================================
@@ -101,11 +102,11 @@ func (p *Provider) FetchCatalog(ctx context.Context, policies ...governance.Poli
 }
 
 // RetrieveModel retrieves a model from the provider catalog.
-func (p *Provider) RetrieveModel(ctx context.Context, modelID string) (*catalog.Model, error) {
+func (p *Provider) RetrieveModel(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error) {
 	if p == nil || p.catalog == nil {
 		return nil, errors.ErrCatalogRequired
 	}
-	return p.catalog.Retrieve(ctx, modelID)
+	return p.catalog.Retrieve(ctx, modelID, policies...)
 }
 
 //===============================================

@@ -65,7 +65,6 @@
               </div>
             </div>
 
-            {{ $counts := .Counts }}
             <!-- Task Experiments Count -->
             <div class="col-12 col-sm-6 col-xxl-3">
               <div class="border">
@@ -73,7 +72,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Experiments</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.Experiments }} {{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2">{{ if .Counts.ExperimentCount }}{{ .Counts.ExperimentCount }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -92,7 +91,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Test Cases</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.TestCases }} {{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2">{{ if .Counts.TestCaseCount }}{{ .Counts.TestCaseCount }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -111,7 +110,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Metrics</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.Metrics }} {{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2">{{ if .Counts.MetricCount }}{{ .Counts.MetricCount }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -130,19 +129,17 @@
 
   <!-- Experiments -->
   <section id="task-experiments">
-    <div class="mb-4">
-      <div id="experiments" hx-get="/v1/tasks/{{ .ID }}/experiments"
-        hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
-        <div class="d-flex justify-content-center">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
+    <div id="experiments" hx-get="/v2/tasks/{{ $taskID }}/experiments"
+    hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+      <div class="d-flex justify-content-center">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Test Cases -->
+ {{/* <!-- Test Cases -->
  <!--  <div class="mb-4" id="task-testcases">
     <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases?page_size=1000"
       hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
@@ -155,7 +152,7 @@
   </div> -->
 
   <!-- Metrics -->
-  <div class="mb-4" id="task-metrics">
+<!--   <div class="mb-4" id="task-metrics">
     <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
       hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
       <div class="d-flex justify-content-center">
@@ -164,6 +161,6 @@
         </div>
       </div>
     </div>
-  </div>
+  </div> --> */}}
 </section>
 {{ end }}

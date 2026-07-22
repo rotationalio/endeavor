@@ -1,6 +1,8 @@
 package suite
 
 import (
+	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -15,11 +17,11 @@ func NewExperiment() *models.Experiment {
 		Status:         enum.ExperimentStatusDraft,
 		TaskID:         TaskID,
 		UsageID:        ulid.NullULID{},
-		ModelID:        ModelID,
-		InputType:      "application/json",
+		ModelID:        ulid.NullULID{ULID: ModelID, Valid: true},
+		InputType:      sql.NullString{String: "application/json", Valid: true},
 		InputModality:  1,
 		InputSchemaID:  ulid.NullULID{},
-		OutputType:     "text/plain",
+		OutputType:     sql.NullString{String: "text/plain", Valid: true},
 		OutputModality: 2,
 		OutputSchemaID: ulid.NullULID{},
 		Renderer:       render.Go,
@@ -34,11 +36,11 @@ func UpdateExperiment(e *models.Experiment) {
 	e.Slug = "updated-conformance-experiment"
 	e.Status = enum.ExperimentStatusReady
 	e.UsageID = ulid.NullULID{}
-	e.ModelID = ModelID
-	e.InputType = "application/xml"
+	e.ModelID = ulid.NullULID{ULID: ModelID, Valid: true}
+	e.InputType = sql.NullString{String: "application/xml", Valid: true}
 	e.InputModality = 3
 	e.InputSchemaID = ulid.NullULID{}
-	e.OutputType = "text/html"
+	e.OutputType = sql.NullString{String: "text/html", Valid: true}
 	e.OutputModality = 4
 	e.OutputSchemaID = ulid.NullULID{}
 	e.Renderer = render.Go
