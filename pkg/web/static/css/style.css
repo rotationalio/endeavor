@@ -422,3 +422,13 @@ textarea {
 .d-flex:has(#evaluationsTableBttn .btn) {
     gap: 1.5rem;
 }
+
+/* Inactive tabs: use Bootstrap's secondary/muted color */
+.nav-underline .nav-link:not(.active) {
+    color: var(--bs-secondary-color) !important;
+  }
+  
+  /* Active tab: use Bootstrap's primary color */
+  .nav-underline .nav-link.active {
+    color: var(--bs-primary) !important;
+  }

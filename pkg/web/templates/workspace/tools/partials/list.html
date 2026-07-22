@@ -15,7 +15,6 @@
           <thead>
             <tr>
               <th>Name</th>
-              <th>Category</th>
               <th>Type</th>
               <th>Status</th>
               <th># Agents Using</th>
@@ -27,7 +26,6 @@
             {{ range .Integrations }}
             <tr>
               <td><a href="/tools/{{ .ID }}">{{ .Name }}</a></td>
-              <td>{{ if .Category }}{{ .Category }}{{ else }}N/A{{ end }}</td>
               <td>
                 <div class="badge rounded-pill badge-subtle-secondary">
                   <i class="fas fa-server"></i>
@@ -41,7 +39,7 @@
                 </div>
               </td>
               <td>N/A</td>
-              <td>{{ .Created.Format "January 2, 2006" }}</td>
+              <td>{{ .Created.Local.Format "January 2, 2006" }}</td>
               <td>
                 <div class="card-actions">
                   <div class="dropdown position-relative">

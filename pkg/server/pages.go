@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -8,10 +9,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	web "go.rtnl.ai/endeavor/pkg/web/compass"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -437,38 +442,40 @@ func (s *Server) AgentsDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/dashboard/index.html", out)
 }
 
-func (s *Server) ExperimentsPage(c *gin.Context) {
-	_, _, spanEnd := newSpan(c, "ui.experimentsPage")
-	defer func() { spanEnd("rendered experiments page", nil) }()
+func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err   error
+		tasks []*models.Task
+	)
 
 	s.BindStudioSession(c, StudioListView())
-
 	out := scene.New(c).ForPage("experiments")
 
-	// Set task ID to get the list of experiments
-	if session := scene.GetSession(c); session != nil {
-		out["AgentID"] = session.AgentID
-		out["AgentSlug"] = session.AgentSlug
-		out["TaskID"] = session.TaskID
-		out["TaskSlug"] = session.TaskSlug
+	// Get the tasks for the agent.
+	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
+		in := &api.TaskListQuery{}
+		in.PageSize = 1000
+
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+			filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, *session.AgentID)
+			if cursor, err := tx.ListTasks(filter); err != nil {
+				return err
+			} else {
+				if tasks, err = cursor.List(); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		// Add tasks to the scene.
+		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
 	}
 
 	c.HTML(http.StatusOK, "studio/experiments/index.html", out)
-}
-
-func (s *Server) ExperimentsCreate(c *gin.Context) {
-	ctx, _, spanEnd := newSpan(c, "ui.experimentsCreate")
-	defer func() { spanEnd("rendered experiment create", nil) }()
-
-	out := scene.New(c).ForPage("experiments")
-
-	// Get the agent created date to display in the experiment form.
-	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
-		if agent, err := s.store.RetrieveAgent(ctx, *session.AgentID); err == nil {
-			out["AgentCreated"] = agent.Created
-		}
-	}
-	c.HTML(http.StatusOK, "studio/experiments/create.html", out)
+	return nil
 }
 
 func (s *Server) ExperimentsEdit(c *gin.Context) {
