@@ -110,7 +110,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Metrics</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.Metrics }} {{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2">{{ if .Counts.MetricCount }}{{ .Counts.MetricCount }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
