@@ -17,7 +17,7 @@ const (
 type MockCatalog struct {
 	Mock
 	OnFetch    func(ctx context.Context, policies ...governance.Policy) ([]catalog.Model, error)
-	OnRetrieve func(ctx context.Context, modelID string) (*catalog.Model, error)
+	OnRetrieve func(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error)
 }
 
 // NewCatalog creates a new mock catalog client.
@@ -33,10 +33,10 @@ func (m *MockCatalog) Fetch(ctx context.Context, policies ...governance.Policy) 
 	panic(errors.Fmt("%s callback is not mocked", Fetch))
 }
 
-func (m *MockCatalog) Retrieve(ctx context.Context, modelID string) (*catalog.Model, error) {
+func (m *MockCatalog) Retrieve(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error) {
 	m.call(Retrieve)
 	if m.OnRetrieve != nil {
-		return m.OnRetrieve(ctx, modelID)
+		return m.OnRetrieve(ctx, modelID, policies...)
 	}
 	panic(errors.Fmt("%s callback is not mocked", Retrieve))
 }

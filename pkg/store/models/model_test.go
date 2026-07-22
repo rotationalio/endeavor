@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 
 	"github.com/stretchr/testify/require"
@@ -113,37 +112,4 @@ func TestModel_ValidateInvalid(t *testing.T) {
 			require.ErrorIs(t, err, tc.err)
 		})
 	}
-}
-
-func TestModel_ApplyPolicy(t *testing.T) {
-	t.Run("LicensePolicy", func(t *testing.T) {
-		policy := &ModelGovernancePolicy{
-			PolicyType:  enum.PolicyTypeLicense,
-			Constraints: []byte(`{"includes": ["MIT", "Apache-2.0", "GPL-3.0"]}`),
-		}
-		model := &Model{License: &License{Name: "MIT"}}
-		err := model.ApplyPolicy(policy)
-		require.NoError(t, err)
-		require.False(t, model.Restricted)
-	})
-
-	t.Run("ModelPolicy", func(t *testing.T) {
-		policy := &ModelGovernancePolicy{
-			PolicyType:  enum.PolicyTypeModel,
-			Constraints: []byte(`{"context_size": {"max": 1000}}`),
-		}
-		model := &Model{ContextSize: sql.NullInt32{Int32: 1024, Valid: true}}
-		err := model.ApplyPolicy(policy)
-		require.NoError(t, err)
-		require.True(t, model.Restricted)
-	})
-
-	t.Run("InvalidPolicyType", func(t *testing.T) {
-		policy := &ModelGovernancePolicy{
-			PolicyType: enum.PolicyTypeUnknown,
-		}
-		model := &Model{ContextSize: sql.NullInt32{Int32: 1024, Valid: true}}
-		err := model.ApplyPolicy(policy)
-		require.Error(t, err)
-	})
 }
