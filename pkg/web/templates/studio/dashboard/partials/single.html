@@ -181,9 +181,7 @@
   </div>
   {{ end }}
 
-  {{ with .Info}}
-  <section id="agentDashboard" hx-get="/v2/agents/{{ .ID }}" hx-trigger="task-deleted from:body"
-    hx-select="#agentDashboard" hx-swap="outerHTML">
+  <section id="agentDashboard">
     <div class="card mb-4">
       <div class="card-body">
         <h2 class="h3 mb-3">Agent Dashboard</h2>
@@ -196,7 +194,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Total Tasks</span>
-                      <h3 class="h2">{{ .TaskCount }}</h3>
+                      <h3 class="h2">{{ if .Info.TaskCount }}{{ .Info.TaskCount }}{{ else }}0{{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -215,7 +213,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Deployed Tasks</span>
-                      <h3 class="h2">{{ .DeployedTaskCount }}</h3>
+                      <h3 class="h2">{{ if .Info.DeployedTaskCount }}{{ .Info.DeployedTaskCount }}{{ else }}0{{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -234,7 +232,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Token Count (month)</span>
-                      <h3 class="h2">{{ .TokenCount }}</h3>
+                      <h3 class="h2">{{ if .Info.TokenCount }}{{ .Info.TokenCount }}{{ else }}0{{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -253,7 +251,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Cost (month)</span>
-                      <h3 class="h2">${{ roundDecimals .TotalCost 2 }}</h3>
+                      <h3 class="h2">${{ if .Info.TotalCost }}{{ roundDecimals .Info.TotalCost 2 }}{{ else }}0{{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -270,7 +268,6 @@
       </div>
     </div>
   </section>
-  {{ end }}
 
   <!-- Task List -->
   <div class="mb-4">

@@ -65,7 +65,6 @@
               </div>
             </div>
 
-            {{ $counts := .Counts }}
             <!-- Task Experiments Count -->
             <div class="col-12 col-sm-6 col-xxl-3">
               <div class="border">
@@ -73,7 +72,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Experiments</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.Experiments }} {{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2">{{ if .Counts.ExperimentCount }}{{ .Counts.ExperimentCount }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -92,7 +91,7 @@
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Test Cases</span>
-                      <h3 class="h2">{{ if $counts }}{{ $counts.TestCases }} {{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2">{{ if .Counts.TestCaseCount }}{{ .Counts.TestCaseCount }} {{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
