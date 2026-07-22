@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -90,8 +91,8 @@ type TestCaseVersion struct {
 	ID           ulid.ULID
 	Version      int
 	TestCaseID   ulid.ULID
-	InputData    fields.NullJSONB
-	InputType    string
+	Context      fields.NullJSONB
+	ContextType  media.Type
 	GenerationID ulid.NullULID
 	Created      fields.Timestamp
 }
@@ -105,8 +106,8 @@ var testCaseVersionFields = [7]string{
 	"id",
 	"version",
 	"test_case_id",
-	"input_data",
-	"input_type",
+	"context",
+	"context_type",
 	"generation_id",
 	"created",
 }
@@ -116,8 +117,8 @@ func (t *TestCaseVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&t.ID,
 		&t.Version,
 		&t.TestCaseID,
-		&t.InputData,
-		&t.InputType,
+		&t.Context,
+		&t.ContextType,
 		&t.GenerationID,
 		&t.Created,
 	)
@@ -131,8 +132,8 @@ func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
-			{Name: "input_data", Value: t.InputData},
-			{Name: "input_type", Value: t.InputType},
+			{Name: "context", Value: t.Context},
+			{Name: "context_type", Value: t.ContextType},
 			{Name: "generation_id", Value: t.GenerationID},
 			{Name: "id", Value: t.ID},
 		}
@@ -141,8 +142,8 @@ func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "id", Value: t.ID},
 			{Name: "version", Value: t.Version},
 			{Name: "test_case_id", Value: t.TestCaseID},
-			{Name: "input_data", Value: t.InputData},
-			{Name: "input_type", Value: t.InputType},
+			{Name: "context", Value: t.Context},
+			{Name: "context_type", Value: t.ContextType},
 			{Name: "generation_id", Value: t.GenerationID},
 			{Name: "created", Value: t.Created},
 		}
@@ -266,10 +267,10 @@ func (t *TestCaseVersion) Compare(other *TestCaseVersion) int {
 	if c := t.TestCaseID.Compare(other.TestCaseID); c != 0 {
 		return c
 	}
-	if c := CompareNullJSONB(t.InputData, other.InputData); c != 0 {
+	if c := CompareNullJSONB(t.Context, other.Context); c != 0 {
 		return c
 	}
-	if c := strings.Compare(t.InputType, other.InputType); c != 0 {
+	if c := media.Compare(t.ContextType, other.ContextType); c != 0 {
 		return c
 	}
 	if c := CompareNullULID(t.GenerationID, other.GenerationID); c != 0 {
@@ -286,10 +287,20 @@ func (t *TestCaseVersion) Equal(other *TestCaseVersion) bool {
 	return t.ID == other.ID &&
 		t.Version == other.Version &&
 		t.TestCaseID == other.TestCaseID &&
-		t.InputData.Equal(other.InputData) &&
-		t.InputType == other.InputType &&
+		t.Context.Equal(other.Context) &&
+		t.ContextType == other.ContextType &&
 		CompareNullULID(t.GenerationID, other.GenerationID) == 0 &&
 		t.Created.Equal(other.Created)
+}
+
+// Changed reports whether the input TestCaseVersion differs from the receiver in such
+// a way that requires a new version to be created. E.g. it ignores the ID, Version,
+// TestCaseID, and Created fields and only directly checks the editable fields: context,
+// context type, and generation ID.
+func (t *TestCaseVersion) Changed(other *TestCaseVersion) bool {
+	return !t.Context.Equal(other.Context) ||
+		t.ContextType != other.ContextType ||
+		CompareNullULID(t.GenerationID, other.GenerationID) != 0
 }
 
 // Compare provides a stable total ordering over all persisted TestCaseAttachment fields.

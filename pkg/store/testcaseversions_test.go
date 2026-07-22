@@ -36,7 +36,7 @@ func (s *storeSuite) TestTestCaseVersionCRUDRoundTrip() {
 
 	updated, err := s.Store.RetrieveTestCaseVersion(ctx, version.ID)
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), retrieved.InputType, updated.InputType)
+	require.Equal(s.T(), retrieved.ContextType, updated.ContextType)
 
 	require.NoError(s.T(), s.Store.DeleteTestCaseVersion(ctx, version.ID))
 

@@ -458,6 +458,8 @@ type TestCaseStore interface {
 type TestCaseVersionStore interface {
 	ListTestCaseVersions(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)
 	CreateTestCaseVersion(*models.TestCaseVersion) (sql.Result, error)
+	RetrieveLatestTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
+	RetrieveVersionForTestCase(ulid.ULID, int) (*models.TestCaseVersion, error)
 	RetrieveTestCaseVersion(ulid.ULID) (*models.TestCaseVersion, error)
 	UpdateTestCaseVersion(*models.TestCaseVersion) error
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)

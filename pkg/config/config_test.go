@@ -157,10 +157,6 @@ var validConfig = config.Config{
 			},
 		},
 	},
-	Compass: config.CompassConfig{
-		Base:    "http://compass.example.com/",
-		Timeout: 150 * time.Second,
-	},
 	Radish: config.RadishConfig{
 		Workers:   8,
 		QueueSize: 100,

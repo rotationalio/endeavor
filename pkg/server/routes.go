@@ -409,6 +409,21 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 		}
 
+		testcases := v2a.Group("/testcases")
+		{
+			testcases.GET("", Handler("api.v2.listTestCases", s.ListTestCases))
+			testcases.POST("", Handler("api.v2.createTestCase", s.CreateTestCase))
+			testcases.GET("/:id", Handler("api.v2.retrieveTestCase", s.RetrieveTestCase(testcaseDetailTemplate)))
+			testcases.GET("/:id/edit", Handler("api.v2.editTestCaseForm", s.RetrieveTestCase(testcaseEditTemplate)))
+			testcases.GET("/:id/delete", Handler("api.v2.deleteTestCaseModal", s.RetrieveTestCase(testcaseDeleteTemplate)))
+			testcases.PUT("/:id", Handler("api.v2.updateTestCase", s.UpdateTestCase))
+			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
+
+			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion))
+			// testcases.POST("/:id/versions/:version/prompt", Handler("api.v2.promptTestCaseVersion", s.PromptTestCaseVersion))
+			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
+		}
+
 		users := v2a.Group("/users")
 		{
 			users.GET("", Handler("api.v2.listUsers", s.ListUsers))
@@ -544,16 +559,6 @@ func (s *Server) setupRoutes() (err error) {
 				comments.PUT("/:commentID", s.disabledV1Handler)
 				comments.DELETE("/:commentID", s.disabledV1Handler)
 			}
-		}
-
-		// Test cases endpoint
-		testCases := v1aDisabled.Group("/testcases")
-		{
-			testCases.GET("/:id", s.disabledV1Handler)
-			testCases.PUT("/:id", s.disabledV1Handler)
-			testCases.DELETE("/:id", s.disabledV1Handler)
-			testCases.GET("/:id/edit", s.disabledV1Handler)
-			testCases.POST("/prompt", s.disabledV1Handler)
 		}
 
 		// Media endpoint

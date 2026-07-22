@@ -387,8 +387,8 @@ CREATE TABLE IF NOT EXISTS test_case_versions (
     id              UUID PRIMARY KEY,
     version         INTEGER DEFAULT 1 NOT NULL,
     test_case_id    UUID NOT NULL,
-    input_data      JSONB DEFAULT NULL,
-    input_type      VARCHAR(256) NOT NULL,
+    context         JSONB DEFAULT NULL,
+    context_type    VARCHAR(256) NOT NULL,
     generation_id   UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(test_case_id, version)

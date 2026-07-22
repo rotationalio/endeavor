@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -14,11 +15,13 @@ import (
 //===========================================================================
 
 const (
-	ListTestCaseVersions    = "ListTestCaseVersions"
-	CreateTestCaseVersion   = "CreateTestCaseVersion"
-	RetrieveTestCaseVersion = "RetrieveTestCaseVersion"
-	UpdateTestCaseVersion   = "UpdateTestCaseVersion"
-	DeleteTestCaseVersion   = "DeleteTestCaseVersion"
+	ListTestCaseVersions          = "ListTestCaseVersions"
+	CreateTestCaseVersion         = "CreateTestCaseVersion"
+	RetrieveLatestTestCaseVersion = "RetrieveLatestTestCaseVersion"
+	RetrieveVersionForTestCase    = "RetrieveVersionForTestCase"
+	RetrieveTestCaseVersion       = "RetrieveTestCaseVersion"
+	UpdateTestCaseVersion         = "UpdateTestCaseVersion"
+	DeleteTestCaseVersion         = "DeleteTestCaseVersion"
 )
 
 func (s *Store) ListTestCaseVersions(filter filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error) {
@@ -38,6 +41,22 @@ func (s *Store) CreateTestCaseVersion(testCaseVersion *models.TestCaseVersion) (
 		return s.OnCreateTestCaseVersion(testCaseVersion)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateTestCaseVersion))
+}
+
+func (s *Store) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (*models.TestCaseVersion, error) {
+	if s.OnRetrieveLatestTestCaseVersion != nil {
+		s.calls[RetrieveLatestTestCaseVersion]++
+		return s.OnRetrieveLatestTestCaseVersion(testcaseID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveLatestTestCaseVersion))
+}
+
+func (s *Store) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (*models.TestCaseVersion, error) {
+	if s.OnRetrieveVersionForTestCase != nil {
+		s.calls[RetrieveVersionForTestCase]++
+		return s.OnRetrieveVersionForTestCase(testcaseID, version)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveVersionForTestCase))
 }
 
 func (s *Store) RetrieveTestCaseVersion(id ulid.ULID) (*models.TestCaseVersion, error) {

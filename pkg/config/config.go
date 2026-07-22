@@ -50,7 +50,6 @@ type Config struct {
 	Horizon           horizon.Config
 	MCP               MCPConfig
 	Tasks             TasksConfig
-	Compass           CompassConfig
 	Radish            RadishConfig
 	Telemetry         TelemetryConfig
 	Backup            BackupConfig

@@ -10,6 +10,7 @@ import (
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -149,7 +150,7 @@ func convertResource(res *mcpsdk.Resource, integration *models.Integration) (mcp
 	mcpresource = &models.MCPResource{
 		IntegrationID: integration.ID,
 		Description:   sql.NullString{String: res.Description, Valid: res.Description != ""},
-		MimeType:      res.MIMEType,
+		MimeType:      media.Type(res.MIMEType),
 		Name:          res.Name,
 		Size:          res.Size,
 		Title:         res.Title,

@@ -334,11 +334,13 @@ type Store struct {
 	OnDeleteTestCaseAttachment   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// TestCaseStore callbacks
-	OnListTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
-	OnCreateTestCase   func(*models.TestCase) (sql.Result, error)
-	OnRetrieveTestCase func(ulid.ULID) (*models.TestCase, error)
-	OnUpdateTestCase   func(*models.TestCase) error
-	OnDeleteTestCase   func(ulid.ULID) (sql.Result, error)
+	OnListTestCases                 func(filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
+	OnCreateTestCase                func(*models.TestCase) (sql.Result, error)
+	OnRetrieveLatestTestCaseVersion func(ulid.ULID) (*models.TestCaseVersion, error)
+	OnRetrieveVersionForTestCase    func(ulid.ULID, int) (*models.TestCaseVersion, error)
+	OnRetrieveTestCase              func(ulid.ULID) (*models.TestCase, error)
+	OnUpdateTestCase                func(*models.TestCase) error
+	OnDeleteTestCase                func(ulid.ULID) (sql.Result, error)
 
 	// TestCaseVersionStore callbacks
 	OnListTestCaseVersions    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)

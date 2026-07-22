@@ -162,6 +162,9 @@ func TestTxOverrideCallbacks(t *testing.T) {
 // Ensures the mock store implements the [store.CompleteStore] interface, which
 // embeds all the model interfaces.
 func TestMockHasInterfaces(t *testing.T) {
+	// NOTE: uncomment below to determine which interfaces are not implemented by the
+	// mock store. if this test fails (require.Implements does not say).
+	// var _ store.CompleteStore = &mock.Store{}
 	require.Implements(t, (*store.CompleteStore)(nil), &mock.Store{})
 
 }

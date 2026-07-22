@@ -1013,8 +1013,8 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 			ID:           versionID,
 			Version:      1,
 			TestCaseID:   row.ID,
-			InputData:    testcaseInputData(row),
-			InputType:    normalizeMIME(string(row.InputType), defaultTextMIME),
+			Context:      testcaseInputData(row),
+			ContextType:  normalizeMIME(string(row.InputType), defaultTextMIME),
 			GenerationID: ulid.NullULID{},
 			Created:      fields.Time(row.Created),
 		}
@@ -1628,7 +1628,7 @@ func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, input bool, created, modi
 	return ulid.NullULID{ULID: schemaID, Valid: true}, nil
 }
 
-// testcaseInputData builds v2 test_case_versions.input_data from v1 input_context and
+// testcaseInputData builds v2 test_case_versions.context from v1 input_context and
 // preserves expected/output_type as migration metadata for later inspection.
 func testcaseInputData(row *v1models.TestCase) fields.NullJSONB {
 	data := marshalNullJSONB(row.InputContext)
@@ -1717,12 +1717,12 @@ func mediaTypeToNullModality(m media.Type) modality.NullModality {
 }
 
 // normalizeMIME trims a MIME value and falls back when missing.
-func normalizeMIME(in, fallback string) string {
+func normalizeMIME(in, fallback string) media.Type {
 	in = strings.TrimSpace(in)
 	if in == "" {
-		return fallback
+		return media.Type(fallback)
 	}
-	return in
+	return media.Type(in)
 }
 
 // parseNullInt32 parses a nullable numeric string into sql.NullInt32.
