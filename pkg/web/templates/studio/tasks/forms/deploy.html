@@ -1,0 +1,77 @@
+{{ define "deployTaskModal" }}
+<div id="deployTaskModal" class="modal fade" tabindex="-1" aria-labelledby="deployTaskModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+        <div class="modal-header d-block position-relative">
+            <h3 class="modal-title" id="deployTaskModalLabel">Deploy Task</h3>
+            <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+            <p class="text-muted mb-0">Select an experiment and the environments you want to deploy it to.</p>
+        </div>
+        <div class="modal-body">
+                <!-- TODO: Replace with actual task ID -->
+                {{/* <form id="deployTaskForm" hx-post="/v2/tasks/{{ experiment_id }}/deploy" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true"> */}}
+                <form id="deployTaskForm">
+                    <div class="mb-4">
+                        <label for="experiment" class="form-label fw-semibold">
+                            Experiment<span class="text-danger">*</span>
+                        </label>
+                        <select id="experiment" name="experiment" class="form-select" required>
+                            <option value="" disabled selected>Select an experiment</option>
+                            
+                            <!-- TODO: Replace with actual experiments -->
+                            {{/*
+                            {{ range .Experiments }}
+                                <option value="{{ .ID }}">{{ .Name }}</option>
+                            {{ end }}
+                            */}}
+
+                            <option value="1">Experiment 1</option>
+                            <option value="2">Experiment 2</option>
+                            <option value="3">Experiment 3</option>
+
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="environments" class="form-label fw-semibold">
+                            Environments<span class="text-danger">*</span>
+                        </label>
+                        <div id="environments">
+                            <!-- TODO: Replace with actual environments -->
+                            {{/*
+                            {{ range .Environments }}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="environments"
+                                    id="environment-{{ .ID }}" value="{{ .ID }}">
+                                <label class="form-check-label" for="environment-{{ .ID }}">{{ .Name }}</label>
+                            </div>
+                            {{ end }}
+                            */}}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="environments"
+                                    id="environment-1" value="1">
+                                <label class="form-check-label" for="environment-1">Environment 1</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="environments"
+                                    id="environment-2" value="2">
+                                <label class="form-check-label" for="environment-2">Environment 2</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="environments"
+                                    id="environment-3" value="3">
+                                <label class="form-check-label" for="environment-3">Environment 3</label>
+                            </div>
+                        </div>
+                    </div>
+                        <div class="mb-4">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Cancel</button>
+                            <button id="deployTaskButton" type="submit" class="btn btn-primary">Deploy Task</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}
