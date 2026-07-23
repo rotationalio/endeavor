@@ -419,7 +419,8 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.PUT("/:id", Handler("api.v2.updateTestCase", s.UpdateTestCase))
 			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
 
-			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion))
+			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion(testcaseVersionDetailTemplate)))
+			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
 			// testcases.POST("/:id/versions/:version/prompt", Handler("api.v2.promptTestCaseVersion", s.PromptTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
 		}

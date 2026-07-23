@@ -130,7 +130,7 @@
   <!-- Experiments -->
   <section id="task-experiments">
     <div id="experiments" hx-get="/v2/tasks/{{ $taskID }}/experiments"
-    hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+    hx-swap="innerHTML transition:true" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
@@ -140,12 +140,16 @@
   </section>
 
   <!-- Test Cases -->
- <div class="mb-4" id="task-testcases">
-    <div id="testCases" hx-get="/v2/testcases?task_id={{ $taskID }}"
-      hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
-      <div class="d-flex justify-content-center">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Loading...</span>
+  <div class="mb-4" id="task-testcases">
+    <div class="card">
+      <div class="card-body">
+        <div id="testCases" hx-get="/v2/testcases?task_id={{ $taskID }}" hx-swap="innerHTML transition:true"
+          hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
+          <div class="d-flex justify-content-center">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -157,9 +157,11 @@ func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 }
 
 const (
-	testcaseDetailTemplate = "studio/testcases/partials/single.html"
-	testcaseEditTemplate   = "studio/testcases/forms/edit.html"
-	testcaseDeleteTemplate = "components/modals/delete.html"
+	testcaseDetailTemplate        = "studio/testcases/partials/single.html"
+	testcaseEditTemplate          = "studio/testcases/forms/edit.html"
+	testcaseDeleteTemplate        = "components/modals/delete.html"
+	testcaseVersionDetailTemplate = "studio/testcases/versions/single.html"
+	testcaseVersionEditTemplate   = "studio/testcases/versions/edit.html"
 )
 
 // Retrieves the test case by ID and either renders a template or returns a JSON response.
@@ -194,43 +196,45 @@ func (s *Server) RetrieveTestCase(htmlName string) HandlerFunc {
 
 // Retrieves the test case version by testcase ID and version number. Can alternatively
 // specify the string "latest" instead of a version number to get the most recent version.
-func (s *Server) RetrieveTestCaseVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err        error
-		testcaseID ulid.ULID
-		versionNum int
-		version    *models.TestCaseVersion
-		out        *api.TestCaseVersion
-	)
+func (s *Server) RetrieveTestCaseVersion(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err        error
+			testcaseID ulid.ULID
+			versionNum int
+			version    *models.TestCaseVersion
+			out        *api.TestCaseVersion
+		)
 
-	if testcaseID, herr = ParseULID(c, "id"); herr != nil {
-		return herr
+		if testcaseID, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if versionParam := c.Param("version"); versionParam == "latest" {
+			if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {
+				return s.ReplyStoreError(err, resource.TestCaseVersion)
+			}
+		} else if versionParam == "" {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "missing version parameter")
+		} else {
+			if versionNum, err = strconv.Atoi(versionParam); err != nil {
+				return api.Error(http.StatusNotFound, errors.ErrNotFound, "unknown version number")
+			}
+			if version, err = s.store.RetrieveVersionForTestCase(ctx, testcaseID, versionNum); err != nil {
+				return s.ReplyStoreError(err, resource.TestCaseVersion)
+			}
+		}
+
+		out = api.NewTestCaseVersion(version)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if versionParam := c.Param("version"); versionParam == "latest" {
-		if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {
-			return s.ReplyStoreError(err, resource.TestCaseVersion)
-		}
-	} else if versionParam == "" {
-		return api.Error(http.StatusNotFound, errors.ErrNotFound, "missing version parameter")
-	} else {
-		if versionNum, err = strconv.Atoi(versionParam); err != nil {
-			return api.Error(http.StatusNotFound, errors.ErrNotFound, "unknown version number")
-		}
-		if version, err = s.store.RetrieveVersionForTestCase(ctx, testcaseID, versionNum); err != nil {
-			return s.ReplyStoreError(err, resource.TestCaseVersion)
-		}
-	}
-
-	out = api.NewTestCaseVersion(version)
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/testcases/versions/single.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-
-	return nil
 }
 
 func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
