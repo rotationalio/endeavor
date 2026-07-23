@@ -124,11 +124,34 @@ func (tx *Txn) CreateTestCase(testCase *models.TestCase) (sql.Result, error) {
 	return crud.TestCases.Create(tx.Tx, testCase)
 }
 
-func (tx *Txn) RetrieveTestCase(id ulid.ULID) (*models.TestCase, error) {
+func (tx *Txn) RetrieveTestCase(id ulid.ULID) (out *models.TestCase, err error) {
 	if b, ok := tx.Tx.(TestCaseStore); ok {
 		return b.RetrieveTestCase(id)
 	}
-	return crud.TestCases.Retrieve(tx.Tx, sql.Named("id", id))
+
+	// Retrieve the test case.
+	if out, err = crud.TestCases.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+		return nil, err
+	}
+
+	// Attach the test case versions list summary
+	var cursor tidal.Cursor[*models.TestCaseVersion]
+	if cursor, err = tx.ListTestCaseVersions(tidal.Where("test_case_id", filter.Eq, id)); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	out.Versions, err = cursor.List()
+	if err != nil {
+		return nil, err
+	}
+
+	// Attach the latest test case version
+	if out.Latest, err = tx.RetrieveLatestTestCaseVersion(id); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (tx *Txn) UpdateTestCase(testCase *models.TestCase) error {

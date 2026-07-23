@@ -262,7 +262,6 @@ func (s *Server) RetrieveTestCase(htmlName string) HandlerFunc {
 			return herr
 		}
 
-		// TODO: ensure latest version of the test case is retrieved.
 		if testcase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
@@ -369,7 +368,6 @@ func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 		}
 
 		// If the test case version has changed, create a new version of the test case.
-		// TODO: handle the comparison of attachments that would necessitate a new version.
 		if latestVersion.Changed(tv) {
 			tv.Version = latestVersion.Version + 1
 			if _, err = tx.CreateTestCaseVersion(tv); err != nil {

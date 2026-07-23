@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,12 +17,14 @@ import (
 )
 
 // Detail view of a test case (can be versioned to support different modalities).
+// NOTE: this is a read-only data structure, use TestCaseForm to create or update a test case.
 type TestCase struct {
 	DTO
-	Title         string                `json:"title"`                   // required title of the test case
-	Description   string                `json:"description,omitzero"`    // optional description of the test case
-	GoldenExample ulid.ULID             `json:"golden_example,omitzero"` // reference to a generation
-	Versions      []TestCaseVersionURLs `json:"versions,omitempty"`      // readonly field
+	Title         string                 `json:"title"`
+	Description   string                 `json:"description,omitzero"`
+	GoldenExample ulid.ULID              `json:"golden_example,omitzero"`
+	Versions      []*TestCaseVersionURLs `json:"versions,omitempty,omitzero"`
+	Latest        *TestCaseVersion       `json:"latest,omitempty,omitzero"`
 }
 
 // Allows versions to be listed for selection.
@@ -38,7 +41,7 @@ type TestCaseVersion struct {
 	ContextType media.Type `json:"context_type"`               // must be a text media type
 	Created     time.Time  `json:"created,omitzero,omitempty"` // readonly field
 
-	Attachments []TestCaseAttachment `json:"attachments,omitempty"`
+	Attachments []*TestCaseAttachment `json:"attachments,omitempty"`
 }
 
 // Description of a file that is associated with a test case version.
@@ -94,16 +97,20 @@ func NewTestCase(tc *models.TestCase) *TestCase {
 		Title:         tc.Title,
 		Description:   stringValue(tc.Description),
 		GoldenExample: tc.GoldenExample.ULID,
-		Versions:      []TestCaseVersionURLs{},
+		Latest:        NewTestCaseVersion(tc.Latest),
 	}
 
-	// TODO: add the version URLs to the test case
-	// for _, version := range tc.Versions {
-	// 	out.Versions = append(out.Versions, TestCaseVersionURLs{
-	// 		Version: version.Version,
-	// 		URL:     version.URL,
-	// 	})
-	// }
+	if tc.Versions != nil {
+		out.Versions = make([]*TestCaseVersionURLs, 0, len(tc.Versions))
+		for _, version := range tc.Versions {
+			if version != nil {
+				out.Versions = append(out.Versions, &TestCaseVersionURLs{
+					Version: version.Version,
+					URL:     out.VersionURL(version),
+				})
+			}
+		}
+	}
 
 	return out
 }
@@ -134,6 +141,24 @@ func (t *TestCase) URL() string {
 	return "#undef"
 }
 
+func (t *TestCase) VersionURL(version any) string {
+	if t.ID.IsZero() || version == nil {
+		return "#undef"
+	}
+
+	base := t.URL()
+	switch v := version.(type) {
+	case *TestCaseVersion:
+		return base + "/versions/" + strconv.Itoa(v.Version)
+	case *models.TestCaseVersion:
+		return base + "/versions/" + strconv.Itoa(v.Version)
+	case int:
+		return base + "/versions/" + strconv.Itoa(v)
+	default:
+		return "#undef"
+	}
+}
+
 //============================================================================
 // TestCaseVersion Methods
 //============================================================================
@@ -149,10 +174,23 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 		Context:     NestedJSON(tv.Context.JSONB),
 		ContextType: media.Type(tv.ContextType),
 		Created:     tv.Created.Time(),
-		Attachments: []TestCaseAttachment{},
 	}
 
-	// TODO: add the attachments to the test case version
+	// Add the attachments to the test case version if any
+	if tv.Attachments != nil {
+		out.Attachments = make([]*TestCaseAttachment, 0, len(tv.Attachments))
+		for _, attachment := range tv.Attachments {
+			if attachment != nil {
+				out.Attachments = append(out.Attachments, &TestCaseAttachment{
+					Name:        attachment.Name,
+					Description: stringValue(attachment.Description),
+					URL:         attachment.URI,
+					ContentType: media.Type(attachment.ContentType),
+					Created:     attachment.Created.Time(),
+				})
+			}
+		}
+	}
 
 	return out
 }
