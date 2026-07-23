@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -147,8 +148,12 @@ func (tx *Txn) RetrieveTestCase(id ulid.ULID) (out *models.TestCase, err error) 
 	}
 
 	// Attach the latest test case version
+	// NOTE: this should not error if the test case has no versions.
 	if out.Latest, err = tx.RetrieveLatestTestCaseVersion(id); err != nil {
-		return nil, err
+		if !errors.Is(err, tidal.ErrNotFound) {
+			return nil, err
+		}
+		out.Latest = nil
 	}
 
 	return out, nil
