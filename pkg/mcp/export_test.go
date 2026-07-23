@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
 )
 
@@ -15,6 +16,12 @@ func CachedClientForTest(id ulid.ULID) *Client {
 		return nil
 	}
 	return gw.cache.Get(id)
+}
+
+// RunIntegrationRefreshForTest runs one integration refresh cycle for external tests.
+func RunIntegrationRefreshForTest(ctx context.Context, st *store.Store, integrationID ulid.ULID) error {
+	r := &integrationRefresher{Store: st, IntegrationID: integrationID}
+	return r.run(ctx)
 }
 
 // PersistErrStatusForTest forwards to persistErrStatus for external tests (package mcp_test).

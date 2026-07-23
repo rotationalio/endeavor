@@ -166,6 +166,16 @@ func (e *Store) Close() error {
 	return e.db.Close()
 }
 
+// SQLDB returns the underlying database pool when the backend supports it.
+func (e *Store) SQLDB() (*sql.DB, error) {
+	if b, ok := e.db.(interface{ SQLDB() *sql.DB }); ok {
+		if db := b.SQLDB(); db != nil {
+			return db, nil
+		}
+	}
+	return nil, errors.ErrNotImplemented
+}
+
 func (e *Store) Begin(ctx context.Context, opts *sql.TxOptions) (tx *Txn, err error) {
 	tx = &Txn{}
 	if tx.Tx, err = e.db.BeginTx(ctx, opts); err != nil {

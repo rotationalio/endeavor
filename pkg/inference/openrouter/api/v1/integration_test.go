@@ -217,6 +217,7 @@ func TestClient(t *testing.T) {
 func getClient(t *testing.T) inference.Client {
 	// need to set static root for config.New() to work
 	t.Setenv("ENDEAVOR_STATIC_ROOT", t.TempDir())
+	t.Setenv("RADISH_DATABASE_URL", "mock:///")
 	conf, err := config.New()
 	if err != nil {
 		t.Fatalf("Failed to load configuration: %v", err)

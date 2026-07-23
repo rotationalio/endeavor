@@ -1,4 +1,4 @@
-// Tests for [IntegrationRefreshTask.doIntegrationUpdates]: capability diff behavior,
+// Tests for [integrationRefresher.doIntegrationUpdates]: capability diff behavior,
 // return value semantics for changed, and storev2 mock call counts.
 package mcp
 
@@ -26,7 +26,7 @@ import (
 func TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities(t *testing.T) {
 	ctx := context.Background()
 	id := ulid.MakeSecure()
-	task := &IntegrationRefreshTask{IntegrationID: id}
+	task := &integrationRefresher{IntegrationID: id}
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
 	storeInteg := &models.Integration{Name: "both-nil"}
@@ -62,7 +62,7 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_bothNilCapabilities(t *test
 func TestIntegrationRefreshTask_doIntegrationUpdates_storePopulatedServerNil(t *testing.T) {
 	ctx := context.Background()
 	id := ulid.MakeSecure()
-	task := &IntegrationRefreshTask{IntegrationID: id}
+	task := &integrationRefresher{IntegrationID: id}
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
 	storeInteg := &models.Integration{Name: "one-nil"}
@@ -104,7 +104,7 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storePopulatedServerNil(t *
 func TestIntegrationRefreshTask_doIntegrationUpdates_bothSameCapabilities(t *testing.T) {
 	ctx := context.Background()
 	id := ulid.MakeSecure()
-	task := &IntegrationRefreshTask{IntegrationID: id}
+	task := &integrationRefresher{IntegrationID: id}
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
 	tool := &models.MCPTool{Name: "alpha", Description: sql.NullString{String: "a", Valid: true}}
@@ -156,7 +156,7 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_bothSameCapabilities(t *tes
 func TestIntegrationRefreshTask_doIntegrationUpdates_maximalCapabilityDiff(t *testing.T) {
 	ctx := context.Background()
 	id := ulid.MakeSecure()
-	task := &IntegrationRefreshTask{IntegrationID: id}
+	task := &integrationRefresher{IntegrationID: id}
 	tx := newDoIntegrationUpdatesTestTxn(t)
 
 	noopTool := &models.MCPTool{Name: "noop", Description: sql.NullString{String: "noop", Valid: true}}
@@ -245,7 +245,7 @@ func TestIntegrationRefreshTask_doIntegrationUpdates_storeBeginAndTxnCalls(t *te
 	require.NoError(t, err)
 	backend.AssertCalls(t, mock.BeginTx, 1)
 
-	task := &IntegrationRefreshTask{Store: st, IntegrationID: ulid.MakeSecure()}
+	task := &integrationRefresher{Store: st, IntegrationID: ulid.MakeSecure()}
 	storeInteg := &models.Integration{Name: "via-store"}
 	serverInteg := &models.Integration{Name: "via-store"}
 
@@ -421,7 +421,7 @@ type refreshTestTxn struct {
 
 // newDoIntegrationUpdatesTestTxn returns a storev2 transaction with no-op
 // callbacks for every MCP tool/resource/prompt mutator plus integration updates, so
-// [IntegrationRefreshTask.doIntegrationUpdates] can run without panicking when a path
+// [integrationRefresher.doIntegrationUpdates] can run without panicking when a path
 // is exercised; tests assert how often each method was called via the mock backend.
 func newDoIntegrationUpdatesTestTxn(t *testing.T) *refreshTestTxn {
 	t.Helper()
