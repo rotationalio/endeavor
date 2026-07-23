@@ -19,18 +19,13 @@
           </div>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-1">
+      <div class="d-flex align-items-center gap-2">
         <h1 class="card-title fs-3 mb-0">{{ .Name }}</h1>
-        <span>
-          {{ if .Status }}
-          <div class="d-flex align-items-center gap-1">
-            <i class="fas fa-circle {{ .Status.TextColor }}" style="font-size: 0.5rem;"></i>
-            <h3 class=" {{ .Status.TextColor }} fs-4 mb-0">{{ titlecase .Status.String }}</h3>
-          </div>
-          {{ else }}
-          <h3 class="h1 text-muted">N/A</h3>
-          {{ end }}
-        </span>
+        {{ if .Status }}
+        <span class="{{ .Status.BadgeColor }} text-uppercase">{{ .Status.String }}</span>
+        {{ else }}
+        <span class="badge badge-subtle-secondary text-uppercase">N/A</span>
+        {{ end }}
       </div>
     </div>
     <div class="card-body">
@@ -77,18 +72,17 @@
             <div class="row g-4">
               <!-- Task State -->
               <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3">
+                <div class="border p-3 h-100">
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Task State</span>
-                      {{ if .Status }}
-                      <div class="d-flex align-items-center gap-1">
-                        <i class="fas fa-circle {{ .Status.TextColor }}" style="font-size: 0.5rem;"></i>
-                        <h3 class=" {{ .Status.TextColor }} fs-4 mb-0">{{ titlecase .Status.String }}</h3>
+                      <div class="mt-1">
+                        {{ if .Status }}
+                        <span class="{{ .Status.BadgeColor }} text-uppercase">{{ .Status.String }}</span>
+                        {{ else }}
+                        <span class="badge badge-subtle-secondary text-uppercase">N/A</span>
+                        {{ end }}
                       </div>
-                      {{ else }}
-                      <h3 class="h1 text-muted">N/A</h3>
-                      {{ end }}
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -101,11 +95,11 @@
 
               <!-- Task Version Count -->
               <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3">
+                <div class="border p-3 h-100">
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Version Count</span>
-                      <h3 class="h2">{{ if .Counts.VersionCount }}{{ .Counts.VersionCount }}{{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2 mb-0">{{ if .Counts.VersionCount }}{{ .Counts.VersionCount }}{{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -118,11 +112,11 @@
 
               <!-- Task Experiments Count -->
               <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3">
+                <div class="border p-3 h-100">
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Experiments</span>
-                      <h3 class="h2">{{ if .Counts.ExperimentCount }}{{ .Counts.ExperimentCount }}{{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2 mb-0">{{ if .Counts.ExperimentCount }}{{ .Counts.ExperimentCount }}{{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -135,11 +129,11 @@
 
               <!-- Task Test Cases Count -->
               <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3">
+                <div class="border p-3 h-100">
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Test Cases</span>
-                      <h3 class="h2">{{ if .Counts.TestCaseCount }}{{ .Counts.TestCaseCount }}{{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2 mb-0">{{ if .Counts.TestCaseCount }}{{ .Counts.TestCaseCount }}{{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -152,11 +146,11 @@
 
               <!-- Task Metrics Count -->
               <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3">
+                <div class="border p-3 h-100">
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
                       <span class="text-muted">Metrics</span>
-                      <h3 class="h2">{{ if .Counts.MetricCount }}{{ .Counts.MetricCount }}{{ else }} 0 {{ end }}</h3>
+                      <h3 class="h2 mb-0">{{ if .Counts.MetricCount }}{{ .Counts.MetricCount }}{{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
