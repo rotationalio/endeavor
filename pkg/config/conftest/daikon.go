@@ -12,12 +12,19 @@ import (
 // InstallDaikon initializes the global daikon queue for tests. When start is true,
 // [daikon.Start] is called so enqueued tasks run.
 //
-// Pass [config.MockDaikonConfig] for cfg when store is nil (in-memory mock broker).
-// Production-shaped tests can pass a loaded [config.DaikonConfig] with a real store.
+// Pass [config.MockDaikonConfig] for unmanaged in-memory sqlite. When cfg.ManagedDB
+// is true, st must be non-nil and is used to set cfg.Conn before [daikon.Init].
 func InstallDaikon(t *testing.T, cfg config.DaikonConfig, start bool, st *store.Store) {
 	t.Helper()
 
-	require.NoError(t, daikon.Init(cfg, st))
+	if cfg.ManagedDB {
+		require.NotNil(t, st, "managed daikon config requires a store")
+		conn, err := st.SQLDB()
+		require.NoError(t, err)
+		cfg.Conn = conn
+	}
+
+	require.NoError(t, daikon.Init(cfg))
 	t.Cleanup(daikon.Shutdown)
 	if start {
 		require.NoError(t, daikon.Start())

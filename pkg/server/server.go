@@ -122,8 +122,16 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the background task queue and domain workers.
-	if err = daikon.Init(s.conf.Daikon, s.store); err != nil {
+	// Initialize the background task queue. Production uses the store connection;
+	// tests fall back to the unmanaged config when the store has no SQLDB.
+	daikonCfg := s.conf.Daikon
+	if conn, sqlErr := s.store.SQLDB(); sqlErr == nil {
+		daikonCfg.ManagedDB = true
+		daikonCfg.Conn = conn
+	} else if !errors.Is(sqlErr, errors.ErrNotImplemented) {
+		return nil, fmt.Errorf("daikon init: %w", sqlErr)
+	}
+	if err = daikon.Init(daikonCfg); err != nil {
 		return nil, fmt.Errorf("daikon init: %w", err)
 	}
 

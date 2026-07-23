@@ -10,7 +10,7 @@
 // # Production lifecycle
 //
 //  1. Load [config.DaikonConfig] via [config.LoadDaikonConfig] (RADISH_* env vars).
-//  2. [Init] with a non-nil [store.Store] — uses managed DB via [store.Store.SQLDB].
+//  2. Set [config.DaikonConfig.ManagedDB] and [radish.Config.Conn] from the store, then [Init].
 //  3. Domain packages call [Register] from their Initialize hooks.
 //  4. [Start] runs the Radish executor pool (call once before enqueueing work).
 //  5. [Shutdown] stops executors and resets state for tests.
@@ -18,7 +18,10 @@
 // Example in server startup:
 //
 //	conf, err := config.LoadDaikonConfig()
-//	if err := daikon.Init(ctx, conf, store); err != nil { ... }
+//	daikonCfg := conf
+//	daikonCfg.ManagedDB = true
+//	daikonCfg.Conn, err = store.SQLDB()
+//	if err := daikon.Init(daikonCfg); err != nil { ... }
 //	mcp.Initialize(store) // registers worker
 //	beacon.Initialize(reloadRoutes) // registers worker
 //	// later in Serve:
@@ -28,7 +31,7 @@
 //
 // # Tests
 //
-// Pass nil for store and use [config.MockDaikonConfig] (mock:// broker). The conftest
+// Use [config.MockDaikonConfig] for tests (in-memory sqlite broker). The conftest
 // helper [go.rtnl.ai/endeavor/pkg/config/conftest.InstallDaikon] wraps this pattern.
 //
 // # Registering workers
@@ -53,8 +56,8 @@
 // Tunables (workers, retries, timeouts, vacuum interval) come from Radish
 // environment variables (RADISH_NUM_WORKERS, RADISH_TASK_RETRIES, etc.).
 // Endeavor does not define ENDEAVOR_RADISH_* variables. Connection settings are
-// always managed through the Endeavor store in production; see
-// [config.DaikonConfig.RadishConfig].
+// always managed through the Endeavor store in production by setting ManagedDB and
+// Conn on the config before [Init].
 //
 // # Controller epochs
 //
@@ -86,155 +89,155 @@ package daikon
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"sync"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/radish"
 )
 
 var (
-	ErrNotInitialized = errors.New("daikon: not initialized")
-	ErrStoreRequired  = errors.New("daikon: store is required for non-mock configuration")
+	ErrNotInitialized     = errors.New("daikon: not initialized")
+	ErrNotStarted         = errors.New("daikon: not started")
+	ErrAlreadyInitialized = errors.New("daikon: already initialized")
+	ErrAlreadyStarted     = errors.New("daikon: already started")
 )
 
 var (
-	mu        sync.RWMutex
-	instance  *radish.Radish
-	initOnce  sync.Once
-	startOnce sync.Once
-	initErr   error
-	startErr  error
+	mu       sync.RWMutex
+	instance *radish.Radish
+	started  bool
 )
 
-// Init constructs the global Radish instance. When store is non-nil, cfg is
-// converted to managed mode using store.SQLDB(). When store is nil, cfg must
-// be a mock configuration ([config.DaikonConfig.IsMock]).
-func Init(cfg config.DaikonConfig, st *store.Store) error {
-	initOnce.Do(func() {
-		var rcfg radish.Config
-		var err error
+//===============================================
+// Lifecycle
+//===============================================
 
-		switch {
-		case st != nil:
-			var conn *sql.DB
-			if conn, err = st.SQLDB(); err != nil {
-				if !cfg.IsMock() {
-					initErr = err
-					return
-				}
-				rcfg = cfg.Config
-				rcfg.ManagedDB = false
-				rcfg.Conn = nil
-				if err = rcfg.Validate(); err != nil {
-					initErr = err
-					return
-				}
-				break
-			}
-			if rcfg, err = cfg.RadishConfig(conn); err != nil {
-				initErr = err
-				return
-			}
-		case cfg.IsMock():
-			rcfg = cfg.Config
-			rcfg.ManagedDB = false
-			rcfg.Conn = nil
-			if err = rcfg.Validate(); err != nil {
-				initErr = err
-				return
-			}
-		default:
-			initErr = ErrStoreRequired
-			return
-		}
+// Init constructs the global Radish instance from cfg. When cfg.ManagedDB is true,
+// cfg.Conn must already be set by the caller. Takes an exclusive lock on the
+// radish instance.
+func Init(cfg config.DaikonConfig) error {
+	mu.Lock()
+	defer mu.Unlock()
 
-		var tasks *radish.Radish
-		if tasks, err = radish.New(&rcfg); err != nil {
-			initErr = err
-			return
-		}
+	if instance != nil {
+		return ErrAlreadyInitialized
+	}
 
-		mu.Lock()
-		instance = tasks
-		mu.Unlock()
-		resetEpoch()
-	})
-	return initErr
+	rcfg := cfg.Config
+	if rcfg.ManagedDB && rcfg.Conn == nil {
+		return radish.ErrNoDatabase
+	}
+
+	if err := rcfg.Validate(); err != nil {
+		return err
+	}
+
+	tasks, err := radish.New(&rcfg)
+	if err != nil {
+		return err
+	}
+
+	instance = tasks
+	resetEpoch()
+	return nil
 }
 
-// Register adds a worker to the global Radish instance. Must be called after
-// [Init] and before [Start].
-func Register[T radish.Task](worker radish.Worker[T]) error {
-	r, ok := Get()
-	if !ok {
+// Start runs the Radish executor pool. Takes an exclusive lock on the radish
+// instance.
+func Start() error {
+	mu.Lock()
+	defer mu.Unlock()
+
+	if instance == nil {
 		return ErrNotInitialized
 	}
-	return radish.Register(r, worker)
+	if started {
+		return ErrAlreadyStarted
+	}
+
+	beginEpoch()
+
+	if err := instance.Run(); err != nil {
+		return err
+	}
+
+	started = true
+	return nil
 }
 
-// Start runs the Radish executor pool.
-func Start() error {
-	startOnce.Do(func() {
-		r, ok := Get()
-		if !ok {
-			startErr = ErrNotInitialized
-			return
-		}
-		beginEpoch()
-		startErr = r.Run()
-	})
-	return startErr
-}
-
-// Shutdown stops executors and clears the singleton so tests can re-init.
+// Shutdown stops executors and clears the singleton so tests can re-init. Takes
+// an exclusive lock on the radish instance.
 func Shutdown() {
 	mu.Lock()
+	defer mu.Unlock()
+
 	if instance != nil {
 		instance.Shutdown()
 	}
+
 	instance = nil
-	initErr = nil
-	startErr = nil
-	mu.Unlock()
-	initOnce = sync.Once{}
-	startOnce = sync.Once{}
+	started = false
 	resetEpoch()
 }
 
-// Get returns the global Radish instance and whether it is initialized.
-func Get() (*radish.Radish, bool) {
+//===============================================
+// Public API
+//===============================================
+
+// Register adds a worker to the global Radish instance. Must be called after
+// [Init] and before [Start]. Takes a read lock on the radish instance.
+func Register[T radish.Task](worker radish.Worker[T]) error {
 	mu.RLock()
 	defer mu.RUnlock()
-	return instance, instance != nil
-}
-
-// Enqueue adds a task for immediate execution.
-func Enqueue(ctx context.Context, task radish.Task) (id int64, err error) {
-	r, ok := Get()
-	if !ok {
-		return 0, ErrNotInitialized
-	}
-	return r.Enqueue(ctx, task)
-}
-
-// Schedule adds a task to run no earlier than executeAfter.
-func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time) (id int64, err error) {
-	r, ok := Get()
-	if !ok {
-		return 0, ErrNotInitialized
-	}
-	return r.Schedule(ctx, task, executeAfter)
-}
-
-// Cancel marks a scheduled or queued task as cancelled so it will not run.
-func Cancel(ctx context.Context, id int64) error {
-	r, ok := Get()
-	if !ok {
+	if instance == nil {
 		return ErrNotInitialized
 	}
-	return r.Cancel(ctx, id)
+	if started {
+		return radish.ErrRunning
+	}
+	return radish.Register(instance, worker)
+}
+
+// Enqueue adds a task for immediate execution. Takes a read lock on the
+// radish instance.
+func Enqueue(ctx context.Context, task radish.Task) (id int64, err error) {
+	mu.RLock()
+	defer mu.RUnlock()
+	if instance == nil {
+		return 0, ErrNotInitialized
+	}
+	if !started {
+		return 0, ErrNotStarted
+	}
+	return instance.Enqueue(ctx, task)
+}
+
+// Schedule adds a task to run no earlier than executeAfter. Takes a read lock
+// on the radish instance.
+func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time) (id int64, err error) {
+	mu.RLock()
+	defer mu.RUnlock()
+	if instance == nil {
+		return 0, ErrNotInitialized
+	}
+	if !started {
+		return 0, ErrNotStarted
+	}
+	return instance.Schedule(ctx, task, executeAfter)
+}
+
+// Cancel marks a scheduled or queued task as cancelled so it will not run. Takes
+// a read lock on the radish instance.
+func Cancel(ctx context.Context, id int64) error {
+	mu.RLock()
+	defer mu.RUnlock()
+	if instance == nil {
+		return ErrNotInitialized
+	}
+	if !started {
+		return ErrNotStarted
+	}
+	return instance.Cancel(ctx, id)
 }
