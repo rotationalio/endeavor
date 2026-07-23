@@ -72,12 +72,12 @@ func (tx *Txn) MarkCofferKeyRetired(keyID []byte, retiredAt time.Time) error {
 }
 
 // LockCofferTables acquires exclusive locks for coffer retire (CLI).
-// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+// Returns [errors.ErrNotImplemented] if the backend does not implement it.
 func (tx *Txn) LockCofferTables() error {
 	if b, ok := tx.Tx.(CofferKeyStoreBackend); ok {
 		return b.LockCofferTables()
 	}
-	return errors.ErrUnimplemented
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================

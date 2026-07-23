@@ -22,6 +22,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/inference"
@@ -36,7 +37,6 @@ import (
 	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/probez"
-	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -66,7 +66,6 @@ type Server struct {
 	store             *store.Store // TODO: create a store.Get() like config.Get()
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
-	tasks             *radish.TaskManager
 	url               *url.URL
 }
 
@@ -122,15 +121,20 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Create background tasks processor
-	if s.tasks, err = radish.New(s.conf.Radish.Options()...); err != nil {
-		return nil, err
+	// Initialize the background task queue and domain workers.
+	if err = daikon.Init(s.conf.Daikon, s.store); err != nil {
+		return nil, fmt.Errorf("daikon init: %w", err)
 	}
 
-	// TODO: flask was disabled here but we need to add the horizon endeavor runner init as needed here.
+	// Initialize the MCP gateway
+	if err = mcp.Initialize(s.store); err != nil {
+		return nil, fmt.Errorf("mcp init: %w", err)
+	}
 
-	// Initialize the mcp subsystem
-	mcp.Initialize(s.store, s.tasks)
+	// Initialize Beacon
+	if err = beacon.Initialize(s.reloadTaskRoutes); err != nil {
+		return nil, fmt.Errorf("beacon init: %w", err)
+	}
 
 	// Configure the gin router if enabled
 	gin.SetMode(s.conf.Mode)
@@ -209,6 +213,7 @@ func (s *Server) Serve() (err error) {
 		return fmt.Errorf("could not listen on bind addr %s: %s", s.srv.Addr, err)
 	}
 
+	// At this point the server is live and healthy, but is not ready.
 	s.setURL(sock.Addr())
 	s.started = time.Now()
 	s.Healthy()
@@ -225,14 +230,16 @@ func (s *Server) Serve() (err error) {
 		}
 	}()
 
-	// At this point the server is live and healthy, but is not ready.
-	s.tasks.Start()
+	// Start the task queue.
+	if err = daikon.Start(); err != nil {
+		return err
+	}
 
 	// Start the MCP gateway now that the task queue has been started
 	mcp.Start()
 
 	// Start Horizon task archive refresh after the task queue is running.
-	if err = beacon.StartRefresh(context.Background(), s.tasks, s.reloadTaskRoutes); err != nil {
+	if err = beacon.Start(context.Background()); err != nil {
 		return err
 	}
 
@@ -302,8 +309,14 @@ func (s *Server) Shutdown() (err error) {
 		}
 	}
 
-	// Shutdown the mcp subsystem
+	// Shutdown the mcp subsystem before daikon
 	mcp.Shutdown()
+
+	// Shutdown Beacon before daikon
+	beacon.Shutdown(ctx)
+
+	// Shutdown the background task queue
+	daikon.Shutdown()
 
 	rlog.DebugAttrs(context.Background(), "endeavor server shutdown", slog.Any("err", err))
 	return err
@@ -335,12 +348,13 @@ func (s *Server) setURL(addr net.Addr) {
 	}
 }
 
-// StopTasksTestMode halts the [radish.TaskManager] when running in test mode. Production
-// shutdown drains tasks via [Server.Shutdown]; this is a no-op outside test mode but
-// is still called from [Server.Serve]'s defer block so it must live in production code.
+// StopTasksTestMode halts the background task queue when running in test mode.
+// Production shutdown drains tasks via [Server.Shutdown]; this is a no-op outside
+// test mode but is still called from [Server.Serve]'s defer block so it must live
+// in production code.
 func (s *Server) StopTasksTestMode() {
-	if s.conf.Mode == gin.TestMode && s.tasks != nil {
-		s.tasks.Stop()
+	if s.conf.Mode == gin.TestMode {
+		daikon.Shutdown()
 	}
 }
 

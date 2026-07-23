@@ -46,7 +46,6 @@ import (
 	"go.rtnl.ai/tidal/filter"
 	tidalstore "go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/radish"
 )
 
 // =============================================================================
@@ -176,8 +175,7 @@ func TestOAuthE2E_RefreshAfterPingRejectPreservesConnected(t *testing.T) {
 	require.Equal(t, types.StatusConnected, sh.Status())
 
 	ctx := context.Background()
-	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
-	err = refresh.Do(ctx)
+	err = mcp.RunIntegrationRefreshForTest(ctx, st, id)
 	require.NoError(t, err)
 
 	// Assert — still connected; single 503 was consumed on first ping only.
@@ -216,8 +214,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWhenAccessTokenRotated(t *testing.T) {
 
 	// Exercise — ping/reconnect sees 401; refresh commits auth_required inside open txn.
 	ctx := context.Background()
-	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
-	err = refresh.Do(ctx)
+	err = mcp.RunIntegrationRefreshForTest(ctx, st, id)
 	require.NoError(t, err)
 
 	// Assert
@@ -246,8 +243,7 @@ func TestOAuthE2E_RefreshSkipsAuthRequiredDuringBrowserOAuth(t *testing.T) {
 
 	// While the connect goroutine still holds the interactive path, refresh must exit early and not flip status to auth_required.
 	ctx := context.Background()
-	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
-	err = refresh.Do(ctx)
+	err = mcp.RunIntegrationRefreshForTest(ctx, st, id)
 	require.NoError(t, err)
 	require.NotEqual(t, types.StatusAuthRequired, sh.Status(),
 		"refresh must not mark auth_required while oauth connect job awaits browser")
@@ -271,8 +267,7 @@ func TestOAuthE2E_RefreshMarksAuthRequiredWithoutOAuthJob(t *testing.T) {
 
 	// Exercise — refresh uses NewClient without [oauthclient.WithInteractive]; the server requires OAuth, so the task persists auth_required.
 	ctx := context.Background()
-	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
-	err := refresh.Do(ctx)
+	err := mcp.RunIntegrationRefreshForTest(ctx, st, id)
 
 	// Assert — status flip is the signal under test (not a successful connect).
 	require.NoError(t, err)
@@ -288,8 +283,7 @@ func TestOAuthE2E_RefreshPersistsRegRequiredWithoutDCR(t *testing.T) {
 	})
 
 	ctx := context.Background()
-	refresh := &mcp.IntegrationRefreshTask{Store: st, IntegrationID: id}
-	err := refresh.Do(ctx)
+	err := mcp.RunIntegrationRefreshForTest(ctx, st, id)
 	require.NoError(t, err)
 	require.Equal(t, types.StatusRegRequired, sh.Status(),
 		"refresh should mark reg_required when OAuth needs a client but DCR is unavailable")
@@ -867,8 +861,8 @@ func (s *oauthE2ESharedIntegration) Status() types.Status {
 
 // setupOAuthE2E wires globals for one test: [config.Set] before [mcp.Initialize] (critical —
 // the first [config.Get] inside Initialize must see a marked config, not env [config.New]),
-// a [radish.TaskManager] instance (not started — these tests do not run [mcp.Start]),
-// mock store with shared integration, and the harness server.
+// daikon (not started — these tests do not run [mcp.Start]), mock store with shared
+// integration, and the harness server.
 //
 // mutate tweaks harness fields (e.g. authorizeErr, tokenFail) before the server starts.
 func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
@@ -894,12 +888,8 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	// Origin must equal this server so redirect_uri from DCR matches where we serve mcp.IntegrationOAuthCallbackPath.
 	_ = oauthE2ETestConfig(t, strings.TrimSuffix(h.srv.URL, "/"))
 
-	// TaskManager is stored on the gateway for production [mcp.Start] (refresh controller).
-	// These tests never call Start or Queue work; starting workers here races with t.Cleanup(qm.Stop)
-	// under -race when a test body returns immediately (e.g. CompleteOAuthRedirectUnknownState).
-	qm, err := radish.New(radish.WithWorkers(1), radish.WithQueueSize(8))
-	require.NoError(t, err, "radish.New for Initialize(store, queue)")
-	t.Cleanup(qm.Stop)
+	// Initialize Daikon without starting it
+	conftest.InstallDaikon(t, config.MockDaikonConfig(), false, nil)
 
 	integrationID = ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
 	sh = &oauthE2ESharedIntegration{}
@@ -962,7 +952,7 @@ func setupOAuthE2E(t *testing.T, mutate func(*oauthE2EHarness)) (
 	}
 
 	// Initialize reads config.Origin for oauth redirect and registers the gateway singleton used by NewClient.
-	mcp.Initialize(st, qm)
+	mcp.Initialize(st)
 	t.Cleanup(mcp.Shutdown)
 
 	return integrationID, sh, h, st

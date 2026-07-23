@@ -12,9 +12,6 @@ var (
 	// ErrNotModified indicates Beacon has no newer fixture archive to download.
 	ErrNotModified = errors.New("beacon: fixtures not modified")
 
-	// ErrNilRefreshQueue is returned when the refresh queue instance is nil.
-	ErrNilRefreshQueue = errors.New("beacon: refresh queue is nil")
-
 	// ErrNilClient is returned when the Beacon client is nil.
 	ErrNilClient = errors.New("beacon: client is nil")
 

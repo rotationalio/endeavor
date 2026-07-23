@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/beacon"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 )
 
 // TestStartBackgroundRefreshDisabled verifies disabled refresh configurations are no-ops.
@@ -16,7 +17,6 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("loader disabled", func(t *testing.T) {
-		// Task loader off; ZIP path set but irrelevant when loader is disabled.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = false
 		conf.Tasks.LoaderPath = "compass.zip"
@@ -24,12 +24,10 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, config.Set(marked))
 
-		// StartRefresh succeeds without scheduling work (no queue).
-		require.NoError(t, beacon.StartRefresh(ctx, nil, nil))
+		require.NoError(t, beacon.Start(ctx))
 	})
 
 	t.Run("loader off with beacon configured", func(t *testing.T) {
-		// Loader still off even though Beacon URL is set.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = false
 		conf.Tasks.LoaderPath = "compass.zip"
@@ -38,12 +36,10 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, config.Set(marked))
 
-		// Same no-op path as loader disabled.
-		require.NoError(t, beacon.StartRefresh(ctx, nil, nil))
+		require.NoError(t, beacon.Start(ctx))
 	})
 
 	t.Run("beacon refresh disabled zero ttl", func(t *testing.T) {
-		// Loader on and Beacon configured, but TTL 0 disables periodic refresh.
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = true
 		conf.Tasks.LoaderPath = "compass.zip"
@@ -54,12 +50,10 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, config.Set(marked))
 
-		// TTL 0 disables refresh, so StartRefresh exits before requiring a queue.
-		require.NoError(t, beacon.StartRefresh(ctx, nil, nil))
+		require.NoError(t, beacon.Start(ctx))
 	})
 
-	t.Run("refresh enabled requires queue", func(t *testing.T) {
-		// Loader on, Beacon TTL non-zero, but no queue passed to StartRefresh.
+	t.Run("refresh enabled requires daikon", func(t *testing.T) {
 		conf := conftest.Unmarked()
 		conf.Tasks.EnableLoader = true
 		conf.Tasks.LoaderPath = "compass.zip"
@@ -68,7 +62,6 @@ func TestStartBackgroundRefreshDisabled(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, config.Set(marked))
 
-		// StartRefresh rejects missing queue when refresh would run.
-		require.ErrorIs(t, beacon.StartRefresh(ctx, nil, nil), beacon.ErrNilRefreshQueue)
+		require.ErrorIs(t, beacon.Start(ctx), daikon.ErrNotInitialized)
 	})
 }

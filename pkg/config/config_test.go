@@ -17,6 +17,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/gimlet/secure"
+	"go.rtnl.ai/radish"
+	"go.rtnl.ai/radish/backoff"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -72,8 +74,19 @@ var testEnv = contest.Env{
 	"ENDEAVOR_TASKS_BEACON_CREDENTIALS_TYPE":                         "basic",
 	"ENDEAVOR_TASKS_BEACON_CREDENTIALS_USERNAME":                     "beacon",
 	"ENDEAVOR_TASKS_BEACON_CREDENTIALS_PASSWORD":                     "secret",
-	"ENDEAVOR_RADISH_WORKERS":                                        "8",
-	"ENDEAVOR_RADISH_QUEUE_SIZE":                                     "100",
+	"RADISH_DATABASE_URL":                                            "postgres://radish:secret@localhost:5432/radish_tasks",
+	"RADISH_NUM_WORKERS":                                             "4",
+	"RADISH_TASK_RETRIES":                                            "5",
+	"RADISH_TASK_TIMEOUT":                                            "90s",
+	"RADISH_POLL_INTERVAL":                                           "7s",
+	"RADISH_POLL_JITTER":                                             "250ms",
+	"RADISH_RETENTION":                                               "36h",
+	"RADISH_VACUUM_INTERVAL":                                         "2h",
+	"RADISH_BACKOFF_POLICY":                                          "exponential",
+	"RADISH_BACKOFF_DELAY":                                           "15s",
+	"RADISH_BACKOFF_FACTOR":                                          "3.0",
+	"RADISH_BACKOFF_JITTER":                                          "true",
+	"RADISH_BACKOFF_SIGMA":                                           "1s",
 	"ENDEAVOR_TELEMETRY_ENABLED":                                     "false",
 	"OTEL_SERVICE_NAME":                                              "chaindrive",
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
@@ -157,10 +170,23 @@ var validConfig = config.Config{
 			},
 		},
 	},
-	Radish: config.RadishConfig{
-		Workers:   8,
-		QueueSize: 100,
-	},
+	Daikon: config.DaikonConfig{Config: radish.Config{
+		DatabaseURL:    "postgres://radish:secret@localhost:5432/radish_tasks",
+		NumWorkers:     4,
+		TaskRetries:    5,
+		TaskTimeout:    90 * time.Second,
+		PollInterval:   7 * time.Second,
+		PollJitter:     250 * time.Millisecond,
+		Retention:      36 * time.Hour,
+		VacuumInterval: 2 * time.Hour,
+		Backoff: backoff.Config{
+			Policy: "exponential",
+			Delay:  15 * time.Second,
+			Factor: 3.0,
+			Jitter: true,
+			Sigma:  1 * time.Second,
+		},
+	}},
 	Telemetry: config.TelemetryConfig{
 		Enabled:     false,
 		ServiceName: "chaindrive",
@@ -204,7 +230,7 @@ func isolateConfigEnv(t *testing.T) {
 			continue
 		}
 
-		if strings.HasPrefix(key, "ENDEAVOR_") || strings.HasPrefix(key, "OTEL_") || strings.HasPrefix(key, "GIMLET_OTEL_") {
+		if strings.HasPrefix(key, "ENDEAVOR_") || strings.HasPrefix(key, "RADISH_") || strings.HasPrefix(key, "OTEL_") || strings.HasPrefix(key, "GIMLET_OTEL_") {
 			keys = append(keys, key)
 			original[key] = os.Getenv(key)
 			_ = os.Unsetenv(key)
@@ -261,6 +287,7 @@ func TestDefaultConfig(t *testing.T) {
 	// Required environment variables should be set
 	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
 	os.Setenv("ENDEAVOR_COFFER_KEYS", ":"+conftest.TestCofferDefaultPEM)
+	os.Setenv("RADISH_DATABASE_URL", "mock:///")
 
 	conf, err := config.New()
 	require.NoError(t, err, "could not process config from environment")
