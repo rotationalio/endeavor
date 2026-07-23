@@ -150,7 +150,7 @@
                       </div>
                     </div>
                     <div class="mb-4">
-                      <div hx-get="/v2/models" hx-trigger="load"></div>
+                      <div hx-get="/v2/models" hx-trigger="load" hx-swap="innerHTML"></div>
                     </div>
                     <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>
@@ -239,16 +239,9 @@
 
                 <div class="tab-pane" id="testcases" role="tabpanel">
                   <!-- Test Cases -->
-                  <div class="d-flex justify-content-between mb-3">
-                    <div>
-                      <h2 class="h4 mb-0">Test Cases</h2>
-                      <p class="card-text text-muted mb-0">Manage test cases for evaluating model performance.</p>
-                    </div>
-                    <div id="testCasesBttns" class="d-flex align-items-center gap-2"></div>
+                  <div hx-get="/v2/testcases" hx-swap="innerHTML"
+                    hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
                   </div>
-                  {{/* <!-- <div hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases?page_size=1000&compact=true"
-            hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
-          </div> --> */}}
                 </div>
 
                 <div class="tab-pane" id="integrations" role="tabpanel">
@@ -262,7 +255,7 @@
                     </p>
                   </div>
                   <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="load"
-                    hx-target="#integrationOptionsList">
+                    hx-target="#integrationOptionsList" hx-swap="innerHTML">
                   </div>
                   <!-- MCP Server Options -->
                   <div id="integrationOptionsList"></div>
