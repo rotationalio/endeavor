@@ -11,7 +11,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
@@ -72,6 +71,8 @@ type TestCaseList struct {
 	TestCases []*TestCase  `json:"testcases"`
 }
 
+// Can optionally filter test cases by agent, task, or ID (either ULID or slug) but
+// can only specify one of the three.
 type TestCaseListQuery struct {
 	paging.PageQuery
 	Agent      string `json:"agent,omitempty"`      // optional agent ID or slug to filter by
@@ -252,6 +253,10 @@ func (t *TestCaseListQuery) Validate() (err error) {
 
 	t.Normalize()
 	if t.Agent != "" {
+		if t.Task != "" || t.Experiment != "" {
+			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+		}
+
 		// Validate that the agent is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Agent); perr != nil {
 			if perr := slugify.Validate(t.Agent); perr != nil {
@@ -261,6 +266,10 @@ func (t *TestCaseListQuery) Validate() (err error) {
 	}
 
 	if t.Task != "" {
+		if t.Agent != "" || t.Experiment != "" {
+			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+		}
+
 		// Validate that the task is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Task); perr != nil {
 			if perr := slugify.Validate(t.Task); perr != nil {
@@ -270,6 +279,10 @@ func (t *TestCaseListQuery) Validate() (err error) {
 	}
 
 	if t.Experiment != "" {
+		if t.Agent != "" || t.Task != "" {
+			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+		}
+
 		// Validate that the experiment is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Experiment); perr != nil {
 			if perr := slugify.Validate(t.Experiment); perr != nil {
@@ -279,36 +292,6 @@ func (t *TestCaseListQuery) Validate() (err error) {
 	}
 
 	return err
-}
-
-func (t *TestCaseListQuery) Filter(ordering string) (f *filter.Filter) {
-	f = t.PageQuery.Filter(ordering)
-
-	if t.Agent != "" {
-		if agentID, err := ulid.Parse(t.Agent); err == nil {
-			f = f.Where("agent_id", filter.Eq, agentID)
-		} else {
-			f = f.Where("agent_slug", filter.Eq, t.Agent)
-		}
-	}
-
-	if t.Task != "" {
-		if taskID, err := ulid.Parse(t.Task); err == nil {
-			f = f.Where("task_id", filter.Eq, taskID)
-		} else {
-			f = f.Where("task_slug", filter.Eq, t.Task)
-		}
-	}
-
-	if t.Experiment != "" {
-		if experimentID, err := ulid.Parse(t.Experiment); err == nil {
-			f = f.Where("experiment_id", filter.Eq, experimentID)
-		} else {
-			f = f.Where("experiment_slug", filter.Eq, t.Experiment)
-		}
-	}
-
-	return f
 }
 
 func (t *TestCaseListQuery) AgentParam(prefix string) (sql.NamedArg, bool) {

@@ -21,20 +21,9 @@ import (
 // List test cases implements the global list testcases endpoint that can be filtered
 // by agent ID, task ID, and experiment ID using query parameters.
 func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err error
-		in  *api.TestCaseListQuery
-		out *api.TestCaseList
-	)
-
-	// Parse the query parameters.
-	in = &api.TestCaseListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse test case list query")
-	}
-
 	// List the test cases.
-	if out, herr = s.listTestCases(ctx, in); herr != nil {
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, nil); herr != nil {
 		return herr
 	}
 
@@ -47,17 +36,113 @@ func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *error
 	return nil
 }
 
-func (s *Server) listTestCases(ctx context.Context, in *api.TestCaseListQuery) (out *api.TestCaseList, herr *errors.HTTPError) {
+func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+
+	// Set the agent parameter from the URL path parameters,
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Agent = c.Param("id")
+		return in
+	}
+
+	// List the test cases.
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	// Set the agent parameter from the URL path parameters,
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Task = c.Param("id")
+		return in
+	}
+
+	// List the test cases.
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	// Set the agent parameter from the URL path parameters,
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Experiment = c.Param("id")
+		return in
+	}
+
+	// List the test cases.
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api.TestCaseListQuery) *api.TestCaseListQuery) (out *api.TestCaseList, herr *errors.HTTPError) {
 	var (
 		err       error
+		in        *api.TestCaseListQuery
 		query     *filter.Filter
 		testcases []*models.TestCase
 	)
+	// Parse the query parameters.
+	in = &api.TestCaseListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return nil, api.Error(http.StatusBadRequest, err, "could not parse test case list query")
+	}
 
-	// TODO: filter by agent ID, task ID, and experiment ID
+	// Apply the function to the query parameters.
+	if fn != nil {
+		in = fn(in)
+	}
+
+	// Validate the query parameters.
+	if err = in.Validate(); err != nil {
+		return nil, api.Error(http.StatusUnprocessableEntity, err, "could not validate test case list query")
+	}
+
+	// Execute the query for the test cases, joining on the associated type if necessary.
 	query = in.Filter(DefaultListOrder)
-	if testcases, err = s.store.ListTestCases(ctx, query); err != nil {
-		return nil, s.ReplyStoreError(err, resource.TestCase)
+	if param, ok := in.AgentParam("agent_"); ok {
+		if testcases, err = s.store.ListTestCasesForAgent(ctx, param, query); err != nil {
+			return nil, s.ReplyStoreError(err, resource.TestCase)
+		}
+	} else if param, ok := in.TaskParam("task_"); ok {
+		if testcases, err = s.store.ListTestCasesForTask(ctx, param, query); err != nil {
+			return nil, s.ReplyStoreError(err, resource.TestCase)
+		}
+	} else if param, ok := in.ExperimentParam("experiment_"); ok {
+		if testcases, err = s.store.ListTestCasesForExperiment(ctx, param, query); err != nil {
+			return nil, s.ReplyStoreError(err, resource.TestCase)
+		}
+	} else {
+		if testcases, err = s.store.ListTestCases(ctx, query); err != nil {
+			return nil, s.ReplyStoreError(err, resource.TestCase)
+		}
 	}
 
 	out = api.NewTestCaseList(testcases, &in.PageQuery)

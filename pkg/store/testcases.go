@@ -5,16 +5,38 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/model"
+	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 )
 
+var (
+	listTestCasesForAgentSQL = fmt.Sprintf(
+		`SELECT %s FROM task_test_cases ttc
+			JOIN tasks t on ttc.task_id=t.id
+			JOIN test_cases tc on ttc.test_case_id=tc.id`,
+		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
+
+	listTestCasesForTaskSQL = fmt.Sprintf(
+		`SELECT %s FROM task_test_cases ttc
+			JOIN test_cases tc on ttc.test_case_id=tc.id`,
+		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
+
+	listTestCasesForExperimentSQL = fmt.Sprintf(
+		`SELECT %s FROM experiment_test_cases etc
+			JOIN test_cases tc on etc.test_case_id=tc.id`,
+		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
+)
+
 //===========================================================================
-// Txn Methods
+// Txn Methods Including Test Case Associations
 //===========================================================================
 
 func (tx *Txn) ListTestCases(filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
@@ -22,6 +44,77 @@ func (tx *Txn) ListTestCases(filter filter.ListFilter) (tidal.Cursor[*models.Tes
 		return b.ListTestCases(filter)
 	}
 	return crud.TestCases.List(tx.Tx, filter)
+}
+
+func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter) (cursor tidal.Cursor[*models.TestCase], err error) {
+	if b, ok := tx.Tx.(AgentTestCaseStore); ok {
+		return b.ListTestCasesForAgent(idOrSlug, query)
+	}
+
+	// Get the agent ID and check if it exists.
+	var agentID ulid.ULID
+	if agentID, err = tx.AgentExists(idOrSlug); err != nil {
+		return nil, err
+	}
+
+	// Filter the query by the agent ID.
+	// TODO: note that any filtering or ordering will be incorrect because it needs
+	// to be prefixed by "tc." - the table alias for the test cases table.
+	query = query.Where("t.agent_id", filter.Eq, agentID)
+
+	// Execute the test case query joining on the task table and filtering by the agent ID.
+	var rows *sql.Rows
+	if rows, err = tx.Query(listTestCasesForAgentSQL+" "+query.Clause(), query.Params()...); err != nil {
+		return nil, err
+	}
+
+	return store.Rows[*models.TestCase](tx.Tx, rows), nil
+}
+
+func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter) (cursor tidal.Cursor[*models.TestCase], err error) {
+	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
+		return b.ListTestCasesForTask(idOrSlug, query)
+	}
+
+	// Get the task ID and check if it exists.
+	var taskID ulid.ULID
+	if taskID, err = tx.TaskExists(idOrSlug); err != nil {
+		return nil, err
+	}
+
+	// Filter the query by the task ID.
+	query = query.Where("ttc.task_id", filter.Eq, taskID)
+
+	// Execute the test case query joining the associated task test cases table.
+	var rows *sql.Rows
+	if rows, err = tx.Query(listTestCasesForTaskSQL+" "+query.Clause(), query.Params()...); err != nil {
+		return nil, err
+	}
+
+	return store.Rows[*models.TestCase](tx.Tx, rows), nil
+}
+
+func (tx *Txn) ListTestCasesForExperiment(idOrSlug sql.NamedArg, query *filter.Filter) (cursor tidal.Cursor[*models.TestCase], err error) {
+	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
+		return b.ListTestCasesForExperiment(idOrSlug, query)
+	}
+
+	// Get the experiment ID and check if it exists.
+	var experimentID ulid.ULID
+	if experimentID, err = tx.ExperimentExists(idOrSlug); err != nil {
+		return nil, err
+	}
+
+	// Filter the query by the experiment ID.
+	query = query.Where("etc.experiment_id", filter.Eq, experimentID)
+
+	// Execute the test case query joining the associated experiment test cases table.
+	var rows *sql.Rows
+	if rows, err = tx.Query(listTestCasesForExperimentSQL+" "+query.Clause(), query.Params()...); err != nil {
+		return nil, err
+	}
+
+	return store.Rows[*models.TestCase](tx.Tx, rows), nil
 }
 
 func (tx *Txn) CreateTestCase(testCase *models.TestCase) (sql.Result, error) {
@@ -65,6 +158,45 @@ func (s *Store) ListTestCases(ctx context.Context, filter filter.ListFilter) (ou
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.TestCase]
 		if cursor, terr = tx.ListTestCases(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) ListTestCasesForAgent(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter) (out []*models.TestCase, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.TestCase]
+		if cursor, terr = tx.ListTestCasesForAgent(idOrSlug, filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter) (out []*models.TestCase, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.TestCase]
+		if cursor, terr = tx.ListTestCasesForTask(idOrSlug, filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) ListTestCasesForExperiment(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter) (out []*models.TestCase, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.TestCase]
+		if cursor, terr = tx.ListTestCasesForExperiment(idOrSlug, filter); terr != nil {
 			return terr
 		}
 		defer cursor.CloseRows()

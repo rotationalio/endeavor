@@ -10,16 +10,41 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+//============================================================================
+// AgentTestCaseStore
+//============================================================================
+
+const (
+	ListTestCasesForAgent = "ListTestCasesForAgent"
+)
+
+func (s *Store) ListTestCasesForAgent(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
+	if s.OnListTestCasesForAgent != nil {
+		s.calls[ListTestCasesForAgent]++
+		return s.OnListTestCasesForAgent(idOrSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListTestCasesForAgent))
+}
+
 //===========================================================================
 // TaskTestCaseStore
 //===========================================================================
 
 const (
+	ListTestCasesForTask = "ListTestCasesForTask"
 	ListTaskTestCases    = "ListTaskTestCases"
 	CreateTaskTestCase   = "CreateTaskTestCase"
 	RetrieveTaskTestCase = "RetrieveTaskTestCase"
 	DeleteTaskTestCase   = "DeleteTaskTestCase"
 )
+
+func (s *Store) ListTestCasesForTask(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
+	if s.OnListTestCasesForTask != nil {
+		s.calls[ListTestCasesForTask]++
+		return s.OnListTestCasesForTask(idOrSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListTestCasesForTask))
+}
 
 func (s *Store) ListTaskTestCases(filter filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error) {
 	if s.OnListTaskTestCases != nil {
