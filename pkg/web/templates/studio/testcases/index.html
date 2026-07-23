@@ -5,7 +5,7 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 <section>
-  <div hx-get="/v1/agents/{{ .AgentID }}/tasks/testcases" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body" hx-swap="innerHTML transition:true"></div>
+  <div hx-get="/v2/testcases?agent_id={{ .AgentID }}" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body" hx-swap="innerHTML transition:true"></div>
   {{ template "addTestCasesModal" . }}
   {{ template "createTaskModal" dict "AgentID" .AgentID "Page" "test-case-management" }}
 </section>
