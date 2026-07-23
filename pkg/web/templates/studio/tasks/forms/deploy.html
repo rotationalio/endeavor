@@ -12,6 +12,7 @@
                 <!-- TODO: Replace with actual task ID -->
                 {{/* <form id="deployTaskForm" hx-post="/v2/tasks/{{ experiment_id }}/deploy" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true"> */}}
                 <form id="deployTaskForm">
+                    <!-- Experiment -->
                     <div class="mb-4">
                         <label for="experiment" class="form-label fw-semibold">
                             Experiment<span class="text-danger">*</span>
@@ -32,11 +33,19 @@
 
                         </select>
                     </div>
+                    <!-- Environments -->
                     <div class="mb-4">
                         <label for="environments" class="form-label fw-semibold">
                             Environments<span class="text-danger">*</span>
                         </label>
-                        <div id="environments">
+                        <div class="dropdown w-100">
+                            <button type="button" class="btn btn-outline-secondary dropdown-toggle w-100 text-start"
+                                id="environmentsToggle" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                aria-expanded="false">
+                                Select environments
+                            </button>
+                            <div id="environments" class="dropdown-menu w-100 p-3"
+                                aria-labelledby="environmentsToggle">
                             <!-- TODO: Replace with actual environments -->
                             {{/*
                             {{ range .Environments }}
@@ -62,8 +71,10 @@
                                     id="environment-3" value="3">
                                 <label class="form-check-label" for="environment-3">Environment 3</label>
                             </div>
+                            </div>
                         </div>
                     </div>
+                    <div>
                         <div class="mb-4">
                             <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Cancel</button>
                             <button id="deployTaskButton" type="submit" class="btn btn-primary">Deploy Task</button>
