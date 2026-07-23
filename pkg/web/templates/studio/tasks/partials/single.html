@@ -139,9 +139,9 @@
     </div>
   </section>
 
- {{/* <!-- Test Cases -->
- <!--  <div class="mb-4" id="task-testcases">
-    <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases?page_size=1000"
+  <!-- Test Cases -->
+ <div class="mb-4" id="task-testcases">
+    <div id="testCases" hx-get="/v2/testcases?task_id={{ $taskID }}"
       hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
       <div class="d-flex justify-content-center">
         <div class="spinner-border text-primary" role="status">
@@ -149,9 +149,9 @@
         </div>
       </div>
     </div>
-  </div> -->
+  </div>
 
-  <!-- Metrics -->
+  {{/* <!-- Metrics -->
 <!--   <div class="mb-4" id="task-metrics">
     <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
       hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">

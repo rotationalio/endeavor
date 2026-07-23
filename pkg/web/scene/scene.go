@@ -235,25 +235,23 @@ func (s Scene) TaskDetail() *api.Task {
 // 	return nil
 // }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) TestCaseList() *api.TestCaseList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.TestCaseList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) TestCaseList() *api.TestCaseList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TestCaseList); ok {
+			return out
+		}
+	}
+	return nil
+}
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) TestCaseDetail() *api.TestCase {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.TestCase); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) TestCaseDetail() *api.TestCase {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TestCase); ok {
+			return out
+		}
+	}
+	return nil
+}
 
 func (s Scene) ModelResultList() *api.GenerationList {
 	if data, ok := s[APIData]; ok {
