@@ -21,22 +21,13 @@
             {{ range .TestCases }}
             <tr>
               <td>{{ .Title }}</td>
-              <td>{{ if .Description }}{{ .Description }}{{ else }}-{{ end }}</td>
+              <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
               <td>
-                {{ $ctx := .Context }}
-                {{ if gt (len $ctx) 120 }}
-                <div class="truncate-text" data-truncate-text>
-                  <span class="truncate-text-preview text-break">{{ truncate $ctx 120 }}</span>
-                  <span class="truncate-text-full d-none text-break">{{ $ctx }}</span>
-                  <button type="button"
-                          class="btn btn-link btn-sm p-0 truncate-text-toggle"
-                          aria-expanded="false">
-                    Show more
-                  </button>
+                <div hx-get="/v2/testcases/{{ .ID }}/versions/latest"
+                     hx-trigger="intersect once"
+                     hx-swap="innerHTML">
+                  <span class="text-muted">&mdash;</span>
                 </div>
-                {{ else }}
-                <span class="text-break">{{ $ctx }}</span>
-                {{ end }}
               </td>
               <td>
                 <div class="card-actions">
@@ -50,7 +41,7 @@
                         <i class="align-middle far fa-fw fa-edit"></i>
                         <span class="align-middle">Edit</span>
                       </button>
-                      <button type="button" class="dropdown-item" hx-get="/v2/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal"
+                      <button type="button" class="dropdown-item" hx-get="/v2/testcases/{{ .ID }}/delete" data-bs-toggle="modal"
                         data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                         <i class="align-middle far fa-fw fa-trash-alt"></i>
                         <span class="align-middle">Delete</span>

@@ -253,6 +253,15 @@ func (s Scene) TestCaseDetail() *api.TestCase {
 	return nil
 }
 
+func (s Scene) TestCaseVersionDetail() *api.TestCaseVersion {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TestCaseVersion); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ModelResultList() *api.GenerationList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.GenerationList); ok {

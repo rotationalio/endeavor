@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -148,6 +150,20 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 	// TODO: add the attachments to the test case version
 
 	return out
+}
+
+// ContextString returns the input context as a human-readable string for display.
+// Empty or zero-valued context returns an empty string.
+func (t *TestCaseVersion) ContextString() (string, error) {
+	if t == nil || t.Context.IsZero() {
+		return "", nil
+	}
+
+	var buf bytes.Buffer
+	if err := json.Indent(&buf, t.Context, "", "  "); err != nil {
+		return string(t.Context), nil
+	}
+	return buf.String(), nil
 }
 
 //============================================================================
