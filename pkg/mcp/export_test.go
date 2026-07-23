@@ -5,6 +5,8 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/radish"
+	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/ulid"
 )
 
@@ -27,4 +29,13 @@ func RunIntegrationRefreshForTest(ctx context.Context, st *store.Store, integrat
 // PersistErrStatusForTest forwards to persistErrStatus for external tests (package mcp_test).
 func PersistErrStatusForTest(ctx context.Context, integrationID ulid.ULID, failure error, allowOAuthUpdate bool) (written types.Status, matchedFailure bool, persistErr error) {
 	return persistErrStatus(ctx, integrationID, failure, allowOAuthUpdate)
+}
+
+// RunRefreshControllerForTest runs the MCP refresh controller worker for external tests.
+func RunRefreshControllerForTest(ctx context.Context, st *store.Store, taskID int64, attempts int16, task RefreshControllerTask) error {
+	w := &refreshControllerWorker{store: st}
+	return w.Do(ctx, &radish.TaskInfo[*RefreshControllerTask]{
+		TaskMeta: &radishmodels.TaskMeta{ID: taskID, Attempts: attempts},
+		Task:     &task,
+	})
 }

@@ -1565,7 +1565,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                  "$ref": "#/components/schemas/ProviderStatusResponse"
                 },
                 "examples": {
                   "connected": {
@@ -1580,7 +1580,7 @@
                     "value": {
                       "success": false,
                       "status": "auth_required",
-                      "message": "inference connectivity check failed"
+                      "error": "inference connectivity check failed"
                     }
                   }
                 }
@@ -1717,6 +1717,45 @@
         }
       }
     },
+    "/v2/providers/{id}/refresh-catalog": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Refresh provider catalog",
+        "description": "Synchronously fetches the provider catalog and upserts models in the local registry.\nReturns `200` with provider status details for both success and provider-level failures.\n",
+        "operationId": "refreshV2ProviderCatalog",
+        "responses": {
+          "200": {
+            "description": "Catalog refresh completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/providers/{id}/test-connectivity": {
       "parameters": [
         {
@@ -1736,7 +1775,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                  "$ref": "#/components/schemas/ProviderStatusResponse"
                 },
                 "examples": {
                   "connected": {
@@ -1751,7 +1790,7 @@
                     "value": {
                       "success": false,
                       "status": "auth_required",
-                      "message": "inference connectivity check failed"
+                      "error": "inference connectivity check failed"
                     }
                   }
                 }
@@ -2017,7 +2056,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProviderConnectionTestResult"
+                  "$ref": "#/components/schemas/ProviderStatusResponse"
                 },
                 "examples": {
                   "connected": {
@@ -2032,7 +2071,7 @@
                     "value": {
                       "success": false,
                       "status": "error",
-                      "message": "catalog connectivity check failed"
+                      "error": "catalog connectivity check failed"
                     }
                   }
                 }
@@ -4001,7 +4040,7 @@
           "reg_required"
         ]
       },
-      "ProviderConnectionTestResult": {
+      "ProviderStatusResponse": {
         "type": "object",
         "required": [
           "success",
@@ -4010,16 +4049,24 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "Whether catalog and inference connectivity checks succeeded"
+            "description": "Whether the provider operation succeeded"
           },
           "status": {
             "$ref": "#/components/schemas/ProviderStatus"
           },
-          "message": {
+          "error": {
             "type": "string",
             "description": "Error detail when `success` is false"
           }
         }
+      },
+      "ProviderConnectionTestResult": {
+        "deprecated": true,
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ProviderStatusResponse"
+          }
+        ]
       },
       "Integration": {
         "type": "object",

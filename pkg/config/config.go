@@ -49,6 +49,7 @@ type Config struct {
 	Inference         InferenceConfig
 	Horizon           horizon.Config
 	MCP               MCPConfig
+	Catalog           CatalogConfig
 	Tasks             TasksConfig
 	Daikon            DaikonConfig `ignored:"true"` // ignored because it is loaded from radish environment variables
 	Telemetry         TelemetryConfig

@@ -20,6 +20,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/beacon"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/catalog"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/daikon"
@@ -121,14 +122,27 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the background task queue and domain workers.
-	if err = daikon.Init(s.conf.Daikon, s.store); err != nil {
+	// Initialize the background task queue. Production uses the store connection;
+	// tests fall back to the unmanaged config when the store has no SQLDB.
+	daikonCfg := s.conf.Daikon
+	if conn, sqlErr := s.store.SQLDB(); sqlErr == nil {
+		daikonCfg.ManagedDB = true
+		daikonCfg.Conn = conn
+	} else if !errors.Is(sqlErr, errors.ErrNotImplemented) {
+		return nil, fmt.Errorf("daikon init: %w", sqlErr)
+	}
+	if err = daikon.Init(daikonCfg); err != nil {
 		return nil, fmt.Errorf("daikon init: %w", err)
 	}
 
 	// Initialize the MCP gateway
 	if err = mcp.Initialize(s.store); err != nil {
 		return nil, fmt.Errorf("mcp init: %w", err)
+	}
+
+	// Initialize catalog sync workers
+	if err = catalog.Initialize(s.store); err != nil {
+		return nil, fmt.Errorf("catalog init: %w", err)
 	}
 
 	// Initialize Beacon
@@ -238,6 +252,9 @@ func (s *Server) Serve() (err error) {
 	// Start the MCP gateway now that the task queue has been started
 	mcp.Start()
 
+	// Start catalog sync controller when enabled
+	catalog.Start()
+
 	// Start Horizon task archive refresh after the task queue is running.
 	if err = beacon.Start(context.Background()); err != nil {
 		return err
@@ -308,6 +325,9 @@ func (s *Server) Shutdown() (err error) {
 			err = errors.Join(err, fmt.Errorf("could not shutdown store: %w", serr))
 		}
 	}
+
+	// Shutdown catalog sync before mcp and daikon
+	catalog.Shutdown(ctx)
 
 	// Shutdown the mcp subsystem before daikon
 	mcp.Shutdown()
