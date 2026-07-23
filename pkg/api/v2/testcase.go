@@ -1,6 +1,7 @@
 package api
 
 import (
+	"database/sql"
 	"net/http"
 	"slices"
 	"strings"
@@ -10,7 +11,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 // Detail view of a test case (can be versioned to support different modalities).
@@ -71,6 +74,9 @@ type TestCaseList struct {
 
 type TestCaseListQuery struct {
 	paging.PageQuery
+	Agent      string `json:"agent,omitempty"`      // optional agent ID or slug to filter by
+	Task       string `json:"task,omitempty"`       // optional task ID or slug to filter by
+	Experiment string `json:"experiment,omitempty"` // optional experiment ID or slug to filter by
 }
 
 //============================================================================
@@ -199,12 +205,16 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("context"))
 	}
 
-	if merr := t.ContextType.Validate(); merr != nil {
-		err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
+	if t.ContextType.IsUnknown() {
+		err = errors.ValidationError(err, errors.MissingField("context_type"))
 	} else {
-		// Context type must be text or application types.
-		if !t.ContextType.IsText() && !t.ContextType.IsApplication() {
-			err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
+		if merr := t.ContextType.Validate(); merr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
+		} else {
+			// Context type must be text or application types.
+			if (!t.ContextType.IsText() && !t.ContextType.IsApplication()) || t.ContextType.IsUnknown() {
+				err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
+			}
 		}
 	}
 
@@ -219,4 +229,120 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 	}
 
 	return err
+}
+
+//============================================================================
+// TestCaseListQuery Methods
+//============================================================================
+
+func (t *TestCaseListQuery) Normalize() {
+	if t == nil {
+		return
+	}
+
+	t.Agent = strings.TrimSpace(t.Agent)
+	t.Task = strings.TrimSpace(t.Task)
+	t.Experiment = strings.TrimSpace(t.Experiment)
+}
+
+func (t *TestCaseListQuery) Validate() (err error) {
+	if t == nil {
+		return nil
+	}
+
+	t.Normalize()
+	if t.Agent != "" {
+		// Validate that the agent is either a valid ULID or a valid slug.
+		if _, perr := ulid.Parse(t.Agent); perr != nil {
+			if perr := slugify.Validate(t.Agent); perr != nil {
+				err = errors.ValidationError(err, errors.IncorrectField("agent", "must be a valid ULID or slug"))
+			}
+		}
+	}
+
+	if t.Task != "" {
+		// Validate that the task is either a valid ULID or a valid slug.
+		if _, perr := ulid.Parse(t.Task); perr != nil {
+			if perr := slugify.Validate(t.Task); perr != nil {
+				err = errors.ValidationError(err, errors.IncorrectField("task", "must be a valid ULID or slug"))
+			}
+		}
+	}
+
+	if t.Experiment != "" {
+		// Validate that the experiment is either a valid ULID or a valid slug.
+		if _, perr := ulid.Parse(t.Experiment); perr != nil {
+			if perr := slugify.Validate(t.Experiment); perr != nil {
+				err = errors.ValidationError(err, errors.IncorrectField("experiment", "must be a valid ULID or slug"))
+			}
+		}
+	}
+
+	return err
+}
+
+func (t *TestCaseListQuery) Filter(ordering string) (f *filter.Filter) {
+	f = t.PageQuery.Filter(ordering)
+
+	if t.Agent != "" {
+		if agentID, err := ulid.Parse(t.Agent); err == nil {
+			f = f.Where("agent_id", filter.Eq, agentID)
+		} else {
+			f = f.Where("agent_slug", filter.Eq, t.Agent)
+		}
+	}
+
+	if t.Task != "" {
+		if taskID, err := ulid.Parse(t.Task); err == nil {
+			f = f.Where("task_id", filter.Eq, taskID)
+		} else {
+			f = f.Where("task_slug", filter.Eq, t.Task)
+		}
+	}
+
+	if t.Experiment != "" {
+		if experimentID, err := ulid.Parse(t.Experiment); err == nil {
+			f = f.Where("experiment_id", filter.Eq, experimentID)
+		} else {
+			f = f.Where("experiment_slug", filter.Eq, t.Experiment)
+		}
+	}
+
+	return f
+}
+
+func (t *TestCaseListQuery) AgentParam(prefix string) (sql.NamedArg, bool) {
+	if t.Agent == "" {
+		return sql.NamedArg{}, false
+	}
+
+	if agentID, err := ulid.Parse(t.Agent); err == nil {
+		return sql.NamedArg{Name: prefix + "id", Value: agentID}, true
+	} else {
+		return sql.NamedArg{Name: prefix + "slug", Value: t.Agent}, true
+	}
+}
+
+func (t *TestCaseListQuery) TaskParam(prefix string) (sql.NamedArg, bool) {
+	if t.Task == "" {
+		return sql.NamedArg{}, false
+	}
+
+	if taskID, err := ulid.Parse(t.Task); err == nil {
+		return sql.NamedArg{Name: prefix + "id", Value: taskID}, true
+	} else {
+		return sql.NamedArg{Name: prefix + "slug", Value: t.Task}, true
+	}
+}
+
+func (t *TestCaseListQuery) ExperimentParam(prefix string) (sql.NamedArg, bool) {
+	if t.Experiment == "" {
+		return sql.NamedArg{}, false
+	}
+
+	if experimentID, err := ulid.Parse(t.Experiment); err == nil {
+		return sql.NamedArg{Name: prefix + "id", Value: experimentID}, true
+	} else {
+		return sql.NamedArg{Name: prefix + "slug", Value: t.Experiment}, true
+	}
 }

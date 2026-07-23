@@ -146,7 +146,6 @@ func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 		}
 	}
 
-	// TODO: do we need to redirect or do other HTMX handling here?
 	if htmx.IsHTMXRequest(c) {
 		htmx.TriggerCreateEvent(c, htmx.HTMXTestCase)
 		return nil
@@ -163,6 +162,8 @@ const (
 )
 
 // Retrieves the test case by ID and either renders a template or returns a JSON response.
+// The test case also retrieves the latest version of the test case. All other versions
+// should be retrieved via the RetrieveTestCaseVersion endpoint.
 func (s *Server) RetrieveTestCase(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
@@ -176,6 +177,7 @@ func (s *Server) RetrieveTestCase(htmlName string) HandlerFunc {
 			return herr
 		}
 
+		// TODO: ensure latest version of the test case is retrieved.
 		if testcase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
@@ -233,6 +235,12 @@ func (s *Server) RetrieveTestCaseVersion(ctx context.Context, c *gin.Context) (h
 	return nil
 }
 
+// Update TestCase is a single endpoint for both updating a test case and creating a
+// new test case version where appropriate. If only the test case name, description,
+// etc. is being updated, a new version is not created. If the test case version has
+// changed w.r.t the latest version, a new version is created.
+//
+// This endpoint uses the TestCaseForm for input and returns the test case detail.
 func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
