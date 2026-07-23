@@ -57,6 +57,9 @@ func Initialize(reload func() error) error {
 			return
 		}
 
+		// TODO: find any scheduled tasks for beacon refresh and cancel them once
+		// radish has a way to do this without an id.
+
 		initErr = daikon.Register(&beaconRefreshWorker{})
 	})
 	return initErr

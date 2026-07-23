@@ -134,6 +134,9 @@ func (w *integrationRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo
 }
 
 func registerWorkers(st *store.Store) error {
+	// TODO: find any scheduled tasks for beacon refresh and cancel them once
+	// radish has a way to do this without an id.
+
 	if err := daikon.Register(&refreshControllerWorker{store: st}); err != nil {
 		return err
 	}
