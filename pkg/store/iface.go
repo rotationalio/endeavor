@@ -43,6 +43,7 @@ type withReadTxBackend interface {
 // that all new model interfaces are added to this interface.
 type CompleteStore interface {
 	AgentStore
+	AgentTestCaseStore
 	BAOStore
 	CategoryStore
 	CommentStore
@@ -94,6 +95,10 @@ type AgentStore interface {
 	UpdateAgent(*models.Agent) error
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	DeleteAgent(sql.NamedArg) (sql.Result, error)
+}
+
+type AgentTestCaseStore interface {
+	ListTestCasesForAgent(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 }
 
 type BAOStore interface {
@@ -195,6 +200,7 @@ type ExperimentStore interface {
 }
 
 type ExperimentTestCaseStore interface {
+	ListTestCasesForExperiment(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	ListExperimentTestCases(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error)
 	CreateExperimentTestCase(*models.ExperimentTestCase) (sql.Result, error)
 	RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error)
@@ -421,6 +427,7 @@ type TaskStore interface {
 }
 
 type TaskTestCaseStore interface {
+	ListTestCasesForTask(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	ListTaskTestCases(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
 	CreateTaskTestCase(*models.TaskTestCase) (sql.Result, error)
 	RetrieveTaskTestCase(taskID, testCaseID ulid.ULID) (*models.TaskTestCase, error)

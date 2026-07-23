@@ -13,6 +13,7 @@ import (
 )
 
 // A file that can be uploaded by the user, mostly for use in LLM contexts.
+// TODO: convert ContentType to media.Type and use media.Type library for validation and extraction.
 type Media struct {
 	tidal.BaseModel
 	Name          string         // File name; defaults to the original 'filename.ext'
