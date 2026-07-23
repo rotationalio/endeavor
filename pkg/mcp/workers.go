@@ -25,7 +25,8 @@ const (
 
 // RefreshControllerTask scans integrations and enqueues refresh work.
 type RefreshControllerTask struct {
-	Startup bool `json:"startup"`
+	Startup    bool   `json:"startup"`
+	Generation uint64 `json:"generation"`
 }
 
 func (t *RefreshControllerTask) Kind() string { return kindRefreshController }
@@ -45,6 +46,14 @@ func (w *refreshControllerWorker) Retry(info *radish.TaskInfo[*RefreshController
 func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[*RefreshControllerTask]) (err error) {
 	task := info.Task
 
+	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
+		rlog.DebugAttrs(ctx, "mcp refresh: skip stale controller task",
+			slog.Uint64("generation", task.Generation),
+			slog.Uint64("current_generation", daikon.Epoch()),
+		)
+		return nil
+	}
+
 	var cfg config.Config
 	if cfg, err = config.Get(); err != nil {
 		return err
@@ -58,6 +67,19 @@ func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[
 		slog.Duration("refresh_controller_interval", mcpCfg.RefreshControllerInterval),
 		slog.Duration("integration_refresh_interval", mcpCfg.IntegrationRefreshInterval),
 	)
+
+	if info.Attempts <= 1 {
+		next := &RefreshControllerTask{Startup: false, Generation: task.Generation}
+		if _, err = daikon.Schedule(
+			teltrace.DetachContextForAsync(ctx),
+			next,
+			time.Now().Add(mcpCfg.RefreshControllerInterval),
+		); err != nil {
+			rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
+			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
+			return err
+		}
+	}
 
 	if _, ok := SnapshotGateway(); !ok {
 		rlog.DebugAttrs(ctx, "mcp refresh: skip; gateway not initialized")
@@ -85,22 +107,9 @@ func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[
 				slog.String("integration_id", integration.ID.String()),
 			)
 			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.queue_refresh_failed", attrs.ULID(resource.Integration, integration.ID))
-			return err
+			continue
 		}
 	}
-
-	next := &RefreshControllerTask{Startup: false}
-	var id int64
-	if id, err = daikon.Schedule(
-		teltrace.DetachContextForAsync(ctx),
-		next,
-		time.Now().Add(mcpCfg.RefreshControllerInterval),
-	); err != nil {
-		rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
-		teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
-		return err
-	}
-	setControllerTaskID(id)
 
 	rlog.DebugAttrs(ctx, "completed mcp refresh controller task")
 	return nil
@@ -134,9 +143,6 @@ func (w *integrationRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo
 }
 
 func registerWorkers(st *store.Store) error {
-	// TODO: find any scheduled tasks for beacon refresh and cancel them once
-	// radish has a way to do this without an id.
-
 	if err := daikon.Register(&refreshControllerWorker{store: st}); err != nil {
 		return err
 	}

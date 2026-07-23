@@ -84,6 +84,12 @@ var (
 	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
 
+	// Catalog errors
+	ErrProviderNoDefaultCred        = errors.New("provider has no default credential")
+	ErrProviderMultipleDefaultCreds = errors.New("provider has multiple default credentials")
+	ErrProviderRequired             = errors.New("provider is required")
+	ErrStoreRequired                = errors.New("store is required")
+
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
 	ErrNotImplemented = errors.New("this operation is not implemented")

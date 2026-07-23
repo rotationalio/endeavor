@@ -65,6 +65,8 @@ var testEnv = contest.Env{
 	"ENDEAVOR_HORIZON_RENDERER_CACHE_SIZE":                           "4",
 	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
 	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1s",
+	"ENDEAVOR_CATALOG_SYNC_CONTROLLER_INTERVAL":                      "10m",
+	"ENDEAVOR_CATALOG_PROVIDER_SYNC_INTERVAL":                        "30m",
 	"ENDEAVOR_COMPASS_BASE":                                          "http://compass.example.com/",
 	"ENDEAVOR_COMPASS_TIMEOUT":                                       "150s",
 	"ENDEAVOR_TASKS_ENABLE_LOADER":                                   "true",
@@ -156,6 +158,10 @@ var validConfig = config.Config{
 	MCP: config.MCPConfig{
 		RefreshControllerInterval:  1 * time.Minute,
 		IntegrationRefreshInterval: 1 * time.Second,
+	},
+	Catalog: config.CatalogConfig{
+		SyncControllerInterval: 10 * time.Minute,
+		ProviderSyncInterval:   30 * time.Minute,
 	},
 	Tasks: config.TasksConfig{
 		EnableLoader: true,

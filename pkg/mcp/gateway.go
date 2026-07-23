@@ -27,10 +27,6 @@ var (
 
 	// tracer instruments MCP operations in this package.
 	tracer = otel.Tracer("go.rtnl.ai/endeavor/mcp")
-
-	// Used to track the ID of the controller task so it can be cancelled on shutdown.
-	controllerMu     sync.Mutex
-	controllerTaskID int64
 )
 
 // Handles the context, pagination, conversion of Endeavor datatypes to and from
@@ -77,11 +73,9 @@ func Initialize(st *store.Store) error {
 // called before calling Start, otherwise Start will panic.
 func Start() {
 	startonce.Do(func() {
-		id, err := daikon.Enqueue(context.Background(), &RefreshControllerTask{Startup: true})
-		if err != nil {
+		if _, err := daikon.Enqueue(context.Background(), &RefreshControllerTask{Startup: true, Generation: daikon.Epoch()}); err != nil {
 			panic(err)
 		}
-		setControllerTaskID(id)
 	})
 }
 
@@ -99,7 +93,7 @@ func SnapshotGateway() (*Gateway, bool) {
 // [setIntegrationStatus], which uses [SnapshotGateway] ([gwMu.RLock]). Holding the
 // exclusive lock across CloseAll would deadlock the same goroutine.
 func Shutdown() {
-	cancelControllerTask(context.Background())
+	daikon.BumpEpoch()
 
 	gwMu.Lock()
 	if gwSingleton == nil {
@@ -117,22 +111,4 @@ func Shutdown() {
 	gwMu.Unlock()
 	initonce = sync.Once{}  // allow re-Initialize in tests
 	startonce = sync.Once{} // allow re-Start in tests
-}
-
-// setControllerTaskID sets the ID of the controller task so it can be cancelled on shutdown.
-func setControllerTaskID(id int64) {
-	controllerMu.Lock()
-	controllerTaskID = id
-	controllerMu.Unlock()
-}
-
-// cancelControllerTask cancels the controller task so it does not run again on shutdown.
-func cancelControllerTask(ctx context.Context) {
-	controllerMu.Lock()
-	id := controllerTaskID
-	controllerTaskID = 0
-	controllerMu.Unlock()
-	if id != 0 {
-		_ = daikon.Cancel(ctx, id)
-	}
 }

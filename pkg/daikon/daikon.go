@@ -55,6 +55,33 @@
 // Endeavor does not define ENDEAVOR_RADISH_* variables. Connection settings are
 // always managed through the Endeavor store in production; see
 // [config.DaikonConfig.RadishConfig].
+//
+// # Controller epochs
+//
+// Periodic controllers that self-reschedule (catalog sync, MCP refresh, beacon
+// refresh, and similar) should only have one active controller chain per server
+// run. Persisted tasks can outlive a process, so each controller task should
+// carry a generation field stamped from [Epoch].
+//
+// [Start] begins the server-run epoch. Domain Start functions enqueue the first
+// controller task with [Epoch]. Successors inherit that generation. Domain
+// Shutdown functions call [BumpEpoch] so scheduled successors are rejected on
+// delivery. Workers skip tasks when [IsStaleEpoch] reports true on the first
+// attempt (retries skip the check so transient schedule failures can recover).
+//
+// Example:
+//
+//	// on package Start:
+//	gen := daikon.Epoch()
+//	daikon.Enqueue(ctx, &MyControllerTask{Generation: gen})
+//
+//	// on package Shutdown:
+//	daikon.BumpEpoch()
+//
+//	// in the worker:
+//	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
+//	    return nil
+//	}
 package daikon
 
 import (
@@ -134,6 +161,7 @@ func Init(cfg config.DaikonConfig, st *store.Store) error {
 		mu.Lock()
 		instance = tasks
 		mu.Unlock()
+		resetEpoch()
 	})
 	return initErr
 }
@@ -156,6 +184,7 @@ func Start() error {
 			startErr = ErrNotInitialized
 			return
 		}
+		beginEpoch()
 		startErr = r.Run()
 	})
 	return startErr
@@ -173,6 +202,7 @@ func Shutdown() {
 	mu.Unlock()
 	initOnce = sync.Once{}
 	startOnce = sync.Once{}
+	resetEpoch()
 }
 
 // Get returns the global Radish instance and whether it is initialized.

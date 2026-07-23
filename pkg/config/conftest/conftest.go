@@ -127,6 +127,10 @@ func Unmarked() config.Config {
 			RefreshControllerInterval:  time.Minute,
 			IntegrationRefreshInterval: time.Second,
 		},
+		Catalog: config.CatalogConfig{
+			SyncControllerInterval: 5 * time.Minute,
+			ProviderSyncInterval:   time.Hour,
+		},
 		Blobs: blobs.Config{
 			URI: "file:///tmp/blobs",
 		},

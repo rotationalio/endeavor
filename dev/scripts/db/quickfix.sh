@@ -26,3 +26,7 @@ psql -c "ALTER TABLE model_governance_policies ADD CONSTRAINT fk_model_governanc
 
 # Add status column to provider_credentials table
 psql -c "ALTER TABLE provider_credentials ADD COLUMN IF NOT EXISTS status enumify NOT NULL DEFAULT 'unknown'"
+
+# Widen model cost columns for per-token USD pricing
+psql -c "ALTER TABLE models ALTER COLUMN input_cost TYPE NUMERIC(15,8)"
+psql -c "ALTER TABLE models ALTER COLUMN output_cost TYPE NUMERIC(15,8)"
