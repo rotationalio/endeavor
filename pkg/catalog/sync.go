@@ -23,7 +23,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -110,6 +109,8 @@ func (s *providerSyncer) sync(ctx context.Context) (status types.Status, err err
 		return types.StatusError, err
 	}
 
+	// TODO: return an iterator type here instead of a list of models so we can
+	// use pagination or streaming on the catalog fetch client
 	if catalog, err = providerClient.FetchCatalog(ctx, policies...); err != nil {
 		status = client.StatusFromError(err)
 		if perr := s.persistStatus(ctx, provider, providerCred, status); perr != nil {
@@ -167,6 +168,7 @@ func (s *providerSyncer) persistStatus(ctx context.Context, provider *models.Pro
 //===============================================
 
 // applyCatalog diffs the fetched catalog against stored models in a single write transaction.
+// TODO: make this deal with iterators/cursors instead of loading all models into memory
 func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Provider, catalog []horizoncatalog.Model) error {
 	return s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		licenses, err := preloadLicenses(tx)
@@ -309,7 +311,6 @@ func (s *providerSyncer) deleteModel(tx *store.Txn, stored *models.Model) error 
 	if _, err := tx.DeleteModel(stored.ID); err != nil {
 		if errors.Is(err, endeavorerrors.ErrDeleteRestricted) || errors.Is(err, endeavorerrors.TidalErrDeleteRestricted) {
 			stored.Restricted = true
-			stored.Published = fields.Timestamp{}
 			return tx.UpdateModel(stored)
 		}
 		return err
