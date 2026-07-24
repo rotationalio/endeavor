@@ -420,6 +420,8 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
+			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
+			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
 		}
 
 		testcases := v2a.Group("/testcases")
@@ -436,6 +438,14 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion))
 			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
+		}
+
+		metrics := v2a.Group("/metrics")
+		{
+			metrics.GET("/:id", Handler("api.v2.retrieveMetric", s.RetrieveMetric(metricDetailTemplate)))
+			metrics.GET("/:id/edit", Handler("api.v2.editMetricForm", s.RetrieveMetric(metricEditTemplate)))
+			metrics.PUT("/:id", Handler("api.v2.updateMetric", s.UpdateMetric))
+			metrics.DELETE("/:id", Handler("api.v2.deleteMetric", s.DeleteMetric))
 		}
 
 		users := v2a.Group("/users")

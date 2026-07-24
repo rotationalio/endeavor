@@ -318,11 +318,13 @@ type MediaStore interface {
 
 type MetricStore interface {
 	ListMetrics(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (tidal.Cursor[*models.Metric], error)
 	CreateMetric(*models.Metric) (sql.Result, error)
-	RetrieveMetric(ulid.ULID) (*models.Metric, error)
-	RetrieveMetricByTaskSlug(ulid.ULID, string) (*models.Metric, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	RetrieveMetric(sql.NamedArg) (*models.Metric, error)
 	UpdateMetric(*models.Metric) error
-	DeleteMetric(ulid.ULID) (sql.Result, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	DeleteMetric(sql.NamedArg) (sql.Result, error)
 }
 
 type ModelStore interface {
