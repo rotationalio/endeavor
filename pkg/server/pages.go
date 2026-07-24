@@ -470,8 +470,9 @@ func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *err
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
-		// Add tasks to the scene.
+		// Add tasks and agent ID to the scene.
 		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
+		out["AgentID"] = session.AgentID
 	}
 
 	c.HTML(http.StatusOK, "studio/experiments/index.html", out)
