@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -14,11 +15,12 @@ import (
 //===========================================================================
 
 const (
-	ListTestCases    = "ListTestCases"
-	CreateTestCase   = "CreateTestCase"
-	RetrieveTestCase = "RetrieveTestCase"
-	UpdateTestCase   = "UpdateTestCase"
-	DeleteTestCase   = "DeleteTestCase"
+	ListTestCases         = "ListTestCases"
+	CreateTestCase        = "CreateTestCase"
+	RetrieveTestCase      = "RetrieveTestCase"
+	UpdateTestCase        = "UpdateTestCase"
+	DeleteTestCase        = "DeleteTestCase"
+	CreateCompassTestCase = "CreateCompassTestCase"
 )
 
 func (s *Store) ListTestCases(filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
@@ -68,4 +70,15 @@ func (s *Store) DeleteTestCase(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteTestCase(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteTestCase))
+}
+
+func (s *Store) CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnCreateCompassTestCase != nil {
+		s.calls[CreateCompassTestCase]++
+		return s.OnCreateCompassTestCase(taskID, testCase, testCaseVersion)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateCompassTestCase))
 }

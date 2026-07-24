@@ -21,6 +21,7 @@ const (
 	RetrieveExperiment = "RetrieveExperiment"
 	UpdateExperiment   = "UpdateExperiment"
 	DeleteExperiment   = "DeleteExperiment"
+	CreateExperiments  = "CreateExperiments"
 )
 
 func (s *Store) ListExperiments(filter filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
@@ -78,6 +79,17 @@ func (s *Store) DeleteExperiment(arg sql.NamedArg) (sql.Result, error) {
 		return s.OnDeleteExperiment(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteExperiment))
+}
+
+func (s *Store) CreateExperiments(experiments []*models.Experiment) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnCreateExperiments != nil {
+		s.calls[CreateExperiments]++
+		return s.OnCreateExperiments(experiments)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateExperiments))
 }
 
 //===========================================================================

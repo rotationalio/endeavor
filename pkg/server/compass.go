@@ -1,650 +1,591 @@
-//go:build ignore
-
-// FIXME: (v2-store) keep legacy Compass handlers behind build tag until v2-only Compass flow is implemented.
-
 package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/compass/v1"
+	"go.rtnl.ai/endeavor/pkg/compass"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
-	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
-func (s *Server) GenerateDomain(c *gin.Context) {
-	var (
-		in  *compass.GenerateDomainRequest
-		err error
-	)
+const (
+	generateDomainTemplate  = "workspace/compass/partials/domain.html"
+	deleteContextTemplate   = "workspace/compass/partials/delete_context.html"
+	previewAgentTemplate    = "workspace/compass/partials/preview_agent.html"
+	tasksAndMetricsTemplate = "workspace/compass/partials/tasks_and_metrics.html"
+	deleteTaskTemplate      = "workspace/compass/partials/delete_task.html"
+	deleteMetricTemplate    = "workspace/compass/partials/delete_metric.html"
+	testCasesTemplate       = "workspace/compass/partials/test_cases.html"
+	testCasesListTemplate   = "workspace/compass/partials/test_cases_list.html"
+	experimentTemplate      = "workspace/compass/partials/experiment.html"
+	deleteTestCaseTemplate  = "workspace/compass/partials/delete_test_case.html"
+	experimentListTemplate  = "workspace/compass/partials/experiment_list.html"
+	modelOptionsTemplate    = "workspace/compass/partials/model_options.html"
+)
 
-	_, _, spanEnd := newSpan(c, "api.getDomain")
-	defer func() { spanEnd("got domain", err) }()
+func (s *Server) GenerateDomain(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in  *compass.GenerateDomainRequest
+			out *compass.GenerateDomainResponse
+			err error
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse generate domain request")
+		}
+
+		if err = in.Validate(); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "invalid generate domain request")
+		}
+
+		if out, err = s.compass.GenerateDomain(compassRequestContext(c), in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not generate domain")
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse generate domain request"))
-		return
-	}
-
-	if err = in.Validate(); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
-	}
-
-	out, err := s.compass.GenerateDomain(compassRequestContext(c), in)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not generate domain"))
-		return
-	}
-
-	data := scene.New(c).WithAPIData(out)
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/domain.html", data)
 }
 
-func (s *Server) DeleteContext(c *gin.Context) {
-	var (
-		err error
-	)
-	_, _, spanEnd := newSpan(c, "api.deleteContext")
-	defer func() { spanEnd("deleted context", err) }()
+func (s *Server) DeleteContext(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(nil),
+		})
+
+		return nil
 	}
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/delete_context.html", nil)
 }
 
-func (s *Server) GenerateAgentPreview(c *gin.Context) {
-	var (
-		in  *compass.GenerateAgentPreviewRequest
-		err error
-	)
-	_, _, spanEnd := newSpan(c, "api.defineBusinessObjective")
-	defer func() { spanEnd("defined business objective", err) }()
+func (s *Server) GenerateAgentPreview(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in  *compass.GenerateAgentPreviewRequest
+			out *compass.GenerateAgentPreviewResponse
+			err error
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse preview agent request")
+		}
+
+		if err = in.Validate(); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "invalid preview agent request")
+		}
+
+		if out, err = s.compass.GenerateAgentPreview(compassRequestContext(c), in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not generate agent preview")
+		}
+
+		// Pass the name and description to be included in the response.
+		// This is needed because the preview step is rendered before the agent is created.
+		if out.Name == "" {
+			out.Name = in.Name
+		}
+
+		if out.Description == "" {
+			out.Description = in.Description
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse preview agent request"))
-		return
-	}
-
-	if err = in.Validate(); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error(err))
-		return
-	}
-
-	out, err := s.compass.GenerateAgentPreview(compassRequestContext(c), in)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not define business objective"))
-		return
-	}
-
-	// Pass the name and description to be included in the response.
-	// This is needed because the preview step is rendered before the agent is created.
-	if out.Name == "" {
-		out.Name = in.Name
-	}
-
-	if out.Description == "" {
-		out.Description = in.Description
-	}
-
-	data := scene.New(c).WithAPIData(out)
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/preview_agent.html", data)
 }
 
-func (s *Server) GenerateTasksAndMetrics(c *gin.Context) {
-	var (
-		in  *compass.GenerateTasksAndMetricsRequest
-		err error
-	)
-	_, _, spanEnd := newSpan(c, "api.createTasksAndMetrics")
-	defer func() { spanEnd("created tasks and metrics", err) }()
+func (s *Server) GenerateTasksAndMetrics(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in  *compass.GenerateTasksAndMetricsRequest
+			out *compass.GenerateTasksAndMetricsResponse
+			err error
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse generate tasks and metrics request")
+		}
+
+		if out, err = s.compass.GenerateTasksAndMetrics(compassRequestContext(c), in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not generate tasks and metrics")
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse generate tasks and metrics request"))
-		return
-	}
-
-	out, err := s.compass.GenerateTasksAndMetrics(compassRequestContext(c), in)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not generate tasks and metrics"))
-		return
-	}
-
-	data := scene.New(c).WithAPIData(out)
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/tasks_and_metrics.html", data)
 }
 
-func (s *Server) DeleteCompassAgentTask(c *gin.Context) {
-	var (
-		err  error
-		pane int
-	)
-	_, _, spanEnd := newSpan(c, "api.deleteCompassAgentTask")
-	defer func() { spanEnd("deleted compass agent task", err) }()
+func (s *Server) DeleteCompassAgentTask(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err  error
+			pane int
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
+		}
+
+		out := &compass.DeleteTaskResponse{
+			Pane: pane,
+		}
+
+		c.Header(htmx.HXTriggerAfterSettle, "compass-task-deleted")
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
-		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
-		return
-	}
-
-	out := &compass.DeleteTaskResponse{
-		Pane: pane,
-	}
-
-	c.Header(htmx.HXTriggerAfterSettle, "compass-task-deleted")
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/delete_task.html", out)
 }
 
-func (s *Server) DeleteCompassAgentMetric(c *gin.Context) {
-	var (
-		err    error
-		pane   int
-		metric int
-	)
-	_, _, spanEnd := newSpan(c, "api.deleteCompassAgentMetric")
-	defer func() { spanEnd("deleted compass agent metric", err) }()
+func (s *Server) DeleteCompassAgentMetric(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err    error
+			pane   int
+			metric int
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
+		}
+
+		if metric, err = strconv.Atoi(c.Query("metric")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "metric must be a valid integer")
+		}
+
+		out := &compass.DeleteMetricResponse{
+			Pane:   pane,
+			Metric: metric,
+		}
+
+		c.Header(htmx.HXTriggerAfterSettle, "compass-metric-deleted")
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
-		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
-		return
-	}
-
-	if metric, err = strconv.Atoi(c.Query("metric")); err != nil {
-		c.JSON(http.StatusBadRequest, api.Error("metric must be a valid integer"))
-		return
-	}
-
-	out := &compass.DeleteMetricResponse{
-		Pane:   pane,
-		Metric: metric,
-	}
-
-	c.Header(htmx.HXTriggerAfterSettle, "compass-metric-deleted")
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/delete_metric.html", out)
 }
 
 // CreateCompassAgentTasks creates multiple tasks and their associated metrics for an
 // agent in one request for the Compass workflow.
-func (s *Server) CreateCompassAgentTasks(c *gin.Context) {
-	var (
-		in      *compass.TasksAndMetrics
-		err     error
-		agentID ulid.ULID
-	)
-	ctx, span, spanEnd := newSpan(c, "api.createCompassAgentTasks")
-	defer func() { spanEnd("bulk created compass agent tasks", err) }()
+func (s *Server) CreateCompassAgentTasks(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in      *compass.TasksAndMetrics
+			err     error
+			agentID ulid.ULID
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
-	if agentID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Error("agent not found"))
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Agent, agentID))
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse create compass agent tasks request"))
-		return
-	}
-
-	if len(in.Tasks) == 0 {
-		c.JSON(http.StatusBadRequest, api.Error("tasks must not be empty"))
-		return
-	}
-
-	// Deduplicate by normalized task name so only one row is created per title.
-	seen := make(map[string]struct{}, len(in.Tasks))
-	deduped := make([]*api.Task, 0, len(in.Tasks))
-	for _, t := range in.Tasks {
-		if t == nil {
-			continue
-		}
-		key := strings.ToLower(strings.TrimSpace(t.Name))
-		if key == "" {
-			continue
-		}
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
-		deduped = append(deduped, t)
-	}
-
-	if len(deduped) == 0 {
-		c.JSON(http.StatusBadRequest, api.Error("tasks must not be empty"))
-		return
-	}
-
-	prepared := make([]*models.Task, 0, len(deduped))
-	for _, taskIn := range deduped {
-		var task *models.Task
-
-		if err = taskIn.Validate(true); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-			return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
 		}
 
-		if task, err = taskIn.Model(); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not convert task data"))
-			return
+		if agentID, err = ulid.Parse(c.Param("id")); err != nil {
+			return api.Error(http.StatusNotFound, err, "agent not found")
 		}
-		task.AgentID = agentID
-		// TODO: removed flask computed metrics here; add them back if necessary
-		// or remove this TODO when compass is updated for the endeavor horizon
-		// runner.
-		prepared = append(prepared, task)
-	}
 
-	var createdTasks []*models.Task
-	if createdTasks, err = s.store.CreateCompassAgentTasks(ctx, prepared); err != nil {
-		if errors.Is(err, errors.ErrAlreadyExists) {
-			c.JSON(http.StatusConflict, api.Error("task already exist"))
-			return
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse create compass agent tasks request")
 		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create compass agent tasks"))
-		return
-	} else {
+
+		if len(in.Tasks) == 0 {
+			return api.Error(http.StatusBadRequest, errors.New("tasks must not be empty"), "tasks must not be empty")
+		}
+
+		// Deduplicate by normalized task name so only one row is created per title.
+		seen := make(map[string]struct{}, len(in.Tasks))
+		deduped := make([]*api.Task, 0, len(in.Tasks))
+		for _, t := range in.Tasks {
+			if t == nil {
+				continue
+			}
+			key := strings.ToLower(strings.TrimSpace(t.Name))
+			if key == "" {
+				continue
+			}
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+			deduped = append(deduped, t)
+		}
+
+		if len(deduped) == 0 {
+			return api.Error(http.StatusBadRequest, errors.New("tasks must not be empty"), "tasks must not be empty")
+		}
+
+		prepared := make([]*models.Task, 0, len(deduped))
+		for _, taskIn := range deduped {
+			var task *models.Task
+
+			if err = taskIn.Validate(http.MethodPost); err != nil {
+				return api.Error(http.StatusUnprocessableEntity, err, "invalid task")
+			}
+
+			if task, err = taskIn.Model(); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not convert task data")
+			}
+			task.AgentID = agentID
+			// TODO: removed flask computed metrics here; add them back if necessary
+			// or remove this TODO when compass is updated for the endeavor horizon
+			// runner.
+			prepared = append(prepared, task)
+		}
+
+		var createdTasks []*models.Task
+		if createdTasks, err = s.store.CreateCompassAgentTasks(ctx, prepared); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
 		telemetry.IncrTasksCounter(ctx, telemetry.UserAttributes(c)...)
-	}
 
-	if len(createdTasks) != len(deduped) {
-		c.JSON(http.StatusInternalServerError, api.Error("could not process created tasks"))
-		return
-	}
-	out := make([]*api.Task, 0, len(createdTasks))
-	for i, task := range createdTasks {
-		var apiTask *api.Task
-		if apiTask, err = api.NewTask(task); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not process created tasks"))
-			return
+		if len(createdTasks) != len(deduped) {
+			fmt.Println("createdTasks", createdTasks)
+			fmt.Println("deduped", deduped)
+			return api.Error(http.StatusInternalServerError, errors.New("could not process created tasks"), "could not process created tasks")
 		}
-		// Metrics from the save request (same order as deduped / createdTasks); avoids an extra read.
-		apiTask.Metrics = cloneMetricPtrs(deduped[i].Metrics)
-		out = append(out, apiTask)
+		out := make([]*api.Task, 0, len(createdTasks))
+		for i, task := range createdTasks {
+			apiTask := api.NewTask(task)
+			// Metrics from the save request (same order as deduped / createdTasks); avoids an extra read.
+			apiTask.Metrics = cloneMetricPtrs(deduped[i].Metrics)
+			out = append(out, apiTask)
+		}
+
+		response := &compass.CompassTasksAndMetricsResponse{
+			Tasks: out,
+		}
+
+		fmt.Println("response", response)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     response,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(response),
+		})
+
+		return nil
 	}
-
-	response := &compass.CompassTasksAndMetricsResponse{
-		Tasks: out,
-	}
-
-	data := scene.New(c).WithAPIData(response)
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases.html", data)
 }
 
 // GenerateTestCases returns an HTML fragment for test cases generated for a task.
-func (s *Server) GenerateTestCases(c *gin.Context) {
-	var (
-		in   *compass.GenerateTestCasesRequest
-		err  error
-		pane int
-	)
-	_, _, spanEnd := newSpan(c, "api.generateTestCases")
-	defer func() { spanEnd("generated test cases", err) }()
+func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in   *compass.GenerateTestCasesRequest
+			out  *compass.GenerateTestCasesResponse
+			err  error
+			pane int
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse generate test cases request")
+		}
+
+		if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
+		}
+
+		if out, err = s.compass.GenerateTestCases(compassRequestContext(c), in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
+		}
+		out.Pane = pane
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse generate test cases request"))
-		return
-	}
-
-	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
-		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
-		return
-	}
-
-	out, err := s.compass.GenerateTestCases(compassRequestContext(c), in)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not generate test cases"))
-		return
-	}
-
-	out.Pane = pane
-
-	data := scene.New(c).WithAPIData(out)
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/test_cases_list.html", data)
 }
 
-func (s *Server) CreateCompassTestCases(c *gin.Context) {
-	var (
-		in      compass.CreateCompassTestCasesRequest
-		err     error
-		agentID ulid.ULID
-	)
+func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in      *compass.CreateCompassTestCasesRequest
+			err     error
+			agentID ulid.ULID
+		)
 
-	ctx, span, spanEnd := newSpan(c, "api.createCompassTestCases")
-	defer func() { spanEnd("created compass test cases", err) }()
-
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
-	// Get the agent ID from the session.
-	session := scene.GetSession(c)
-	if session == nil || session.AgentID == nil {
-		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
-		return
-	}
-	agentID = *session.AgentID
-	span.SetAttributes(attrs.ULID(resource.Agent, agentID))
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse create compass test cases request"))
-		return
-	}
-
-	if len(in.TestCasesGroups) == 0 {
-		c.JSON(http.StatusBadRequest, api.Error("test_cases must not be empty"))
-		return
-	}
-
-	seenTask := make(map[ulid.ULID]struct{}, len(in.TestCasesGroups))
-	preparedCap := 0
-	for _, g := range in.TestCasesGroups {
-		if err = in.ValidateGroup(g, seenTask); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusBadRequest, api.Error(err))
-			return
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
 		}
 
-		seenTask[g.TaskID] = struct{}{}
-		preparedCap += len(g.TestCases)
-	}
+		// Get the agent ID from the session.
+		session := scene.GetSession(c)
+		if session == nil || session.AgentID == nil {
+			return api.Error(http.StatusBadRequest, errors.New("agent not found"), "agent not found")
+		}
+		agentID = *session.AgentID
 
-	prepared := make([]*models.TestCase, 0, preparedCap)
-	distinctTasks := make([]*models.Task, 0, len(in.TestCasesGroups))
-
-	for _, g := range in.TestCasesGroups {
-		var dbTask *models.Task
-		if dbTask, err = s.store.RetrieveTask(ctx, g.TaskID); err != nil {
-			if errors.Is(err, errors.ErrNotFound) {
-				c.JSON(http.StatusNotFound, api.Error("task not found"))
-				return
-			}
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not load task"))
-			return
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "could not parse create compass test cases request")
 		}
 
-		// Verify the task belongs to the agent.
-		if dbTask.AgentID != agentID {
-			c.JSON(http.StatusNotFound, api.Error("task not found"))
-			return
+		if len(in.TestCasesGroups) == 0 {
+			return api.Error(http.StatusBadRequest, errors.New("test cases must not be empty"), "test cases must not be empty")
 		}
 
-		distinctTasks = append(distinctTasks, dbTask)
-
-		for _, tc := range g.TestCases {
-			if tc.InputType == media.UnknownMediaType {
-				tc.InputType = dbTask.InputType
+		seenTask := make(map[ulid.ULID]struct{}, len(in.TestCasesGroups))
+		preparedCap := 0
+		for _, g := range in.TestCasesGroups {
+			if err = in.ValidateGroup(g, seenTask); err != nil {
+				return api.Error(http.StatusUnprocessableEntity, err, "invalid test cases group")
 			}
 
-			if tc.OutputType == media.UnknownMediaType {
-				tc.OutputType = dbTask.OutputType
+			seenTask[g.TaskID] = struct{}{}
+			preparedCap += len(g.TestCases)
+		}
+
+		distinctTasks := make([]*models.Task, 0, len(in.TestCasesGroups))
+
+		// Create test cases in the database
+		if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+			for _, g := range in.TestCasesGroups {
+				var dbTask *models.Task
+				if dbTask, err = tx.RetrieveTask(g.TaskID); err != nil {
+					return err
+				}
+
+				// Verify the task belongs to the agent.
+				if dbTask.AgentID != agentID {
+					return errors.New("task does not belong to agent")
+				}
+				distinctTasks = append(distinctTasks, dbTask)
+
+				for _, tc := range g.TestCases {
+					// Build the test case form from the request data.
+					form := tc.TestCaseForm()
+					if err = form.Validate(http.MethodPost); err != nil {
+						return api.Error(http.StatusUnprocessableEntity, err, "invalid test case")
+					}
+
+					var tv *models.TestCaseVersion
+					var tc *models.TestCase
+					if tc, tv, err = form.Models(); err != nil {
+						return api.Error(http.StatusInternalServerError, err, "could not convert test case data")
+					}
+
+					if err = tx.CreateCompassTestCase(g.TaskID, tc, tv); err != nil {
+						return err
+					}
+				}
 			}
-
-			if err = tc.Validate(true); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-				return
+			return nil
+		}); err != nil {
+			switch e := err.(type) {
+			case *errors.HTTPError:
+				return e
+			default:
+				return s.ReplyStoreError(err, resource.TestCase)
 			}
-
-			var testCase *models.TestCase
-			if testCase, err = tc.Model(); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusInternalServerError, api.Error("could not convert test case data"))
-				return
-			}
-
-			testCase.TaskID = g.TaskID
-			prepared = append(prepared, testCase)
 		}
+
+		// Build the task list for the experiments partial. Metrics are loaded per task so
+		// the experiment generation request can include them via the compass-task1 hidden fields.
+		// TODO: Return the metrics for the task once the v2 metrics models are implemented.
+		apiTasks := make([]*api.Task, 0, len(distinctTasks))
+		for _, dbTask := range distinctTasks {
+			apiTasks = append(apiTasks, api.NewTask(dbTask))
+		}
+
+		response := &compass.CompassTestCasesResponse{
+			Tasks: apiTasks,
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     response,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(response),
+		})
+
+		return nil
 	}
-
-	// Store test cases in the database.
-	if _, err = s.store.CreateCompassTestCases(ctx, prepared); err != nil {
-		if errors.Is(err, errors.ErrAlreadyExists) {
-			c.JSON(http.StatusConflict, api.Error("test case already exists"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create compass test cases"))
-		return
-	}
-
-	// Build the task list for the experiments partial. Metrics are loaded per task so
-	// the experiment generation request can include them via the compass-task1 hidden fields.
-	apiTasks := make([]*api.Task, 0, len(distinctTasks))
-	for _, dbTask := range distinctTasks {
-		var apiTask *api.Task
-		if apiTask, err = api.NewTask(dbTask); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not process tasks for experiments view"))
-			return
-		}
-
-		var metricPage *models.MetricPage
-		if metricPage, err = s.store.ListMetrics(ctx, dbTask.ID, nil); err != nil {
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not load metrics for experiments view"))
-			return
-		}
-		apiTask.Metrics = make([]*api.Metric, 0, len(metricPage.Metrics))
-		for _, mm := range metricPage.Metrics {
-			apiTask.Metrics = append(apiTask.Metrics, api.NewMetric(mm))
-		}
-
-		apiTasks = append(apiTasks, apiTask)
-	}
-
-	response := &compass.CompassTestCasesResponse{
-		Tasks: apiTasks,
-	}
-
-	data := scene.New(c).WithAPIData(response)
-	c.HTML(http.StatusOK, "workspace/compass/partials/experiment.html", data)
 }
 
-func (s *Server) DeleteCompassTestCases(c *gin.Context) {
-	var (
-		err  error
-		pane int
-	)
+func (s *Server) DeleteCompassTestCases(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err  error
+			pane int
+		)
 
-	_, _, spanEnd := newSpan(c, "api.deleteCompassTestCases")
-	defer func() { spanEnd("deleted compass test cases", err) }()
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
+		}
+
+		out := &compass.DeleteResponse{
+			Pane: pane,
+		}
+
+		c.Header(htmx.HXTriggerAfterSettle, "compass-test-case-deleted")
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
-		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
-		return
-	}
-
-	out := &compass.DeleteResponse{
-		Pane: pane,
-	}
-
-	c.Header(htmx.HXTriggerAfterSettle, "compass-test-case-deleted")
-
-	c.HTML(http.StatusOK, "workspace/compass/partials/delete_test_case.html", out)
 }
 
 // GenerateExperiments returns an HTML fragment for experiments generated for a task.
-func (s *Server) GenerateExperiments(c *gin.Context) {
-	var (
-		in     *compass.GenerateExperimentsRequest
-		err    error
-		pane   int
-		llms   *models.LLMPage
-		cursor *models.ULIDCursor
-	)
-	ctx, _, spanEnd := newSpan(c, "api.generateExperiments")
-	defer func() { spanEnd("generated experiments", err) }()
+func (s *Server) GenerateExperiments(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			in     *compass.GenerateExperimentsRequest
+			err    error
+			pane   int
+			models []*models.Model
+			out    *compass.GenerateExperimentsResponse
+		)
 
-	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
-	}
-
-	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse generate experiments request"))
-		return
-	}
-
-	// Get the names of LLMs saved in the registry.
-	if llms, err = s.store.ListLLMs(ctx, cursor); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not list LLMs"))
-		return
-	} else {
-		llmNames := make([]string, 0, len(llms.LLMs))
-		for _, llm := range llms.LLMs {
-			llmNames = append(llmNames, llm.Slug)
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
 		}
-		in.LLMs = llmNames
+
+		if err = c.BindJSON(&in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse generate experiments request")
+		}
+
+		// Get the names of models saved in the registry.
+		if models, err = s.store.ListModels(ctx, filter.New()); err != nil {
+			return s.ReplyStoreError(err, resource.Model)
+		}
+
+		in.LLMs = make([]string, 0, len(models))
+		for _, model := range models {
+			in.LLMs = append(in.LLMs, model.Slug)
+		}
+
+		// Get the pane from the query parameters. The pane is the index of the active experiment tab.
+		// This is used to display the correct experiment results in the UI.
+		if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
+		}
+
+		if out, err = s.compass.GenerateExperiments(compassRequestContext(c), in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not generate experiments")
+		}
+
+		out.Pane = pane
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	// Get the pane from the query parameters. The pane is the index of the active experiment tab.
-	// This is used to display the correct experiment results in the UI.
-	if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
-		c.JSON(http.StatusBadRequest, api.Error("pane must be a valid integer"))
-		return
-	}
-
-	out, err := s.compass.GenerateExperiments(compassRequestContext(c), in)
-	if err != nil {
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not generate experiments"))
-		return
-	}
-
-	out.Pane = pane
-
-	data := scene.New(c).WithAPIData(out)
-	c.HTML(http.StatusOK, "workspace/compass/partials/experiment_list.html", data)
 }
 
-func (s *Server) CreateCompassExperiments(c *gin.Context) {
+func (s *Server) CreateCompassExperiments(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		in      *compass.CreateCompassExperimentsRequest
 		err     error
 		agentID ulid.ULID
 	)
 
-	ctx, span, spanEnd := newSpan(c, "api.createCompassExperiments")
-	defer func() { spanEnd("created compass experiments", err) }()
-
 	if !htmx.IsHTMXRequest(c) {
-		err = ErrHTMXOnly
-		c.JSON(http.StatusNotAcceptable, api.Error(ErrHTMXOnly))
-		return
+		return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
 	}
 
 	// Get agent ID from the session.
 	session := scene.GetSession(c)
 	if session == nil || session.AgentID == nil {
-		c.JSON(http.StatusBadRequest, api.Error("agent not found"))
-		return
+		return api.Error(http.StatusBadRequest, errors.New("agent not found"), "agent not found")
 	}
 	agentID = *session.AgentID
-	span.SetAttributes(attrs.ULID(resource.Agent, agentID))
 
 	if err = c.BindJSON(&in); err != nil {
-		c.Error(err)
-		c.JSON(http.StatusBadRequest, api.Error("could not parse create compass experiments request"))
-		return
+		return api.Error(http.StatusBadRequest, err, "could not parse create compass experiments request")
 	}
 
 	if len(in.ExperimentsGroups) == 0 {
-		c.JSON(http.StatusBadRequest, api.Error("experiments must not be empty"))
-		return
+		return api.Error(http.StatusBadRequest, errors.New("experiments must not be empty"), "experiments must not be empty")
 	}
 
 	seenTask := make(map[ulid.ULID]struct{}, len(in.ExperimentsGroups))
@@ -661,33 +602,22 @@ func (s *Server) CreateCompassExperiments(c *gin.Context) {
 	for _, g := range in.ExperimentsGroups {
 		var dbTask *models.Task
 		if dbTask, err = s.store.RetrieveTask(ctx, g.TaskID); err != nil {
-			if errors.Is(err, errors.ErrNotFound) {
-				c.JSON(http.StatusNotFound, api.Error("task not found"))
-				return
-			}
-			c.Error(err)
-			c.JSON(http.StatusInternalServerError, api.Error("could not load task"))
-			return
+			return s.ReplyStoreError(err, resource.Task)
 		}
 
 		// Verify the task belongs to the agent.
 		if dbTask.AgentID != agentID {
-			c.JSON(http.StatusNotFound, api.Error("task not found"))
-			return
+			return api.Error(http.StatusNotFound, errors.New("task not found"), "task not found")
 		}
 
 		for _, e := range g.Experiments {
 			if err = e.Validate(c.Request.Method); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusUnprocessableEntity, api.Error(err))
-				return
+				return api.Error(http.StatusUnprocessableEntity, err, "invalid experiment")
 			}
 
 			var experiment *models.Experiment
 			if experiment, err = e.Model(); err != nil {
-				c.Error(err)
-				c.JSON(http.StatusInternalServerError, api.Error("could not convert experiment data"))
-				return
+				return api.Error(http.StatusInternalServerError, err, "could not convert experiment data")
 			}
 
 			experiment.TaskID = g.TaskID
@@ -696,18 +626,39 @@ func (s *Server) CreateCompassExperiments(c *gin.Context) {
 	}
 
 	// Store experiments in the database.
-	if _, err = s.store.CreateCompassExperiments(ctx, prepared); err != nil {
-		if errors.Is(err, errors.ErrAlreadyExists) {
-			c.JSON(http.StatusConflict, api.Error("experiment already exists"))
-			return
-		}
-		c.Error(err)
-		c.JSON(http.StatusInternalServerError, api.Error("could not create compass experiments"))
-		return
+	if err = s.store.CreateExperiments(ctx, prepared); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
 	}
 
 	// Redirect to the agent detail page.
 	htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agentID.String())
+	return nil
+}
+
+func (s *Server) ListModelsOptions(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err    error
+			models []*models.Model
+		)
+
+		if !htmx.IsHTMXRequest(c) {
+			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+		}
+
+		if models, err = s.store.ListModels(ctx, filter.New()); err != nil {
+			return s.ReplyStoreError(err, resource.Model)
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     models,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(models),
+		})
+
+		return nil
+	}
 }
 
 //===========================================================================

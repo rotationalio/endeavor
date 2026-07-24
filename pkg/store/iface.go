@@ -185,6 +185,7 @@ type ExperimentResourceStore interface {
 type ExperimentStore interface {
 	ListExperiments(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
 	CreateExperiment(*models.Experiment) (sql.Result, error)
+	CreateExperiments([]*models.Experiment) error
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	ExperimentExists(sql.NamedArg) (ulid.ULID, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
@@ -455,6 +456,7 @@ type TestCaseStore interface {
 	RetrieveTestCase(ulid.ULID) (*models.TestCase, error)
 	UpdateTestCase(*models.TestCase) error
 	DeleteTestCase(ulid.ULID) (sql.Result, error)
+	CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) error
 }
 
 type TestCaseVersionStore interface {

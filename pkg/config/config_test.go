@@ -140,6 +140,10 @@ var validConfig = config.Config{
 	Horizon: horizon.Config{
 		RendererCacheSize: 4,
 	},
+	Compass: config.CompassConfig{
+		Base:    "http://compass.example.com/",
+		Timeout: 150 * time.Second,
+	},
 	MCP: config.MCPConfig{
 		RefreshControllerInterval:  1 * time.Minute,
 		IntegrationRefreshInterval: 1 * time.Second,

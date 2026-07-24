@@ -126,6 +126,10 @@ func Unmarked() config.Config {
 			Workers:   1,
 			QueueSize: 0,
 		},
+		Compass: config.CompassConfig{
+			Base:    "http://localhost:8080",
+			Timeout: 10 * time.Second,
+		},
 		MCP: config.MCPConfig{
 			RefreshControllerInterval:  time.Minute,
 			IntegrationRefreshInterval: time.Second,

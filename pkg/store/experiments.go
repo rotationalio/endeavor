@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -49,6 +50,20 @@ func (tx *Txn) CreateExperiment(experiment *models.Experiment) (sql.Result, erro
 	}
 
 	return result, nil
+}
+
+// Create multiple experiments in a single transaction.
+func (tx *Txn) CreateExperiments(experiments []*models.Experiment) (err error) {
+	if b, ok := tx.Tx.(ExperimentStore); ok {
+		return b.CreateExperiments(experiments)
+	}
+
+	for _, experiment := range experiments {
+		if _, err = tx.CreateExperiment(experiment); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ExperimentExists checks whether an experiment exists and returns its ULID.
@@ -104,12 +119,6 @@ func (tx *Txn) DeleteExperiment(ulidOrSlug any) (sql.Result, error) {
 	return crud.Experiments.Delete(tx.Tx, arg)
 }
 
-// TODO: implement CreateCompassExperiments when storev2 backs the Compass API.
-// Compass POST /compass/experiments/batch groups experiments by task_id, validates
-// ownership, slugifies per task, creates rows in one transaction, and calls
-// VerifyAndUpdateTaskState for each affected task. See pkg/store/postgres/experiments.go
-// and pkg/server/compass.go for v1 behavior.
-
 // --- Store Methods ---
 
 func (s *Store) ListExperiments(ctx context.Context, filter filter.ListFilter) (out []*models.Experiment, err error) {
@@ -129,6 +138,12 @@ func (s *Store) CreateExperiment(ctx context.Context, experiment *models.Experim
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.CreateExperiment(experiment)
 		return err
+	})
+}
+
+func (s *Store) CreateExperiments(ctx context.Context, experiments []*models.Experiment) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.CreateExperiments(experiments)
 	})
 }
 
