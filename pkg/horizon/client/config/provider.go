@@ -12,6 +12,7 @@ import (
 // Provider is the configuration for a Horizon provider client.
 type Provider struct {
 	ID                ulid.ULID          `json:"id" yaml:"id" msg:"id"`                                                          // The ID of this provider configuration
+	NoCache           bool               `json:"no_cache" yaml:"no_cache" msg:"no_cache"`                                        // Whether to not cache the provider client (for temporary providers, for example)
 	APIType           types.APIType      `json:"api_type" yaml:"api_type" msg:"api_type"`                                        // The API type of the provider
 	InferenceEndpoint string             `json:"inference_endpoint" yaml:"inference_endpoint" msg:"inference_endpoint"`          // The inference endpoint URL of the provider
 	ProviderType      types.ProviderType `json:"provider_type" yaml:"provider_type" msg:"provider_type"`                         // The provider type of the provider

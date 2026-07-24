@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -21,8 +22,6 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/backoff"
-	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -125,14 +124,9 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return s.ReplyStoreError(err, resource.Integration)
 	}
 
-	if err = s.tasks.Queue(
-		&mcp.IntegrationRefreshTask{
-			Store:         s.store,
-			IntegrationID: integration.ID,
-		},
-		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
-		radish.WithRetries(1),
-		radish.WithBackOff(backoff.NewExponentialBackOff()),
+	if _, err = daikon.Enqueue(
+		teltrace.DetachContextForAsync(ctx),
+		&mcp.IntegrationRefreshTask{IntegrationID: integration.ID},
 	); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task after creating the integration",
 			slog.Any("err", err),
@@ -402,15 +396,9 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 		return herr
 	}
 
-	if err := s.tasks.Queue(
-		&mcp.IntegrationRefreshTask{
-			Store:         s.store,
-			IntegrationID: id,
-		},
-		radish.WithContext(teltrace.DetachContextForAsync(ctx)),
-		radish.WithRetries(1),
-		radish.WithBackOff(backoff.NewExponentialBackOff()),
-	); err != nil {
+	if _, err := daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &mcp.IntegrationRefreshTask{
+		IntegrationID: id,
+	}); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task manually",
 			slog.Any("err", err),
 			slog.String("integration_id", id.String()),

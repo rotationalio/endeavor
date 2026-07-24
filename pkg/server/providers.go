@@ -11,9 +11,12 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/catalog"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -251,6 +254,217 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 
 	c.Status(http.StatusNoContent)
 	return nil
+}
+
+//=============================================================================
+// Provider Connectivity Handlers
+//=============================================================================
+
+// TestProviderConnectivity tests the connectivity of a provider using its default credential.
+func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		id           any
+		provider     *models.Provider
+		providerCred *models.ProviderCredential
+		creds        *credentials.Credentials
+		result       api.ProviderStatusResponse
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	f := filter.Where("provider_id", filter.Eq, provider.ID).And("is_default", filter.Eq, true)
+	var pCreds []*models.ProviderCredential
+	if pCreds, err = s.store.ListProviderCredentials(ctx, f); err != nil {
+		return s.ReplyStoreError(err, resource.ProviderCredential)
+	}
+	if len(pCreds) != 1 {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider credential not found")
+	}
+	providerCred = pCreds[0]
+
+	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
+	}
+
+	conf := config.Provider{
+		ID:                provider.ID,
+		APIType:           provider.APIType,
+		InferenceEndpoint: provider.Endpoint,
+		ProviderType:      provider.ProviderType,
+		CatalogEndpoint:   provider.CatalogURL,
+		Credentials:       creds,
+	}
+
+	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true); herr != nil {
+		return herr
+	}
+
+	c.JSON(http.StatusOK, result)
+	return nil
+}
+
+// RefreshProviderCatalog synchronously syncs a provider catalog into the model registry.
+func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err  error
+		id   any
+		resp api.ProviderStatusResponse
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	providerID, err := s.store.ProviderExists(ctx, id)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+	if providerID.IsZero() {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
+	}
+
+	if resp, err = catalog.SyncProvider(ctx, s.store, providerID); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	c.JSON(http.StatusOK, resp)
+	return nil
+}
+
+// TestProviderCredentialConnectivity tests the connectivity of a specific provider credential.
+func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		id           any
+		provider     *models.Provider
+		providerCred *models.ProviderCredential
+		creds        *credentials.Credentials
+		result       api.ProviderStatusResponse
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	secretParam := c.Param("secret_id")
+	if secretParam == "" {
+		return api.Error(http.StatusBadRequest, errors.ErrNotFound, "provider credential secret ID is required")
+	}
+	var secretID ulid.ULID
+	if secretID, err = ulid.Parse(secretParam); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse provider credential secret ID")
+	}
+	if providerCred, err = s.store.RetrieveProviderCredential(ctx, provider.ID, secretID); err != nil {
+		return s.ReplyStoreError(err, resource.ProviderCredential)
+	}
+
+	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
+	}
+
+	conf := config.Provider{
+		ID:                provider.ID,
+		APIType:           provider.APIType,
+		InferenceEndpoint: provider.Endpoint,
+		ProviderType:      provider.ProviderType,
+		CatalogEndpoint:   provider.CatalogURL,
+		Credentials:       creds,
+	}
+
+	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true); herr != nil {
+		return herr
+	}
+
+	c.JSON(http.StatusOK, result)
+	return nil
+}
+
+// TestProviderFormConnectivity tests connectivity using a provider create form without persisting.
+func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		in           *api.ProviderCreateForm
+		provider     *models.Provider
+		providerCred *models.ProviderCredential
+		result       api.ProviderStatusResponse
+	)
+
+	in = &api.ProviderCreateForm{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
+	}
+
+	if err = in.Validate(c.Request.Method); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider data")
+	}
+
+	if provider, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
+	}
+
+	providerCred = in.Credential.Model(ulid.Zero, ulid.Zero)
+
+	conf := config.Provider{
+		ID:                ulid.MakeSecure(),
+		NoCache:           true, // Do not cache the provider client for the temporary provider.
+		APIType:           provider.APIType,
+		InferenceEndpoint: provider.Endpoint,
+		ProviderType:      provider.ProviderType,
+		CatalogEndpoint:   provider.CatalogURL,
+		Credentials:       in.Credential.Credentials,
+	}
+
+	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, false); herr != nil {
+		return herr
+	}
+
+	c.JSON(http.StatusOK, result)
+	return nil
+}
+
+// checkProviderConnectivity runs catalog and inference checks for the given provider
+// and credential. When updateStatus is true, persisted provider and credential status
+// values are updated when they differ from the check result.
+func (s *Server) checkProviderConnectivity(
+	ctx context.Context,
+	provider *models.Provider,
+	providerCred *models.ProviderCredential,
+	conf config.Provider,
+	updateStatus bool,
+) (api.ProviderStatusResponse, *errors.HTTPError) {
+	providerClient, err := client.NewProvider(conf)
+	if err != nil {
+		return api.ProviderStatusResponse{}, api.Error(http.StatusInternalServerError, err, "could not create provider client")
+	}
+
+	status, serr := providerClient.CheckConnectivity(ctx)
+
+	if updateStatus {
+		if provider.Status != status {
+			if err = s.store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
+				return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.Provider)
+			}
+		}
+
+		if providerCred.Status != status {
+			if err = s.store.UpdateProviderCredentialStatus(ctx, provider.ID, providerCred.SecretID, status); err != nil {
+				return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.ProviderCredential)
+			}
+		}
+	}
+
+	return api.NewProviderStatusResponse(status, serr), nil
 }
 
 //=============================================================================

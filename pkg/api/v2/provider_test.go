@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -111,6 +112,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 			ProviderCredential: api.ProviderCredential{
 				Name:      "Primary",
 				AuthType:  auth.TypeAPIKey,
+				Status:    types.StatusConnected,
 				LastUsed:  time.Now(),
 				Created:   time.Now(),
 				Modified:  time.Now(),
@@ -118,7 +120,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 			},
 			Credentials: credentials.APIKey("secret"),
 		}
-		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified", "status")
 	})
 
 	t.Run("requires name and credentials", func(t *testing.T) {
@@ -148,6 +150,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
+		Status:     types.StatusConnected,
 		Created:    fields.TimeNow(),
 		Modified:   fields.TimeNow(),
 	}
@@ -156,6 +159,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 	require.Equal(t, row.Name, out.Name)
 	require.Equal(t, row.AuthType, out.AuthType)
 	require.Equal(t, row.SelfHosted, out.SelfHosted)
+	require.Equal(t, row.Status, out.Status)
 
 	list := api.NewProviderCredentialList([]*models.ProviderCredential{row}, &paging.PageQuery{PageSize: 1, Offset: 0})
 	require.NotNil(t, list.Page)
@@ -192,4 +196,24 @@ func TestProviderListWrapper(t *testing.T) {
 	require.Equal(t, 1, list.Page.PageSize)
 	require.Equal(t, 1, list.Page.Offset)
 	require.Len(t, list.Providers, 1)
+}
+
+//=============================================================================
+// Provider Status Response
+//=============================================================================
+
+// TestNewProviderStatusResponse verifies success and failure shapes for the
+// shared provider connectivity and catalog refresh API response.
+func TestNewProviderStatusResponse(t *testing.T) {
+	t.Parallel()
+
+	ok := api.NewProviderStatusResponse(types.StatusConnected, nil)
+	require.True(t, ok.Success)
+	require.Equal(t, types.StatusConnected, ok.Status)
+	require.Empty(t, ok.Error)
+
+	fail := api.NewProviderStatusResponse(types.StatusAuthRequired, errors.New("401 Unauthorized"))
+	require.False(t, fail.Success)
+	require.Equal(t, types.StatusAuthRequired, fail.Status)
+	require.NotEmpty(t, fail.Error)
 }

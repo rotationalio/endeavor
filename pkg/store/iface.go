@@ -43,6 +43,7 @@ type withReadTxBackend interface {
 // that all new model interfaces are added to this interface.
 type CompleteStore interface {
 	AgentStore
+	AgentTestCaseStore
 	BAOStore
 	CategoryStore
 	CommentStore
@@ -94,6 +95,10 @@ type AgentStore interface {
 	UpdateAgent(*models.Agent) error
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	DeleteAgent(sql.NamedArg) (sql.Result, error)
+}
+
+type AgentTestCaseStore interface {
+	ListTestCasesForAgent(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 }
 
 type BAOStore interface {
@@ -195,6 +200,7 @@ type ExperimentStore interface {
 }
 
 type ExperimentTestCaseStore interface {
+	ListTestCasesForExperiment(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	ListExperimentTestCases(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error)
 	CreateExperimentTestCase(*models.ExperimentTestCase) (sql.Result, error)
 	RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error)
@@ -356,6 +362,7 @@ type ProviderStore interface {
 	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
 	UpdateProviderStatus(sql.NamedArg, types.Status) error
+	UpdateProviderCatalogCached(sql.NamedArg, time.Time) error
 	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
 }
@@ -366,6 +373,7 @@ type ProviderCredentialStore interface {
 	RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error)
 	UpdateProviderCredential(*models.ProviderCredential) error
 	UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error
+	UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error
 	SetDefaultProviderCredential(providerID, secretID ulid.ULID) error
 	DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error)
 }
@@ -419,6 +427,7 @@ type TaskStore interface {
 }
 
 type TaskTestCaseStore interface {
+	ListTestCasesForTask(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	ListTaskTestCases(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
 	CreateTaskTestCase(*models.TaskTestCase) (sql.Result, error)
 	RetrieveTaskTestCase(taskID, testCaseID ulid.ULID) (*models.TaskTestCase, error)

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
@@ -45,6 +46,7 @@ func (s *storeSuite) TestProviderCredentialCRUDRoundTrip() {
 	require.Equal(s.T(), row.AuthType, retrieved.AuthType)
 	require.Equal(s.T(), row.IsDefault, retrieved.IsDefault)
 	require.Equal(s.T(), row.SelfHosted, retrieved.SelfHosted)
+	require.Equal(s.T(), types.StatusUnknown, retrieved.Status)
 
 	retrieved.Name = "Secondary"
 	retrieved.IsDefault = false
@@ -133,4 +135,23 @@ func (s *storeSuite) TestUpdateProviderCredentialLastUsed() {
 	retrieved, err := s.Store.RetrieveProviderCredential(ctx, provider.ID, secret.ID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), lastUsed, retrieved.LastUsed.Time())
+}
+
+// TestUpdateProviderCredentialStatus verifies status updates by provider+secret key.
+func (s *storeSuite) TestUpdateProviderCredentialStatus() {
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.CreateProviderCredential(ctx, &models.ProviderCredential{
+		ProviderID: suite.ProviderID,
+		SecretID:   suite.CofferSecretID,
+		Name:       "Primary",
+		AuthType:   auth.TypeAPIKey,
+		IsDefault:  true,
+	}))
+
+	require.NoError(s.T(), s.Store.UpdateProviderCredentialStatus(ctx, suite.ProviderID, suite.CofferSecretID, types.StatusConnected))
+
+	retrieved, err := s.Store.RetrieveProviderCredential(ctx, suite.ProviderID, suite.CofferSecretID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), types.StatusConnected, retrieved.Status)
 }

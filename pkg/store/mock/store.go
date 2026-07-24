@@ -80,6 +80,9 @@ type Store struct {
 	OnUpdateAgent   func(*models.Agent) error
 	OnDeleteAgent   func(sql.NamedArg) (sql.Result, error)
 
+	// AgentTestCaseStore callbacks
+	OnListTestCasesForAgent func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
+
 	// BAOStore callbacks
 	OnListBAOs    func(filter.ListFilter) (tidal.Cursor[*models.BAO], error)
 	OnCreateBAO   func(*models.BAO) (sql.Result, error)
@@ -146,6 +149,7 @@ type Store struct {
 	OnDeleteExperiment   func(sql.NamedArg) (sql.Result, error)
 
 	// ExperimentTestCaseStore callbacks
+	OnListTestCasesForExperiment func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	OnListExperimentTestCases    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error)
 	OnCreateExperimentTestCase   func(*models.ExperimentTestCase) (sql.Result, error)
 	OnRetrieveExperimentTestCase func(ulid.ULID, ulid.ULID) (*models.ExperimentTestCase, error)
@@ -253,13 +257,14 @@ type Store struct {
 	OnDeleteModel   func(sql.NamedArg) (sql.Result, error)
 
 	// ProviderStore callbacks
-	OnListProviders        func(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
-	OnCreateProvider       func(*models.Provider) (sql.Result, error)
-	OnRetrieveProvider     func(sql.NamedArg) (*models.Provider, error)
-	OnUpdateProvider       func(*models.Provider) error
-	OnUpdateProviderStatus func(sql.NamedArg, types.Status) error
-	OnDeleteProvider       func(sql.NamedArg) (sql.Result, error)
-	OnProviderExists       func(sql.NamedArg) (ulid.ULID, error)
+	OnListProviders               func(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
+	OnCreateProvider              func(*models.Provider) (sql.Result, error)
+	OnRetrieveProvider            func(sql.NamedArg) (*models.Provider, error)
+	OnUpdateProvider              func(*models.Provider) error
+	OnUpdateProviderStatus        func(sql.NamedArg, types.Status) error
+	OnUpdateProviderCatalogCached func(sql.NamedArg, time.Time) error
+	OnDeleteProvider              func(sql.NamedArg) (sql.Result, error)
+	OnProviderExists              func(sql.NamedArg) (ulid.ULID, error)
 
 	// ProviderCredentialStore callbacks
 	OnListProviderCredentials          func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
@@ -267,6 +272,7 @@ type Store struct {
 	OnRetrieveProviderCredential       func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
 	OnUpdateProviderCredential         func(*models.ProviderCredential) error
 	OnUpdateProviderCredentialLastUsed func(ulid.ULID, ulid.ULID, time.Time) error
+	OnUpdateProviderCredentialStatus   func(ulid.ULID, ulid.ULID, types.Status) error
 	OnSetDefaultProviderCredential     func(ulid.ULID, ulid.ULID) error
 	OnDeleteProviderCredential         func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
@@ -309,6 +315,7 @@ type Store struct {
 	OnNextExperimentName       func(sql.NamedArg) (string, error)
 
 	// TaskTestCaseStore callbacks
+	OnListTestCasesForTask func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	OnListTaskTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
 	OnCreateTaskTestCase   func(*models.TaskTestCase) (sql.Result, error)
 	OnRetrieveTaskTestCase func(ulid.ULID, ulid.ULID) (*models.TaskTestCase, error)

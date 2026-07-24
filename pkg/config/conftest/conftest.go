@@ -122,13 +122,14 @@ func Unmarked() config.Config {
 		Horizon: horizon.Config{
 			RendererCacheSize: 4,
 		},
-		Radish: config.RadishConfig{
-			Workers:   1,
-			QueueSize: 0,
-		},
+		Daikon: config.MockDaikonConfig(),
 		MCP: config.MCPConfig{
 			RefreshControllerInterval:  time.Minute,
 			IntegrationRefreshInterval: time.Second,
+		},
+		Catalog: config.CatalogConfig{
+			SyncControllerInterval: 5 * time.Minute,
+			ProviderSyncInterval:   time.Hour,
 		},
 		Blobs: blobs.Config{
 			URI: "file:///tmp/blobs",
@@ -177,6 +178,7 @@ func PrepareTestConfig(t *testing.T, s *tsuite.DatabaseSuite, opts TestConfigOpt
 func LoadEnv(t *testing.T) {
 	t.Helper()
 	os.Setenv("ENDEAVOR_STATIC_ROOT", StaticDir())
+	os.Setenv("RADISH_DATABASE_URL", "mock:///")
 	loadDotEnvKeys(t)
 }
 

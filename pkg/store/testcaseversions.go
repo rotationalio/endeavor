@@ -5,18 +5,30 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 )
 
 const (
 	lastestTestCaseVersionSQL = "SELECT * FROM test_case_versions WHERE test_case_id=:id ORDER BY version DESC LIMIT 1"
 	versionForTestCaseSQL     = "SELECT * FROM test_case_versions WHERE test_case_id=:id AND version=:version"
+)
+
+var (
+	testCaseVersionAttachmentsSQL = fmt.Sprintf(
+		`SELECT %s FROM test_case_attachments tca
+			JOIN media m ON m.id=tca.media_id
+		WHERE tca.test_case_version_id=:id
+		ORDER BY m.id`,
+		crud.FieldList("m", crud.Media.Fields(tidal.List)),
+	)
 )
 
 //===========================================================================
@@ -46,6 +58,10 @@ func (tx *Txn) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (out *models.
 	if err = out.Scan(tidal.Retrieve, tx.QueryRow(lastestTestCaseVersionSQL, sql.Named("id", testcaseID))); err != nil {
 		return nil, err
 	}
+
+	if out.Attachments, err = tx.RetrieveTestCaseVersionAttachments(out.ID); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -58,14 +74,37 @@ func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (ou
 	if err = out.Scan(tidal.Retrieve, tx.QueryRow(versionForTestCaseSQL, sql.Named("id", testcaseID), sql.Named("version", version))); err != nil {
 		return nil, err
 	}
+
+	if out.Attachments, err = tx.RetrieveTestCaseVersionAttachments(out.ID); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
-func (tx *Txn) RetrieveTestCaseVersion(id ulid.ULID) (*models.TestCaseVersion, error) {
+func (tx *Txn) RetrieveTestCaseVersion(id ulid.ULID) (out *models.TestCaseVersion, err error) {
 	if b, ok := tx.Tx.(TestCaseVersionStore); ok {
 		return b.RetrieveTestCaseVersion(id)
 	}
-	return crud.TestCaseVersions.Retrieve(tx.Tx, sql.Named("id", id))
+	if out, err = crud.TestCaseVersions.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+		return nil, err
+	}
+
+	if out.Attachments, err = tx.RetrieveTestCaseVersionAttachments(id); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (tx *Txn) RetrieveTestCaseVersionAttachments(id ulid.ULID) (out []*models.Media, err error) {
+	var rows *sql.Rows
+	if rows, err = tx.Query(testCaseVersionAttachmentsSQL, sql.Named("id", id)); err != nil {
+		return nil, err
+	}
+
+	cursor := store.Rows[*models.Media](tx.Tx, rows)
+	defer cursor.CloseRows()
+
+	return cursor.List()
 }
 
 func (tx *Txn) UpdateTestCaseVersion(version *models.TestCaseVersion) error {

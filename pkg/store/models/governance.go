@@ -30,8 +30,9 @@ var (
 // Model Governance Policy Model Methods
 //===========================================================================
 
-var modelGovernancePolicyFields = [7]string{
+var modelGovernancePolicyFields = [8]string{
 	"id",
+	"provider_id",
 	"name",
 	"description",
 	"policy_type",
@@ -57,6 +58,7 @@ func (m *ModelGovernancePolicy) Scan(op tidal.Operation, scanner tidal.Scanner) 
 	default:
 		return scanner.Scan(
 			&m.ID,
+			&m.ProviderID,
 			&m.Name,
 			&m.Description,
 			&m.PolicyType,
@@ -79,6 +81,7 @@ func (m *ModelGovernancePolicy) Fields(op tidal.Operation) []string {
 func (m *ModelGovernancePolicy) Params(op tidal.Operation) []sql.NamedArg {
 	return []sql.NamedArg{
 		{Name: "id", Value: m.ID},
+		{Name: "provider_id", Value: m.ProviderID},
 		{Name: "name", Value: m.Name},
 		{Name: "description", Value: m.Description},
 		{Name: "policy_type", Value: m.PolicyType},
@@ -93,6 +96,7 @@ func (m *ModelGovernancePolicy) Equal(other *ModelGovernancePolicy) bool {
 		return m == other
 	}
 	return m.BaseModel.Equal(other.BaseModel) &&
+		CompareNullULID(m.ProviderID, other.ProviderID) == 0 &&
 		m.Name == other.Name &&
 		m.Description == other.Description &&
 		m.PolicyType == other.PolicyType &&

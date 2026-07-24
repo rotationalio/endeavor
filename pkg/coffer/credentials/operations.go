@@ -53,6 +53,19 @@ func Store(ctx context.Context, namespace string, creds *Credentials) (ulid.ULID
 	return uid, nil
 }
 
+// Load loads credentials from a coffer JSON secret in namespace.
+func Load(ctx context.Context, namespace string, id ulid.ULID) (*Credentials, error) {
+	p, err := jsonPurser()
+	if err != nil {
+		return nil, err
+	}
+	creds := &Credentials{}
+	if err = p.Retrieve(ctx, namespace, id.String(), creds); err != nil {
+		return nil, err
+	}
+	return creds, nil
+}
+
 // DeleteUnlessFK deletes credentials ignoring FK constraint errors.
 func DeleteUnlessFK(ctx context.Context, namespace string, id ulid.ULID) error {
 	p, err := jsonPurser()
@@ -74,12 +87,7 @@ func DeleteUnlessFK(ctx context.Context, namespace string, id ulid.ULID) error {
 // they are not referenced by any other rows. If deleting the old credentials
 // fails, the replacement credentials are still stored and both the new ID and
 // the error are returned.
-func Replace(
-	ctx context.Context,
-	namespace string,
-	oldID ulid.ULID,
-	creds *Credentials,
-) (newID ulid.ULID, err error) {
+func Replace(ctx context.Context, namespace string, oldID ulid.ULID, creds *Credentials) (newID ulid.ULID, err error) {
 	if newID, err = Store(ctx, namespace, creds); err != nil {
 		return ulid.Zero, err
 	}

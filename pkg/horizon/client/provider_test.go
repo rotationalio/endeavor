@@ -20,7 +20,7 @@ import (
 
 // Ensures that [client.NewProvider] caches by [config.Provider].
 func TestNewProvider_CachesByConfig(t *testing.T) {
-	t.Cleanup(client.ResetProviderCacheForTest)
+	t.Cleanup(func() { client.ResetProviderCacheForTest(t) })
 
 	conf := mockProviderConfig(ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"))
 
@@ -36,7 +36,7 @@ func TestNewProvider_CachesByConfig(t *testing.T) {
 // Ensures that [client.NewProvider] returns different clients for different
 // [config.Provider]s.
 func TestNewProvider_DifferentConfigs(t *testing.T) {
-	t.Cleanup(client.ResetProviderCacheForTest)
+	t.Cleanup(func() { client.ResetProviderCacheForTest(t) })
 
 	first, err := client.NewProvider(mockProviderConfig(ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FA0")))
 	require.NoError(t, err)
@@ -50,7 +50,7 @@ func TestNewProvider_DifferentConfigs(t *testing.T) {
 // Ensures that [client.NewProvider] returns the same client for the same
 // [config.Provider] in concurrent calls.
 func TestNewProvider_ConcurrentSameConfig(t *testing.T) {
-	t.Cleanup(client.ResetProviderCacheForTest)
+	t.Cleanup(func() { client.ResetProviderCacheForTest(t) })
 
 	conf1 := mockProviderConfig(ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FA0"))
 	conf2 := mockProviderConfig(ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FB1"))
@@ -92,7 +92,7 @@ func TestNewProvider_ConcurrentSameConfig(t *testing.T) {
 // Ensures that [client.NewProvider] returns an error for an invalid
 // [config.Provider].
 func TestNewProvider_InvalidConfigNotCached(t *testing.T) {
-	t.Cleanup(client.ResetProviderCacheForTest)
+	t.Cleanup(func() { client.ResetProviderCacheForTest(t) })
 
 	conf := mockProviderConfig(ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV"))
 	conf.APIType = types.APITypeUnknown
@@ -127,7 +127,7 @@ func TestCheckConnectivity_OpenRouter(t *testing.T) {
 		endpoint = "https://openrouter.ai/api/v1"
 	}
 
-	t.Cleanup(client.ResetProviderCacheForTest)
+	t.Cleanup(func() { client.ResetProviderCacheForTest(t) })
 
 	conf := config.Provider{
 		ID:                ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FE4"),
@@ -138,15 +138,27 @@ func TestCheckConnectivity_OpenRouter(t *testing.T) {
 		Credentials:       credtest.APIKey(apiKey),
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	// Connected
+
 	provider, err := client.NewProvider(conf)
 	require.NoError(t, err)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
 
 	status, err := provider.CheckConnectivity(ctx)
 	require.NoError(t, err)
 	require.Equal(t, types.StatusConnected, status)
+
+	// Unauthorized
+
+	conf.Credentials = credtest.APIKey("invalid")
+	provider, err = client.NewProvider(conf)
+	require.NoError(t, err)
+
+	status, err = provider.CheckConnectivity(ctx)
+	require.EqualError(t, err, "401 Unauthorized")
+	require.Equal(t, types.StatusAuthRequired, status)
 }
 
 //=============================================================================
