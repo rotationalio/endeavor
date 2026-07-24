@@ -52,7 +52,7 @@ type Prompt struct {
 	Renderer render.Type `json:"renderer" yaml:"renderer" msg:"renderer"` // prompt template format (f-string, jinja, go)
 }
 
-// Capabilites that can be used by the LLM during a task execution.
+// Capabilities that can be used by the LLM during a task execution.
 type Capabilities struct {
 	Tools     []string `json:"tools,omitempty" yaml:"tools,omitempty" msg:"tools,omitempty"`             // The tools enabled for the task
 	Resources []string `json:"resources,omitempty" yaml:"resources,omitempty" msg:"resources,omitempty"` // The resources enabled for the task
