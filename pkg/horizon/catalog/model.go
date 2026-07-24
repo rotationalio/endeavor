@@ -28,8 +28,8 @@ type Model struct {
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	Size           string            `json:"size,omitempty"`
 	ContextSize    *int32            `json:"context_size,omitempty"`
-	InputCost      *float64          `json:"input_cost,omitempty"`
-	OutputCost     *float64          `json:"output_cost,omitempty"`
+	InputCost      *float64          `json:"input_cost,omitempty"`  // USD per input token
+	OutputCost     *float64          `json:"output_cost,omitempty"` // USD per output token
 	TPMLimit       *int32            `json:"tpm_limit,omitempty"`
 	RPMLimit       *int32            `json:"rpm_limit,omitempty"`
 	IsModerated    *bool             `json:"is_moderated,omitempty"`
@@ -79,7 +79,7 @@ func (m *Model) ContextSizeValue() (int32, bool) {
 	return *m.ContextSize, true
 }
 
-// InputCostValue returns the estimated cost per unit of input tokens.
+// InputCostValue returns the estimated USD cost per input token.
 func (m *Model) InputCostValue() (float64, bool) {
 	if m == nil || m.InputCost == nil {
 		return 0, false

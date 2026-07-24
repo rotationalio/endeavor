@@ -299,6 +299,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
 			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks))
 			agents.POST("/:id/tasks", Handler("api.v2.createTask", s.CreateTask))
+			agents.GET("/:id/testcases", Handler("api.v2.listAgentTestCases", s.ListAgentTestCases))
 		}
 
 		environments := v2a.Group("/environments")
@@ -321,6 +322,13 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))
 			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
+			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
+		}
+
+		// Evaluations provides comparision utilities for experiments on task for the UI only.
+		evaluations := v2a.Group("/evaluations", htmx.Only)
+		{
+			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
 		}
 
 		generations := v2a.Group("/generations")
@@ -375,6 +383,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("/:id/edit", Handler("api.v2.editProvider", s.RetrieveProvider(providerEditTemplate)))
 			providers.GET("/:id/delete", Handler("api.v2.deleteProviderModal", s.RetrieveProvider(providerDeleteTemplate)))
 			providers.GET("/:id/test-connectivity", Handler("api.v2.testProviderConnectivity", s.TestProviderConnectivity))
+			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
@@ -428,6 +437,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
+			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 		}
 
 		testcases := v2a.Group("/testcases")
@@ -439,9 +449,10 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.GET("/:id/delete", Handler("api.v2.deleteTestCaseModal", s.RetrieveTestCase(testcaseDeleteTemplate)))
 			testcases.PUT("/:id", Handler("api.v2.updateTestCase", s.UpdateTestCase))
 			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
+			testcases.POST("/:id/render", Handler("api.v2.promptRenderTestCase", s.PromptRenderTestCase))
 
 			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion))
-			// testcases.POST("/:id/versions/:version/prompt", Handler("api.v2.promptTestCaseVersion", s.PromptTestCaseVersion))
+			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
 		}
 

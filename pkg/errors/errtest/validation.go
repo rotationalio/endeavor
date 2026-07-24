@@ -22,3 +22,24 @@ func RequireValidationFields(t *testing.T, err error, fields ...string) {
 		require.Contains(t, got, field)
 	}
 }
+
+func RequireValidation(t *testing.T, err error, target *apperrors.FieldError, msgAndArgs ...interface{}) {
+	t.Helper()
+
+	require.Error(t, err, msgAndArgs...)
+
+	var verr apperrors.ValidationErrors
+	require.ErrorAs(t, err, &verr, msgAndArgs...)
+
+	found := false
+	for _, e := range verr {
+		if target.Equal(e) {
+			found = true
+			break
+		}
+	}
+
+	if !found {
+		require.Fail(t, "expected validation error for field "+target.Field(), msgAndArgs...)
+	}
+}

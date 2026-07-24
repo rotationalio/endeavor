@@ -2,8 +2,10 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
@@ -21,6 +23,10 @@ type TestCase struct {
 	Title         string
 	Description   sql.NullString
 	GoldenExample ulid.NullULID
+
+	// Associations may or may not be present, caller should check and verify.
+	Versions []*TestCaseVersion // Will only contain the version ID and version number
+	Latest   *TestCaseVersion   // Will be complete if available
 }
 
 var (
@@ -95,6 +101,9 @@ type TestCaseVersion struct {
 	ContextType  media.Type
 	GenerationID ulid.NullULID
 	Created      fields.Timestamp
+
+	// Associations may or may not be present, caller should check and verify.
+	Attachments []*Media
 }
 
 var (
@@ -112,20 +121,42 @@ var testCaseVersionFields = [7]string{
 	"created",
 }
 
-func (t *TestCaseVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
-	return scanner.Scan(
-		&t.ID,
-		&t.Version,
-		&t.TestCaseID,
-		&t.Context,
-		&t.ContextType,
-		&t.GenerationID,
-		&t.Created,
-	)
+var testCaseVersionSummaryFields = [4]string{
+	"id",
+	"version",
+	"test_case_id",
+	"generation_id",
 }
 
-func (t *TestCaseVersion) Fields(_ tidal.Operation) []string {
-	return testCaseVersionFields[:]
+func (t *TestCaseVersion) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+	switch op {
+	case tidal.List:
+		return scanner.Scan(
+			&t.ID,
+			&t.Version,
+			&t.TestCaseID,
+			&t.GenerationID,
+		)
+	default:
+		return scanner.Scan(
+			&t.ID,
+			&t.Version,
+			&t.TestCaseID,
+			&t.Context,
+			&t.ContextType,
+			&t.GenerationID,
+			&t.Created,
+		)
+	}
+}
+
+func (t *TestCaseVersion) Fields(op tidal.Operation) []string {
+	switch op {
+	case tidal.List:
+		return testCaseVersionSummaryFields[:]
+	default:
+		return testCaseVersionFields[:]
+	}
 }
 
 func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
@@ -155,6 +186,25 @@ func (t *TestCaseVersion) Prepare(op tidal.Operation) {
 		t.ID = ulid.MakeSecure()
 		t.Created = fields.TimeNow()
 	}
+}
+
+//============================================================================
+// Horizon Handling
+//============================================================================
+
+func (t *TestCaseVersion) Horizon() (out horizon.Context, err error) {
+	// Return a generic empty context if the context is not valid.
+	if !t.Context.Valid {
+		return map[string]any{
+			"context": "",
+		}, nil
+	}
+
+	// Unmarshal the context into a map[string]any.
+	if err = json.Unmarshal(t.Context.JSONB, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 //=============================================================================
@@ -300,7 +350,8 @@ func (t *TestCaseVersion) Equal(other *TestCaseVersion) bool {
 func (t *TestCaseVersion) Changed(other *TestCaseVersion) bool {
 	return !t.Context.Equal(other.Context) ||
 		t.ContextType != other.ContextType ||
-		CompareNullULID(t.GenerationID, other.GenerationID) != 0
+		CompareNullULID(t.GenerationID, other.GenerationID) != 0 ||
+		CompareAttachments(t.Attachments, other.Attachments) != 0
 }
 
 // Compare provides a stable total ordering over all persisted TestCaseAttachment fields.

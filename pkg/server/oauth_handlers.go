@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/callbacks"
@@ -14,8 +15,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/backoff"
-	"go.rtnl.ai/x/radish"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -81,11 +80,9 @@ func (s *Server) MCPIntegrationOAuthCallback(c *gin.Context) {
 				return
 			}
 
-			if qerr := s.tasks.Queue(
-				&mcp.IntegrationRefreshTask{Store: s.store, IntegrationID: id},
-				radish.WithContext(teltrace.DetachContextForAsync(c.Request.Context())),
-				radish.WithRetries(1),
-				radish.WithBackOff(backoff.NewExponentialBackOff()),
+			if _, qerr := daikon.Enqueue(
+				teltrace.DetachContextForAsync(c.Request.Context()),
+				&mcp.IntegrationRefreshTask{IntegrationID: id},
 			); qerr != nil {
 				rlog.WarnAttrs(c.Request.Context(), "could not queue integration refresh after oauth callback",
 					slog.Any("err", qerr),

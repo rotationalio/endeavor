@@ -80,6 +80,9 @@ type Store struct {
 	OnUpdateAgent   func(*models.Agent) error
 	OnDeleteAgent   func(sql.NamedArg) (sql.Result, error)
 
+	// AgentTestCaseStore callbacks
+	OnListTestCasesForAgent func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
+
 	// BAOStore callbacks
 	OnListBAOs    func(filter.ListFilter) (tidal.Cursor[*models.BAO], error)
 	OnCreateBAO   func(*models.BAO) (sql.Result, error)
@@ -147,6 +150,7 @@ type Store struct {
 	OnDeleteExperiment   func(sql.NamedArg) (sql.Result, error)
 
 	// ExperimentTestCaseStore callbacks
+	OnListTestCasesForExperiment func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	OnListExperimentTestCases    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error)
 	OnCreateExperimentTestCase   func(*models.ExperimentTestCase) (sql.Result, error)
 	OnRetrieveExperimentTestCase func(ulid.ULID, ulid.ULID) (*models.ExperimentTestCase, error)
@@ -313,6 +317,7 @@ type Store struct {
 	OnCreateCompassAgentTasks  func([]*models.Task) ([]*models.Task, error)
 
 	// TaskTestCaseStore callbacks
+	OnListTestCasesForTask func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
 	OnListTaskTestCases    func(filter.ListFilter) (tidal.Cursor[*models.TaskTestCase], error)
 	OnCreateTaskTestCase   func(*models.TaskTestCase) (sql.Result, error)
 	OnRetrieveTaskTestCase func(ulid.ULID, ulid.ULID) (*models.TaskTestCase, error)

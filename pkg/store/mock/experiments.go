@@ -97,12 +97,21 @@ func (s *Store) CreateExperiments(experiments []*models.Experiment) error {
 //===========================================================================
 
 const (
+	ListTestCasesForExperiment = "ListTestCasesForExperiment"
 	ListExperimentTestCases    = "ListExperimentTestCases"
 	CreateExperimentTestCase   = "CreateExperimentTestCase"
 	RetrieveExperimentTestCase = "RetrieveExperimentTestCase"
 	UpdateExperimentTestCase   = "UpdateExperimentTestCase"
 	DeleteExperimentTestCase   = "DeleteExperimentTestCase"
 )
+
+func (s *Store) ListTestCasesForExperiment(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
+	if s.OnListTestCasesForExperiment != nil {
+		s.calls[ListTestCasesForExperiment]++
+		return s.OnListTestCasesForExperiment(idOrSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListTestCasesForExperiment))
+}
 
 func (s *Store) ListExperimentTestCases(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
 	if s.OnListExperimentTestCases != nil {
