@@ -30,8 +30,7 @@
               <label for="experiment_name" class="form-label fw-semibold">
                 Experiment Name<span class="text-danger">*</span>
               </label>
-              <input type="text" class="overview form-control" id="experiment_name" name="name" required {{ if .Name
-                }}value="{{ .Name }}" {{ end }}>
+              <input type="text" class="overview form-control" id="experiment_name" name="name" required {{ if .Name }}value="{{ .Name }}" {{ end }}>
             </div>
             <div class="mb-4">
               <label for="experiment_description" class="form-label fw-semibold">
@@ -44,8 +43,7 @@
               <label for="experiment_slug" class="form-label fw-semibold">
                 Experiment Slug<span class="text-danger">*</span>
               </label>
-              <input type="text" class="overview form-control" id="experiment_slug" name="slug" required {{ if .Slug
-                }}value="{{ .Slug }}" {{ end }}>
+              <input type="text" class="overview form-control" id="experiment_slug" name="slug" required {{ if .Slug }}value="{{ .Slug }}" {{ end }}>
             </div>
           </div>
 

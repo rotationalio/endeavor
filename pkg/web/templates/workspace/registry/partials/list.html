@@ -33,109 +33,27 @@
                 <tr>
                     <td>
                         <!-- TODO: Update link -->
-                      <a href="/registry">{{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}</a>
+                      <a href="/registry/{{ .ID }}">{{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}</a>
                     </td>
                     <td>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</td>
-                    <td>&mdash;</td>
+                    <td>
+                        <div hx-get="/v2/providers/{{ .ProviderID }}" hx-trigger="intersect once" hx-select="#provider-name" hx-swap="outerHTML"></div>
+                    </td>
                     <td>{{ if .InputModality }}{{ .InputModality }}{{ else }}&mdash;{{ end }}</td>
                     <td>{{ if .OutputModality }}{{ .OutputModality }}{{ else }}&mdash;{{ end }}</td>
                     <td>&mdash;</td>
-                    <td>{{ if .Pricing }}{{ .Pricing }}{{ else }}&mdash;{{ end }}</td>
+                    <td>
+                        {{ if .InputCost }}{{ .InputCost }}{{ else }}&mdash;{{ end }}
+                        {{ if .OutputCost }}{{ .OutputCost }}{{ else }}&mdash;{{ end }}
+                    </td>
                 </tr>
                {{ end }}
             </tbody>
         </table>
         {{ else }}
-        <table id="models-mock-table" class="table">
-            <thead>
-                <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Slug</th>
-                    <th scope="col">Provider</th>
-                    <th scope="col">Input Modality</th>
-                    <th scope="col">Output Modality</th>
-                    <th scope="col">Access</th>
-                    <th scope="col">Cost</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <!-- TODO: Update link -->
-                      <a href="/registry">GPT-4o</a>
-                    </td>
-                    <td>openai/gpt-4o</td>
-                    <td>OpenAI</td>
-                    <td>text, image</td>
-                    <td>text</td>
-                    <td>Experiments &amp; Production</td>
-                    <td>$2.50 / $10.00</td>
-                </tr>
-                <tr>
-                    <td>
-                        <!-- TODO: Update link -->
-                      <a href="/registry">Claude 3.5 Sonnet</a>
-                    </td>
-                    <td>anthropic/claude-3.5-sonnet</td>
-                    <td>Anthropic</td>
-                    <td>text, image</td>
-                    <td>text</td>
-                    <td>Experiments Only</td>
-                    <td>$3.00 / $15.00</td>
-                </tr>
-                <tr>
-                    <td>
-                        <!-- TODO: Update link -->
-                      <a href="/registry">Gemini 1.5 Pro</a>
-                    </td>
-                    <td>google/gemini-1.5-pro</td>
-                    <td>Google</td>
-                    <td>text, image, audio, video</td>
-                    <td>text</td>
-                    <td>Staging</td>
-                    <td>$1.25 / $5.00</td>
-                </tr>
-                <tr>
-                    <td>
-                        <!-- TODO: Update link -->
-                      <a href="/registry">Llama 3.1 70B</a>
-                    </td>
-                    <td>meta/llama-3.1-70b</td>
-                    <td>Meta</td>
-                    <td>text</td>
-                    <td>text</td>
-                    <td>Experiments &amp; Production</td>
-                    <td>$0.90 / $0.90</td>
-                </tr>
-                <tr>
-                    <td>
-                        <!-- TODO: Update link -->
-                      <a href="/registry">Whisper Large V3</a>
-                    </td>
-                    <td>openai/whisper-large-v3</td>
-                    <td>OpenAI</td>
-                    <td>audio</td>
-                    <td>text</td>
-                    <td>Production</td>
-                    <td>$0.006 / min</td>
-                </tr>
-                <tr>
-                    <td>
-                        <!-- TODO: Update link -->
-                      <a href="/registry">Stable Diffusion 3</a>
-                    </td>
-                    <td>stability/stable-diffusion-3</td>
-                    <td>Stability AI</td>
-                    <td>text, image</td>
-                    <td>image</td>
-                    <td>Experiments Only</td>
-                    <td>$0.04 / image</td>
-                </tr>
-            </tbody>
-        </table>
-       {{/* <!--  <div class="mt-3">
+       <div class="mt-3">
             {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add a provider to view available models." }}
-        </div> --> */}}
+        </div>
         {{ end }}
     </div>
 </div>

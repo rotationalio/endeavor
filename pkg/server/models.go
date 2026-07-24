@@ -96,6 +96,11 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Model)
 	}
 
-	c.JSON(http.StatusOK, api.NewModel(out))
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     api.NewModel(out),
+		HTMLName: "workspace/registry/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(api.NewModel(out)),
+	})
 	return nil
 }

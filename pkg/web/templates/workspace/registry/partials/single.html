@@ -1,5 +1,4 @@
-{{ with .LLMDetail }}
-{{ $LLMID := .ID }}
+{{ with .ModelDetail }}
 <section>
     <div class="mb-1 d-flex align-items-center gap-2">
         <h1 class="mb-0">{{ .Name }}</h1>
@@ -8,7 +7,7 @@
           <span>Limited Availability</span>
         </div>
     </div>
-    <p class="fs-4 text-muted">{{ .Provider }}</p>
+    <p class="fs-4 text-muted">{{ .ProviderID }}</p>
     <!-- TODO: Description text appears truncated. Check if this is still an issue after routes are changed. -->
     <p>{{ .Description }}</p>
 </section>

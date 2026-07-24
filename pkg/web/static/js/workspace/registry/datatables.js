@@ -1,7 +1,7 @@
 import { initializeDatatables } from "../../ui/datatables.js";
 
 export function initializeModelsTable(content) {
-  const modelsTableSelector = "#models-mock-table";
+  const modelsTableSelector = "#models-table";
   const modelsTableOptions = {
     paging: true,
     searching: true,
