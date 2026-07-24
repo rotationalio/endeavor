@@ -5,7 +5,37 @@
 {{ template "studio.html" . }}
 {{ define "content" }}
 <section>
-  <div hx-get="/v2/testcases?agent_id={{ .AgentID }}" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body" hx-swap="innerHTML transition:true"></div>
+  <div class="card mb-4">
+    <div class="card-body">
+      {{ if .AgentID }}
+      <div class="mb-3">
+        <label for="taskFilter" class="form-label fw-semibold">Filter by task</label>
+        <select id="taskFilter" class="form-select select2" data-toggle="select2" data-placeholder="Filter by task"
+          hx-on::change="
+            const list = document.getElementById('testCasesList');
+            const url = this.value === 'all'
+              ? '/v2/testcases?agent_id={{ .AgentID }}'
+              : '/v2/testcases?task_id=' + this.value;
+            list.setAttribute('hx-get', url);
+            htmx.process(list);
+            htmx.trigger(list, 'refresh');
+          ">
+          <option value="all" selected>Show All Test Cases</option>
+          {{ range .Tasks }}
+          <option value="{{ .ID }}">{{ .Name }}</option>
+          {{ end }}
+        </select>
+      </div>
+
+      <div id="testCasesList"
+        hx-get="/v2/testcases?agent_id={{ .AgentID }}"
+        hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body"
+        hx-swap="innerHTML transition:true">
+      </div>
+      {{ end }}
+    </div>
+  </div>
+
   {{ template "addTestCasesModal" . }}
   {{ template "createTaskModal" dict "AgentID" .AgentID "Page" "test-case-management" }}
 </section>
