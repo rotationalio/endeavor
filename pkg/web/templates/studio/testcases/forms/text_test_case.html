@@ -4,10 +4,11 @@
   <input type="hidden" name="task_id" value="{{ .ID }}">
 {{ else if .Tasks }}
 <div class="mb-4">
-  <label for="taskFilter" class="form-label fw-semibold input-label">Select a Task<span class="text-danger">*</span></label>
-  <select id="taskFilter" name="task_id" class="form-select select2" data-placeholder="Select a task to add a test case" required>
-    {{ range .Tasks }}
-        <option value="{{ .ID }}">{{ .Name }}</option>
+  <label for="addTaskSelect" class="form-label fw-semibold input-label">Select a Task<span class="text-danger">*</span></label>
+  <select id="addTaskSelect" name="task_id" class="form-select select2" data-toggle="select2" data-placeholder="Select a task to add a test case" required>
+    <option></option>
+      {{ range .Tasks }}
+    <option value="{{ .ID }}">{{ .Name }}</option>
       {{ end }}
     </select>
   </div>
@@ -39,7 +40,8 @@
    <div class="mb-4">
     <label for="context_type" class="form-label fw-semibold input-label">Input Context Type<span class="text-danger">*</span></label>
     <select id="context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type" required>
-      <option value="application/json" selected>application/json</option>
+      <option></option>
+      <option value="application/json">application/json</option>
      </select>
    </div>
   <div class="d-flex justify-content-end">
