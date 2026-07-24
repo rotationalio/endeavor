@@ -214,7 +214,7 @@ func (s *Server) setupRoutes() (err error) {
 				tasks.GET("/:id", s.TasksDetailPage)
 			}
 
-			studio.GET("/test-cases", s.TestCasesPage)
+			studio.GET("/test-cases", Handler("ui.testCasesPage", s.TestCasesPage))
 			studio.GET("/workflows", s.WorkflowsPage)
 			studio.GET("/environments", s.EnvironmentsPage)
 		}
@@ -295,6 +295,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.POST("", Handler("api.v2.createAgent", s.CreateAgent))
 			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.RetrieveAgent(agentDetailTemplate)))
 			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))
+			agents.GET("/:id/delete", Handler("api.v2.deleteAgentModal", s.RetrieveAgent(agentDeleteTemplate)))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
 			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks))
@@ -453,7 +454,8 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
 			testcases.POST("/:id/render", Handler("api.v2.promptRenderTestCase", s.PromptRenderTestCase))
 
-			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion))
+			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion(testcaseVersionDetailTemplate)))
+			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
 			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
 		}

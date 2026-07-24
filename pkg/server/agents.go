@@ -119,6 +119,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 const (
 	agentDetailTemplate = "studio/dashboard/partials/single.html"
 	agentEditTemplate   = "studio/dashboard/forms/edit.html"
+	agentDeleteTemplate = "components/modals/delete.html"
 )
 
 func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
@@ -143,7 +144,7 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Agent, out.Name, out.URL(true)).WithAPIData(out),
 		})
 
 		return nil
