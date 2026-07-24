@@ -579,13 +579,11 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 		return api.Error(http.StatusInternalServerError, err, "could not prepare test case context: test case is invalid")
 	}
 
-	if msgs, err = horizon.Render(in.Prompts, context); err != nil {
+	if msgs, err = horizon.Render(in.Horizon(), context); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not render prompts")
 	}
 
-	out = &api.RenderedPrompt{
-		Messages: msgs,
-	}
+	out = api.NewRenderedPrompt(msgs, in.Renderer)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
