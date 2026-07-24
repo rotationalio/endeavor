@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -21,7 +22,7 @@ type MCPResource struct {
 	IntegrationID ulid.ULID
 	Meta          fields.NullJSONB
 	Description   sql.NullString
-	MimeType      string
+	MimeType      media.Type
 	Name          string
 	Title         string
 	Size          int64
@@ -181,7 +182,7 @@ func (r *MCPResource) HashDataBytes() []byte {
 	}
 	buf.WriteString(r.Name)
 	buf.WriteString(r.Title)
-	buf.WriteString(r.MimeType)
+	buf.WriteString(string(r.MimeType))
 	buf.Write(sizeBytes)
 	buf.WriteString(r.URI)
 	if annotations, err := json.Marshal(r.Annotations); err == nil {
@@ -344,7 +345,7 @@ func (r *MCPResource) Compare(other *MCPResource) int {
 	if c := CompareNullString(r.Description, other.Description); c != 0 {
 		return c
 	}
-	if c := strings.Compare(r.MimeType, other.MimeType); c != 0 {
+	if c := media.Compare(r.MimeType, other.MimeType); c != 0 {
 		return c
 	}
 	if c := strings.Compare(r.Name, other.Name); c != 0 {

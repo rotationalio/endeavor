@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/ulid"
@@ -18,7 +19,8 @@ import (
 )
 
 const (
-	updateProviderStatusSQL = "UPDATE providers SET status=:status, modified=:modified WHERE "
+	updateProviderStatusSQL        = "UPDATE providers SET status=:status, modified=:modified WHERE "
+	updateProviderCatalogCachedSQL = "UPDATE providers SET catalog_cached=:catalog_cached, modified=:modified WHERE "
 )
 
 //===========================================================================
@@ -84,6 +86,30 @@ func (tx *Txn) UpdateProviderStatus(ulidOrSlug any, status types.Status) (err er
 		{Name: "status", Value: status},
 		{Name: "modified", Value: fields.TimeNow()},
 		arg,
+	}
+
+	var result sql.Result
+	if result, err = tx.Exec(query, params...); err != nil {
+		return err
+	}
+
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.TidalErrNotFound
+	}
+	return nil
+}
+
+// UpdateProviderCatalogCached sets catalog_cached and the modified timestamp for id.
+func (tx *Txn) UpdateProviderCatalogCached(id sql.NamedArg, cached time.Time) (err error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.UpdateProviderCatalogCached(id, cached)
+	}
+
+	query := updateProviderCatalogCachedSQL + id.Name + "=:" + id.Name
+	params := []sql.NamedArg{
+		{Name: "catalog_cached", Value: fields.Time(cached)},
+		{Name: "modified", Value: fields.TimeNow()},
+		id,
 	}
 
 	var result sql.Result
@@ -176,6 +202,12 @@ func (s *Store) UpdateProvider(ctx context.Context, provider *models.Provider) e
 func (s *Store) UpdateProviderStatus(ctx context.Context, ulidOrSlug any, status types.Status) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateProviderStatus(ulidOrSlug, status)
+	})
+}
+
+func (s *Store) UpdateProviderCatalogCached(ctx context.Context, arg sql.NamedArg, cached time.Time) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateProviderCatalogCached(arg, cached)
 	})
 }
 

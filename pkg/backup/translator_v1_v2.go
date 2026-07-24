@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -254,13 +255,9 @@ func (t *TranslatorV1V2) Translate(src *V1ArchiveData) (out *V2TranslatedData, e
 }
 
 // GenerateDefaultProviders synthesizes default v2 providers/credentials for OpenRouter
-// as long as there is an inference API key in the config.
+// when an inference API key is available from the environment or loaded config.
 func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*credentials.Credentials, error) {
-	conf, err := config.Get()
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	key := strings.TrimSpace(conf.Inference.APIKey)
+	key := inferenceAPIKey()
 	if key == "" {
 		return nil, nil, nil, nil
 	}
@@ -285,6 +282,18 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 	}
 
 	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
+}
+
+// inferenceAPIKey returns the inference API key from the environment or loaded config.
+func inferenceAPIKey() string {
+	if key := strings.TrimSpace(os.Getenv("ENDEAVOR_INFERENCE_API_KEY")); key != "" {
+		return key
+	}
+	conf, err := config.Get()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(conf.Inference.APIKey)
 }
 
 // TranslateUsers maps v1 users directly to v2 users.
@@ -1013,8 +1022,8 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 			ID:           versionID,
 			Version:      1,
 			TestCaseID:   row.ID,
-			InputData:    testcaseInputData(row),
-			InputType:    normalizeMIME(string(row.InputType), defaultTextMIME),
+			Context:      testcaseInputData(row),
+			ContextType:  normalizeMIME(string(row.InputType), defaultTextMIME),
 			GenerationID: ulid.NullULID{},
 			Created:      fields.Time(row.Created),
 		}
@@ -1628,7 +1637,7 @@ func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, input bool, created, modi
 	return ulid.NullULID{ULID: schemaID, Valid: true}, nil
 }
 
-// testcaseInputData builds v2 test_case_versions.input_data from v1 input_context and
+// testcaseInputData builds v2 test_case_versions.context from v1 input_context and
 // preserves expected/output_type as migration metadata for later inspection.
 func testcaseInputData(row *v1models.TestCase) fields.NullJSONB {
 	data := marshalNullJSONB(row.InputContext)
@@ -1717,12 +1726,12 @@ func mediaTypeToNullModality(m media.Type) modality.NullModality {
 }
 
 // normalizeMIME trims a MIME value and falls back when missing.
-func normalizeMIME(in, fallback string) string {
+func normalizeMIME(in, fallback string) media.Type {
 	in = strings.TrimSpace(in)
 	if in == "" {
-		return fallback
+		return media.Type(fallback)
 	}
-	return in
+	return media.Type(in)
 }
 
 // parseNullInt32 parses a nullable numeric string into sql.NullInt32.

@@ -54,13 +54,11 @@ func (c *CatalogClient) Fetch(ctx context.Context, policies ...governance.Policy
 		return nil, err
 	}
 
-	_ = policies // TODO: governance filters are not implemented yet
-
-	return models, nil
+	return catalog.ApplyAll(models, policies...)
 }
 
 // Retrieve returns one model from the OpenRouter catalog.
-func (c *CatalogClient) Retrieve(ctx context.Context, modelID string) (*catalog.Model, error) {
+func (c *CatalogClient) Retrieve(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error) {
 	endpoint := strings.TrimSuffix(c.conf.CatalogEndpoint, "/")
 	endpoint = strings.TrimSuffix(endpoint, "/models") + "/model/" + strings.TrimPrefix(modelID, "/")
 
@@ -78,6 +76,10 @@ func (c *CatalogClient) Retrieve(ctx context.Context, modelID string) (*catalog.
 
 	model, err := c.ModelFromWire(wire.Data)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := catalog.ApplyPolicies(&model, policies...); err != nil {
 		return nil, err
 	}
 

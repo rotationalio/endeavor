@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -24,6 +25,7 @@ import (
 const clearDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = FALSE WHERE provider_id = :provider_id AND is_default = TRUE"
 const promoteDefaultProviderCredentialSQL = "UPDATE provider_credentials SET is_default = TRUE WHERE provider_id = :provider_id AND secret_id = :secret_id"
 const updateProviderCredentialLastUsedSQL = "UPDATE provider_credentials SET last_used = :last_used, modified = :modified WHERE provider_id = :provider_id AND secret_id = :secret_id"
+const updateProviderCredentialStatusSQL = "UPDATE provider_credentials SET status = :status, modified = :modified WHERE provider_id = :provider_id AND secret_id = :secret_id"
 
 //===========================================================================
 // Txn Methods
@@ -124,6 +126,32 @@ func (tx *Txn) UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, 
 	return nil
 }
 
+// UpdateProviderCredentialStatus sets status and the modified timestamp for providerID+secretID.
+func (tx *Txn) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error {
+	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
+		return b.UpdateProviderCredentialStatus(providerID, secretID, status)
+	}
+
+	if providerID.IsZero() || secretID.IsZero() {
+		return errors.ErrMissingID
+	}
+
+	modified := fields.TimeNow()
+	result, err := tx.Exec(updateProviderCredentialStatusSQL,
+		sql.Named("status", status),
+		sql.Named("modified", modified),
+		sql.Named("provider_id", providerID),
+		sql.Named("secret_id", secretID),
+	)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.TidalErrNotFound
+	}
+	return nil
+}
+
 //===========================================================================
 // Store Methods
 //===========================================================================
@@ -178,5 +206,11 @@ func (s *Store) SetDefaultProviderCredential(ctx context.Context, providerID, se
 func (s *Store) UpdateProviderCredentialLastUsed(ctx context.Context, providerID, secretID ulid.ULID, lastUsed time.Time) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateProviderCredentialLastUsed(providerID, secretID, lastUsed)
+	})
+}
+
+func (s *Store) UpdateProviderCredentialStatus(ctx context.Context, providerID, secretID ulid.ULID, status types.Status) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateProviderCredentialStatus(providerID, secretID, status)
 	})
 }

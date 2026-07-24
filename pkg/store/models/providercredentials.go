@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -25,6 +26,7 @@ type ProviderCredential struct {
 	LastUsed   fields.Timestamp
 	Created    fields.Timestamp
 	Modified   fields.Timestamp
+	Status     types.Status
 }
 
 var (
@@ -32,7 +34,7 @@ var (
 	_ tidal.Preparer = (*ProviderCredential)(nil)
 )
 
-var providerCredentialFields = [9]string{
+var providerCredentialFields = [10]string{
 	"provider_id",
 	"secret_id",
 	"name",
@@ -40,6 +42,7 @@ var providerCredentialFields = [9]string{
 	"is_default",
 	"self_hosted",
 	"last_used",
+	"status",
 	"created",
 	"modified",
 }
@@ -54,6 +57,7 @@ func (p *ProviderCredential) Scan(_ tidal.Operation, scanner tidal.Scanner) erro
 		&p.IsDefault,
 		&p.SelfHosted,
 		&p.LastUsed,
+		&p.Status,
 		&p.Created,
 		&p.Modified,
 	)
@@ -74,6 +78,7 @@ func (p *ProviderCredential) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "is_default", Value: p.IsDefault},
 			{Name: "self_hosted", Value: p.SelfHosted},
 			{Name: "last_used", Value: p.LastUsed},
+			{Name: "status", Value: p.Status},
 			{Name: "modified", Value: p.Modified},
 			{Name: "provider_id", Value: p.ProviderID},
 			{Name: "secret_id", Value: p.SecretID},
@@ -87,6 +92,7 @@ func (p *ProviderCredential) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "is_default", Value: p.IsDefault},
 			{Name: "self_hosted", Value: p.SelfHosted},
 			{Name: "last_used", Value: p.LastUsed},
+			{Name: "status", Value: p.Status},
 			{Name: "created", Value: p.Created},
 			{Name: "modified", Value: p.Modified},
 		}
@@ -138,6 +144,9 @@ func (p *ProviderCredential) Compare(other *ProviderCredential) int {
 		return c
 	}
 	if c := p.LastUsed.Compare(other.LastUsed); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(p.Status), int64(other.Status)); c != 0 {
 		return c
 	}
 	if c := p.Created.Compare(other.Created); c != 0 {

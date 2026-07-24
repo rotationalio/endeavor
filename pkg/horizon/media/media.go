@@ -12,6 +12,7 @@ import (
 	"errors"
 	"mime"
 	"regexp"
+	"strings"
 )
 
 var (
@@ -152,4 +153,8 @@ func (m Type) IsText() bool {
 
 func (m Type) IsVideo() bool {
 	return m.Top() == Video
+}
+
+func Compare(a, b Type) int {
+	return strings.Compare(string(a), string(b))
 }

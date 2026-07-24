@@ -30,6 +30,10 @@ func (e *FieldError) Field() string {
 	return e.field
 }
 
+func (e *FieldError) Equal(o *FieldError) bool {
+	return e.verb == o.verb && e.field == o.field && e.issue == o.issue
+}
+
 // Subfield prefixes the current field name with a parent field.
 func (e *FieldError) Subfield(parent string) *FieldError {
 	e.field = fmt.Sprintf("%s.%s", parent, e.field)

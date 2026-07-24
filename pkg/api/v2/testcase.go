@@ -1,0 +1,369 @@
+package api
+
+import (
+	"database/sql"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
+)
+
+// Detail view of a test case (can be versioned to support different modalities).
+// NOTE: this is a read-only data structure, use TestCaseForm to create or update a test case.
+type TestCase struct {
+	DTO
+	Title         string                 `json:"title"`
+	Description   string                 `json:"description,omitzero"`
+	GoldenExample ulid.ULID              `json:"golden_example,omitzero"`
+	Versions      []*TestCaseVersionURLs `json:"versions,omitempty,omitzero"`
+	Latest        *TestCaseVersion       `json:"latest,omitempty,omitzero"`
+}
+
+// Allows versions to be listed for selection.
+type TestCaseVersionURLs struct {
+	Version int    `json:"version"` // used for display
+	URL     string `json:"url"`     // used to fetch the version detail with htmx
+}
+
+// Detail view of a version of a test case.
+type TestCaseVersion struct {
+	ID          ulid.ULID  `json:"id,omitzero,omitempty"`      // readonly field
+	Version     int        `json:"version"`                    // readonly field
+	Context     NestedJSON `json:"context"`                    // renders the prompt template, must be empty object
+	ContextType media.Type `json:"context_type"`               // must be a text media type
+	Created     time.Time  `json:"created,omitzero,omitempty"` // readonly field
+
+	Attachments []*TestCaseAttachment `json:"attachments,omitempty"`
+}
+
+// Description of a file that is associated with a test case version.
+// NOTE: editing attachments must be done through the media API.
+type TestCaseAttachment struct {
+	Name        string     `json:"name"`                       // the name of the file (readonly)
+	Description string     `json:"description,omitzero"`       // optional description of the file (readonly)
+	URL         string     `json:"url"`                        // link to the media file for rendering (readonly)
+	ContentType media.Type `json:"content_type"`               // the media type of the file (readonly)
+	Created     time.Time  `json:"created,omitzero,omitempty"` // timestamp the attachment was created (readonly)
+}
+
+// Used to create a new test case with the first version.
+type TestCaseForm struct {
+	Title       string     `json:"title"`                // required title of the test case
+	Description string     `json:"description,omitzero"` // optional description of the test case
+	Context     NestedJSON `json:"context"`              // renders the prompt template, must be empty object
+	ContextType media.Type `json:"context_type"`         // must be a text media type
+
+	// Attachments must be created using the media API and associated with the test case version.
+	Attachments []ulid.ULID `json:"attachments,omitempty"` // optional attachments to associate with the test case
+
+	// Associations are only allowed on create.
+	TaskID       ulid.ULID `json:"task_id,omitzero"`       // optional task ID to associate with the test case (only on create)
+	ExperimentID ulid.ULID `json:"experiment_id,omitzero"` // optional experiment ID to associate with the test case (only on create)
+}
+
+type TestCaseList struct {
+	Page      *paging.Page `json:"page"`
+	TestCases []*TestCase  `json:"testcases"`
+}
+
+// Can optionally filter test cases by agent, task, or ID (either ULID or slug) but
+// can only specify one of the three.
+type TestCaseListQuery struct {
+	paging.PageQuery
+	Agent      string `json:"agent,omitempty"`      // optional agent ID or slug to filter by
+	Task       string `json:"task,omitempty"`       // optional task ID or slug to filter by
+	Experiment string `json:"experiment,omitempty"` // optional experiment ID or slug to filter by
+}
+
+//============================================================================
+// TestCase Methods
+//============================================================================
+
+func NewTestCase(tc *models.TestCase) *TestCase {
+	if tc == nil {
+		return nil
+	}
+
+	out := &TestCase{
+		DTO:           DTO{ID: tc.ID, Created: tc.Created.Time(), Modified: tc.Modified.Time()},
+		Title:         tc.Title,
+		Description:   stringValue(tc.Description),
+		GoldenExample: tc.GoldenExample.ULID,
+		Latest:        NewTestCaseVersion(tc.Latest),
+	}
+
+	if tc.Versions != nil {
+		out.Versions = make([]*TestCaseVersionURLs, 0, len(tc.Versions))
+		for _, version := range tc.Versions {
+			if version != nil {
+				out.Versions = append(out.Versions, &TestCaseVersionURLs{
+					Version: version.Version,
+					URL:     out.VersionURL(version),
+				})
+			}
+		}
+	}
+
+	return out
+}
+
+func NewTestCaseList(testCases []*models.TestCase, query *paging.PageQuery) *TestCaseList {
+	if testCases == nil {
+		return nil
+	}
+
+	out := &TestCaseList{
+		Page:      paging.NewPage(query),
+		TestCases: make([]*TestCase, len(testCases)),
+	}
+
+	for i, tc := range testCases {
+		if tc == nil {
+			continue
+		}
+		out.TestCases[i] = NewTestCase(tc)
+	}
+	return out
+}
+
+func (t *TestCase) URL() string {
+	if !t.ID.IsZero() {
+		return "/v2/testcases/" + t.ID.String()
+	}
+	return "#undef"
+}
+
+func (t *TestCase) VersionURL(version any) string {
+	if t.ID.IsZero() || version == nil {
+		return "#undef"
+	}
+
+	base := t.URL()
+	switch v := version.(type) {
+	case *TestCaseVersion:
+		return base + "/versions/" + strconv.Itoa(v.Version)
+	case *models.TestCaseVersion:
+		return base + "/versions/" + strconv.Itoa(v.Version)
+	case int:
+		return base + "/versions/" + strconv.Itoa(v)
+	default:
+		return "#undef"
+	}
+}
+
+//============================================================================
+// TestCaseVersion Methods
+//============================================================================
+
+func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
+	if tv == nil {
+		return nil
+	}
+
+	out := &TestCaseVersion{
+		ID:          tv.ID,
+		Version:     tv.Version,
+		Context:     NestedJSON(tv.Context.JSONB),
+		ContextType: media.Type(tv.ContextType),
+		Created:     tv.Created.Time(),
+	}
+
+	// Add the attachments to the test case version if any
+	if tv.Attachments != nil {
+		out.Attachments = make([]*TestCaseAttachment, 0, len(tv.Attachments))
+		for _, attachment := range tv.Attachments {
+			if attachment != nil {
+				out.Attachments = append(out.Attachments, &TestCaseAttachment{
+					Name:        attachment.Name,
+					Description: stringValue(attachment.Description),
+					URL:         attachment.URI,
+					ContentType: media.Type(attachment.ContentType),
+					Created:     attachment.Created.Time(),
+				})
+			}
+		}
+	}
+
+	return out
+}
+
+//============================================================================
+// TestCaseForm Methods
+//============================================================================
+
+func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
+	if t == nil {
+		return nil, nil, nil
+	}
+
+	t.Normalize()
+
+	tc = &models.TestCase{
+		Title:       t.Title,
+		Description: nullString(t.Description),
+	}
+
+	tv = &models.TestCaseVersion{
+		Context:     nullJSON(t.Context),
+		ContextType: t.ContextType,
+	}
+
+	return tc, tv, nil
+}
+
+func (t *TestCaseForm) Normalize() {
+	if t == nil {
+		return
+	}
+
+	t.Title = strings.TrimSpace(t.Title)
+	t.Description = strings.TrimSpace(t.Description)
+
+	// Remove all zero valued IDs from the attachments slice.
+	t.Attachments = slices.DeleteFunc(t.Attachments, func(id ulid.ULID) bool {
+		return id.IsZero()
+	})
+}
+
+func (t *TestCaseForm) Validate(method string) (err error) {
+	t.Normalize()
+
+	if t.Title == "" {
+		err = errors.ValidationError(err, errors.MissingField("title"))
+	}
+
+	if t.Context.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("context"))
+	}
+
+	if t.ContextType.IsUnknown() {
+		err = errors.ValidationError(err, errors.MissingField("context_type"))
+	} else {
+		if merr := t.ContextType.Validate(); merr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
+		} else {
+			// Context type must be text or application types.
+			if (!t.ContextType.IsText() && !t.ContextType.IsApplication()) || t.ContextType.IsUnknown() {
+				err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
+			}
+		}
+	}
+
+	// Associations are only allowed on create.
+	if method != http.MethodPost {
+		if !t.TaskID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("task_id", "task associations are only allowed on create"))
+		}
+		if !t.ExperimentID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("experiment_id", "experiment associations are only allowed on create"))
+		}
+	}
+
+	return err
+}
+
+//============================================================================
+// TestCaseListQuery Methods
+//============================================================================
+
+func (t *TestCaseListQuery) Normalize() {
+	if t == nil {
+		return
+	}
+
+	t.Agent = strings.TrimSpace(t.Agent)
+	t.Task = strings.TrimSpace(t.Task)
+	t.Experiment = strings.TrimSpace(t.Experiment)
+}
+
+func (t *TestCaseListQuery) Validate() (err error) {
+	if t == nil {
+		return nil
+	}
+
+	t.Normalize()
+	if t.Agent != "" {
+		if t.Task != "" || t.Experiment != "" {
+			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+		}
+
+		// Validate that the agent is either a valid ULID or a valid slug.
+		if _, perr := ulid.Parse(t.Agent); perr != nil {
+			if perr := slugify.Validate(t.Agent); perr != nil {
+				err = errors.ValidationError(err, errors.IncorrectField("agent", "must be a valid ULID or slug"))
+			}
+		}
+	}
+
+	if t.Task != "" {
+		if t.Agent != "" || t.Experiment != "" {
+			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+		}
+
+		// Validate that the task is either a valid ULID or a valid slug.
+		if _, perr := ulid.Parse(t.Task); perr != nil {
+			if perr := slugify.Validate(t.Task); perr != nil {
+				err = errors.ValidationError(err, errors.IncorrectField("task", "must be a valid ULID or slug"))
+			}
+		}
+	}
+
+	if t.Experiment != "" {
+		if t.Agent != "" || t.Task != "" {
+			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+		}
+
+		// Validate that the experiment is either a valid ULID or a valid slug.
+		if _, perr := ulid.Parse(t.Experiment); perr != nil {
+			if perr := slugify.Validate(t.Experiment); perr != nil {
+				err = errors.ValidationError(err, errors.IncorrectField("experiment", "must be a valid ULID or slug"))
+			}
+		}
+	}
+
+	return err
+}
+
+func (t *TestCaseListQuery) AgentParam(prefix string) (sql.NamedArg, bool) {
+	if t.Agent == "" {
+		return sql.NamedArg{}, false
+	}
+
+	if agentID, err := ulid.Parse(t.Agent); err == nil {
+		return sql.NamedArg{Name: prefix + "id", Value: agentID}, true
+	} else {
+		return sql.NamedArg{Name: prefix + "slug", Value: t.Agent}, true
+	}
+}
+
+func (t *TestCaseListQuery) TaskParam(prefix string) (sql.NamedArg, bool) {
+	if t.Task == "" {
+		return sql.NamedArg{}, false
+	}
+
+	if taskID, err := ulid.Parse(t.Task); err == nil {
+		return sql.NamedArg{Name: prefix + "id", Value: taskID}, true
+	} else {
+		return sql.NamedArg{Name: prefix + "slug", Value: t.Task}, true
+	}
+}
+
+func (t *TestCaseListQuery) ExperimentParam(prefix string) (sql.NamedArg, bool) {
+	if t.Experiment == "" {
+		return sql.NamedArg{}, false
+	}
+
+	if experimentID, err := ulid.Parse(t.Experiment); err == nil {
+		return sql.NamedArg{Name: prefix + "id", Value: experimentID}, true
+	} else {
+		return sql.NamedArg{Name: prefix + "slug", Value: t.Experiment}, true
+	}
+}

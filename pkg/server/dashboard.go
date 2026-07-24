@@ -1,0 +1,107 @@
+package server
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
+)
+
+const (
+	operationsMetricsTemplate  = "studio/dashboard/partials/operations.html"
+	usageMetricsTemplate       = "studio/dashboard/partials/usage.html"
+	performanceMetricsTemplate = "studio/dashboard/partials/performance.html"
+)
+
+func (s *Server) OperationsMetrics(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err     error
+			metrics *models.OperationMetrics
+			out     *api.OperationsMetrics
+		)
+
+		// Retrieve operation metrics
+		if metrics, err = s.store.RetrieveOperationMetrics(ctx); err != nil {
+			return s.ReplyStoreError(err, resource.OperationMetrics)
+		}
+
+		out = api.NewOperationsMetrics(metrics)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
+	}
+}
+
+func (s *Server) UsageMetrics(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err   error
+			usage *models.Usage
+			out   *api.UsageMetrics
+		)
+
+		// Retrieve usage metrics. If the global metrics do not exist, then a
+		// zero-value is returned.
+		if usage, err = s.store.RetrieveUsage(ctx, config.GlobalUsageMetricsID); err != nil {
+			if errors.Is(err, tidal.ErrNotFound) {
+				usage = &models.Usage{}
+			} else {
+				return s.ReplyStoreError(err, resource.UsageMetrics)
+			}
+		}
+
+		out = api.NewUsageMetrics(usage)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
+	}
+}
+
+func (s *Server) PerformanceMetrics(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err   error
+			usage *models.Usage
+			out   *api.PerformanceMetrics
+		)
+
+		// Retrieve performance metrics. If the global metrics do not exist, then a
+		// zero-value is returned.
+		if usage, err = s.store.RetrieveUsage(ctx, config.GlobalUsageMetricsID); err != nil {
+			if errors.Is(err, tidal.ErrNotFound) {
+				usage = &models.Usage{}
+			} else {
+				return s.ReplyStoreError(err, resource.UsageMetrics)
+			}
+		}
+
+		out = api.NewPerformanceMetrics(usage)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+
+		return nil
+	}
+}

@@ -159,7 +159,7 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
-		// NOTE the handling for the delete modal is handled the same way as edit.
+		// NOTE: the handling for the delete modal is handled the same way as edit.
 		out = api.NewTask(task)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},

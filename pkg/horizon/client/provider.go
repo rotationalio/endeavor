@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 	"go.rtnl.ai/endeavor/pkg/horizon/openrouter"
-	"go.rtnl.ai/endeavor/pkg/horizon/params"
 )
 
 //===============================================
@@ -32,8 +31,9 @@ type Catalog interface {
 	Fetch(ctx context.Context, policies ...governance.Policy) ([]catalog.Model, error)
 
 	// Retrieve returns a model from the provider catalog by model ID (ID may
-	// differ from provider to provider). Does not apply governance policies.
-	Retrieve(ctx context.Context, modelID string) (*catalog.Model, error)
+	// differ from provider to provider), restricted by the included governance
+	// policies.
+	Retrieve(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error)
 }
 
 //===============================================
@@ -51,15 +51,24 @@ type Provider struct {
 // Constructor
 //===============================================
 
-// A cache of [Provider] clients by [config.Provider].
-var providerCache = &cache.SafeMap[config.Provider, *Provider]{}
+// A cache of [Provider] clients by stable provider configuration identity.
+var providerCache = &cache.SafeMap[providerCacheKey, *Provider]{}
 
 // Returns a [Provider] client for the given configuration. Clients are cached
-// by [config.Provider] to avoid creating multiple clients for the same
-// configuration.
+// by provider ID, endpoints, and credential values to avoid creating multiple
+// clients for the same configuration, unless [config.Provider.NoCache] is true.
 func NewProvider(conf config.Provider) (*Provider, error) {
-	return providerCache.GetOrCreate(conf, func(c config.Provider) (*Provider, error) {
-		return newProvider(c)
+	if conf.NoCache {
+		return newProvider(conf)
+	}
+
+	key, err := providerCacheKeyFrom(conf)
+	if err != nil {
+		return nil, err
+	}
+
+	return providerCache.GetOrCreate(key, func(providerCacheKey) (*Provider, error) {
+		return newProvider(conf)
 	})
 }
 
@@ -90,7 +99,8 @@ func (p *Provider) Generate(ctx context.Context, req *horizon.Request) (*horizon
 	if p == nil || p.inference == nil {
 		return nil, errors.ErrInferenceRequired
 	}
-	return p.inference.Generate(ctx, req)
+	rep, err := p.inference.Generate(ctx, req)
+	return rep, safeError(ctx, err, errors.ErrInferenceConnectivity)
 }
 
 // FetchCatalog returns models from the provider catalog.
@@ -98,76 +108,17 @@ func (p *Provider) FetchCatalog(ctx context.Context, policies ...governance.Poli
 	if p == nil || p.catalog == nil {
 		return nil, errors.ErrCatalogRequired
 	}
-	return p.catalog.Fetch(ctx, policies...)
+	models, err := p.catalog.Fetch(ctx, policies...)
+	return models, safeError(ctx, err, errors.ErrCatalogConnectivity)
 }
 
 // RetrieveModel retrieves a model from the provider catalog.
-func (p *Provider) RetrieveModel(ctx context.Context, modelID string) (*catalog.Model, error) {
+func (p *Provider) RetrieveModel(ctx context.Context, modelID string, policies ...governance.Policy) (*catalog.Model, error) {
 	if p == nil || p.catalog == nil {
 		return nil, errors.ErrCatalogRequired
 	}
-	return p.catalog.Retrieve(ctx, modelID)
-}
-
-//=============================================================================
-// Connectivity
-//=============================================================================
-
-// CheckConnectivity runs basic inference and catalog connectivity checks.
-func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) {
-	if p == nil {
-		return types.StatusError, errors.ErrInferenceRequired
-	}
-
-	model, err := connectivityTestModel(p, ctx)
-	if err != nil {
-		return types.StatusError, err
-	}
-
-	req := &horizon.Request{
-		Model:  model.Slug,
-		Params: params.New(map[string]any{params.MaxTokens: int64(10)}),
-		Input: []horizon.Message{
-			{Role: horizon.RoleSystem, Content: "respond with one word"},
-			{Role: horizon.RoleUser, Content: "ping"},
-		},
-	}
-
-	rep, err := p.Generate(ctx, req)
-	if err != nil {
-		return types.StatusError, errors.Join(errors.ErrInferenceConnectivity, err)
-	}
-	if rep == nil {
-		return types.StatusError, errors.ErrNoModelOutput
-	}
-
-	return types.StatusConnected, nil
-}
-
-// Returns the model to use for connectivity testing.
-func connectivityTestModel(p *Provider, ctx context.Context) (*catalog.Model, error) {
-	switch p.conf.ProviderType {
-	case types.ProviderTypeOpenRouter:
-		return retrieveConnectivityModel(p, ctx, openrouter.ConnectivityModel)
-	case types.ProviderTypeOpenAI:
-		return retrieveConnectivityModel(p, ctx, openai.ConnectivityModel)
-	case types.ProviderTypeOpenAICompatible:
-		return retrieveConnectivityModel(p, ctx, p.conf.DefaultModel)
-	default:
-		return nil, errors.ErrUnsupportedProviderType
-	}
-}
-
-// Retrieves a model from the provider catalog by model ID.
-func retrieveConnectivityModel(p *Provider, ctx context.Context, modelID string) (*catalog.Model, error) {
-	model, err := p.RetrieveModel(ctx, modelID)
-	if err != nil {
-		return nil, errors.Join(errors.ErrCatalogConnectivity, err)
-	}
-	if model == nil || model.Slug == "" {
-		return nil, errors.ErrModelSlugRequired
-	}
-	return model, nil
+	model, err := p.catalog.Retrieve(ctx, modelID, policies...)
+	return model, safeError(ctx, err, errors.ErrCatalogConnectivity)
 }
 
 //===============================================

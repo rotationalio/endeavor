@@ -28,8 +28,8 @@ type Model struct {
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	Size           string            `json:"size,omitempty"`
 	ContextSize    *int32            `json:"context_size,omitempty"`
-	InputCost      *float64          `json:"input_cost,omitempty"`
-	OutputCost     *float64          `json:"output_cost,omitempty"`
+	InputCost      *float64          `json:"input_cost,omitempty"`  // USD per input token
+	OutputCost     *float64          `json:"output_cost,omitempty"` // USD per output token
 	TPMLimit       *int32            `json:"tpm_limit,omitempty"`
 	RPMLimit       *int32            `json:"rpm_limit,omitempty"`
 	IsModerated    *bool             `json:"is_moderated,omitempty"`
@@ -55,4 +55,34 @@ type Model struct {
 
 	Restricted bool                `json:"restricted,omitempty"`
 	Policies   []governance.Policy `json:"policies,omitzero"`
+}
+
+//=============================================================================
+// Governance Subject Implementation
+//=============================================================================
+
+var _ governance.Subject = (*Model)(nil)
+
+// LicenseName returns the license that governs use of the model.
+func (m *Model) LicenseName() string {
+	if m == nil {
+		return ""
+	}
+	return m.License
+}
+
+// ContextSizeValue returns the maximum context size in tokens.
+func (m *Model) ContextSizeValue() (int32, bool) {
+	if m == nil || m.ContextSize == nil {
+		return 0, false
+	}
+	return *m.ContextSize, true
+}
+
+// InputCostValue returns the estimated USD cost per input token.
+func (m *Model) InputCostValue() (float64, bool) {
+	if m == nil || m.InputCost == nil {
+		return 0, false
+	}
+	return *m.InputCost, true
 }

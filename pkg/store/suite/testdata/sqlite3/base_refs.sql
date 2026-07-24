@@ -49,7 +49,7 @@ INSERT INTO test_cases (id, title)
 VALUES
     (x'0000000000004000800000000000001e', 'Fixture Test Case');
 
-INSERT INTO test_case_versions (id, version, test_case_id, input_type)
+INSERT INTO test_case_versions (id, version, test_case_id, context_type)
 VALUES
     (x'0000000000004000800000000000001f', 1, x'0000000000004000800000000000001e', 'application/json');
 
@@ -77,3 +77,7 @@ INSERT INTO coffer_keys (key_id, namespace, locker, shibboleth)
 VALUES
     (x'00000000000040008000000000000026', 'fixture', 'v1', x'666978747572652D73686962'),
     (x'00000000000040008000000000000027', 'fixture-rotated', 'v1', x'666978747572652D73686962');
+
+INSERT INTO coffer_secrets (id, namespace, ciphertext, key_id)
+VALUES
+    (x'00000000000040008000000000000028', 'fixture', x'656E63727970746564', x'00000000000040008000000000000026');

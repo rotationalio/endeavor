@@ -29,7 +29,7 @@ const DefaultListOrder = "-created"
 func ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *errors.HTTPError) {
 	var err error
 	if id, err = api.ParseULID(param, c.Param(param)); err != nil {
-		return id, api.Error(http.StatusNotFound, err, "could not parse object ID")
+		return id, api.Error(http.StatusNotFound, err, "unknown endeavor resource id")
 	}
 	return id, nil
 }
