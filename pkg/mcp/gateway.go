@@ -1,18 +1,18 @@
 package mcp
 
 import (
+	"context"
 	"sync"
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/wait"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/backoff"
-	"go.rtnl.ai/x/radish"
 )
 
 var (
@@ -22,7 +22,8 @@ var (
 	gwSingleton *Gateway
 	gwMu        sync.RWMutex // controls concurrent access to gwSingleton
 	initonce    sync.Once
-	refreshonce sync.Once
+	startonce   sync.Once
+	initerr     error
 
 	// tracer instruments MCP operations in this package.
 	tracer = otel.Tracer("go.rtnl.ai/endeavor/mcp")
@@ -33,7 +34,6 @@ var (
 type Gateway struct {
 	config    config.MCPConfig
 	store     *store.Store
-	queue     *radish.TaskManager
 	sdkClient *mcpsdk.Client
 	cache     cache.SafeMap[ulid.ULID, *Client]
 
@@ -46,46 +46,35 @@ type Gateway struct {
 
 // Initializes the mcp package. Is a no-op if called more than one time.
 // oauthPublicOrigin must be [config.Config.Origin] (or equivalent public base URL).
-func Initialize(store *store.Store, queue *radish.TaskManager) {
+func Initialize(st *store.Store) error {
 	initonce.Do(func() {
-		config := config.MustGet()
+		conf, err := config.Get()
+		if err != nil {
+			initerr = err
+			return
+		}
 		gwMu.Lock()
 		defer gwMu.Unlock()
 		gwSingleton = &Gateway{
-			config:            config.MCP,
-			store:             store,
-			queue:             queue,
+			config:            conf.MCP,
+			store:             st,
 			sdkClient:         newGatewayClient(),
 			registrationStore: oauthclient.NewRegistrationStore(),
 			oauthWait:         wait.NewRegistry[ulid.ULID](wait.DefaultTTL),
-			oauthPublicOrigin: config.Origin,
+			oauthPublicOrigin: conf.Origin,
 		}
+		initerr = registerWorkers(st)
 	})
+	return initerr
 }
 
 // Starts the mcp gateway; is a no-op if run more than one time. Must be run
 // after the store and queue are healthy and connected. [Initialize] must be
 // called before calling Start, otherwise Start will panic.
 func Start() {
-	refreshonce.Do(func() {
-		g, ok := SnapshotGateway()
-		if !ok {
-			panic("mcp: Start called before Initialize")
-		}
-
-		// Queue the refresh controller task without a delay to run a refresh
-		// cycle immediately
-		if err := g.queue.Queue(
-			&RefreshControllerTask{
-				store:   g.store,
-				queue:   g.queue,
-				config:  g.config,
-				startup: true, // refresh all integrations on startup
-			},
-			radish.WithRetries(3),
-			radish.WithBackOff(backoff.NewExponentialBackOff()),
-		); err != nil {
-			panic(err) // could not queue important refresh task
+	startonce.Do(func() {
+		if _, err := daikon.Enqueue(context.Background(), &RefreshControllerTask{Startup: true, Generation: daikon.Epoch()}); err != nil {
+			panic(err)
 		}
 	})
 }
@@ -104,6 +93,8 @@ func SnapshotGateway() (*Gateway, bool) {
 // [setIntegrationStatus], which uses [SnapshotGateway] ([gwMu.RLock]). Holding the
 // exclusive lock across CloseAll would deadlock the same goroutine.
 func Shutdown() {
+	daikon.BumpEpoch()
+
 	gwMu.Lock()
 	if gwSingleton == nil {
 		gwMu.Unlock()
@@ -116,7 +107,8 @@ func Shutdown() {
 
 	gwMu.Lock()
 	gwSingleton = nil
-	initonce = sync.Once{}    // allow re-Initialize in tests
-	refreshonce = sync.Once{} // allow re-Start in tests
+	initerr = nil
 	gwMu.Unlock()
+	initonce = sync.Once{}  // allow re-Initialize in tests
+	startonce = sync.Once{} // allow re-Start in tests
 }

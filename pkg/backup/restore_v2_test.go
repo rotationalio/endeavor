@@ -32,6 +32,7 @@ func TestRestorerV2SQLite(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
 	require.True(t, ok, "could not locate restore test")
 	t.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "web", "static")))
+	t.Setenv("RADISH_DATABASE_URL", "mock:///")
 
 	conf, err := config.Get()
 	require.NoError(t, err)

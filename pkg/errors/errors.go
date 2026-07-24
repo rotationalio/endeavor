@@ -6,11 +6,12 @@ import (
 )
 
 var (
-	// Database DSN errors
+	// Database DSN/connection errors
 	ErrDSNParse          = errors.New("could not parse dsn")
 	ErrMissingDSN        = errors.New("missing dsn")
 	ErrMissingHostOrPath = errors.New("invalid dsn, missing host or path")
 	ErrMissingScheme     = errors.New("invalid dsn, missing scheme")
+	ErrNoDatabase        = errors.New("no database provided")
 	ErrPathRequired      = errors.New("database path is required")
 	ErrUnhandledURI      = errors.New("unhandled database uri")
 	ErrUnknownScheme     = errors.New("unknown database scheme")
@@ -29,7 +30,6 @@ var (
 	ErrNotFound           = errors.New("record not found in the database")
 	ErrNotNull            = errors.New("cannot set a required field to null")
 	ErrReadOnly           = errors.New("database or transaction is read-only")
-	ErrUnimplemented      = errors.New("operation is not implemented for this backend")
 	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
 
 	// API and Server errors
@@ -84,8 +84,15 @@ var (
 	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
 
+	// Catalog errors
+	ErrProviderNoDefaultCred        = errors.New("provider has no default credential")
+	ErrProviderMultipleDefaultCreds = errors.New("provider has multiple default credentials")
+	ErrProviderRequired             = errors.New("provider is required")
+	ErrStoreRequired                = errors.New("store is required")
+
 	// This shouldn't happen errors
-	ErrUnknown = errors.New("an unknown error occurred")
+	ErrUnknown        = errors.New("an unknown error occurred")
+	ErrNotImplemented = errors.New("this operation is not implemented")
 )
 
 // In is a helper function to check if an error is in a list of errors.

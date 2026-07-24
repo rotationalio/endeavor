@@ -78,8 +78,8 @@ CREATE TABLE IF NOT EXISTS models (
     context_size    INTEGER DEFAULT NULL,
     parameters      JSONB DEFAULT NULL,
     pricing         JSONB DEFAULT NULL,
-    input_cost      NUMERIC(15,4) DEFAULT NULL, -- used to estimate the cost of generation
-    output_cost     NUMERIC(15,4) DEFAULT NULL, -- used to estimate the cost of generation
+    input_cost      DOUBLE PRECISION DEFAULT NULL, -- USD per input token
+    output_cost     DOUBLE PRECISION DEFAULT NULL, -- USD per output token
     tpm_limit       INTEGER DEFAULT NULL,       -- used to slow down generation requests
     rpm_limit       INTEGER DEFAULT NULL,       -- used to slow down generation requests
     limits          JSONB DEFAULT NULL,

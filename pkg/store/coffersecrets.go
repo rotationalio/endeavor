@@ -85,12 +85,12 @@ func (tx *Txn) CountCofferSecrets(f filter.ListFilter) (int64, error) {
 }
 
 // CompareAndSwapCofferSecret replaces newCipher when the stored ciphertext equals oldCipher.
-// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+// Returns [errors.ErrNotImplemented] if the backend does not implement it.
 func (tx *Txn) CompareAndSwapCofferSecret(namespace string, id ulid.ULID, oldCipher, newCipher, newKeyID []byte) error {
 	if b, ok := tx.Tx.(CofferSecretStoreBackend); ok {
 		return b.CompareAndSwapCofferSecret(namespace, id, oldCipher, newCipher, newKeyID)
 	}
-	return errors.ErrUnimplemented
+	return errors.ErrNotImplemented
 }
 
 //===========================================================================

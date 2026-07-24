@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -254,13 +255,9 @@ func (t *TranslatorV1V2) Translate(src *V1ArchiveData) (out *V2TranslatedData, e
 }
 
 // GenerateDefaultProviders synthesizes default v2 providers/credentials for OpenRouter
-// as long as there is an inference API key in the config.
+// when an inference API key is available from the environment or loaded config.
 func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*credentials.Credentials, error) {
-	conf, err := config.Get()
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	key := strings.TrimSpace(conf.Inference.APIKey)
+	key := inferenceAPIKey()
 	if key == "" {
 		return nil, nil, nil, nil
 	}
@@ -285,6 +282,18 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 	}
 
 	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
+}
+
+// inferenceAPIKey returns the inference API key from the environment or loaded config.
+func inferenceAPIKey() string {
+	if key := strings.TrimSpace(os.Getenv("ENDEAVOR_INFERENCE_API_KEY")); key != "" {
+		return key
+	}
+	conf, err := config.Get()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(conf.Inference.APIKey)
 }
 
 // TranslateUsers maps v1 users directly to v2 users.
