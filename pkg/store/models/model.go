@@ -39,8 +39,8 @@ type Model struct {
 	ContextSize    sql.NullInt32         // Maximum context size in tokens
 	Parameters     fields.NullJSONB      // Model parameters and configuration
 	Pricing        fields.NullJSONB      // Provider pricing metadata
-	InputCost      sql.NullFloat64       // Estimated cost per unit of input tokens
-	OutputCost     sql.NullFloat64       // Estimated cost per unit of output tokens
+	InputCost      sql.NullFloat64       // Estimated USD cost per input token
+	OutputCost     sql.NullFloat64       // Estimated USD cost per output token
 	TPMLimit       sql.NullInt32         // Tokens per minute rate limit
 	RPMLimit       sql.NullInt32         // Requests per minute rate limit
 	Limits         fields.NullJSONB      // Additional rate or usage limits
@@ -380,6 +380,40 @@ func (m *Model) Equal(other *Model) bool {
 		m.AuthType == other.AuthType &&
 		CompareNullULID(m.Credentials, other.Credentials) == 0 &&
 		CompareNullULID(m.UsageID, other.UsageID) == 0
+}
+
+// MetadataEqual reports whether catalog-synced metadata matches between this model and other.
+// Store-owned fields such as credentials and usage are ignored.
+func (m *Model) MetadataEqual(other *Model) bool {
+	if m == nil || other == nil {
+		return m == other
+	}
+
+	return m.Name == other.Name &&
+		m.Slug == other.Slug &&
+		m.Description == other.Description &&
+		m.Author == other.Author &&
+		m.Published.Equal(other.Published) &&
+		m.LicenseID == other.LicenseID &&
+		m.InputModality == other.InputModality &&
+		m.OutputModality == other.OutputModality &&
+		m.Architecture.Equal(other.Architecture) &&
+		m.Size == other.Size &&
+		m.ContextSize == other.ContextSize &&
+		m.Parameters.Equal(other.Parameters) &&
+		m.Pricing.Equal(other.Pricing) &&
+		m.InputCost == other.InputCost &&
+		m.OutputCost == other.OutputCost &&
+		m.TPMLimit == other.TPMLimit &&
+		m.RPMLimit == other.RPMLimit &&
+		m.Limits.Equal(other.Limits) &&
+		m.IsModerated == other.IsModerated &&
+		m.EnergyUsage.Equal(other.EnergyUsage) &&
+		m.APIType == other.APIType &&
+		m.Endpoint == other.Endpoint &&
+		m.AuthType == other.AuthType &&
+		m.Links.Equal(other.Links) &&
+		m.Restricted == other.Restricted
 }
 
 //============================================================================

@@ -115,8 +115,8 @@ CREATE TABLE IF NOT EXISTS models (
     context_size    INTEGER DEFAULT NULL,
     parameters      BLOB DEFAULT NULL,
     pricing         BLOB DEFAULT NULL,
-    input_cost      REAL DEFAULT NULL,
-    output_cost     REAL DEFAULT NULL,
+    input_cost      REAL DEFAULT NULL, -- USD per input token
+    output_cost     REAL DEFAULT NULL, -- USD per output token
     tpm_limit       INTEGER DEFAULT NULL,
     rpm_limit       INTEGER DEFAULT NULL,
     limits          BLOB DEFAULT NULL,

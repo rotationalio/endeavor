@@ -74,12 +74,12 @@ func (tx *Txn) UpdateIntegrationStatus(id ulid.ULID, status types.Status) error 
 }
 
 // AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
-// Returns [errors.ErrUnimplemented] if the backend does not implement it.
+// Returns [errors.ErrNotImplemented] if the backend does not implement it.
 func (tx *Txn) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next types.Status) error {
 	if b, ok := tx.Tx.(IntegrationStoreBackend); ok {
 		return b.AtomicUpdateIntegrationStatus(id, expect, next)
 	}
-	return errors.ErrUnimplemented
+	return errors.ErrNotImplemented
 }
 
 func (tx *Txn) DeleteIntegration(id ulid.ULID) (sql.Result, error) {

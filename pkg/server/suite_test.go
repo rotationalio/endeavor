@@ -96,6 +96,9 @@ func (s *v2APISuite) SetupSuite() {
 
 // TearDownSuite closes store backends opened for the suite.
 func (s *v2APISuite) TearDownSuite() {
+	if s.Srv != nil {
+		_ = s.Srv.Shutdown()
+	}
 	if s.DBStore != nil {
 		_ = s.DBStore.Close()
 		s.DBStore = nil

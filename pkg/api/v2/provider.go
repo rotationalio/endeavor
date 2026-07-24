@@ -567,12 +567,21 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 }
 
 //=============================================================================
-// Provider Connection Test Result
+// Provider Status Response
 //=============================================================================
 
-// ProviderConnectionTestResult is the result of a provider connection test.
-type ProviderConnectionTestResult struct {
+// ProviderStatusResponse is the result of a provider connectivity or catalog operation.
+type ProviderStatusResponse struct {
 	Success bool         `json:"success"`
 	Status  types.Status `json:"status"`
-	Error   string       `json:"message,omitempty"`
+	Error   string       `json:"error,omitempty"`
+}
+
+// NewProviderStatusResponse builds a provider status response from a status and optional error.
+func NewProviderStatusResponse(status types.Status, err error) ProviderStatusResponse {
+	resp := ProviderStatusResponse{Success: err == nil, Status: status}
+	if err != nil {
+		resp.Error = err.Error()
+	}
+	return resp
 }

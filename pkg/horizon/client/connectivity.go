@@ -45,9 +45,9 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 	rep, err := p.Generate(ctx, req)
 	if err != nil {
 		if authRequired(err) {
-			return types.StatusAuthRequired, errors.Join(errors.ErrInferenceConnectivity, err)
+			return types.StatusAuthRequired, err
 		}
-		return types.StatusError, errors.Join(errors.ErrInferenceConnectivity, err)
+		return types.StatusError, err
 	}
 	if rep == nil {
 		return types.StatusError, errors.ErrNoModelOutput
@@ -74,7 +74,7 @@ func connectivityTestModel(p *Provider, ctx context.Context) (*catalog.Model, er
 func retrieveConnectivityModel(p *Provider, ctx context.Context, modelID string) (*catalog.Model, error) {
 	model, err := p.RetrieveModel(ctx, modelID)
 	if err != nil {
-		return nil, errors.Join(errors.ErrCatalogConnectivity, err)
+		return nil, err
 	}
 	if model == nil || model.Slug == "" {
 		return nil, errors.ErrModelSlugRequired
@@ -127,6 +127,15 @@ func errorChainContainsHTTPAuthStatus(err error) bool {
 	return walk(err)
 }
 
+// isHTTPAuthStatus reports whether code indicates missing or invalid credentials.
 func isHTTPAuthStatus(code int) bool {
 	return code == http.StatusUnauthorized || code == http.StatusForbidden
+}
+
+// StatusFromError maps a provider client error to a connection status.
+func StatusFromError(err error) types.Status {
+	if authRequired(err) {
+		return types.StatusAuthRequired
+	}
+	return types.StatusError
 }

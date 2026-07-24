@@ -60,5 +60,5 @@ func (s *storeSuite) TestCofferKeyLockCofferTablesSQLite() {
 		s.T().Skip("sqlite-only")
 	}
 	err := s.Store.LockCofferTables(s.Context())
-	require.ErrorIs(s.T(), err, errors.ErrUnimplemented)
+	require.ErrorIs(s.T(), err, errors.ErrNotImplemented)
 }

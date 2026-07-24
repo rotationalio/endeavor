@@ -11,6 +11,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/catalog"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -267,7 +268,7 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		provider     *models.Provider
 		providerCred *models.ProviderCredential
 		creds        *credentials.Credentials
-		result       *api.ProviderConnectionTestResult
+		result       api.ProviderStatusResponse
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -309,6 +310,34 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 	return nil
 }
 
+// RefreshProviderCatalog synchronously syncs a provider catalog into the model registry.
+func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err  error
+		id   any
+		resp api.ProviderStatusResponse
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	providerID, err := s.store.ProviderExists(ctx, id)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+	if providerID.IsZero() {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
+	}
+
+	if resp, err = catalog.SyncProvider(ctx, s.store, providerID); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	c.JSON(http.StatusOK, resp)
+	return nil
+}
+
 // TestProviderCredentialConnectivity tests the connectivity of a specific provider credential.
 func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -317,7 +346,7 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 		provider     *models.Provider
 		providerCred *models.ProviderCredential
 		creds        *credentials.Credentials
-		result       *api.ProviderConnectionTestResult
+		result       api.ProviderStatusResponse
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -368,7 +397,7 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 		in           *api.ProviderCreateForm
 		provider     *models.Provider
 		providerCred *models.ProviderCredential
-		result       *api.ProviderConnectionTestResult
+		result       api.ProviderStatusResponse
 	)
 
 	in = &api.ProviderCreateForm{}
@@ -413,10 +442,10 @@ func (s *Server) checkProviderConnectivity(
 	providerCred *models.ProviderCredential,
 	conf config.Provider,
 	updateStatus bool,
-) (*api.ProviderConnectionTestResult, *errors.HTTPError) {
+) (api.ProviderStatusResponse, *errors.HTTPError) {
 	providerClient, err := client.NewProvider(conf)
 	if err != nil {
-		return nil, api.Error(http.StatusInternalServerError, err, "could not create provider client")
+		return api.ProviderStatusResponse{}, api.Error(http.StatusInternalServerError, err, "could not create provider client")
 	}
 
 	status, serr := providerClient.CheckConnectivity(ctx)
@@ -424,26 +453,18 @@ func (s *Server) checkProviderConnectivity(
 	if updateStatus {
 		if provider.Status != status {
 			if err = s.store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
-				return nil, s.ReplyStoreError(err, resource.Provider)
+				return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.Provider)
 			}
 		}
 
 		if providerCred.Status != status {
 			if err = s.store.UpdateProviderCredentialStatus(ctx, provider.ID, providerCred.SecretID, status); err != nil {
-				return nil, s.ReplyStoreError(err, resource.ProviderCredential)
+				return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.ProviderCredential)
 			}
 		}
 	}
 
-	result := &api.ProviderConnectionTestResult{
-		Success: serr == nil,
-		Status:  status,
-	}
-	if serr != nil {
-		result.Error = serr.Error()
-	}
-
-	return result, nil
+	return api.NewProviderStatusResponse(status, serr), nil
 }
 
 //=============================================================================

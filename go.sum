@@ -141,6 +141,8 @@ github.com/kylelemons/godebug v1.1.0 h1:RPNrshWIDI6G2gRW9EHilWtl7Z6Sb1BR0xunSBf0
 github.com/kylelemons/godebug v1.1.0/go.mod h1:9/0rRGxNHcop5bhtWyNeEfOS8JIWk580+fNqagV/RAw=
 github.com/leodido/go-urn v1.4.0 h1:WT9HwE9SGECu3lg4d/dIA+jxlljEa1/ffXKmRjqdmIQ=
 github.com/leodido/go-urn v1.4.0/go.mod h1:bvxc+MVxLKB4z00jd1z+Dvzr47oO32F/QSNjSBOlFxI=
+github.com/lib/pq v1.12.3 h1:tTWxr2YLKwIvK90ZXEw8GP7UFHtcbTtty8zsI+YjrfQ=
+github.com/lib/pq v1.12.3/go.mod h1:/p+8NSbOcwzAEI7wiMXFlgydTwcgTr3OSKMsD2BitpA=
 github.com/mattn/go-isatty v0.0.23 h1:cYwCQTQf3HB6xUC+BtyCLZNr7IzbOmoZbmssVNzSyiQ=
 github.com/mattn/go-isatty v0.0.23/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/mattn/go-sqlite3 v1.14.48 h1:7XHIgl0a8HwOaiK4E47ozLkST78rR9+OtNGx27D/TFs=
@@ -298,6 +300,8 @@ go.rtnl.ai/enumify v1.1.0 h1:+YP67XiTFQEB9Oi+7N3ainpJ+UdF1DaLeKuTAThr5f4=
 go.rtnl.ai/enumify v1.1.0/go.mod h1:ExQlUwdR5dZV2N2Q0ugI4B+7mucBevkazQptgXWsoaI=
 go.rtnl.ai/gimlet v1.6.2 h1:BC1fA3nHSjCcREhZVhy1mGUwaO0kqwmX+ElmWqe5ckI=
 go.rtnl.ai/gimlet v1.6.2/go.mod h1:xrRsL1kopxcGJ17uDu2qj0yLhxlkkIZOic19zkg0mWQ=
+go.rtnl.ai/radish v1.1.0 h1:GSjNvjNXL3fO9dysHwNlnYcrkK/fC8s2xB0j7cKWtuk=
+go.rtnl.ai/radish v1.1.0/go.mod h1:o2D0lElb4D6ihQ9X4+LJfcjkd3/lT+wTRpapEoaNMkw=
 go.rtnl.ai/tidal v1.7.0 h1:4tVwOp2X4dBP7ZAAqrbJ+r7+ulv3zuYPjD15psxZ53U=
 go.rtnl.ai/tidal v1.7.0/go.mod h1:0TynfEpzNYmzgTjsAak6obG5oswohMBWc2OuqdVhqLQ=
 go.rtnl.ai/ulid v1.3.0 h1:CvZjj8I9OtH71k+cA3gDCSt+MSww5S2xy4ZqubXFZnY=

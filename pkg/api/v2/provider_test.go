@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -195,4 +196,24 @@ func TestProviderListWrapper(t *testing.T) {
 	require.Equal(t, 1, list.Page.PageSize)
 	require.Equal(t, 1, list.Page.Offset)
 	require.Len(t, list.Providers, 1)
+}
+
+//=============================================================================
+// Provider Status Response
+//=============================================================================
+
+// TestNewProviderStatusResponse verifies success and failure shapes for the
+// shared provider connectivity and catalog refresh API response.
+func TestNewProviderStatusResponse(t *testing.T) {
+	t.Parallel()
+
+	ok := api.NewProviderStatusResponse(types.StatusConnected, nil)
+	require.True(t, ok.Success)
+	require.Equal(t, types.StatusConnected, ok.Status)
+	require.Empty(t, ok.Error)
+
+	fail := api.NewProviderStatusResponse(types.StatusAuthRequired, errors.New("401 Unauthorized"))
+	require.False(t, fail.Success)
+	require.Equal(t, types.StatusAuthRequired, fail.Status)
+	require.NotEmpty(t, fail.Error)
 }
