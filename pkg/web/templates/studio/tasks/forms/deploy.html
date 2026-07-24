@@ -38,41 +38,17 @@
                         <label for="environments" class="form-label fw-semibold">
                             Environments<span class="text-danger">*</span>
                         </label>
-                        <div class="dropdown w-100">
-                            <button type="button" class="btn btn-outline-secondary dropdown-toggle w-100 text-start"
-                                id="environmentsToggle" data-bs-toggle="dropdown" data-bs-auto-close="outside"
-                                aria-expanded="false">
-                                Select environments
-                            </button>
-                            <div id="environments" class="dropdown-menu w-100 p-3"
-                                aria-labelledby="environmentsToggle">
-                                <!-- TODO: Replace with actual environments -->
-                                {{/*
-                                {{ range .Environments }}
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="environments"
-                                        id="environment-{{ .ID }}" value="{{ .ID }}">
-                                    <label class="form-check-label" for="environment-{{ .ID }}">{{ .Name }}</label>
-                                </div>
-                                {{ end }}
-                                */}}
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="environments"
-                                        id="environment-1" value="1">
-                                    <label class="form-check-label" for="environment-1">Environment 1</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="environments"
-                                        id="environment-2" value="2">
-                                    <label class="form-check-label" for="environment-2">Environment 2</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="environments"
-                                        id="environment-3" value="3">
-                                    <label class="form-check-label" for="environment-3">Environment 3</label>
-                                </div>
-                            </div>
-                        </div>
+                        <select id="environments" name="environment" class="form-select select2" multiple data-toggle="select2" data-placeholder="Select environment(s)">
+                            <!-- TODO: Replace with actual environments -->
+                            {{/*
+                            {{ range .Environments }}
+                            <option value="{{ .ID }}">{{ .Name }}</option>
+                            {{ end }}
+                            */}}
+                            <option value="1">Environment 1</option>
+                            <option value="2">Environment 2</option>
+                            <option value="3">Environment 3</option>
+                        </select>
                     </div>
                     <div>
                         <div class="mb-4">
