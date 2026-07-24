@@ -382,7 +382,7 @@ func (t *TranslatorV1V2) TranslateMetrics(rows []*v1models.Metric) ([]*v2models.
 		}
 		metricSlug = t.uniqueMetricSlug(row.TaskID, metricSlug)
 
-		var options *v2models.Options
+		var options v2models.Options
 		if len(row.Options) > 0 {
 			opts := make(v2models.Options, 0, len(row.Options))
 			for _, opt := range row.Options {
@@ -392,7 +392,6 @@ func (t *TranslatorV1V2) TranslateMetrics(rows []*v1models.Metric) ([]*v2models.
 					Icon:  opt.Icon,
 				})
 			}
-			options = &opts
 		}
 
 		metric := &v2models.Metric{

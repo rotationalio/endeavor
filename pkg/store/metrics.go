@@ -8,7 +8,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -16,8 +15,8 @@ import (
 )
 
 const (
-	// TODO: implement RetrieveMetricByTaskSlug.
-	retrieveMetricByTaskSlugSQL = "SELECT id, task_id, name, slug, description, type, widget, options, max_score, min_score, step, created, modified FROM metrics WHERE task_id=:task_id AND slug=:slug"
+	metricsSlugExistsSQL = `SELECT EXISTS(SELECT 1 FROM metrics WHERE slug=:slug) AS slug_exists`
+	tasksSlugSQL         = `SELECT slug FROM tasks WHERE id=:id`
 )
 
 //===========================================================================
@@ -31,36 +30,68 @@ func (tx *Txn) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metri
 	return crud.Metrics.List(tx.Tx, filter)
 }
 
-func (tx *Txn) CreateMetric(metric *models.Metric) (sql.Result, error) {
+func (tx *Txn) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (_ tidal.Cursor[*models.Metric], err error) {
+	if b, ok := tx.Tx.(MetricStore); ok {
+		return b.ListMetricsForTask(taskIDorSlug, filter)
+	}
+
+	var taskID ulid.ULID
+	if taskID, err = tx.TaskExists(taskIDorSlug); err != nil {
+		return nil, err
+	}
+
+	filter = filter.Where("task_id", tidal.Eq, taskID)
+	return crud.Metrics.List(tx.Tx, filter)
+}
+
+// Create a metric inserting a row associated with a given task into the database.
+// This method also determines if the metric slug is globally unique and if not, it
+// prepends the task slug to the metric slug.
+func (tx *Txn) CreateMetric(metric *models.Metric) (result sql.Result, err error) {
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.CreateMetric(metric)
 	}
-	result, err := crud.Metrics.Create(tx.Tx, metric)
-	if err != nil {
+
+	// Ensure the metric slug is globally unique.
+	var exists bool
+	if err = tx.QueryRow(metricsSlugExistsSQL, sql.Named("slug", metric.Slug)).Scan(&exists); err != nil {
 		return nil, err
 	}
+
+	// If the slug already exists, prepend the task slug to the metric slug.
+	if exists {
+		var taskSlug string
+		if err = tx.QueryRow(tasksSlugSQL, sql.Named("id", metric.TaskID)).Scan(&taskSlug); err != nil {
+			return nil, err
+		}
+		metric.Slug = taskSlug + "-" + metric.Slug
+	}
+
+	if result, err = crud.Metrics.Create(tx.Tx, metric); err != nil {
+		return nil, err
+	}
+
 	if err = tx.VerifyAndUpdateTaskState(metric.TaskID); err != nil {
 		return nil, err
 	}
+
 	return result, nil
 }
 
-func (tx *Txn) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
-	if b, ok := tx.Tx.(MetricStore); ok {
-		return b.RetrieveMetric(id)
+func (tx *Txn) RetrieveMetric(ulidOrSlug any) (_ *models.Metric, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Metrics.Retrieve(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(MetricStore); ok {
+		return b.RetrieveMetric(arg)
+	}
+	return crud.Metrics.Retrieve(tx.Tx, arg)
 }
 
-func (tx *Txn) RetrieveMetricByTaskSlug(taskID ulid.ULID, slug string) (*models.Metric, error) {
-	if b, ok := tx.Tx.(MetricStore); ok {
-		return b.RetrieveMetricByTaskSlug(taskID, slug)
-	}
-	// TODO: implement task-scoped slug lookup using retrieveMetricByTaskSlugSQL.
-	_ = retrieveMetricByTaskSlugSQL
-	return nil, errors.Fmt("RetrieveMetricByTaskSlug: not implemented")
-}
-
+// NOTE: this method does not check if the metric slug is globally unique and will error
+// if a non-unique slug is provided.
 func (tx *Txn) UpdateMetric(metric *models.Metric) error {
 	if b, ok := tx.Tx.(MetricStore); ok {
 		return b.UpdateMetric(metric)
@@ -68,11 +99,16 @@ func (tx *Txn) UpdateMetric(metric *models.Metric) error {
 	return crud.Metrics.Update(tx.Tx, metric)
 }
 
-func (tx *Txn) DeleteMetric(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(MetricStore); ok {
-		return b.DeleteMetric(id)
+func (tx *Txn) DeleteMetric(ulidOrSlug any) (_ sql.Result, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
 	}
-	return crud.Metrics.Delete(tx.Tx, sql.Named("id", id))
+
+	if b, ok := tx.Tx.(MetricStore); ok {
+		return b.DeleteMetric(arg)
+	}
+	return crud.Metrics.Delete(tx.Tx, arg)
 }
 
 //===========================================================================
@@ -92,6 +128,19 @@ func (s *Store) ListMetrics(ctx context.Context, filter filter.ListFilter) (out 
 	return out, err
 }
 
+func (s *Store) ListMetricsForTask(ctx context.Context, taskIDorSlug any, filter *filter.Filter) (out []*models.Metric, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Metric]
+		if cursor, terr = tx.ListMetricsForTask(taskIDorSlug, filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
 func (s *Store) CreateMetric(ctx context.Context, metric *models.Metric) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.CreateMetric(metric)
@@ -99,17 +148,9 @@ func (s *Store) CreateMetric(ctx context.Context, metric *models.Metric) error {
 	})
 }
 
-func (s *Store) RetrieveMetric(ctx context.Context, id ulid.ULID) (metric *models.Metric, err error) {
+func (s *Store) RetrieveMetric(ctx context.Context, ulidOrSlug any) (metric *models.Metric, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		metric, terr = tx.RetrieveMetric(id)
-		return terr
-	})
-	return metric, err
-}
-
-func (s *Store) RetrieveMetricByTaskSlug(ctx context.Context, taskID ulid.ULID, slug string) (metric *models.Metric, err error) {
-	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		metric, terr = tx.RetrieveMetricByTaskSlug(taskID, slug)
+		metric, terr = tx.RetrieveMetric(ulidOrSlug)
 		return terr
 	})
 	return metric, err
@@ -121,9 +162,9 @@ func (s *Store) UpdateMetric(ctx context.Context, metric *models.Metric) error {
 	})
 }
 
-func (s *Store) DeleteMetric(ctx context.Context, id ulid.ULID) error {
+func (s *Store) DeleteMetric(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.DeleteMetric(id)
+		_, err := tx.DeleteMetric(ulidOrSlug)
 		return err
 	})
 }

@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -14,12 +15,12 @@ import (
 //===========================================================================
 
 const (
-	ListMetrics              = "ListMetrics"
-	CreateMetric             = "CreateMetric"
-	RetrieveMetric           = "RetrieveMetric"
-	RetrieveMetricByTaskSlug = "RetrieveMetricByTaskSlug"
-	UpdateMetric             = "UpdateMetric"
-	DeleteMetric             = "DeleteMetric"
+	ListMetrics        = "ListMetrics"
+	ListMetricsForTask = "ListMetricsForTask"
+	CreateMetric       = "CreateMetric"
+	RetrieveMetric     = "RetrieveMetric"
+	UpdateMetric       = "UpdateMetric"
+	DeleteMetric       = "DeleteMetric"
 )
 
 func (s *Store) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metric], error) {
@@ -28,6 +29,14 @@ func (s *Store) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metr
 		return s.OnListMetrics(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListMetrics))
+}
+
+func (s *Store) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (tidal.Cursor[*models.Metric], error) {
+	if s.OnListMetricsForTask != nil {
+		s.calls[ListMetricsForTask]++
+		return s.OnListMetricsForTask(taskIDorSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMetricsForTask))
 }
 
 func (s *Store) CreateMetric(metric *models.Metric) (sql.Result, error) {
@@ -47,14 +56,6 @@ func (s *Store) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
 		return s.OnRetrieveMetric(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveMetric))
-}
-
-func (s *Store) RetrieveMetricByTaskSlug(taskID ulid.ULID, slug string) (*models.Metric, error) {
-	if s.OnRetrieveMetricByTaskSlug != nil {
-		s.calls[RetrieveMetricByTaskSlug]++
-		return s.OnRetrieveMetricByTaskSlug(taskID, slug)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveMetricByTaskSlug))
 }
 
 func (s *Store) UpdateMetric(metric *models.Metric) error {

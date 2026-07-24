@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"database/sql/driver"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -20,11 +21,11 @@ type Metric struct {
 	tidal.BaseModel
 	TaskID      ulid.ULID       // The ID of the task this metric belongs to
 	Name        string          // The name of the metric as provided by the user
-	Slug        string          // Task-local slug for URLs and lookups (unique per task_id, not global)
+	Slug        string          // Slug for URLs and lookups (must be globally unique)
 	Description sql.NullString  // A short description of the metric (often used as help text)
 	Type        enum.MetricType // How the metric is measured (e.g. boolean, Likert)
 	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
-	Options     *Options        // The options available for this metric (if applicable) a map of name to score value
+	Options     Options         // The options available for this metric (if applicable)
 	MaxScore    float64         // The maximum score possible for this metric (if applicable)
 	MinScore    float64         // The minimum score possible for this metric (if applicable)
 	Step        float64         // The step value for this metric (if applicable)
@@ -34,9 +35,9 @@ type Metric struct {
 }
 
 type Option struct {
-	Label string
-	Value float64
-	Icon  string
+	Label string  `json:"label"`
+	Value float64 `json:"value"`
+	Icon  string  `json:"icon"`
 }
 
 type Options []Option
@@ -148,7 +149,7 @@ func (m *Metric) Validate(_ tidal.Operation) (err error) {
 	)
 
 	if m.Options != nil {
-		for _, option := range *m.Options {
+		for _, option := range m.Options {
 			err = joinValidation(err, requireFiniteFloat64(option.Value))
 		}
 	}
@@ -161,10 +162,10 @@ func (o *Options) Scan(src any) error {
 	if err := j.Scan(src); err != nil {
 		return err
 	}
-	return j.UnmarshalTo(o)
+	return j.UnmarshalTo(&o)
 }
 
-func (o *Options) Value() (driver.Value, error) {
+func (o Options) Value() (driver.Value, error) {
 	if o == nil {
 		return nil, nil
 	}
@@ -185,17 +186,17 @@ func (o Option) Equal(other Option) bool {
 }
 
 // Equal reports whether two Options slices are set-equivalent (order-independent).
-func (o *Options) Equal(other *Options) bool {
+func (o Options) Equal(other Options) bool {
 	if o == nil || other == nil {
-		return o == other
+		return o == nil && other == nil
 	}
-	if len(*o) != len(*other) {
+	if len(o) != len(other) {
 		return false
 	}
-	matched := make([]bool, len(*other))
-	for _, a := range *o {
+	matched := make([]bool, len(other))
+	for _, a := range o {
 		found := false
-		for i, b := range *other {
+		for i, b := range other {
 			if matched[i] {
 				continue
 			}
@@ -237,4 +238,32 @@ func (m *Metric) Equal(other *Metric) bool {
 
 func (m *Metric) Resource() resource.Resource {
 	return resource.Metric
+}
+
+func (m *Metric) Identifiers() []sql.NamedArg {
+	if !m.ID.IsZero() {
+		return []sql.NamedArg{
+			{Name: "id", Value: m.ID},
+		}
+	}
+
+	if m.Slug != "" {
+		return []sql.NamedArg{
+			{Name: "slug", Value: m.Slug},
+		}
+	}
+
+	// Store should return an error if no identifier is provided.
+	return nil
+}
+
+func (m *Metric) SetIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		m.ID = id
+	case string:
+		m.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
 }
