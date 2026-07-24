@@ -238,11 +238,14 @@
                 </div>
 
                 <div class="tab-pane" id="testcases" role="tabpanel">
-                  <div class="mb-4">
-                    <h2 class="h4 mb-0">Test Cases</h2>
-                    <p class="card-text text-muted mb-0">
-                      Select test cases to use in your experiment.
-                    </p>
+                  <div class="mb-4 d-flex align-items-start justify-content-between gap-2">
+                    <div>
+                      <h2 class="h4 mb-0">Test Cases</h2>
+                      <p class="card-text text-muted mb-0">
+                        Select test cases to use in your experiment.
+                      </p>
+                    </div>
+                    <div id="testCasesButtons"></div>
                   </div>
                   <!-- Test Cases -->
                   <div hx-get="/v2/testcases" hx-swap="innerHTML transition:true"

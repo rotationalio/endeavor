@@ -1,9 +1,8 @@
 {{ with .TestCaseList }}
+<div hx-swap-oob="innerHTML:#testCasesButtons">
+  {{ template "testcases_buttons" . }}
+</div>
 <section>
-  <div class="mb-3 d-flex align-items-center justify-content-between">
-    <h3 class="card-title mb-0">Task Test Cases</h3>
-    {{ template "testcases_buttons" . }}
-  </div>
   {{ if .TestCases }}
   <div>
     <table id="testCases-table" class="table">
@@ -41,7 +40,7 @@
                   </button>
                   <button type="button" class="dropdown-item" hx-get="/v2/testcases/{{ .ID }}/delete" data-bs-toggle="modal"
                     data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                    <i class="align-middle far fa-fw fa-trash-alt"></i>
+                    <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
                     <span class="align-middle">Delete</span>
                   </button>
                 </div>

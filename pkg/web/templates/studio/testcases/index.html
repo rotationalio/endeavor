@@ -37,6 +37,10 @@
         </button>
       </div>
 
+      <div class="mb-3 d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-0">Test Cases</h3>
+        <div id="testCasesButtons"></div>
+      </div>
       <div id="testCasesList"
         hx-get="/v2/testcases?agent_id={{ .AgentID }}"
         hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body"
