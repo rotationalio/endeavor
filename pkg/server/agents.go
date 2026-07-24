@@ -8,11 +8,13 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/ulid"
 )
 
 const (
@@ -71,7 +73,27 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return api.Error(http.StatusInternalServerError, err, "could not process agent data")
 	}
 
-	if err = s.store.CreateAgent(ctx, agent); err != nil {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		// Remove the BAO from the agent if it is present.
+		if agent.BAO != nil {
+			bao := *agent.BAO
+			agent.BAO = nil
+
+			if _, err = tx.CreateAgent(agent); err != nil {
+				return err
+			}
+
+			bao.AgentID = ulid.NullULID{ULID: agent.ID, Valid: true}
+			if _, err = tx.CreateBAO(&bao); err != nil {
+				return err
+			}
+		} else {
+			if _, err = tx.CreateAgent(agent); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 
@@ -79,7 +101,14 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	telemetry.IncrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
+		if c.Query("compass") != "" {
+			// Persist the new agent on the session so follow-up Compass HTMX calls
+			// (e.g. generate tasks, create tasks) can resolve /v1/agents/:id/tasks.
+			s.BindStudioSession(c, StudioViewAgent(agent.ID))
+			htmx.TriggerCreateEvent(c, htmx.HTMXAgent)
+		} else {
+			htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
+		}
 		return nil
 	}
 

@@ -1,6 +1,6 @@
 {{ $pane := .CompassExperimentsList.Pane }}
 {{ with .CompassExperimentsList }}
-<input type="hidden" name="experiments[{{ $pane }}].experiments[0].status" value="draft">
+<input type="hidden" name="experiments[{{ $pane }}].experiments[0].status" value="ready">
 <div class="compass-experiment-list">
   <div class="border rounded p-3 mb-3">
     <ul class="list-unstyled mb-0">
@@ -44,9 +44,9 @@
     <ul class="list-unstyled mb-0">
       <li class="row align-items-start mb-3">
         <label class="col-12 col-sm-3 fw-semibold col-form-label"
-          for="compass-experiment-llm-{{ $pane }}">LLM</label>
+          for="compass-experiment-model-{{ $pane }}">Model</label>
         <div class="col-12 col-sm">
-          <div id="compass-experiment-llm-options-{{ $pane }}" hx-get="/v1/compass/llms/options?pane={{ $pane }}&recommended_model={{ .LLMSelection.RecommendedModel }}" hx-trigger="load" hx-target="#compass-experiment-llm-options-{{ $pane }}" hx-swap="outerHTML">
+          <div id="compass-experiment-llm-options-{{ $pane }}" hx-get="/v2/compass/models/options?pane={{ $pane }}&recommended_model={{ .LLMSelection.RecommendedModel }}" hx-trigger="load" hx-target="#compass-experiment-model-options-{{ $pane }}" hx-swap="outerHTML">
           </div>
           {{ if .LLMSelection.Justification }}
           <span class="d-block text-muted small mt-2">{{ .LLMSelection.Justification }}</span>

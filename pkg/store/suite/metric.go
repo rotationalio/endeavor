@@ -15,7 +15,7 @@ func NewMetric() *models.Metric {
 		Description: sql.NullString{String: "Test Description", Valid: true},
 		Type:        enum.MetricTypeBoolean,
 		Widget:      enum.WidgetUnknown,
-		Options: &models.Options{
+		Options: models.Options{
 			{Label: "up", Value: 1},
 			{Label: "down", Value: 0},
 		},
@@ -32,7 +32,7 @@ func UpdateMetric(m *models.Metric) {
 	m.Description = sql.NullString{String: "Test Description 2", Valid: true}
 	m.Type = enum.MetricTypeFivePointLikert
 	m.Widget = enum.WidgetUnknown
-	m.Options = &models.Options{
+	m.Options = models.Options{
 		{Label: "one", Value: 1},
 		{Label: "five", Value: 5},
 	}

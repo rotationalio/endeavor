@@ -263,6 +263,24 @@ func (s *Server) setupRoutes() (err error) {
 		// FIXME: (v2-store) replace the 503 backup route with storev2 archive generation.
 		v2a.GET("/backup", s.disabledV2Handler)
 
+		// Compass endpoint
+		compass := v2a.Group("/compass")
+		{
+			compass.POST("/domain", Handler("api.v2.generateDomain", s.GenerateDomain(generateDomainTemplate)))
+			compass.DELETE("/context", Handler("api.v2.deleteContext", s.DeleteContext(deleteContextTemplate)))
+			compass.POST("/preview-agent", Handler("api.v2.generateAgentPreview", s.GenerateAgentPreview(previewAgentTemplate)))
+			compass.POST("/tasks", Handler("api.v2.generateTasksAndMetrics", s.GenerateTasksAndMetrics(tasksAndMetricsTemplate)))
+			compass.POST("/agents/:id/tasks", Handler("api.v2.createCompassAgentTasks", s.CreateCompassAgentTasks(testCasesTemplate)))
+			compass.DELETE("/tasks", Handler("api.v2.deleteCompassAgentTask", s.DeleteCompassAgentTask(deleteTaskTemplate)))
+			compass.DELETE("/metrics", Handler("api.v2.deleteCompassAgentMetric", s.DeleteCompassAgentMetric(deleteMetricTemplate)))
+			compass.POST("/testcases", Handler("api.v2.generateTestCases", s.GenerateTestCases(testCasesListTemplate)))
+			compass.POST("/testcases/batch", Handler("api.v2.createCompassTestCases", s.CreateCompassTestCases(experimentTemplate)))
+			compass.DELETE("/testcases", Handler("api.v2.deleteCompassTestCases", s.DeleteCompassTestCases(deleteTestCaseTemplate)))
+			compass.POST("/experiments", Handler("api.v2.generateExperiments", s.GenerateExperiments(experimentListTemplate)))
+			compass.POST("/experiments/batch", Handler("api.v2.createCompassExperiments", s.CreateCompassExperiments))
+			compass.GET("/models/options", Handler("api.v2.listModelsOptions", s.ListModelsOptions(modelOptionsTemplate)))
+		}
+
 		dashboard := v2a.Group("/dashboard")
 		{
 			dashboard.GET("/operations", Handler("api.v2.operationsMetrics", s.OperationsMetrics(operationsMetricsTemplate)))
@@ -421,6 +439,8 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
+			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
+			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
 		}
 
 		testcases := v2a.Group("/testcases")
@@ -438,6 +458,14 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
 			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
+		}
+
+		metrics := v2a.Group("/metrics")
+		{
+			metrics.GET("/:id", Handler("api.v2.retrieveMetric", s.RetrieveMetric(metricDetailTemplate)))
+			metrics.GET("/:id/edit", Handler("api.v2.editMetricForm", s.RetrieveMetric(metricEditTemplate)))
+			metrics.PUT("/:id", Handler("api.v2.updateMetric", s.UpdateMetric))
+			metrics.DELETE("/:id", Handler("api.v2.deleteMetric", s.DeleteMetric))
 		}
 
 		users := v2a.Group("/users")
@@ -654,24 +682,6 @@ func (s *Server) setupRoutes() (err error) {
 			notifications.PUT("/:id", s.disabledV1Handler)
 			notifications.PATCH("/:id/read", s.disabledV1Handler)
 			notifications.DELETE("/:id", s.disabledV1Handler)
-		}
-
-		// Compass endpoint
-		compass := v1aDisabled.Group("/compass")
-		{
-			compass.POST("/domain", s.disabledV1Handler)
-			compass.DELETE("/context", s.disabledV1Handler)
-			compass.POST("/preview-agent", s.disabledV1Handler)
-			compass.POST("/tasks", s.disabledV1Handler)
-			compass.POST("/agents/:id/tasks", s.disabledV1Handler)
-			compass.DELETE("/tasks", s.disabledV1Handler)
-			compass.DELETE("/metrics", s.disabledV1Handler)
-			compass.POST("/testcases", s.disabledV1Handler)
-			compass.POST("/testcases/batch", s.disabledV1Handler)
-			compass.DELETE("/testcases", s.disabledV1Handler)
-			compass.POST("/experiments", s.disabledV1Handler)
-			compass.POST("/experiments/batch", s.disabledV1Handler)
-			compass.GET("/llms/options", s.disabledV1Handler)
 		}
 
 		// Dashboard summaries

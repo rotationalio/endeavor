@@ -1,7 +1,7 @@
 function reindexTestCaseItems(pane) {
   const paneIndex = pane.id.replace("compass-testcase-pane-", "");
   const testCasePanes = pane.querySelectorAll(`[id^="compass-testcase-pane-${paneIndex}"]`);
-  
+
   testCasePanes.forEach((testCasePane, i) => {
     testCasePane.id = `compass-testcase-pane-${paneIndex}-${i}`;
 
@@ -12,7 +12,7 @@ function reindexTestCaseItems(pane) {
     // Update the delete button to point to the correct test case pane.
     const deleteBtn = testCasePane.querySelector(".compass-delete-test-case-bttn");
     if (deleteBtn) {
-      deleteBtn.setAttribute("hx-delete", `/v1/compass/testcases?pane=${paneIndex}&test_case=${i}`);
+      deleteBtn.setAttribute("hx-delete", `/v2/compass/testcases?pane=${paneIndex}&test_case=${i}`);
       deleteBtn.setAttribute("hx-target", `#compass-testcase-pane-${paneIndex}-${i}`);
       // Processing the delete button is required to ensure HTMX uses the correct attributes.
       htmx.process(deleteBtn);
