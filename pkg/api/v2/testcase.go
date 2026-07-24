@@ -80,9 +80,9 @@ type TestCaseList struct {
 // can only specify one of the three.
 type TestCaseListQuery struct {
 	paging.PageQuery
-	Agent      string `json:"agent,omitempty"`      // optional agent ID or slug to filter by
-	Task       string `json:"task,omitempty"`       // optional task ID or slug to filter by
-	Experiment string `json:"experiment,omitempty"` // optional experiment ID or slug to filter by
+	Agent      string `json:"agent,omitempty" form:"agent_id"`           // optional agent ID or slug to filter by
+	Task       string `json:"task,omitempty" form:"task_id"`             // optional task ID or slug to filter by
+	Experiment string `json:"experiment,omitempty" form:"experiment_id"` // optional experiment ID or slug to filter by
 }
 
 //============================================================================

@@ -76,7 +76,7 @@ document.addEventListener('htmx:beforeRequest', function (evt) {
 
 htmx.onLoad((content) => {
   initializeTestCasesTable(content);
-  initializeSelect2(content);
+  initializeSelect2(content, { allowClear: true });
 })
 
 document.body.addEventListener("htmx:afterSettle", () => {
