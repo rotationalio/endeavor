@@ -307,6 +307,12 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
 		}
 
+		// Evaluations provides comparision utilities for experiments on task for the UI only.
+		evaluations := v2a.Group("/evaluations", htmx.Only)
+		{
+			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
+		}
+
 		generations := v2a.Group("/generations")
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
