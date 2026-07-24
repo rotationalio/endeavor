@@ -307,6 +307,12 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
 		}
 
+		// Evaluations provides comparision utilities for experiments on task for the UI only.
+		evaluations := v2a.Group("/evaluations", htmx.Only)
+		{
+			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
+		}
+
 		generations := v2a.Group("/generations")
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
@@ -425,10 +431,11 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.GET("/:id/delete", Handler("api.v2.deleteTestCaseModal", s.RetrieveTestCase(testcaseDeleteTemplate)))
 			testcases.PUT("/:id", Handler("api.v2.updateTestCase", s.UpdateTestCase))
 			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
+			testcases.POST("/:id/render", Handler("api.v2.promptRenderTestCase", s.PromptRenderTestCase))
 
 			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion(testcaseVersionDetailTemplate)))
 			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
-			// testcases.POST("/:id/versions/:version/prompt", Handler("api.v2.promptTestCaseVersion", s.PromptTestCaseVersion))
+			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
 		}
 

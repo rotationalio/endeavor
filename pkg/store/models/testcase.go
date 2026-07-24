@@ -2,8 +2,10 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
@@ -184,6 +186,25 @@ func (t *TestCaseVersion) Prepare(op tidal.Operation) {
 		t.ID = ulid.MakeSecure()
 		t.Created = fields.TimeNow()
 	}
+}
+
+//============================================================================
+// Horizon Handling
+//============================================================================
+
+func (t *TestCaseVersion) Horizon() (out horizon.Context, err error) {
+	// Return a generic empty context if the context is not valid.
+	if !t.Context.Valid {
+		return map[string]any{
+			"context": "",
+		}, nil
+	}
+
+	// Unmarshal the context into a map[string]any.
+	if err = json.Unmarshal(t.Context.JSONB, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 //=============================================================================
