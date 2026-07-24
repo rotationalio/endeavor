@@ -31,7 +31,8 @@ type Metric struct {
 	Step        float64         // The step value for this metric (if applicable)
 
 	// Associations
-	Task *Task // The task this metric belongs to
+	Task     *Task  // The task this metric belongs to
+	TaskSlug string // The slug of the task this metric belongs to (alternative to TaskID)
 }
 
 type Option struct {
@@ -154,6 +155,11 @@ func (m *Metric) Validate(_ tidal.Operation) (err error) {
 		}
 	}
 
+	// Either TaskID or TaskSlug must be set.
+	if m.TaskID.IsZero() && m.TaskSlug == "" {
+		err = errors.Join(err, errors.ErrMissingTaskIdentifier)
+	}
+
 	return err
 }
 
@@ -263,6 +269,17 @@ func (m *Metric) SetIdentifier(id any) {
 		m.ID = id
 	case string:
 		m.Slug = id
+	default:
+		panic(fmt.Sprintf("invalid identifier type: %T", id))
+	}
+}
+
+func (m *Metric) SetTaskIdentifier(id any) {
+	switch id := id.(type) {
+	case ulid.ULID:
+		m.TaskID = id
+	case string:
+		m.TaskSlug = id
 	default:
 		panic(fmt.Sprintf("invalid identifier type: %T", id))
 	}

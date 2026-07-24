@@ -7,7 +7,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -50,7 +49,7 @@ func (s *Store) CreateMetric(metric *models.Metric) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateMetric))
 }
 
-func (s *Store) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
+func (s *Store) RetrieveMetric(id sql.NamedArg) (*models.Metric, error) {
 	if s.OnRetrieveMetric != nil {
 		s.calls[RetrieveMetric]++
 		return s.OnRetrieveMetric(id)
@@ -69,7 +68,7 @@ func (s *Store) UpdateMetric(metric *models.Metric) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateMetric))
 }
 
-func (s *Store) DeleteMetric(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteMetric(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}

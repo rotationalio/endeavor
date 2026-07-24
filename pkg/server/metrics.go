@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/ulid"
 )
 
 func (s *Server) ListMetrics(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
@@ -73,8 +72,7 @@ func (s *Server) CreateMetric(ctx context.Context, c *gin.Context) (herr *errors
 		return api.Error(http.StatusInternalServerError, err, "could not process metric data")
 	}
 
-	// TODO: set task identifier as ulid or slug
-	metric.TaskID = taskID.(ulid.ULID)
+	metric.SetTaskIdentifier(taskID)
 	if err = s.store.CreateMetric(ctx, metric); err != nil {
 		return s.ReplyStoreError(err, resource.Metric)
 	}

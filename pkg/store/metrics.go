@@ -52,6 +52,13 @@ func (tx *Txn) CreateMetric(metric *models.Metric) (result sql.Result, err error
 		return b.CreateMetric(metric)
 	}
 
+	// Get the task associated with the metric.
+	if metric.TaskID.IsZero() {
+		if metric.TaskID, err = tx.TaskExists(metric.TaskSlug); err != nil {
+			return nil, err
+		}
+	}
+
 	// Ensure the metric slug is globally unique.
 	var exists bool
 	if err = tx.QueryRow(metricsSlugExistsSQL, sql.Named("slug", metric.Slug)).Scan(&exists); err != nil {

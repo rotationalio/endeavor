@@ -237,9 +237,9 @@ type Store struct {
 	OnListMetrics        func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
 	OnListMetricsForTask func(any, *filter.Filter) (tidal.Cursor[*models.Metric], error)
 	OnCreateMetric       func(*models.Metric) (sql.Result, error)
-	OnRetrieveMetric     func(ulid.ULID) (*models.Metric, error)
+	OnRetrieveMetric     func(sql.NamedArg) (*models.Metric, error)
 	OnUpdateMetric       func(*models.Metric) error
-	OnDeleteMetric       func(ulid.ULID) (sql.Result, error)
+	OnDeleteMetric       func(sql.NamedArg) (sql.Result, error)
 
 	// NotificationStore callbacks
 	OnListNotifications    func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
