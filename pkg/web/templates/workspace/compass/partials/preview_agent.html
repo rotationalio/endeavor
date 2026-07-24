@@ -1,6 +1,6 @@
 {{ with .CompassPreviewAgent }}
 <div class="d-none">
-  <form id="tasks-form" hx-post="/v1/compass/tasks" hx-include="#compass-shared-context" hx-ext="form-json" hx-trigger="agent-created from:body" hx-target="#compass-content" hx-swap="outerHTML">
+  <form id="tasks-form" hx-post="/v2/compass/tasks" hx-include="#compass-shared-context" hx-ext="form-json" hx-trigger="agent-created from:body" hx-target="#compass-content" hx-swap="outerHTML">
     <input type="hidden" name="task0.objectives" value="{{- .Objectives -}}">
     <input type="hidden" name="task0.status" value="{{- .Status -}}">
     {{ range $i, $k := .KPIs }}
@@ -40,7 +40,7 @@
   <section>
     <div class="card">
       <div class="card-body">
-        <form id="create-agent-form" hx-post="/v1/agents?compass=true" hx-ext="form-json" hx-swap="none">
+        <form id="create-agent-form" hx-post="/v2/agents?compass=true" hx-ext="form-json" hx-swap="none">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">Agent Name</label>
             <input type="text" class="form-control" id="name" name="name" value="{{- .Name -}}" required>
