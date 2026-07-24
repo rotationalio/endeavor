@@ -235,12 +235,12 @@ type Store struct {
 	OnDeleteMedia   func(ulid.ULID) (sql.Result, error)
 
 	// MetricStore callbacks
-	OnListMetrics              func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
-	OnCreateMetric             func(*models.Metric) (sql.Result, error)
-	OnRetrieveMetric           func(ulid.ULID) (*models.Metric, error)
-	OnRetrieveMetricByTaskSlug func(ulid.ULID, string) (*models.Metric, error)
-	OnUpdateMetric             func(*models.Metric) error
-	OnDeleteMetric             func(ulid.ULID) (sql.Result, error)
+	OnListMetrics        func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	OnListMetricsForTask func(any, *filter.Filter) (tidal.Cursor[*models.Metric], error)
+	OnCreateMetric       func(*models.Metric) (sql.Result, error)
+	OnRetrieveMetric     func(sql.NamedArg) (*models.Metric, error)
+	OnUpdateMetric       func(*models.Metric) error
+	OnDeleteMetric       func(sql.NamedArg) (sql.Result, error)
 
 	// NotificationStore callbacks
 	OnListNotifications    func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
