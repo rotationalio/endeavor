@@ -73,9 +73,6 @@ function reindexTasks() {
     // Update the task form fields to point to the correct task.
     reindexElement(pane, "compass-task-name-", i, `tasks[${i}].name`);
     reindexElement(pane, "compass-task-desc-", i, `tasks[${i}].description`);
-    reindexElement(pane, "compass-task-in-", i, `tasks[${i}].input_type`);
-    reindexElement(pane, "compass-task-out-", i, `tasks[${i}].output_type`);
-
     reindexMetrics(pane, i);
   });
 
