@@ -1,8 +1,9 @@
 {{ define "textForm"}}
 <form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none" hx-validate="true">
+  <!-- TODO: Pass in the appropriate ID on create depending on where the task is created. -->
   <input type="hidden" name="task_id" value="{{ .ID }}">
   <div class="mb-4">
-    <label for="titlecase" class="form-label fw-semibold input-label">Name<span class="text-danger">*</span></label>
+    <label for="title" class="form-label fw-semibold input-label">Name<span class="text-danger">*</span></label>
     <input type="text" required id="title" name="title" class="form-control input-box" placeholder="Test Case 1" />
   </div>
   <div class="mb-4">
