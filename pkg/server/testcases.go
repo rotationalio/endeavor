@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -36,6 +37,7 @@ func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *error
 	return nil
 }
 
+// List test cases specifically for an agent (no other filters are allowed).
 func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 
 	// Set the agent parameter from the URL path parameters,
@@ -58,6 +60,8 @@ func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *
 	})
 	return nil
 }
+
+// List test cases specifically for a task (no other filters are allowed).
 func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
@@ -80,6 +84,7 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
+// List test cases specifically for an experiment (no other filters are allowed).
 func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
@@ -102,6 +107,7 @@ func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (h
 	return nil
 }
 
+// Common handler for listing test cases.
 func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api.TestCaseListQuery) *api.TestCaseListQuery) (out *api.TestCaseList, herr *errors.HTTPError) {
 	var (
 		err       error
@@ -487,5 +493,104 @@ func (s *Server) DeleteTestCaseVersion(ctx context.Context, c *gin.Context) (her
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+//============================================================================
+// Prompt Rendering
+//============================================================================
+
+// Renders a prompt with the test case as the context for testing prompt templates and
+// previewing their specific output. This endpoint selects the latest version of the
+// test case to render the prompt with. Use PromptRenderTestCaseVersion to render a
+// specific version of the test case.
+func (s *Server) PromptRenderTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		testcaseID ulid.ULID
+		version    *models.TestCaseVersion
+	)
+
+	if testcaseID, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {
+		return s.ReplyStoreError(err, resource.TestCaseVersion)
+	}
+
+	return promptRenderTestCase(ctx, c, version)
+}
+
+// Renders a prompt with the test case version as the context for testing prompt
+// templating and previewing their specific output with this specific version of the
+// test case. Note that the "latest" version is supported for this endpoint, but you
+// can also just use the global test case render endpoint to render the latest version.
+func (s *Server) PromptRenderTestCaseVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		testcaseID ulid.ULID
+		versionNum int
+		version    *models.TestCaseVersion
+	)
+
+	if testcaseID, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if versionParam := c.Param("version"); versionParam == "latest" {
+		if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {
+			return s.ReplyStoreError(err, resource.TestCaseVersion)
+		}
+	} else if versionParam == "" {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "missing version parameter")
+	} else {
+		if versionNum, err = strconv.Atoi(versionParam); err != nil {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "unknown version number")
+		}
+		if version, err = s.store.RetrieveVersionForTestCase(ctx, testcaseID, versionNum); err != nil {
+			return s.ReplyStoreError(err, resource.TestCaseVersion)
+		}
+	}
+
+	return promptRenderTestCase(ctx, c, version)
+}
+
+func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCaseVersion) (herr *errors.HTTPError) {
+	var (
+		err     error
+		in      *api.PromptRenderRequest
+		context horizon.Context
+		msgs    []horizon.Message
+		out     *api.RenderedPrompt
+	)
+
+	in = &api.PromptRenderRequest{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse prompt render request")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate prompt render request")
+	}
+
+	// Generate the rendered prompt.
+	if context, err = tc.Horizon(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not prepare test case context: test case is invalid")
+	}
+
+	if msgs, err = horizon.Render(in.Prompts, context); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not render prompts")
+	}
+
+	out = &api.RenderedPrompt{
+		Messages: msgs,
+	}
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/render.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
