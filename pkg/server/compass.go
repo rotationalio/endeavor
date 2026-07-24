@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -306,8 +305,6 @@ func (s *Server) CreateCompassAgentTasks(htmlName string) HandlerFunc {
 		telemetry.IncrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 		if len(createdTasks) != len(deduped) {
-			fmt.Println("createdTasks", createdTasks)
-			fmt.Println("deduped", deduped)
 			return api.Error(http.StatusInternalServerError, errors.New("could not process created tasks"), "could not process created tasks")
 		}
 		out := make([]*api.Task, 0, len(createdTasks))
@@ -321,8 +318,6 @@ func (s *Server) CreateCompassAgentTasks(htmlName string) HandlerFunc {
 		response := &compass.CompassTasksAndMetricsResponse{
 			Tasks: out,
 		}
-
-		fmt.Println("response", response)
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
