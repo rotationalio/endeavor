@@ -32,7 +32,8 @@ var (
 
 	listTestCasesForExperimentSQL = fmt.Sprintf(
 		`SELECT %s FROM experiment_test_cases etc
-			JOIN test_cases tc on etc.test_case_id=tc.id`,
+			JOIN test_case_versions tcv ON etc.test_case_version_id=tcv.id
+			JOIN test_cases tc ON tcv.test_case_id=tc.id`,
 		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
 )
 
@@ -54,7 +55,7 @@ func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter
 
 	// Get the agent ID and check if it exists.
 	var agentID ulid.ULID
-	if agentID, err = tx.AgentExists(idOrSlug); err != nil {
+	if agentID, err = tx.AgentExists(idOrSlug.Value); err != nil {
 		return nil, err
 	}
 
@@ -79,7 +80,7 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter)
 
 	// Get the task ID and check if it exists.
 	var taskID ulid.ULID
-	if taskID, err = tx.TaskExists(idOrSlug); err != nil {
+	if taskID, err = tx.TaskExists(idOrSlug.Value); err != nil {
 		return nil, err
 	}
 
@@ -102,7 +103,7 @@ func (tx *Txn) ListTestCasesForExperiment(idOrSlug sql.NamedArg, query *filter.F
 
 	// Get the experiment ID and check if it exists.
 	var experimentID ulid.ULID
-	if experimentID, err = tx.ExperimentExists(idOrSlug); err != nil {
+	if experimentID, err = tx.ExperimentExists(idOrSlug.Value); err != nil {
 		return nil, err
 	}
 
