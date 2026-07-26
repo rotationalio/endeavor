@@ -56,3 +56,19 @@ func (s *storeSuite) TestTestCaseDeleteCascadesVersions() {
 	_, err := s.Store.RetrieveTestCaseVersion(ctx, testdata.TestCaseVersionCascadeID)
 	require.ErrorIs(t, err, tidal.ErrNotFound)
 }
+
+func (s *storeSuite) TestCreateCompassTestCases() {
+	ctx := s.Context()
+	t := s.T()
+
+	task := suite.NewTask()
+	require.NoError(t, s.Store.CreateTask(ctx, task))
+
+	testCase := suite.NewTestCase()
+	testCaseVersion := suite.NewTestCaseVersion()
+
+	err := s.Store.CreateCompassTestCase(ctx, task.ID, testCase, testCaseVersion)
+	require.NoError(t, err)
+	require.False(t, testCase.ID.IsZero())
+	require.False(t, testCaseVersion.ID.IsZero())
+}

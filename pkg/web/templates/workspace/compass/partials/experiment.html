@@ -13,7 +13,7 @@
   </section>
   <section>
     <form id="compass-experiments-form" class="compass-experiments-form"
-      hx-post="/v1/compass/experiments/batch" hx-ext="form-json"
+      hx-post="/v2/compass/experiments/batch" hx-ext="form-json"
       hx-disabled-elt="#compass-experiments-submit">
       <div class="card compass-tasks-card">
         <div class="row g-0">
@@ -35,7 +35,7 @@
                   aria-selected="{{ if $tabFirst }}true{{ else }}false{{ end }}"
                   data-task-id="{{ $t.ID.String }}"
                   data-task-index="{{ $i }}"
-                  hx-post="/v1/compass/experiments?pane={{ $i }}" hx-ext="form-json"
+                  hx-post="/v2/compass/experiments?pane={{ $i }}" hx-ext="form-json"
                   hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
                   hx-target="#compass-experiment-results-{{ $i }}" hx-swap="innerHTML"
                   hx-disabled-elt="this"
@@ -62,12 +62,6 @@
                 <div class="border rounded p-3 mb-3" data-task-index="{{ $i }}" data-task-id="{{ $t.ID.String }}">
                   <h3 class="h4 mb-3">Task {{ add $i 1 }}: {{ $t.Name }}</h3>
                   <p>{{ $t.Description }}</p>
-                  <dl class="row mb-0">
-                    <dt class="col-sm-3">Input</dt>
-                    <dd class="col-sm-9"><span class="badge badge-subtle-secondary">{{ $t.InputType.String }}</span></dd>
-                    <dt class="col-sm-3">Output</dt>
-                    <dd class="col-sm-9"><span class="badge badge-subtle-secondary">{{ $t.OutputType.String }}</span></dd>
-                  </dl>
                 </div>
                 <div id="compass-experiment-generated-{{ $i }}" class="compass-experiment-generated" aria-live="polite">
                   <p id="compass-experiment-status-generating-{{ $i }}" class="text-muted mb-0">Generating experiment…</p>

@@ -1,83 +1,59 @@
-{{ $compact := .Compact }}
-{{ if $compact }}
-<div hx-swap-oob="innerHTML:#testCasesBttns">
+{{ with .TestCaseList }}
+<div hx-swap-oob="innerHTML:#testCasesButtons">
   {{ template "testcases_buttons" . }}
 </div>
-{{ end }}
-{{ with .TestCaseList }}
 <section>
-  {{ if not $compact }}
-  <div class="card">
-    <div class="card-body">
-      <div class="mb-3 d-flex align-items-center justify-content-between">
-        <h3 class="card-title">Task Test Cases</h3>
-        {{ template "testcases_buttons" . }}
-      </div>
-      {{ end }}
-      {{ if .TestCases }}
-      <div>
-        <table id="testCases-table" class="table">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Input Context</th>
-              <th scope="col">Last Updated</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{ range .TestCases }}
-            <tr>
-              <td>{{ .Title }}</td>
-              <td>
-                {{ $ctx := .ContextString }}
-                {{ if gt (len $ctx) 120 }}
-                <div class="truncate-text" data-truncate-text>
-                  <span class="truncate-text-preview text-break">{{ truncate $ctx 120 }}</span>
-                  <span class="truncate-text-full d-none text-break">{{ $ctx }}</span>
-                  <button type="button"
-                          class="btn btn-link btn-sm p-0 truncate-text-toggle"
-                          aria-expanded="false">
-                    Show more
+  {{ if .TestCases }}
+  <div>
+    <table id="testCases-table" class="table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Description</th>
+          <th scope="col">Input Context</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .TestCases }}
+        <tr>
+          <td>{{ .Title }}</td>
+          <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
+          <td>
+            <div hx-get="/v2/testcases/{{ .ID }}/versions/latest"
+                 hx-trigger="intersect once"
+                 hx-swap="innerHTML">
+              <span class="text-muted">&mdash;</span>
+            </div>
+          </td>
+          <td>
+            <div class="card-actions">
+              <div class="dropdown position-relative">
+                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                  <i class="fas fa-fw fa-ellipsis-h"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-end">
+                  <button type="button" class="dropdown-item" hx-get="/v2/testcases/{{ .ID }}/edit" data-bs-toggle="modal"
+                    data-bs-target="#editModal" hx-target="#editModalContent">
+                    <i class="align-middle far fa-fw fa-edit"></i>
+                    <span class="align-middle">Edit</span>
+                  </button>
+                  <button type="button" class="dropdown-item" hx-get="/v2/testcases/{{ .ID }}/delete" data-bs-toggle="modal"
+                    data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                    <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                    <span class="align-middle">Delete</span>
                   </button>
                 </div>
-                {{ else }}
-                <span class="text-break">{{ $ctx }}</span>
-                {{ end }}
-              </td>
-              <td>{{ moment .Modified }}</td>
-              <td>
-                <div class="card-actions">
-                  <div class="dropdown position-relative">
-                    <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                      <i class="fas fa-fw fa-ellipsis-h"></i>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end">
-                      <button type="button" class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}/edit" data-bs-toggle="modal"
-                        data-bs-target="#editModal" hx-target="#editModalContent">
-                        <i class="align-middle far fa-fw fa-edit"></i>
-                        <span class="align-middle">Edit</span>
-                      </button>
-                      <button type="button" class="dropdown-item" hx-get="/v1/testcases/{{ .ID }}?modal=delete" data-bs-toggle="modal"
-                        data-bs-target="#deleteModal" hx-target="#deleteModalContent">
-                        <i class="align-middle far fa-fw fa-trash-alt"></i>
-                        <span class="align-middle">Delete</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </td>
-            </tr>
-            {{ end }}
-          </tbody>
-        </table>
-      </div>
-      {{ else }}
-      {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
-      {{ end }}
-      {{ if not $compact }}
-    </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
   </div>
+  {{ else }}
+  {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
   {{ end }}
 </section>
 {{ end }}

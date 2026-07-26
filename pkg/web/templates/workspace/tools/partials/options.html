@@ -8,7 +8,7 @@
   </label>
   <select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
     data-placeholder="Select an MCP Server" hx-get="/v2/integrations/card" hx-trigger="change"
-    hx-target="#integrationCardList" data-omit-empty>
+    hx-target="#integrationCardList" hx-swap="innerHTML transition:true" data-omit-empty>
     <option value="">Select an MCP Server</option>
     {{ range .Integrations }}
     {{ if eq .Status.String "connected" }}

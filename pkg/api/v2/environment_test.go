@@ -108,9 +108,7 @@ func TestEnvironmentModelRoundTripNullableFields(t *testing.T) {
 			Version:     sql.NullString{String: "1.0.0", Valid: true},
 			Region:      sql.NullInt16{Int16: 1, Valid: true},
 		}
-		store.ID = ulid.Make()
-		store.Created = fields.TimeNow()
-		store.Modified = store.Created
+
 		out := api.NewEnvironment(store)
 		require.Equal(t, store.Description.String, out.Description)
 		back, err := out.Model()
@@ -129,9 +127,7 @@ func TestEnvironmentModelRoundTripNullableFields(t *testing.T) {
 			Version:     sql.NullString{String: "1.0.0", Valid: true},
 			Region:      sql.NullInt16{Int16: 1, Valid: true},
 		}
-		store.ID = ulid.Make()
-		store.Created = fields.TimeNow()
-		store.Modified = store.Created
+
 		out := api.NewEnvironment(store)
 		require.Equal(t, store.Version.String, out.Version)
 		back, err := out.Model()
@@ -148,9 +144,7 @@ func TestEnvironmentModelRoundTripNullableFields(t *testing.T) {
 			Slug:        "test-environment",
 			Description: sql.NullString{String: "Test Description", Valid: true},
 		}
-		store.ID = ulid.Make()
-		store.Created = fields.TimeNow()
-		store.Modified = store.Created
+
 		out := api.NewEnvironment(store)
 		require.Equal(t, store.Region.Int16, out.Region)
 		back, err := out.Model()

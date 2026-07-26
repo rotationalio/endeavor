@@ -4,6 +4,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -166,4 +167,19 @@ func (s *storeSuite) TestExperimentCreateUpdatesTaskState() {
 // TestExperimentDeleteRestricted verifies an experiment referenced by a generation cannot be deleted.
 func (s *storeSuite) TestExperimentDeleteRestricted() {
 	require.ErrorIs(s.T(), s.Store.DeleteExperiment(s.Context(), suite.ExperimentID), errors.TidalErrDeleteRestricted)
+}
+
+func (s *storeSuite) TestCreateExperiments() {
+	ctx := s.Context()
+	t := s.T()
+
+	experiments := []*models.Experiment{
+		suite.NewExperiment(),
+		suite.NewExperiment(),
+	}
+
+	require.NoError(t, s.Store.CreateExperiments(ctx, experiments))
+	require.Len(t, experiments, 2)
+	require.Equal(t, experiments[0].ID, experiments[0].ID)
+	require.Equal(t, experiments[1].ID, experiments[1].ID)
 }

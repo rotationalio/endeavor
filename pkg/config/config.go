@@ -55,6 +55,7 @@ type Config struct {
 	Telemetry         TelemetryConfig
 	Backup            BackupConfig
 	Coffer            CofferConfig
+	Compass           CompassConfig
 	cookieDomain      string
 	processed         bool
 }

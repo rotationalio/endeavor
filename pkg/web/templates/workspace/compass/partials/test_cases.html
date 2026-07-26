@@ -5,20 +5,21 @@
 <div id="compass-task1-{{ $i }}" class="d-none" aria-hidden="true">
   <input type="hidden" name="task1.task" value="{{- $t.Name -}}">
   <input type="hidden" name="task1.taskDescription" value="{{- $t.Description -}}">
-  <input type="hidden" name="task1.taskOutputType" value="{{- $t.OutputType.String -}}">
-  {{ range $mi, $m := $t.Metrics }}
-  {{ if $m }}
-  <input type="hidden" name="task1.metrics[{{ $mi }}].name" value="{{- $m.Name -}}">
-  <input type="hidden" name="task1.metrics[{{ $mi }}].description" value="{{- $m.Description -}}">
-  <input type="hidden" name="task1.metrics[{{ $mi }}].type" value="{{- $m.Type.String -}}">
-  {{ end }}
-  {{ end }}
+  {{/*
+    {{ range $mi, $m := $t.Metrics }}
+    {{ if $m }}
+    <input type="hidden" name="task1.metrics[{{ $mi }}].name" value="{{- $m.Name -}}">
+    <input type="hidden" name="task1.metrics[{{ $mi }}].description" value="{{- $m.Description -}}">
+    <input type="hidden" name="task1.metrics[{{ $mi }}].type" value="{{- $m.Type.String -}}">
+    {{ end }}
+    {{ end }}
+  */}}
 </div>
 {{ end }}
 {{ end }}
 <div id="compass-content" data-step-index="3">
   <form id="compass-testcases-form" class="compass-testcases-form"
-    hx-post="/v1/compass/testcases/batch"
+    hx-post="/v2/compass/testcases/batch"
     hx-ext="form-json"
     hx-disabled-elt="#compass-testcases-submit" hx-target="#compass-content" hx-swap="outerHTML">
     <section class="mb-4 text-center">
@@ -52,7 +53,7 @@
                   aria-selected="{{ if $tabFirst }}true{{ else }}false{{ end }}"
                   data-task-id="{{ $t.ID.String }}"
                   data-task-index="{{ $i }}"
-                  hx-post="/v1/compass/testcases?pane={{ $i }}" hx-ext="form-json"
+                  hx-post="/v2/compass/testcases?pane={{ $i }}" hx-ext="form-json"
                   hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
                   hx-target="#compass-testcase-results-{{ $i }}" hx-swap="innerHTML"
                   hx-disabled-elt="this"
@@ -78,7 +79,7 @@
                 id="compass-testcase-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-testcase-tab-{{ $i }}">
                 <div class="d-flex justify-content-end mb-3">
                   <button type="button" class="d-none btn btn-outline-secondary"
-                    hx-post="/v1/compass/testcases?pane={{ $i }}" hx-ext="form-json"
+                    hx-post="/v2/compass/testcases?pane={{ $i }}" hx-ext="form-json"
                     hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
                     hx-target="#compass-testcase-results-{{ $i }}" hx-swap="innerHTML"
                     hx-disabled-elt="this"
@@ -91,12 +92,6 @@
                 <div class="border rounded p-3 mb-3" data-task-index="{{ $i }}" data-task-id="{{ $t.ID.String }}">
                   <h3 class="h4 mb-3">Task {{ add $i 1 }}: {{ $t.Name }}</h3>
                   <p>{{ $t.Description }}</p>
-                  <dl class="row mb-0">
-                    <dt class="col-sm-3">Input</dt>
-                    <dd class="col-sm-9"><span class="badge badge-subtle-secondary">{{ $t.InputType.String }}</span></dd>
-                    <dt class="col-sm-3">Output</dt>
-                    <dd class="col-sm-9"><span class="badge badge-subtle-secondary">{{ $t.OutputType.String }}</span></dd>
-                  </dl>
                 </div>
                 <div id="compass-testcase-generated-{{ $i }}" class="compass-testcase-generated" aria-live="polite">
                   <p id="compass-testcase-status-generating-{{ $i }}" class="text-muted mb-0">Generating test cases…</p>
