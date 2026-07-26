@@ -502,12 +502,8 @@ func (s *Server) DeleteTestCaseVersion(ctx context.Context, c *gin.Context) (her
 
 // Returns a zip file containing the latest version of each selected test case.
 func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err error
-		req requisition.TestCaseRequisition
-	)
-
-	if err = c.BindQuery(&req); err != nil {
+	req, err := requisition.ParseTestCaseRequisitionQuery(c.Request.URL.Query())
+	if err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case download query")
 	}
 	if err = req.Validate(); err != nil {

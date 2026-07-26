@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -30,6 +31,27 @@ type TestCaseRequisition struct {
 	Task       string      `json:"task,omitempty" form:"task"`
 	Experiment string      `json:"experiment,omitempty" form:"experiment"`
 	TestCases  []ulid.ULID `json:"testcases,omitempty" form:"testcases"`
+}
+
+// ParseTestCaseRequisitionQuery parses download query parameters.
+func ParseTestCaseRequisitionQuery(q url.Values) (TestCaseRequisition, error) {
+	out := TestCaseRequisition{
+		Agent:      q.Get("agent"),
+		Task:       q.Get("task"),
+		Experiment: q.Get("experiment"),
+	}
+	for _, raw := range q["testcases"] {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		id, err := ulid.Parse(raw)
+		if err != nil {
+			return TestCaseRequisition{}, fmt.Errorf("invalid testcases ULID %q: %w", raw, err)
+		}
+		out.TestCases = append(out.TestCases, id)
+	}
+	return out, nil
 }
 
 // Normalize trims filter fields.
