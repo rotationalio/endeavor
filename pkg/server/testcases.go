@@ -1,15 +1,21 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"fmt"
+	"io"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -498,6 +504,97 @@ func (s *Server) DeleteTestCaseVersion(ctx context.Context, c *gin.Context) (her
 
 	c.JSON(http.StatusNoContent, nil)
 	return nil
+}
+
+//=============================================================================
+// TestCase Download and Upload
+//=============================================================================
+
+// Returns a zip file containing the latest version of each selected test case.
+func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	req, err := requisition.ParseTestCaseRequisitionQuery(c.Request.URL.Query())
+	if err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case download query")
+	}
+	if err = req.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate test case download query")
+	}
+
+	svc := requisition.Open(s.store, s.blobs)
+	crate, err := svc.RequisitionTestCases(ctx, req)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	c.Header("Content-Type", "application/zip")
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="testcases-%s.zip"`, time.Now().Format("20060102150405")))
+	if err = crate.MarshalCrate(c.Writer); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not write test case crate")
+	}
+	return nil
+}
+
+// Maximum size of a test case crate ZIP file for uploads.
+const testCaseCrateUploadMaxBytes = 32 << 20 // 32 MiB
+
+// Uploads a zip file containing test case crates to the server, unpacking them
+// into the database as new test cases, versions, and attachments.
+func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	body, err := readTestCaseCrateUpload(c)
+	if err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not read test case crate upload")
+	}
+
+	crate, err := requisition.UnmarshalCrate(bytes.NewReader(body), int64(len(body)))
+	if err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case crate")
+	}
+
+	svc := requisition.Open(s.store, s.blobs)
+	if err = svc.ImportTestCases(ctx, crate); err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"testcases": crate.Len()})
+	return nil
+}
+
+// readTestCaseCrateUpload reads a testcase crate ZIP from multipart/form-data (field
+// "file", for browser uploads) or a raw application/zip request body (for curl/API).
+func readTestCaseCrateUpload(c *gin.Context) ([]byte, error) {
+	if strings.HasPrefix(c.GetHeader("Content-Type"), "multipart/form-data") {
+		if err := c.Request.ParseMultipartForm(testCaseCrateUploadMaxBytes); err != nil {
+			return nil, err
+		}
+
+		fh, err := c.FormFile("file")
+		if err != nil {
+			return nil, fmt.Errorf("missing form file %q: %w", "file", err)
+		}
+
+		f, err := fh.Open()
+		if err != nil {
+			return nil, err
+		}
+		defer f.Close()
+
+		return readLimitedUpload(f, testCaseCrateUploadMaxBytes)
+	}
+
+	return readLimitedUpload(c.Request.Body, testCaseCrateUploadMaxBytes)
+}
+
+// Only reads up to max bytes from the reader, returning an error if the upload
+// exceeds the maximum size.
+func readLimitedUpload(r io.Reader, max int64) ([]byte, error) {
+	body, err := io.ReadAll(io.LimitReader(r, max+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(body)) > max {
+		return nil, fmt.Errorf("upload exceeds maximum size of %d bytes", max)
+	}
+	return body, nil
 }
 
 //============================================================================

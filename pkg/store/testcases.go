@@ -33,7 +33,8 @@ var (
 
 	listTestCasesForExperimentSQL = fmt.Sprintf(
 		`SELECT %s FROM experiment_test_cases etc
-			JOIN test_cases tc on etc.test_case_id=tc.id`,
+			JOIN test_case_versions tcv ON etc.test_case_version_id=tcv.id
+			JOIN test_cases tc ON tcv.test_case_id=tc.id`,
 		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
 )
 
