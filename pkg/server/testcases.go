@@ -536,10 +536,12 @@ func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *e
 // into the database as new test cases, versions, and attachments.
 func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		form *multipart.Form
-		fh   *multipart.FileHeader
-		f    multipart.File
-		err  error
+		form  *multipart.Form
+		files []*multipart.FileHeader
+		ok    bool
+		fh    *multipart.FileHeader
+		f     multipart.File
+		err   error
 	)
 
 	// c.MultipartForm limits the size of the form in-memory to 32 MiB by gin default
@@ -547,13 +549,12 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 		return api.Error(http.StatusBadRequest, err, "could not parse test case crate upload")
 	}
 
-	fh = form.File["file"][0]
-	if fh == nil {
+	if files, ok = form.File["file"]; !ok || len(files) == 0 {
 		return api.Error(http.StatusBadRequest, errors.ErrNoFormFiles, "missing form file")
 	}
 
-	f, err = fh.Open()
-	if err != nil {
+	fh = files[0]
+	if f, err = fh.Open(); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not open form file")
 	}
 	defer f.Close()
