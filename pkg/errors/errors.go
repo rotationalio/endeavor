@@ -34,7 +34,8 @@ var (
 	ErrMissingTaskIdentifier = errors.New("either task id or task slug is required for association")
 
 	// API and Server errors
-	ErrHTMXOnly = errors.New("this endpoint is only available to user interface requests")
+	ErrHTMXOnly    = errors.New("this endpoint is only available to user interface requests")
+	ErrNoFormFiles = errors.New("no form files were uploaded")
 
 	// Model errors
 	ErrBAOAgentReference       = errors.New("BAO does not reference this agent")
