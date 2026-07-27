@@ -20,7 +20,8 @@ import (
 )
 
 const (
-	studioModelOptionsTemplate = "studio/llms/partials/options.html"
+	workspaceModelListTemplate = "workspace/registry/partials/list.html"
+	studioModelOptionsTemplate = "studio/models/partials/options.html"
 )
 
 //=============================================================================
@@ -48,7 +49,7 @@ func (s *Server) ListModels(ctx context.Context, c *gin.Context) (herr *errors.H
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "workspace/registry/partials/list.html",
+		HTMLName: workspaceModelListTemplate,
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
