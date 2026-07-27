@@ -33,7 +33,7 @@ UPDATE agents_v1 SET bao_id = decode('01e2ebe0000000410000000000000001', 'hex') 
 UPDATE agents_v1 SET bao_id = decode('01e2ebe0000000420000000000000002', 'hex') WHERE id = decode('01e2ebe0000000220000000000000002', 'hex');
 UPDATE agents_v1 SET bao_id = decode('01e2ebe0000000430000000000000003', 'hex') WHERE id = decode('01e2ebe0000000230000000000000003', 'hex');
 
-INSERT INTO metrics_v1 (id, task_id, name, description, type, widget, options, max_score, min_score, step, created, modified) VALUES
+INSERT INTO metrics_v1 (id, task_id, name, description, scoring, widget, options, max_score, min_score, step, created, modified) VALUES
     (decode('01e2ebe0000000510000000000000001', 'hex'), decode('01e2ebe0000000310000000000000001', 'hex'), 'Metric A', 'Metric A help', 'boolean', 'unknown', '[{"label":"Yes","value":1,"icon":""},{"label":"No","value":0,"icon":""}]'::jsonb, 1.0, 0.0, 1.0, '2026-01-15T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz),
     (decode('01e2ebe0000000520000000000000002', 'hex'), decode('01e2ebe0000000320000000000000002', 'hex'), 'Metric B', 'Metric B help', 'numeric', 'unknown', '[{"label":"Score","value":5,"icon":""}]'::jsonb, 10.0, 0.0, 0.5, '2026-01-15T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz),
     (decode('01e2ebe0000000530000000000000003', 'hex'), decode('01e2ebe0000000330000000000000003', 'hex'), 'Metric C', 'Metric C help', '5-point-likert', 'unknown', '[{"label":"5","value":5,"icon":""}]'::jsonb, 5.0, 1.0, 1.0, '2026-01-15T12:00:00Z'::timestamptz, '2026-01-15T12:00:00Z'::timestamptz);

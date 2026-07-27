@@ -16,7 +16,7 @@ VALUES
     ('00000000-0000-4000-8000-00000000002d', 'Verify Experimenting Experiment', 'verify-experimenting-experiment', '00000000-0000-4000-8000-00000000002a', '00000000-0000-4000-8000-000000000014', 'application/json', 1, 'text/plain', 1),
     ('00000000-0000-4000-8000-00000000002e', 'Verify Deployed Experiment', 'verify-deployed-experiment', '00000000-0000-4000-8000-00000000002b', '00000000-0000-4000-8000-000000000014', 'application/json', 1, 'text/plain', 1);
 
-INSERT INTO metrics (id, task_id, name, slug, description, type, widget, max_score, min_score, step)
+INSERT INTO metrics (id, task_id, name, slug, description, scoring, widget, max_score, min_score, step)
 VALUES
     ('00000000-0000-4000-8000-00000000002f', '00000000-0000-4000-8000-000000000029', 'Verify Complete Draft Metric', 'verify-complete-draft-metric', 'Verify metric', 'boolean', 'unknown', 1, 0, 1),
     -- no metric for experimenting task that is meant to be demoted to draft

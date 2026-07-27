@@ -340,12 +340,15 @@ CREATE TABLE IF NOT EXISTS metrics (
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
-    type            enumify,
+    icon            VARCHAR(256) DEFAULT NULL,
+    scoring         enumify,
     widget          enumify,
     options         JSONB DEFAULT NULL,
     max_score       NUMERIC(20,10) DEFAULT NULL,
     min_score       NUMERIC(20,10) DEFAULT NULL,
     step            NUMERIC(20,10) DEFAULT NULL,
+    is_system       BOOLEAN DEFAULT FALSE,
+    system_id       SMALLINT DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
