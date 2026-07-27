@@ -13,11 +13,18 @@
 package crud
 
 import (
-	"strings"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/model"
+	"go.rtnl.ai/tidal/store"
 )
+
+func init() {
+	// Adapt CRUD queries as necessary to support JOINS and other complex relations.
+	adaptQueries()
+}
 
 var (
 	Agents                  = tidal.New[*models.Agent]("agents")
@@ -64,10 +71,14 @@ var (
 	TestCaseAttachments     = NewComposite[*models.TestCaseAttachment]("test_case_attachments", "test_case_version_id", "media_id")
 )
 
-func FieldList(tableAlias string, fields []string) string {
-	out := make([]string, len(fields))
-	for i, field := range fields {
-		out[i] = tableAlias + "." + field
-	}
-	return strings.Join(out, ", ")
+// Called at init to modify the CRUD queries as necessary.
+func adaptQueries() {
+	// Join provider_name when listing or retrieving models.
+	Models.Queries.List = fmt.Sprintf(`SELECT %s, p.name as provider_name
+	FROM models m LEFT JOIN providers p ON m.provider_id = p.id`,
+		store.FieldList("m", Models.Fields(model.List)))
+
+	Models.Queries.Retrieve = fmt.Sprintf(`SELECT %s, p.name as provider_name
+	FROM models m LEFT JOIN providers p ON m.provider_id = p.id WHERE `,
+		store.FieldList("m", Models.Fields(model.Retrieve)))
 }

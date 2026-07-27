@@ -25,6 +25,7 @@ import (
 type Model struct {
 	tidal.BaseModel
 	ProviderID     ulid.NullULID         // The ID of the provider that hosts this model
+	ProviderName   string                // The name of the provider that hosts this model
 	Name           string                // Name of the model
 	Slug           string                // Slug for reference in URLs
 	Description    sql.NullString        // Brief description of the model
@@ -69,7 +70,10 @@ var (
 // Model Model Methods
 //===========================================================================
 
-var modelFields = [31]string{
+// NOTE: because provider_name is a joined column, it cannot be included in the model
+// fields list, but it is included in the scan since the crud package has the list and
+// retrieve methods modified to include that column.
+var modelFields = [32]string{
 	"id",
 	"provider_id",
 	"name",
@@ -104,40 +108,81 @@ var modelFields = [31]string{
 }
 
 // Scan reads a model row from the database.
-func (m *Model) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
-	return scanner.Scan(
-		&m.ID,
-		&m.ProviderID,
-		&m.Name,
-		&m.Slug,
-		&m.Description,
-		&m.Links,
-		&m.Author,
-		&m.Published,
-		&m.LicenseID,
-		&m.InputModality,
-		&m.OutputModality,
-		&m.Architecture,
-		&m.Size,
-		&m.ContextSize,
-		&m.Parameters,
-		&m.Pricing,
-		&m.InputCost,
-		&m.OutputCost,
-		&m.TPMLimit,
-		&m.RPMLimit,
-		&m.Limits,
-		&m.IsModerated,
-		&m.EnergyUsage,
-		&m.APIType,
-		&m.Endpoint,
-		&m.AuthType,
-		&m.Credentials,
-		&m.UsageID,
-		&m.Restricted,
-		&m.Created,
-		&m.Modified,
-	)
+func (m *Model) Scan(op tidal.Operation, scanner tidal.Scanner) error {
+	switch op {
+	case tidal.List, tidal.Retrieve:
+		return scanner.Scan(
+			&m.ID,
+			&m.ProviderID,
+			&m.Name,
+			&m.Slug,
+			&m.Description,
+			&m.Links,
+			&m.Author,
+			&m.Published,
+			&m.LicenseID,
+			&m.InputModality,
+			&m.OutputModality,
+			&m.Architecture,
+			&m.Size,
+			&m.ContextSize,
+			&m.Parameters,
+			&m.Pricing,
+			&m.InputCost,
+			&m.OutputCost,
+			&m.TPMLimit,
+			&m.RPMLimit,
+			&m.Limits,
+			&m.IsModerated,
+			&m.EnergyUsage,
+			&m.APIType,
+			&m.Endpoint,
+			&m.AuthType,
+			&m.Credentials,
+			&m.UsageID,
+			&m.Restricted,
+			&m.Created,
+			&m.Modified,
+
+			// NOTE: provider_name is joined from the providers table, the JOIN is modified
+			// in the crud package to include that column.
+			&m.ProviderName,
+		)
+	default:
+		return scanner.Scan(
+			&m.ID,
+			&m.ProviderID,
+			&m.Name,
+			&m.Slug,
+			&m.Description,
+			&m.Links,
+			&m.Author,
+			&m.Published,
+			&m.LicenseID,
+			&m.InputModality,
+			&m.OutputModality,
+			&m.Architecture,
+			&m.Size,
+			&m.ContextSize,
+			&m.Parameters,
+			&m.Pricing,
+			&m.InputCost,
+			&m.OutputCost,
+			&m.TPMLimit,
+			&m.RPMLimit,
+			&m.Limits,
+			&m.IsModerated,
+			&m.EnergyUsage,
+			&m.APIType,
+			&m.Endpoint,
+			&m.AuthType,
+			&m.Credentials,
+			&m.UsageID,
+			&m.Restricted,
+			&m.Created,
+			&m.Modified,
+		)
+	}
 }
 
 // Fields returns the model columns for the given operation.
@@ -262,6 +307,9 @@ func (m *Model) Compare(other *Model) int {
 	if c := CompareNullULID(m.ProviderID, other.ProviderID); c != 0 {
 		return c
 	}
+	if c := strings.Compare(m.ProviderName, other.ProviderName); c != 0 {
+		return c
+	}
 	if c := strings.Compare(m.Name, other.Name); c != 0 {
 		return c
 	}
@@ -354,6 +402,7 @@ func (m *Model) Equal(other *Model) bool {
 	}
 	return m.BaseModel.Equal(other.BaseModel) &&
 		CompareNullULID(m.ProviderID, other.ProviderID) == 0 &&
+		m.ProviderName == other.ProviderName &&
 		m.Name == other.Name &&
 		m.Slug == other.Slug &&
 		m.Description == other.Description &&

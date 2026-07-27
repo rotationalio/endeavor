@@ -24,17 +24,17 @@ var (
 		`SELECT %s FROM task_test_cases ttc
 			JOIN tasks t on ttc.task_id=t.id
 			JOIN test_cases tc on ttc.test_case_id=tc.id`,
-		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
+		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 
 	listTestCasesForTaskSQL = fmt.Sprintf(
 		`SELECT %s FROM task_test_cases ttc
 			JOIN test_cases tc on ttc.test_case_id=tc.id`,
-		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
+		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 
 	listTestCasesForExperimentSQL = fmt.Sprintf(
 		`SELECT %s FROM experiment_test_cases etc
 			JOIN test_cases tc on etc.test_case_id=tc.id`,
-		crud.FieldList("tc", crud.TestCases.Fields(model.List)))
+		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 )
 
 //===========================================================================

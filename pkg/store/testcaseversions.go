@@ -27,7 +27,7 @@ var (
 			JOIN media m ON m.id=tca.media_id
 		WHERE tca.test_case_version_id=:id
 		ORDER BY m.id`,
-		crud.FieldList("m", crud.Media.Fields(tidal.List)),
+		store.FieldList("m", crud.Media.Fields(tidal.List)),
 	)
 )
 
