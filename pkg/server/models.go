@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"sort"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -14,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -91,5 +93,95 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	c.JSON(http.StatusOK, api.NewModel(out))
+	return nil
+}
+
+// RetrieveModelUsage returns model usage data for a given model.
+func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		id          any
+		model       *models.Model
+		experiments []*models.Experiment
+		tasks       []*models.Task
+		taskIDs     map[ulid.ULID]*models.Task
+		out         *api.ModelUsage
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	// Retrieve model usage and experiments in a single transaction.
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		if model, err = tx.RetrieveModel(id); err != nil {
+			return err
+		}
+
+		// List experiments for the model
+		var cursor tidal.Cursor[*models.Experiment]
+		if cursor, err = tx.ListExperiments(filter.New().Where("model_id", filter.Eq, model.ID).Where("usage_id", filter.IsNot, filter.Null)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		// Retrieve the experiments with usage
+		experiments = make([]*models.Experiment, 0)
+		taskIDs = make(map[ulid.ULID]*models.Task)
+		tasks = make([]*models.Task, 0)
+		for cursor.Next() {
+			var experiment *models.Experiment
+			if experiment, err = cursor.Model(); err != nil {
+				return err
+			}
+
+			// Retrieve usage for the experiment
+			var usage *models.Usage
+			if usage, err = tx.RetrieveUsage(experiment.UsageID.ULID); err != nil {
+				return err
+			}
+			experiment.Usage = usage
+
+			// Retrieve task for the experiment
+			if _, ok := taskIDs[experiment.TaskID]; !ok {
+				var task *models.Task
+				if task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
+					return err
+				}
+				taskIDs[experiment.TaskID] = task
+				tasks = append(tasks, task)
+			}
+
+			experiments = append(experiments, experiment)
+		}
+
+		// Sort experiments by usage
+		// TODO: Can we do the experiment usage retrieval and sorting in a single query?
+		sort.Slice(experiments, func(i, j int) bool {
+			return experiments[i].Usage.Compare(experiments[j].Usage) > 0
+		})
+
+		// Sort tasks by usage
+		sort.Slice(tasks, func(i, j int) bool {
+			return tasks[i].Usage.Compare(tasks[j].Usage) > 0
+		})
+
+		return nil
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.ModelUsage)
+		}
+	}
+
+	out = &api.ModelUsage{
+		Usage:       api.NewUsage(model.Usage),
+		Tasks:       api.NewTaskList(tasks, nil),
+		Experiments: api.NewExperimentList(experiments, nil),
+	}
+
+	c.JSON(http.StatusOK, out)
 	return nil
 }

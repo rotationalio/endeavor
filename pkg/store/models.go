@@ -61,6 +61,13 @@ func (tx *Txn) RetrieveModel(ulidOrSlug any) (model *models.Model, err error) {
 		}
 	}
 
+	// Retrieve the usage information for the model
+	if model.UsageID.Valid {
+		if model.Usage, err = tx.RetrieveUsage(model.UsageID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
 	// Retrieve the model governance policies that restrict this model
 	var restrictions tidal.Cursor[*models.ModelGovernancePolicy]
 	if restrictions, err = tx.ListModelRestrictions(model.ID); err != nil {
