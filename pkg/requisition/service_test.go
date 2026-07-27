@@ -133,7 +133,7 @@ func (s *requisitionSuite) TestImportCreatesFullTestCase() {
 	media, err := s.Store.RetrieveMedia(ctx, attachments[0].MediaID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), "requisition-a.txt", media.Name)
-	require.Equal(s.T(), "text/plain", media.ContentType)
+	require.Equal(s.T(), "text/plain", media.ContentType.String())
 	require.Equal(s.T(), rsuite.AttachmentHashA, hex.EncodeToString(media.Checksum))
 
 	rc, err := s.Blobs.GetByHash(ctx, rsuite.AttachmentHashA)

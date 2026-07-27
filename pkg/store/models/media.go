@@ -4,22 +4,21 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"database/sql"
-	"net/http"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
 
 // A file that can be uploaded by the user, mostly for use in LLM contexts.
-// TODO: convert ContentType to media.Type and use media.Type library for validation and extraction.
 type Media struct {
 	tidal.BaseModel
 	Name          string         // File name; defaults to the original 'filename.ext'
 	Description   sql.NullString // Optional description for the file
 	URI           string         // Location where this file is stored
-	ContentType   string         // MIME type; defaults to 'application/octet-stream'
+	ContentType   media.Type     // MIME type; defaults to 'application/octet-stream'
 	FileSize      int64          // Size of the file in bytes
 	Checksum      []byte         // Cryptographic checksum of the file data
 	CreatedBy     ulid.NullULID  // ID of the user who created this media (NULL when user is deleted)
@@ -103,7 +102,7 @@ func (m *Media) Prepare(op tidal.Operation) {
 
 	if op == tidal.Create {
 		m.FileSize = int64(len(m.data))
-		m.ContentType = http.DetectContentType(m.data)
+		m.ContentType = media.DetectType(m.data)
 		checksum := sha256.Sum256(m.data)
 		m.Checksum = checksum[:]
 		if strings.TrimSpace(m.Name) == "" {
@@ -163,7 +162,7 @@ func (m *Media) Compare(other *Media) int {
 	if c := strings.Compare(m.URI, other.URI); c != 0 {
 		return c
 	}
-	if c := strings.Compare(m.ContentType, other.ContentType); c != 0 {
+	if c := media.Compare(m.ContentType, other.ContentType); c != 0 {
 		return c
 	}
 	if c := CompareInt64(m.FileSize, other.FileSize); c != 0 {

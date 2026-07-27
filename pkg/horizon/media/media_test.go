@@ -52,6 +52,36 @@ func TestParse(t *testing.T) {
 	})
 }
 
+func TestDetectType(t *testing.T) {
+	tests := []struct {
+		name     string
+		data     []byte
+		expected Type
+	}{
+		{
+			name:     "Binary",
+			data:     []byte{0x00, 0x01, 0x02},
+			expected: ApplicationOctetStream,
+		},
+		{
+			name:     "Text",
+			data:     []byte("hello world\n"),
+			expected: Type("text/plain; charset=utf-8"),
+		},
+		{
+			name:     "PNG",
+			data:     []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A},
+			expected: ImagePNG,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.expected, DetectType(tc.data))
+		})
+	}
+}
+
 func TestValidate(t *testing.T) {
 	tests := []struct {
 		name     string

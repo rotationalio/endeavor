@@ -86,7 +86,7 @@ func (s *storeSuite) TestMediaListFilters() {
 
 		var found bool
 		for _, row := range rows {
-			require.Equal(t, "application/pdf", row.ContentType)
+			require.Equal(t, "application/pdf", row.ContentType.String())
 			if row.ID == testdata.ListFilterPDFMediaID {
 				found = true
 				require.Equal(t, "list-filter.pdf", row.Name)
