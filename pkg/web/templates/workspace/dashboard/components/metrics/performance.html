@@ -1,76 +1,74 @@
 {{ with .APIData }}
-<div class="tab-pane" id="performance" role="tabpanel">
-  <h2 class="text-muted">Performance Metrics</h2>
-  <p class="text-muted">Monitor responsiveness and reliability signals</p>
-  <div class="row g-4">
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Average Latency</p>
-                          <h2 class="h1 text-muted">{{ if .AvgLatency }}{{ .AvgLatency }}ms{{ else }}0ms{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-clock text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Min Latency</p>
-                          <h2 class="h1 text-muted">{{ if .MinLatency }}{{ .MinLatency.Milliseconds }}ms{{ else }}0ms{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-down-long text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Max Latency</p>
-                          <h2 class="h1 text-muted">{{ if .MaxLatency }}{{ .MaxLatency.Milliseconds }}ms{{ else }}0ms{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-up-long text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Total Latency</p>
-                          <h2 class="h1 text-muted">{{ if .TotalLatency }}{{ .TotalLatency.Milliseconds }}ms{{ else }}0ms{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-stopwatch text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-  </div>
+<h2>Performance Metrics</h2>
+<p>Monitor responsiveness and reliability signals</p>
+<div class="row g-4">
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Average Latency</p>
+                        <h2 class="h1">{{ if .AvgLatency }}{{ .AvgLatency }}ms{{ else }}0ms{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat bg-secondary-subtle">
+                            <i class="align-middle fas fa-fw fa-clock"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Min Latency</p>
+                        <h2 class="h1">{{ if .MinLatency }}{{ .MinLatency.Milliseconds }}ms{{ else }}0ms{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat bg-secondary-subtle">
+                            <i class="align-middle fas fa-fw fa-down-long"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Max Latency</p>
+                        <h2 class="h1">{{ if .MaxLatency }}{{ .MaxLatency.Milliseconds }}ms{{ else }}0ms{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat bg-secondary-subtle">
+                            <i class="align-middle fas fa-fw fa-up-long"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Total Latency</p>
+                        <h2 class="h1">{{ if .TotalLatency }}{{ .TotalLatency.Milliseconds }}ms{{ else }}0ms{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat bg-secondary-subtle">
+                            <i class="align-middle fas fa-fw fa-stopwatch"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {{ end }}
