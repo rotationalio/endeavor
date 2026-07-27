@@ -88,7 +88,8 @@ func (s *Server) CreateMetric(ctx context.Context, c *gin.Context) (herr *errors
 
 const (
 	metricDetailTemplate = "partials/metrics/detail.html"
-	metricEditTemplate   = "partials/metrics/edit.html"
+	metricEditTemplate   = "studio/metrics/forms/edit.html"
+	metricDeleteTemplate = "components/modals/delete.html"
 )
 
 func (s *Server) RetrieveMetric(htmlName string) HandlerFunc {
@@ -112,7 +113,7 @@ func (s *Server) RetrieveMetric(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Metric, out.Name, out.URL(metric.TaskID, true)).WithAPIData(out),
 		})
 
 		return nil
@@ -121,10 +122,11 @@ func (s *Server) RetrieveMetric(htmlName string) HandlerFunc {
 
 func (s *Server) UpdateMetric(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err    error
-		id     any
-		in     *api.Metric
-		metric *models.Metric
+		err            error
+		id             any
+		in             *api.Metric
+		metric         *models.Metric
+		existingMetric *models.Metric
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -140,10 +142,17 @@ func (s *Server) UpdateMetric(ctx context.Context, c *gin.Context) (herr *errors
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate metric data")
 	}
 
+	if existingMetric, err = s.store.RetrieveMetric(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Metric)
+	}
+
 	if metric, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process metric data")
 	}
 
+	// Preserve the task association when updating the metric. The update form
+	// only contains editable metric fields and does not submit task_id.
+	metric.TaskID = existingMetric.TaskID
 	metric.SetIdentifier(id)
 	if err = s.store.UpdateMetric(ctx, metric); err != nil {
 		return s.ReplyStoreError(err, resource.Metric)

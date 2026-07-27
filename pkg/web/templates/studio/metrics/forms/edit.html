@@ -1,0 +1,41 @@
+{{ with .MetricDetail }}
+<div class="modal-header">
+  <h3 class="modal-title">Edit Metric</h3>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <form id="editMetricForm" hx-put="/v2/metrics/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static" hx-validate="true">
+    <div class="mb-4">
+      <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
+      <input id="metric_name" type="text" name="name" class="form-control" value="{{ .Name }}" required>
+    </div>
+    <div class="mb-4">
+      <label for="metric_description" class="form-label fw-semibold">Metric Description <span
+          class="text-danger">*</span></label>
+      <div class="text-wrapper">
+        <input id="metric_description" type="text" name="description" class="form-control" value="{{ .Description }}"
+          required>
+      </div>
+    </div>
+    <div class="mb-4">
+      <label for="metric_type" class="form-label fw-semibold">Metric Type <span
+          class="text-danger">*</span></label>
+      <div class="d-flex align-items-center gap-1">
+        <div class="flex-grow-1">
+          <select id="metric_type" name="type" required class="form-control select2"
+            data-toggle="select2" data-placeholder="Select Metric Type">
+            <option value=""></option>
+            <option value="3-point-likert" {{ if eq .Type.String "3-point-likert" }}selected{{ end }}>3-point Likert</option>
+            <option value="5-point-likert" {{ if eq .Type.String "5-point-likert" }}selected{{ end }}>5-point Likert</option>
+            <option value="boolean" {{ if eq .Type.String "boolean" }}selected{{ end }}>Boolean</option>
+            <option value="numeric" {{ if eq .Type.String "numeric" }}selected{{ end }}>Numeric</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{{ end }}
