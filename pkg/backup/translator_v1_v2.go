@@ -382,17 +382,16 @@ func (t *TranslatorV1V2) TranslateMetrics(rows []*v1models.Metric) ([]*v2models.
 		}
 		metricSlug = t.uniqueMetricSlug(row.TaskID, metricSlug)
 
-		var options *v2models.Options
+		var options v2models.Options
 		if len(row.Options) > 0 {
-			opts := make(v2models.Options, 0, len(row.Options))
+			options = make(v2models.Options, 0, len(row.Options))
 			for _, opt := range row.Options {
-				opts = append(opts, v2models.Option{
+				options = append(options, v2models.Option{
 					Label: opt.Label,
 					Value: opt.Value,
 					Icon:  opt.Icon,
 				})
 			}
-			options = &opts
 		}
 
 		metric := &v2models.Metric{
@@ -620,7 +619,7 @@ func (t *TranslatorV1V2) TranslateMedia(rows []*v1models.Media) ([]*v2models.Med
 			Name:          row.Name,
 			Description:   row.Description,
 			URI:           row.URI,
-			ContentType:   row.ContentType,
+			ContentType:   media.Type(row.ContentType),
 			FileSize:      row.FileSize,
 			Checksum:      append([]byte(nil), row.Checksum...),
 			CreatedBy:     createdBy,

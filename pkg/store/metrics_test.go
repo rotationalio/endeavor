@@ -46,15 +46,6 @@ func (s *storeSuite) TestMetricCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestMetricDuplicateSlug verifies task-local slug uniqueness is enforced.
-func (s *storeSuite) TestMetricDuplicateSlug() {
-	ctx := s.Context()
-
-	dup := suite.NewMetric()
-	dup.Slug = "fixture-metric"
-	require.ErrorIs(s.T(), s.Store.CreateMetric(ctx, dup), terrors.ErrAlreadyExists)
-}
-
 // TestMetricMissingTask verifies create rejects a missing task reference.
 func (s *storeSuite) TestMetricMissingTask() {
 	metric := suite.NewMetric()

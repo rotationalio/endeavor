@@ -1,0 +1,68 @@
+{{ define "deployTaskModal" }}
+<div id="deployTaskModal" class="modal fade" tabindex="-1" aria-labelledby="deployTaskModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+        <div class="modal-header align-items-start">
+            <div>
+                <h3 class="modal-title" id="deployTaskModalLabel">Deploy Task</h3>
+                <p class="text-muted mb-0">Select an experiment and the environments you want to deploy it to.</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+                <!-- TODO: Replace with actual task ID -->
+                {{/* <form id="deployTaskForm" hx-post="/v2/tasks/{{ experiment_id }}/deploy" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true"> */}}
+                <form id="deployTaskForm">
+                    <!-- Experiment -->
+                    <div class="mb-4">
+                        <label for="experiment" class="form-label fw-semibold">
+                            Experiment<span class="text-danger">*</span>
+                        </label>
+                        <select id="experiment" name="experiment" class="form-select select2" required data-toggle="select2" data-placeholder="Select an experiment">
+                            <option></option>
+                            
+                            <!-- TODO: Replace with actual experiments -->
+                            {{/*
+                            {{ range .Experiments }}
+                                <option value="{{ .ID }}">{{ .Name }}</option>
+                            {{ end }}
+                            */}}
+
+                            <option value="1">Experiment 1</option>
+                            <option value="2">Experiment 2</option>
+                            <option value="3">Experiment 3</option>
+
+                        </select>
+                    </div>
+                    <!-- Environments -->
+                    <div class="mb-4">
+                        <label for="environments" class="form-label fw-semibold">
+                            Environments<span class="text-danger">*</span>
+                        </label>
+                        <select id="environments" name="environment" class="form-select select2" multiple required data-toggle="select2" data-placeholder="Select environment(s)">
+                            <option></option>
+                            
+                            <!-- TODO: Replace with actual environments -->
+                            {{/*
+                            {{ range .Environments }}
+                            <option value="{{ .ID }}">{{ .Name }}</option>
+                            {{ end }}
+                            */}}
+                            
+                            <option value="1">Environment 1</option>
+                            <option value="2">Environment 2</option>
+                            <option value="3">Environment 3</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-end">
+                            <button id="createTaskButton" type="submit" class="btn btn-primary">Deploy Task</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}

@@ -16,11 +16,6 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-const (
-	lastestTestCaseVersionSQL = "SELECT * FROM test_case_versions WHERE test_case_id=:id ORDER BY version DESC LIMIT 1"
-	versionForTestCaseSQL     = "SELECT * FROM test_case_versions WHERE test_case_id=:id AND version=:version"
-)
-
 var (
 	testCaseVersionAttachmentsSQL = fmt.Sprintf(
 		`SELECT %s FROM test_case_attachments tca
@@ -54,15 +49,21 @@ func (tx *Txn) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (out *models.
 		return b.RetrieveLatestTestCaseVersion(testcaseID)
 	}
 
-	out = &models.TestCaseVersion{}
-	if err = tx.QueryRow(lastestTestCaseVersionSQL, sql.Named("id", testcaseID)).Scan(out); err != nil {
+	var cursor tidal.Cursor[*models.TestCaseVersion]
+	if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, testcaseID).OrderBy("-version").Limit(1)); err != nil {
 		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	var rows []*models.TestCaseVersion
+	if rows, err = cursor.List(); err != nil {
+		return nil, err
+	}
+	if len(rows) != 1 {
+		return nil, tidal.ErrNotFound
 	}
 
-	if out.Attachments, err = tx.RetrieveTestCaseVersionAttachments(out.ID); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return tx.RetrieveTestCaseVersion(rows[0].ID)
 }
 
 func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (out *models.TestCaseVersion, err error) {
@@ -70,15 +71,21 @@ func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (ou
 		return b.RetrieveVersionForTestCase(testcaseID, version)
 	}
 
-	out = &models.TestCaseVersion{}
-	if err = tx.QueryRow(versionForTestCaseSQL, sql.Named("id", testcaseID), sql.Named("version", version)).Scan(out); err != nil {
+	var cursor tidal.Cursor[*models.TestCaseVersion]
+	if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, testcaseID).Where("version", filter.Eq, version).Limit(1)); err != nil {
 		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	var rows []*models.TestCaseVersion
+	if rows, err = cursor.List(); err != nil {
+		return nil, err
+	}
+	if len(rows) != 1 {
+		return nil, tidal.ErrNotFound
 	}
 
-	if out.Attachments, err = tx.RetrieveTestCaseVersionAttachments(out.ID); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return tx.RetrieveTestCaseVersion(rows[0].ID)
 }
 
 func (tx *Txn) RetrieveTestCaseVersion(id ulid.ULID) (out *models.TestCaseVersion, err error) {

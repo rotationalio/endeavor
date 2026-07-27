@@ -65,8 +65,9 @@ var (
 )
 
 func FieldList(tableAlias string, fields []string) string {
+	out := make([]string, len(fields))
 	for i, field := range fields {
-		fields[i] = tableAlias + "." + field
+		out[i] = tableAlias + "." + field
 	}
-	return strings.Join(fields, ", ")
+	return strings.Join(out, ", ")
 }

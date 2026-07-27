@@ -30,6 +30,10 @@
       "description": "Task resources with JSON and selected HTMX/HTML responses"
     },
     {
+      "name": "Test Cases",
+      "description": "Test case resources and portable crate export/import"
+    },
+    {
       "name": "Generations",
       "description": "Generation records linked to experiments or task versions"
     },
@@ -3220,6 +3224,123 @@
         }
       }
     },
+    "/v2/testcases/download": {
+      "post": {
+        "tags": [
+          "Test Cases"
+        ],
+        "summary": "Download test case crate",
+        "description": "Exports the latest version of each selected test case as a ZIP archive (test case crate).\n\nExactly one filter is required: `agent`, `task`, `experiment`, or one or more `testcases` ULIDs.\nEach value may be a ULID or slug (where applicable).\n\n**ZIP layout**\n\n- One test case: `testcase.yaml` and attachment files at the zip root.\n- Multiple test cases: one folder per slug containing `testcase.yaml` and that case's attachments.\n\n`testcase.yaml` carries portable metadata (title, description, version, context, attachments).\nAttachment files sit beside the YAML; checksums in the YAML must match file bytes.\n",
+        "operationId": "downloadV2TestCases",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/testCaseRequisitionAgent"
+          },
+          {
+            "$ref": "#/components/parameters/testCaseRequisitionTask"
+          },
+          {
+            "$ref": "#/components/parameters/testCaseRequisitionExperiment"
+          },
+          {
+            "$ref": "#/components/parameters/testCaseRequisitionTestCases"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test case crate ZIP archive",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Attachment filename (`testcases-YYYYMMDDHHMMSS.zip`)",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/testcases/upload": {
+      "post": {
+        "tags": [
+          "Test Cases"
+        ],
+        "summary": "Upload test case crate",
+        "description": "Imports a test case crate ZIP and creates new test case, version, attachment, and media rows.\n\nAccepts either:\n\n- `application/zip` request body (raw archive bytes), or\n- `multipart/form-data` with a single `file` field (browser uploads).\n\nMaximum upload size is 32 MiB. Import always creates new rows; existing test cases are not updated.\nMedia blobs are deduplicated by checksum when a matching object already exists.\n",
+        "operationId": "uploadV2TestCases",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Test case crate ZIP file"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Test cases imported",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCaseCrateImport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/users": {
       "get": {
         "tags": [
@@ -3819,6 +3940,43 @@
         "schema": {
           "type": "string"
         }
+      },
+      "testCaseRequisitionAgent": {
+        "name": "agent",
+        "in": "query",
+        "description": "Export test cases linked to this agent (ULID or slug).\nMutually exclusive with `task`, `experiment`, and `testcases`.\n",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "testCaseRequisitionTask": {
+        "name": "task",
+        "in": "query",
+        "description": "Export test cases linked to this task (ULID or slug).\nMutually exclusive with `agent`, `experiment`, and `testcases`.\n",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "testCaseRequisitionExperiment": {
+        "name": "experiment",
+        "in": "query",
+        "description": "Export test cases linked to this experiment (ULID or slug).\nMutually exclusive with `agent`, `task`, and `testcases`.\n",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "testCaseRequisitionTestCases": {
+        "name": "testcases",
+        "in": "query",
+        "description": "Export these test case ULIDs. Repeat the parameter for multiple IDs.\nMutually exclusive with `agent`, `task`, and `experiment`.\n",
+        "schema": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ULID"
+          }
+        },
+        "style": "form",
+        "explode": true
       }
     },
     "responses": {
@@ -5152,6 +5310,18 @@
             "items": {
               "$ref": "#/components/schemas/Task"
             }
+          }
+        }
+      },
+      "TestCaseCrateImport": {
+        "type": "object",
+        "required": [
+          "testcases"
+        ],
+        "properties": {
+          "testcases": {
+            "type": "integer",
+            "description": "Number of test cases imported from the crate"
           }
         }
       },

@@ -5,6 +5,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -206,4 +207,20 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 			require.Equal(t, tc.want, task.Status)
 		})
 	}
+}
+
+func (s *storeSuite) TestCreateCompassAgentTasks() {
+	ctx := s.Context()
+	t := s.T()
+
+	tasks := []*models.Task{
+		suite.NewTask(),
+		suite.NewTask(),
+	}
+
+	created, err := s.Store.CreateCompassAgentTasks(ctx, tasks)
+	require.NoError(t, err)
+	require.Len(t, created, 2)
+	require.Equal(t, tasks[0].ID, tasks[0].ID)
+	require.Equal(t, tasks[1].ID, tasks[1].ID)
 }

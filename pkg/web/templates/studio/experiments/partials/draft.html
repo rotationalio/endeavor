@@ -86,38 +86,6 @@
                   </div>
                   <!-- TODO: Replace w/ call to endpoint for MIME type options -->
                   <div>
-                    <div class="row mb-4">
-                      <div class="col-6">
-                        <div class="d-flex align-items-center gap-1">
-                          <label for="input_types" class="form-label fw-semibold">
-                            Input Type<span class="text-danger">*</span></label>
-                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                            title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
-                        </div>
-                        <select id="input_types" name="input_type" class="form-select select2"
-                          data-toggle="select2" data-placeholder="Select input type" required>
-                          <option value="">Select input type</option>
-                          <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>
-                            application/json
-                          </option>
-                        </select>
-                      </div>
-                      <div class="col-6">
-                        <div class="d-flex align-items-center gap-1">
-                          <label for="output_types" class="form-label fw-semibold">
-                            Output Type<span class="text-danger">*</span>
-                          </label>
-                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                            title="MIME type of model responses. Affects how results are displayed and validated."></i>
-                        </div>
-                        <select id="output_types" name="output_type" class="form-select select2" data-placeholder="Select output type" required
-                          required hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none"
-                          hx-target="this" data-selected="{{ .OutputType }}" data-toggle="select2"
-                          hx-on::after-swap="if(this.dataset.selected) { this.value = this.dataset.selected; $(this).trigger('change.select2'); }">
-                          <option value="">Select output type</option>
-                        </select>
-                      </div>
-                    </div>
                     <div class="row">
                       <div class="col-6">
                         <div class="mb-4">
@@ -264,7 +232,7 @@
                         </div>
                       </div>
                       <div id="testCasePreview" class="mb-3" {{/*
-                        hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1" */}}
+                        hx-get="/v2/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1" */}}
                         hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
                       </div>
                     </div>
@@ -272,17 +240,19 @@
                 </div>
 
                 <div class="tab-pane" id="testcases" role="tabpanel">
-                  <!-- Test Cases -->
-                  <div class="d-flex justify-content-between mb-3">
+                  <div class="mb-4 d-flex align-items-start justify-content-between gap-2">
                     <div>
                       <h2 class="h4 mb-0">Test Cases</h2>
-                      <p class="card-text text-muted mb-0">Manage test cases for evaluating model performance.</p>
+                      <p class="card-text text-muted mb-0">
+                        Select test cases to use in your experiment.
+                      </p>
                     </div>
-                    <div id="testCasesBttns" class="d-flex align-items-center gap-2"></div>
+                    <div id="testCasesButtons"></div>
                   </div>
-                  {{/* <!-- <div hx-get="/v1/tasks/{{ .Session.TaskID }}/testcases?page_size=1000&compact=true"
-            hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
-          </div> --> */}}
+                  <!-- Test Cases -->
+                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases" hx-swap="innerHTML transition:true"
+                    hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
+                  </div>
                 </div>
 
                 <div class="tab-pane" id="integrations" role="tabpanel">
@@ -296,7 +266,7 @@
                     </p>
                   </div>
                   <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="load"
-                    hx-target="#integrationOptionsList">
+                    hx-target="#integrationOptionsList" hx-swap="innerHTML transition:true">
                   </div>
                   <!-- MCP Server Options -->
                   <div id="integrationOptionsList"></div>

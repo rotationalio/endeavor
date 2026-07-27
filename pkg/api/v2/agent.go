@@ -91,6 +91,19 @@ func NewAgentInfo(i *models.AgentInfo) *AgentInfo {
 	return out
 }
 
+func (a *Agent) URL(deleted bool) string {
+	switch {
+	case deleted && !a.ID.IsZero():
+		return "/v2/agents/" + a.ID.String()
+	case a.Slug != "":
+		return "/v2/agents/" + a.Slug
+	case !a.ID.IsZero():
+		return "/v2/agents/" + a.ID.String()
+	default:
+		return "#undef"
+	}
+}
+
 //=============================================================================
 // Agent Conversions
 //=============================================================================

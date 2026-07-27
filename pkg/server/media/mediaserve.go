@@ -195,7 +195,7 @@ func Open(ctx context.Context, rawToken string) (*OpenResult, error) {
 
 	return &OpenResult{
 		ReadCloser:  rc,
-		ContentType: media.ContentType,
+		ContentType: media.ContentType.String(),
 		FileName:    media.Name,
 		Redemption:  redemption,
 	}, nil

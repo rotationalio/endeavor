@@ -46,6 +46,19 @@ func (s *storeSuite) TestAgentCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
+// Test creating an agent with a BAO
+func (s *storeSuite) TestAgentWithBAO() {
+	ctx := s.Context()
+	t := s.T()
+
+	agent := suite.NewAgent()
+	require.NoError(t, s.Store.CreateAgent(ctx, agent))
+
+	bao := suite.NewBAO()
+	bao.AgentID = ulid.NullULID{ULID: agent.ID, Valid: true}
+	require.NoError(t, s.Store.CreateBAO(ctx, bao))
+}
+
 // TestAgentIDMethods verifies Exists, Retrieve, and Delete accept id or slug
 // identifiers and return errors for invalid types.
 func (s *storeSuite) TestAgentIDMethods() {

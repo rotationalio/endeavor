@@ -470,8 +470,9 @@ func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *err
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
-		// Add tasks to the scene.
+		// Add tasks and agent ID to the scene.
 		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
+		out["AgentID"] = session.AgentID
 	}
 
 	c.HTML(http.StatusOK, "studio/experiments/index.html", out)
@@ -641,22 +642,41 @@ func (s *Server) TasksPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/tasks/index.html", out)
 }
 
-func (s *Server) TestCasesPage(c *gin.Context) {
-	_, _, spanEnd := newSpan(c, "ui.testCasesPage")
-	defer func() { spanEnd("rendered test cases page", nil) }()
+func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err   error
+		tasks []*models.Task
+	)
 
 	s.BindStudioSession(c, StudioListView())
-
-	// Set task ID to get the list of test cases
 	out := scene.New(c).ForPage("testcases")
-	if session := scene.GetSession(c); session != nil {
+
+	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
+		in := &api.TaskListQuery{}
+		in.PageSize = 1000
+
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+			filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, *session.AgentID)
+			if cursor, err := tx.ListTasks(filter); err != nil {
+				return err
+			} else {
+				if tasks, err = cursor.List(); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		// Add tasks to the scene.
+		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
 		out["AgentID"] = session.AgentID
 		out["AgentSlug"] = session.AgentSlug
-		out["ID"] = session.TaskID
-		out["Slug"] = session.TaskSlug
 	}
 
 	c.HTML(http.StatusOK, "studio/testcases/index.html", out)
+	return nil
 }
 
 func (s *Server) WorkflowsPage(c *gin.Context) {

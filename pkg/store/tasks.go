@@ -208,7 +208,21 @@ func (tx *Txn) NextExperimentName(ulidOrSlug any) (_ string, err error) {
 	return fmt.Sprintf("%s Experiment %d", name, numExperiments+1), nil
 }
 
-// TODO: implement CreateCompassAgentTasks for Compass batch import.
+func (tx *Txn) CreateCompassAgentTasks(tasks []*models.Task) (created []*models.Task, err error) {
+	created = make([]*models.Task, 0, len(tasks))
+	for _, task := range tasks {
+		if task == nil {
+			continue
+		}
+
+		if _, err = tx.CreateTask(task); err != nil {
+			return nil, err
+		}
+
+		created = append(created, task)
+	}
+	return created, nil
+}
 
 //===========================================================================
 // Store Methods
@@ -275,4 +289,12 @@ func (s *Store) NextExperimentName(ctx context.Context, ulidOrSlug any) (name st
 		return terr
 	})
 	return name, err
+}
+
+func (s *Store) CreateCompassAgentTasks(ctx context.Context, tasks []*models.Task) (created []*models.Task, err error) {
+	err = s.WithTx(ctx, nil, func(tx *Txn) (terr error) {
+		created, terr = tx.CreateCompassAgentTasks(tasks)
+		return terr
+	})
+	return created, err
 }

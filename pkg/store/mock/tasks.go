@@ -23,6 +23,7 @@ const (
 	DeleteTask               = "DeleteTask"
 	VerifyAndUpdateTaskState = "VerifyAndUpdateTaskState"
 	NextExperimentName       = "NextExperimentName"
+	CreateCompassAgentTasks  = "CreateCompassAgentTasks"
 )
 
 func (s *Store) ListTasks(filter filter.ListFilter) (tidal.Cursor[*models.Task], error) {
@@ -99,4 +100,15 @@ func (s *Store) NextExperimentName(arg sql.NamedArg) (string, error) {
 		return s.OnNextExperimentName(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", NextExperimentName))
+}
+
+func (s *Store) CreateCompassAgentTasks(tasks []*models.Task) ([]*models.Task, error) {
+	if err := s.assertWritable(); err != nil {
+		return nil, err
+	}
+	if s.OnCreateCompassAgentTasks != nil {
+		s.calls[CreateCompassAgentTasks]++
+		return s.OnCreateCompassAgentTasks(tasks)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CreateCompassAgentTasks))
 }
