@@ -11,9 +11,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
-	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/server"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -103,9 +103,8 @@ func (s *mediaserveE2ESuite) TestMediaserve_e2e_issueHTTPDownload() {
 	require.False(t, media.ID.IsZero())
 
 	// Test server must register the same route shape as production (/v2 group + media/secure/:filename).
-	tr := otel.Tracer("go.rtnl.ai/endeavor/mediaserve/e2e")
 	engine := gin.New()
-	engine.GET("/v2/media/secure/:filename", mediaserve.Handler(tr))
+	engine.GET("/v2/media/secure/:filename", server.Handler("api.v2.serveSecureMedia", server.ServeSecureMedia))
 	ts := httptest.NewServer(engine)
 	defer ts.Close()
 

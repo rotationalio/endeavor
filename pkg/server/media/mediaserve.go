@@ -2,8 +2,8 @@
 // serves file bytes when a caller presents the matching signed token.
 //
 // In production, [Init] runs during HTTP server construction before routes are
-// registered, wiring [store.Store] and the blob store; [Issue], [Open], and
-// [Handler] use that configuration.
+// registered, wiring [store.Store] and the blob store; [Issue] and [Open] use
+// that configuration. HTTP redeem is handled by [server.ServeSecureMedia].
 package mediaserve
 
 import (
@@ -27,7 +27,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// tracer names the [Issue] span; the HTTP redeem path uses the server-injected tracer in [Handler].
+// tracer names the [Issue] span; the HTTP redeem path is traced by [server.Handler].
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/server/media")
 
 //===========================================================================

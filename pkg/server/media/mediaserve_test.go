@@ -22,12 +22,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"go.opentelemetry.io/otel/trace"
-	"go.opentelemetry.io/otel/trace/noop"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	eperrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
@@ -265,7 +264,7 @@ func TestHandler_nonGET_returns405(t *testing.T) {
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Handle(http.MethodPost, "/v2/media/secure/:filename", mediaserve.Handler(testTracer()))
+	r.Handle(http.MethodPost, "/v2/media/secure/:filename", server.Handler("api.v2.serveSecureMedia", server.ServeSecureMedia))
 
 	// Filename in the path is irrelevant for this check; any single segment satisfies the route.
 	// POST must be rejected before tracing or Open (handler enforces GET-only).
@@ -513,9 +512,13 @@ func TestOpen_grantExpiredAfterTTL(t *testing.T) {
 // Test helpers
 //===========================================================================
 
-// testTracer returns a noop OpenTelemetry tracer for handler tests.
-func testTracer() trace.Tracer {
-	return noop.NewTracerProvider().Tracer("mediaserve/mediaserve_test")
+// newMediaserveGETRouter registers GET /v2/media/secure/:filename with [server.ServeSecureMedia],
+// matching production routing under the /v2 group.
+func newMediaserveGETRouter() *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.GET("/v2/media/secure/:filename", server.Handler("api.v2.serveSecureMedia", server.ServeSecureMedia))
+	return r
 }
 
 // errReader fails [io.Reader.Read] so the handler's [io.Copy] hits a stream error (simulated blob read failure mid-body).
@@ -539,15 +542,6 @@ func openMockStore(t *testing.T) (*store.Store, *mock.Store) {
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	return st, backend
-}
-
-// newMediaserveGETRouter registers GET /v2/media/secure/:filename with [mediaserve.Handler],
-// matching production routing under the /v2 group.
-func newMediaserveGETRouter() *gin.Engine {
-	gin.SetMode(gin.TestMode)
-	r := gin.New()
-	r.GET("/v2/media/secure/:filename", mediaserve.Handler(testTracer()))
-	return r
 }
 
 // withMediaserve runs fn after [mediaserve.Init] and clears package config with [mediaserve.ResetForTest]

@@ -14,7 +14,6 @@ import (
 	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
-	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -255,7 +254,7 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 
 		// Temporary signed download links for Media rows
-		v2o.GET("/media/secure/:filename", mediaserve.Handler(tracer))
+		v2o.GET("/media/secure/:filename", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
 	}
 
 	// Authenticated APIv2 Routes.
