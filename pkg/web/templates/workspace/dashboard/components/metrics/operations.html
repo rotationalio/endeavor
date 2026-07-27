@@ -1,76 +1,74 @@
-{{ define "operations-metrics" }}
-<div class="tab-pane active" id="operations" role="tabpanel">
-  <h2 class="text-muted">Operations Metrics</h2>
-  <p class="text-muted">Monitor workspace operations and activity</p>
-  <div class="row g-4">
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Active Agents</p>
-                          <h2 class="h1 text-muted">{{ if .AgentCount }}{{ .AgentCount }}{{ else }}0{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-robot text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Team Members</p>
-                          <h2 class="h1 text-muted">{{ if .TeamMemberCount }}{{ .TeamMemberCount }}{{ else }}0{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-users text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">API Cost</p>
-                          <h2 class="h1 text-muted">${{ if .APICost }}{{ roundDecimals .APICost 2 }}{{ else }}0.00{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-dollar-sign text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-      <div class="col-12 col-sm-6 col-xxl-3">
-          <div class="card border h-100">
-              <div class="card-body">
-                  <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                          <p class="fs-4 text-muted">Generations</p>
-                          <h2 class="h1 text-muted">{{ if .GenerationCount }}{{ .GenerationCount }}{{ else }}0{{ end }}</h2>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                          <div class="stat bg-secondary-subtle">
-                              <i class="align-middle fas fa-fw fa-file-lines text-muted"></i>
-                          </div>
-                      </div>
-                  </div>
-              </div>
-          </div>
-      </div>
-  </div>
+{{ with .APIData }}
+<h2>Operations Metrics</h2>
+<p>Monitor workspace operations and activity</p>
+<div class="row g-4">
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Active Agents</p>
+                        <h2 class="h1">{{ if .AgentCount }}{{ .AgentCount }}{{ else }}0{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-robot text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Team Members</p>
+                        <h2 class="h1">{{ if .TeamMemberCount }}{{ .TeamMemberCount }}{{ else }}0{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-users text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">API Cost</p>
+                        <h2 class="h1">${{ if .APICost }}{{ roundDecimals .APICost 2 }}{{ else }}0.00{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Generations</p>
+                        <h2 class="h1">{{ if .GenerationCount }}{{ .GenerationCount }}{{ else }}0{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-file-lines text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {{ end }}
