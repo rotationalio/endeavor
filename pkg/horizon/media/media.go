@@ -11,6 +11,7 @@ package media
 import (
 	"errors"
 	"mime"
+	"net/http"
 	"regexp"
 	"strings"
 )
@@ -157,4 +158,12 @@ func (m Type) IsVideo() bool {
 
 func Compare(a, b Type) int {
 	return strings.Compare(string(a), string(b))
+}
+
+// DetectType inspects the first bytes of data and returns the detected media type.
+// It is currently a thin wrapper over http.DetectContentType, kept as a seam so that
+// callers do not depend directly on net/http and so the detection strategy (e.g.
+// swapping in libmagic) can change in the future without touching call sites.
+func DetectType(data []byte) Type {
+	return Type(http.DetectContentType(data))
 }

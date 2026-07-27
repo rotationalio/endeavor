@@ -27,7 +27,7 @@ func TestMedia_Prepare(t *testing.T) {
 			media.Prepare(tidal.Create)
 			suite.AssertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
 			require.Equal(t, "test-media.bin", media.Name)
-			require.Equal(t, "text/plain; charset=utf-8", media.ContentType)
+			require.Equal(t, "text/plain; charset=utf-8", media.ContentType.String())
 			require.Equal(t, int64(0), media.FileSize)
 			require.False(t, media.ValidChecksum())
 		})
@@ -74,7 +74,7 @@ func TestMedia_Prepare(t *testing.T) {
 					media.SetData(tc.data)
 					media.Prepare(tidal.Create)
 					suite.AssertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
-					require.Equal(t, tc.contentType, media.ContentType)
+					require.Equal(t, tc.contentType, media.ContentType.String())
 					require.Equal(t, int64(len(tc.data)), media.FileSize)
 				})
 			}
