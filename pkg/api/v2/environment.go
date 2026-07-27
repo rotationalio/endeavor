@@ -7,8 +7,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/fields"
 )
 
 // Environment API types and conversions for storev2 environments.
@@ -101,7 +99,6 @@ func (e *Environment) Model() (*models.Environment, error) {
 	e.Normalize()
 
 	out := &models.Environment{
-		BaseModel:   tidal.BaseModel{ID: e.ID, Created: fields.Time(e.Created), Modified: fields.Time(e.Modified)},
 		Name:        e.Name,
 		Slug:        e.Slug,
 		Description: sql.NullString{String: e.Description, Valid: e.Description != ""},

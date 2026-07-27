@@ -6,31 +6,32 @@ import (
 )
 
 var (
-	// Database DSN errors
+	// Database DSN/connection errors
 	ErrDSNParse          = errors.New("could not parse dsn")
 	ErrMissingDSN        = errors.New("missing dsn")
 	ErrMissingHostOrPath = errors.New("invalid dsn, missing host or path")
 	ErrMissingScheme     = errors.New("invalid dsn, missing scheme")
+	ErrNoDatabase        = errors.New("no database provided")
 	ErrPathRequired      = errors.New("database path is required")
 	ErrUnhandledURI      = errors.New("unhandled database uri")
 	ErrUnknownScheme     = errors.New("unknown database scheme")
 
 	// Database constraint errors
-	ErrAlreadyExists      = errors.New("record already exists in the database")
-	ErrCASFailed          = errors.New("compare-and-swap failed: stored value does not match expected")
-	ErrConstraint         = errors.New("a database constraint was violated")
-	ErrDBReference        = errors.New("missing id of foreign key reference")
-	ErrDeleteRestricted   = errors.New("cannot delete record because other records depend on it")
-	ErrInvalidIdentifier  = errors.New("identifier must be a ulid.ULID or string slug")
-	ErrMissingAssociation = errors.New("associated records are not cached on the model")
-	ErrMissingID          = errors.New("non-zero identifier is required")
-	ErrMissingRecipient   = errors.New("recipient id is required to list notifications")
-	ErrNoIDOnCreate       = errors.New("cannot create a record with an existing id")
-	ErrNotFound           = errors.New("record not found in the database")
-	ErrNotNull            = errors.New("cannot set a required field to null")
-	ErrReadOnly           = errors.New("database or transaction is read-only")
-	ErrUnimplemented      = errors.New("operation is not implemented for this backend")
-	ErrUpdateAssociations = errors.New("cannot update record with associated records loaded")
+	ErrAlreadyExists         = errors.New("record already exists in the database")
+	ErrCASFailed             = errors.New("compare-and-swap failed: stored value does not match expected")
+	ErrConstraint            = errors.New("a database constraint was violated")
+	ErrDBReference           = errors.New("missing id of foreign key reference")
+	ErrDeleteRestricted      = errors.New("cannot delete record because other records depend on it")
+	ErrInvalidIdentifier     = errors.New("identifier must be a ulid.ULID or string slug")
+	ErrMissingAssociation    = errors.New("associated records are not cached on the model")
+	ErrMissingID             = errors.New("non-zero identifier is required")
+	ErrMissingRecipient      = errors.New("recipient id is required to list notifications")
+	ErrNoIDOnCreate          = errors.New("cannot create a record with an existing id")
+	ErrNotFound              = errors.New("record not found in the database")
+	ErrNotNull               = errors.New("cannot set a required field to null")
+	ErrReadOnly              = errors.New("database or transaction is read-only")
+	ErrUpdateAssociations    = errors.New("cannot update record with associated records loaded")
+	ErrMissingTaskIdentifier = errors.New("either task id or task slug is required for association")
 
 	// API and Server errors
 	ErrHTMXOnly = errors.New("this endpoint is only available to user interface requests")
@@ -84,8 +85,15 @@ var (
 	ErrGrantNotFound     = errors.New("grant was not found")
 	ErrGrantTokenInvalid = errors.New("grant token could not be verified")
 
+	// Catalog errors
+	ErrProviderNoDefaultCred        = errors.New("provider has no default credential")
+	ErrProviderMultipleDefaultCreds = errors.New("provider has multiple default credentials")
+	ErrProviderRequired             = errors.New("provider is required")
+	ErrStoreRequired                = errors.New("store is required")
+
 	// This shouldn't happen errors
-	ErrUnknown = errors.New("an unknown error occurred")
+	ErrUnknown        = errors.New("an unknown error occurred")
+	ErrNotImplemented = errors.New("this operation is not implemented")
 )
 
 // In is a helper function to check if an error is in a list of errors.

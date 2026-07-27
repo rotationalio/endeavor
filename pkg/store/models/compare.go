@@ -262,6 +262,30 @@ func CompareFloat64(a, b float64) int {
 	}
 }
 
+// Compares a list of Media attachements by first determining if the lengths of the
+// lists are different, then comparing the IDs of all of the attachments.
+//
+// NOTE: this method assumes the lists are already sorted by ID e.g. queried from the
+// database with the ORDER BY m.id clause.
+func CompareAttachments(a, b []*Media) int {
+	if len(a) != len(b) {
+		if len(a) < len(b) {
+			return -1
+		}
+		return 1
+	}
+
+	for i, am := range a {
+		bm := b[i]
+		if cmp := am.ID.Compare(bm.ID); cmp != 0 {
+			return cmp
+		}
+	}
+
+	// The two slices are the same length and the IDs are the same, so the attachments are the same.
+	return 0
+}
+
 //=============================================================================
 // Predicates
 //=============================================================================

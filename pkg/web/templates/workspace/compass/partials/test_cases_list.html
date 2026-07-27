@@ -11,7 +11,7 @@
   <div class="border rounded p-3 mb-3" id="compass-testcase-pane-{{ $pane }}-{{ $i }}">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h3 class="h4 test-case-heading">Test Case {{ add $i 1 }}</h3>
-      <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0 compass-delete-test-case-bttn" title="Delete Test Case" aria-label="Delete Test Case" hx-delete="/v1/compass/testcases?pane={{ $pane }}&test_case={{ $i }}" hx-target="#compass-testcase-pane-{{ $pane }}-{{ $i }}" hx-swap="delete" hx-params="none">
+      <button type="button" class="btn btn-link btn-sm text-danger p-0 border-0 compass-delete-test-case-bttn" title="Delete Test Case" aria-label="Delete Test Case" hx-delete="/v2/compass/testcases?pane={{ $pane }}&test_case={{ $i }}" hx-target="#compass-testcase-pane-{{ $pane }}-{{ $i }}" hx-swap="delete" hx-params="none">
         <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
       </button>
     </div>
@@ -27,7 +27,7 @@
         <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-context-{{ $pane }}-{{ $i }}">Context</label>
         <div class="col-12 col-sm">
           <textarea class="form-control" id="compass-tc-context-{{ $pane }}-{{ $i }}"
-            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].input_context.context" rows="5" required>{{ $tc.TestCase }}</textarea>
+            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].testCase" rows="5" required>{{ $tc.TestCase }}</textarea>
         </div>
       </li>
       <!-- TODO: Display input type to users to limit confusion when editing -->

@@ -49,11 +49,13 @@ type Config struct {
 	Inference         InferenceConfig
 	Horizon           horizon.Config
 	MCP               MCPConfig
+	Catalog           CatalogConfig
 	Tasks             TasksConfig
-	Radish            RadishConfig
+	Daikon            DaikonConfig `ignored:"true"` // ignored because it is loaded from radish environment variables
 	Telemetry         TelemetryConfig
 	Backup            BackupConfig
 	Coffer            CofferConfig
+	Compass           CompassConfig
 	cookieDomain      string
 	processed         bool
 }
@@ -67,6 +69,11 @@ func New() (conf *Config, err error) {
 	// NOTE: confire.Process calls Validate() internally.
 	conf = &Config{}
 	if err = confire.Process(Prefix, conf); err != nil {
+		return nil, err
+	}
+
+	// Load the radish config from radish environment variables.
+	if conf.Daikon, err = LoadDaikonConfig(); err != nil {
 		return nil, err
 	}
 

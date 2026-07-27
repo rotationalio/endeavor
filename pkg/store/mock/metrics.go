@@ -2,11 +2,11 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -14,12 +14,12 @@ import (
 //===========================================================================
 
 const (
-	ListMetrics              = "ListMetrics"
-	CreateMetric             = "CreateMetric"
-	RetrieveMetric           = "RetrieveMetric"
-	RetrieveMetricByTaskSlug = "RetrieveMetricByTaskSlug"
-	UpdateMetric             = "UpdateMetric"
-	DeleteMetric             = "DeleteMetric"
+	ListMetrics        = "ListMetrics"
+	ListMetricsForTask = "ListMetricsForTask"
+	CreateMetric       = "CreateMetric"
+	RetrieveMetric     = "RetrieveMetric"
+	UpdateMetric       = "UpdateMetric"
+	DeleteMetric       = "DeleteMetric"
 )
 
 func (s *Store) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metric], error) {
@@ -28,6 +28,14 @@ func (s *Store) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metr
 		return s.OnListMetrics(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListMetrics))
+}
+
+func (s *Store) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (tidal.Cursor[*models.Metric], error) {
+	if s.OnListMetricsForTask != nil {
+		s.calls[ListMetricsForTask]++
+		return s.OnListMetricsForTask(taskIDorSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListMetricsForTask))
 }
 
 func (s *Store) CreateMetric(metric *models.Metric) (sql.Result, error) {
@@ -41,20 +49,12 @@ func (s *Store) CreateMetric(metric *models.Metric) (sql.Result, error) {
 	panic(errors.Fmt("%s callback is not mocked", CreateMetric))
 }
 
-func (s *Store) RetrieveMetric(id ulid.ULID) (*models.Metric, error) {
+func (s *Store) RetrieveMetric(id sql.NamedArg) (*models.Metric, error) {
 	if s.OnRetrieveMetric != nil {
 		s.calls[RetrieveMetric]++
 		return s.OnRetrieveMetric(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveMetric))
-}
-
-func (s *Store) RetrieveMetricByTaskSlug(taskID ulid.ULID, slug string) (*models.Metric, error) {
-	if s.OnRetrieveMetricByTaskSlug != nil {
-		s.calls[RetrieveMetricByTaskSlug]++
-		return s.OnRetrieveMetricByTaskSlug(taskID, slug)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveMetricByTaskSlug))
 }
 
 func (s *Store) UpdateMetric(metric *models.Metric) error {
@@ -68,7 +68,7 @@ func (s *Store) UpdateMetric(metric *models.Metric) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateMetric))
 }
 
-func (s *Store) DeleteMetric(id ulid.ULID) (sql.Result, error) {
+func (s *Store) DeleteMetric(id sql.NamedArg) (sql.Result, error) {
 	if err := s.assertWritable(); err != nil {
 		return nil, err
 	}

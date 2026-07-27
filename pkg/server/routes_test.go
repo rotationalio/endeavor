@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/mcp"
@@ -25,6 +26,8 @@ func TestHorizonAPIRequiresAuth(t *testing.T) {
 	// Clean up global and logger state before and after test execution.
 	t.Cleanup(config.Reset)
 	t.Cleanup(func() { mcp.Shutdown() })
+	t.Cleanup(daikon.Shutdown)
+	conftest.LoadEnv(t)
 	t.Cleanup(logger.ResetLogger)
 	logger.Discard()
 

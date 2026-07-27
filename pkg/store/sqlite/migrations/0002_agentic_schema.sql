@@ -115,8 +115,8 @@ CREATE TABLE IF NOT EXISTS models (
     context_size    INTEGER DEFAULT NULL,
     parameters      BLOB DEFAULT NULL,
     pricing         BLOB DEFAULT NULL,
-    input_cost      REAL DEFAULT NULL,
-    output_cost     REAL DEFAULT NULL,
+    input_cost      REAL DEFAULT NULL, -- USD per input token
+    output_cost     REAL DEFAULT NULL, -- USD per output token
     tpm_limit       INTEGER DEFAULT NULL,
     rpm_limit       INTEGER DEFAULT NULL,
     limits          BLOB DEFAULT NULL,
@@ -262,14 +262,12 @@ CREATE TABLE IF NOT EXISTS tasks (
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
--- Metrics are used to evaluate the performance of specific tasks. Slugs are unique
--- within a task, not globally: two tasks may both have a metric slug "accuracy".
--- Lookups by slug must include task_id; Prepare slugifies names without DB collision checks.
+-- Metrics are used to evaluate the performance of specific tasks.
 CREATE TABLE IF NOT EXISTS metrics (
     id              BLOB PRIMARY KEY,
     task_id         BLOB NOT NULL,
     name            TEXT NOT NULL,
-    slug            TEXT NOT NULL,
+    slug            TEXT UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
     type            TEXT,
     widget          TEXT,
@@ -279,9 +277,6 @@ CREATE TABLE IF NOT EXISTS metrics (
     step            REAL DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-
-    -- Slugs are unique within a task, not globally.
-    UNIQUE (task_id, slug),
 
     -- If a task is deleted, all of its metrics are also deleted (cascade).
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE

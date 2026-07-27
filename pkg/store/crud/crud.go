@@ -13,6 +13,8 @@
 package crud
 
 import (
+	"strings"
+
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 )
@@ -61,3 +63,11 @@ var (
 	TaskVersionIntegrations = NewComposite[*models.TaskVersionIntegration]("task_version_integrations", "task_version_id", "integration_id")
 	TestCaseAttachments     = NewComposite[*models.TestCaseAttachment]("test_case_attachments", "test_case_version_id", "media_id")
 )
+
+func FieldList(tableAlias string, fields []string) string {
+	out := make([]string, len(fields))
+	for i, field := range fields {
+		out[i] = tableAlias + "." + field
+	}
+	return strings.Join(out, ", ")
+}

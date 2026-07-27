@@ -6,13 +6,13 @@
   </button>
   {{ if .TestCases }}
   <div>
-    <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <button type="button" disabled class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
       <i class="fas fa-fw fa-download"></i>
       <span>Export</span>
     </button>
       <div class="dropdown-menu">
-        <a class="dropdown-item" href="/v1/tasks/{{ .TaskID }}/testcases/download?format=csv" download target="_blank">CSV</a>
-        <a class="dropdown-item" href="/v1/tasks/{{ .TaskID }}/testcases/download?format=json" download target="_blank">JSON</a>
+        <a class="dropdown-item" href="/v2/testcases/download?format=csv" download target="_blank">CSV</a>
+        <a class="dropdown-item" href="/v2/testcases/download?format=json" download target="_blank">JSON</a>
       </div>
   </div>
   {{ end }}

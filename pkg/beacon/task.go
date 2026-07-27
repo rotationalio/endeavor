@@ -5,127 +5,167 @@ package beacon
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/x/backoff"
-	"go.rtnl.ai/x/radish"
+	"go.rtnl.ai/radish"
 	"go.rtnl.ai/x/rlog"
 )
+
+const kindBeaconRefresh = "beacon.refresh"
 
 // tracer is the OpenTelemetry tracer used for Beacon refresh spans.
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon/beacon")
 
-// StartRefresh queues the first Beacon refresh task immediately, then each
-// successful run schedules the next with Delay(conf.BeaconTTL).
-func StartRefresh(ctx context.Context, queue *radish.TaskManager, reload func() error) (err error) {
-	// Retrieve the current Endeavor config.
+var (
+	initOnce  sync.Once
+	startOnce sync.Once
+	initErr   error
+	reloadFn  func() error
+	client    *Client
+)
+
+//===============================================
+// Refresh worker
+//===============================================
+
+// BeaconRefreshTask refreshes the Compass fixture archive from Beacon.
+type BeaconRefreshTask struct {
+	ZipPath    string `json:"zip_path"`
+	Generation uint64 `json:"generation"`
+}
+
+func (t *BeaconRefreshTask) Kind() string { return kindBeaconRefresh }
+
+type beaconRefreshWorker struct {
+	radish.WorkerDefaults[*BeaconRefreshTask]
+}
+
+func (w *beaconRefreshWorker) Retry(info *radish.TaskInfo[*BeaconRefreshTask]) *radish.Retry {
+	if info.Attempts >= 2 {
+		return &radish.Retry{Retry: false}
+	}
+	return nil
+}
+
+func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*BeaconRefreshTask]) (err error) {
+	task := info.Task
+	zipPath := task.ZipPath
+
+	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
+		rlog.DebugAttrs(ctx, "beacon refresh: skip stale refresh task",
+			slog.Uint64("generation", task.Generation),
+			slog.Uint64("current_generation", daikon.Epoch()),
+		)
+		return nil
+	}
+
+	var conf config.BeaconConfig
+	if cfg, gerr := config.Get(); gerr != nil {
+		return gerr
+	} else {
+		conf = cfg.Tasks.Beacon
+	}
+
+	rlog.DebugAttrs(ctx, "beacon refresh: starting task")
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "beacon.refresh.task",
+		trace.WithAttributes(
+			attrs.String("tasks.zip_path", zipPath),
+			attrs.Duration("beacon.refresh.ttl", conf.TTL),
+		))
+	defer func() { spanEnd("beacon refresh task completed", err) }()
+
+	if info.Attempts <= 1 {
+		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath, Generation: task.Generation}, time.Now().Add(conf.TTL)); err != nil {
+			rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
+			return err
+		}
+	}
+
+	if err = RefreshCompassFixtures(ctx, client, zipPath); err != nil {
+		rlog.ErrorAttrs(ctx, "beacon refresh: fixture refresh failed", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))
+		return err
+	}
+
+	if reloadFn != nil {
+		if err = reloadFn(); err != nil {
+			rlog.ErrorAttrs(ctx, "beacon refresh: task route reload failed", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))
+			return err
+		}
+	}
+
+	rlog.DebugAttrs(ctx, "beacon refresh: task archive refreshed", slog.String("tasks.zip_path", zipPath), slog.Duration("beacon.refresh.ttl", conf.TTL))
+	return nil
+}
+
+//===============================================
+// Lifecycle
+//===============================================
+
+// Initialize registers the beacon refresh worker when periodic refresh is enabled.
+// reload is called after each successful archive refresh to reload Horizon task routes.
+func Initialize(reload func() error) error {
+	initOnce.Do(func() {
+		reloadFn = reload
+
+		var cfg config.Config
+		var err error
+		if cfg, err = config.Get(); err != nil {
+			initErr = err
+			return
+		}
+
+		if !cfg.Tasks.EnableLoader || !cfg.Tasks.Beacon.RefreshEnabled() {
+			return
+		}
+
+		if client, err = New(cfg.Tasks.Beacon); err != nil {
+			initErr = err
+			return
+		}
+
+		initErr = daikon.Register(&beaconRefreshWorker{})
+	})
+	return initErr
+}
+
+// Start schedules the first Beacon refresh task. Each successful run schedules
+// the next using the configured Beacon TTL.
+func Start(ctx context.Context) (err error) {
 	var cfg config.Config
 	if cfg, err = config.Get(); err != nil {
 		return err
 	}
 
-	// Extract configuration values.
 	tasks := cfg.Tasks
 	zipPath := tasks.LoaderPath
-	conf := tasks.Beacon
 
-	// Exit early if task loader or Beacon refresh is disabled.
 	if !tasks.EnableLoader || !tasks.Beacon.RefreshEnabled() {
 		return nil
 	}
 
-	// Queue must be provided for scheduling refresh tasks.
-	if queue == nil {
-		err = ErrNilRefreshQueue
-		rlog.ErrorAttrs(ctx, "beacon refresh: cannot schedule", slog.Any("err", err))
-		return err
-	}
-
-	// Create a new Beacon client for fetching fixtures.
-	var client *Client
-	if client, err = New(conf); err != nil {
-		rlog.ErrorAttrs(ctx, "beacon refresh: could not create client", slog.Any("err", err))
-		return err
-	}
-
-	// Initialize and queue the first refresh task with a short delay.
-	task := newRefreshTask(queue, client, conf, zipPath, reload)
-	opts := refreshTaskOptions()
-	if err = queue.Delay(60*time.Second, task, opts...); err != nil {
-		rlog.ErrorAttrs(ctx, "beacon refresh: could not queue first refresh", slog.Any("err", err))
-		return err
-	}
-
-	rlog.DebugAttrs(ctx, "beacon refresh: first refresh task queued", slog.String("tasks.zip_path", zipPath))
-	return nil
-}
-
-type refreshTask struct {
-	queue   *radish.TaskManager
-	client  *Client
-	config  config.BeaconConfig
-	zipPath string
-	reload  func() error
-}
-
-var _ radish.Task = (*refreshTask)(nil)
-
-// Do refreshes the Compass fixture archive, reloads routes, and schedules the next run.
-func (t *refreshTask) Do(ctx context.Context) (err error) {
-	rlog.DebugAttrs(ctx, "beacon refresh: starting task")
-	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "beacon.refresh.task",
-		trace.WithAttributes(
-			attrs.String("tasks.zip_path", t.zipPath),
-			attrs.Duration("beacon.refresh.ttl", t.config.TTL),
-		))
-	defer func() { spanEnd("beacon refresh task completed", err) }()
-
-	// Attempt to refresh the Compass fixture archive.
-	if err = RefreshCompassFixtures(ctx, t.client, t.zipPath); err != nil {
-		rlog.ErrorAttrs(ctx, "beacon refresh: fixture refresh failed", slog.Any("err", err), slog.String("tasks.zip_path", t.zipPath))
-		return err
-	}
-
-	// Reload routes if the reload function is provided.
-	if t.reload != nil {
-		if err = t.reload(); err != nil {
-			rlog.ErrorAttrs(ctx, "beacon refresh: task route reload failed", slog.Any("err", err), slog.String("tasks.zip_path", t.zipPath))
-			return err
+	startOnce.Do(func() {
+		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath, Generation: daikon.Epoch()}, time.Now().Add(60*time.Second)); err != nil {
+			rlog.ErrorAttrs(ctx, "beacon refresh: could not queue first refresh", slog.Any("err", err))
+			return
 		}
-	}
 
-	// Schedule the next refresh task after the specified TTL.
-	if err = t.queue.Delay(t.config.TTL, newRefreshTask(t.queue, t.client, t.config, t.zipPath, t.reload), refreshTaskOptions()...); err != nil {
-		rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
-		return err
-	}
-
-	rlog.DebugAttrs(ctx, "beacon refresh: task archive refreshed", slog.String("tasks.zip_path", t.zipPath), slog.Duration("beacon.refresh.ttl", t.config.TTL))
-	return nil
+		rlog.DebugAttrs(ctx, "beacon refresh: first refresh task queued", slog.String("tasks.zip_path", zipPath))
+	})
+	return err
 }
 
-// newRefreshTask creates a radish task with the refresh dependencies captured.
-func newRefreshTask(queue *radish.TaskManager, client *Client, conf config.BeaconConfig, zipPath string, reload func() error) *refreshTask {
-	return &refreshTask{
-		queue:   queue,
-		client:  client,
-		config:  conf,
-		zipPath: zipPath,
-		reload:  reload,
-	}
-}
-
-// refreshTaskOptions returns the retry policy for Beacon refresh work.
-func refreshTaskOptions() []radish.TaskOption {
-	return []radish.TaskOption{
-		radish.WithRetries(2), // 3 tries total
-		radish.WithBackOff(backoff.NewExponentialBackOff()),
-		radish.WithError(ErrRefreshTask),
-	}
+// Shutdown invalidates the beacon refresh epoch.
+func Shutdown(ctx context.Context) {
+	daikon.BumpEpoch()
+	initOnce = sync.Once{}
+	startOnce = sync.Once{}
+	initErr = nil
 }
