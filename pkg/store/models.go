@@ -43,8 +43,11 @@ func (tx *Txn) RetrieveModel(ulidOrSlug any) (model *models.Model, err error) {
 	}
 
 	// Retrieve the model and its associations
-	arg.Name = "m." + arg.Name
-	if model, err = crud.Models.Retrieve(tx.Tx, arg); err != nil {
+	// NOTE: cannot use crud.Models.Retrieve because of the LEFT JOIN on provider that
+	// requires a table alias to disambiguate the models ID column in the WHERE clause.
+	model = &models.Model{}
+	query := crud.Models.Queries.Retrieve + arg.Name + "=:" + arg.Name
+	if err = model.Scan(tidal.Retrieve, tx.QueryRow(query, arg)); err != nil {
 		return nil, err
 	}
 

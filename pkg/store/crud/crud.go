@@ -43,7 +43,7 @@ var (
 	Media                   = tidal.New[*models.Media]("media")
 	Metrics                 = tidal.New[*models.Metric]("metrics")
 	ModelGovernancePolicies = tidal.New[*models.ModelGovernancePolicy]("model_governance_policies")
-	Models                  = tidal.New[*models.Model]("models")
+	Models                  = store.New[*models.Model]("models", store.WithDebug())
 	Notifications           = tidal.New[*models.Notification]("notifications")
 	Providers               = tidal.New[*models.Provider]("providers")
 	Reviews                 = tidal.New[*models.Review]("reviews")
@@ -79,6 +79,6 @@ func adaptQueries() {
 		store.FieldList("m", Models.Fields(model.List)))
 
 	Models.Queries.Retrieve = fmt.Sprintf(`SELECT %s, p.name as provider_name
-	FROM models m LEFT JOIN providers p ON m.provider_id = p.id WHERE `,
+	FROM models m LEFT JOIN providers p ON m.provider_id = p.id WHERE m.`,
 		store.FieldList("m", Models.Fields(model.Retrieve)))
 }

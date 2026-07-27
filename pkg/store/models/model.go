@@ -25,7 +25,7 @@ import (
 type Model struct {
 	tidal.BaseModel
 	ProviderID     ulid.NullULID         // The ID of the provider that hosts this model
-	ProviderName   string                // The name of the provider that hosts this model
+	ProviderName   sql.NullString        // The name of the provider that hosts this model (NOTE: even though provider.Name is NOT NULL, this is a LEFT JOIN and provider ID can be null, which would make name NULL)
 	Name           string                // Name of the model
 	Slug           string                // Slug for reference in URLs
 	Description    sql.NullString        // Brief description of the model
@@ -73,7 +73,7 @@ var (
 // NOTE: because provider_name is a joined column, it cannot be included in the model
 // fields list, but it is included in the scan since the crud package has the list and
 // retrieve methods modified to include that column.
-var modelFields = [32]string{
+var modelFields = [31]string{
 	"id",
 	"provider_id",
 	"name",
@@ -307,7 +307,7 @@ func (m *Model) Compare(other *Model) int {
 	if c := CompareNullULID(m.ProviderID, other.ProviderID); c != 0 {
 		return c
 	}
-	if c := strings.Compare(m.ProviderName, other.ProviderName); c != 0 {
+	if c := CompareNullString(m.ProviderName, other.ProviderName); c != 0 {
 		return c
 	}
 	if c := strings.Compare(m.Name, other.Name); c != 0 {

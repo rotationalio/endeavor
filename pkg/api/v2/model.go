@@ -168,7 +168,7 @@ func NewModel(m *models.Model) *Model {
 	out := &Model{
 		DTO:            DTO{ID: m.ID, Created: m.Created.Time(), Modified: m.Modified.Time()},
 		ProviderID:     ulidValue(m.ProviderID),
-		ProviderName:   m.ProviderName,
+		ProviderName:   stringValue(m.ProviderName),
 		Name:           m.Name,
 		Slug:           m.Slug,
 		Description:    stringValue(m.Description),
