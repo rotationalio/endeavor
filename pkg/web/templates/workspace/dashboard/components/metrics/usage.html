@@ -11,7 +11,7 @@
                         <h2 class="h1">{{ if .EnergyCost }}{{ roundDecimals .EnergyCost 3 }} kWh{{ else }}0.000 kWh{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
-                        <div class="stat bg-secondary-subtle">
+                        <div class="stat">
                             <i class="align-middle fas fa-fw fa-bolt text-primary"></i>
                         </div>
                     </div>
@@ -28,7 +28,7 @@
                         <h2 class="h1">{{ if .InputTokens }}{{ compact .InputTokens }}{{ else }}0{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
-                        <div class="stat bg-secondary-subtle">
+                        <div class="stat">
                             <i class="align-middle fas fa-fw fa-right-to-bracket text-primary"></i>
                         </div>
                     </div>
@@ -45,7 +45,7 @@
                         <h2 class="h1">{{ if .OutputTokens }}{{ compact .OutputTokens }}{{ else }}0{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
-                        <div class="stat bg-secondary-subtle">
+                        <div class="stat">
                             <i class="align-middle fas fa-fw fa-right-from-bracket text-primary"></i>
                         </div>
                     </div>
@@ -62,7 +62,7 @@
                         <h2 class="h1">{{ if .TotalTokens }}{{ compact .TotalTokens }}{{ else }}0{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
-                        <div class="stat bg-secondary-subtle">
+                        <div class="stat">
                             <i class="align-middle fas fa-fw fa-coins text-primary"></i>
                         </div>
                     </div>
