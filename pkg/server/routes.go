@@ -14,6 +14,7 @@ import (
 	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -253,8 +254,8 @@ func (s *Server) setupRoutes() (err error) {
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
 		v2o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 
-		// FIXME: (v2-store) re-enable media secure-link handler after mediaserve migrates to storev2.
-		v2o.GET("/media/secure/:filename", s.disabledV2Handler)
+		// Temporary signed download links for Media rows
+		v2o.GET("/media/secure/:filename", mediaserve.Handler(tracer))
 	}
 
 	// Authenticated APIv2 Routes.
@@ -350,13 +351,11 @@ func (s *Server) setupRoutes() (err error) {
 
 		media := v2a.Group("/media")
 		{
-			// FIXME: (v2-store) media APIs are intentionally disabled during runtime recovery.
-			// Re-enable these routes after the media/serve and media APIv2 flow is validated.
-			media.GET("", s.disabledV2Handler)
-			media.POST("", s.disabledV2Handler)
-			media.GET("/:id", s.disabledV2Handler)
-			media.PUT("/:id", s.disabledV2Handler)
-			media.DELETE("/:id", s.disabledV2Handler)
+			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
+			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
+			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
+			media.PUT("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
+			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
 		}
 
 		models := v2a.Group("/models")

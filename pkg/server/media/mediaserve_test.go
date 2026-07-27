@@ -1,8 +1,3 @@
-//go:build legacy_v1
-
-// FIXME: (v2-store) media secure-link unit tests still target legacy mock store callbacks;
-// port this suite to canonical store mocks before re-enabling by default.
-
 // Package mediaserve_test holds external tests for package mediaserve.
 //
 // Unit and handler tests live in this file; Postgres-backed e2e stays in e2e_test.go.
@@ -13,6 +8,7 @@ package mediaserve_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"net/http"
@@ -36,6 +32,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -58,42 +56,42 @@ func TestInit_baseURL(t *testing.T) {
 		{
 			name:    "with trailing slash",
 			origin:  "https://example.com/",
-			wantURL: "https://example.com/v1/media/secure",
+			wantURL: "https://example.com/v2/media/secure",
 		},
 		{
 			name:    "without trailing slash",
 			origin:  "https://example.com",
-			wantURL: "https://example.com/v1/media/secure",
+			wantURL: "https://example.com/v2/media/secure",
 		},
 		{
 			name:    "with trailing slash and path",
 			origin:  "https://example.com/path/",
-			wantURL: "https://example.com/path/v1/media/secure",
+			wantURL: "https://example.com/path/v2/media/secure",
 		},
 		{
 			name:    "localhost http",
 			origin:  "http://localhost:8080",
-			wantURL: "http://localhost:8080/v1/media/secure",
+			wantURL: "http://localhost:8080/v2/media/secure",
 		},
 		{
 			name:    "ipv4 literal",
 			origin:  "https://127.0.0.1",
-			wantURL: "https://127.0.0.1/v1/media/secure",
+			wantURL: "https://127.0.0.1/v2/media/secure",
 		},
 		{
 			name:    "ipv4 with port and path",
 			origin:  "http://192.168.1.100:9090/some/api/",
-			wantURL: "http://192.168.1.100:9090/some/api/v1/media/secure",
+			wantURL: "http://192.168.1.100:9090/some/api/v2/media/secure",
 		},
 		{
 			name:    "other tld - .dev",
 			origin:  "https://myapp.dev",
-			wantURL: "https://myapp.dev/v1/media/secure",
+			wantURL: "https://myapp.dev/v2/media/secure",
 		},
 		{
 			name:    "other tld - .co.uk",
 			origin:  "https://example.co.uk",
-			wantURL: "https://example.co.uk/v1/media/secure",
+			wantURL: "https://example.co.uk/v2/media/secure",
 		},
 		{
 			name:      "empty origin causes panic",
@@ -146,25 +144,22 @@ func TestIssue(t *testing.T) {
 	mediaID := ulid.MakeSecure()
 
 	// Mock store: Issue calls RetrieveMedia before CreateGrant; we capture the grant row for assertions.
-	st, err := mock.Open(nil)
-	require.NoError(t, err)
+	st, backend := openMockStore(t)
 
 	var saved *models.Grant
-	st.PatchCallbacks(func(m *mock.Store) {
-		// Return a named media row so the issued URL includes hello.txt in the path.
-		m.OnRetrieveMedia = func(_ context.Context, id ulid.ULID) (*models.Media, error) {
-			require.True(t, id.Equals(mediaID))
-			return &models.Media{
-				BaseModel:   models.BaseModel{ID: mediaID},
-				Name:        "hello.txt",
-				ContentType: "text/plain",
-			}, nil
-		}
-		m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
-			saved = g
-			return nil
-		}
-	})
+	// Return a named media row so the issued URL includes hello.txt in the path.
+	backend.OnRetrieveMedia = func(id ulid.ULID) (*models.Media, error) {
+		require.True(t, id.Equals(mediaID))
+		return &models.Media{
+			BaseModel:   tidal.BaseModel{ID: mediaID},
+			Name:        "hello.txt",
+			ContentType: "text/plain",
+		}, nil
+	}
+	backend.OnCreateGrant = func(g *models.Grant) (sql.Result, error) {
+		saved = g
+		return nil, nil
+	}
 
 	// Blob store is unused by Issue but required by Init.
 	blobs := newBlobMockNoopClose()
@@ -178,8 +173,8 @@ func TestIssue(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		// Public URL: origin, /v1/media/secure/, filename from media, then ?token= (opaque token only in query).
-		require.True(t, strings.HasPrefix(url, "https://app.test/v1/media/secure/hello.txt?token="))
+		// Public URL: origin, /v2/media/secure/, filename from media, then ?token= (opaque token only in query).
+		require.True(t, strings.HasPrefix(url, "https://app.test/v2/media/secure/hello.txt?token="))
 
 		// Validate grant has been saved and has correct attributes.
 		// Assert persisted grant matches the request and mediaserve kind.
@@ -197,35 +192,30 @@ func TestOpen_success(t *testing.T) {
 	mediaID := ulid.MakeSecure() // unique ID for the media
 	grantID := ulid.MakeSecure() // unique ID for the grant
 
-	// Open a mock.Store; fail the test if mock.Open returns an error.
-	st, err := mock.Open(nil)
-	require.NoError(t, err)
+	// Open a mock store; PatchCallbacks lets us stub grant redemption and media retrieval logic for the test.
+	st, backend := openMockStore(t)
 
-	// PatchCallbacks lets us stub grant redemption and media retrieval logic for the test.
-	// Store: redeem succeeds; media row matches redemption resource id.
-	st.PatchCallbacks(func(m *mock.Store) {
-		// Simulate successful grant redemption; assert the raw token is not empty.
-		m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
-			require.NotEmpty(t, raw)
-			return &models.Redemption{
-				GrantID:      grantID,
-				ResourceType: enum.GrantKindMediaServe,
-				ResourceID:   mediaID,
-				UseCount:     1,
-				MaxUses:      1,
-			}, nil
-		}
-		// Simulate fetching the media row; only allow fetch by the expected mediaID.
-		m.OnRetrieveMedia = func(_ context.Context, id ulid.ULID) (*models.Media, error) {
-			require.True(t, id.Equals(mediaID))
-			return &models.Media{
-				BaseModel:   models.BaseModel{ID: mediaID},
-				Name:        "hello.txt",
-				URI:         "mem://x",
-				ContentType: "text/plain",
-			}, nil
-		}
-	})
+	// Simulate successful grant redemption; assert the raw token is not empty.
+	backend.OnRedeemGrant = func(raw string) (*models.Redemption, error) {
+		require.NotEmpty(t, raw)
+		return &models.Redemption{
+			GrantID:      grantID,
+			ResourceType: enum.GrantKindMediaServe,
+			ResourceID:   mediaID,
+			UseCount:     1,
+			MaxUses:      1,
+		}, nil
+	}
+	// Simulate fetching the media row; only allow fetch by the expected mediaID.
+	backend.OnRetrieveMedia = func(id ulid.ULID) (*models.Media, error) {
+		require.True(t, id.Equals(mediaID))
+		return &models.Media{
+			BaseModel:   tidal.BaseModel{ID: mediaID},
+			Name:        "hello.txt",
+			URI:         "mem://x",
+			ContentType: "text/plain",
+		}, nil
+	}
 
 	// Set up a blob store mock that does nothing on Close and returns a stream when Get is called.
 	blobs := newBlobMockNoopClose()
@@ -275,11 +265,11 @@ func TestHandler_nonGET_returns405(t *testing.T) {
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Handle(http.MethodPost, "/v1/media/secure/:filename", mediaserve.Handler(testTracer()))
+	r.Handle(http.MethodPost, "/v2/media/secure/:filename", mediaserve.Handler(testTracer()))
 
 	// Filename in the path is irrelevant for this check; any single segment satisfies the route.
 	// POST must be rejected before tracing or Open (handler enforces GET-only).
-	req := httptest.NewRequest(http.MethodPost, "/v1/media/secure/x.png", nil)
+	req := httptest.NewRequest(http.MethodPost, "/v2/media/secure/x.png", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
@@ -293,7 +283,7 @@ func TestHandler_missingToken_returns404(t *testing.T) {
 	r := newMediaserveGETRouter()
 
 	// GET with a path filename but no query: handler rejects before Open (same 404 shape as bad token).
-	req := httptest.NewRequest(http.MethodGet, "/v1/media/secure/x.png", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v2/media/secure/x.png", nil)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
@@ -308,30 +298,27 @@ func TestHandler_streamError_recordsFailureWhenBlobReadFails(t *testing.T) {
 	grantID := ulid.MakeSecure()
 
 	// Create a mock store and patch redemption & retrieval behaviors.
-	st, err := mock.Open(nil)
-	require.NoError(t, err)
+	st, backend := openMockStore(t)
 
-	st.PatchCallbacks(func(m *mock.Store) {
-		// Simulate successful grant redemption.
-		m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
-			return &models.Redemption{
-				GrantID:      grantID,
-				ResourceType: enum.GrantKindMediaServe,
-				ResourceID:   mediaID,
-				UseCount:     1,
-				MaxUses:      1,
-			}, nil
-		}
-		// Simulate media record lookup for the above media ID.
-		m.OnRetrieveMedia = func(_ context.Context, id ulid.ULID) (*models.Media, error) {
-			return &models.Media{
-				BaseModel:   models.BaseModel{ID: mediaID},
-				Name:        "x.bin",
-				URI:         "mem://x",
-				ContentType: "application/octet-stream",
-			}, nil
-		}
-	})
+	// Simulate successful grant redemption.
+	backend.OnRedeemGrant = func(raw string) (*models.Redemption, error) {
+		return &models.Redemption{
+			GrantID:      grantID,
+			ResourceType: enum.GrantKindMediaServe,
+			ResourceID:   mediaID,
+			UseCount:     1,
+			MaxUses:      1,
+		}, nil
+	}
+	// Simulate media record lookup for the above media ID.
+	backend.OnRetrieveMedia = func(id ulid.ULID) (*models.Media, error) {
+		return &models.Media{
+			BaseModel:   tidal.BaseModel{ID: mediaID},
+			Name:        "x.bin",
+			URI:         "mem://x",
+			ContentType: "application/octet-stream",
+		}, nil
+	}
 
 	// Setup a mock blob store where Get returns a failing reader to induce a stream error.
 	// Blob reader fails on Read so io.Copy errors after 200 is already written.
@@ -345,7 +332,7 @@ func TestHandler_streamError_recordsFailureWhenBlobReadFails(t *testing.T) {
 		r := newMediaserveGETRouter()
 
 		// Token value is dummy; redeem is mocked. Path filename is arbitrary for this test.
-		req := httptest.NewRequest(http.MethodGet, "/v1/media/secure/x.bin?token=tok", nil)
+		req := httptest.NewRequest(http.MethodGet, "/v2/media/secure/x.bin?token=tok", nil)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
 
@@ -369,49 +356,45 @@ func TestOpen_maxUsesExhaustedAfterN(t *testing.T) {
 	grantID := ulid.MakeSecure()
 
 	// Create a mock store and check for errors.
-	st, err := mock.Open(nil)
-	require.NoError(t, err)
+	st, backend := openMockStore(t)
 
 	// Track how many times the grant has been redeemed, to test fetch limit enforcement.
 	var redeemCalls int
 
-	// Patch the mock store callbacks to simulate grant lifecycle and media retrieval.
-	st.PatchCallbacks(func(m *mock.Store) {
-		// Simulate successful grant creation (no-op, no error).
-		m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
-			return nil
-		}
+	// Simulate successful grant creation (no-op, no error).
+	backend.OnCreateGrant = func(g *models.Grant) (sql.Result, error) {
+		return nil, nil
+	}
 
-		// Count and limit grants redeemed; after 3, simulate exhaustion with error.
-		// First three Opens succeed; fourth simulates grant exhaustion from the store.
-		m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
-			require.NotEmpty(t, raw)
-			redeemCalls++
-			if redeemCalls > 3 {
-				// After 3 redemptions, return exhausted error to simulate grant exhaustion.
-				return nil, eperrors.ErrGrantExhausted
-			}
-			// Return a valid redemption otherwise, incrementing UseCount.
-			return &models.Redemption{
-				GrantID:      grantID,
-				ResourceType: enum.GrantKindMediaServe,
-				ResourceID:   mediaID,
-				UseCount:     redeemCalls,
-				MaxUses:      3,
-			}, nil
+	// Count and limit grants redeemed; after 3, simulate exhaustion with error.
+	// First three Opens succeed; fourth simulates grant exhaustion from the store.
+	backend.OnRedeemGrant = func(raw string) (*models.Redemption, error) {
+		require.NotEmpty(t, raw)
+		redeemCalls++
+		if redeemCalls > 3 {
+			// After 3 redemptions, return exhausted error to simulate grant exhaustion.
+			return nil, eperrors.ErrGrantExhausted
 		}
+		// Return a valid redemption otherwise, incrementing UseCount.
+		return &models.Redemption{
+			GrantID:      grantID,
+			ResourceType: enum.GrantKindMediaServe,
+			ResourceID:   mediaID,
+			UseCount:     redeemCalls,
+			MaxUses:      3,
+		}, nil
+	}
 
-		// Always allow retrieval of the same media row.
-		m.OnRetrieveMedia = func(_ context.Context, id ulid.ULID) (*models.Media, error) {
-			require.True(t, id.Equals(mediaID))
-			return &models.Media{
-				BaseModel:   models.BaseModel{ID: mediaID},
-				Name:        "chunk.bin",
-				URI:         "mem://x",
-				ContentType: "application/octet-stream",
-			}, nil
-		}
-	})
+	// Always allow retrieval of the same media row.
+	backend.OnRetrieveMedia = func(id ulid.ULID) (*models.Media, error) {
+		require.True(t, id.Equals(mediaID))
+		return &models.Media{
+			BaseModel:   tidal.BaseModel{ID: mediaID},
+			Name:        "chunk.bin",
+			URI:         "mem://x",
+			ContentType: "application/octet-stream",
+		}, nil
+	}
 
 	// Initialize a mock blob store that streams "x" for all requests.
 	blobs := newBlobMockNoopClose()
@@ -461,45 +444,41 @@ func TestOpen_grantExpiredAfterTTL(t *testing.T) {
 		grantID := ulid.MakeSecure()
 
 		// Open a mock store to simulate backend storage.
-		st, err := mock.Open(nil)
-		require.NoError(t, err)
+		st, backend := openMockStore(t)
 
-		var savedExpires time.Time
+		var savedExpires fields.Timestamp
 
-		// Patch the store callbacks so we can simulate expiration.
-		st.PatchCallbacks(func(m *mock.Store) {
-			// Save the grant expiration for later time comparison.
-			m.OnCreateGrant = func(_ context.Context, g *models.Grant) error {
-				savedExpires = g.ExpiresAt
-				return nil
+		// Save the grant expiration for later time comparison.
+		backend.OnCreateGrant = func(g *models.Grant) (sql.Result, error) {
+			savedExpires = g.ExpiresAt
+			return nil, nil
+		}
+
+		// On redemption, error with ErrGrantExpired if TTL is past.
+		// Before wall clock passes ExpiresAt, redeem succeeds; after, store returns expired.
+		backend.OnRedeemGrant = func(raw string) (*models.Redemption, error) {
+			require.NotEmpty(t, raw)
+			if fields.TimeNow().After(savedExpires) {
+				return nil, eperrors.ErrGrantExpired
 			}
+			return &models.Redemption{
+				GrantID:      grantID,
+				ResourceType: enum.GrantKindMediaServe,
+				ResourceID:   mediaID,
+				UseCount:     0,
+				MaxUses:      1,
+			}, nil
+		}
 
-			// On redemption, error with ErrGrantExpired if TTL is past.
-			// Before wall clock passes ExpiresAt, redeem succeeds; after, store returns expired.
-			m.OnRedeemGrant = func(_ context.Context, raw string) (*models.Redemption, error) {
-				require.NotEmpty(t, raw)
-				if time.Now().UTC().After(savedExpires) {
-					return nil, eperrors.ErrGrantExpired
-				}
-				return &models.Redemption{
-					GrantID:      grantID,
-					ResourceType: enum.GrantKindMediaServe,
-					ResourceID:   mediaID,
-					UseCount:     0,
-					MaxUses:      1,
-				}, nil
-			}
-
-			// Always return a dummy media row.
-			m.OnRetrieveMedia = func(_ context.Context, id ulid.ULID) (*models.Media, error) {
-				return &models.Media{
-					BaseModel:   models.BaseModel{ID: mediaID},
-					Name:        "late.bin",
-					URI:         "mem://x",
-					ContentType: "application/octet-stream",
-				}, nil
-			}
-		})
+		// Always return a dummy media row.
+		backend.OnRetrieveMedia = func(id ulid.ULID) (*models.Media, error) {
+			return &models.Media{
+				BaseModel:   tidal.BaseModel{ID: mediaID},
+				Name:        "late.bin",
+				URI:         "mem://x",
+				ContentType: "application/octet-stream",
+			}, nil
+		}
 
 		// Mock blob store for retrieving fake data.
 		blobs := newBlobMockNoopClose()
@@ -518,9 +497,10 @@ func TestOpen_grantExpiredAfterTTL(t *testing.T) {
 		require.NoError(t, err)
 		token := tokenFromIssueURL(t, url)
 
-		// Advance time past the expiration.
+		// Advance time past the expiration. fields.Timestamp truncates to millisecond
+		// precision, so the margin must exceed 1ms for After to observe the expiry.
 		// Jump past TTL so the mock redeem path returns ErrGrantExpired.
-		time.Sleep(1*time.Minute + 1*time.Nanosecond)
+		time.Sleep(1*time.Minute + 10*time.Millisecond)
 
 		// Grant should now be expired and error correctly.
 		_, err = mediaserve.Open(ctx, token)
@@ -552,18 +532,27 @@ func newBlobMockNoopClose() *blobmock.Store {
 	return b
 }
 
-// newMediaserveGETRouter registers GET /v1/media/secure/:filename with [mediaserve.Handler],
-// matching production routing under the /v1 group.
+// openMockStore opens a mock storev2 backend and returns both the [store.Store] wrapper
+// (for [mediaserve.Init]) and the [mock.Store] backend (for wiring On* callbacks).
+func openMockStore(t *testing.T) (*store.Store, *mock.Store) {
+	t.Helper()
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	return st, backend
+}
+
+// newMediaserveGETRouter registers GET /v2/media/secure/:filename with [mediaserve.Handler],
+// matching production routing under the /v2 group.
 func newMediaserveGETRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.GET("/v1/media/secure/:filename", mediaserve.Handler(testTracer()))
+	r.GET("/v2/media/secure/:filename", mediaserve.Handler(testTracer()))
 	return r
 }
 
 // withMediaserve runs fn after [mediaserve.Init] and clears package config with [mediaserve.ResetForTest]
 // when fn returns (so parallel tests do not leak global mediaserve state).
-func withMediaserve(t *testing.T, origin string, st store.Store, blobStore blobs.Store, fn func()) {
+func withMediaserve(t *testing.T, origin string, st *store.Store, blobStore blobs.Store, fn func()) {
 	t.Helper()
 
 	defer mediaserve.ResetForTest()

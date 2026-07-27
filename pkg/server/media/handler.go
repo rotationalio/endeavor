@@ -1,7 +1,3 @@
-//go:build legacy_v1
-
-// FIXME: (v2-store) media/serve is disabled in default builds until fully migrated.
-
 package mediaserve
 
 import (
@@ -25,7 +21,7 @@ import (
 // HTTP handler
 //===========================================================================
 
-// Handler returns a Gin handler for GET /v1/media/secure/:filename. The process
+// Handler returns a Gin handler for GET /v2/media/secure/:filename. The process
 // must call [Init] before any request reaches this handler. The :filename segment
 // is only used to give the client a filename to save the file as and is ignored
 // here.
