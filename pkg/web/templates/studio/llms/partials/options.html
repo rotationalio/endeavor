@@ -1,16 +1,18 @@
-{{ with .LLMList }}
-    {{ if .LLMs }}
-    <div>
-        <label for="llm" class="form-label fw-semibold">Select LLM Model<span class="text-danger ms-1">*</span></label>
-        <select class="form-select select2" id="llm" name="llm_id" data-toggle="select2" data-placeholder="Select an LLM" required>
-        <option value="">Select an LLM</option>
-        {{ range .LLMs }}
-        <option value="{{ .ID }}"{{ if and $.SelectedLLMID (eq .ID.String $.SelectedLLMID) }} selected {{ end }}>{{ .Name }}</option>
-        {{ end }}
-        </select>
-    </div>
-    {{ else }}
-         <p class="form-label fw-semibold">Select LLM Model</p>
-         <p>No LLMs available. Go to your <a href="/registry">LLM Registry</a> to add one!</p>
+{{ $selectedModelID := .SelectedModelID }}
+{{ with .ModelList }}
+{{ if .Models }}
+<div>
+  <label for="model_id" class="form-label fw-semibold">Select Model<span class="text-danger ms-1">*</span></label>
+  <select class="form-select select2" id="model_id" name="model_id" data-toggle="select2"
+    data-placeholder="Select a model" required>
+    <option value="">Select a model</option>
+    {{ range .Models }}
+    <option value="{{ .ID }}"{{ if eq .ID $selectedModelID }} selected{{ end }}>{{ .Name }}</option>
     {{ end }}
+  </select>
+</div>
+{{ else }}
+<p class="form-label fw-semibold">Select Model</p>
+<p>No models are available. Add a <a href="/governance" target="_blank">provider</a> to get started!</p>
+{{ end }}
 {{ end }}

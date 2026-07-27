@@ -1,6 +1,6 @@
 package server
 
-// JSON-only APIv2 model routes and handlers.
+// APIv2 model routes and handlers (JSON and HTMX HTML negotiation).
 
 import (
 	"context"
@@ -16,6 +16,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+const (
+	studioModelOptionsTemplate = "studio/llms/partials/options.html"
 )
 
 //=============================================================================
@@ -45,6 +50,41 @@ func (s *Server) ListModels(ctx context.Context, c *gin.Context) (herr *errors.H
 		Data:     out,
 		HTMLName: "workspace/registry/partials/list.html",
 		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+// ListModelOptions returns models as an HTML select for experiment forms.
+func (s *Server) ListModelOptions(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	var (
+		query *api.ModelListQuery
+		out   *api.ModelList
+		herr  *errors.HTTPError
+		err   error
+	)
+
+	query = &api.ModelListQuery{}
+	if err = c.BindQuery(query); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model list query")
+	}
+
+	if out, herr = s.fetchModelList(ctx, query); herr != nil {
+		return herr
+	}
+
+	selectedModelID, err := ulid.Parse(c.Query("model_id"))
+	if err != nil {
+		selectedModelID = ulid.ULID{}
+	}
+
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedModelID"] = selectedModelID
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: studioModelOptionsTemplate,
+		HTMLData: data,
 	})
 	return nil
 }
