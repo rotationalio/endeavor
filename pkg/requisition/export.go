@@ -56,7 +56,7 @@ func exportTestCaseComplete(tc *models.TestCase, version *models.TestCaseVersion
 	for _, row := range mediaRows {
 		att := Attachment{
 			Name:        row.Name,
-			ContentType: row.ContentType,
+			ContentType: row.ContentType.String(),
 			FileSize:    row.FileSize,
 			Checksum:    hex.EncodeToString(row.Checksum),
 		}
@@ -121,7 +121,7 @@ func importTestCaseVersion(testCaseID ulid.ULID, row TestCaseComplete) (*models.
 func importMedia(row Attachment, data []byte) (*models.Media, error) {
 	out := &models.Media{
 		Name:        row.Name,
-		ContentType: row.ContentType,
+		ContentType: media.Type(row.ContentType),
 		FileSize:    int64(len(data)),
 	}
 	if row.Description != "" {

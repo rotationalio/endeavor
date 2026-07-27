@@ -11,6 +11,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -36,7 +37,7 @@ type Media struct {
 	DTO
 	Name          string         `json:"name"`
 	Description   string         `json:"description,omitzero"`
-	ContentType   string         `json:"content_type"`
+	ContentType   media.Type     `json:"content_type"`
 	FileSize      *int64         `json:"file_size,omitempty"`
 	Checksum      string         `json:"checksum"`
 	CreatedBy     ulid.ULID      `json:"created_by,omitzero"`
@@ -53,8 +54,8 @@ type MediaList struct {
 // MediaListQuery binds list query parameters for media.
 type MediaListQuery struct {
 	paging.PageQuery
-	ContentType string    `json:"content_type,omitempty"`
-	CreatedBy   ulid.ULID `json:"created_by,omitempty"`
+	ContentType media.Type `json:"content_type,omitempty"`
+	CreatedBy   ulid.ULID  `json:"created_by,omitempty"`
 }
 
 //=============================================================================
@@ -77,7 +78,7 @@ func NewMedia(m *models.Media) *Media {
 		CreatedBy:     ulidValue(m.CreatedBy),
 		ConvertedFrom: ulidValue(m.ConvertedFrom),
 		File: &JSONFormsFile{
-			Type: m.ContentType,
+			Type: m.ContentType.String(),
 			Name: m.Name,
 			Body: base64.StdEncoding.EncodeToString(m.Data()),
 		},
@@ -178,11 +179,11 @@ func (m *Media) Model() (out *models.Media, err error) {
 		}
 
 		if out.ContentType == "" {
-			out.ContentType = m.File.Type
+			out.ContentType = media.Type(m.File.Type)
 		}
 
-		if out.ContentType == "" || out.ContentType == "application/octet-stream" {
-			out.ContentType = http.DetectContentType(data)
+		if out.ContentType == "" || out.ContentType == media.ApplicationOctetStream {
+			out.ContentType = media.DetectType(data)
 		}
 	}
 
