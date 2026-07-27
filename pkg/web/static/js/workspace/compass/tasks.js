@@ -33,7 +33,7 @@ function reindexMetrics(taskPane, taskIndex) {
     // Update the delete button to point to the correct metric pane.
     const deleteBtn = metricPane.querySelector(".compass-delete-metric");
     if (deleteBtn) {
-      deleteBtn.setAttribute("hx-delete", `/v1/compass/metrics?pane=${taskIndex}&metric=${mi}`);
+      deleteBtn.setAttribute("hx-delete", `/v2/compass/metrics?pane=${taskIndex}&metric=${mi}`);
       deleteBtn.setAttribute("hx-target", `#compass-metric-pane-${taskIndex}-${mi}`);
       // Processing the delete button is required to ensure HTMX uses the correct attributes.
       htmx.process(deleteBtn);
@@ -64,7 +64,7 @@ function reindexTasks() {
     // Update the delete button to point to the correct task pane.
     const deleteBtn = pane.querySelector(".compass-delete-task");
     if (deleteBtn) {
-      deleteBtn.setAttribute("hx-delete", `/v1/compass/tasks?pane=${i}`);
+      deleteBtn.setAttribute("hx-delete", `/v2/compass/tasks?pane=${i}`);
       deleteBtn.setAttribute("hx-target", `#compass-task-pane-${i}`);
       // Processing the delete button is required to ensure HTMX uses the correct attributes.
       htmx.process(deleteBtn);
@@ -73,9 +73,6 @@ function reindexTasks() {
     // Update the task form fields to point to the correct task.
     reindexElement(pane, "compass-task-name-", i, `tasks[${i}].name`);
     reindexElement(pane, "compass-task-desc-", i, `tasks[${i}].description`);
-    reindexElement(pane, "compass-task-in-",   i, `tasks[${i}].input_type`);
-    reindexElement(pane, "compass-task-out-",  i, `tasks[${i}].output_type`);
-
     reindexMetrics(pane, i);
   });
 

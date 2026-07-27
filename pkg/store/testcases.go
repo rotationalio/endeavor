@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -54,7 +55,7 @@ func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter
 
 	// Get the agent ID and check if it exists.
 	var agentID ulid.ULID
-	if agentID, err = tx.AgentExists(idOrSlug); err != nil {
+	if agentID, err = tx.AgentExists(idOrSlug.Value); err != nil {
 		return nil, err
 	}
 
@@ -79,7 +80,7 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter)
 
 	// Get the task ID and check if it exists.
 	var taskID ulid.ULID
-	if taskID, err = tx.TaskExists(idOrSlug); err != nil {
+	if taskID, err = tx.TaskExists(idOrSlug.Value); err != nil {
 		return nil, err
 	}
 
@@ -102,7 +103,7 @@ func (tx *Txn) ListTestCasesForExperiment(idOrSlug sql.NamedArg, query *filter.F
 
 	// Get the experiment ID and check if it exists.
 	var experimentID ulid.ULID
-	if experimentID, err = tx.ExperimentExists(idOrSlug); err != nil {
+	if experimentID, err = tx.ExperimentExists(idOrSlug.Value); err != nil {
 		return nil, err
 	}
 
@@ -173,10 +174,34 @@ func (tx *Txn) DeleteTestCase(id ulid.ULID) (sql.Result, error) {
 	return crud.TestCases.Delete(tx.Tx, sql.Named("id", id))
 }
 
-// TODO: implement CreateCompassTestCases when storev2 backs the Compass API.
-// Compass POST /compass/testcases/batch groups test cases by task_id, validates
-// agent ownership, and creates rows in one transaction. See pkg/store/postgres/testcases.go
-// and pkg/server/compass.go for v1 behavior.
+func (tx *Txn) CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) (err error) {
+	if b, ok := tx.Tx.(TestCaseStore); ok {
+		return b.CreateCompassTestCase(taskID, testCase, testCaseVersion)
+	}
+
+	if _, err = tx.CreateTestCase(testCase); err != nil {
+		return err
+	}
+
+	// Associate the test case version with the test case.
+	testCaseVersion.TestCaseID = testCase.ID
+	if _, err = tx.CreateTestCaseVersion(testCaseVersion); err != nil {
+		return err
+	}
+
+	// TODO: Handle attachments on the version.
+
+	// Handle associations
+	if !taskID.IsZero() {
+		if _, err = tx.CreateTaskTestCase(&models.TaskTestCase{
+			TaskID:     taskID,
+			TestCaseID: testCase.ID,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 //===========================================================================
 // Store Methods
@@ -259,5 +284,11 @@ func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteTestCase(id)
 		return err
+	})
+}
+
+func (s *Store) CreateCompassTestCase(ctx context.Context, taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.CreateCompassTestCase(taskID, testCase, testCaseVersion)
 	})
 }

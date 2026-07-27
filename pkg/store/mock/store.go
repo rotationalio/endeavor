@@ -139,6 +139,7 @@ type Store struct {
 	OnCreateExperimentResource   func(*models.ExperimentResource) (sql.Result, error)
 	OnRetrieveExperimentResource func(ulid.ULID, ulid.ULID) (*models.ExperimentResource, error)
 	OnDeleteExperimentResource   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+	OnCreateExperiments          func([]*models.Experiment) error
 
 	// ExperimentStore callbacks
 	OnListExperiments    func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
@@ -234,12 +235,12 @@ type Store struct {
 	OnDeleteMedia   func(ulid.ULID) (sql.Result, error)
 
 	// MetricStore callbacks
-	OnListMetrics              func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
-	OnCreateMetric             func(*models.Metric) (sql.Result, error)
-	OnRetrieveMetric           func(ulid.ULID) (*models.Metric, error)
-	OnRetrieveMetricByTaskSlug func(ulid.ULID, string) (*models.Metric, error)
-	OnUpdateMetric             func(*models.Metric) error
-	OnDeleteMetric             func(ulid.ULID) (sql.Result, error)
+	OnListMetrics        func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	OnListMetricsForTask func(any, *filter.Filter) (tidal.Cursor[*models.Metric], error)
+	OnCreateMetric       func(*models.Metric) (sql.Result, error)
+	OnRetrieveMetric     func(sql.NamedArg) (*models.Metric, error)
+	OnUpdateMetric       func(*models.Metric) error
+	OnDeleteMetric       func(sql.NamedArg) (sql.Result, error)
 
 	// NotificationStore callbacks
 	OnListNotifications    func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)
@@ -313,6 +314,7 @@ type Store struct {
 	OnDeleteTask               func(sql.NamedArg) (sql.Result, error)
 	OnVerifyAndUpdateTaskState func(ulid.ULID) error
 	OnNextExperimentName       func(sql.NamedArg) (string, error)
+	OnCreateCompassAgentTasks  func([]*models.Task) ([]*models.Task, error)
 
 	// TaskTestCaseStore callbacks
 	OnListTestCasesForTask func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)
@@ -348,6 +350,7 @@ type Store struct {
 	OnRetrieveTestCase              func(ulid.ULID) (*models.TestCase, error)
 	OnUpdateTestCase                func(*models.TestCase) error
 	OnDeleteTestCase                func(ulid.ULID) (sql.Result, error)
+	OnCreateCompassTestCase         func(ulid.ULID, *models.TestCase, *models.TestCaseVersion) error
 
 	// TestCaseVersionStore callbacks
 	OnListTestCaseVersions    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)

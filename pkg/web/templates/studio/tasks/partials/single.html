@@ -164,337 +164,49 @@
           </div>
         </div>
 
-        <!-- Experiments -->
-        <div id="experiments" hx-get="/v2/tasks/{{ $taskID }}/experiments"
-          hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+  <!-- Experiments -->
+  <section id="task-experiments">
+    <div id="experiments" hx-get="/v2/tasks/{{ $taskID }}/experiments"
+    hx-swap="innerHTML transition:true" hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
+      <div class="d-flex justify-content-center">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+
+  <!-- Test Cases -->
+  <div class="mb-4" id="task-testcases">
+    <div class="card">
+      <div class="card-body">
+        <div class="mb-3 d-flex align-items-center justify-content-between">
+          <h3 class="card-title mb-0">Task Test Cases</h3>
+          <div id="testCasesButtons"></div>
+        </div>
+        <div id="testCases" hx-get="/v2/tasks/{{ $taskID }}/testcases" hx-swap="innerHTML transition:true"
+          hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
           <div class="d-flex justify-content-center">
             <div class="spinner-border text-primary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
-        {{/* <!-- Test Cases -->
-          <!--  <div class="mb-4" id="task-testcases">
-             <div id="testCases" hx-get="/v1/tasks/{{ $taskID }}/testcases?page_size=1000"
-               hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
-               <div class="d-flex justify-content-center">
-                 <div class="spinner-border text-primary" role="status">
-                   <span class="visually-hidden">Loading...</span>
-                 </div>
-               </div>
-             </div>
-           </div> -->
-
-           <!-- Metrics -->
-         <!--   <div class="mb-4" id="task-metrics">
-             <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
-               hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
-               <div class="d-flex justify-content-center">
-                 <div class="spinner-border text-primary" role="status">
-                   <span class="visually-hidden">Loading...</span>
-                 </div>
-               </div>
-             </div>
-           </div> --> */}}
-      </section>
-
-      <!-- Task Deployment & Monitoring -->
-      <section class="tab-pane fade" id="task-deployment" role="tabpanel" aria-labelledby="task-deployment-tab"
-        tabindex="0">
-        <div id="taskDeploymentContent">
-          <!-- Traffic & Usage -->
-          <div class="card mb-4">
-            <div class="card-body">
-              <h3 class="card-title">Traffic &amp; Usage</h3>
-              <div class="row g-4">
-                <!-- Total Queries -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Total Queries</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations.Total }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-arrow-up-wide-short text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Queries Today -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Queries Today</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations.Today }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-calendar-day text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Average Latency -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Avg. Latency</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .Latency.Mean }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-stopwatch text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Error Rate -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Error Rate</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .ErrorRate }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-triangle-exclamation text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Feedback -->
-                <!-- TODO: Verify positive/negative feedback totals will be provided on usage (or task) before wiring this tile. Prefer counts over rates. -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Feedback</span>
-                        <h3 class="h2 mb-0">&mdash;</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-comment-dots text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Deploy -->
-          <div class="card mb-4 {{ if $hasDeployedVersion }}bg-success-subtle border-success{{ end }}">
-            <div class="card-body d-flex align-items-center justify-content-between gap-3">
-              {{ if eq .Counts.ExperimentCount 0 }}
-                <div>
-                  <h3 class="card-title">No task experiments to deploy</h3>
-                  <p class="text-muted mb-0">There are no experiments for this task yet. Create and evaluate at least one experiment before deploying.</p>
-                </div>
-                <div>
-                  <button type="button" class="btn btn-primary" hx-post="/v2/tasks/{{ $taskID }}/experiments" hx-ext="form-json" hx-vals="{}">
-                    <i class="fas fa-fw fa-plus"></i>
-                    <span>Start Experiment</span>
-                  </button>
-                </div>
-              {{ else if $hasDeployedVersion }}
-                <div>
-                  <h3 class="card-title">This task is live in
-                    {{ $last := sub (len .Environments) 1 }}
-                    {{ range $index, $environment := .Environments }}
-                      {{ if $index }}{{ if eq $index $last }}, and {{ else }}, {{ end }}{{ end }}<span class="badge badge-subtle-success">{{ $environment.Name }}</span>
-                    {{ end }}
-                  </h3>
-                  <p class="text-muted mb-0">Manage each environment individually in the Deployment Configuration below.</p>
-                </div>
-              {{ else }}
-                <div>
-                  <h3 class="card-title">This task is not yet deployed</h3>
-                  <p class="text-muted">Click the Deploy button to configure deployment to staging or production environments.</p>
-                </div>
-                <div>
-                  <button type="button" class="btn btn-success" data-bs-toggle="modal"
-                    data-bs-target="#deployTaskModal">
-                    <i class="fas fa-fw fa-rocket"></i> Deploy
-                  </button>
-                </div>
-              {{ end }}
-            </div>
-          </div>
-
-          <!-- Deployment Configuration -->
-          <div class="card mb-4">
-            <div class="card-body">
-              <h3 class="card-title">Deployment Configuration</h3>
-              <p class="text-muted">Configure deployments per environment. Each environment can have a different experiment or version deployed to it.</p>
-              {{ if not .Counts }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-circle-exclamation"></i>
-                  <h4>Deployment data unavailable</h4>
-                  <p>Deployment configuration will appear when task data is available.</p>
-                </div>
-              {{ else if eq .Counts.ExperimentCount 0 }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-rocket"></i>
-                  <h4>No deployment configured</h4>
-                  <p>Complete at least one experiment before configuring a deployment.</p>
-                </div>
-              {{ else if $hasDeployedVersion }}
-                <!-- The deployment endpoint and deployment events are not available yet.
-                <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployments"
-                  hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="table-responsive">
-                  <table class="table table-hover mb-0">
-                    <thead>
-                      <tr>
-                        <th scope="col">Environment</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Deployed Version / Experiment</th>
-                        <th scope="col">Date Deployed</th>
-                        <th scope="col">API Endpoint</th>
-                        <th scope="col">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Staging</td>
-                        <td><span class="badge badge-subtle-success">Deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td><button type="button" class="btn btn-sm btn-outline-secondary" disabled>Manage</button></td>
-                      </tr>
-                      <tr>
-                        <td>Production</td>
-                        <td><span class="badge badge-subtle-success">Deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td><button type="button" class="btn btn-sm btn-outline-secondary" disabled>Manage</button></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              {{ else }}
-                <!-- The deployment endpoint and deployment events are not available yet.
-                <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployments"
-                  hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="table-responsive">
-                  <table class="table table-hover mb-0">
-                    <thead>
-                      <tr>
-                        <th scope="col">Environment</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Deployed Version / Experiment</th>
-                        <th scope="col">Date Deployed</th>
-                        <th scope="col">API Endpoint</th>
-                        <th scope="col">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Staging</td>
-                        <td><span class="badge badge-subtle-secondary">Not deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                      </tr>
-                      <tr>
-                        <td>Production</td>
-                        <td><span class="badge badge-subtle-secondary">Not deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              {{ end }}
-            </div>
-          </div>
-
-          <!-- Version History -->
-          <div class="card">
-            <div class="card-body">
-              <h3 class="card-title">Version History</h3>
-              <p class="text-muted">All promoted versions of this task and the environments they are active in.</p>
-              {{ if not .Counts }}
-                <div class="text-center text-muted">
-                  <h4>Version history unavailable</h4>
-                  <p>Version data will appear when task data is available.</p>
-                </div>
-              {{ else if eq .Counts.ExperimentCount 0 }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>No version history yet</h4>
-                  <p>Complete at least one experiment before creating a version.</p>
-                </div>
-              {{ else }}
-                <!-- The task versions endpoint and version events are not available yet.
-                <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions"
-                  hx-trigger="load, version-created from:body, version-deleted from:body, version-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>Task version history will appear here</h4>
-                  <p>Version details will appear when the task versions endpoint is available.</p>
-                </div>
-              {{ end }}
-            </div>
-          </div>
-
-          {{/*
-          <!-- Production Generations -->
-          <div class="card">
-            <div class="card-body">
-              <h3 class="card-title">Production Generations</h3>
-              <p class="text-muted mb-0">Responses generated by the live production API, not tied to any experiment.</p>
-              {{ if $hasDeployedVersion }}
-                <!-- Best-guess endpoint; generation routes are not available yet.
-                <div id="productionGenerations" hx-get="/v2/tasks/{{ $taskID }}/generations"
-                  hx-trigger="load, generation-created from:body, generation-deleted from:body, generation-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>Task production generations will appear here</h4>
-                  <p>Generation data will appear when the production generations endpoint is available.</p>
-                </div>
-              {{ else }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>No production generations yet</h4>
-                  <p>Production generations will appear here once the task is deployed and receives traffic.</p>
-                </div>
-              {{ end }}
-            </div>
-          </div>
-          */}}
+  {{/* <!-- Metrics -->
+  <!-- 
+  <div class="mb-4" id="task-metrics">
+    <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
+      hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
+      <div class="d-flex justify-content-center">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
         </div>
       </section>
     </div>
   </div>
+  -->
+  */}}
 </section>
 
 {{ end }}

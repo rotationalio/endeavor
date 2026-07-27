@@ -22,6 +22,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/catalog"
 	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/compass"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -57,6 +58,7 @@ type Server struct {
 	auth              *quarterdeck.Quarterdeck
 	authenticate      gin.HandlerFunc
 	blobs             blobs.Store
+	compass           compass.Client
 	conf              config.Config
 	csrf              csrf.TokenHandler
 	errc              chan error
@@ -104,6 +106,11 @@ func New() (s *Server, err error) {
 
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {
+		return nil, err
+	}
+
+	// Create the compass client
+	if s.compass, err = compass.New(s.conf.Compass.Base); err != nil {
 		return nil, err
 	}
 

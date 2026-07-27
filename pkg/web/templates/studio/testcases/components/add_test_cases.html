@@ -2,14 +2,20 @@
 <div class="modal fade" id="createTestCaseModal" tabindex="-1" aria-labelledby="createTestCaseModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h3 class="modal-title" id="createTestCaseModalLabel">Add Test Case</h3>
+      <div class="modal-header align-items-start">
+        <div>
+          <h3 class="modal-title" id="createTestCaseModalLabel">Add Test Case</h3>
+          <a href="/docs/test-cases" class="text-muted" target="_blank">
+            <i class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>
+            Learn more about test cases
+          </a>
+        </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <div class="">
           <div class="">
-            <div class="tab">
+            {{/* <div class="tab">
               <ul class="nav nav-tabs" role="tablist">
                 <li class="nav-item">
                   <a class="nav-link active" href="#tab-1" data-bs-toggle="tab" role="tab">
@@ -17,26 +23,20 @@
                     Form
                   </a>
                 </li>
-                <li class="nav-item">
+                 <li class="nav-item">
                   <a class="nav-link" href="#tab-2" data-bs-toggle="tab" role="tab">
                     <i class="fas fa-fw fa-upload"></i>
                     Upload
                   </a>
                 </li>
               </ul>
-              <div class="tab-content">
-                <div class="tab-pane active" id="tab-1" role="tabpanel">
-                  <div class="mb-4">
-                    {{ template "testCasesAlertMessage" dict "UploadForm" false }}
-                  </div>
-                  {{ template "textForm" dict "ID" .ID }}
-                </div>
+              <div class="tab-content shadow-none">
+                <div class="tab-pane active" id="tab-1" role="tabpanel"> */}}
+                  {{ template "textForm" . }}
+                {{/* </div>
                 <div class="tab-pane" id="tab-2" role="tabpanel">
-                  <div class="mb-4">
-                    {{ template "testCasesAlertMessage" dict "UploadForm" true }}
-                  </div>
-                  {{ template "uploadForm" dict "ID" .ID }}
-                </div>
+                  {{ template "uploadForm" . }}
+                </div> */}}
               </div>
             </div>
           </div>

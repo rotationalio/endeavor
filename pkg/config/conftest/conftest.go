@@ -122,6 +122,10 @@ func Unmarked() config.Config {
 		Horizon: horizon.Config{
 			RendererCacheSize: 4,
 		},
+		Compass: config.CompassConfig{
+			Base:    "http://localhost:8080",
+			Timeout: 10 * time.Second,
+		},
 		Daikon: config.MockDaikonConfig(),
 		MCP: config.MCPConfig{
 			RefreshControllerInterval:  time.Minute,

@@ -55,7 +55,7 @@ func (tx *Txn) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (out *models.
 	}
 
 	out = &models.TestCaseVersion{}
-	if err = tx.QueryRow(lastestTestCaseVersionSQL, sql.Named("id", testcaseID)).Scan(out); err != nil {
+	if err = out.Scan(tidal.Retrieve, tx.QueryRow(lastestTestCaseVersionSQL, sql.Named("id", testcaseID))); err != nil {
 		return nil, err
 	}
 
@@ -71,7 +71,7 @@ func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (ou
 	}
 
 	out = &models.TestCaseVersion{}
-	if err = tx.QueryRow(versionForTestCaseSQL, sql.Named("id", testcaseID), sql.Named("version", version)).Scan(out); err != nil {
+	if err = out.Scan(tidal.Retrieve, tx.QueryRow(versionForTestCaseSQL, sql.Named("id", testcaseID), sql.Named("version", version))); err != nil {
 		return nil, err
 	}
 

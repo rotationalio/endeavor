@@ -8,7 +8,6 @@ const select2Options = {
 
 // Initialize select2 elements that have been swapped into the DOM via HTMX.
 export function initializeSelect2(content, options) {
-  const mergedOptions = { ...select2Options, ...options };
   content.querySelectorAll(".select2").forEach(function (select) {
     // Set the select element ID with getAttribute if it is missing.
     // This is a workaround for a Firefox bug where the select element ID is not set correctly.
@@ -21,9 +20,13 @@ export function initializeSelect2(content, options) {
     if ($select.hasClass("select2-hidden-accessible")) {
       $select.select2("destroy");
     }
-      
+
     // Dispatch a change event when a select2 option is selected or unselected.
     if (select.id) {
+      const mergedOptions = { ...select2Options, ...options };
+      if (select.dataset.placeholder) {
+        mergedOptions.placeholder = select.dataset.placeholder;
+      }
       $select.select2(mergedOptions);
       $select.on("select2:select select2:unselect", (e) => {
         e.currentTarget.dispatchEvent(new Event("change", { bubbles: true }));
