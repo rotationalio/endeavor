@@ -37,3 +37,7 @@ export PGDATABASE=endeavor
 # Make Metric slugs globally unique
 psql -c "ALTER TABLE metrics DROP CONSTRAINT IF EXISTS metrics_task_id_slug_key"
 psql -c "ALTER TABLE metrics ADD CONSTRAINT metrics_slug_key UNIQUE (slug)"
+
+# Allow multiple media rows per checksum; blob store deduplicates bytes
+psql -c "ALTER TABLE media DROP CONSTRAINT IF EXISTS media_checksum_key"
+psql -c "CREATE INDEX IF NOT EXISTS idx_media_checksum ON media (checksum)"

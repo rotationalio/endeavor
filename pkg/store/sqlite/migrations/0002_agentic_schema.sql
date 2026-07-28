@@ -375,7 +375,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             TEXT NOT NULL,
     content_type    TEXT NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        BLOB NOT NULL UNIQUE,
+    checksum        BLOB NOT NULL,
     created_by      BLOB DEFAULT NULL,
     converted_from  BLOB DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -552,6 +552,7 @@ CREATE TABLE IF NOT EXISTS scores (
 
 CREATE INDEX IF NOT EXISTS idx_scores_reviewer ON scores(reviewer_id);
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+CREATE INDEX IF NOT EXISTS idx_media_checksum ON media(checksum);
 
 -- At most one default credential per provider.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider

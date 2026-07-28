@@ -228,11 +228,12 @@ type Store struct {
 	OnDeleteMCPTool   func(ulid.ULID) (sql.Result, error)
 
 	// MediaStore callbacks
-	OnListMedia     func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
-	OnCreateMedia   func(*models.Media) (sql.Result, error)
-	OnRetrieveMedia func(ulid.ULID) (*models.Media, error)
-	OnUpdateMedia   func(*models.Media) error
-	OnDeleteMedia   func(ulid.ULID) (sql.Result, error)
+	OnListMedia            func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
+	OnCreateMedia          func(*models.Media) (sql.Result, error)
+	OnRetrieveMedia        func(ulid.ULID) (*models.Media, error)
+	OnCountMediaByChecksum func([]byte) (int64, error)
+	OnUpdateMedia          func(*models.Media) error
+	OnDeleteMedia          func(ulid.ULID) (sql.Result, error)
 
 	// MetricStore callbacks
 	OnListMetrics        func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)

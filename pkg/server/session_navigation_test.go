@@ -426,8 +426,8 @@ func (s *serverTestSuite) serverBase() string {
 	if s.srv == nil {
 		return "http://localhost:8080"
 	}
-	if u := s.srv.URL(); u != "" {
-		return strings.TrimRight(u, "/")
+	if u := s.srv.URL(); u != nil && u.String() != "" {
+		return strings.TrimRight(u.String(), "/")
 	}
 	return "http://localhost:8080"
 }
