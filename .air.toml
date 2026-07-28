@@ -70,7 +70,8 @@ include_file = [
   "go.mod",
   "go.sum",
 ]
-kill_delay = "0s"
+# SIGINT before SIGKILL so endeavor can run Server.Shutdown on reload/exit.
+kill_delay = "5s"
 log = "build-errors.log"
 poll = false
 poll_interval = 0
@@ -82,7 +83,7 @@ pre_cmd = [
 ]
 rerun = false
 rerun_delay = 500
-send_interrupt = false
+send_interrupt = true
 stop_on_error = false
 
 [color]

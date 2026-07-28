@@ -619,7 +619,7 @@ func (t *TranslatorV1V2) TranslateMedia(rows []*v1models.Media) ([]*v2models.Med
 			Name:          row.Name,
 			Description:   row.Description,
 			URI:           row.URI,
-			ContentType:   row.ContentType,
+			ContentType:   media.Type(row.ContentType),
 			FileSize:      row.FileSize,
 			Checksum:      append([]byte(nil), row.Checksum...),
 			CreatedBy:     createdBy,

@@ -1,15 +1,7 @@
-//go:build ignore
-
-// FIXME: (v2-store) media secure-link e2e uses legacy store fixtures; migrate to storev2 suite.
-
 package mediaserve_test
 
 import (
 	"bytes"
-	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,13 +10,75 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
-	"go.opentelemetry.io/otel"
+	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	mediaserve "go.rtnl.ai/endeavor/pkg/media/serve"
+	"go.rtnl.ai/endeavor/pkg/server"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/ulid"
+	tsuite "go.rtnl.ai/tidal/suite"
 )
+
+//===========================================================================
+// E2E Suite
+//===========================================================================
+
+// mediaserveE2ESuite runs mediaserve against a real, migrated database and a
+// real (file-backed) blob store so the full mint-and-redeem path is exercised
+// without any mocks. Unit-level edge cases (exhaustion, expiry, invalid token,
+// stream errors) are covered with mocks in mediaserve_test.go; this suite only
+// needs to prove the real store + real blob store round trip works end to end.
+type mediaserveE2ESuite struct {
+	tsuite.DatabaseSuite
+
+	Store *store.Store
+	Blobs blobs.Store
+}
+
+// TestMediaserveE2E runs the e2e suite against every configured provider.
+func TestMediaserveE2E(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test")
+	}
+	conftest.RunSuites(t, conftest.SuiteDefaults(), func(provider string) suite.TestingSuite {
+		s := &mediaserveE2ESuite{}
+		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
+		return s
+	})
+}
+
+// SetupSuite opens a real store and a file-backed blob store against the suite database.
+func (s *mediaserveE2ESuite) SetupSuite() {
+	s.DatabaseSuite.SetupSuite()
+
+	var err error
+	dsnCopy := s.DSN()
+	s.Store, err = store.Open((&dsnCopy).String())
+	s.Require().NoError(err)
+
+	s.Blobs, err = blobs.Open(blobs.Config{URI: "file://" + s.T().TempDir()})
+	s.Require().NoError(err)
+}
+
+// TearDownSuite closes the store and blob store opened for the suite.
+func (s *mediaserveE2ESuite) TearDownSuite() {
+	if s.Blobs != nil {
+		_ = s.Blobs.Close()
+		s.Blobs = nil
+	}
+	if s.Store != nil {
+		_ = s.Store.Close()
+		s.Store = nil
+	}
+	s.DatabaseSuite.TearDownSuite()
+}
+
+// TearDownTest clears package-level mediaserve config so tests do not leak state.
+func (s *mediaserveE2ESuite) TearDownTest() {
+	mediaserve.ResetForTest()
+	s.DatabaseSuite.TearDownTest()
+}
 
 //===========================================================================
 // E2E tests
@@ -34,57 +88,28 @@ import (
 // create a Media row, mint a signed URL (path includes the media filename), serve
 // it over HTTP with the same database and blob store the handler uses, then prove
 // a second GET is rejected.
-func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
-	// FIXME: (v2-store) mediaserve runtime still depends on legacy pkg/store interfaces.
-	// Re-enable this e2e after mediaserve is migrated to storev2 and this suite is
-	// converted to conftest DatabaseSuite helpers
-	t.Skip("TODO: migrate mediaserve runtime from pkg/store to storev2 before re-enabling e2e")
-
-	if testing.Short() {
-		t.Skip("integration test")
-	}
-	conftest.LoadEnv(t)
-	conftest.InstallConfig(t, "")
-
-	defer mediaserve.ResetForTest()
-
-	ctx := context.Background()
+func (s *mediaserveE2ESuite) TestMediaserve_e2e_issueHTTPDownload() {
+	t := s.T()
+	ctx := s.Context()
 	gin.SetMode(gin.TestMode)
 
-	st, _ := conftest.OpenTestDB(t, "mediaserve", conftest.TestDBOptions{Fixtures: true})
-
-	// File-backed blob store on disk; same instance Issue and Handler will use.
-	blobRoot := t.TempDir()
-	bs, err := blobs.Open(blobs.Config{URI: "file://" + blobRoot})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = bs.Close() })
-
 	payload := []byte("mediaserve end-to-end payload")
-	uri, err := bs.Put(ctx, bytes.NewReader(payload))
+	uri, err := s.Blobs.Put(ctx, bytes.NewReader(payload))
 	require.NoError(t, err)
 
-	// Media row references seeded user from testdata SQL (hex ULID fixture).
-	sum := sha256.Sum256(payload)
-	userID := mustParseHexULID(t, "0199ce7f000100000000000000000001")
-	media := &models.Media{
-		Name:      "e2e-download.bin",
-		URI:       uri,
-		Checksum:  sum[:],
-		CreatedBy: ulid.NullULID{ULID: userID, Valid: true},
-	}
+	media := &models.Media{Name: "e2e-download.bin", URI: uri}
 	media.SetData(payload)
-	require.NoError(t, st.CreateMedia(ctx, media))
+	require.NoError(t, s.Store.CreateMedia(ctx, media))
 	require.False(t, media.ID.IsZero())
 
-	// Test server must register the same route shape as production (/v1 group + media/secure/:filename).
-	tr := otel.Tracer("go.rtnl.ai/endeavor/mediaserve/e2e")
+	// Test server must register the same route shape as production (/v2 group + media/secure/:filename).
 	engine := gin.New()
-	engine.GET("/v1/media/secure/:filename", mediaserve.Handler(tr))
+	engine.GET("/v2/media/secure/:filename", server.Handler("api.v2.serveSecureMedia", server.ServeSecureMedia))
 	ts := httptest.NewServer(engine)
-	t.Cleanup(ts.Close)
+	defer ts.Close()
 
 	// Init origin is the test server base URL so Issue produces URLs this listener serves.
-	mediaserve.Init(strings.TrimSuffix(ts.URL, "/"), st, bs)
+	mediaserve.Init(strings.TrimSuffix(ts.URL, "/"), s.Store, s.Blobs)
 
 	downloadURL, err := mediaserve.Issue(ctx, mediaserve.IssueRequest{
 		MediaID: media.ID,
@@ -93,9 +118,9 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 	})
 	require.NoError(t, err)
 	// Media Name was e2e-download.bin; that string appears in the path before the token query.
-	require.Contains(t, downloadURL, "/v1/media/secure/e2e-download.bin?token=")
+	require.Contains(t, downloadURL, "/v2/media/secure/e2e-download.bin?token=")
 
-	// First GET: full stack Gin → redeem → blob.Get → body.
+	// First GET: full stack Gin -> redeem -> blob.Get -> body.
 	resp, err := http.Get(downloadURL)
 	require.NoError(t, err)
 	defer resp.Body.Close()
@@ -103,11 +128,11 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.Contains(t, resp.Header.Get("Content-Type"), "text/plain")
 
-	got, err := io.ReadAll(resp.Body)
+	got, err := readAll(resp)
 	require.NoError(t, err)
 	require.Equal(t, payload, got)
 
-	// Second GET: single-use grant exhausted → handler maps to 404.
+	// Second GET: single-use grant exhausted -> handler maps to 404.
 	resp2, err := http.Get(downloadURL)
 	require.NoError(t, err)
 	defer resp2.Body.Close()
@@ -115,13 +140,15 @@ func TestMediaserve_e2e_issueHTTPDownload(t *testing.T) {
 }
 
 //===========================================================================
-// E2E helpers — fixtures
+// E2E helpers
 //===========================================================================
 
-// mustParseHexULID parses a 32-character hex string into a fixed ULID for test fixtures that reference seeded rows.
-func mustParseHexULID(t *testing.T, s string) ulid.ULID {
-	t.Helper()
-	b, err := hex.DecodeString(s)
-	require.NoError(t, err)
-	return ulid.MustParse(b)
+// readAll reads and closes an HTTP response body.
+func readAll(resp *http.Response) ([]byte, error) {
+	defer resp.Body.Close()
+	buf := new(bytes.Buffer)
+	if _, err := buf.ReadFrom(resp.Body); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }

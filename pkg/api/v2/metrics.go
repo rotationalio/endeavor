@@ -18,7 +18,7 @@ type Metric struct {
 	Name        string          `json:"name"`
 	Slug        string          `json:"slug"`
 	Description string          `json:"description"`
-	Scoring     scoring.Scoring `json:"type"`
+	Scoring     scoring.Scoring `json:"scoring"`
 	Icon        string          `json:"icon,omitempty"`
 	Widget      enum.Widget     `json:"widget,omitempty"`
 	Options     []*Option       `json:"options,omitempty"`

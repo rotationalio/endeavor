@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	operationsMetricsTemplate  = "studio/dashboard/partials/operations.html"
-	usageMetricsTemplate       = "studio/dashboard/partials/usage.html"
-	performanceMetricsTemplate = "studio/dashboard/partials/performance.html"
+	operationsMetricsTemplate  = "workspace/dashboard/components/metrics/operations.html"
+	usageMetricsTemplate       = "workspace/dashboard/components/metrics/usage.html"
+	performanceMetricsTemplate = "workspace/dashboard/components/metrics/performance.html"
 )
 
 func (s *Server) OperationsMetrics(htmlName string) HandlerFunc {

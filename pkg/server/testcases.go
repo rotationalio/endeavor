@@ -2,14 +2,18 @@ package server
 
 import (
 	"context"
+	"fmt"
+	"mime/multipart"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -497,6 +501,76 @@ func (s *Server) DeleteTestCaseVersion(ctx context.Context, c *gin.Context) (her
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+//=============================================================================
+// TestCase Download and Upload
+//=============================================================================
+
+// Returns a zip file containing the latest version of each selected test case.
+func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	req, err := requisition.ParseTestCaseRequisitionQuery(c.Request.URL.Query())
+	if err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case download query")
+	}
+	if err = req.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate test case download query")
+	}
+
+	svc := requisition.Open(s.store, s.blobs)
+	crate, err := svc.RequisitionTestCases(ctx, req)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	c.Header("Content-Type", "application/zip")
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="testcases-%s.zip"`, time.Now().Format("20060102150405")))
+	if err = crate.MarshalCrate(c.Writer); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not write test case crate")
+	}
+	return nil
+}
+
+// Uploads a zip file containing test case crates to the server, unpacking them
+// into the database as new test cases, versions, and attachments.
+func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		form  *multipart.Form
+		files []*multipart.FileHeader
+		ok    bool
+		fh    *multipart.FileHeader
+		f     multipart.File
+		crate *requisition.TestCaseCrate
+		err   error
+	)
+
+	// c.MultipartForm limits the size of the form in-memory to 32 MiB by gin default
+	if form, err = c.MultipartForm(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case crate upload")
+	}
+	defer form.RemoveAll()
+
+	if files, ok = form.File["file"]; !ok || len(files) == 0 {
+		return api.Error(http.StatusBadRequest, errors.ErrNoFormFiles, "missing form file")
+	}
+
+	fh = files[0]
+	if f, err = fh.Open(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not open form file")
+	}
+	defer f.Close()
+
+	if crate, err = requisition.UnmarshalCrate(f, fh.Size); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case crate")
+	}
+
+	svc := requisition.Open(s.store, s.blobs)
+	if err = svc.ImportTestCases(ctx, crate); err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"testcases": crate.Len()})
 	return nil
 }
 
