@@ -432,7 +432,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(256) NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        BYTEA NOT NULL UNIQUE,
+    checksum        BYTEA NOT NULL,
     created_by      UUID DEFAULT NULL,
     converted_from  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -638,3 +638,4 @@ ALTER TABLE media
 
 -- Indexes to filter by content type.
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+CREATE INDEX IF NOT EXISTS idx_media_checksum ON media(checksum);

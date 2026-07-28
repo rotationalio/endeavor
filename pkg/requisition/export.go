@@ -1,6 +1,7 @@
 package requisition
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -119,21 +120,25 @@ func importTestCaseVersion(testCaseID ulid.ULID, row TestCaseComplete) (*models.
 }
 
 func importMedia(row Attachment, data []byte) (*models.Media, error) {
+	sum := sha256.Sum256(data)
 	out := &models.Media{
 		Name:        row.Name,
 		ContentType: media.Type(row.ContentType),
 		FileSize:    int64(len(data)),
+		Checksum:    sum[:],
 	}
 	if row.Description != "" {
 		out.Description = sql.NullString{String: row.Description, Valid: true}
 	}
-	out.SetData(data)
 	if row.Checksum != "" {
 		checksum, err := hex.DecodeString(row.Checksum)
 		if err != nil {
 			return nil, err
 		}
 		out.Checksum = checksum
+	}
+	if out.ContentType == "" {
+		out.ContentType = media.DetectType(data)
 	}
 	return out, nil
 }
