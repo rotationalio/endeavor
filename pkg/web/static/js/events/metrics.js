@@ -17,4 +17,12 @@ export function initializeMetricModalEvents() {
       deleteModal.hide();
     }
   });
+
+  document.body.addEventListener("metric-updated", (e) => {
+    const elt = e.detail?.elt;
+    // Close the edit metric modal and reset the form.
+    const editModal = bootstrap.Modal.getInstance(document.getElementById("editModal"));
+    editModal.hide();
+    elt.reset();
+  });
 };
