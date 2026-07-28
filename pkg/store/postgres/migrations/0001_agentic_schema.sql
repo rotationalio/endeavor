@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS models (
     id              UUID PRIMARY KEY,
     provider_id     UUID DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
-    slug            VARCHAR(256) UNIQUE NOT NULL,
+    slug            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     links           JSONB DEFAULT NULL,
     author          VARCHAR(512) DEFAULT NULL,
@@ -92,7 +92,9 @@ CREATE TABLE IF NOT EXISTS models (
     usage_id        UUID DEFAULT NULL,
     restricted      BOOLEAN DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT models_provider_slug_unique UNIQUE (provider_id, slug)
 );
 
 -- Licenses are the legal agreements that models are subject to.

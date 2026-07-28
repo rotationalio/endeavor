@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS models (
     id              BLOB PRIMARY KEY,
     provider_id     BLOB DEFAULT NULL,
     name            TEXT NOT NULL,
-    slug            TEXT UNIQUE NOT NULL,
+    slug            TEXT NOT NULL,
     description     TEXT DEFAULT NULL,
     links           BLOB DEFAULT NULL,
     author          TEXT DEFAULT NULL,
@@ -131,6 +131,8 @@ CREATE TABLE IF NOT EXISTS models (
     restricted      BOOLEAN DEFAULT FALSE,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+
+    UNIQUE (provider_id, slug),
 
     -- NOTE: if a provider is deleted we cannot delete any models that are associated with
     -- a task or experiment. This means that any unassociated provider models must be
