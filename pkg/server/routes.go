@@ -338,7 +338,7 @@ func (s *Server) setupRoutes() (err error) {
 		models := v2a.Group("/models")
 		{
 			models.GET("", Handler("api.v2.listModels", s.ListModels))
-			models.GET("/options", Handler("api.v2.listModelOptions", s.ListModelOptions))
+			models.GET("/options", htmx.Only, Handler("api.v2.listModelOptions", s.ListModelOptions))
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
 		}
 

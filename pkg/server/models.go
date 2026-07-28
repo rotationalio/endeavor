@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
 )
 
 const (
@@ -73,19 +72,11 @@ func (s *Server) ListModelOptions(ctx context.Context, c *gin.Context) *errors.H
 		return herr
 	}
 
-	selectedModelID, err := ulid.Parse(c.Query("model_id"))
-	if err != nil {
-		selectedModelID = ulid.ULID{}
-	}
-
-	data := scene.New(c).WithAPIData(out)
-	data["SelectedModelID"] = selectedModelID
-
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: studioModelOptionsTemplate,
-		HTMLData: data,
+		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
 }
