@@ -1,11 +1,12 @@
 package api
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/base64"
 	"encoding/hex"
+	"fmt"
+	"mime/multipart"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -18,31 +19,39 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// Media API types and conversions for storev2 media.
+const (
+	apiMediaPrefix    = "/v2/media"               // API prefix for media endpoints
+	mediaDLPathTempl  = "/%s/download/%s"         // DownloadURL path template (should match below)
+	MediaDownloadPath = "/:id/download/:filename" // Router path template (should match above)
+)
 
 //=============================================================================
 // Media Types
 //=============================================================================
 
-// JSONFormsFile matches the format for HTML JSON Forms standard.
-// See "EXAMPLE 9" in: https://www.w3.org/TR/html-json-forms/
-type JSONFormsFile struct {
-	Type string `json:"type"` // MIME type of the file
-	Name string `json:"name"` // file name
-	Body string `json:"body"` // base64 encoded file data
-}
-
-// Media is the API representation of a storev2 media.
+// Media is the API representation of a storev2 media. May be uploaded via a
+// multipart form with the file included.
 type Media struct {
 	DTO
-	Name          string         `json:"name"`
-	Description   string         `json:"description,omitzero"`
-	ContentType   media.Type     `json:"content_type"`
-	FileSize      *int64         `json:"file_size,omitempty"`
-	Checksum      string         `json:"checksum"`
-	CreatedBy     ulid.ULID      `json:"created_by,omitzero"`
-	ConvertedFrom ulid.ULID      `json:"converted_from,omitzero"`
-	File          *JSONFormsFile `json:"file,omitempty"`
+	Name          string     `form:"name" json:"name"`
+	Description   string     `form:"description" json:"description,omitzero"`
+	ContentType   media.Type `form:"content_type" json:"content_type"`
+	FileSize      *int64     `form:"file_size" json:"file_size,omitempty"`
+	Checksum      string     `form:"checksum" json:"checksum"`
+	CreatedBy     ulid.ULID  `form:"created_by" json:"created_by,omitzero"`
+	ConvertedFrom ulid.ULID  `form:"converted_from" json:"converted_from,omitzero"`
+
+	// When uploading a file with a multipart form, the file will be included.
+	// This field is not populated when retrieving media metadata via JSON.
+	File *multipart.FileHeader `form:"file"`
+
+	// The download URL for the media file for authenticated users; for
+	// unauthenticated access, use the "pkg/server/media" grant-based
+	// download URL generation. Only populated when retrieving media metadata
+	// via JSON, not accepted via the multipart form.
+	//
+	// Example: https://endeavor.example.com/v2/media/{id}/download/{filename}
+	DownloadURL string `json:"download_url,omitempty"`
 }
 
 // MediaList is the paginated list response for media.
@@ -63,8 +72,11 @@ type MediaListQuery struct {
 //=============================================================================
 
 // NewMedia converts a storev2 media into an API media.
-func NewMedia(m *models.Media) *Media {
+func NewMedia(m *models.Media, baseURL *url.URL) *Media {
 	if m == nil {
+		return nil
+	}
+	if baseURL == nil {
 		return nil
 	}
 
@@ -77,16 +89,12 @@ func NewMedia(m *models.Media) *Media {
 		Checksum:      hex.EncodeToString(m.Checksum),
 		CreatedBy:     ulidValue(m.CreatedBy),
 		ConvertedFrom: ulidValue(m.ConvertedFrom),
-		File: &JSONFormsFile{
-			Type: m.ContentType.String(),
-			Name: m.Name,
-			Body: base64.StdEncoding.EncodeToString(m.Data()),
-		},
+		DownloadURL:   baseURL.ResolveReference(&url.URL{Path: fmt.Sprintf(apiMediaPrefix+mediaDLPathTempl, m.ID, url.PathEscape(m.Name))}).String(),
 	}
 }
 
 // NewMediaList builds a paginated media list response.
-func NewMediaList(media []*models.Media, query *paging.PageQuery) *MediaList {
+func NewMediaList(media []*models.Media, query *paging.PageQuery, baseURL *url.URL) *MediaList {
 	out := &MediaList{
 		Page:  paging.NewPage(query),
 		Media: make([]*Media, 0, len(media)),
@@ -96,7 +104,7 @@ func NewMediaList(media []*models.Media, query *paging.PageQuery) *MediaList {
 		if m == nil {
 			continue
 		}
-		out.Media = append(out.Media, NewMedia(m))
+		out.Media = append(out.Media, NewMedia(m, baseURL))
 	}
 	return out
 }
@@ -111,9 +119,9 @@ func NewMediaList(media []*models.Media, query *paging.PageQuery) *MediaList {
 // When [Media.ID] is zero (typical for create before persistence), an empty logical
 // name stays empty so persistence can choose the fallback from the assigned row ID.
 func (m *Media) NormalizeFilename() string {
-	// Try to find a filename in the name or file field.
+	// Try to find a filename in the name or uploaded file field.
 	if m.Name = strings.TrimSpace(m.Name); m.Name == "" && m.File != nil {
-		m.Name = strings.TrimSpace(m.File.Name)
+		m.Name = strings.TrimSpace(m.File.Filename)
 	}
 
 	// Normalize path separators
@@ -163,30 +171,6 @@ func (m *Media) Model() (out *models.Media, err error) {
 		ConvertedFrom: nullULID(m.ConvertedFrom),
 	}
 
-	if m.File != nil {
-		var data []byte
-		if data, err = base64.StdEncoding.DecodeString(m.File.Body); err != nil {
-			return nil, err
-		}
-
-		out.SetData(data)
-		sum := sha256.Sum256(data)
-		out.Checksum = sum[:]
-		out.FileSize = int64(len(data))
-
-		if out.Name == "" {
-			out.Name = m.File.Name
-		}
-
-		if out.ContentType == "" {
-			out.ContentType = media.Type(m.File.Type)
-		}
-
-		if out.ContentType == "" || out.ContentType == media.ApplicationOctetStream {
-			out.ContentType = media.DetectType(data)
-		}
-	}
-
 	return out, nil
 }
 
@@ -205,12 +189,12 @@ func (m *Media) Validate(method string, id ulid.ULID) (err error) {
 	m.ID = id
 	m.Normalize()
 
-	switch method {
-	case http.MethodPost:
+	// Only allow a file on create
+	if method == http.MethodPost {
 		if m.File == nil {
 			err = errors.ValidationError(err, errors.MissingField("file"))
 		}
-	case http.MethodPut, http.MethodPatch:
+	} else {
 		if m.File != nil {
 			err = errors.ValidationError(err, errors.ReadOnlyField("file"))
 		}

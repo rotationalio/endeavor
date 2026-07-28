@@ -3,13 +3,18 @@ package server
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/auth"
@@ -49,22 +54,27 @@ func (s *Server) ListMedia(ctx context.Context, c *gin.Context) (herr *errors.HT
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery))
+	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery, s.URL()))
 	return nil
 }
 
 // CreateMedia creates a new media object for a user.
 func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err    error
-		userID ulid.ULID
-		in     *api.Media
-		media  *models.Media
+		err         error
+		in          *api.Media
+		media       *models.Media
+		claims      *auth.Claims
+		subjectType auth.SubjectType
+		subjectID   ulid.ULID
+		f           multipart.File
+		h           = sha256.New()
+		fileHead    bytes.Buffer
+		stream      io.Reader
 	)
 
-	// Parse the input request.
 	in = &api.Media{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.ShouldBind(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse media data")
 	}
 
@@ -76,38 +86,62 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusBadRequest, err, "could not deserialize request into model")
 	}
 
-	// TODO: support API key media creation
-	if userID, err = s.subjectFor(c, auth.SubjectUser); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not identify user for media creation")
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "could not authenticate request")
 	}
-	media.CreatedBy = ulid.NullULID{ULID: userID, Valid: true}
 
-	media.URI, err = s.blobs.Put(ctx, bytes.NewReader(media.Data()))
-	if err != nil {
-		switch {
-		case errors.Is(err, errors.ErrAlreadyExists):
-			return api.Error(http.StatusConflict, err, "this file was already uploaded")
-		default:
-			return api.Error(http.StatusInternalServerError, err, "could not store media file")
-		}
+	if subjectType, subjectID, err = claims.SubjectID(); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "could not parse auth subject")
+	}
+
+	switch subjectType {
+	case auth.SubjectUser:
+		media.CreatedBy = ulid.NullULID{ULID: subjectID, Valid: true}
+	case auth.SubjectAPIKey:
+		// TODO: enable APIKey media uploads; need to get userid from Quarterdeck?
+		fallthrough
+	default:
+		return api.Error(http.StatusForbidden, errors.ErrWrongSubjectType, "unsupported auth subject for media creation")
+	}
+
+	if f, err = in.File.Open(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not load media file")
+	}
+	defer f.Close()
+
+	// We need to get the head of the file for later content-type detection, so we
+	// copy those bytes then make a multireader to re-attach them to the head of
+	// the file stream and tee 2 readers: one for hashing and one for storing.
+	if _, err = io.Copy(&fileHead, io.LimitReader(f, mediaSniffLen)); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not read media file")
+	}
+	stream = io.TeeReader(io.MultiReader(bytes.NewReader(fileHead.Bytes()), f), h)
+
+	// Blob storage is content-addressed; duplicate bytes reuse the existing URI.
+	if media.URI, err = s.blobs.Put(ctx, stream); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
+		return api.Error(http.StatusInternalServerError, err, "could not store media file")
+	}
+
+	media.Checksum = h.Sum(nil)
+	media.FileSize = in.File.Size
+	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
+		media.ContentType = hmedia.DetectType(fileHead.Bytes())
 	}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	c.JSON(http.StatusCreated, api.NewMedia(media))
+	c.JSON(http.StatusCreated, api.NewMedia(media, s.URL()))
 	return nil
 }
 
-// RetrieveMedia returns a single media object by ID.
+// RetrieveMedia returns the metadata for a single media object by ID.
 func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err  error
-		id   ulid.ULID
-		data []byte
-		out  *models.Media
-		rc   io.ReadCloser
+		err error
+		id  ulid.ULID
+		out *models.Media
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -118,26 +152,44 @@ func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	if rc, err = s.blobs.Get(ctx, out.URI); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not get media file")
-	}
-	defer rc.Close()
+	c.JSON(http.StatusOK, api.NewMedia(out, s.URL()))
+	return nil
+}
 
-	if data, err = io.ReadAll(rc); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not read media file")
-	}
-	out.SetData(data)
+// DownloadMedia retrieves a media file by ID and provides it as a download.
+// The :filename path segment is cosmetic for browsers and is not validated here.
+func (s *Server) DownloadMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		id    ulid.ULID
+		media *models.Media
+		err   error
+		f     io.ReadCloser
+	)
 
-	if !out.ValidChecksum() {
-		return api.Error(http.StatusInternalServerError, errors.ErrInvalidChecksum, "invalid checksum")
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
 	}
 
-	c.JSON(http.StatusOK, api.NewMedia(out))
+	if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Media)
+	}
+
+	if f, err = s.blobs.Get(ctx, media.URI); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not find media file object")
+	}
+	defer f.Close()
+
+	c.Header("Content-Type", media.ContentType.String())
+	c.Header("Content-Length", strconv.FormatInt(media.FileSize, 10))
+	if disp := contentDispositionAttachment(media.Name); disp != "" {
+		c.Header("Content-Disposition", disp)
+	}
+	c.Status(http.StatusOK)
+	io.Copy(c.Writer, f)
 	return nil
 }
 
 // UpdateMedia updates an existing media object.
-// TODO: it appears this is implemented as a PATCH endpoint, should ensure the route is PATCH, not PUT
 func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
@@ -182,7 +234,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	c.JSON(http.StatusOK, api.NewMedia(out))
+	c.JSON(http.StatusOK, api.NewMedia(out, s.URL()))
 	return nil
 }
 
@@ -192,6 +244,7 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		err   error
 		id    ulid.ULID
 		media *models.Media
+		count int64
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -206,10 +259,30 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	if err = s.blobs.Delete(ctx, media.URI); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not delete media file")
+	if count, err = s.store.CountMediaByChecksum(ctx, media.Checksum); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not check media checksum usage")
+	}
+	if count == 0 {
+		if err = s.blobs.Delete(ctx, media.URI); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not delete media file")
+		}
 	}
 
 	c.JSON(http.StatusNoContent, nil)
 	return nil
+}
+
+//=============================================================================
+// Media Helpers
+//=============================================================================
+
+const mediaSniffLen = 512
+
+// contentDispositionAttachment builds an attachment Content-Disposition value when a
+// filename is known. See RFC 2183: https://datatracker.ietf.org/doc/html/rfc2183
+func contentDispositionAttachment(filename string) string {
+	if filename == "" {
+		return ""
+	}
+	return mime.FormatMediaType("attachment", map[string]string{"filename": filename})
 }

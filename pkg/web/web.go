@@ -168,6 +168,8 @@ func (r *Render) FuncMap() template.FuncMap {
 			"autoformat":           autoFormat,
 			"commalist":            commalist,
 			"compact":              compact,
+			"compassOutputMime":    compassOutputMime,
+			"compassScoring":       compassNormalizeScoring,
 			"datetime":             datetime,
 			"dict":                 templateDict,
 			"formatCostPerMillion": formatCostPerMillion,
@@ -187,8 +189,6 @@ func (r *Render) FuncMap() template.FuncMap {
 			"titlecase":            titlecase,
 			"truncate":             truncate,
 			"uppercase":            uppercase,
-			"compassOutputMime":    compassOutputMime,
-			"compassMetricType":    compassNormalizeMetricType,
 		}
 	}
 	return r.funcs
@@ -209,8 +209,8 @@ func compassOutputMime(s string) string {
 	}
 }
 
-// compassNormalizeMetricType normalizes LLM metric type strings for API MetricType parsing.
-func compassNormalizeMetricType(s string) string {
+// compassNormalizeScoring normalizes a metric Scoring string for display in the UI.
+func compassNormalizeScoring(s string) string {
 	s = strings.TrimSpace(strings.ToLower(s))
 	if s == "" {
 		return ""
