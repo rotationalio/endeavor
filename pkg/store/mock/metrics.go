@@ -14,12 +14,13 @@ import (
 //===========================================================================
 
 const (
-	ListMetrics        = "ListMetrics"
-	ListMetricsForTask = "ListMetricsForTask"
-	CreateMetric       = "CreateMetric"
-	RetrieveMetric     = "RetrieveMetric"
-	UpdateMetric       = "UpdateMetric"
-	DeleteMetric       = "DeleteMetric"
+	ListMetrics              = "ListMetrics"
+	ListMetricsForTask       = "ListMetricsForTask"
+	ListSystemMetricsForTask = "ListSystemMetricsForTask"
+	CreateMetric             = "CreateMetric"
+	RetrieveMetric           = "RetrieveMetric"
+	UpdateMetric             = "UpdateMetric"
+	DeleteMetric             = "DeleteMetric"
 )
 
 func (s *Store) ListMetrics(filter filter.ListFilter) (tidal.Cursor[*models.Metric], error) {
@@ -36,6 +37,14 @@ func (s *Store) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (tid
 		return s.OnListMetricsForTask(taskIDorSlug, filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListMetricsForTask))
+}
+
+func (s *Store) ListSystemMetricsForTask(taskIDorSlug any, filter *filter.Filter) ([]int16, error) {
+	if s.OnListSystemMetricsForTask != nil {
+		s.calls[ListSystemMetricsForTask]++
+		return s.OnListSystemMetricsForTask(taskIDorSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListSystemMetricsForTask))
 }
 
 func (s *Store) CreateMetric(metric *models.Metric) (sql.Result, error) {

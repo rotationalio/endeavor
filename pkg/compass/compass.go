@@ -75,7 +75,7 @@ type Task struct {
 type Metric struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	Type        string `json:"type"`
+	Scoring     string `json:"scoring"`
 }
 
 type GenerateTasksAndMetricsResponse struct {

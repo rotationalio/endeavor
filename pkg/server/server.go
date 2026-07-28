@@ -30,6 +30,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -167,7 +168,8 @@ func New() (s *Server, err error) {
 	s.router.UseRawPath = false
 	s.router.UnescapePathValues = true
 
-	// FIXME: (v2-store) mediaserve is temporarily disabled until it uses storev2.
+	// Initialize the mediaserve subsystem before routes are registered.
+	mediaserve.Init(s.conf.Origin, s.store, s.blobs)
 
 	if err = s.setupRoutes(); err != nil {
 		return nil, err

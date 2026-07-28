@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 )
 
@@ -13,7 +14,7 @@ func NewMetric() *models.Metric {
 		TaskID:      TaskID,
 		Name:        "Test Metric",
 		Description: sql.NullString{String: "Test Description", Valid: true},
-		Type:        enum.MetricTypeBoolean,
+		Scoring:     scoring.Boolean,
 		Widget:      enum.WidgetUnknown,
 		Options: models.Options{
 			{Label: "up", Value: 1},
@@ -30,7 +31,7 @@ func UpdateMetric(m *models.Metric) {
 	m.Name = "Test Metric 2"
 	m.Slug = "test-metric-2"
 	m.Description = sql.NullString{String: "Test Description 2", Valid: true}
-	m.Type = enum.MetricTypeFivePointLikert
+	m.Scoring = scoring.FivePointLikert
 	m.Widget = enum.WidgetUnknown
 	m.Options = models.Options{
 		{Label: "one", Value: 1},

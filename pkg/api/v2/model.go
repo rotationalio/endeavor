@@ -21,7 +21,8 @@ import (
 // Model is the API representation of a storev2 LLM model.
 type Model struct {
 	DTO
-	ProviderID     ulid.ULID         `json:"provider_id,omitzero"`
+	ProviderID     ulid.ULID         `json:"provider_id"`
+	ProviderName   string            `json:"provider_name"`
 	Name           string            `json:"name"`
 	Slug           string            `json:"slug,omitzero"`
 	Description    string            `json:"description,omitzero"`
@@ -167,6 +168,7 @@ func NewModel(m *models.Model) *Model {
 	out := &Model{
 		DTO:            DTO{ID: m.ID, Created: m.Created.Time(), Modified: m.Modified.Time()},
 		ProviderID:     ulidValue(m.ProviderID),
+		ProviderName:   stringValue(m.ProviderName),
 		Name:           m.Name,
 		Slug:           m.Slug,
 		Description:    stringValue(m.Description),
