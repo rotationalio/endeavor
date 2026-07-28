@@ -1,13 +1,11 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"io"
+	"mime/multipart"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -534,19 +532,36 @@ func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
-// Maximum size of a test case crate ZIP file for uploads.
-const testCaseCrateUploadMaxBytes = 32 << 20 // 32 MiB
-
 // Uploads a zip file containing test case crates to the server, unpacking them
 // into the database as new test cases, versions, and attachments.
 func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	body, err := readTestCaseCrateUpload(c)
-	if err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not read test case crate upload")
+	var (
+		form  *multipart.Form
+		files []*multipart.FileHeader
+		ok    bool
+		fh    *multipart.FileHeader
+		f     multipart.File
+		crate *requisition.TestCaseCrate
+		err   error
+	)
+
+	// c.MultipartForm limits the size of the form in-memory to 32 MiB by gin default
+	if form, err = c.MultipartForm(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case crate upload")
+	}
+	defer form.RemoveAll()
+
+	if files, ok = form.File["file"]; !ok || len(files) == 0 {
+		return api.Error(http.StatusBadRequest, errors.ErrNoFormFiles, "missing form file")
 	}
 
-	crate, err := requisition.UnmarshalCrate(bytes.NewReader(body), int64(len(body)))
-	if err != nil {
+	fh = files[0]
+	if f, err = fh.Open(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not open form file")
+	}
+	defer f.Close()
+
+	if crate, err = requisition.UnmarshalCrate(f, fh.Size); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case crate")
 	}
 
@@ -557,44 +572,6 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 
 	c.JSON(http.StatusCreated, gin.H{"testcases": crate.Len()})
 	return nil
-}
-
-// readTestCaseCrateUpload reads a testcase crate ZIP from multipart/form-data (field
-// "file", for browser uploads) or a raw application/zip request body (for curl/API).
-func readTestCaseCrateUpload(c *gin.Context) ([]byte, error) {
-	if strings.HasPrefix(c.GetHeader("Content-Type"), "multipart/form-data") {
-		if err := c.Request.ParseMultipartForm(testCaseCrateUploadMaxBytes); err != nil {
-			return nil, err
-		}
-
-		fh, err := c.FormFile("file")
-		if err != nil {
-			return nil, fmt.Errorf("missing form file %q: %w", "file", err)
-		}
-
-		f, err := fh.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer f.Close()
-
-		return readLimitedUpload(f, testCaseCrateUploadMaxBytes)
-	}
-
-	return readLimitedUpload(c.Request.Body, testCaseCrateUploadMaxBytes)
-}
-
-// Only reads up to max bytes from the reader, returning an error if the upload
-// exceeds the maximum size.
-func readLimitedUpload(r io.Reader, max int64) ([]byte, error) {
-	body, err := io.ReadAll(io.LimitReader(r, max+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(body)) > max {
-		return nil, fmt.Errorf("upload exceeds maximum size of %d bytes", max)
-	}
-	return body, nil
 }
 
 //============================================================================

@@ -24,8 +24,8 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// TestModelConverstion verifies store-to-API conversion for core model fields.
-func TestModelConverstion(t *testing.T) {
+// TestModelConversion verifies store-to-API conversion for core model fields.
+func TestModelConversion(t *testing.T) {
 	providerID := ulid.Make()
 	licenseID := ulid.Make()
 	store := &models.Model{

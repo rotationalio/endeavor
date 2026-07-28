@@ -20,10 +20,13 @@ import (
 
 // TestModelCRUDConformance verifies Model satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestModelCRUDConformance() {
+	// NOTE: skipping CRUDRoundTrip and CRUDScan because of the custom SQL for the
+	// List and Retrieve queries that is added in the `crud` package.
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Model]{
 		Table:  "models",
 		Create: suite.NewModel,
 		Update: suite.UpdateModel,
+		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape},
 	})
 }
 

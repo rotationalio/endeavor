@@ -8,8 +8,13 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/semver"
 	"go.rtnl.ai/x/slugify"
 )
+
+//============================================================================
+// Task Definition
+//============================================================================
 
 type Task struct {
 	DTO
@@ -193,4 +198,51 @@ func (t *Task) Normalize() {
 	t.Name = strings.TrimSpace(t.Name)
 	t.Description = strings.TrimSpace(t.Description)
 	t.Slug = strings.TrimSpace(t.Slug)
+}
+
+//============================================================================
+// Task Versions
+//============================================================================
+
+// Displays the "deployment configuration" for a task, namely the current version
+// deployed for each environment defined for the system.
+type TaskDeployment struct {
+	Description  string                   `json:"description"`
+	Environments []*EnvironmentDeployment `json:"environments"`
+}
+
+type EnvironmentDeployment struct {
+	Environment    string       `json:"environment"`
+	EnvironmentURL string       `json:"environment_url"`
+	Status         string       `json:"status"`
+	Version        *TaskVersion `json:"version,omitempty"`
+}
+
+// Used to display the usage of a task, augmented with additional information such as
+// the error rate, daily queries, and if there is any associated feedback.
+type TaskTraffic struct {
+	Usage
+	DailyInvocations int64 `json:"daily_invocations"`
+	PositiveFeedback int64 `json:"positive_feedback"`
+	NegativeFeedback int64 `json:"negative_feedback"`
+}
+
+// TaskVersion describes a deployed task.
+type TaskVersion struct {
+	DTO
+	Version      semver.Version           `json:"version"`
+	Status       string                   `json:"status"`
+	Environments []*EnvironmentDeployment `json:"environments,omitempty"`
+	Experiment   *Experiment              `json:"experiment,omitempty"`
+	Model        string                   `json:"model"`
+}
+
+// TaskVersionList is the paginated list response for task versions.
+type TaskVersionList struct {
+	Page     *paging.Page   `json:"page"`
+	Versions []*TaskVersion `json:"versions"`
+}
+
+type TaskVersionListQuery struct {
+	paging.PageQuery
 }

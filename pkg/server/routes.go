@@ -253,8 +253,8 @@ func (s *Server) setupRoutes() (err error) {
 		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
 		v2o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
 
-		// FIXME: (v2-store) re-enable media secure-link handler after mediaserve migrates to storev2.
-		v2o.GET("/media/secure/:filename", s.disabledV2Handler)
+		// Temporary signed download links for Media rows
+		v2o.GET("/media/secure/:filename", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
 	}
 
 	// Authenticated APIv2 Routes.
@@ -350,13 +350,11 @@ func (s *Server) setupRoutes() (err error) {
 
 		media := v2a.Group("/media")
 		{
-			// FIXME: (v2-store) media APIs are intentionally disabled during runtime recovery.
-			// Re-enable these routes after the media/serve and media APIv2 flow is validated.
-			media.GET("", s.disabledV2Handler)
-			media.POST("", s.disabledV2Handler)
-			media.GET("/:id", s.disabledV2Handler)
-			media.PUT("/:id", s.disabledV2Handler)
-			media.DELETE("/:id", s.disabledV2Handler)
+			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
+			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
+			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
+			media.PUT("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
+			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
 		}
 
 		models := v2a.Group("/models")
@@ -431,8 +429,8 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := v2a.Group("/tasks")
 		{
 			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
-			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
-			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
+			tasks.GET("/:id/edit", htmx.Only, Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
+			tasks.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 
@@ -441,6 +439,17 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
+			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
+			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
+
+			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
+			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
+			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
+			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
+			tasks.GET("/:id/versions/:version", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
+			tasks.PUT("/:id/versions/:version", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
+			tasks.DELETE("/:id/versions/:version", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
+			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
 		}
 
 		testcases := v2a.Group("/testcases")
