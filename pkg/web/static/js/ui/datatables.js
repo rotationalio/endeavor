@@ -2,6 +2,7 @@
 const defaultDatatablesOptions = {
   destroy: true, // Destroy the table before initializing it again.
   responsive: true,
+  stateSave: true,
   searching: false,
   lengthMenu: [5, 10, 20, 50, 100],
   layout: {

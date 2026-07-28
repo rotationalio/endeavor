@@ -325,15 +325,14 @@ func (s Scene) GenerationDetail() *api.Generation {
 	return nil
 }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) RenderedPrompt() *api.RenderedPrompt {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.RenderedPrompt); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) RenderedPrompt() *api.RenderedPrompt {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.RenderedPrompt); ok {
+			return out
+		}
+	}
+	return nil
+}
 
 // FIXME: fix or remove for v2 api
 // func (s Scene) ReviewersList() *api.ReviewList {
@@ -514,6 +513,24 @@ func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
 func (s Scene) MimeTypeOptions() []media.Type {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.([]media.Type); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ModelList() *api.ModelList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ModelDetail() *api.Model {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Model); ok {
 			return out
 		}
 	}

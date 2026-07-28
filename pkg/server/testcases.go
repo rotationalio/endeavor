@@ -88,6 +88,28 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
+// ListTaskTestCasesOptions returns the test case list HTML used by the experiment draft
+// prompt preview dropdown (select + preview content mount).
+func (s *Server) ListTaskTestCasesOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Task = c.Param("id")
+		return in
+	}
+
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/preview.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
 // List test cases specifically for an experiment (no other filters are allowed).
 func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
@@ -536,26 +558,16 @@ func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *e
 // into the database as new test cases, versions, and attachments.
 func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		form  *multipart.Form
-		files []*multipart.FileHeader
-		ok    bool
 		fh    *multipart.FileHeader
 		f     multipart.File
 		crate *requisition.TestCaseCrate
 		err   error
 	)
 
-	// c.MultipartForm limits the size of the form in-memory to 32 MiB by gin default
-	if form, err = c.MultipartForm(); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse test case crate upload")
-	}
-	defer form.RemoveAll()
-
-	if files, ok = form.File["file"]; !ok || len(files) == 0 {
-		return api.Error(http.StatusBadRequest, errors.ErrNoFormFiles, "missing form file")
+	if fh, err = c.FormFile("file"); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not find form file")
 	}
 
-	fh = files[0]
 	if f, err = fh.Open(); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not open form file")
 	}
@@ -665,7 +677,7 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/testcases/partials/render.html",
+		HTMLName: "studio/testcases/partials/rendered.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil

@@ -14,6 +14,8 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+const sqlCountMediaByChecksum = `SELECT COUNT(1) FROM media WHERE checksum = :checksum`
+
 //===========================================================================
 // Txn Methods
 //===========================================================================
@@ -37,6 +39,17 @@ func (tx *Txn) RetrieveMedia(id ulid.ULID) (*models.Media, error) {
 		return b.RetrieveMedia(id)
 	}
 	return crud.Media.Retrieve(tx.Tx, sql.Named("id", id))
+}
+
+func (tx *Txn) CountMediaByChecksum(checksum []byte) (int64, error) {
+	if b, ok := tx.Tx.(MediaStore); ok {
+		return b.CountMediaByChecksum(checksum)
+	}
+	var count int64
+	if err := tx.QueryRow(sqlCountMediaByChecksum, sql.Named("checksum", checksum)).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 func (tx *Txn) UpdateMedia(m *models.Media) error {
@@ -83,6 +96,14 @@ func (s *Store) RetrieveMedia(ctx context.Context, id ulid.ULID) (m *models.Medi
 		return terr
 	})
 	return m, err
+}
+
+func (s *Store) CountMediaByChecksum(ctx context.Context, checksum []byte) (count int64, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		count, terr = tx.CountMediaByChecksum(checksum)
+		return terr
+	})
+	return count, err
 }
 
 func (s *Store) UpdateMedia(ctx context.Context, m *models.Media) error {

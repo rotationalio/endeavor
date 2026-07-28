@@ -2,8 +2,9 @@ package api_test
 
 import (
 	"database/sql"
-	"encoding/base64"
+	"mime/multipart"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
+
+var testBaseURL = &url.URL{Scheme: "https", Host: "endeavor.example.com"}
 
 // Unit tests for APIv2 media types.
 
@@ -30,18 +33,23 @@ func TestMediaValidate(t *testing.T) {
 			Name:        "Test Media",
 			Description: "Test Description",
 			ContentType: "application/octet-stream",
-			File: &api.JSONFormsFile{
-				Type: "application/octet-stream",
-				Name: "Test Media",
-				Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
-			},
+			File:        &multipart.FileHeader{Filename: "test.bin"},
 		}
 		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "id", "created", "modified")
 	})
 
-	t.Run("create requires name and file", func(t *testing.T) {
-		media := &api.Media{ContentType: "application/octet-stream"}
-		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "file", "name")
+	t.Run("create requires file", func(t *testing.T) {
+		media := &api.Media{ContentType: "application/octet-stream", Name: "test.bin"}
+		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "file")
+	})
+
+	t.Run("create accepts filename from upload", func(t *testing.T) {
+		media := &api.Media{
+			ContentType: "application/octet-stream",
+			File:        &multipart.FileHeader{Filename: "uploaded.bin"},
+		}
+		require.NoError(t, media.Validate(http.MethodPost, ulid.Null))
+		require.Equal(t, "uploaded.bin", media.Name)
 	})
 
 	t.Run("update requires name without id", func(t *testing.T) {
@@ -78,11 +86,7 @@ func TestMediaValidate(t *testing.T) {
 					Name:        "Test Media",
 					Description: "Test Description",
 					ContentType: "application/octet-stream",
-					File: &api.JSONFormsFile{
-						Type: "application/octet-stream",
-						Name: "Test Media",
-						Body: base64.StdEncoding.EncodeToString([]byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}),
-					},
+					File:        &multipart.FileHeader{Filename: "test.bin"},
 				}
 				errtest.RequireValidationFields(t, media.Validate(method, id), "file")
 			})
@@ -123,8 +127,9 @@ func TestMediaModelRoundTrip(t *testing.T) {
 	store.ID = ulid.Make()
 	store.Created = fields.TimeNow()
 	store.Modified = store.Created
-	out := api.NewMedia(store)
+	out := api.NewMedia(store, testBaseURL)
 	require.Equal(t, store.ID, out.ID)
+	require.Contains(t, out.DownloadURL, "/v2/media/"+store.ID.String()+"/download/")
 }
 
 func TestMediaModelRoundTripNullableFields(t *testing.T) {
@@ -140,7 +145,7 @@ func TestMediaModelRoundTripNullableFields(t *testing.T) {
 		store.ID = ulid.Make()
 		store.Created = fields.TimeNow()
 		store.Modified = store.Created
-		out := api.NewMedia(store)
+		out := api.NewMedia(store, testBaseURL)
 		require.Equal(t, store.Description.String, out.Description)
 	})
 
@@ -152,27 +157,29 @@ func TestMediaModelRoundTripNullableFields(t *testing.T) {
 			ContentType: "application/octet-stream",
 			FileSize:    100,
 			Checksum:    []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a},
+			CreatedBy:   ulid.NullULID{ULID: ulid.Make(), Valid: true},
 		}
 		store.ID = ulid.Make()
 		store.Created = fields.TimeNow()
 		store.Modified = store.Created
-		out := api.NewMedia(store)
+		out := api.NewMedia(store, testBaseURL)
 		require.Equal(t, store.CreatedBy.ULID, out.CreatedBy)
 	})
 
 	t.Run("ConvertedFrom", func(t *testing.T) {
 		store := &models.Media{
-			Name:        "Test Media",
-			Description: sql.NullString{String: "Test Description", Valid: true},
-			URI:         "https://example.com/test.bin",
-			ContentType: "application/octet-stream",
-			FileSize:    100,
-			Checksum:    []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a},
+			Name:          "Test Media",
+			Description:   sql.NullString{String: "Test Description", Valid: true},
+			URI:           "https://example.com/test.bin",
+			ContentType:   "application/octet-stream",
+			FileSize:      100,
+			Checksum:      []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a},
+			ConvertedFrom: ulid.NullULID{ULID: ulid.Make(), Valid: true},
 		}
 		store.ID = ulid.Make()
 		store.Created = fields.TimeNow()
 		store.Modified = store.Created
-		out := api.NewMedia(store)
+		out := api.NewMedia(store, testBaseURL)
 		require.Equal(t, store.ConvertedFrom.ULID, out.ConvertedFrom)
 	})
 }
@@ -186,7 +193,7 @@ func TestMediaListWrapper(t *testing.T) {
 	query := &paging.PageQuery{PageSize: 1, Offset: 1}
 	list := api.NewMediaList([]*models.Media{
 		{Name: "Test Media", Description: sql.NullString{String: "Test Description", Valid: true}, URI: "https://example.com/test.bin", ContentType: "application/octet-stream", FileSize: 100, Checksum: []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}, CreatedBy: ulid.NullULID{ULID: ulid.Make(), Valid: true}, ConvertedFrom: ulid.NullULID{ULID: ulid.Make(), Valid: true}},
-	}, query)
+	}, query, testBaseURL)
 	require.NotNil(t, list.Page)
 	require.Equal(t, 1, list.Page.PageSize)
 	require.Equal(t, 1, list.Page.Offset)

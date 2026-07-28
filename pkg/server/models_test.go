@@ -3,19 +3,19 @@ package server_test
 import "testing"
 
 // TestV2ModelsEndpoints tests all model endpoints.
-func (s *v2APISuite) TestV2ModelsEndpoints() {
+func (s *ServerTestSuite) TestV2ModelsEndpoints() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 model endpoint coverage (create, retrieve, list, update, delete, and any other endpoints)")
 }
 
 // TestV2ModelsErrors tests error handling for model endpoints.
-func (s *v2APISuite) TestV2ModelsErrors() {
+func (s *ServerTestSuite) TestV2ModelsErrors() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 model endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found)")
 }
 
 // TestV2ModelsUnrestrictedOnly ensures that only unrestricted models are returned.
-func (s *v2APISuite) TestV2ModelsUnrestrictedOnly() {
+func (s *ServerTestSuite) TestV2ModelsUnrestrictedOnly() {
 	// TODO: add test coverage
 	s.T().Skip("TODO: add API v2 model endpoint unrestricted only list coverage")
 }
