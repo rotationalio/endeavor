@@ -340,6 +340,7 @@ func (s *Server) setupRoutes() (err error) {
 			models.GET("", Handler("api.v2.listModels", s.ListModels))
 			models.GET("/options", htmx.Only, Handler("api.v2.listModelOptions", s.ListModelOptions))
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
 		}
 
 		// UI notifications routes (no JSON API documentation)

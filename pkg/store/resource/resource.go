@@ -33,6 +33,7 @@ const (
 	Media
 	Metric
 	Model
+	ModelUsage
 	Notification
 	Object
 	OperationMetrics
@@ -69,6 +70,7 @@ var resourceNames = []string{
 	"media",
 	"metric",
 	"model",
+	"model_usage",
 	"notification",
 	"object",
 	"operation_metrics",

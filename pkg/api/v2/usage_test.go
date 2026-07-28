@@ -23,7 +23,8 @@ func TestUsageConversion(t *testing.T) {
 	// Convert a usage store model to an API usage
 	model := &models.Usage{
 		BaseModel:    tidal.BaseModel{ID: ulid.Make(), Created: fields.Time(time.Now()), Modified: fields.Time(time.Now())},
-		Invocations:  sampleStats[int64](100),
+		Invocations:  100,
+		Errors:       10,
 		Latency:      sampleStats(100 * time.Millisecond),
 		InputTokens:  sampleStats[int64](1000),
 		OutputTokens: sampleStats[int64](2000),
