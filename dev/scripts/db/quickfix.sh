@@ -43,3 +43,7 @@ psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS icon VARCHAR(256) DEFAULT 
 psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE"
 psql -c "ALTER TABLE metrics RENAME COLUMN type TO scoring"
 psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS system_id SMALLINT DEFAULT NULL"
+
+# Allow multiple media rows per checksum; blob store deduplicates bytes
+psql -c "ALTER TABLE media DROP CONSTRAINT IF EXISTS media_checksum_key"
+psql -c "CREATE INDEX IF NOT EXISTS idx_media_checksum ON media (checksum)"

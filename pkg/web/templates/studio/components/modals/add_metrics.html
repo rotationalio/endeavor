@@ -27,7 +27,7 @@
             </div>
           </div>
         </div>
-        <form id="addMetricForm" hx-post="/v1/tasks/{{ .ID }}/metrics" hx-ext="form-json" hx-swap="none">
+        <form id="addMetricForm" hx-post="/v2/tasks/{{ .ID }}/metrics" hx-ext="form-json" hx-swap="none">
             {{ template "metricsForm" . }}
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary">Add Metric</button>
