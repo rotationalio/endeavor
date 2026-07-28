@@ -6,6 +6,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/evaluation"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -25,6 +26,10 @@ type Metric struct {
 	MinScore    float64         `json:"min_score,omitempty"`
 	Step        float64         `json:"step,omitempty"`
 	Value       *float64        `json:"value,omitempty"`
+}
+
+type SystemMetric struct {
+	SystemID int16 `json:"system_id"`
 }
 
 type Option struct {
@@ -200,4 +205,12 @@ func (m *Metric) Normalize() {
 	m.Name = strings.TrimSpace(m.Name)
 	m.Slug = strings.TrimSpace(m.Slug)
 	m.Description = strings.TrimSpace(m.Description)
+}
+
+func (m *SystemMetric) Validate(method string) (err error) {
+	return evaluation.ValidateSystemMetric(m.SystemID)
+}
+
+func (m *SystemMetric) Model() (out *models.Metric, err error) {
+	return evaluation.SystemMetric(m.SystemID)
 }

@@ -44,6 +44,10 @@ func (tx *Txn) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (_ ti
 	return crud.Metrics.List(tx.Tx, filter)
 }
 
+func (tx *Txn) ListSystemMetricsForTask(taskID any, f *filter.Filter) ([]int16, error) {
+	return nil, nil
+}
+
 // Create a metric inserting a row associated with a given task into the database.
 // This method also determines if the metric slug is globally unique and if not, it
 // prepends the task slug to the metric slug.
@@ -143,6 +147,14 @@ func (s *Store) ListMetricsForTask(ctx context.Context, taskIDorSlug any, filter
 		}
 		defer cursor.CloseRows()
 		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) ListSystemMetricsForTask(ctx context.Context, taskIDorSlug any, f *filter.Filter) (out []int16, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		out, terr = tx.ListSystemMetricsForTask(taskIDorSlug, f)
 		return terr
 	})
 	return out, err

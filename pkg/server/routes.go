@@ -441,6 +441,8 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
+			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
+			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
 		}
 
 		testcases := v2a.Group("/testcases")
