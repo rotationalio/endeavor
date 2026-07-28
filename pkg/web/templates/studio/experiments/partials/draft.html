@@ -129,6 +129,12 @@
                           <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>
                             application/json
                           </option>
+                          <option value="text/markdown" {{ if eq .InputType "text/markdown" }}selected{{ end }}>
+                            text/markdown
+                          </option>
+                          <option value="text/plain" {{ if eq .InputType "text/plain" }}selected{{ end }}>
+                            text/plain
+                          </option>
                         </select>
                       </div>
                       <div class="col-6">
@@ -148,12 +154,15 @@
                       </div>
                     </div>
                     <div class="mb-4"
+                      data-selected="{{ if not .ModelID.IsZero }}{{ .ModelID }}{{ end }}"
                       hx-get="/v2/models/options?page_size=1000"
                       hx-trigger="load, change delay:200ms from:#input_modality, change delay:200ms from:#output_modality"
                       hx-include="#input_modality,#output_modality"
-                      hx-swap="innerHTML">
+                      hx-swap="innerHTML"
+                      hx-on::before-request="const sel = document.getElementById('model_id'); if (sel && sel.value) this.dataset.selected = sel.value"
+                      hx-on::after-swap="const sel = this.querySelector('#model_id'); if (sel && this.dataset.selected) { sel.value = this.dataset.selected; $(sel).trigger('change.select2'); }">
                     </div>
-                    <div class="row">
+                    {{/* <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>
                       <div class="col-4">
                         <div class="mb-4">
@@ -187,7 +196,8 @@
                           <input type="text" class="model-selection form-control" id="top_p" name="parameters.top_p">
                         </div>
                       </div>
-                    </div>
+                    </div> 
+                    */}}
                   </div>
                 </div>
 

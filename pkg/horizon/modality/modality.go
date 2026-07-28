@@ -351,3 +351,9 @@ func (m *Modality) UnmarshalText(data []byte) (err error) {
 	*m = o
 	return nil
 }
+
+// UnmarshalParam implements Gin's BindUnmarshaler so form/query binding accepts
+// modality names (e.g. "text") instead of only numeric bitmask values.
+func (m *Modality) UnmarshalParam(param string) error {
+	return m.UnmarshalText([]byte(param))
+}
