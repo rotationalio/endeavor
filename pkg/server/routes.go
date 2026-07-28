@@ -476,6 +476,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			metrics.GET("/:id", Handler("api.v2.retrieveMetric", s.RetrieveMetric(metricDetailTemplate)))
 			metrics.GET("/:id/edit", Handler("api.v2.editMetricForm", s.RetrieveMetric(metricEditTemplate)))
+			metrics.GET("/:id/delete", Handler("api.v2.deleteMetricModal", s.RetrieveMetric(metricDeleteTemplate)))
 			metrics.PUT("/:id", Handler("api.v2.updateMetric", s.UpdateMetric))
 			metrics.DELETE("/:id", Handler("api.v2.deleteMetric", s.DeleteMetric))
 		}
