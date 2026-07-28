@@ -1,9 +1,12 @@
 package models_test
 
 import (
+	"strings"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/ulid"
 
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
@@ -22,62 +25,32 @@ func (s *modelSuite) TestMediaCRUDConformance() {
 
 func TestMedia_Prepare(t *testing.T) {
 	t.Run("Create", func(t *testing.T) {
-		t.Run("NoData", func(t *testing.T) {
-			media := &Media{Name: "test-media.bin"}
-			media.Prepare(tidal.Create)
-			suite.AssertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
-			require.Equal(t, "test-media.bin", media.Name)
-			require.Equal(t, "text/plain; charset=utf-8", media.ContentType.String())
-			require.Equal(t, int64(0), media.FileSize)
-			require.False(t, media.ValidChecksum())
+		t.Run("PreservesUploadMetadata", func(t *testing.T) {
+			row := &Media{
+				Name:        "test-media.bin",
+				ContentType: media.ImagePNG,
+				FileSize:    42,
+				Checksum:    []byte{0x01, 0x02},
+			}
+			row.Prepare(tidal.Create)
+			suite.AssertBaseModelPrepared(t, &row.BaseModel, tidal.Create)
+			require.Equal(t, "test-media.bin", row.Name)
+			require.Equal(t, media.ImagePNG, row.ContentType)
+			require.Equal(t, int64(42), row.FileSize)
+			require.Equal(t, []byte{0x01, 0x02}, row.Checksum)
 		})
-		t.Run("ContentType", func(t *testing.T) {
-			testCases := []struct {
-				name        string
-				data        []byte
-				contentType string
-			}{
-				{
-					name:        "binary",
-					data:        []byte{0x00},
-					contentType: "application/octet-stream",
-				},
-				{
-					name:        "png",
-					data:        []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A},
-					contentType: "image/png",
-				},
-				{
-					name:        "jpeg",
-					data:        []byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46},
-					contentType: "image/jpeg",
-				},
-				{
-					name:        "gif",
-					data:        []byte("GIF89a"),
-					contentType: "image/gif",
-				},
-				{
-					name:        "pdf",
-					data:        []byte("%PDF-1.4\n"),
-					contentType: "application/pdf",
-				},
-				{
-					name:        "text",
-					data:        []byte("hello world\n"),
-					contentType: "text/plain; charset=utf-8",
-				},
-			}
-			for _, tc := range testCases {
-				t.Run(tc.name, func(t *testing.T) {
-					media := &Media{Name: "test-media.bin"}
-					media.SetData(tc.data)
-					media.Prepare(tidal.Create)
-					suite.AssertBaseModelPrepared(t, &media.BaseModel, tidal.Create)
-					require.Equal(t, tc.contentType, media.ContentType.String())
-					require.Equal(t, int64(len(tc.data)), media.FileSize)
-				})
-			}
+
+		t.Run("EmptyNameUsesIDFallback", func(t *testing.T) {
+			row := &Media{}
+			row.ID = ulid.Make()
+			row.Prepare(tidal.Create)
+			require.Equal(t, strings.ToLower(row.ID.String())+".bin", row.Name)
+		})
+
+		t.Run("DefaultContentType", func(t *testing.T) {
+			row := &Media{Name: "test.bin"}
+			row.Prepare(tidal.Create)
+			require.Equal(t, media.ApplicationOctetStream, row.ContentType)
 		})
 	})
 }
