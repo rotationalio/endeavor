@@ -17,11 +17,11 @@ import (
 // Txn Methods
 //===========================================================================
 
-func (tx *Txn) ListModels(filter filter.ListFilter) (tidal.Cursor[*models.Model], error) {
+func (tx *Txn) ListModels(filter *filter.Filter) (tidal.Cursor[*models.Model], error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.ListModels(filter)
 	}
-	return crud.Models.List(tx.Tx, filter)
+	return crud.Models.List(tx.Tx, filter.Prefix("m"))
 }
 
 func (tx *Txn) CreateModel(model *models.Model) (sql.Result, error) {
@@ -43,7 +43,11 @@ func (tx *Txn) RetrieveModel(ulidOrSlug any) (model *models.Model, err error) {
 	}
 
 	// Retrieve the model and its associations
-	if model, err = crud.Models.Retrieve(tx.Tx, arg); err != nil {
+	// NOTE: cannot use crud.Models.Retrieve because of the LEFT JOIN on provider that
+	// requires a table alias to disambiguate the models ID column in the WHERE clause.
+	model = &models.Model{}
+	query := crud.Models.Queries.Retrieve + arg.Name + "=:" + arg.Name
+	if err = model.Scan(tidal.Retrieve, tx.QueryRow(query, arg)); err != nil {
 		return nil, err
 	}
 
@@ -101,7 +105,7 @@ func (tx *Txn) DeleteModel(ulidOrSlug any) (_ sql.Result, err error) {
 // TODO: have the ListModels method return a tidal.Page[*models.Model] so that
 // we can close the transaction and do a complete read of the tidal page. For
 // now, we just return the list of models.
-func (s *Store) ListModels(ctx context.Context, filter filter.ListFilter) (out []*models.Model, err error) {
+func (s *Store) ListModels(ctx context.Context, filter *filter.Filter) (out []*models.Model, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.Model]
 		if cursor, terr = tx.ListModels(filter); terr != nil {

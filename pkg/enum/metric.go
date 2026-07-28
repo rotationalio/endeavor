@@ -10,6 +10,8 @@ import (
 // non-contiguous values with blank spaces and custom terminators.
 //go:generate enumify -names metricTypeNames -no-tests
 
+// Deprecated: Use evaluation.Scoring instead.
+// TODO: remove this type when archivev1 is removed.
 type MetricType uint8
 
 // =============================================================================

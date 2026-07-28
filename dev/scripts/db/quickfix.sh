@@ -35,8 +35,14 @@ export PGDATABASE=endeavor
 # psql -c "ALTER TABLE models ALTER COLUMN output_cost TYPE DOUBLE PRECISION"
 
 # Make Metric slugs globally unique
-psql -c "ALTER TABLE metrics DROP CONSTRAINT IF EXISTS metrics_task_id_slug_key"
-psql -c "ALTER TABLE metrics ADD CONSTRAINT metrics_slug_key UNIQUE (slug)"
+# psql -c "ALTER TABLE metrics DROP CONSTRAINT IF EXISTS metrics_task_id_slug_key"
+# psql -c "ALTER TABLE metrics ADD CONSTRAINT metrics_slug_key UNIQUE (slug)"
+
+# Add fields for system (computed) metrics
+psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS icon VARCHAR(256) DEFAULT NULL"
+psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE"
+psql -c "ALTER TABLE metrics RENAME COLUMN type TO scoring"
+psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS system_id SMALLINT DEFAULT NULL"
 
 # Allow multiple media rows per checksum; blob store deduplicates bytes
 psql -c "ALTER TABLE media DROP CONSTRAINT IF EXISTS media_checksum_key"

@@ -408,8 +408,8 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := v2a.Group("/tasks")
 		{
 			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
-			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
-			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
+			tasks.GET("/:id/edit", htmx.Only, Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
+			tasks.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 
@@ -418,6 +418,17 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
+			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
+			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
+
+			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
+			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
+			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
+			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
+			tasks.GET("/:id/versions/:version", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
+			tasks.PUT("/:id/versions/:version", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
+			tasks.DELETE("/:id/versions/:version", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
+			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
 		}
 
 		testcases := v2a.Group("/testcases")
@@ -444,6 +455,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			metrics.GET("/:id", Handler("api.v2.retrieveMetric", s.RetrieveMetric(metricDetailTemplate)))
 			metrics.GET("/:id/edit", Handler("api.v2.editMetricForm", s.RetrieveMetric(metricEditTemplate)))
+			metrics.GET("/:id/delete", Handler("api.v2.deleteMetricModal", s.RetrieveMetric(metricDeleteTemplate)))
 			metrics.PUT("/:id", Handler("api.v2.updateMetric", s.UpdateMetric))
 			metrics.DELETE("/:id", Handler("api.v2.deleteMetric", s.DeleteMetric))
 		}
