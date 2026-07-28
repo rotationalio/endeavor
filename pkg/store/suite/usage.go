@@ -12,7 +12,8 @@ import (
 // NewUsage returns a usage row with deterministic aggregate statistics.
 func NewUsage() *models.Usage {
 	u := &models.Usage{}
-	u.Invocations.Update(1, 2, 3)
+	u.Invocations = 2
+	u.Errors = 1
 	u.Latency.Update(10*time.Millisecond, 20*time.Millisecond, 30*time.Millisecond)
 	u.InputTokens.Update(10, 20, 30)
 	u.OutputTokens.Update(5, 10, 15)
@@ -24,7 +25,8 @@ func NewUsage() *models.Usage {
 
 // UpdateUsage mutates aggregate statistics for update roundtrip tests.
 func UpdateUsage(u *models.Usage) {
-	u.Invocations.Update(4, 8, 12)
+	u.Invocations += 2
+	u.Errors += 1
 	u.Latency.Update(50*time.Millisecond, 100*time.Millisecond, 250*time.Millisecond)
 	u.InputTokens.Update(128, 256, 512)
 	u.OutputTokens.Update(32, 64, 96)

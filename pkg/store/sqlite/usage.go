@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	retrieveUsageSQL   = `SELECT id, invocations, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id`
+	retrieveUsageSQL   = `SELECT id, invocations, errors, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id`
 	retrieveUsageIDSQL = `SELECT usage_id FROM %s WHERE id = :id`
 )
 
@@ -46,7 +46,8 @@ func (t *tx) AggregateUsage(usage *models.Usage) error {
 	}
 
 	// Aggregate the usage
-	row.Invocations.Append(&usage.Invocations)
+	row.Invocations += usage.Invocations
+	row.Errors += usage.Errors
 	row.Latency.Append(&usage.Latency)
 	row.InputTokens.Append(&usage.InputTokens)
 	row.OutputTokens.Append(&usage.OutputTokens)
@@ -77,7 +78,7 @@ func (t *tx) RecordUsage(ref resource.Reference, in *models.Generation) (err err
 	}
 
 	// TODO: Aggregate usage counts for tasks, agents, and global
-	usage.Invocations.Update(1)
+	usage.Invocations += 1
 	if in.Latency.Valid {
 		usage.Latency.Update(time.Duration(in.Latency.Int64))
 	}

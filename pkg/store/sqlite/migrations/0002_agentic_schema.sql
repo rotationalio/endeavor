@@ -11,7 +11,8 @@
 -- package for more information on how these summaries are stored in a database.
 CREATE TABLE IF NOT EXISTS usage (
     id              BLOB PRIMARY KEY,
-    invocations     BLOB NOT NULL,
+    invocations     INTEGER NOT NULL DEFAULT 0,
+    errors          INTEGER NOT NULL DEFAULT 0,
     latency         BLOB NOT NULL,
     input_tokens    BLOB NOT NULL,
     output_tokens   BLOB NOT NULL,
