@@ -15,7 +15,7 @@ import (
 // Environment Types
 //=============================================================================
 
-// Environment is the API representation of a storev2 environment.
+// Environment is used to manage configuration and versioning for a task's deployment.
 type Environment struct {
 	DTO
 	Provider    *Provider `json:"provider,omitempty,omitzero"`
