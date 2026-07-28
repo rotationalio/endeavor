@@ -6,6 +6,7 @@
 <div class="modal-body">
   <form id="editMetricForm" hx-put="/v2/metrics/{{ .ID }}" hx-ext="form-json" data-bs-backdrop="static" hx-validate="true">
     <div class="mb-4">
+      <input type="hidden" name="slug" value="{{ .Slug }}">
       <label for="metric_name" class="form-label fw-semibold">Metric Name <span class="text-danger">*</span></label>
       <input id="metric_name" type="text" name="name" class="form-control" value="{{ .Name }}" required>
     </div>

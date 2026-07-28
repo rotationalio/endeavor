@@ -96,3 +96,15 @@ func TestMetric_ValidateInvalid(t *testing.T) {
 		require.ErrorIs(t, err, tc.err, "should be able to validate metric: test case %d", i)
 	}
 }
+
+func TestMetric_ValidateUpdateWithoutTask(t *testing.T) {
+	metric := &Metric{
+		BaseModel: suite.MockBase,
+		Name:      "Test Metric",
+		Slug:      "test-metric",
+		Scoring:   scoring.Boolean,
+	}
+
+	metric.Prepare(tidal.Update)
+	require.NotErrorIs(t, metric.Validate(tidal.Update), errors.ErrMissingTaskIdentifier)
+}
