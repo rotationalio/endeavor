@@ -1,31 +1,24 @@
 {{ with .TestCaseList }}
-<section>
-  {{ if .TestCases }}
-  <div hx-swap-oob="innerHTML:#promptPreviewSelectMount">
-    <div>
-      <select id="promptPreviewSelect" class="form-select select2 py-0" name="testcase_id" disabled
-        hx-post="/v1/testcases/prompt" hx-ext="form-json" hx-target="#previewContent"
-        hx-params="testcase_id,prompts.0.template,prompts.0.role,prompts.0.renderer,prompts.1.template,prompts.1.role,prompts.1.renderer"
-        hx-swap="innerHTML" hx-trigger="change, promptPreviewRefresh" data-toggle="select2"
-        data-placeholder="Select a test case to preview">
-        <option value="">Select a test case to preview</option>
-        {{ range .TestCases }}
-        <option value="{{ .ID }}">{{ .Name }}</option>
-        {{ end }}
-      </select>
-    </div>
+{{ if .TestCases }}
+<div hx-swap-oob="innerHTML:#promptPreviewSelectMount">
+  <div>
+    <select id="promptPreviewSelect" class="form-select select2 py-0" name="testcase_id" disabled
+      hx-post="/v2/testcases/placeholder/render" hx-ext="form-json" hx-include="#experimentForm"
+      hx-vals='{"renderer":"go","prompts.0.index":0,"prompts.1.index":1}'
+      hx-params="renderer,prompts.0.index,prompts.0.template,prompts.0.role,prompts.1.index,prompts.1.template,prompts.1.role"
+      hx-target="#previewContent" hx-swap="innerHTML" hx-trigger="change, promptPreviewRefresh"
+      data-toggle="select2" data-placeholder="Select a test case to preview">
+      <option value="">Select a test case to preview</option>
+      {{ range .TestCases }}
+      <option value="{{ .ID }}">{{ .Title }}</option>
+      {{ end }}
+    </select>
   </div>
-  <div class="mb-3">
-    <div id="previewContent" class="border rounded p-3 mb-3" data-stayopen="true" data-error>
-      <div class="d-flex align-items-center justify-content-center text-center" style="min-height: 5.5rem;">
-        <p class="text-muted mb-0">
-          Select a test case to see a preview of the rendered prompt.
-        </p>
-      </div>
-    </div>
-  </div>
-  {{ else }}
+</div>
+{{ else }}
+<div hx-swap-oob="innerHTML:#promptPreviewSelectMount"></div>
+<div hx-swap-oob="innerHTML:#previewContent">
   {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-circle-info" "msg" "No test cases available to preview. Please add test cases to see a preview here." }}
-  {{ end }}
-</section>
+</div>
+{{ end }}
 {{ end }}

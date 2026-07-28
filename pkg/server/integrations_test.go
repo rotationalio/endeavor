@@ -3,13 +3,13 @@ package server_test
 import "testing"
 
 // TestV2IntegrationsEndpoints tests integration and OAuth endpoints.
-func (s *v2APISuite) TestV2IntegrationsEndpoints() {
+func (s *ServerTestSuite) TestV2IntegrationsEndpoints() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 integration endpoint coverage (create, retrieve, list, update, delete, refresh, options, card, and OAuth)")
 }
 
 // TestV2IntegrationsErrors tests error handling for integration and OAuth endpoints.
-func (s *v2APISuite) TestV2IntegrationsErrors() {
+func (s *ServerTestSuite) TestV2IntegrationsErrors() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 integration endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found, and unavailable OAuth gateway)")
 }
