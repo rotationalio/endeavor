@@ -59,7 +59,7 @@ func (s *storeSuite) TestMediaCreateEmptyNameDefaults() {
 	require.Equal(s.T(), media.Name, retrieved.Name)
 }
 
-// TestMediaDuplicateChecksum verifies unique checksum identity is enforced.
+// TestMediaDuplicateChecksum verifies multiple media rows may share a checksum.
 func (s *storeSuite) TestMediaDuplicateChecksum() {
 	ctx := s.Context()
 
@@ -68,8 +68,17 @@ func (s *storeSuite) TestMediaDuplicateChecksum() {
 	require.NoError(s.T(), s.Store.CreateMedia(ctx, first))
 
 	dup := suite.NewMedia()
-	dup.Name = "shared-checksum-name.bin"
-	require.ErrorIs(s.T(), s.Store.CreateMedia(ctx, dup), terrors.ErrAlreadyExists)
+	dup.Name = "shared-checksum-name-2.bin"
+	dup.URI = first.URI
+	dup.Checksum = append([]byte(nil), first.Checksum...)
+	dup.FileSize = first.FileSize
+	dup.ContentType = first.ContentType
+	require.NoError(s.T(), s.Store.CreateMedia(ctx, dup))
+	require.NotEqual(s.T(), first.ID, dup.ID)
+
+	count, err := s.Store.CountMediaByChecksum(ctx, first.Checksum)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), int64(2), count)
 }
 
 // TestMediaListFilters verifies list filters by content_type and created_by.

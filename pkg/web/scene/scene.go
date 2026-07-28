@@ -226,15 +226,23 @@ func (s Scene) TaskDetail() *api.Task {
 	return nil
 }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) MetricList() *api.MetricList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.MetricList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) MetricDetail() *api.Metric {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Metric); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) MetricsList() *api.MetricsList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.MetricsList); ok {
+			return out
+		}
+	}
+	return nil
+}
 
 func (s Scene) TestCaseList() *api.TestCaseList {
 	if data, ok := s[APIData]; ok {

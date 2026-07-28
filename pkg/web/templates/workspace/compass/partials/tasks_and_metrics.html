@@ -98,7 +98,7 @@
                   task.
                 </p>
                 {{ range $mi, $m := $t.Metrics }}
-                {{ $mt := compassMetricType $m.Type }}
+                {{ $mt := compassScoring $m.Scoring }}
                 <div class="border rounded p-3 mb-4 compass-metric-pane" id="compass-metric-pane-{{ $i }}-{{ $mi }}">
                   <div class="d-flex justify-content-between align-items-center">
                     <h4 class="h5 mb-3">Metric {{ add $mi 1 }}</h4>
@@ -119,10 +119,10 @@
                       required>{{ $m.Description }}</textarea>
                   </div>
                   <div class="mb-0">
-                    <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Type</label>
+                    <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Scoring</label>
                     <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}"
-                      data-toggle="select2" data-placeholder="Select Metric Type"
-                      name="tasks[{{ $i }}].metrics[{{ $mi }}].type" required>
+                      data-toggle="select2" data-placeholder="Select Scoring"
+                      name="tasks[{{ $i }}].metrics[{{ $mi }}].scoring" required>
                       <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>
                         3-point Likert
                       </option>

@@ -89,7 +89,8 @@ func (s *Server) CreateMetric(ctx context.Context, c *gin.Context) (herr *errors
 
 const (
 	metricDetailTemplate = "partials/metrics/detail.html"
-	metricEditTemplate   = "partials/metrics/edit.html"
+	metricEditTemplate   = "studio/metrics/forms/edit.html"
+	metricDeleteTemplate = "components/modals/delete.html"
 )
 
 func (s *Server) RetrieveMetric(htmlName string) HandlerFunc {
@@ -113,7 +114,7 @@ func (s *Server) RetrieveMetric(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Metric, out.Name, out.URL(metric.TaskID, true)).WithAPIData(out),
 		})
 
 		return nil
