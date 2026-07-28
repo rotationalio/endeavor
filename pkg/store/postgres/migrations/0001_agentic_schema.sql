@@ -221,7 +221,8 @@ CREATE TABLE IF NOT EXISTS task_versions (
 -- package for more information on how these summaries are stored in a database.
 CREATE TABLE IF NOT EXISTS usage (
     id              UUID PRIMARY KEY,
-    invocations     BYTEA NOT NULL,
+    invocations     INTEGER NOT NULL DEFAULT 0,
+    errors          INTEGER NOT NULL DEFAULT 0,
     latency         BYTEA NOT NULL,
     input_tokens    BYTEA NOT NULL,
     output_tokens   BYTEA NOT NULL,

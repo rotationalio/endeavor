@@ -31,7 +31,8 @@ func TestUsage_ScanWithMockScanner(t *testing.T) {
 		BaseModel: suite.MockBase,
 	}
 
-	want.Invocations.Update(4, 8, 12)
+	want.Invocations = 12
+	want.Errors = 4
 	want.Latency.Update(50*time.Millisecond, 100*time.Millisecond, 250*time.Millisecond)
 	want.InputTokens.Update(128, 256, 512)
 	want.OutputTokens.Update(32, 64, 96)
@@ -41,7 +42,8 @@ func TestUsage_ScanWithMockScanner(t *testing.T) {
 
 	scanner := mock.NewScanner(
 		want.ID.String(),
-		suite.MustStatsBlob(t, want.Invocations),
+		want.Invocations,
+		want.Errors,
 		suite.MustStatsBlob(t, want.Latency),
 		suite.MustStatsBlob(t, want.InputTokens),
 		suite.MustStatsBlob(t, want.OutputTokens),
