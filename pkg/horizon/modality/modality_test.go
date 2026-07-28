@@ -632,6 +632,20 @@ func TestModality_SerializeText(t *testing.T) {
 	}
 }
 
+func TestModality_UnmarshalParam(t *testing.T) {
+	var m Modality
+	require.NoError(t, m.UnmarshalParam("text"))
+	require.Equal(t, Text, m)
+
+	require.NoError(t, m.UnmarshalParam("text|image"))
+	require.Equal(t, Text|Image, m)
+
+	require.NoError(t, m.UnmarshalParam(""))
+	require.True(t, m.IsZero())
+
+	require.Error(t, m.UnmarshalParam("not-a-modality"))
+}
+
 // Using the formula 2^n where n is the number of modalities, we can generate all
 // possible combinations just by iterating over all the uint16 values up to that number.
 // Right now Text -> Genomic is 9 modalities, so 2^9 = 512 combinations. As we add more
