@@ -215,97 +215,12 @@
       tabindex="0">
         <div id="taskDeploymentContent">
           <!-- Traffic & Usage -->
-          <div class="card mb-4">
-            <div class="card-body">
-              <h3 class="card-title">Traffic &amp; Usage</h3>
-              <div class="row g-4">
-                <!-- Total Queries -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Total Queries</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations.Total }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-arrow-up-wide-short text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Queries Today -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Queries Today</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations.Today }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-calendar-day text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Average Latency -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Avg. Latency</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .Latency.Mean }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-stopwatch text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Error Rate -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Error Rate</span>
-                        <h3 class="h2 mb-0">{{ with .Usage }}{{ .ErrorRate }}{{ else }}&mdash;{{ end }}</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-triangle-exclamation text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Feedback -->
-                <!-- TODO: Verify positive/negative feedback totals will be provided on usage (or task) before wiring this tile. Prefer counts over rates. -->
-                <div class="col-12 col-sm">
-                  <div class="border p-3">
-                    <div class="d-flex align-items-start">
-                      <div class="flex-grow-1">
-                        <span class="text-muted">Feedback</span>
-                        <h3 class="h2 mb-0">&mdash;</h3>
-                      </div>
-                      <div class="d-inline-block ms-3">
-                        <div class="stat">
-                          <i class="align-middle fas fa-fw fa-comment-dots text-primary"></i>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+          <div hx-get="/v2/tasks/{{ $taskID }}/usage" hx-swap="innerHTML transition:true" hx-trigger="load, usage-updated from:body">
+              <div class="d-flex justify-content-center">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
                 </div>
               </div>
-            </div>
           </div>
 
           <!-- Deploy -->
@@ -347,131 +262,21 @@
             </div>
           </div>
 
-          <!-- Deployment Configuration -->
-          <div class="card mb-4">
-            <div class="card-body">
-              <h3 class="card-title">Deployment Configuration</h3>
-              <p class="text-muted">Configure deployments per environment. Each environment can have a different experiment or version deployed to it.</p>
-              {{ if not .Counts }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-circle-exclamation"></i>
-                  <h4>Deployment data unavailable</h4>
-                  <p>Deployment configuration will appear when task data is available.</p>
-                </div>
-              {{ else if eq .Counts.ExperimentCount 0 }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-rocket"></i>
-                  <h4>No deployment configured</h4>
-                  <p>Complete at least one experiment before configuring a deployment.</p>
-                </div>
-              {{ else if $hasDeployedVersion }}
-                <!-- The deployment endpoint and deployment events are not available yet.
-                <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployments"
-                  hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="table-responsive">
-                  <table class="table table-hover mb-0">
-                    <thead>
-                      <tr>
-                        <th scope="col">Environment</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Deployed Version / Experiment</th>
-                        <th scope="col">Date Deployed</th>
-                        <th scope="col">API Endpoint</th>
-                        <th scope="col">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Staging</td>
-                        <td><span class="badge badge-subtle-success">Deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td><button type="button" class="btn btn-sm btn-outline-secondary" disabled>Manage</button></td>
-                      </tr>
-                      <tr>
-                        <td>Production</td>
-                        <td><span class="badge badge-subtle-success">Deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td><button type="button" class="btn btn-sm btn-outline-secondary" disabled>Manage</button></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              {{ else }}
-                <!-- The deployment endpoint and deployment events are not available yet.
-                <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployments"
-                  hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="table-responsive">
-                  <table class="table table-hover mb-0">
-                    <thead>
-                      <tr>
-                        <th scope="col">Environment</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Deployed Version / Experiment</th>
-                        <th scope="col">Date Deployed</th>
-                        <th scope="col">API Endpoint</th>
-                        <th scope="col">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Staging</td>
-                        <td><span class="badge badge-subtle-secondary">Not deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                      </tr>
-                      <tr>
-                        <td>Production</td>
-                        <td><span class="badge badge-subtle-secondary">Not deployed</span></td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                        <td>&mdash;</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              {{ end }}
+          <!-- Version History -->
+          <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions" hx-swap="innerHTML transition:true" hx-trigger="load, version-created from:body, version-deleted from:body, version-updated from:body">
+            <div class="d-flex justify-content-center">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
             </div>
           </div>
 
-          <!-- Version History -->
-          <div class="card">
-            <div class="card-body">
-              <h3 class="card-title">Version History</h3>
-              <p class="text-muted">All promoted versions of this task and the environments they are active in.</p>
-              {{ if not .Counts }}
-                <div class="text-center text-muted">
-                  <h4>Version history unavailable</h4>
-                  <p>Version data will appear when task data is available.</p>
-                </div>
-              {{ else if eq .Counts.ExperimentCount 0 }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>No version history yet</h4>
-                  <p>Complete at least one experiment before creating a version.</p>
-                </div>
-              {{ else }}
-                <!-- The task versions endpoint and version events are not available yet.
-                <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions"
-                  hx-trigger="load, version-created from:body, version-deleted from:body, version-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>Task version history will appear here</h4>
-                  <p>Version details will appear when the task versions endpoint is available.</p>
-                </div>
-              {{ end }}
+          <!-- Deployment Configuration -->
+          <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
+            <div class="d-flex justify-content-center">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
             </div>
           </div>
 
