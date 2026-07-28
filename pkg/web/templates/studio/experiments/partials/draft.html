@@ -30,8 +30,7 @@
               <label for="experiment_name" class="form-label fw-semibold">
                 Experiment Name<span class="text-danger">*</span>
               </label>
-              <input type="text" class="overview form-control" id="experiment_name" name="name" required {{ if .Name
-                }}value="{{ .Name }}" {{ end }}>
+              <input type="text" class="overview form-control" id="experiment_name" name="name" required {{ if .Name }}value="{{ .Name }}" {{ end }}>
             </div>
             <div class="mb-4">
               <label for="experiment_description" class="form-label fw-semibold">
@@ -44,8 +43,7 @@
               <label for="experiment_slug" class="form-label fw-semibold">
                 Experiment Slug<span class="text-danger">*</span>
               </label>
-              <input type="text" class="overview form-control" id="experiment_slug" name="slug" required {{ if .Slug
-                }}value="{{ .Slug }}" {{ end }}>
+              <input type="text" class="overview form-control" id="experiment_slug" name="slug" required {{ if .Slug }}value="{{ .Slug }}" {{ end }}>
             </div>
           </div>
 
@@ -131,6 +129,12 @@
                           <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>
                             application/json
                           </option>
+                          <option value="text/markdown" {{ if eq .InputType "text/markdown" }}selected{{ end }}>
+                            text/markdown
+                          </option>
+                          <option value="text/plain" {{ if eq .InputType "text/plain" }}selected{{ end }}>
+                            text/plain
+                          </option>
                         </select>
                       </div>
                       <div class="col-6">
@@ -149,10 +153,16 @@
                         </select>
                       </div>
                     </div>
-                    <div class="mb-4">
-                      <div hx-get="/v2/models" hx-trigger="load" hx-swap="innerHTML"></div>
+                    <div class="mb-4"
+                      data-selected="{{ if not .ModelID.IsZero }}{{ .ModelID }}{{ end }}"
+                      hx-get="/v2/models/options?page_size=1000"
+                      hx-trigger="load, change delay:200ms from:#input_modality, change delay:200ms from:#output_modality"
+                      hx-include="#input_modality,#output_modality"
+                      hx-swap="innerHTML transition:true"
+                      hx-on::before-request="const sel = document.getElementById('model_id'); if (sel && sel.value) this.dataset.selected = sel.value"
+                      hx-on::after-swap="const sel = this.querySelector('#model_id'); if (sel && this.dataset.selected) { sel.value = this.dataset.selected; $(sel).trigger('change.select2'); }">
                     </div>
-                    <div class="row">
+                    {{/* <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>
                       <div class="col-4">
                         <div class="mb-4">
@@ -186,7 +196,8 @@
                           <input type="text" class="model-selection form-control" id="top_p" name="parameters.top_p">
                         </div>
                       </div>
-                    </div>
+                    </div> 
+                    */}}
                   </div>
                 </div>
 
@@ -272,7 +283,7 @@
                     </p>
                   </div>
                   <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="load"
-                    hx-target="#integrationOptionsList" hx-swap="innerHTML transition:true">
+                    hx-target="#integrationOptionsList">
                   </div>
                   <!-- MCP Server Options -->
                   <div id="integrationOptionsList"></div>

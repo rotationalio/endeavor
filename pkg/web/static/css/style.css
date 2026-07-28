@@ -29,6 +29,12 @@ textarea {
     /* Create the outer border (adjust thickness and color). */
 }
 
+/* Make the search dropdown full width */
+.select2-container--bootstrap-5 .select2-search--dropdown,
+.select2-container--bootstrap-5 .select2-search--dropdown .select2-search__field {
+  width: 100% !important;
+}
+
 .select2-container--bootstrap-5 .select2-selection--multiple {
     display: flex !important;
     flex-wrap: wrap !important;
