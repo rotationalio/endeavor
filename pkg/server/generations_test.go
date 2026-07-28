@@ -3,13 +3,13 @@ package server_test
 import "testing"
 
 // TestV2GenerationsEndpoints tests all generation endpoints.
-func (s *v2APISuite) TestV2GenerationsEndpoints() {
+func (s *ServerTestSuite) TestV2GenerationsEndpoints() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 generation endpoint coverage (create, retrieve, list, update, delete, and any other endpoints)")
 }
 
 // TestV2GenerationsErrors tests error handling for generation endpoints.
-func (s *v2APISuite) TestV2GenerationsErrors() {
+func (s *ServerTestSuite) TestV2GenerationsErrors() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 generation endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found)")
 }
