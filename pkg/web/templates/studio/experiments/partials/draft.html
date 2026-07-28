@@ -220,7 +220,7 @@
                         <input type="hidden" name="prompts.1.renderer" value="go">
                       </div>
                     </div>
-                    <div class="col-6">
+                    <div class="col-6 d-flex flex-column">
                       <div class="row mb-2">
                         <div class="col-3">
                           <p class="form-label fw-semibold mb-0">Preview Prompt(s):</p>
@@ -229,8 +229,16 @@
                           <div id="promptPreviewSelectMount"></div>
                         </div>
                       </div>
-                      <div id="testCasePreview" class="mb-3" {{/*
-                        hx-get="/v2/tasks/{{ .Session.TaskID }}/testcases/preview?page_size=1" */}}
+                      <div id="previewContent" class="border rounded p-3 mb-4 flex-grow-1 d-flex flex-column" data-stayopen="true" data-error>
+                        <div class="flex-grow-1 d-flex align-items-center justify-content-center text-center">
+                          <p class="text-muted mb-0">
+                            Select a test case to see a preview of the rendered prompt.
+                          </p>
+                        </div>
+                      </div>
+                      <div id="testCasePreview"
+                        hx-get="/v2/tasks/{{ $taskID }}/testcases/options?page_size=1000"
+                        hx-swap="none"
                         hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
                       </div>
                     </div>

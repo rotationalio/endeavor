@@ -88,6 +88,28 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
+// PreviewTaskTestCases returns the test case list HTML used by the experiment draft
+// prompt preview dropdown (select + preview content mount).
+func (s *Server) ListTaskTestCasesOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Task = c.Param("id")
+		return in
+	}
+
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/preview.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
 // List test cases specifically for an experiment (no other filters are allowed).
 func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
@@ -665,7 +687,7 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/testcases/partials/render.html",
+		HTMLName: "studio/testcases/partials/rendered.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
