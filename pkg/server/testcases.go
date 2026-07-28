@@ -541,6 +541,7 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 		ok    bool
 		fh    *multipart.FileHeader
 		f     multipart.File
+		crate *requisition.TestCaseCrate
 		err   error
 	)
 
@@ -548,6 +549,7 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 	if form, err = c.MultipartForm(); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case crate upload")
 	}
+	defer form.RemoveAll()
 
 	if files, ok = form.File["file"]; !ok || len(files) == 0 {
 		return api.Error(http.StatusBadRequest, errors.ErrNoFormFiles, "missing form file")
@@ -559,8 +561,7 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 	}
 	defer f.Close()
 
-	crate, err := requisition.UnmarshalCrate(f, fh.Size)
-	if err != nil {
+	if crate, err = requisition.UnmarshalCrate(f, fh.Size); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case crate")
 	}
 
