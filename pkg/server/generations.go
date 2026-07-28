@@ -7,10 +7,12 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -63,6 +65,22 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	}
 
 	c.JSON(http.StatusOK, api.NewGenerationList(out, in))
+	return nil
+}
+
+// ListTaskGenerations returns a paginated list of production generations for a task.
+func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		out *api.GenerationList
+	)
+
+	out = &api.GenerationList{}
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/generations.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

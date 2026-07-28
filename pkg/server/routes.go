@@ -442,13 +442,14 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
 			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
 
+			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
 			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
 			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
 			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
 			tasks.GET("/:id/versions/:version", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
 			tasks.PUT("/:id/versions/:version", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
 			tasks.DELETE("/:id/versions/:version", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
-			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
+			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
 		}
 
 		testcases := v2a.Group("/testcases")
