@@ -88,7 +88,7 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
-// PreviewTaskTestCases returns the test case list HTML used by the experiment draft
+// ListTaskTestCasesOptions returns the test case list HTML used by the experiment draft
 // prompt preview dropdown (select + preview content mount).
 func (s *Server) ListTaskTestCasesOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
