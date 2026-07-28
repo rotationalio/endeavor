@@ -1310,16 +1310,16 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 		taskUsage := t.ensureTaskUsage(experiment.TaskID, run.Created, run.Modified)
 
 		runTaskRows := grouped[runID]
-		invocations := int64(len(runTaskRows))
+		invocations := uint64(len(runTaskRows))
 		if invocations == 0 {
-			invocations = run.Completed + run.Failed + run.Canceled
+			invocations = uint64(run.Completed + run.Failed + run.Canceled)
 		}
 		if invocations == 0 && (run.InputTokens != 0 || run.OutputTokens != 0 || run.TotalCost != 0 || run.EnergyCost != 0 || run.InferenceLatency != 0) {
 			invocations = 1
 		}
 		if invocations > 0 {
-			experimentUsage.Invocations.Update(invocations)
-			taskUsage.Invocations.Update(invocations)
+			experimentUsage.Invocations += invocations
+			taskUsage.Invocations += invocations
 		}
 
 		// Prefer generation-level counters whenever run_task has valid generation links.
@@ -1413,8 +1413,8 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 		}
 		experimentUsage := t.ensureExperimentUsage(generation.ExperimentID.ULID, generation.Created.Time(), generation.Modified.Time())
 		taskUsage := t.ensureTaskUsage(experiment.TaskID, generation.Created.Time(), generation.Modified.Time())
-		experimentUsage.Invocations.Update(1)
-		taskUsage.Invocations.Update(1)
+		experimentUsage.Invocations += 1
+		taskUsage.Invocations += 1
 		applyGenerationUsage(experimentUsage, generation)
 		applyGenerationUsage(taskUsage, generation)
 	}

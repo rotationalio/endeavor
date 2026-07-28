@@ -106,6 +106,13 @@ func (tx *Txn) RetrieveTask(ulidOrSlug any) (task *models.Task, err error) {
 		return nil, err
 	}
 
+	// Retrieve the task usage
+	if task.UsageID.Valid {
+		if task.Usage, err = tx.RetrieveUsage(task.UsageID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
 	return task, nil
 }
 

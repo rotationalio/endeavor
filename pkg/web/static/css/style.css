@@ -135,6 +135,20 @@ textarea {
     overflow-y: auto;
 }
 
+/* Experiment draft prompt preview: compact messages, no forced empty height */
+#previewContent {
+    overflow-y: auto;
+    min-height: 0;
+}
+
+/* Styles the rendered prompt in the preview content */
+#previewContent .llm-io {
+    min-height: 0;
+    max-height: 14rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
 /* Add padding to pre elements inside prompts */
 .chroma-pre {
     padding: 1rem;

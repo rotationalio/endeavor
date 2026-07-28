@@ -239,6 +239,17 @@ func CompareInt64(a, b int64) int {
 	}
 }
 
+func CompareUint64(a, b uint64) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}
+
 func CompareFloat64(a, b float64) int {
 	aNaN := math.IsNaN(a)
 	bNaN := math.IsNaN(b)

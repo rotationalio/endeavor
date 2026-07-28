@@ -340,6 +340,7 @@ func (s *Server) setupRoutes() (err error) {
 			models.GET("", Handler("api.v2.listModels", s.ListModels))
 			models.GET("/options", htmx.Only, Handler("api.v2.listModelOptions", s.ListModelOptions))
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
 		}
 
 		// UI notifications routes (no JSON API documentation)
@@ -416,6 +417,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
+			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))

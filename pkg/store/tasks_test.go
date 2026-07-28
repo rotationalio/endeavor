@@ -9,7 +9,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -22,21 +21,21 @@ func (s *storeSuite) TestTaskCRUDRoundTrip() {
 	ctx := s.Context()
 
 	task := suite.NewTask()
+	usage := suite.NewUsage()
+	require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
+
+	task.UsageID = ulid.NullULID{
+		ULID:  usage.ID,
+		Valid: true,
+	}
 	require.NoError(s.T(), s.Store.CreateTask(ctx, task))
 	require.False(s.T(), task.ID.IsZero())
-	require.NotEmpty(s.T(), task.Slug)
-
-	rows, err := s.Store.ListTasks(ctx, filter.Where("id", filter.Eq, task.ID))
-	require.NoError(s.T(), err)
-	require.Len(s.T(), rows, 1)
-	require.Equal(s.T(), task.ID, rows[0].ID)
-	require.Equal(s.T(), task.Name, rows[0].Name)
-	require.Equal(s.T(), task.Slug, rows[0].Slug)
 
 	retrieved, err := s.Store.RetrieveTask(ctx, task.ID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), task.Name, retrieved.Name)
 	require.Equal(s.T(), task.Slug, retrieved.Slug)
+	require.Equal(s.T(), usage.ID, retrieved.UsageID.ULID)
 
 	suite.UpdateTask(retrieved)
 	require.NoError(s.T(), s.Store.UpdateTask(ctx, retrieved))

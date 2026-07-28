@@ -51,6 +51,13 @@ type Model struct {
 	UsageID        ulid.ULID         `json:"usage_id,omitzero"`
 }
 
+// ModelUsage summarizes usage data for a model.
+type ModelUsage struct {
+	Usage       *Usage          `json:"usage"`
+	Tasks       *TaskList       `json:"tasks,omitempty"`
+	Experiments *ExperimentList `json:"experiments,omitempty"`
+}
+
 // ModelList is the paginated list response for models.
 type ModelList struct {
 	Page   *paging.Page `json:"page"`

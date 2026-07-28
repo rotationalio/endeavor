@@ -1,14 +1,16 @@
 package server_test
 
-// Shared harness for JSON APIv2 server integration tests.
+// Shared harness for server integration tests (JSON API, HTML pages, status).
 
 import (
 	"bytes"
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/suite"
@@ -26,16 +28,17 @@ import (
 )
 
 //=============================================================================
-// API v2 Suite
+// ServerTestSuite
 //=============================================================================
 
-// v2APISuite is the shared harness for JSON APIv2 server integration tests. Uses
-// a DatabaseSuite-backed primary store plus a mock storev2 backend for tests
-// that require non-standard store behavior.
-type v2APISuite struct {
+// ServerTestSuite is the shared harness for server integration tests. Uses a
+// DatabaseSuite-backed primary store plus a mock store backend for tests that
+// require non-standard store behavior.
+type ServerTestSuite struct {
 	tsuite.DatabaseSuite
 
 	Srv         *server.Server
+	HTTPServer  *httptest.Server
 	Auth        *authtest.Server
 	Token       string
 	DBStore     *store.Store
@@ -44,10 +47,10 @@ type v2APISuite struct {
 	Cfg         config.Config
 }
 
-// TestV2APISuite runs APIv2 server integration tests.
-func TestV2APISuite(t *testing.T) {
+// TestServerTestSuite runs server integration tests.
+func TestServerTestSuite(t *testing.T) {
 	conftest.RunSuites(t, conftest.SuiteDefaults(), func(provider string) suite.TestingSuite {
-		s := &v2APISuite{}
+		s := &ServerTestSuite{}
 		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
 		return s
 	})
@@ -55,8 +58,8 @@ func TestV2APISuite(t *testing.T) {
 
 // --- Suite Lifecycle ---
 
-// SetupSuite starts authtest Quarterdeck, opens suite-backed and mock storev2 backends, and wires the server.
-func (s *v2APISuite) SetupSuite() {
+// SetupSuite starts authtest Quarterdeck, opens suite-backed and mock store backends, and wires the server.
+func (s *ServerTestSuite) SetupSuite() {
 	s.DatabaseSuite.SetupSuite()
 	s.T().Cleanup(config.Reset)
 	s.T().Cleanup(logger.ResetLogger)
@@ -67,6 +70,8 @@ func (s *v2APISuite) SetupSuite() {
 	s.Cfg = conftest.PrepareTestConfig(s.T(), &s.DatabaseSuite, conftest.TestConfigOptions{
 		Configure: func(conf *config.Config) {
 			conf.BindAddr = "127.0.0.1:0"
+			conf.Origin = "http://127.0.0.1"
+			conf.AllowOrigins = []string{"http://127.0.0.1"}
 			conf.Auth.QuarterdeckURL = s.Auth.URL().String()
 			conf.Auth.Audience = authtest.Audience
 			conf.Blobs.URI = "file://" + s.T().TempDir()
@@ -87,6 +92,9 @@ func (s *v2APISuite) SetupSuite() {
 	s.Require().NoError(s.Srv.SyncAuth())
 	logger.Testing(s.T())
 
+	s.HTTPServer = httptest.NewServer(s.Srv.HTTPHandler())
+	s.T().Cleanup(s.HTTPServer.Close)
+
 	claims := &auth.Claims{}
 	claims.SetSubjectID(auth.SubjectUser, ulid.Make())
 	token, err := s.Auth.CreateAccessToken(claims)
@@ -95,7 +103,11 @@ func (s *v2APISuite) SetupSuite() {
 }
 
 // TearDownSuite closes store backends opened for the suite.
-func (s *v2APISuite) TearDownSuite() {
+func (s *ServerTestSuite) TearDownSuite() {
+	if s.HTTPServer != nil {
+		s.HTTPServer.Close()
+		s.HTTPServer = nil
+	}
 	if s.Srv != nil {
 		_ = s.Srv.Shutdown()
 	}
@@ -111,7 +123,7 @@ func (s *v2APISuite) TearDownSuite() {
 }
 
 // SetupTest resets the suite database and mock callbacks, and wires the server to the primary store.
-func (s *v2APISuite) SetupTest() {
+func (s *ServerTestSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
 	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
 
@@ -124,40 +136,25 @@ func (s *v2APISuite) SetupTest() {
 
 // --- Store Configuration ---
 
-// useMock wires the server to the mock storev2 backend after applying cbSetter
-// to stub callbacks. The server is restored to the primary store after the test finishes.
-func (s *v2APISuite) useMock(cbSetter func(*mock.Store)) {
-	s.Require().NotNil(s.MockBackend)
-	s.MockBackend.Reset()
-	cbSetter(s.MockBackend)
-	s.Srv.SwapStorev2ForTest(s.MockStore)
-	s.T().Cleanup(func() {
-		if s.MockBackend != nil {
-			s.MockBackend.Reset()
-		}
-		s.usePrimaryStore()
-	})
-}
-
 // usePrimaryStore wires the server to the suite's DB-backed store.
-func (s *v2APISuite) usePrimaryStore() {
+func (s *ServerTestSuite) usePrimaryStore() {
 	s.Srv.SwapStorev2ForTest(s.DBStore)
 }
 
 // --- HTTP Request Helpers ---
 
-// Request sends an authenticated JSON APIv2 request through the test server handler.
-func (s *v2APISuite) Request(method, path string, body any) *httptest.ResponseRecorder {
+// Request sends an authenticated JSON API request through the test server handler.
+func (s *ServerTestSuite) Request(method, path string, body any) *httptest.ResponseRecorder {
 	return s.requestOpts(method, path, body, true)
 }
 
 // RequestUnauth sends a request without an Authorization header.
-func (s *v2APISuite) RequestUnauth(method, path string, body any) *httptest.ResponseRecorder {
+func (s *ServerTestSuite) RequestUnauth(method, path string, body any) *httptest.ResponseRecorder {
 	return s.requestOpts(method, path, body, false)
 }
 
 // RequestRaw sends a request with a pre-encoded body and optional bearer auth.
-func (s *v2APISuite) RequestRaw(method, path, contentType string, body []byte, auth bool) *httptest.ResponseRecorder {
+func (s *ServerTestSuite) RequestRaw(method, path, contentType string, body []byte, auth bool) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(method, path, bytes.NewReader(body))
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
@@ -172,7 +169,7 @@ func (s *v2APISuite) RequestRaw(method, path, contentType string, body []byte, a
 }
 
 // requestOpts is the shared request implementation for authenticated and unauthenticated calls.
-func (s *v2APISuite) requestOpts(method, path string, body any, auth bool) *httptest.ResponseRecorder {
+func (s *ServerTestSuite) requestOpts(method, path string, body any, auth bool) *httptest.ResponseRecorder {
 	var reader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -193,74 +190,75 @@ func (s *v2APISuite) requestOpts(method, path string, body any, auth bool) *http
 	return rec
 }
 
-// Set a specific user ID for the tests
-func (s *v2APISuite) setAuthUser(userID ulid.ULID) {
-	claims := &auth.Claims{}
-	claims.SetSubjectID(auth.SubjectUser, userID)
-	token, err := s.Auth.CreateAccessToken(claims)
+// NewCookieClient returns an HTTP client with a cookie jar for HTML page tests.
+func (s *ServerTestSuite) NewCookieClient() *http.Client {
+	jar, err := cookiejar.New(nil)
 	s.Require().NoError(err)
-	s.Token = token
+	return &http.Client{Jar: jar, Timeout: 30 * time.Second}
+}
+
+// PageGet issues an authenticated GET against the suite HTTP server (cookie-aware).
+func (s *ServerTestSuite) PageGet(client *http.Client, path string) *http.Response {
+	s.T().Helper()
+	req, err := http.NewRequest(http.MethodGet, s.HTTPServer.URL+path, nil)
+	s.Require().NoError(err)
+	req.Header.Set("Authorization", "Bearer "+s.Token)
+	resp, err := client.Do(req)
+	s.Require().NoError(err, "GET %s", path)
+	return resp
 }
 
 // --- Response Helpers ---
 
 // DecodeJSON unmarshals a response recorder body into out.
-func (s *v2APISuite) DecodeJSON(rec *httptest.ResponseRecorder, out any) {
+func (s *ServerTestSuite) DecodeJSON(rec *httptest.ResponseRecorder, out any) {
 	s.Require().NoError(json.Unmarshal(rec.Body.Bytes(), out))
 }
 
 // --- Assertion Helpers ---
 
-// Equal wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) Equal(expected, actual any, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) Equal(expected, actual any, msgAndArgs ...any) bool {
 	s.Require().Equal(expected, actual, msgAndArgs...)
 	return true
 }
 
-// NotEqual wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) NotEqual(expected, actual any, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) NotEqual(expected, actual any, msgAndArgs ...any) bool {
 	s.Require().NotEqual(expected, actual, msgAndArgs...)
 	return true
 }
 
-// True wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) True(value bool, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) True(value bool, msgAndArgs ...any) bool {
 	s.Require().True(value, msgAndArgs...)
 	return true
 }
 
-// False wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) False(value bool, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) False(value bool, msgAndArgs ...any) bool {
 	s.Require().False(value, msgAndArgs...)
 	return true
 }
 
-// Len wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) Len(object any, length int, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) Len(object any, length int, msgAndArgs ...any) bool {
 	s.Require().Len(object, length, msgAndArgs...)
 	return true
 }
 
-// NotNil wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) NotNil(object any, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) NotNil(object any, msgAndArgs ...any) bool {
 	s.Require().NotNil(object, msgAndArgs...)
 	return true
 }
 
-// Nil wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) Nil(object any, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) Nil(object any, msgAndArgs ...any) bool {
 	s.Require().Nil(object, msgAndArgs...)
 	return true
 }
 
-// NotEmpty wraps require semantics for all v2 suite assertions.
-func (s *v2APISuite) NotEmpty(object any, msgAndArgs ...any) bool {
+func (s *ServerTestSuite) NotEmpty(object any, msgAndArgs ...any) bool {
 	s.Require().NotEmpty(object, msgAndArgs...)
 	return true
 }
 
-// AssertAPIError checks the HTTP status and top-level APIv2 error message.
-func (s *v2APISuite) AssertAPIError(rec *httptest.ResponseRecorder, code int, message string) {
+// AssertAPIError checks the HTTP status and top-level API error message.
+func (s *ServerTestSuite) AssertAPIError(rec *httptest.ResponseRecorder, code int, message string) {
 	s.Require().Equal(code, rec.Code)
 	var rep api.Reply
 	s.DecodeJSON(rec, &rep)
@@ -269,49 +267,10 @@ func (s *v2APISuite) AssertAPIError(rec *httptest.ResponseRecorder, code int, me
 }
 
 // AssertValidationDetail checks a 422 response exposes the expected number of field errors.
-func (s *v2APISuite) AssertValidationDetail(rec *httptest.ResponseRecorder, detailLen int) {
+func (s *ServerTestSuite) AssertValidationDetail(rec *httptest.ResponseRecorder, detailLen int) {
 	s.Require().Equal(http.StatusUnprocessableEntity, rec.Code)
 	var rep api.Reply
 	s.DecodeJSON(rec, &rep)
 	s.Require().False(rep.Success)
 	s.Require().Len(rep.ErrorDetail, detailLen)
-}
-
-//=============================================================================
-// Constants
-//=============================================================================
-
-// invalidIDMessage is the standard APIv2 reply when a path id is not a valid ULID.
-const invalidIDMessage = "could not parse object ID"
-
-//=============================================================================
-// Helper Functions
-//=============================================================================
-
-// mustCreatePayload marshals an API resource into a create-request body, omitting read-only fields.
-func mustCreatePayload(in any, omit ...string) map[string]any {
-	data, err := json.Marshal(in)
-	if err != nil {
-		panic(err)
-	}
-	var out map[string]any
-	if err = json.Unmarshal(data, &out); err != nil {
-		panic(err)
-	}
-	for _, key := range omit {
-		delete(out, key)
-	}
-	return out
-}
-
-// TODO: staticcheck reports these as unused, but they may be useful in the future,
-// so this small skipped test keeps staticcheck happy.
-func TestKeepAsUsed(t *testing.T) {
-	t.Skip("TODO: staticcheck reports these as unused, but they may be useful in the future, so this small skipped test keeps staticcheck happy")
-
-	suite := v2APISuite{}
-	suite.useMock(nil)
-	suite.setAuthUser(ulid.Make())
-	_ = invalidIDMessage
-	mustCreatePayload(nil)
 }
