@@ -196,20 +196,18 @@
           </div>
         </div>
 
-        {{/* <!-- Metrics -->
-        <!-- 
+        <!-- Metrics -->
         <div class="mb-4" id="task-metrics">
-          <div id="metrics" hx-get="/v1/tasks/{{ $taskID }}/metrics?page_size=1000"
-            hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
+          <div id="metrics" hx-get="/v2/tasks/{{ $taskID }}/metrics?page_size=1000"
+            hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body"
+            hx-swap="innerHTML transition:true">
             <div class="d-flex justify-content-center">
               <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Loading...</span>
               </div>
-            </section>
+            </div>
           </div>
         </div>
-        -->
-        */}}
       </section>
       
       <!-- Task Deployment & Monitoring -->
