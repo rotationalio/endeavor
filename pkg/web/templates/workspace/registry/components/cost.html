@@ -14,8 +14,7 @@
         </div>
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">COST TIER</h3>
-          <p>$$$ - High</p>
-          <span>${{ .InputCost }} / input tokens &middot; ${{ .OutputCost }} / output tokens</span>
+          <p class="text-muted">{{ if .InputCost }}${{ formatFloat .InputCost }} / input token &middot; {{ else }}&mdash;{{ end }}{{ if .OutputCost }}${{ formatFloat .OutputCost }} / output token{{ else }}&mdash;{{ end }}</p>
         </div>
 
         <div class="border-top mb-3"></div>
@@ -25,7 +24,7 @@
           <h3 class="h4 mb-2 text-muted">TYPICAL LATENCY</h3>
           <div class="d-flex align-items-center gap-1">
             <i class="fas fa-fw fa-clock"></i>
-            <span>Medium</span>
+            <span>&mdash;</span>
           </div>
         </div>
       </div>

@@ -151,7 +151,7 @@
                       hx-get="/v2/models/options?page_size=1000"
                       hx-trigger="load, change delay:200ms from:#input_modality, change delay:200ms from:#output_modality"
                       hx-include="#input_modality,#output_modality"
-                      hx-swap="innerHTML transition:true">
+                      hx-swap="innerHTML">
                     </div>
                     <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>
@@ -265,7 +265,7 @@
                     </p>
                   </div>
                   <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="load"
-                    hx-target="#integrationOptionsList" hx-swap="innerHTML transition:true">
+                    hx-target="#integrationOptionsList">
                   </div>
                   <!-- MCP Server Options -->
                   <div id="integrationOptionsList"></div>

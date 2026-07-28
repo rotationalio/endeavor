@@ -2,13 +2,15 @@
 <section>
     <div class="mb-1 d-flex align-items-center gap-2">
         <h1 class="mb-0">{{ .Name }}</h1>
-        <div class="badge badge-subtle-warning gap-1">
+        <!-- TODO: Get model availability status -->
+        {{/* <div class="badge badge-subtle-warning gap-1">
           <i class="fas fa-fw fa-triangle-exclamation text-warning"></i>
           <span>Limited Availability</span>
-        </div>
+        </div> */}}
     </div>
+    <!-- TODO: Replace with the Provider Name -->
     <p class="fs-4 text-muted">{{ .ProviderID }}</p>
-    <!-- TODO: Description text appears truncated. Check if this is still an issue after routes are changed. -->
+    <!-- TODO: Is it possible to not have truncated descriptions in the response? -->
     <p>{{ .Description }}</p>
 </section>
 <section>

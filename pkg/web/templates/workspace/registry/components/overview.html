@@ -87,7 +87,7 @@
 
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">CONTEXT WINDOW</h3>
-          <span>{{ if .ContextSize }}{{ .ContextSize }}{{ else }}Unknown{{ end }}</span>
+          <span>{{ if .ContextSize }}{{ compact .ContextSize }}{{ else }}&mdash;{{ end }}</span>
         </div>
 
         <div class="border-top mb-3"></div>

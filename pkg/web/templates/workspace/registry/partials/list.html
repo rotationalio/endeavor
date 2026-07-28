@@ -2,7 +2,7 @@
 <div class="card">
     <div class="card-body">
         <h2 class="h3 mb-3">Available Models</h2>
-        <div class="row mb-4">
+        {{/* <div class="row mb-4">
             <span>Filter by:</span> 
             <div class="d-flex justify-content-between align-items-center">
                 <div class="btn-group gap-2">
@@ -14,7 +14,7 @@
                 </div>
                 <button type="button" class="btn btn-outline-secondary">Clear All</button>
             </div>
-        </div>
+        </div> */}}
         {{ if .Models }}
         <table id="models-table" class="table">
             <thead>
@@ -24,7 +24,6 @@
                     <th scope="col">Provider</th>
                     <th scope="col">Input Modality</th>
                     <th scope="col">Output Modality</th>
-                    <th scope="col">Access</th>
                     <th scope="col">Cost</th>
                 </tr>
             </thead>
@@ -32,19 +31,16 @@
                 {{ range .Models }}
                 <tr>
                     <td>
-                        <!-- TODO: Update link -->
+                        <!-- TODO: Update link to use slug -->
                       <a href="/registry/{{ .ID }}">{{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}</a>
                     </td>
                     <td>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</td>
-                    <td>
-                        <div hx-get="/v2/providers/{{ .ProviderID }}" hx-trigger="intersect once" hx-select="#provider-name" hx-swap="outerHTML"></div>
-                    </td>
+                    <td>{{ if .ProviderName }}{{ .ProviderName }}{{ else }}&mdash;{{ end }}</td>
                     <td>{{ if .InputModality }}{{ .InputModality }}{{ else }}&mdash;{{ end }}</td>
-                    <td>{{ if .OutputModality }}{{ .OutputModality }}{{ else }}&mdash;{{ end }}</td>
-                    <td>&mdash;</td>
+                    <td>{{ if .OutputModality }}<span class="badge badge-subtle-secondary">{{ .OutputModality }}</span>{{ else }}&mdash;{{ end }}</td>
                     <td>
-                        {{ if .InputCost }}{{ .InputCost }}{{ else }}&mdash;{{ end }}
-                        {{ if .OutputCost }}{{ .OutputCost }}{{ else }}&mdash;{{ end }}
+                        {{ if .InputCost }}{{ formatFloat .InputCost }}/input token &middot; {{ else }}&mdash;{{ end }}
+                        {{ if .OutputCost }}{{ formatFloat .OutputCost }}/output token{{ else }}&mdash;{{ end }}
                     </td>
                 </tr>
                {{ end }}
