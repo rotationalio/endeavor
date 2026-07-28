@@ -20,6 +20,10 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+//============================================================================
+// Task Management
+//============================================================================
+
 func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err     error
@@ -235,5 +239,70 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+//============================================================================
+// Task and Deployment
+//============================================================================
+
+func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		out *api.TaskDeployment
+	)
+
+	out = &api.TaskDeployment{}
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/deployment.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+func (s *Server) ListTaskVersions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		out *api.TaskVersionList
+	)
+
+	out = &api.TaskVersionList{}
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/versions.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return nil
+}
+
+func (s *Server) RetrieveTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return nil
+}
+
+func (s *Server) UpdateTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return nil
+}
+
+func (s *Server) DeleteTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return nil
+}
+
+func (s *Server) RetrieveTaskUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		out *api.TaskTraffic
+	)
+
+	out = &api.TaskTraffic{}
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/traffic.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
