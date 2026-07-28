@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
 )
 
@@ -25,6 +26,7 @@ type Experiment struct {
 	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
 	OutputModality modality.Modality     `json:"output_modality"`
 	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
+	ModelID        ulid.ULID             `json:"model_id,omitzero"`
 	Renderer       render.Type           `json:"renderer"`
 	Prompts        NestedJSON            `json:"prompts"`
 	Parameters     NestedJSON            `json:"parameters"`
@@ -55,6 +57,7 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		InputModality:  e.InputModality,
 		OutputType:     stringValue(e.OutputType),
 		OutputModality: e.OutputModality,
+		ModelID:        ulidValue(e.ModelID),
 		Renderer:       e.Renderer,
 		Prompts:        jsonValue(e.Prompts),
 		Parameters:     jsonValue(e.Parameters),
@@ -110,6 +113,7 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		InputModality:  e.InputModality,
 		OutputType:     nullString(e.OutputType),
 		OutputModality: e.OutputModality,
+		ModelID:        nullULID(e.ModelID),
 		Renderer:       e.Renderer,
 		Prompts:        nullJSON(e.Prompts),
 		Parameters:     nullJSON(e.Parameters),
@@ -154,6 +158,9 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		}
 		if !e.OutputModality.IsZero() {
 			experiment.OutputModality = e.OutputModality
+		}
+		if !e.ModelID.IsZero() {
+			experiment.ModelID = nullULID(e.ModelID)
 		}
 		if e.Renderer != render.Unknown {
 			experiment.Renderer = e.Renderer

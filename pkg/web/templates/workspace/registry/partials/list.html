@@ -1,37 +1,61 @@
-{{ with .LLMList }}
+{{ with .ModelList }}
 <div class="card">
     <div class="card-body">
-        <h2 class="h3">Available Models</h2>
-        {{ if .LLMs }}
+        <h2 class="h3 mb-3">Available Models</h2>
+        {{/* <div class="row mb-4">
+            <span>Filter by:</span> 
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="btn-group gap-2">
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Provider</button>
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Input Modality</button>
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Output Modality</button>
+                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Cost</button>
+                </div>
+                <button type="button" class="btn btn-outline-secondary">Clear All</button>
+            </div>
+        </div> */}}
+        {{ if .Models }}
         <table id="models-table" class="table">
             <thead>
                 <tr>
                     <th scope="col">Name</th>
                     <th scope="col">Slug</th>
                     <th scope="col">Provider</th>
-                    <th scope="col">Modality</th>
-                    <th scope="col">Access</th>
-                    <th scope="col">Cost</th>
+                    <th scope="col">Input Modality</th>
+                    <th scope="col">Output Modality</th>
+                    <th scope="col">Input/Output Cost</th>
                 </tr>
             </thead>
             <tbody>
-                {{ range .LLMs }}
+                {{ range .Models }}
                 <tr>
                     <td>
-                        <!-- TODO: Update link -->
-                      <a href="/llms/{{ .ID }}">{{ .Name }}</a>
+                        <!-- TODO: Update link to use slug -->
+                      <a href="/registry/{{ .ID }}">{{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}</a>
                     </td>
-                    <td>{{ .Slug }}</td>
-                    <td>&mdash;</td>
-                    <td>&mdash;</td>
-                    <td>&mdash;</td>
-                    <td>&mdash;</td>
+                    <td>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</td>
+                    <td>{{ if .ProviderName }}{{ .ProviderName }}{{ else }}&mdash;{{ end }}</td>
+                    <td>
+                        {{ if .InputModality }}
+                        <span class="badge badge-subtle-secondary">{{ .InputModality }}</span>
+                        {{ else }}&mdash;{{ end }}
+                    </td>
+                    <td>
+                        {{ if .OutputModality }}
+                        <span class="badge badge-subtle-secondary">{{ .OutputModality }}</span>
+                        {{ else }}&mdash;{{ end }}
+                    </td>
+                    <td>
+                        {{ if or (hasCost .InputCost) (hasCost .OutputCost) }}
+                        {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }} per 1M
+                        {{ else }}&mdash;{{ end }}
+                    </td>
                 </tr>
-                {{ end }}
+               {{ end }}
             </tbody>
         </table>
         {{ else }}
-        <div class="mt-3">
+       <div class="mt-3">
             {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add a provider to view available models." }}
         </div>
         {{ end }}
