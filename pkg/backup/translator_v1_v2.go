@@ -400,7 +400,7 @@ func (t *TranslatorV1V2) TranslateMetrics(rows []*v1models.Metric) ([]*v2models.
 			Name:        row.Name,
 			Slug:        metricSlug,
 			Description: toNullString(row.Description),
-			Type:        row.Type,
+			Scoring:     row.Type,
 			Widget:      row.Widget,
 			Options:     options,
 			MaxScore:    row.MaxScore,

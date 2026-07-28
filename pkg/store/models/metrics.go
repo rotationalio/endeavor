@@ -7,6 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -23,12 +24,15 @@ type Metric struct {
 	Name        string          // The name of the metric as provided by the user
 	Slug        string          // Slug for URLs and lookups (must be globally unique)
 	Description sql.NullString  // A short description of the metric (often used as help text)
-	Type        enum.MetricType // How the metric is measured (e.g. boolean, Likert)
+	Icon        sql.NullString  // The icon to use for the metric
+	Scoring     scoring.Scoring // How the metric is measured (e.g. boolean, Likert)
 	Widget      enum.Widget     // The type of widget to use for collecting feedback (e.g. stars, thumbs, dropdown, radio buttons, etc)
 	Options     Options         // The options available for this metric (if applicable)
 	MaxScore    float64         // The maximum score possible for this metric (if applicable)
 	MinScore    float64         // The minimum score possible for this metric (if applicable)
 	Step        float64         // The step value for this metric (if applicable)
+	System      bool            // Whether the metric is a system metric (e.g. computed by the system)
+	SystemID    sql.NullInt16   // The unique id of the system metric (if applicable) to load the computed metric.
 
 	// Associations
 	Task     *Task  // The task this metric belongs to
@@ -53,18 +57,21 @@ var (
 // Database Methods
 //===========================================================================
 
-var metricFields = [13]string{
+var metricFields = [16]string{
 	"id",
 	"task_id",
 	"name",
 	"slug",
 	"description",
-	"type",
+	"icon",
+	"scoring",
 	"widget",
 	"options",
 	"max_score",
 	"min_score",
 	"step",
+	"is_system",
+	"system_id",
 	"created",
 	"modified",
 }
@@ -76,12 +83,15 @@ func (m *Metric) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&m.Name,
 		&m.Slug,
 		&m.Description,
-		&m.Type,
+		&m.Icon,
+		&m.Scoring,
 		&m.Widget,
 		&m.Options,
 		&m.MaxScore,
 		&m.MinScore,
 		&m.Step,
+		&m.System,
+		&m.SystemID,
 		&m.Created,
 		&m.Modified,
 	)
@@ -98,7 +108,8 @@ func (m *Metric) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: m.Name},
 			{Name: "slug", Value: m.Slug},
 			{Name: "description", Value: m.Description},
-			{Name: "type", Value: m.Type},
+			{Name: "icon", Value: m.Icon},
+			{Name: "scoring", Value: m.Scoring},
 			{Name: "widget", Value: m.Widget},
 			{Name: "options", Value: m.Options},
 			{Name: "max_score", Value: m.MaxScore},
@@ -114,12 +125,15 @@ func (m *Metric) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: m.Name},
 			{Name: "slug", Value: m.Slug},
 			{Name: "description", Value: m.Description},
-			{Name: "type", Value: m.Type},
+			{Name: "icon", Value: m.Icon},
+			{Name: "scoring", Value: m.Scoring},
 			{Name: "widget", Value: m.Widget},
 			{Name: "options", Value: m.Options},
 			{Name: "max_score", Value: m.MaxScore},
 			{Name: "min_score", Value: m.MinScore},
 			{Name: "step", Value: m.Step},
+			{Name: "is_system", Value: m.System},
+			{Name: "system_id", Value: m.SystemID},
 			{Name: "created", Value: m.Created},
 			{Name: "modified", Value: m.Modified},
 		}
@@ -139,8 +153,8 @@ func (m *Metric) Validate(_ tidal.Operation) (err error) {
 		err = errors.Join(err, errors.ErrEmptySlug)
 	}
 
-	if m.Type == enum.MetricTypeUnknown {
-		err = errors.Join(err, errors.ErrMissingMetricType)
+	if m.Scoring == scoring.Unknown {
+		err = errors.Join(err, errors.ErrMissingMetricScoring)
 	}
 
 	err = joinValidation(err,
@@ -230,11 +244,14 @@ func (m *Metric) Equal(other *Metric) bool {
 		m.Name == other.Name &&
 		m.Slug == other.Slug &&
 		m.Description == other.Description &&
-		m.Type == other.Type &&
+		m.Icon == other.Icon &&
+		m.Scoring == other.Scoring &&
 		m.Widget == other.Widget &&
 		m.MaxScore == other.MaxScore &&
 		m.MinScore == other.MinScore &&
 		m.Step == other.Step &&
+		m.System == other.System &&
+		m.SystemID == other.SystemID &&
 		m.Options.Equal(other.Options)
 }
 

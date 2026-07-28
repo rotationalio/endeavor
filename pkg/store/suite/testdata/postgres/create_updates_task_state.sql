@@ -21,6 +21,6 @@ INSERT INTO experiments (id, name, slug, task_id, model_id, input_type, input_mo
 VALUES
     ('00000000-0000-4000-8000-000000000035', 'Fixture Experiment Metric Create Hook', 'fixture-experiment-metric-create-hook', '00000000-0000-4000-8000-000000000019', '00000000-0000-4000-8000-000000000014', 'application/json', 1, 'text/plain', 1);
 
-INSERT INTO metrics (id, task_id, name, slug, description, type, widget, max_score, min_score, step)
+INSERT INTO metrics (id, task_id, name, slug, description, scoring, widget, max_score, min_score, step)
 VALUES
     ('00000000-0000-4000-8000-000000000036', '00000000-0000-4000-8000-000000000024', 'Fixture Metric Experiment Create Hook', 'fixture-metric-experiment-create-hook', 'Fixture metric', 'boolean', 'unknown', 1, 0, 1);

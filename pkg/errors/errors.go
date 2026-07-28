@@ -48,7 +48,7 @@ var (
 	ErrInvalidBaseModel        = errors.New("base model should either have an ID and created timestamp, or neither")
 	ErrKeyIDRequired           = errors.New("key id is required")
 	ErrLockerEditionRequired   = errors.New("locker edition is required")
-	ErrMissingMetricType       = errors.New("missing metric type")
+	ErrMissingMetricScoring    = errors.New("missing metric scoring method")
 	ErrMissingNotificationType = errors.New("missing notification type")
 	ErrMissingTaskID           = errors.New("an associated task is required for this model")
 	ErrNoHorizon               = errors.New("no horizon invocation state provided for the task version")
@@ -91,6 +91,9 @@ var (
 	ErrProviderMultipleDefaultCreds = errors.New("provider has multiple default credentials")
 	ErrProviderRequired             = errors.New("provider is required")
 	ErrStoreRequired                = errors.New("store is required")
+
+	// Computed metric errors
+	ErrUnknownComputedMetric = errors.New("unknown computed metric")
 
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
