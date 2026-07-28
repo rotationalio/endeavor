@@ -247,11 +247,11 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 //============================================================================
 
 func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		out *api.TaskDeployment
-	)
+	// var (
+	// 	out *api.TaskDeployment
+	// )
 
-	out = &api.TaskDeployment{}
+	out := &api.TaskDeployment{}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -262,11 +262,11 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 }
 
 func (s *Server) ListTaskVersions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		out *api.TaskVersionList
-	)
+	// var (
+	// 	out *api.TaskVersionList
+	// )
 
-	out = &api.TaskVersionList{}
+	out := &api.TaskVersionList{}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -293,11 +293,11 @@ func (s *Server) DeleteTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 }
 
 func (s *Server) RetrieveTaskUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		out *api.TaskTraffic
-	)
+	// var (
+	// 	out *api.TaskTraffic
+	// )
 
-	out = &api.TaskTraffic{}
+	out := &api.TaskTraffic{}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,

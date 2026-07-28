@@ -70,11 +70,11 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 
 // ListTaskGenerations returns a paginated list of production generations for a task.
 func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		out *api.GenerationList
-	)
+	// var (
+	// 	out *api.GenerationList
+	// )
 
-	out = &api.GenerationList{}
+	out := &api.GenerationList{}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
