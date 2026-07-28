@@ -1,0 +1,18 @@
+{{ $selectedModelID := .SelectedModelID }}
+{{ with .ModelList }}
+{{ if .Models }}
+<div>
+  <label for="model_id" class="form-label fw-semibold">Select Model<span class="text-danger ms-1">*</span></label>
+  <select class="form-select select2" id="model_id" name="model_id" data-toggle="select2"
+    data-placeholder="Select a model" data-omit-empty required>
+    <option></option>
+    {{ range .Models }}
+    <option value="{{ .ID }}"{{ if eq .ID $selectedModelID }} selected{{ end }}>{{ .Name }}</option>
+    {{ end }}
+  </select>
+</div>
+{{ else }}
+<p class="form-label fw-semibold">Select Model</p>
+<p>No models are available. Add a <a href="/governance" target="_blank">provider</a> to get started!</p>
+{{ end }}
+{{ end }}

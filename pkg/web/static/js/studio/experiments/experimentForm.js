@@ -124,16 +124,13 @@ $(document).on("htmx:configRequest", function (evt) {
 
   // Blocks prompt-preview POSTs that have no test case (e.g. clearing the dropdown).
   if (elt.id === "promptPreviewSelect") {
-    const fromParams =
-      p == null
-        ? ""
-        : String(
-          typeof p.get === "function"
-            ? p.get("testcase_id") ?? ""
-            : p["testcase_id"] ?? ""
-        ).trim();
-    if (fromParams || (elt.value || "").trim()) return;
-    evt.preventDefault();
+    const id = (elt.value || "").trim();
+    if (!id) {
+      evt.preventDefault();
+      return;
+    }
+    // Set the render path for the selected test case.
+    evt.detail.path = `/v2/testcases/${id}/render`;
   }
 
   // Handle user deselecting an integration in the draft form after previously selecting and saving one.

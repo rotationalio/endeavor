@@ -1,13 +1,13 @@
 package server_test
 
-func (s *v2APISuite) TestOperationsMetrics() {
+func (s *ServerTestSuite) TestOperationsMetrics() {
 	s.T().Skip("TODO: add test coverage for operations metrics endpoint")
 }
 
-func (s *v2APISuite) TestUsageMetrics() {
+func (s *ServerTestSuite) TestUsageMetrics() {
 	s.T().Skip("TODO: add test coverage for usage metrics endpoint")
 }
 
-func (s *v2APISuite) TestPerformanceMetrics() {
+func (s *ServerTestSuite) TestPerformanceMetrics() {
 	s.T().Skip("TODO: add test coverage for performance metrics endpoint")
 }

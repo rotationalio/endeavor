@@ -1,16 +1,18 @@
 {{ with .RenderedPrompt }}
-<h4 class="mb-3">Rendered Prompt</h4>
-{{ range .Prompts }}
-<div class="mb-3">
-    <div class="d-flex align-items-center gap-1">
-        {{ if eq .Role "user" }}
+<h4 class="h6 mb-3">Rendered Prompt</h4>
+{{ range .Messages }}
+<div class="">
+    <div class="d-flex align-items-center gap-1 mb-1">
+        {{ if eq .Role.String "user" }}
         <i class="align-middle fas fa-fw fa-user text-muted"></i>
-        {{ else if eq .Role "system" }}
+        {{ else if eq .Role.String "system" }}
         <i class="align-middle fas fa-fw fa-gear text-muted"></i>
         {{ end }}
         <span class="text-uppercase fs-6 text-muted">{{ .Role }}</span>
     </div>
-    <pre class="llm-io">{{ .Content }}</pre>
+    <div class="mb-4">
+        <pre class="llm-io mb-0">{{ .Content }}</pre>
+    </div>
 </div>
 {{ end }}
 {{ end }}

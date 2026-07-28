@@ -119,7 +119,6 @@ func (s *Server) setupRoutes() (err error) {
 	ui := s.router.Group("", authenticate)
 	{
 		ui.GET("/", s.Dashboard)
-		ui.GET("/registry", s.LLMRegistryPage)
 		ui.GET("/team", s.TeamPage)
 		ui.GET("/settings", s.WorkspaceSettingsPage)
 		ui.GET("/governance", s.GovernancePage)
@@ -134,10 +133,10 @@ func (s *Server) setupRoutes() (err error) {
 			profile.GET("/delete", s.DeleteAccount)
 		}
 
-		// TODO: rename this to models or remove it if we don't need it
-		llms := ui.Group("/llms")
+		registry := ui.Group("/registry")
 		{
-			llms.GET("/:id", s.LLMDetailPage)
+			registry.GET("", s.ModelRegistryPage)
+			registry.GET("/:id", s.ModelDetailPage)
 		}
 
 		tools := ui.Group("/tools")
@@ -339,6 +338,7 @@ func (s *Server) setupRoutes() (err error) {
 		models := v2a.Group("/models")
 		{
 			models.GET("", Handler("api.v2.listModels", s.ListModels))
+			models.GET("/options", htmx.Only, Handler("api.v2.listModelOptions", s.ListModelOptions))
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
 		}
 
@@ -416,6 +416,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
+			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
