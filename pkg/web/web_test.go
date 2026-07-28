@@ -231,7 +231,7 @@ func TestCompassOutputMime(t *testing.T) {
 	}
 }
 
-func TestCompassNormalizeMetricType(t *testing.T) {
+func TestCompassNormalizeScoring(t *testing.T) {
 	tests := []struct {
 		input    string
 		expected string
@@ -257,6 +257,6 @@ func TestCompassNormalizeMetricType(t *testing.T) {
 	}
 
 	for i, tc := range tests {
-		require.Equal(t, tc.expected, compassNormalizeMetricType(tc.input), "unexpected result for test case %d", i)
+		require.Equal(t, tc.expected, compassNormalizeScoring(tc.input), "unexpected result for test case %d", i)
 	}
 }
