@@ -272,3 +272,48 @@ func TestCompassNormalizeMetricType(t *testing.T) {
 		require.Equal(t, tc.expected, compassNormalizeMetricType(tc.input), "unexpected result for test case %d", i)
 	}
 }
+
+func TestHasCost(t *testing.T) {
+	var (
+		zero    float64 = 0
+		perTok  float64 = 0.00003
+		nilCost *float64
+	)
+
+	require.False(t, hasCost(nil))
+	require.False(t, hasCost(nilCost))
+	require.True(t, hasCost(&zero))
+	require.True(t, hasCost(&perTok))
+}
+
+func TestFormatCostPerMillion(t *testing.T) {
+	var (
+		zero    float64 = 0
+		perTok  float64 = 0.00003
+		nilCost *float64
+		f32     float32 = 0.000001
+		nilF32  *float32
+	)
+
+	tests := []struct {
+		input    any
+		expected string
+	}{
+		// Per-token USD costs are scaled to per-1M and formatted with 2 decimals.
+		// Templates add the "$" prefix; this helper returns the numeric portion only.
+		{input: float64(0), expected: "0.00"},
+		{input: 0.000001, expected: "1.00"},
+		{input: 0.00003, expected: "30.00"},
+		{input: 0.0000007, expected: "0.70"},
+		{input: &zero, expected: "0.00"},
+		{input: &perTok, expected: "30.00"},
+		{input: f32, expected: "1.00"},
+		{input: &f32, expected: "1.00"},
+		{input: nilCost, expected: ""},
+		{input: nilF32, expected: ""},
+		{input: 1000, expected: "1000"}, // non-float types are passed through
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, formatCostPerMillion(tc.input), "unexpected result for test case %d", i)
+	}
+}

@@ -162,32 +162,33 @@ func (r *Render) FuncMap() template.FuncMap {
 
 	if r.funcs == nil {
 		r.funcs = template.FuncMap{
-			"add":               add,
-			"agentcolor":        agentColor,
-			"astype":            asType,
-			"autoformat":        autoFormat,
-			"commalist":         commalist,
-			"compact":           compact,
-			"datetime":          datetime,
-			"dict":              templateDict,
-			"formatFloat":       formatFloat,
-			"highlight":         highlight,
-			"indentjson":        indentJSON,
-			"initials":          getinitials,
-			"isNil":             isNil,
-			"join":              join,
-			"lowercase":         lowercase,
-			"moment":            humanize.Time,
-			"richtext":          markdown.RenderHTMLWithDefaults,
-			"roundDecimals":     roundDecimals,
-			"scoreEq":           scoreEq,
-			"sub":               sub,
-			"static":            static(),
-			"titlecase":         titlecase,
-			"truncate":          truncate,
-			"uppercase":         uppercase,
-			"compassOutputMime": compassOutputMime,
-			"compassMetricType": compassNormalizeMetricType,
+			"add":                  add,
+			"agentcolor":           agentColor,
+			"astype":               asType,
+			"autoformat":           autoFormat,
+			"commalist":            commalist,
+			"compact":              compact,
+			"datetime":             datetime,
+			"dict":                 templateDict,
+			"formatCostPerMillion": formatCostPerMillion,
+			"hasCost":              hasCost,
+			"highlight":            highlight,
+			"indentjson":           indentJSON,
+			"initials":             getinitials,
+			"isNil":                isNil,
+			"join":                 join,
+			"lowercase":            lowercase,
+			"moment":               humanize.Time,
+			"richtext":             markdown.RenderHTMLWithDefaults,
+			"roundDecimals":        roundDecimals,
+			"scoreEq":              scoreEq,
+			"sub":                  sub,
+			"static":               static(),
+			"titlecase":            titlecase,
+			"truncate":             truncate,
+			"uppercase":            uppercase,
+			"compassOutputMime":    compassOutputMime,
+			"compassMetricType":    compassNormalizeMetricType,
 		}
 	}
 	return r.funcs
@@ -433,20 +434,29 @@ func compact(n any) string {
 	return strconv.FormatInt(t, 10)
 }
 
-func formatFloat(f any) string {
+// hasCost reports whether a per-token cost pointer is set (including zero for free models).
+func hasCost(v *float64) bool {
+	return v != nil
+}
+
+// formatCostPerMillion formats a per-token USD cost as the equivalent per 1M tokens.
+// Nil pointers return an empty string; templates should use hasCost to show &mdash; for unknown costs.
+func formatCostPerMillion(f any) string {
 	switch n := f.(type) {
 	case float64:
-		return strconv.FormatFloat(n, 'f', -1, 64)
+		return strconv.FormatFloat(n*1_000_000, 'f', 2, 64)
 	case *float64:
 		if n != nil {
-			return strconv.FormatFloat(*n, 'f', -1, 64)
+			return strconv.FormatFloat(*n*1_000_000, 'f', 2, 64)
 		}
+		return ""
 	case float32:
-		return strconv.FormatFloat(float64(n), 'f', -1, 32)
+		return strconv.FormatFloat(float64(n)*1_000_000, 'f', 2, 32)
 	case *float32:
 		if n != nil {
-			return strconv.FormatFloat(float64(*n), 'f', -1, 32)
+			return strconv.FormatFloat(float64(*n)*1_000_000, 'f', 2, 32)
 		}
+		return ""
 	}
 	return fmt.Sprintf("%v", f)
 }

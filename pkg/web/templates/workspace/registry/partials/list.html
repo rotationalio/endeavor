@@ -24,7 +24,7 @@
                     <th scope="col">Provider</th>
                     <th scope="col">Input Modality</th>
                     <th scope="col">Output Modality</th>
-                    <th scope="col">Cost</th>
+                    <th scope="col">Input/Output Cost</th>
                 </tr>
             </thead>
             <tbody>
@@ -36,11 +36,20 @@
                     </td>
                     <td>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</td>
                     <td>{{ if .ProviderName }}{{ .ProviderName }}{{ else }}&mdash;{{ end }}</td>
-                    <td>{{ if .InputModality }}{{ .InputModality }}{{ else }}&mdash;{{ end }}</td>
-                    <td>{{ if .OutputModality }}<span class="badge badge-subtle-secondary">{{ .OutputModality }}</span>{{ else }}&mdash;{{ end }}</td>
                     <td>
-                        {{ if .InputCost }}{{ formatFloat .InputCost }}/input token &middot; {{ else }}&mdash;{{ end }}
-                        {{ if .OutputCost }}{{ formatFloat .OutputCost }}/output token{{ else }}&mdash;{{ end }}
+                        {{ if .InputModality }}
+                        <span class="badge badge-subtle-secondary">{{ .InputModality }}</span>
+                        {{ else }}&mdash;{{ end }}
+                    </td>
+                    <td>
+                        {{ if .OutputModality }}
+                        <span class="badge badge-subtle-secondary">{{ .OutputModality }}</span>
+                        {{ else }}&mdash;{{ end }}
+                    </td>
+                    <td>
+                        {{ if or (hasCost .InputCost) (hasCost .OutputCost) }}
+                        {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }} per 1M
+                        {{ else }}&mdash;{{ end }}
                     </td>
                 </tr>
                {{ end }}

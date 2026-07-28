@@ -25,7 +25,7 @@
           <span>{{ if .ContextSize }}{{ compact .ContextSize }}{{ else }}&mdash;{{ end }}</span>
         </div>
 
-        <div class="border-top mb-3"></div>
+        {{/* <div class="border-top mb-3"></div>
 
         <!-- TODO: Verify supported features will be included in data. -->
         <div class="mb-3">
@@ -66,6 +66,7 @@
             </ul>
           </div>
         </div>
+        */}}
       </div>
     </div>
   </div>
@@ -94,7 +95,7 @@
               <span>Experiments</span>
             </div>
             <div class="col-6">
-              <p class="text-success">Enabled</p>
+              <p>&mdash;</p>
             </div>
           </div>
           <div class="row mb-2">
@@ -105,7 +106,7 @@
               <span>Production</span>
             </div>
             <div class="col-6">
-              <p class="text-success">Enabled</p>
+              <p>&mdash;</p>
             </div>
           </div>
         </div>
@@ -116,8 +117,7 @@
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">ENVIRONMENTS</h3>
           <div class="d-flex align-items-center gap-2">
-            <div class="badge badge-subtle-secondary">Staging</div>
-            <div class="badge badge-subtle-secondary">Production</div>
+            <div>&mdash;</div>
           </div>
         </div>
 
