@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	selectUsageForUpdateSQL        = `SELECT id, invocations, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id FOR UPDATE`
-	selectGenericUsageForUpdateSQL = `SELECT u.id, u.invocations, u.latency, u.input_tokens, u.output_tokens, u.total_tokens, u.api_cost, u.energy_cost, u.created, u.modified FROM usage u JOIN %s AS g ON u.id = g.usage_id WHERE g.id = :id FOR UPDATE`
+	selectUsageForUpdateSQL        = `SELECT id, invocations, errors, latency, input_tokens, output_tokens, total_tokens, api_cost, energy_cost, created, modified FROM usage WHERE id = :id FOR UPDATE`
+	selectGenericUsageForUpdateSQL = `SELECT u.id, u.invocations, u.errors, u.latency, u.input_tokens, u.output_tokens, u.total_tokens, u.api_cost, u.energy_cost, u.created, u.modified FROM usage u JOIN %s AS g ON u.id = g.usage_id WHERE g.id = :id FOR UPDATE`
 )
 
 func (t *tx) AggregateUsage(in *models.Usage) (err error) {
@@ -23,7 +23,8 @@ func (t *tx) AggregateUsage(in *models.Usage) (err error) {
 		return err
 	}
 
-	usage.Invocations.Append(&in.Invocations)
+	usage.Invocations += in.Invocations
+	usage.Errors += in.Errors
 	usage.Latency.Append(&in.Latency)
 	usage.InputTokens.Append(&in.InputTokens)
 	usage.OutputTokens.Append(&in.OutputTokens)
@@ -43,7 +44,7 @@ func (t *tx) RecordUsage(ref resource.Reference, in *models.Generation) (err err
 	}
 
 	// TODO: Aggregate usage counts for tasks, agents, and global
-	usage.Invocations.Update(1)
+	usage.Invocations += 1
 	if in.Latency.Valid {
 		usage.Latency.Update(time.Duration(in.Latency.Int64))
 	}

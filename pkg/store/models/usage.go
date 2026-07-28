@@ -11,7 +11,8 @@ import (
 // Usage is one persisted aggregate usage row from the usage table.
 type Usage struct {
 	tidal.BaseModel
-	Invocations  stats.Statistics[int64]         // Aggregate invocation counts.
+	Invocations  uint64                          // Total number of invocations including errors.
+	Errors       uint64                          // Total number of errors.
 	Latency      stats.Statistics[time.Duration] // Aggregate latency statistics.
 	InputTokens  stats.Statistics[int64]         // Aggregate input token statistics.
 	OutputTokens stats.Statistics[int64]         // Aggregate output token statistics.
@@ -26,9 +27,10 @@ var _ tidal.Model = (*Usage)(nil)
 // Usage Model Methods
 //===========================================================================
 
-var usageFields = [10]string{
+var usageFields = [11]string{
 	"id",
 	"invocations",
+	"errors",
 	"latency",
 	"input_tokens",
 	"output_tokens",
@@ -44,6 +46,7 @@ func (u *Usage) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&u.ID,
 		&u.Invocations,
+		&u.Errors,
 		&u.Latency,
 		&u.InputTokens,
 		&u.OutputTokens,
@@ -66,6 +69,7 @@ func (u *Usage) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "invocations", Value: u.Invocations},
+			{Name: "errors", Value: u.Errors},
 			{Name: "latency", Value: u.Latency},
 			{Name: "input_tokens", Value: u.InputTokens},
 			{Name: "output_tokens", Value: u.OutputTokens},
@@ -79,6 +83,7 @@ func (u *Usage) Params(op tidal.Operation) []sql.NamedArg {
 		return []sql.NamedArg{
 			{Name: "id", Value: u.ID},
 			{Name: "invocations", Value: u.Invocations},
+			{Name: "errors", Value: u.Errors},
 			{Name: "latency", Value: u.Latency},
 			{Name: "input_tokens", Value: u.InputTokens},
 			{Name: "output_tokens", Value: u.OutputTokens},
@@ -106,7 +111,10 @@ func (u *Usage) Compare(other *Usage) int {
 	if c := u.BaseModel.Compare(other.BaseModel); c != 0 {
 		return c
 	}
-	if c := CompareStats(u.Invocations, other.Invocations); c != 0 {
+	if c := CompareUint64(u.Invocations, other.Invocations); c != 0 {
+		return c
+	}
+	if c := CompareUint64(u.Errors, other.Errors); c != 0 {
 		return c
 	}
 	if c := CompareStats(u.Latency, other.Latency); c != 0 {
@@ -139,7 +147,8 @@ func (u *Usage) Equal(other *Usage) bool {
 		return u == other
 	}
 	return u.BaseModel.Equal(other.BaseModel) &&
-		EqualStats(u.Invocations, other.Invocations) &&
+		u.Invocations == other.Invocations &&
+		u.Errors == other.Errors &&
 		EqualStats(u.Latency, other.Latency) &&
 		EqualStats(u.InputTokens, other.InputTokens) &&
 		EqualStats(u.OutputTokens, other.OutputTokens) &&
