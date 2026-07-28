@@ -8,31 +8,31 @@ package media
 // NOTE: This list is cached and rendered as a static HTMX template for the front-end.
 func MimeTypeOptions() []Type {
 	return []Type{
-		ApplicationAll,
-		AudioAll,
+		/*ApplicationAll,
+		 AudioAll,
 		FontAll,
-		ImageAll,
-		TextAll,
-		VideoAll,
-		ApplicationCalendarJSON,
-		ApplicationGeoJSON,
+		ImageAll, */
+		/* TextAll, */
+		/* VideoAll, */
+		/* ApplicationCalendarJSON,
+		ApplicationGeoJSON, */
 		ApplicationJSON,
-		ApplicationPDF,
+		/* ApplicationPDF,
 		ApplicationXML,
-		ApplicationYAML,
-		AudioMP4,
-		ImageHEIC,
-		ImageJPEG,
-		ImagePNG,
-		ImageTIFF,
-		MultipartFormData,
-		TextCalendar,
+		ApplicationYAML, */
+		/* 		AudioMP4,
+		   		ImageHEIC,
+		   		ImageJPEG,
+		   		ImagePNG,
+		   		ImageTIFF,
+		   		MultipartFormData, */
+		/* TextCalendar,
 		TextCSV,
-		TextHTML,
+		TextHTML, */
 		TextMarkdown,
 		TextPlain,
-		VideoH264,
-		VideoMP4,
-		VideoMPEG,
+		/* 		VideoH264,
+		   		VideoMP4,
+		   		VideoMPEG, */
 	}
 }

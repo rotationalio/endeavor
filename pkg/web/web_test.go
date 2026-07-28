@@ -162,8 +162,12 @@ func TestAdd(t *testing.T) {
 }
 
 func TestCompact(t *testing.T) {
+	intVal := 2498
+	int32Val := int32(1000)
+	int64Val := int64(2450000)
+
 	tests := []struct {
-		n        int64
+		n        any
 		expected string
 	}{
 		{n: 0, expected: "0"},
@@ -173,7 +177,15 @@ func TestCompact(t *testing.T) {
 		{n: 1000000, expected: "1M"},
 		{n: 2450000, expected: "2.5M"},
 		{n: 1000000000, expected: "1B"},
-		{n: 2450000000, expected: "2.5B"},
+		{n: int64(2450000000), expected: "2.5B"},
+		{n: &intVal, expected: "2.5K"},
+		{n: int32Val, expected: "1K"},
+		{n: &int32Val, expected: "1K"},
+		{n: int64Val, expected: "2.5M"},
+		{n: &int64Val, expected: "2.5M"},
+		{n: (*int)(nil), expected: ""},
+		{n: (*int32)(nil), expected: ""},
+		{n: (*int64)(nil), expected: ""},
 	}
 	for i, tc := range tests {
 		require.Equal(t, tc.expected, compact(tc.n), "unexpected compact amount for the initial value %d", i)
@@ -231,7 +243,7 @@ func TestCompassOutputMime(t *testing.T) {
 	}
 }
 
-func TestCompassNormalizeMetricType(t *testing.T) {
+func TestCompassNormalizeScoring(t *testing.T) {
 	tests := []struct {
 		input    string
 		expected string
@@ -257,6 +269,51 @@ func TestCompassNormalizeMetricType(t *testing.T) {
 	}
 
 	for i, tc := range tests {
-		require.Equal(t, tc.expected, compassNormalizeMetricType(tc.input), "unexpected result for test case %d", i)
+		require.Equal(t, tc.expected, compassNormalizeScoring(tc.input), "unexpected result for test case %d", i)
+	}
+}
+
+func TestHasCost(t *testing.T) {
+	var (
+		zero    float64 = 0
+		perTok  float64 = 0.00003
+		nilCost *float64
+	)
+
+	require.False(t, hasCost(nil))
+	require.False(t, hasCost(nilCost))
+	require.True(t, hasCost(&zero))
+	require.True(t, hasCost(&perTok))
+}
+
+func TestFormatCostPerMillion(t *testing.T) {
+	var (
+		zero    float64 = 0
+		perTok  float64 = 0.00003
+		nilCost *float64
+		f32     float32 = 0.000001
+		nilF32  *float32
+	)
+
+	tests := []struct {
+		input    any
+		expected string
+	}{
+		// Per-token USD costs are scaled to per-1M and formatted with 2 decimals.
+		// Templates add the "$" prefix; this helper returns the numeric portion only.
+		{input: float64(0), expected: "0.00"},
+		{input: 0.000001, expected: "1.00"},
+		{input: 0.00003, expected: "30.00"},
+		{input: 0.0000007, expected: "0.70"},
+		{input: &zero, expected: "0.00"},
+		{input: &perTok, expected: "30.00"},
+		{input: f32, expected: "1.00"},
+		{input: &f32, expected: "1.00"},
+		{input: nilCost, expected: ""},
+		{input: nilF32, expected: ""},
+		{input: 1000, expected: "1000"}, // non-float types are passed through
+	}
+	for i, tc := range tests {
+		require.Equal(t, tc.expected, formatCostPerMillion(tc.input), "unexpected result for test case %d", i)
 	}
 }

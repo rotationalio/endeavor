@@ -1,13 +1,11 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"fmt"
-	"io"
+	"mime/multipart"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -85,6 +83,28 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+// ListTaskTestCasesOptions returns the test case list HTML used by the experiment draft
+// prompt preview dropdown (select + preview content mount).
+func (s *Server) ListTaskTestCasesOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Task = c.Param("id")
+		return in
+	}
+
+	var out *api.TestCaseList
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/preview.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
@@ -534,19 +554,26 @@ func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
-// Maximum size of a test case crate ZIP file for uploads.
-const testCaseCrateUploadMaxBytes = 32 << 20 // 32 MiB
-
 // Uploads a zip file containing test case crates to the server, unpacking them
 // into the database as new test cases, versions, and attachments.
 func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	body, err := readTestCaseCrateUpload(c)
-	if err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not read test case crate upload")
+	var (
+		fh    *multipart.FileHeader
+		f     multipart.File
+		crate *requisition.TestCaseCrate
+		err   error
+	)
+
+	if fh, err = c.FormFile("file"); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not find form file")
 	}
 
-	crate, err := requisition.UnmarshalCrate(bytes.NewReader(body), int64(len(body)))
-	if err != nil {
+	if f, err = fh.Open(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not open form file")
+	}
+	defer f.Close()
+
+	if crate, err = requisition.UnmarshalCrate(f, fh.Size); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case crate")
 	}
 
@@ -557,44 +584,6 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 
 	c.JSON(http.StatusCreated, gin.H{"testcases": crate.Len()})
 	return nil
-}
-
-// readTestCaseCrateUpload reads a testcase crate ZIP from multipart/form-data (field
-// "file", for browser uploads) or a raw application/zip request body (for curl/API).
-func readTestCaseCrateUpload(c *gin.Context) ([]byte, error) {
-	if strings.HasPrefix(c.GetHeader("Content-Type"), "multipart/form-data") {
-		if err := c.Request.ParseMultipartForm(testCaseCrateUploadMaxBytes); err != nil {
-			return nil, err
-		}
-
-		fh, err := c.FormFile("file")
-		if err != nil {
-			return nil, fmt.Errorf("missing form file %q: %w", "file", err)
-		}
-
-		f, err := fh.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer f.Close()
-
-		return readLimitedUpload(f, testCaseCrateUploadMaxBytes)
-	}
-
-	return readLimitedUpload(c.Request.Body, testCaseCrateUploadMaxBytes)
-}
-
-// Only reads up to max bytes from the reader, returning an error if the upload
-// exceeds the maximum size.
-func readLimitedUpload(r io.Reader, max int64) ([]byte, error) {
-	body, err := io.ReadAll(io.LimitReader(r, max+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(body)) > max {
-		return nil, fmt.Errorf("upload exceeds maximum size of %d bytes", max)
-	}
-	return body, nil
 }
 
 //============================================================================
@@ -688,7 +677,7 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/testcases/partials/render.html",
+		HTMLName: "studio/testcases/partials/rendered.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil

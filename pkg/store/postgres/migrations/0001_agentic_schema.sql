@@ -340,12 +340,15 @@ CREATE TABLE IF NOT EXISTS metrics (
     name            VARCHAR(256) NOT NULL,
     slug            VARCHAR(256) UNIQUE NOT NULL,
     description     TEXT DEFAULT NULL,
-    type            enumify,
+    icon            VARCHAR(256) DEFAULT NULL,
+    scoring         enumify,
     widget          enumify,
     options         JSONB DEFAULT NULL,
     max_score       NUMERIC(20,10) DEFAULT NULL,
     min_score       NUMERIC(20,10) DEFAULT NULL,
     step            NUMERIC(20,10) DEFAULT NULL,
+    is_system       BOOLEAN DEFAULT FALSE,
+    system_id       SMALLINT DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -429,7 +432,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(256) NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        BYTEA NOT NULL UNIQUE,
+    checksum        BYTEA NOT NULL,
     created_by      UUID DEFAULT NULL,
     converted_from  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -635,3 +638,4 @@ ALTER TABLE media
 
 -- Indexes to filter by content type.
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+CREATE INDEX IF NOT EXISTS idx_media_checksum ON media(checksum);

@@ -5,15 +5,13 @@
 <div id="compass-task1-{{ $i }}" class="d-none" aria-hidden="true">
   <input type="hidden" name="task1.task" value="{{- $t.Name -}}">
   <input type="hidden" name="task1.taskDescription" value="{{- $t.Description -}}">
-  {{/*
-    {{ range $mi, $m := $t.Metrics }}
-    {{ if $m }}
-    <input type="hidden" name="task1.metrics[{{ $mi }}].name" value="{{- $m.Name -}}">
-    <input type="hidden" name="task1.metrics[{{ $mi }}].description" value="{{- $m.Description -}}">
-    <input type="hidden" name="task1.metrics[{{ $mi }}].type" value="{{- $m.Type.String -}}">
-    {{ end }}
-    {{ end }}
-  */}}
+  {{ range $mi, $m := $t.Metrics }}
+  {{ if $m }}
+  <input type="hidden" name="task1.metrics[{{ $mi }}].name" value="{{- $m.Name -}}">
+  <input type="hidden" name="task1.metrics[{{ $mi }}].description" value="{{- $m.Description -}}">
+  <input type="hidden" name="task1.metrics[{{ $mi }}].scoring" value="{{- $m.Scoring.String -}}">
+  {{ end }}
+  {{ end }}
 </div>
 {{ end }}
 {{ end }}

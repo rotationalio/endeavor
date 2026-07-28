@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
@@ -207,7 +208,7 @@ type Task struct {
 type Criterion struct {
 	Name        string
 	Description string
-	Type        enum.MetricType
+	Type        scoring.Scoring
 	Widget      enum.Widget
 	Options     Options
 	MaxScore    float64

@@ -313,6 +313,7 @@ type MediaStore interface {
 	ListMedia(filter.ListFilter) (tidal.Cursor[*models.Media], error)
 	CreateMedia(*models.Media) (sql.Result, error)
 	RetrieveMedia(ulid.ULID) (*models.Media, error)
+	CountMediaByChecksum([]byte) (int64, error)
 	UpdateMedia(*models.Media) error
 	DeleteMedia(ulid.ULID) (sql.Result, error)
 }
@@ -320,6 +321,7 @@ type MediaStore interface {
 type MetricStore interface {
 	ListMetrics(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
 	ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (tidal.Cursor[*models.Metric], error)
+	ListSystemMetricsForTask(taskIDorSlug any, filter *filter.Filter) ([]int16, error)
 	CreateMetric(*models.Metric) (sql.Result, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	RetrieveMetric(sql.NamedArg) (*models.Metric, error)

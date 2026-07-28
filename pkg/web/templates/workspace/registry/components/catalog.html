@@ -16,21 +16,23 @@
         </div>
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">CATALOG</h3>
-          <p>{{ .Provider }}</p>
+          <p>
+            {{ if .ProviderName }}{{ .ProviderName }}{{ else }}&mdash;{{ end }}
+          </p>
         </div>
 
         <div class="border-top mb-3"></div>
 
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">PROVIDER MODEL ID</h3>
-          <p>{{ .Slug }}</p>
+          <p>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</p>
         </div>
 
         <div class="border-top mb-3"></div>
 
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">CATALOG SOURCE</h3>
-          <p>{{ if .Endpoint }}{{ .Endpoint }}{{ else }}-{{ end }}</p>
+          <p>{{ if .Endpoint }}{{ .Endpoint }}{{ else }}&mdash;{{ end }}</p>
         </div>
       </div>
     </div>

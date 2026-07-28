@@ -228,19 +228,21 @@ type Store struct {
 	OnDeleteMCPTool   func(ulid.ULID) (sql.Result, error)
 
 	// MediaStore callbacks
-	OnListMedia     func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
-	OnCreateMedia   func(*models.Media) (sql.Result, error)
-	OnRetrieveMedia func(ulid.ULID) (*models.Media, error)
-	OnUpdateMedia   func(*models.Media) error
-	OnDeleteMedia   func(ulid.ULID) (sql.Result, error)
+	OnListMedia            func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
+	OnCreateMedia          func(*models.Media) (sql.Result, error)
+	OnRetrieveMedia        func(ulid.ULID) (*models.Media, error)
+	OnCountMediaByChecksum func([]byte) (int64, error)
+	OnUpdateMedia          func(*models.Media) error
+	OnDeleteMedia          func(ulid.ULID) (sql.Result, error)
 
 	// MetricStore callbacks
-	OnListMetrics        func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
-	OnListMetricsForTask func(any, *filter.Filter) (tidal.Cursor[*models.Metric], error)
-	OnCreateMetric       func(*models.Metric) (sql.Result, error)
-	OnRetrieveMetric     func(sql.NamedArg) (*models.Metric, error)
-	OnUpdateMetric       func(*models.Metric) error
-	OnDeleteMetric       func(sql.NamedArg) (sql.Result, error)
+	OnListMetrics              func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)
+	OnListMetricsForTask       func(any, *filter.Filter) (tidal.Cursor[*models.Metric], error)
+	OnListSystemMetricsForTask func(any, *filter.Filter) ([]int16, error)
+	OnCreateMetric             func(*models.Metric) (sql.Result, error)
+	OnRetrieveMetric           func(sql.NamedArg) (*models.Metric, error)
+	OnUpdateMetric             func(*models.Metric) error
+	OnDeleteMetric             func(sql.NamedArg) (sql.Result, error)
 
 	// NotificationStore callbacks
 	OnListNotifications    func(filter.ListFilter) (tidal.Cursor[*models.Notification], error)

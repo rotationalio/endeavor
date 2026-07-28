@@ -2,7 +2,6 @@ package models
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"database/sql"
 	"strings"
 
@@ -23,8 +22,6 @@ type Media struct {
 	Checksum      []byte         // Cryptographic checksum of the file data
 	CreatedBy     ulid.NullULID  // ID of the user who created this media (NULL when user is deleted)
 	ConvertedFrom ulid.NullULID  // Optional ID of the Media that this Media was converted from
-
-	data []byte // File data; is not stored in the database
 }
 
 var (
@@ -101,12 +98,11 @@ func (m *Media) Prepare(op tidal.Operation) {
 	m.BaseModel.Prepare(op)
 
 	if op == tidal.Create {
-		m.FileSize = int64(len(m.data))
-		m.ContentType = media.DetectType(m.data)
-		checksum := sha256.Sum256(m.data)
-		m.Checksum = checksum[:]
 		if strings.TrimSpace(m.Name) == "" {
 			m.Name = strings.ToLower(m.ID.String()) + ".bin"
+		}
+		if m.ContentType == "" {
+			m.ContentType = media.ApplicationOctetStream
 		}
 	}
 }
@@ -114,29 +110,6 @@ func (m *Media) Prepare(op tidal.Operation) {
 //===========================================================================
 // Data Methods
 //===========================================================================
-
-func (m *Media) SetData(data []byte) {
-	m.data = data
-}
-
-func (m *Media) Data() []byte {
-	return m.data
-}
-
-// Returns true if the checksum of the file data is valid.
-func (m *Media) ValidChecksum() bool {
-	if m.data == nil {
-		return false
-	}
-
-	if m.FileSize != int64(len(m.data)) {
-		return false
-	}
-
-	sum := sha256.Sum256(m.data)
-
-	return bytes.Equal(sum[:], m.Checksum)
-}
 
 // Compare provides a stable total ordering over all persisted Media fields.
 func (m *Media) Compare(other *Media) int {
@@ -184,7 +157,6 @@ func (m *Media) Compare(other *Media) int {
 }
 
 // Equal reports whether two Media values are field-for-field identical.
-// The unexported data field is in-memory only and is excluded from comparison.
 func (m *Media) Equal(other *Media) bool {
 	if m == nil || other == nil {
 		return m == other

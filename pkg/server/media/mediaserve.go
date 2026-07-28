@@ -1,13 +1,9 @@
-//go:build ignore
-
-// FIXME: (v2-store) media/serve is disabled in default builds until fully migrated.
-
 // Package mediaserve mints short-lived public URLs for [models.Media] rows and
 // serves file bytes when a caller presents the matching signed token.
 //
 // In production, [Init] runs during HTTP server construction before routes are
-// registered, wiring [store.Store] and the blob store; [Issue], [Open], and
-// [Handler] use that configuration.
+// registered, wiring [store.Store] and the blob store; [Issue] and [Open] use
+// that configuration. HTTP redeem is handled by [server.ServeSecureMedia].
 package mediaserve
 
 import (
@@ -31,17 +27,17 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// tracer names the [Issue] span; the HTTP redeem path uses the server-injected tracer in [Handler].
-var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/media/serve")
+// tracer names the [Issue] span; the HTTP redeem path is traced by [server.Handler].
+var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/server/media")
 
 //===========================================================================
 // Public constants and types
 //===========================================================================
 
-// RedeemURLPath is origin-relative path prefix through /v1/media/secure (no trailing slash).
+// RedeemURLPath is origin-relative path prefix through /v2/media/secure (no trailing slash).
 // [Issue] appends one more segment (the download filename), then ?token=...
 // It must match the Gin route up to but not including :filename.
-const RedeemURLPath = "/v1/media/secure"
+const RedeemURLPath = "/v2/media/secure"
 
 // IssueRequest describes how to mint a new temporary link for a Media row.
 type IssueRequest struct {
@@ -74,7 +70,7 @@ type OpenResult struct {
 // [Issue], [Open], and [Handler].
 type deps struct {
 	baseURL string
-	st      store.Store
+	st      *store.Store
 	blobs   blobs.Store
 }
 
@@ -89,7 +85,7 @@ func mustDeps() *deps {
 }
 
 // Init configures the package for [Issue], [Open], and [Handler].
-func Init(origin string, st store.Store, blobStore blobs.Store) {
+func Init(origin string, st *store.Store, blobStore blobs.Store) {
 	o := strings.TrimRight(strings.TrimSpace(origin), "/")
 	if o == "" {
 		panic("mediaserve: origin cannot be empty")

@@ -6,6 +6,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/evaluation"
+	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/slugify"
@@ -16,7 +18,7 @@ type Metric struct {
 	Name        string          `json:"name"`
 	Slug        string          `json:"slug"`
 	Description string          `json:"description"`
-	Type        enum.MetricType `json:"type"`
+	Scoring     scoring.Scoring `json:"scoring"`
 	Icon        string          `json:"icon,omitempty"`
 	Widget      enum.Widget     `json:"widget,omitempty"`
 	Options     []*Option       `json:"options,omitempty"`
@@ -24,6 +26,10 @@ type Metric struct {
 	MinScore    float64         `json:"min_score,omitempty"`
 	Step        float64         `json:"step,omitempty"`
 	Value       *float64        `json:"value,omitempty"`
+}
+
+type SystemMetric struct {
+	SystemID int16 `json:"system_id"`
 }
 
 type Option struct {
@@ -47,8 +53,8 @@ func NewMetric(m *models.Metric) *Metric {
 		Name:        m.Name,
 		Slug:        m.Slug,
 		Description: stringValue(m.Description),
-		Type:        m.Type,
-		Icon:        m.Type.Icon(),
+		Scoring:     m.Scoring,
+		Icon:        m.Scoring.Icon(),
 		Widget:      m.Widget,
 		MaxScore:    m.MaxScore,
 		MinScore:    m.MinScore,
@@ -107,7 +113,7 @@ func (m *Metric) Model() (out *models.Metric, err error) {
 		Name:        m.Name,
 		Slug:        m.Slug,
 		Description: nullString(m.Description),
-		Type:        m.Type,
+		Scoring:     m.Scoring,
 		Widget:      m.Widget,
 		MaxScore:    m.MaxScore,
 		MinScore:    m.MinScore,
@@ -146,7 +152,7 @@ func (m *Metric) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.ReadOnlyField("icon"))
 	}
 
-	if m.Type == enum.MetricTypeUnknown {
+	if m.Scoring == scoring.Unknown {
 		err = errors.ValidationError(err, errors.MissingField("type"))
 	}
 
@@ -155,35 +161,35 @@ func (m *Metric) Validate(method string) (err error) {
 	}
 
 	if len(m.Options) > 0 {
-		switch m.Type {
-		case enum.MetricTypeBoolean:
+		switch m.Scoring {
+		case scoring.Boolean:
 			if len(m.Options) != 2 {
 				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 2 options for boolean metric type"))
 			}
-		case enum.MetricTypeThreePointLikert:
+		case scoring.ThreePointLikert:
 			if len(m.Options) != 3 {
 				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 3 options for three point likert metric type"))
 			}
-		case enum.MetricTypeFivePointLikert:
+		case scoring.FivePointLikert:
 			if len(m.Options) != 5 {
 				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 5 options for five point likert metric type"))
 			}
-		case enum.MetricTypeCategorical:
+		case scoring.Categorical:
 			if len(m.Options) == 1 {
 				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for categorical metric type"))
 			}
-		case enum.MetricTypeRanking:
+		case scoring.Ranking:
 			if len(m.Options) == 1 {
 				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for ranking metric type"))
 			}
-		case enum.MetricTypeNumeric:
+		case scoring.Numeric:
 			err = errors.ValidationError(err, errors.IncorrectField("options", "cannot specify options for numeric metric type"))
 		}
 	} else {
-		switch m.Type {
-		case enum.MetricTypeCategorical:
+		switch m.Scoring {
+		case scoring.Categorical:
 			err = errors.ValidationError(err, errors.MissingField("options"))
-		case enum.MetricTypeRanking:
+		case scoring.Ranking:
 			err = errors.ValidationError(err, errors.MissingField("options"))
 		}
 	}
@@ -199,4 +205,12 @@ func (m *Metric) Normalize() {
 	m.Name = strings.TrimSpace(m.Name)
 	m.Slug = strings.TrimSpace(m.Slug)
 	m.Description = strings.TrimSpace(m.Description)
+}
+
+func (m *SystemMetric) Validate(method string) (err error) {
+	return evaluation.ValidateSystemMetric(m.SystemID)
+}
+
+func (m *SystemMetric) Model() (out *models.Metric, err error) {
+	return evaluation.SystemMetric(m.SystemID)
 }

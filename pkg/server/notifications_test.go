@@ -3,13 +3,13 @@ package server_test
 import "testing"
 
 // TestV2NotificationsEndpoints tests all notification endpoints.
-func (s *v2APISuite) TestV2NotificationsEndpoints() {
+func (s *ServerTestSuite) TestV2NotificationsEndpoints() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 notification endpoint coverage (create, retrieve, list, update, delete, and any other endpoints)")
 }
 
 // TestV2NotificationsErrors tests error handling for notification endpoints.
-func (s *v2APISuite) TestV2NotificationsErrors() {
+func (s *ServerTestSuite) TestV2NotificationsErrors() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 notification endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found)")
 }

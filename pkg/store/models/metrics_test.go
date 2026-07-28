@@ -4,10 +4,10 @@ import (
 	"database/sql"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -24,6 +24,9 @@ func (s *modelSuite) TestMetricCRUDConformance() {
 		Table:  "metrics",
 		Create: suite.NewMetric,
 		Update: suite.UpdateMetric,
+		Equal: func(a, b *Metric) bool {
+			return a.Equal(b)
+		},
 	})
 }
 
@@ -32,13 +35,13 @@ func TestMetric_Prepare(t *testing.T) {
 		metric := &Metric{
 			Name:        "Test Metric",
 			Description: sql.NullString{String: "Test Description", Valid: true},
-			Type:        enum.MetricTypeBoolean,
+			Scoring:     scoring.Boolean,
 		}
 		metric.Prepare(tidal.Create)
 		suite.AssertBaseModelPrepared(t, &metric.BaseModel, tidal.Create)
 		require.Equal(t, sql.NullString{String: "Test Description", Valid: true}, metric.Description)
 		require.Equal(t, "test-metric", metric.Slug)
-		require.Equal(t, enum.MetricTypeBoolean, metric.Type)
+		require.Equal(t, scoring.Boolean, metric.Scoring)
 	})
 	t.Run("Update No Slug", func(t *testing.T) {
 		metric := &Metric{
@@ -67,14 +70,14 @@ func TestMetric_ValidateInvalid(t *testing.T) {
 		err       error
 	}{
 		{
-			metric:    &Metric{Name: "", Description: sql.NullString{String: "Test Description", Valid: true}, Type: enum.MetricTypeBoolean},
+			metric:    &Metric{Name: "", Description: sql.NullString{String: "Test Description", Valid: true}, Scoring: scoring.Boolean},
 			operation: tidal.Create,
 			err:       errors.ErrEmptySlug,
 		},
 		{
-			metric:    &Metric{Name: "Test Metric", Description: sql.NullString{String: "Test Description", Valid: true}, Type: enum.MetricTypeUnknown},
+			metric:    &Metric{Name: "Test Metric", Description: sql.NullString{String: "Test Description", Valid: true}, Scoring: scoring.Unknown},
 			operation: tidal.Create,
-			err:       errors.ErrMissingMetricType,
+			err:       errors.ErrMissingMetricScoring,
 		},
 		{
 			metric:    &Metric{BaseModel: suite.MockBase, Name: ""},
@@ -82,9 +85,9 @@ func TestMetric_ValidateInvalid(t *testing.T) {
 			err:       errors.ErrEmptySlug,
 		},
 		{
-			metric:    &Metric{BaseModel: suite.MockBase, Name: "Test Metric 2", Slug: "test-metric-2", Description: sql.NullString{String: "Test Description", Valid: true}, Type: enum.MetricTypeUnknown},
+			metric:    &Metric{BaseModel: suite.MockBase, Name: "Test Metric 2", Slug: "test-metric-2", Description: sql.NullString{String: "Test Description", Valid: true}, Scoring: scoring.Unknown},
 			operation: tidal.Update,
-			err:       errors.ErrMissingMetricType,
+			err:       errors.ErrMissingMetricScoring,
 		},
 	}
 	for i, tc := range testCases {
@@ -92,4 +95,16 @@ func TestMetric_ValidateInvalid(t *testing.T) {
 		err := tc.metric.Validate(tc.operation)
 		require.ErrorIs(t, err, tc.err, "should be able to validate metric: test case %d", i)
 	}
+}
+
+func TestMetric_ValidateUpdateWithoutTask(t *testing.T) {
+	metric := &Metric{
+		BaseModel: suite.MockBase,
+		Name:      "Test Metric",
+		Slug:      "test-metric",
+		Scoring:   scoring.Boolean,
+	}
+
+	metric.Prepare(tidal.Update)
+	require.NotErrorIs(t, metric.Validate(tidal.Update), errors.ErrMissingTaskIdentifier)
 }

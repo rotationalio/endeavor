@@ -13,7 +13,7 @@ import (
 //=============================================================================
 
 // TestV2Status verifies the public /v2/status endpoint is reachable without authentication.
-func (s *v2APISuite) TestV2Status() {
+func (s *ServerTestSuite) TestV2Status() {
 	s.Run("Unauthenticated", func() {
 		rec := s.RequestUnauth(http.MethodGet, "/v2/status", nil)
 		s.Equal(http.StatusOK, rec.Code)
@@ -35,6 +35,20 @@ func (s *v2APISuite) TestV2Status() {
 		s.NotEmpty(out.Version)
 		s.NotEmpty(out.Uptime)
 	})
+
+	s.Run("Unhealthy", func() {
+		s.Srv.Unhealthy()
+		s.T().Cleanup(func() { s.Srv.Healthy() })
+
+		rec := s.RequestUnauth(http.MethodGet, "/v2/status", nil)
+		s.Equal(http.StatusOK, rec.Code)
+
+		var out api.StatusReply
+		s.DecodeJSON(rec, &out)
+		s.Equal("unhealthy", out.Status)
+		s.NotEmpty(out.Version)
+		s.NotEmpty(out.Uptime)
+	})
 }
 
 //=============================================================================
@@ -42,7 +56,7 @@ func (s *v2APISuite) TestV2Status() {
 //=============================================================================
 
 // TestV2Auth verifies first-group list and create routes reject unauthenticated requests.
-func (s *v2APISuite) TestV2Auth() {
+func (s *ServerTestSuite) TestV2Auth() {
 	routes := []struct {
 		name   string
 		method string
