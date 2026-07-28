@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	stdErrors "errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,8 +10,9 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
-	apiV2 "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
@@ -24,26 +24,8 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-// Disables v1 API routes via returning a 503 Service Unavailable error.
-// TODO: remove this once v1 API is completely eliminated.
-func (s *Server) disabledV1Handler(c *gin.Context) {
-	c.JSON(http.StatusServiceUnavailable, apiV2.Reply{Success: false, Error: "v1 API is disabled"})
-}
-
-// disabledV2Handler keeps an intentionally unavailable v2 route visible while
-// its storev2 implementation is being completed.
-func (s *Server) disabledV2Handler(c *gin.Context) {
-	c.JSON(http.StatusServiceUnavailable, apiV2.Error(
-		http.StatusServiceUnavailable,
-		stdErrors.New("storev2 implementation is not available"),
-		"this endpoint is temporarily unavailable while it is being migrated to storev2",
-	))
-}
-
 // Sets up the server's middleware and routes.
 func (s *Server) setupRoutes() (err error) {
-	// TODO: Ensure all of the below setup is necessary and compatible with v2 API.
-
 	// Setup HTML template renderer.
 	// NOTE: this mut be run before any routes are created to support cached static
 	// HTML templates that are rendered from configuration or in memory data.
@@ -123,7 +105,6 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Web UI Routes (Unauthenticated)
-	// TODO: Ensure all of these routes are necessary and compatible with v2 API.
 	uio := s.router.Group("")
 	{
 		uio.GET("/login", s.LoginPage)
@@ -135,7 +116,6 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Web UI routes (authenticated)
-	// TODO: Ensure all of these routes are necessary and compatible with v2 API.
 	ui := s.router.Group("", authenticate)
 	{
 		ui.GET("/", s.Dashboard)
@@ -154,7 +134,7 @@ func (s *Server) setupRoutes() (err error) {
 			profile.GET("/delete", s.DeleteAccount)
 		}
 
-		// TODO: rename this to models
+		// TODO: rename this to models or remove it if we don't need it
 		llms := ui.Group("/llms")
 		{
 			llms.GET("/:id", s.LLMDetailPage)
@@ -229,7 +209,6 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Unauthenticated API Routes
-	// TODO: Ensure all of these routes are necessary and compatible with v2 API;
 	// it was converted from v1 by copying the v1 routes and replacing "v1" with
 	// "v2".
 	v2o := s.router.Group("/v2")
@@ -250,8 +229,7 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.Any("/reset-password", Handler("api.v2.resetPassword", s.QuarterdeckProxyHandler()))
 
 		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
-		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
-		v2o.GET("/oauth/callback/mcp", s.MCPIntegrationOAuthCallback)
+		v2o.GET(strings.TrimPrefix(mcp.IntegrationOAuthCallbackPath, "/v2"), s.MCPIntegrationOAuthCallback)
 
 		// Temporary signed download links for Media rows
 		v2o.GET("/media/secure/:filename", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
@@ -260,8 +238,8 @@ func (s *Server) setupRoutes() (err error) {
 	// Authenticated APIv2 Routes.
 	v2a := s.router.Group("/v2", authenticate)
 	{
-		// FIXME: (v2-store) replace the 503 backup route with storev2 archive generation.
-		v2a.GET("/backup", s.disabledV2Handler)
+		// TODO: update backup/restore system
+		// v2a.GET("/backup", s.FIXME)
 
 		// Compass endpoint
 		compass := v2a.Group("/compass")
@@ -353,7 +331,8 @@ func (s *Server) setupRoutes() (err error) {
 			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
 			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
-			media.PUT("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
+			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
+			media.PATCH("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
 			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
 		}
 
@@ -429,8 +408,8 @@ func (s *Server) setupRoutes() (err error) {
 		tasks := v2a.Group("/tasks")
 		{
 			tasks.GET("/:id", Handler("api.v2.retrieveTask", s.RetrieveTask(taskDetailTemplate)))
-			tasks.GET("/:id/edit", Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
-			tasks.GET("/:id/delete", Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
+			tasks.GET("/:id/edit", htmx.Only, Handler("api.v2.editTaskForm", s.RetrieveTask(taskEditTemplate)))
+			tasks.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskModal", s.RetrieveTask(taskDeleteTemplate)))
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 
@@ -441,6 +420,15 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
 			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
+
+			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
+			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
+			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
+			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
+			tasks.GET("/:id/versions/:version", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
+			tasks.PUT("/:id/versions/:version", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
+			tasks.DELETE("/:id/versions/:version", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
+			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
 		}
 
 		testcases := v2a.Group("/testcases")
@@ -467,6 +455,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			metrics.GET("/:id", Handler("api.v2.retrieveMetric", s.RetrieveMetric(metricDetailTemplate)))
 			metrics.GET("/:id/edit", Handler("api.v2.editMetricForm", s.RetrieveMetric(metricEditTemplate)))
+			metrics.GET("/:id/delete", Handler("api.v2.deleteMetricModal", s.RetrieveMetric(metricDeleteTemplate)))
 			metrics.PUT("/:id", Handler("api.v2.updateMetric", s.UpdateMetric))
 			metrics.DELETE("/:id", Handler("api.v2.deleteMetric", s.DeleteMetric))
 		}
@@ -697,6 +686,12 @@ func (s *Server) setupRoutes() (err error) {
 	return nil
 }
 
+// Disables v1 API routes via returning a 503 Service Unavailable error.
+// TODO: remove this once v1 API is completely eliminated.
+func (s *Server) disabledV1Handler(c *gin.Context) {
+	c.JSON(http.StatusServiceUnavailable, api.Reply{Success: false, Error: "v1 API is disabled"})
+}
+
 // ############################################################################
 // Private Routes API
 // ############################################################################
@@ -770,7 +765,7 @@ func (s *Server) dispatchTaskRoute(c *gin.Context) {
 	// Return a 404 if the handler is not found.
 	if !ok {
 		rlog.ErrorAttrs(context.Background(), "task route not found", slog.String("path", path))
-		c.JSON(http.StatusNotFound, apiV2.Reply{Success: false, Error: "task route not found"})
+		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "task route not found"})
 		return
 	}
 

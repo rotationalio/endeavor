@@ -35,10 +35,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/gimlet/csrf"
-	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/rlog"
 )
@@ -288,7 +286,7 @@ func (s *Server) Serve() (err error) {
 	s.Ready()
 
 	rlog.InfoAttrs(context.Background(), "endeavor server started",
-		slog.String("url", s.URL()),
+		slog.String("url", s.URL().String()),
 		slog.Bool("maintenance", s.conf.Maintenance),
 		slog.String("version", pkg.Version(false)),
 	)
@@ -353,10 +351,11 @@ func (s *Server) Shutdown() (err error) {
 
 // URL returns the endpoint of the server as determined by the configuration and the
 // socket address and port (if specified).
-func (s *Server) URL() string {
+func (s *Server) URL() *url.URL {
 	s.RLock()
 	defer s.RUnlock()
-	return s.url.String()
+	u := *s.url
+	return &u
 }
 
 func (s *Server) setURL(addr net.Addr) {
@@ -404,25 +403,4 @@ func newSpan(c *gin.Context, name string, attributes ...attribute.KeyValue) (con
 	merged = append(merged, routeAttrs...)
 	merged = append(merged, attributes...)
 	return teltrace.StartSpan(c.Request.Context(), tracer, name, trace.WithAttributes(merged...))
-}
-
-// Returns the authenticated entity from the claims, enforcing the specified subject type.
-// If there are no claims on the request, an unauthorized error is returned. If the
-// subject type doesn't match the expected type, a forbidden error is returned.
-func (s *Server) subjectFor(c *gin.Context, subject auth.SubjectType) (id ulid.ULID, err error) {
-	var claims *auth.Claims
-	if claims, err = auth.GetClaims(c); err != nil {
-		return ulid.Null, err
-	}
-
-	var claimsType auth.SubjectType
-	if claimsType, id, err = claims.SubjectID(); err != nil {
-		return ulid.Null, err
-	}
-
-	if claimsType != subject {
-		return ulid.Null, errors.ErrWrongSubjectType
-	}
-
-	return id, nil
 }

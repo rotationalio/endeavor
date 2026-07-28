@@ -148,7 +148,7 @@ func (m *Metric) Prepare(op tidal.Operation) {
 	}
 }
 
-func (m *Metric) Validate(_ tidal.Operation) (err error) {
+func (m *Metric) Validate(op tidal.Operation) (err error) {
 	if m.Slug == "" {
 		err = errors.Join(err, errors.ErrEmptySlug)
 	}
@@ -169,8 +169,9 @@ func (m *Metric) Validate(_ tidal.Operation) (err error) {
 		}
 	}
 
-	// Either TaskID or TaskSlug must be set.
-	if m.TaskID.IsZero() && m.TaskSlug == "" {
+	// New metrics must be associated with a task. Updates identify the existing
+	// metric by ID and do not modify its task association.
+	if op == tidal.Create && m.TaskID.IsZero() && m.TaskSlug == "" {
 		err = errors.Join(err, errors.ErrMissingTaskIdentifier)
 	}
 

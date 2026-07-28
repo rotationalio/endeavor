@@ -2,6 +2,7 @@ package mediaserve_test
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/server"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -97,10 +99,16 @@ func (s *mediaserveE2ESuite) TestMediaserve_e2e_issueHTTPDownload() {
 	uri, err := s.Blobs.Put(ctx, bytes.NewReader(payload))
 	require.NoError(t, err)
 
-	media := &models.Media{Name: "e2e-download.bin", URI: uri}
-	media.SetData(payload)
-	require.NoError(t, s.Store.CreateMedia(ctx, media))
-	require.False(t, media.ID.IsZero())
+	sum := sha256.Sum256(payload)
+	row := &models.Media{
+		Name:        "e2e-download.bin",
+		URI:         uri,
+		FileSize:    int64(len(payload)),
+		Checksum:    sum[:],
+		ContentType: media.DetectType(payload),
+	}
+	require.NoError(t, s.Store.CreateMedia(ctx, row))
+	require.False(t, row.ID.IsZero())
 
 	// Test server must register the same route shape as production (/v2 group + media/secure/:filename).
 	engine := gin.New()
@@ -112,7 +120,7 @@ func (s *mediaserveE2ESuite) TestMediaserve_e2e_issueHTTPDownload() {
 	mediaserve.Init(strings.TrimSuffix(ts.URL, "/"), s.Store, s.Blobs)
 
 	downloadURL, err := mediaserve.Issue(ctx, mediaserve.IssueRequest{
-		MediaID: media.ID,
+		MediaID: row.ID,
 		TTL:     30 * time.Minute,
 		MaxUses: 1,
 	})
