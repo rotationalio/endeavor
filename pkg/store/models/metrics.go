@@ -32,7 +32,7 @@ type Metric struct {
 	MinScore    float64         // The minimum score possible for this metric (if applicable)
 	Step        float64         // The step value for this metric (if applicable)
 	System      bool            // Whether the metric is a system metric (e.g. computed by the system)
-	SystemID    sql.NullInt64   // The unique id of the system metric (if applicable) to load the computed metric.
+	SystemID    sql.NullInt16   // The unique id of the system metric (if applicable) to load the computed metric.
 
 	// Associations
 	Task     *Task  // The task this metric belongs to

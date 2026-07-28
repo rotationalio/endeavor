@@ -91,6 +91,9 @@ var (
 	ErrProviderRequired             = errors.New("provider is required")
 	ErrStoreRequired                = errors.New("store is required")
 
+	// Computed metric errors
+	ErrUnknownComputedMetric = errors.New("unknown computed metric")
+
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
 	ErrNotImplemented = errors.New("this operation is not implemented")
