@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	metricsSlugExistsSQL = `SELECT EXISTS(SELECT 1 FROM metrics WHERE slug=:slug) AS slug_exists`
-	tasksSlugSQL         = `SELECT slug FROM tasks WHERE id=:id`
+	listSystemMetricsForTaskSQL = `SELECT system_id FROM metrics`
+	metricsSlugExistsSQL        = `SELECT EXISTS(SELECT 1 FROM metrics WHERE slug=:slug) AS slug_exists`
+	tasksSlugSQL                = `SELECT slug FROM tasks WHERE id=:id`
 )
 
 //===========================================================================
@@ -44,8 +45,35 @@ func (tx *Txn) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (_ ti
 	return crud.Metrics.List(tx.Tx, filter)
 }
 
-func (tx *Txn) ListSystemMetricsForTask(taskID any, f *filter.Filter) ([]int16, error) {
-	return nil, nil
+func (tx *Txn) ListSystemMetricsForTask(taskIDorSlug any, f *filter.Filter) (out []int16, err error) {
+	if b, ok := tx.Tx.(MetricStore); ok {
+		return b.ListSystemMetricsForTask(taskIDorSlug, f)
+	}
+
+	var taskID ulid.ULID
+	if taskID, err = tx.TaskExists(taskIDorSlug); err != nil {
+		return nil, err
+	}
+
+	f = filter.Where("task_id", tidal.Eq, taskID).And("is_system", tidal.Eq, tidal.True)
+	query := listSystemMetricsForTaskSQL + f.Clause()
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(query, f.Params()...); err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out = make([]int16, 0)
+	for rows.Next() {
+		var systemID int16
+		if err = rows.Scan(&systemID); err != nil {
+			return nil, err
+		}
+		out = append(out, systemID)
+	}
+
+	return out, rows.Err()
 }
 
 // Create a metric inserting a row associated with a given task into the database.
