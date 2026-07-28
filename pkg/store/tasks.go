@@ -42,6 +42,8 @@ const (
 	LEFT JOIN experiments e ON t.id=e.task_id
 	WHERE t.%s=:%s
 	GROUP BY t.id`
+
+	listTaskVersionIDsSQL = `SELECT id FROM task_versions WHERE task_id = :task_id`
 )
 
 //===========================================================================
@@ -222,6 +224,26 @@ func (tx *Txn) CreateCompassAgentTasks(tasks []*models.Task) (created []*models.
 		created = append(created, task)
 	}
 	return created, nil
+}
+
+// Helper function query all of the IDs of the task versions for a task.
+func (tx *Txn) listTaskVersionIDs(taskID ulid.ULID) (out []ulid.ULID, err error) {
+	var rows *sql.Rows
+	if rows, err = tx.Query(listTaskVersionIDsSQL, sql.Named("task_id", taskID)); err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out = make([]ulid.ULID, 0)
+	for rows.Next() {
+		var id ulid.ULID
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+
+	return out, nil
 }
 
 //===========================================================================

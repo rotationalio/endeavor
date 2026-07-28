@@ -164,11 +164,12 @@ type Store struct {
 	OnDeleteExperimentTool   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// GenerationStore callbacks
-	OnListGenerations    func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
-	OnCreateGeneration   func(*models.Generation) (sql.Result, error)
-	OnRetrieveGeneration func(ulid.ULID) (*models.Generation, error)
-	OnUpdateGeneration   func(*models.Generation) error
-	OnDeleteGeneration   func(ulid.ULID) (sql.Result, error)
+	OnListGenerations        func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	OnListGenerationsForTask func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	OnCreateGeneration       func(*models.Generation) (sql.Result, error)
+	OnRetrieveGeneration     func(ulid.ULID) (*models.Generation, error)
+	OnUpdateGeneration       func(*models.Generation) error
+	OnDeleteGeneration       func(ulid.ULID) (sql.Result, error)
 
 	// GenerationMediaStore callbacks
 	OnListGenerationMedia     func(filter.ListFilter) (tidal.Cursor[*models.GenerationMedia], error)

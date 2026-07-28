@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -19,7 +20,7 @@ func TestGenerationListOmitsMissingParents(t *testing.T) {
 	t.Run("ExperimentParent", func(t *testing.T) {
 		out := api.NewGenerationList(nil, &api.GenerationListQuery{
 			PageQuery:    paging.PageQuery{PageSize: 25, Offset: 0},
-			ExperimentID: "01KX1234567890ABCDEFGHJKL",
+			ExperimentID: ulid.MustParse("01KYMRNCXY7Z6WXK6EVFHWXKSF"),
 		})
 
 		raw, err := json.Marshal(out)
@@ -34,7 +35,7 @@ func TestGenerationListOmitsMissingParents(t *testing.T) {
 	t.Run("TaskVersionParent", func(t *testing.T) {
 		out := api.NewGenerationList(nil, &api.GenerationListQuery{
 			PageQuery:     paging.PageQuery{PageSize: 25, Offset: 0},
-			TaskVersionID: "01KX0987654321LMNOPQRSTUV",
+			TaskVersionID: ulid.MustParse("01KYMRNK1JNQNW8T9EFKJJV4BE"),
 		})
 
 		raw, err := json.Marshal(out)

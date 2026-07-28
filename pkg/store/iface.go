@@ -218,6 +218,7 @@ type ExperimentToolStore interface {
 
 type GenerationStore interface {
 	ListGenerations(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	ListGenerationsForTask(taskID sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.Generation], error)
 	CreateGeneration(*models.Generation) (sql.Result, error)
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
 	UpdateGeneration(*models.Generation) error
