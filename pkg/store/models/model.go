@@ -58,6 +58,7 @@ type Model struct {
 	Provider     *Provider                // The provider that hosts this model
 	License      *License                 // The license that governs use of this model
 	RestrictedBy []*ModelGovernancePolicy // The governance policies that restrict this model
+	Usage        *Usage                   // The usage information for the model
 }
 
 var (
