@@ -267,7 +267,7 @@
                     <div id="testCasesButtons"></div>
                   </div>
                   <!-- Test Cases -->
-                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases" hx-swap="innerHTML transition:true"
+                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases/select?context_type={{ .InputType }}" hx-swap="innerHTML transition:true"
                     hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
                   </div>
                 </div>
