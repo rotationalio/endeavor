@@ -46,17 +46,17 @@ func UpdateTaskVersion(t *models.TaskVersion) {
 	t.UsageID = ulid.NullULID{}
 }
 
-// NewTaskEnvironment returns a task environment association for conformance tests.
-func NewTaskEnvironment() *models.TaskEnvironment {
-	return &models.TaskEnvironment{
+// NewDeployedTask returns a task environment association for conformance tests.
+func NewDeployedTask() *models.DeployedTask {
+	return &models.DeployedTask{
 		TaskVersionID: TaskVersionID,
 		EnvironmentID: EnvironmentID,
 		ProviderID:    ulid.NullULID{ULID: ProviderID, Valid: true},
 	}
 }
 
-// UpdateTaskEnvironment mutates a task environment association for update tests.
-func UpdateTaskEnvironment(t *models.TaskEnvironment) {
+// UpdateDeployedTask mutates a task environment association for update tests.
+func UpdateDeployedTask(t *models.DeployedTask) {
 	t.ProviderID = ulid.NullULID{}
 	t.IsDeprecated = true
 }

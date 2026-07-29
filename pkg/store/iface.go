@@ -73,7 +73,7 @@ type CompleteStore interface {
 	ReviewStore
 	SchemaStore
 	ScoreStore
-	TaskEnvironmentStore
+	DeployedTaskStore
 	TaskStore
 	TaskTestCaseStore
 	TaskVersionIntegrationStore
@@ -411,12 +411,13 @@ type ScoreStore interface {
 	DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error)
 }
 
-type TaskEnvironmentStore interface {
-	ListTaskEnvironments(filter.ListFilter) (tidal.Cursor[*models.TaskEnvironment], error)
-	CreateTaskEnvironment(*models.TaskEnvironment) (sql.Result, error)
-	RetrieveTaskEnvironment(taskVersionID, environmentID ulid.ULID) (*models.TaskEnvironment, error)
-	UpdateTaskEnvironment(*models.TaskEnvironment) error
-	DeleteTaskEnvironment(taskVersionID, environmentID ulid.ULID) (sql.Result, error)
+type DeployedTaskStore interface {
+	ListDeployedTasks(filter.ListFilter) (tidal.Cursor[*models.DeployedTask], error)
+	CreateDeployedTask(*models.DeployedTask) (sql.Result, error)
+	LatestDeployedTask(taskULIDorSlug sql.NamedArg, environmentID ulid.ULID) (*models.DeployedTask, error)
+	RetrieveDeployedTask(taskVersionID, environmentID ulid.ULID) (*models.DeployedTask, error)
+	UpdateDeployedTask(*models.DeployedTask) error
+	DeleteDeployedTask(taskVersionID, environmentID ulid.ULID) (sql.Result, error)
 }
 
 type TaskStore interface {

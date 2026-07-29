@@ -247,12 +247,45 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 // Task and Deployment
 //============================================================================
 
+// Returns a list of all environments and the latest task version that is deployed to
+// that environment along with the status information for the task version.
 func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// var (
-	// 	out *api.TaskDeployment
-	// )
+	var (
+		err    error
+		taskID any
+		envs   []*models.Environment
+		out    *api.TaskEnvironments
+	)
 
-	out := &api.TaskDeployment{}
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	out = &api.TaskEnvironments{}
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
+			return s.ReplyStoreError(err, resource.Environment)
+		}
+
+		out.Environments = make([]*api.TaskDeployment, 0, len(envs))
+		for _, env := range envs {
+			// Retrieve the latest task version deployed to this environment.
+			var deployed *models.DeployedTask
+			if deployed, err = tx.LatestDeployedTask(taskID, env.ID); err != nil {
+				if !errors.Is(err, errors.ErrNotFound) {
+					return s.ReplyStoreError(err, resource.DeployedTask)
+				}
+			}
+
+			info := api.NewTaskDeployment(env, deployed)
+			out.Environments = append(out.Environments, info)
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -384,8 +417,9 @@ func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 		}
 
 		// Create the environment associations in the database
+		// TODO: should these associations be created in the store?
 		for _, environmentID := range environmentsIDs {
-			assoc := &models.TaskEnvironment{
+			assoc := &models.DeployedTask{
 				TaskVersionID: version.ID,
 				ProviderID:    ulid.NullULID{Valid: false},
 				IsDeprecated:  false,
@@ -395,7 +429,7 @@ func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 				return s.ReplyStoreError(err, resource.Environment)
 			}
 
-			if _, err = tx.CreateTaskEnvironment(assoc); err != nil {
+			if _, err = tx.CreateDeployedTask(assoc); err != nil {
 				return s.ReplyStoreError(err, resource.TaskVersion)
 			}
 		}

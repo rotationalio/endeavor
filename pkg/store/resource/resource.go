@@ -44,6 +44,7 @@ const (
 	Schema
 	Task
 	TaskVersion
+	DeployedTask
 	TestCase
 	TestCaseVersion
 	TestCaseAttachment
@@ -81,6 +82,7 @@ var resourceNames = []string{
 	"schema",
 	"task",
 	"task_version",
+	"deployed_task",
 	"test_case",
 	"test_case_version",
 	"test_case_attachment",

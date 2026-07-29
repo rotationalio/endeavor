@@ -342,12 +342,13 @@ CREATE TABLE IF NOT EXISTS task_versions (
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
--- Task Environments are a many-to-many association between task versions and environments.
-CREATE TABLE IF NOT EXISTS task_environments (
+-- Deployed Tasks are a many-to-many association between task versions and environments.
+CREATE TABLE IF NOT EXISTS deployed_tasks (
     task_version_id BLOB NOT NULL,
     environment_id  BLOB NOT NULL,
     provider_id     BLOB DEFAULT NULL,
     is_deprecated   BOOLEAN DEFAULT FALSE,
+    deployed_on     DATETIME DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (task_version_id, environment_id),

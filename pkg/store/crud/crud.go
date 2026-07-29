@@ -65,7 +65,7 @@ var (
 	IntegrationCategories   = NewComposite[*models.IntegrationCategory]("integration_categories", "integration_id", "category_id")
 	ProviderCredentials     = NewComposite[*models.ProviderCredential]("provider_credentials", "provider_id", "secret_id")
 	Scores                  = NewComposite[*models.Score]("scores", "reviewer_id", "generation_id", "metric_id")
-	TaskEnvironments        = NewComposite[*models.TaskEnvironment]("task_environments", "task_version_id", "environment_id")
+	DeployedTasks           = NewComposite[*models.DeployedTask]("deployed_tasks", "task_version_id", "environment_id")
 	TaskTestCases           = NewComposite[*models.TaskTestCase]("task_test_cases", "task_id", "test_case_id")
 	TaskVersionIntegrations = NewComposite[*models.TaskVersionIntegration]("task_version_integrations", "task_version_id", "integration_id")
 	TestCaseAttachments     = NewComposite[*models.TestCaseAttachment]("test_case_attachments", "test_case_version_id", "media_id")
