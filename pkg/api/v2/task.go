@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 	"go.rtnl.ai/x/slugify"
 )
@@ -246,6 +247,20 @@ type TaskVersionListQuery struct {
 	paging.PageQuery
 }
 
+// Returns a list of experiments that are not associated with a task version along
+// with the available environments to assign the task version to.
+type TaskVersionsOptions struct {
+	Experiments  []*Experiment  `json:"experiments"`
+	Environments []*Environment `json:"environments"`
+}
+
+// TaskVersionForm allows the front end to create a new task version in the specified environment(s).
+type TaskVersionForm struct {
+	Experiment   string   `json:"experiment_id"` // The ULID or slug of the experiment to deploy.
+	Environments []string `json:"environments"`  // The ULIDs or slugs of the environments to deploy the task version to.
+	Version      string   `json:"version"`       // The semantic version of the task version to deploy.
+}
+
 func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
 	if v == nil {
 		return nil
@@ -270,9 +285,75 @@ func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
 	return out
 }
 
-// Returns a list of experiments that are not associated with a task version along
-// with the available environments to assign the task version to.
-type TaskVersionsOptions struct {
-	Experiments  []*Experiment  `json:"experiments"`
-	Environments []*Environment `json:"environments"`
+//============================================================================
+// TaskVersionForm
+//============================================================================
+
+func (f *TaskVersionForm) Normalize() {
+	f.Experiment = strings.TrimSpace(f.Experiment)
+	for i, env := range f.Environments {
+		f.Environments[i] = strings.TrimSpace(env)
+	}
+	f.Version = strings.TrimSpace(f.Version)
+}
+
+// All this does is parse the semantic version and add it to the task version model.
+func (f *TaskVersionForm) Model() *models.TaskVersion {
+	out := &models.TaskVersion{}
+	out.Version, _ = semver.Parse(f.Version)
+	return out
+}
+
+func (f *TaskVersionForm) Validate() (err error) {
+	f.Normalize()
+	err = errors.ValidationError(err, ValidateIdentifier("experiment_id", f.Experiment))
+
+	if len(f.Environments) == 0 {
+		err = errors.ValidationError(err, errors.MissingField("environments"))
+	} else {
+		for i, env := range f.Environments {
+			if ferr := ValidateIdentifier("environments", env); ferr != nil {
+				err = errors.ValidationError(err, ferr.SubfieldArray("environments", i))
+			}
+		}
+	}
+
+	if f.Version != "" {
+		if _, ferr := semver.Parse(f.Version); ferr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("version", "must be a valid semantic version"))
+		}
+	}
+
+	return err
+}
+
+func (f *TaskVersionForm) ExperimentID() (any, *errors.HTTPError) {
+	if uid, err := ulid.Parse(f.Experiment); err == nil {
+		return uid, nil
+	}
+
+	if err := slugify.Validate(f.Experiment); err == nil {
+		return f.Experiment, nil
+	}
+
+	return nil, Error(http.StatusNotFound, errors.ErrNotFound, "unknown identifier for experiment")
+}
+
+func (f *TaskVersionForm) EnvironmentsIDs() (out []any, herr *errors.HTTPError) {
+	out = make([]any, 0, len(f.Environments))
+	for _, env := range f.Environments {
+		if uid, err := ulid.Parse(env); err == nil {
+			out = append(out, uid)
+			continue
+		}
+
+		if err := slugify.Validate(env); err == nil {
+			out = append(out, env)
+			continue
+		}
+
+		return nil, Error(http.StatusNotFound, errors.ErrNotFound, "unknown identifier for environment")
+	}
+
+	return out, nil
 }

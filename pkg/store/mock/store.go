@@ -125,6 +125,7 @@ type Store struct {
 	OnEnsureEnvironment   func() error
 	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
+	OnEnvironmentExists   func(sql.NamedArg) (ulid.ULID, error)
 	OnRetrieveEnvironment func(sql.NamedArg) (*models.Environment, error)
 	OnUpdateEnvironment   func(*models.Environment) error
 	OnDeleteEnvironment   func(sql.NamedArg) (sql.Result, error)

@@ -18,6 +18,7 @@ const (
 	EnsureEnvironment   = "EnsureEnvironment"
 	ListEnvironments    = "ListEnvironments"
 	CreateEnvironment   = "CreateEnvironment"
+	EnvironmentExists   = "EnvironmentExists"
 	RetrieveEnvironment = "RetrieveEnvironment"
 	UpdateEnvironment   = "UpdateEnvironment"
 	DeleteEnvironment   = "DeleteEnvironment"
@@ -48,6 +49,14 @@ func (s *Store) CreateEnvironment(environment *models.Environment) (sql.Result, 
 		return s.OnCreateEnvironment(environment)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateEnvironment))
+}
+
+func (s *Store) EnvironmentExists(id sql.NamedArg) (ulid.ULID, error) {
+	if s.OnEnvironmentExists != nil {
+		s.calls[EnvironmentExists]++
+		return s.OnEnvironmentExists(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", EnvironmentExists))
 }
 
 func (s *Store) RetrieveEnvironment(id sql.NamedArg) (*models.Environment, error) {

@@ -105,7 +105,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 			// Persist the new agent on the session so follow-up Compass HTMX calls
 			// (e.g. generate tasks, create tasks) can resolve /v1/agents/:id/tasks.
 			s.BindStudioSession(c, StudioViewAgent(agent.ID))
-			htmx.TriggerCreateEvent(c, htmx.HTMXAgent)
+			htmx.TriggerCreateEvent(c, resource.Agent)
 		} else {
 			htmx.Redirect(c, http.StatusSeeOther, "/agents/"+agent.Slug)
 		}
@@ -185,7 +185,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	// Return update trigger event if an HTMX request.
 	if htmx.IsHTMXRequest(c) {
 		// TODO: Update the agent session.
-		htmx.TriggerUpdateEvent(c, htmx.HTMXAgent)
+		htmx.TriggerUpdateEvent(c, resource.Agent)
 		return
 	}
 
@@ -211,7 +211,7 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	telemetry.DecrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Return delete trigger event if an HTMX request.
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXAgent) {
+	if htmx.TriggerDeleteEvent(c, resource.Agent) {
 		return
 	}
 

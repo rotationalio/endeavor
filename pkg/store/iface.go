@@ -169,6 +169,8 @@ type EnvironmentStore interface {
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	EnvironmentExists(sql.NamedArg) (ulid.ULID, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	RetrieveEnvironment(sql.NamedArg) (*models.Environment, error)
 	UpdateEnvironment(*models.Environment) error
 	DeleteEnvironment(sql.NamedArg) (sql.Result, error)

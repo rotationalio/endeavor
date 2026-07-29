@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
@@ -16,6 +17,7 @@ import (
 
 const (
 	countEnvironmentsSQL = "SELECT COUNT(id) FROM environments"
+	environmentExistsSQL = "SELECT id FROM environments WHERE %s = :%s"
 )
 
 //===========================================================================
@@ -92,6 +94,22 @@ func (tx *Txn) CreateEnvironment(environment *models.Environment) (_ sql.Result,
 	}
 
 	return crud.Environments.Create(tx.Tx, environment)
+}
+
+func (tx *Txn) EnvironmentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return ulid.Zero, err
+	}
+
+	if b, ok := tx.Tx.(EnvironmentStore); ok {
+		return b.EnvironmentExists(arg)
+	}
+
+	if err = tx.QueryRow(fmt.Sprintf(environmentExistsSQL, arg.Name, arg.Name), arg).Scan(&uid); err != nil {
+		return ulid.Zero, err
+	}
+	return uid, nil
 }
 
 func (tx *Txn) RetrieveEnvironment(ulidOrSlug any) (_ *models.Environment, err error) {
