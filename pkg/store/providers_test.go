@@ -58,6 +58,38 @@ func (s *storeSuite) TestProviderCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
+// TestProviderDeleteCleansUpOrphanModels verifies that unreferenced provider
+// models are deleted while models used by experiments are retained and restricted.
+func (s *storeSuite) TestProviderDeleteCleansUpOrphanModels() {
+	ctx := s.Context()
+
+	provider := suite.NewProvider()
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, provider))
+
+	orphan := suite.NewModel()
+	orphan.ProviderID = ulid.NullULID{ULID: provider.ID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateModel(ctx, orphan))
+
+	referenced := suite.NewModel()
+	referenced.ProviderID = ulid.NullULID{ULID: provider.ID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateModel(ctx, referenced))
+
+	experiment := suite.NewExperiment()
+	experiment.ModelID = ulid.NullULID{ULID: referenced.ID, Valid: true}
+	experiment.Name = fmt.Sprintf("Provider cleanup experiment %s", ulid.MakeSecure())
+	require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
+
+	require.NoError(s.T(), s.Store.DeleteProvider(ctx, provider.ID))
+
+	_, err := s.Store.RetrieveModel(ctx, orphan.ID)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+
+	retained, err := s.Store.RetrieveModel(ctx, referenced.ID)
+	require.NoError(s.T(), err)
+	require.False(s.T(), retained.ProviderID.Valid)
+	require.True(s.T(), retained.Restricted)
+}
+
 // TestProviderDuplicateSlug verifies global slug uniqueness is enforced.
 func (s *storeSuite) TestProviderDuplicateSlug() {
 	ctx := s.Context()

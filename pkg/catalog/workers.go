@@ -157,6 +157,14 @@ func (w *providerCatalogSyncWorker) Do(ctx context.Context, info *radish.TaskInf
 	return r.run(ctx)
 }
 
+// EnqueueProviderSync queues an immediate catalog sync for the provider.
+func EnqueueProviderSync(ctx context.Context, providerID ulid.ULID) error {
+	_, err := daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &ProviderCatalogSyncTask{
+		ProviderID: providerID,
+	})
+	return err
+}
+
 //===============================================
 // Lifecycle
 //===============================================
