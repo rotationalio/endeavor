@@ -191,9 +191,10 @@ type TaskVersion struct {
 	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
 
 	// Associations
-	Task       *Task       // The task this version belongs to.
-	Experiment *Experiment // The experiment this version is associated with (if any).
-	Usage      *Usage      // The usage information for the task version.
+	Task         *Task              // The task this version belongs to.
+	Experiment   *Experiment        // The experiment this version is associated with (if any).
+	Environments []*TaskEnvironment // The environments this version is deployed to (if any).
+	Usage        *Usage             // The usage information for the task version.
 }
 
 var (
@@ -210,6 +211,10 @@ var taskVersionFields = [8]string{
 	"horizon",
 	"created",
 	"modified",
+}
+
+func (t *TaskVersion) Status() string {
+	return ""
 }
 
 func (t *TaskVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
@@ -271,6 +276,11 @@ type TaskEnvironment struct {
 	IsDeprecated  bool             // Marks this deployment association as deprecated.
 	Created       fields.Timestamp // The time the row was created.
 	Modified      fields.Timestamp // The time the row was modified.
+
+	// Associations
+	TaskVersion *TaskVersion // The task version this environment is associated with.
+	Environment *Environment // The environment this task version is deployed to.
+	Provider    *Provider    // The provider this task version is deployed to.
 }
 
 var (

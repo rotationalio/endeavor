@@ -15,12 +15,22 @@ import (
 //===========================================================================
 
 const (
+	EnsureEnvironment   = "EnsureEnvironment"
 	ListEnvironments    = "ListEnvironments"
 	CreateEnvironment   = "CreateEnvironment"
+	EnvironmentExists   = "EnvironmentExists"
 	RetrieveEnvironment = "RetrieveEnvironment"
 	UpdateEnvironment   = "UpdateEnvironment"
 	DeleteEnvironment   = "DeleteEnvironment"
 )
+
+func (s *Store) EnsureEnvironment() error {
+	if s.OnEnsureEnvironment != nil {
+		s.calls[EnsureEnvironment]++
+		return s.OnEnsureEnvironment()
+	}
+	panic(errors.Fmt("%s callback is not mocked", EnsureEnvironment))
+}
 
 func (s *Store) ListEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.Environment], error) {
 	if s.OnListEnvironments != nil {
@@ -39,6 +49,14 @@ func (s *Store) CreateEnvironment(environment *models.Environment) (sql.Result, 
 		return s.OnCreateEnvironment(environment)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateEnvironment))
+}
+
+func (s *Store) EnvironmentExists(id sql.NamedArg) (ulid.ULID, error) {
+	if s.OnEnvironmentExists != nil {
+		s.calls[EnvironmentExists]++
+		return s.OnEnvironmentExists(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", EnvironmentExists))
 }
 
 func (s *Store) RetrieveEnvironment(id sql.NamedArg) (*models.Environment, error) {

@@ -122,8 +122,10 @@ type Store struct {
 	OnCompareAndSwapCofferSecret func(string, ulid.ULID, []byte, []byte, []byte) error
 
 	// EnvironmentStore callbacks
+	OnEnsureEnvironment   func() error
 	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
+	OnEnvironmentExists   func(sql.NamedArg) (ulid.ULID, error)
 	OnRetrieveEnvironment func(sql.NamedArg) (*models.Environment, error)
 	OnUpdateEnvironment   func(*models.Environment) error
 	OnDeleteEnvironment   func(sql.NamedArg) (sql.Result, error)
@@ -164,11 +166,12 @@ type Store struct {
 	OnDeleteExperimentTool   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// GenerationStore callbacks
-	OnListGenerations    func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
-	OnCreateGeneration   func(*models.Generation) (sql.Result, error)
-	OnRetrieveGeneration func(ulid.ULID) (*models.Generation, error)
-	OnUpdateGeneration   func(*models.Generation) error
-	OnDeleteGeneration   func(ulid.ULID) (sql.Result, error)
+	OnListGenerations        func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	OnListGenerationsForTask func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	OnCreateGeneration       func(*models.Generation) (sql.Result, error)
+	OnRetrieveGeneration     func(ulid.ULID) (*models.Generation, error)
+	OnUpdateGeneration       func(*models.Generation) error
+	OnDeleteGeneration       func(ulid.ULID) (sql.Result, error)
 
 	// GenerationMediaStore callbacks
 	OnListGenerationMedia     func(filter.ListFilter) (tidal.Cursor[*models.GenerationMedia], error)

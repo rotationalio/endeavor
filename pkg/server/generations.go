@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -24,14 +23,9 @@ import (
 // ListGenerations returns a paginated list of generations.
 func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err            error
-		in             *api.GenerationListQuery
-		listFilter     *filter.Filter
-		out            []*models.Generation
-		experimentID   ulid.ULID
-		taskVersionID  ulid.ULID
-		hasExperiment  bool
-		hasTaskVersion bool
+		err error
+		in  *api.GenerationListQuery
+		out []*models.Generation
 	)
 
 	in = &api.GenerationListQuery{}
@@ -39,28 +33,11 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
 	}
 
-	if experimentID, hasExperiment, err = api.ParseOptionalULID("experiment_id", in.ExperimentID); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
-	}
-	if taskVersionID, hasTaskVersion, err = api.ParseOptionalULID("task_version_id", in.TaskVersionID); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
 	}
 
-	if hasExperiment && hasTaskVersion {
-		return api.Error(http.StatusBadRequest, errors.ValidationError(nil,
-			errors.IncorrectField("experiment_id", "both experiment_id and task_version_id cannot be provided"),
-		), "could not validate generation list query")
-	}
-
-	listFilter = in.Filter(DefaultListOrder)
-	switch {
-	case hasExperiment:
-		listFilter = listFilter.Where("experiment_id", filter.Eq, experimentID)
-	case hasTaskVersion:
-		listFilter = listFilter.Where("task_version_id", filter.Eq, taskVersionID)
-	}
-
-	if out, err = s.store.ListGenerations(ctx, listFilter); err != nil {
+	if out, err = s.store.ListGenerations(ctx, in.Filter(DefaultListOrder)); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
@@ -68,13 +45,40 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	return nil
 }
 
-// ListTaskGenerations returns a paginated list of production generations for a task.
+// ListTaskGenerations returns a paginated list of production generations for a task and
+// excludes any generations associated with the task that are related to an experiment.
 func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// var (
-	// 	out *api.GenerationList
-	// )
+	var (
+		err         error
+		in          *api.GenerationListQuery
+		taskID      any
+		generations []*models.Generation
+		out         *api.GenerationList
+	)
 
-	out := &api.GenerationList{}
+	in = &api.GenerationListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
+	}
+
+	// No experiment ID filtering is supported for task generations.
+	if !in.ExperimentID.IsZero() {
+		return api.Error(http.StatusBadRequest, errors.ValidationError(nil, errors.IncorrectField("experiment_id", "cannot filter by experiment_id for task generations")), "experiment_id is not supported for task generations")
+	}
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if generations, err = s.store.ListGenerationsForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
+		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	out = api.NewGenerationList(generations, in)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
