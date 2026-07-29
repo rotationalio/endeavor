@@ -30,6 +30,7 @@ type Experiment struct {
 	TaskID         ulid.ULID
 	UsageID        ulid.NullULID
 	ModelID        ulid.NullULID
+	ModelName      sql.NullString
 	InputType      sql.NullString
 	InputModality  modality.Modality
 	InputSchemaID  ulid.NullULID

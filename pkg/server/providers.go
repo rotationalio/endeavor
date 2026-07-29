@@ -125,7 +125,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerCreateEvent(c, htmx.HTMXProvider)
+		htmx.TriggerCreateEvent(c, resource.Provider)
 	}
 
 	c.JSON(http.StatusCreated, api.NewProvider(provider))
@@ -214,7 +214,7 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerUpdateEvent(c, htmx.HTMXProvider)
+		htmx.TriggerUpdateEvent(c, resource.Provider)
 	}
 
 	c.JSON(http.StatusOK, api.NewProvider(provider))
@@ -266,7 +266,7 @@ func (s *Server) DeleteProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerDeleteEvent(c, htmx.HTMXProvider)
+		htmx.TriggerDeleteEvent(c, resource.Provider)
 	}
 
 	c.Status(http.StatusNoContent)
@@ -676,7 +676,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerCreateEvent(c, htmx.HTMXProviderCredential)
+		htmx.TriggerCreateEvent(c, resource.ProviderCredential)
 	}
 
 	c.JSON(http.StatusCreated, api.NewProviderCredential(row))
@@ -778,7 +778,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerUpdateEvent(c, htmx.HTMXProviderCredential)
+		htmx.TriggerUpdateEvent(c, resource.ProviderCredential)
 	}
 
 	c.JSON(http.StatusOK, api.NewProviderCredential(current))
@@ -825,7 +825,7 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerDeleteEvent(c, htmx.HTMXProviderCredential)
+		htmx.TriggerDeleteEvent(c, resource.ProviderCredential)
 	}
 
 	c.Status(http.StatusNoContent)

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -107,4 +108,34 @@ func (b *BAO) IsZero() bool {
 		b.KPIs.IsZero() &&
 		len(b.EndUsers) == 0 &&
 		b.Sponsor.IsZero())
+}
+
+//=============================================================================
+// API helpers
+//=============================================================================
+
+// Decode KPIs from the JSON array to the API struct.
+func (b *BAO) DedcodeKPIs() []KPI {
+	if b.KPIs.IsZero() {
+		return nil
+	}
+
+	var kpis []KPI
+	if err := json.Unmarshal(b.KPIs, &kpis); err != nil {
+		return nil
+	}
+	return kpis
+}
+
+// Decode Sponsor from the JSON object to the API struct.
+func (b *BAO) DecodeSponsor() *Sponsor {
+	if b.Sponsor.IsZero() {
+		return nil
+	}
+
+	var sponsor Sponsor
+	if err := json.Unmarshal(b.Sponsor, &sponsor); err != nil {
+		return nil
+	}
+	return &sponsor
 }

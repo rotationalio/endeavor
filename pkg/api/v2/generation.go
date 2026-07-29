@@ -6,8 +6,11 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -41,8 +44,8 @@ type Generation struct {
 // GenerationList is the paginated list response for generations.
 type GenerationList struct {
 	Page          *paging.Page  `json:"page"`
-	ExperimentID  string        `json:"experiment_id,omitzero"`
-	TaskVersionID string        `json:"task_version_id,omitzero"`
+	ExperimentID  ulid.ULID     `json:"experiment_id,omitzero"`
+	TaskVersionID ulid.ULID     `json:"task_version_id,omitzero"`
 	Generations   []*Generation `json:"generations"`
 }
 
@@ -50,8 +53,8 @@ type GenerationList struct {
 // experiment_id or task_version_id may be provided.
 type GenerationListQuery struct {
 	paging.PageQuery
-	ExperimentID  string `json:"experiment_id,omitzero" form:"experiment_id"`
-	TaskVersionID string `json:"task_version_id,omitzero" form:"task_version_id"`
+	ExperimentID  ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id"`
+	TaskVersionID ulid.ULID `json:"task_version_id,omitzero" form:"task_version_id"`
 }
 
 // NewGeneration converts a store generation into an API generation.
@@ -102,6 +105,28 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 	}
 
 	return out
+}
+
+func (q *GenerationListQuery) Validate() (err error) {
+	err = q.PageQuery.Validate()
+
+	if !q.ExperimentID.IsZero() && !q.TaskVersionID.IsZero() {
+		err = errors.ValidationError(err, errors.OneOfTooMany("experiment_id", "task_version_id"))
+	}
+
+	return err
+}
+
+func (q *GenerationListQuery) Filter(order string) (filter *filter.Filter) {
+	filter = q.PageQuery.Filter(order)
+	switch {
+	case !q.ExperimentID.IsZero():
+		filter = filter.Where("experiment_id", tidal.Eq, q.ExperimentID)
+	case !q.TaskVersionID.IsZero():
+		filter = filter.Where("task_version_id", tidal.Eq, q.TaskVersionID)
+	}
+
+	return filter
 }
 
 //=============================================================================
