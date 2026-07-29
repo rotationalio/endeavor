@@ -458,7 +458,12 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 		return herr
 	}
 
-	c.JSON(http.StatusOK, result)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     result,
+		HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
+		HTMLData: scene.New(c).WithAPIData(result),
+	})
 	return nil
 }
 
