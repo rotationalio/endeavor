@@ -235,6 +235,15 @@ func (s Scene) TaskVersionList() *api.TaskVersionList {
 	return nil
 }
 
+func (s Scene) TaskVersionsOptions() *api.TaskVersionsOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskVersionsOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) TaskDeployment() *api.TaskDeployment {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.TaskDeployment); ok {
