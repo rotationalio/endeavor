@@ -356,7 +356,7 @@ func (s *Server) setupRoutes() (err error) {
 		// UI auth type routes (no JSON API documentation)
 		authTypes := v2a.Group("/auth-types", htmx.Only)
 		{
-			authTypes.GET("", Handler("ui.v2.listAuthTypes", s.ListAuthTypes()))
+			authTypes.GET("/providers/:provider_type", Handler("ui.v2.listAuthTypes", s.ListAuthTypes()))
 			authTypes.GET("/:auth_type", Handler("ui.v2.retrieveAuthTypeCredential", s.RetrieveAuthTypeCredential()))
 		}
 
