@@ -85,6 +85,26 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
   });
 });
 
+// Show the result of a provider connectivity check. The endpoint returns a
+// successful HTTP response even when the provider itself is unreachable, so
+// inspect the response body's success field instead of only the HTTP status.
+document.body.addEventListener("htmx:afterRequest", (event) => {
+  if (event.detail.elt?.id !== "testConnectionButton" || !event.detail.successful) return;
+
+  try {
+    const result = JSON.parse(event.detail.xhr.responseText);
+    const notyf = new Notyf({ duration: 5000, ripple: false });
+
+    if (result.success) {
+      notyf.success("Provider connection successful.");
+    } else {
+      notyf.error(result.error || "Provider connection failed.");
+    }
+  } catch (error) {
+    console.error("Failed to parse provider connectivity response:", error);
+  }
+});
+
 // Toggle a password field between masked and visible text.
 function toggleProviderPassword(event) {
   const button = event.currentTarget;
