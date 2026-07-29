@@ -19,6 +19,7 @@
         <div id="providerInputContainer"></div>
     </div>
     <div class="modal-footer">
+        <div id="testConnectionResult" class="w-100 mb-3"></div>
         <div class="w-100 d-flex align-items-center gap-2">
             <i class="fa-solid fa-lock"></i>
             <p class="mb-0">Credentials are stored securely and will not be shown again after saving.</p>
@@ -28,9 +29,10 @@
                 Cancel
             </button>
             <div class="d-flex gap-2">
-                <button type="button" id="testConnectionButton" class="btn btn-primary"
+                <button type="button" id="testConnectionButton" class="btn btn-outline-secondary"
                     hx-post="/v2/providers/test-connectivity" hx-include="#addProviderForm" hx-ext="form-json"
-                    hx-swap="none" hx-disabled-elt="#testConnectionButton">
+                    hx-target="#testConnectionResult" hx-swap="innerHTML"
+                    hx-disabled-elt="#testConnectionButton">
                     Test Connection
                 </button>
                 <button type="submit" id="addProviderButton" class="btn btn-primary">
