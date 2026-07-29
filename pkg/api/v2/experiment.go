@@ -277,13 +277,13 @@ func (e *Experiment) Normalize() {
 }
 
 // Decode the prompts from a JSON array to a slice of Prompt objects.
-func (e *Experiment) DecodedPrompts() []Prompt {
+func (e *Experiment) DecodedPrompts() ([]Prompt, error) {
 	if e.Prompts.IsZero() {
-		return nil
+		return nil, nil
 	}
 	var prompts []Prompt
 	if err := json.Unmarshal(e.Prompts, &prompts); err != nil {
-		return nil
+		return nil, err
 	}
-	return prompts
+	return prompts, nil
 }

@@ -34,7 +34,7 @@
     </div>
 
     <!-- Right now the way we run an experiment is by updating the status to "ready" -->
-    <form class="d-none" id="runExperimentForm" hx-patch="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
+    <form class="d-none" id="runExperimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
       <input type="hidden" name="status" value="ready">
     </form>
 
@@ -188,7 +188,7 @@
   </div>
 </section>
 
-<div id="generations-list" hx-get="/v1/experiments/{{ .ID }}/generations?page_size=1000"
+<div id="generations-list" hx-get="/v2/experiments/{{ .ID }}/generations?page_size=1000"
   hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -208,23 +208,23 @@
       <div id="promptData" class="collapse mt-3 show">
         {{ if .Prompts }}
         <ul class="list-group list-group-flush">
-          {{ range $index, $prompt := .Prompts }}
+          {{ range $index, $prompt := .DecodedPrompts }}
           <div class="mb-3">
             <div class="mb-2 d-flex justify-content-between align-items-start">
               <div class="d-flex align-items-center gap-2">
-                {{ if eq $prompt.Role "user" }}
+                {{ if eq $prompt.Role.String "user" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="align-middle fas fa-fw fa-user"></i>
                 </div>
-                {{ else if eq $prompt.Role "system" }}
+                {{ else if eq $prompt.Role.String "system" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="outline-icon align-middle fas fa-fw fa-gear"></i>
                 </div>
-                {{ else if eq $prompt.Role "assistant" }}
+                {{ else if eq $prompt.Role.String "assistant" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="align-middle fas fa-fw fa-robot"></i>
                 </div>
-                {{ else if eq $prompt.Role "tool" }}
+                {{ else if eq $prompt.Role.String "tool" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="align-middle fas fa-fw fa-toolbox"></i>
                 </div>
@@ -248,7 +248,7 @@
 </div>
 
 <!-- LLM -->
-<div id="llm">
+{{/* <div id="llm">
   <div class="card">
     <div class="card-body">
       <div class="d-flex align-items-center justify-content-between">
@@ -256,7 +256,7 @@
         <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#llmData">Collapse</button>
       </div>
       <div id="llmData" class="collapse show">
-        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}/preview"
+        <div class="d-flex" hx-get="/v2/models/{{ .ModelID }}/preview"
           hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
           <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Loading...</span>
@@ -271,4 +271,5 @@
     </div>
   </div>
 </div>
+*/}}
 {{ end }}

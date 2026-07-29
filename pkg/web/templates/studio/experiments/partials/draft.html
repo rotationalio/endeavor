@@ -303,7 +303,8 @@
         <div class="d-flex justify-content-between">
           <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
           <!-- TODO: Disable button until user selects model and test cases -->
-          <button type="button" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
+          <!-- TODO: Give user ability to choose renderer -->
+          <button hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='{"renderer":"go","prompts.0.index":0,"prompts.1.index":1}' hx-swap="none" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
         </div>
       </div>
       </div>

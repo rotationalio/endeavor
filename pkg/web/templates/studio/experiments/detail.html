@@ -3,7 +3,7 @@
 {{ define "content" }}
 
 <!-- Experiment Details -->
-<section id="experiment-details" hx-get="/v1/experiments/{{ .ID }}" hx-trigger="load, experiment-created: from:body, experiment-updated from:body, test-case-created from:body">
+<section id="experiment-details" hx-get="/v2/experiments/{{ .ID }}" hx-trigger="load, experiment-created: from:body, experiment-updated from:body, test-case-created from:body">
   <div class="d-flex justify-content-center my-4">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
@@ -11,19 +11,21 @@
   </div>
 </section>
 
-<!-- Reviewers List -->
-<section id="reviewers-list" hx-get="/v1/experiments/{{ .ID }}/reviews" hx-trigger="load, review-created from:body, review-updated from:body">
+{{/* <!-- Reviewers List -->
+<section id="reviewers-list" hx-get="/v2/experiments/{{ .ID }}/reviews" hx-trigger="load, review-created from:body, review-updated from:body">
   <div class="d-flex justify-content-center my-4">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
     </div>
   </div>
 </section>
+
 
 <!-- Comments Section -->
 <section>
   {{ template "experiment_comments" . }}
 </section>
+*/}}
 
 {{ template "addReviewerModal" dict "ExperimentID" .ID }}
 {{ template "addTestCasesModal" dict "ID" .Session.TaskID }}
@@ -33,7 +35,6 @@
 {{ define "studio_appcode"}}
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
-<script src="https://cdn.jsdelivr.net/npm/smartwizard@6/dist/js/jquery.smartWizard.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
-<script src='{{ static "/js/studio/experiments/experimentDetail.js" }}' type="module"></script>
+<!-- <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+ --><script src='{{ static "/js/studio/experiments/experimentDetail.js" }}' type="module"></script>
 {{ end}}

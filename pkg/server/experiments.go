@@ -458,3 +458,15 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
 }
+
+func (s *Server) ListExperimentGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	out := &api.GenerationList{}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
