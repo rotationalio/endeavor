@@ -306,7 +306,7 @@ func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerCreateEvent(c, htmx.HTMXTestCase)
+		htmx.TriggerCreateEvent(c, resource.TestCase)
 		return nil
 	}
 
@@ -479,7 +479,7 @@ func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 
 	// Handle HTMX requests as necessary.
 	if htmx.IsHTMXRequest(c) {
-		htmx.TriggerUpdateEvent(c, htmx.HTMXTestCase)
+		htmx.TriggerUpdateEvent(c, resource.TestCase)
 		return nil
 	}
 
@@ -503,7 +503,7 @@ func (s *Server) DeleteTestCase(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXTestCase) {
+	if htmx.TriggerDeleteEvent(c, resource.TestCase) {
 		return nil
 	}
 
@@ -560,7 +560,7 @@ func (s *Server) DeleteTestCaseVersion(ctx context.Context, c *gin.Context) (her
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXTestCaseVersion) {
+	if htmx.TriggerDeleteEvent(c, resource.TestCaseVersion) {
 		return nil
 	}
 

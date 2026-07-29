@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,7 +20,13 @@ import (
 // Experiment
 //===========================================================================
 
-const experimentExistsSQL = "SELECT id FROM experiments WHERE %s = :%s"
+const (
+	experimentExistsSQL = "SELECT id FROM experiments WHERE %s = :%s"
+)
+
+var (
+	nonDeployedExperimentsSQL = ``
+)
 
 // --- Txn Methods ---
 
@@ -28,6 +35,50 @@ func (tx *Txn) ListExperiments(filter filter.ListFilter) (tidal.Cursor[*models.E
 		return b.ListExperiments(filter)
 	}
 	return crud.Experiments.List(tx.Tx, filter)
+}
+
+// Returns a cursor of experiments that are not associated with any task version for
+// the specified task ID. This is a helper function that is specific to the user
+// interface and not to the core API or listing mechanism.
+// NOTE: because this is a helper function, it does not use the ExperimentStore interface.
+//
+// TODO: this method requires a tidal.NotIn operator in order to use the subselect
+// method. Since it doesn't have this operator, we're using a custom query instead.
+// Replace the custom query with the subselect method when tidal.NotIn is supported.
+func (tx *Txn) NonDeployedExperiments(ulidOrSlug any) (out []*models.Experiment, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return nil, err
+	}
+
+	var taskID ulid.ULID
+	if taskID, err = tx.TaskExists(arg.Value); err != nil {
+		return nil, err
+	}
+
+	// TODO: this commented code requires a filter.NotIn operator to use the subselect.
+	// flt := filter.Where("task_id", filter.Eq, taskID).
+	// 	And("id", tidal.NotIn, "(SELECT experiment_id FROM task_versions WHERE task_id = :task_id)").
+	// 	OrderBy("name")
+
+	// return crud.Experiments.List(tx.Tx, flt)
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(fmt.Sprintf(nonDeployedExperimentsSQL, taskID)); err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	cursor := store.Rows[*models.Experiment](tx.Tx, rows)
+	for cursor.Next() {
+		var experiment *models.Experiment
+		if experiment, err = cursor.Model(); err != nil {
+			return nil, err
+		}
+		out = append(out, experiment)
+	}
+
+	return out, nil
 }
 
 func (tx *Txn) CreateExperiment(experiment *models.Experiment) (sql.Result, error) {

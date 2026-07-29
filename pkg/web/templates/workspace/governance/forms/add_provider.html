@@ -29,7 +29,8 @@
             </button>
             <div class="d-flex gap-2">
                 <button type="button" id="testConnectionButton" class="btn btn-primary"
-                    hx-post="/providers/test-connection" hx-swap="none" hx-disabled-elt="#testConnectionButton">
+                    hx-post="/v2/providers/test-connectivity" hx-include="#addProviderForm" hx-ext="form-json"
+                    hx-swap="none" hx-disabled-elt="#testConnectionButton">
                     Test Connection
                 </button>
                 <button type="submit" id="addProviderButton" class="btn btn-primary">

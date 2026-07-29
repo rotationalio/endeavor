@@ -75,7 +75,7 @@
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Success Criteria</h3>
-                        {{ range .KPIs }}
+                        {{ range .DedcodeKPIs }}
                         {{ if and .Criteria (ne .Criteria "") }}
                         <p class="mb-0">{{ .Criteria }}</p>
                         {{ else }}
@@ -123,8 +123,10 @@
                       <div class="flex-grow-1">
                         <h3 class="card-title">Business Sponsor</h3>
                         {{ if .Sponsor }}
-                        <p class="mb-0">{{ .Sponsor.Name }}</p>
-                        <p class="mb-0">{{ .Sponsor.Email }}</p>
+                        {{ with .DecodeSponsor }} 
+                        <p class="mb-0">{{ .Name }}</p>
+                        <p class="mb-0">{{ .Email }}</p>
+                        {{ end }}
                         {{ else }}
                         <p class="mb-0">N/A</p>
                         <span class="badge badge-subtle-info fw-bold">Add Business Sponsor</span>

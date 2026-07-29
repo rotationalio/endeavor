@@ -98,7 +98,7 @@ func (s *Server) MarkAllNotifications(ctx context.Context, c *gin.Context) *erro
 	}
 
 	// Set an HTMX event to refresh the notifications list.
-	htmx.TriggerUpdateEvent(c, htmx.HTMXNotification)
+	htmx.TriggerUpdateEvent(c, resource.Notification)
 	return nil
 }
 
@@ -209,7 +209,7 @@ func (s *Server) MarkNotification(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	// Set an HTMX event to refresh the notifications list.
-	htmx.TriggerUpdateEvent(c, htmx.HTMXNotification)
+	htmx.TriggerUpdateEvent(c, resource.Notification)
 	return nil
 }
 
@@ -264,7 +264,7 @@ func (s *Server) DeleteNotification(ctx context.Context, c *gin.Context) (herr *
 		}
 	}
 
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXNotification) {
+	if htmx.TriggerDeleteEvent(c, resource.Notification) {
 		return nil
 	}
 

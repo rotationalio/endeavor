@@ -51,3 +51,7 @@ export PGDATABASE=endeavor
 # Change usage invocations to integer and add errors column
 psql -c "ALTER TABLE usage ALTER COLUMN invocations TYPE INTEGER USING invocations::INTEGER"
 psql -c "ALTER TABLE usage ADD COLUMN IF NOT EXISTS errors INTEGER NOT NULL DEFAULT 0"
+
+# Scope model slug uniqueness to (provider_id, slug)
+psql -c "ALTER TABLE models DROP CONSTRAINT IF EXISTS models_slug_key"
+psql -c "ALTER TABLE models ADD CONSTRAINT models_provider_slug_unique UNIQUE (provider_id, slug)"

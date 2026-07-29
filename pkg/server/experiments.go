@@ -303,7 +303,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		// Otherwise trigger the update event on the experiment form.
 		// TODO: if the slug has changed do we need to perform a redirect to the new slug?
-		if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
+		if htmx.TriggerUpdateEvent(c, resource.Experiment) {
 			return nil
 		}
 	}
@@ -329,7 +329,7 @@ func (s *Server) DeleteExperiment(ctx context.Context, c *gin.Context) (herr *er
 	telemetry.DecrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXExperiment) {
+	if htmx.TriggerDeleteEvent(c, resource.Experiment) {
 		return nil
 	}
 
@@ -377,7 +377,7 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentTestCases(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.Close()
+			defer cursor.CloseRows()
 			for cursor.Next() {
 				var testcase *models.ExperimentTestCase
 				if testcase, err = cursor.Model(); err != nil {
@@ -394,7 +394,7 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentPrompts(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.Close()
+			defer cursor.CloseRows()
 			for cursor.Next() {
 				var prompt *models.ExperimentPrompt
 				if prompt, err = cursor.Model(); err != nil {
@@ -411,7 +411,7 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentResources(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.Close()
+			defer cursor.CloseRows()
 			for cursor.Next() {
 				var resource *models.ExperimentResource
 				if resource, err = cursor.Model(); err != nil {
@@ -428,7 +428,7 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentTools(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.Close()
+			defer cursor.CloseRows()
 			for cursor.Next() {
 				var tool *models.ExperimentTool
 				if tool, err = cursor.Model(); err != nil {

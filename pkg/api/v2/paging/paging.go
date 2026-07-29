@@ -37,6 +37,11 @@ func (q *PageQuery) Normalize() {
 	}
 }
 
+func (q *PageQuery) Validate() (err error) {
+	q.Normalize()
+	return err
+}
+
 // Filter converts the page query into a tidal list filter.
 func (q *PageQuery) Filter(defaultOrder ...string) *filter.Filter {
 	f := &filter.Filter{}

@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/slugify"
 )
 
 //=============================================================================
@@ -40,6 +41,26 @@ func ParseOptionalULID(field, value string) (id ulid.ULID, ok bool, err error) {
 	}
 
 	return id, true, nil
+}
+
+// ValidateIdentifier validates that the string value is either a ULID or a slug.
+func ValidateIdentifier(field, value string) *errors.FieldError {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return errors.MissingField(field)
+	}
+
+	// Attempt to parse the value as a ULID.
+	var err error
+	if _, err = ulid.Parse(value); err != nil {
+		// If we can't parse a ULID, validate if it is a slug.
+		if err = slugify.Validate(value); err != nil {
+			return errors.IncorrectField(field, "identifier must be a valid ulid or slug")
+		}
+	}
+
+	// Was either a valid ULID or slug if we reach here.
+	return nil
 }
 
 //=============================================================================

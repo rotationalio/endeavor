@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -273,4 +274,16 @@ func (e *Experiment) Normalize() {
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
+}
+
+// Decode the prompts from a JSON array to a slice of Prompt objects.
+func (e *Experiment) DecodedPrompts() []Prompt {
+	if e.Prompts.IsZero() {
+		return nil
+	}
+	var prompts []Prompt
+	if err := json.Unmarshal(e.Prompts, &prompts); err != nil {
+		return nil
+	}
+	return prompts
 }
