@@ -20,6 +20,16 @@ document.body.addEventListener("change", (event) => {
   }
 });
 
+// Clear the connectivity result after the modal closes.
+document.body.addEventListener("hidden.bs.modal", (event) => {
+  if (event.target.id !== "addProviderModal") return;
+
+  const testConnectionResult = document.getElementById("testConnectionResult");
+  if (testConnectionResult) {
+    testConnectionResult.replaceChildren();
+  }
+});
+
 // Set up event delegation for credential type changes.
 document.body.addEventListener("change", (event) => {
   if (event.target.id === "providerCredentialType") {
