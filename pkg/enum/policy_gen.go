@@ -21,10 +21,10 @@ func ParsePolicyType(p any) (PolicyType, error) {
 
 // Ensure PolicyType implements fmt.Stringer.
 func (p PolicyType) String() string {
-	if p >= PolicyType(len(policyTypeNames)) {
-		return policyTypeNames[PolicyTypeUnknown]
+	if p >= PolicyType(len(policyTypeNames[0])) {
+		return policyTypeNames[0][PolicyTypeUnknown]
 	}
-	return policyTypeNames[p]
+	return policyTypeNames[0][p]
 }
 
 // Ensure PolicyType implements text.Marshaler.

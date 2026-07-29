@@ -1,0 +1,16 @@
+{{ with .PolicyFormOptions }}
+<!-- TODO: update this to produce a policy form, right now it's just a placeholder -->
+<div class="governance-policy-form-standin">
+    <p class="fw-semibold mb-1">{{ .Name }}</p>
+    <p class="text-muted mb-3">{{ .Description }}</p>
+    <p class="mb-2">
+        <span class="fw-semibold">Policy type:</span> {{ .PolicyType }}
+    </p>
+    {{ range .Fields }}
+    <div class="mb-3">
+        <label class="form-label fw-semibold">{{ .Label }}</label>
+        <pre class="form-control bg-light mb-0">{{ .Value }}</pre>
+    </div>
+    {{ end }}
+</div>
+{{ end }}
