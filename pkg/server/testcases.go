@@ -13,6 +13,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -110,6 +112,46 @@ func (s *Server) ListTaskTestCasesOptions(ctx context.Context, c *gin.Context) (
 	return nil
 }
 
+// SelectTaskTestCases returns the test case list HTML used by the task test case select modal.
+func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err           error
+		contextType   media.Type
+		inputModality modality.Modality
+		out           *api.TestCaseList
+	)
+
+	if contextString := c.Query("context_type"); contextString != "" {
+		if contextType, err = media.ParseMimeType(contextString); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse context type")
+		}
+	}
+
+	if modalityString := c.Query("input_modality"); modalityString != "" {
+		if inputModality, err = modality.Parse(modalityString); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse input modality")
+		}
+	}
+	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
+		in.Task = c.Param("id")
+		in.ContextType = contextType
+		in.InputModality = inputModality
+		return in
+	}
+
+	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/testcases/partials/select.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
 // List test cases specifically for an experiment (no other filters are allowed).
 func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
@@ -164,7 +206,7 @@ func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api
 			return nil, s.ReplyStoreError(err, resource.TestCase)
 		}
 	} else if param, ok := in.TaskParam("task_"); ok {
-		if testcases, err = s.store.ListTestCasesForTask(ctx, param, query); err != nil {
+		if testcases, err = s.store.ListTestCasesForTask(ctx, param, query, in.ContextType); err != nil {
 			return nil, s.ReplyStoreError(err, resource.TestCase)
 		}
 	} else if param, ok := in.ExperimentParam("experiment_"); ok {

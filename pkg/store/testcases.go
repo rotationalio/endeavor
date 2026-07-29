@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -26,9 +27,12 @@ var (
 			JOIN test_cases tc on ttc.test_case_id=tc.id`,
 		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 
+	// Note: This returns only the latest test case version for each test case.
 	listTestCasesForTaskSQL = fmt.Sprintf(
 		`SELECT %s FROM task_test_cases ttc
-			JOIN test_cases tc on ttc.test_case_id=tc.id`,
+			JOIN test_cases tc on ttc.test_case_id=tc.id
+			JOIN test_case_versions tcv ON tcv.test_case_id=tc.id
+			  AND tcv.version = (SELECT MAX(tcv2.version) FROM test_case_versions tcv2 WHERE tcv2.test_case_id=tc.id)`,
 		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 
 	listTestCasesForExperimentSQL = fmt.Sprintf(
@@ -74,7 +78,7 @@ func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter
 	return store.Rows[*models.TestCase](tx.Tx, rows), nil
 }
 
-func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter) (cursor tidal.Cursor[*models.TestCase], err error) {
+func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter, contextType media.Type) (cursor tidal.Cursor[*models.TestCase], err error) {
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.ListTestCasesForTask(idOrSlug, query)
 	}
@@ -87,6 +91,11 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter)
 
 	// Filter the query by the task ID.
 	query = query.Where("ttc.task_id", filter.Eq, taskID)
+
+	// Filter by context type if provided
+	if !contextType.IsUnknown() {
+		query = query.Where("tcv.context_type", filter.Eq, contextType.String())
+	}
 
 	// Execute the test case query joining the associated task test cases table.
 	var rows *sql.Rows
@@ -234,10 +243,10 @@ func (s *Store) ListTestCasesForAgent(ctx context.Context, idOrSlug sql.NamedArg
 	return out, err
 }
 
-func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter) (out []*models.TestCase, err error) {
+func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter, contextType media.Type) (out []*models.TestCase, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.TestCase]
-		if cursor, terr = tx.ListTestCasesForTask(idOrSlug, filter); terr != nil {
+		if cursor, terr = tx.ListTestCasesForTask(idOrSlug, filter, contextType); terr != nil {
 			return terr
 		}
 		defer cursor.CloseRows()
