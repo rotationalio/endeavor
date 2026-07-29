@@ -1,0 +1,111 @@
+{{ with .TaskUsage }}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h3 class="card-title">Traffic &amp; Usage</h3>
+        <div class="row g-4">
+            <!-- Total Queries -->
+            <div class="col-12 col-sm">
+                <div class="border p-3">
+                    <div class="d-flex align-items-start">
+                        <div class="flex-grow-1">
+                            <span class="text-muted">Total Queries</span>
+                            <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations.Total }}{{ else }}&mdash;{{ end }}</h3>
+                        </div>
+                        <div class="d-inline-block ms-3">
+                            <div class="stat">
+                                <i class="align-middle fas fa-fw fa-arrow-up-wide-short text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Queries Today -->
+            <div class="col-12 col-sm">
+                <div class="border p-3">
+                    <div class="d-flex align-items-start">
+                        <div class="flex-grow-1">
+                            <span class="text-muted">Queries Today</span>
+                            <h3 class="h2 mb-0">{{ if .DailyInvocations }}{{ .DailyInvocations }}{{ else }}&mdash;{{ end }}</h3>
+                        </div>
+                        <div class="d-inline-block ms-3">
+                            <div class="stat">
+                                <i class="align-middle fas fa-fw fa-calendar-day text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Average Latency -->
+            <div class="col-12 col-sm">
+                <div class="border p-3">
+                    <div class="d-flex align-items-start">
+                        <div class="flex-grow-1">
+                            <span class="text-muted">Avg. Latency</span>
+                            <h3 class="h2 mb-0">{{ with .Usage }}{{ .Latency.Mean }}{{ else }}&mdash;{{ end }}</h3>
+                        </div>
+                        <div class="d-inline-block ms-3">
+                            <div class="stat">
+                                <i class="align-middle fas fa-fw fa-stopwatch text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Rate -->
+            <div class="col-12 col-sm">
+                <div class="border p-3">
+                    <div class="d-flex align-items-start">
+                        <div class="flex-grow-1">
+                            <span class="text-muted">Error Rate</span>
+                            <!-- TODO: Verify error rate will be provided on usage (or task) -->
+                            <h3 class="h2 mb-0">&mdash;</h3>
+                        </div>
+                        <div class="d-inline-block ms-3">
+                            <div class="stat">
+                                <i class="align-middle fas fa-fw fa-triangle-exclamation text-primary"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback -->
+            <div class="col-12 col-sm">
+                <div class="border p-3">
+                    <div class="d-flex align-items-start">
+                        <div class="flex-grow-1">
+                            <span class="text-muted">Feedback</span>
+                            <h3 class="h2 mb-0">
+                                {{ if or .PositiveFeedback .NegativeFeedback }}
+                                    <span class="text-success">
+                                        {{ if .PositiveFeedback }}
+                                            <i class="fas fa-fw fa-thumbs-up"></i> 
+                                            {{ .PositiveFeedback }}
+                                        {{ else }}
+                                            0
+                                        {{ end }}
+                                    </span>
+                                    <span class="text-danger">
+                                        {{ if .NegativeFeedback }}
+                                            <i class="fas fa-fw fa-thumbs-down"></i> 
+                                            {{ .NegativeFeedback }}
+                                        {{ else }}
+                                            0
+                                        {{ end }}
+                                    </span>
+                                {{ else }}
+                                    &mdash;
+                                {{ end }}
+                            </h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ end }}

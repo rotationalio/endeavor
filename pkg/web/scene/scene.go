@@ -226,6 +226,33 @@ func (s Scene) TaskDetail() *api.Task {
 	return nil
 }
 
+func (s Scene) TaskVersionList() *api.TaskVersionList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskVersionList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) TaskDeployment() *api.TaskDeployment {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskDeployment); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) TaskUsage() *api.TaskTraffic {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskTraffic); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) MetricDetail() *api.Metric {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.Metric); ok {
