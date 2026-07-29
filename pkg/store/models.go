@@ -17,6 +17,21 @@ import (
 // Txn Methods
 //===========================================================================
 
+const (
+	deleteOrphanModelsSQL   = `DELETE FROM models WHERE provider_id IS NULL AND NOT EXISTS (SELECT 1 FROM experiments WHERE experiments.model_id = models.id)`
+	restrictOrphanModelsSQL = `UPDATE models SET restricted = TRUE WHERE provider_id IS NULL AND EXISTS (SELECT 1 FROM experiments WHERE experiments.model_id = models.id)`
+)
+
+// CleanupOrphanModels deletes unreferenced orphan models and restricts models
+// that are retained because experiments use them.
+func (tx *Txn) CleanupOrphanModels() error {
+	if _, err := tx.Exec(deleteOrphanModelsSQL); err != nil {
+		return err
+	}
+	_, err := tx.Exec(restrictOrphanModelsSQL)
+	return err
+}
+
 func (tx *Txn) ListModels(filter *filter.Filter) (tidal.Cursor[*models.Model], error) {
 	if b, ok := tx.Tx.(ModelStore); ok {
 		return b.ListModels(filter)

@@ -6,6 +6,7 @@ import (
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -43,11 +44,27 @@ func (s *storeSuite) TestModelCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestModelDuplicateSlug verifies global slug uniqueness is enforced.
+// TestModelDuplicateSlug verifies (provider_id, slug) uniqueness is enforced.
 func (s *storeSuite) TestModelDuplicateSlug() {
 	ctx := s.Context()
 
+	first := suite.NewModel()
+	first.Slug = "shared-model-slug"
+	require.NoError(s.T(), s.Store.CreateModel(ctx, first))
+
+	other := suite.NewProvider()
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, other))
+
+	crossProvider := suite.NewModel()
+	crossProvider.ProviderID = ulid.NullULID{ULID: other.ID, Valid: true}
+	crossProvider.Slug = "shared-model-slug"
+	require.NoError(s.T(), s.Store.CreateModel(ctx, crossProvider))
+
 	dup := suite.NewModel()
-	dup.Slug = "fixture-model"
+	dup.Slug = "shared-model-slug"
 	require.ErrorIs(s.T(), s.Store.CreateModel(ctx, dup), terrors.ErrAlreadyExists)
+
+	models, err := s.Store.ListModels(ctx, filter.Where("slug", filter.Eq, "shared-model-slug"))
+	require.NoError(s.T(), err)
+	require.Len(s.T(), models, 2)
 }

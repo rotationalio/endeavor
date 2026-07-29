@@ -4,6 +4,7 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -21,11 +22,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 //=============================================================================
@@ -105,6 +109,19 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		}
 
 		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	if err = catalog.EnqueueProviderSync(ctx, provider.ID); err != nil {
+		// Only log/trace the error; the catalog sync task will be retried
+		// automatically on the next cycle
+		rlog.WarnAttrs(ctx, "could not queue provider catalog sync task after creating the provider",
+			slog.Any("err", err),
+			slog.String("provider_id", provider.ID.String()),
+		)
+		teltrace.AddSpanEvent(ctx, "api.provider_catalog_sync.queue_failed",
+			attrs.ULID(resource.Provider, provider.ID),
+			attrs.String("api.operation", "createProvider"),
+		)
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -310,12 +327,11 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 	return nil
 }
 
-// RefreshProviderCatalog synchronously syncs a provider catalog into the model registry.
+// RefreshProviderCatalog queues a provider catalog sync into the model registry.
 func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err  error
-		id   any
-		resp api.ProviderStatusResponse
+		err error
+		id  any
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -330,11 +346,24 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 	}
 
-	if resp, err = catalog.SyncProvider(ctx, s.store, providerID); err != nil {
-		return s.ReplyStoreError(err, resource.Provider)
+	if err = catalog.EnqueueProviderSync(ctx, providerID); err != nil {
+		rlog.WarnAttrs(ctx, "could not queue provider catalog sync task manually",
+			slog.Any("err", err),
+			slog.String("provider_id", providerID.String()),
+		)
+		teltrace.AddSpanEvent(ctx, "api.provider_catalog_sync.queue_failed",
+			attrs.ULID(resource.Provider, providerID),
+			attrs.String("api.operation", "refreshProviderCatalog"),
+		)
+		return api.Error(http.StatusInternalServerError, err, "could not sync provider catalog")
 	}
 
-	c.JSON(http.StatusOK, resp)
+	if htmx.IsHTMXRequest(c) {
+		c.JSON(http.StatusNoContent, nil)
+		return nil
+	}
+
+	c.JSON(http.StatusOK, nil)
 	return nil
 }
 

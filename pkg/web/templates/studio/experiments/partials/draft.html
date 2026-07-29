@@ -209,13 +209,20 @@
                       Define baseline prompts and preview output before running experiments.
                     </p>
                   </div>
+
+                  {{ $prompts := .DecodedPrompts }}
+                  {{ $systemPrompt := "" }}
+                  {{ $userPrompt := "" }}
+                  {{ range $prompts }}
+                    {{ if eq .Index 0 }} {{ $systemPrompt = .Template }} {{ end }}
+                    {{ if eq .Index 1 }} {{ $userPrompt = .Template }} {{ end }}
+                  {{ end }}
                   <div class="row">
                     <div class="col-6">
                       <div class="mb-4">
                         <label for="prompts_system" class="form-label fw-semibold" style="margin-bottom: 18px;">System
                           Prompt<span class="text-danger ms-1">*</span></label>
-                        <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3"
-                          required></textarea>
+                        <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3" required>{{ $systemPrompt }}</textarea>
                         <input type="hidden" name="prompts.0.index" value="0" data-json-type="number">
                         <input type="hidden" name="prompts.0.role" value="system">
                         <input type="hidden" name="prompts.0.renderer" value="go">
@@ -224,8 +231,8 @@
                         <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
                           User Prompt<span class="text-danger ms-1">*</span>
                         </label>
-                        <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="6"
-                          required></textarea>
+                        <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="3"
+                          required>{{ $userPrompt }}</textarea>
                         <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">
                         <input type="hidden" name="prompts.1.role" value="user">
                         <input type="hidden" name="prompts.1.renderer" value="go">
