@@ -207,7 +207,6 @@ func (t *Task) Normalize() {
 // Displays the "deployment configuration" for a task, namely the current version
 // deployed for each environment defined for the system.
 type TaskDeployment struct {
-	Description  string                   `json:"description"`
 	Environments []*EnvironmentDeployment `json:"environments"`
 }
 
@@ -245,4 +244,35 @@ type TaskVersionList struct {
 
 type TaskVersionListQuery struct {
 	paging.PageQuery
+}
+
+func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
+	if v == nil {
+		return nil
+	}
+
+	out := &TaskVersion{
+		DTO:          DTO{ID: v.ID, Created: v.Created.Time(), Modified: v.Modified.Time()},
+		Version:      v.Version,
+		Status:       v.Status(),
+		Environments: make([]*EnvironmentDeployment, 0, len(v.Environments)),
+		Experiment:   NewExperiment(v.Experiment),
+		Model:        v.Experiment.ModelName.String,
+	}
+
+	for _, e := range v.Environments {
+		out.Environments = append(out.Environments, &EnvironmentDeployment{
+			Environment: e.Environment.Name,
+			Version:     NewTaskVersion(e.TaskVersion),
+		})
+	}
+
+	return out
+}
+
+// Returns a list of experiments that are not associated with a task version along
+// with the available environments to assign the task version to.
+type TaskVersionsOptions struct {
+	Experiments  []*Experiment  `json:"experiments"`
+	Environments []*Environment `json:"environments"`
 }

@@ -165,6 +165,7 @@ type CofferSecretStore interface {
 }
 
 type EnvironmentStore interface {
+	EnsureEnvironment() error
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).

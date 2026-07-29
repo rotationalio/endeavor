@@ -122,6 +122,7 @@ type Store struct {
 	OnCompareAndSwapCofferSecret func(string, ulid.ULID, []byte, []byte, []byte) error
 
 	// EnvironmentStore callbacks
+	OnEnsureEnvironment   func() error
 	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
 	OnRetrieveEnvironment func(sql.NamedArg) (*models.Environment, error)

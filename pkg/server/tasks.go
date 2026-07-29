@@ -261,6 +261,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 	return nil
 }
 
+// Returns the version history of all created versions of a task.
 func (s *Server) ListTaskVersions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// var (
 	// 	out *api.TaskVersionList
@@ -273,6 +274,53 @@ func (s *Server) ListTaskVersions(ctx context.Context, c *gin.Context) (herr *er
 		HTMLName: "studio/tasks/partials/versions.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
+	return nil
+}
+
+// To create a deployment, lists all experiments that are not associated with a
+// task version along with the available environments to assign the task version to.
+// NOTE: this is an HTMX only endpoint.
+func (s *Server) ListTaskVersionsOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err    error
+		taskID any
+		envs   []*models.Environment
+		exps   []*models.Experiment
+		out    *api.TaskVersionsOptions
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	out = &api.TaskVersionsOptions{}
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		// Collect all available environments for the task.
+		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
+			return s.ReplyStoreError(err, resource.Environment)
+		}
+
+		out.Environments = make([]*api.Environment, 0, len(envs))
+		for _, env := range envs {
+			out.Environments = append(out.Environments, api.NewEnvironment(env))
+		}
+
+		// Collect all experiments that are not associated with a task version.
+		if exps, err = tx.NonDeployedExperiments(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		out.Experiments = make([]*api.Experiment, 0, len(exps))
+		for _, exp := range exps {
+			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	c.HTML(http.StatusOK, "studio/tasks/partials/create.html", scene.New(c).WithAPIData(out))
 	return nil
 }
 

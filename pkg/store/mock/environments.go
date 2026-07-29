@@ -15,12 +15,21 @@ import (
 //===========================================================================
 
 const (
+	EnsureEnvironment   = "EnsureEnvironment"
 	ListEnvironments    = "ListEnvironments"
 	CreateEnvironment   = "CreateEnvironment"
 	RetrieveEnvironment = "RetrieveEnvironment"
 	UpdateEnvironment   = "UpdateEnvironment"
 	DeleteEnvironment   = "DeleteEnvironment"
 )
+
+func (s *Store) EnsureEnvironment() error {
+	if s.OnEnsureEnvironment != nil {
+		s.calls[EnsureEnvironment]++
+		return s.OnEnsureEnvironment()
+	}
+	panic(errors.Fmt("%s callback is not mocked", EnsureEnvironment))
+}
 
 func (s *Store) ListEnvironments(filter filter.ListFilter) (tidal.Cursor[*models.Environment], error) {
 	if s.OnListEnvironments != nil {

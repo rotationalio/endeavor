@@ -26,6 +26,9 @@ func (tx *Txn) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.G
 }
 
 // Lists generations associated with the task (e.g. any task version)
+// TODO: this would be more performant with one query where the IN filter is embedded in
+// the query with a subselect. However, to use the CRUD model the way it is now, we're
+// doing two queries, first for the IDs and then for the generations.
 func (tx *Txn) ListGenerationsForTask(taskIDorSlug any, filter *filter.Filter) (_ tidal.Cursor[*models.Generation], err error) {
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(taskIDorSlug); err != nil {
