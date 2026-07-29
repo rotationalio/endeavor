@@ -209,7 +209,7 @@
                       Define baseline prompts and preview output before running experiments.
                     </p>
                   </div>
-                  {{ if .Prompts }}
+
                   {{ $prompts := .DecodedPrompts }}
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
@@ -261,7 +261,6 @@
                       </div>
                     </div>
                   </div>
-                  {{ end }}
                 </div>
 
                 <div class="tab-pane" id="testcases" role="tabpanel">
