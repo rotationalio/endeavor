@@ -129,10 +129,20 @@ func (tx *Txn) DeleteProvider(ulidOrSlug any) (_ sql.Result, err error) {
 		return nil, err
 	}
 
+	var result sql.Result
 	if b, ok := tx.Tx.(ProviderStore); ok {
-		return b.DeleteProvider(arg)
+		result, err = b.DeleteProvider(arg)
+	} else {
+		result, err = crud.Providers.Delete(tx.Tx, arg)
 	}
-	return crud.Providers.Delete(tx.Tx, arg)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = tx.CleanupOrphanModels(); err != nil {
+		return nil, err
+	}
+	return result, nil
 }
 
 const (
