@@ -1,0 +1,63 @@
+{{ with .TaskVersionList }}
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h3 class="card-title">Version History</h3>
+    <p class="text-muted">All promoted versions of this task and the environments they are active in.</p>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Version</th>
+                    <th scope="col">Promoted From</th>
+                    <th scope="col">Model</th>
+                    <th scope="col">Promoted Date</th>
+                    <th scope="col">Environments</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            {{ if .Versions }}
+                <tbody>
+                    {{ range .Versions }}
+                        <tr>
+                            <td>{{ .Version }}</td>
+                            <td>{{ .Experiment.Name }}</td>
+                            <td>{{ .Model }}</td>
+                            <td>{{ .Created }}</td>
+                            <td>
+                                {{ range .Environments }}
+                                    <span class="badge badge-subtle-secondary">{{ .Environment }}</span>
+                                {{ end }}
+                            </td>
+                            <td>{{ .Status }}</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-primary">
+                                    Set as Active Version
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary">
+                                    Promote to Environment...
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary">
+                                    View Generations
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger">
+                                    Retire
+                                </button>
+                            </td>
+                        </tr>
+                    {{ end }}
+                </tbody>
+            {{ else }}
+                <tbody>
+                    <tr>
+                        <td colspan="7" align="center">No versions have been deployed yet.</td>
+                    </tr>
+                </tbody>
+            {{ end }}
+        </table>
+    </div>
+  </div>
+</div>
+
+{{ end }}

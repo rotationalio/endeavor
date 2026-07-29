@@ -12,6 +12,8 @@ import (
 // one of the expected types, [errors.ErrMissingID] if the input is zero.
 func argumentFromID(ulidOrSlug any) (sql.NamedArg, error) {
 	switch v := ulidOrSlug.(type) {
+	case sql.NamedArg:
+		return v, nil
 	case ulid.ULID:
 		if v.IsZero() {
 			return sql.NamedArg{}, errors.ErrMissingID

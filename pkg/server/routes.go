@@ -434,6 +434,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
 			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
 			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
+			tasks.GET("/:id/versions/options", htmx.Only, Handler("api.v2.listTaskVersionsOptions", s.ListTaskVersionsOptions))
 			tasks.GET("/:id/versions/:version", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
 			tasks.PUT("/:id/versions/:version", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
 			tasks.DELETE("/:id/versions/:version", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))

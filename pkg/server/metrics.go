@@ -79,7 +79,7 @@ func (s *Server) CreateMetric(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	// If this is an HTMX request, trigger the metric created event.
-	if htmx.TriggerCreateEvent(c, htmx.HTMXMetric) {
+	if htmx.TriggerCreateEvent(c, resource.Metric) {
 		return
 	}
 
@@ -151,7 +151,7 @@ func (s *Server) UpdateMetric(ctx context.Context, c *gin.Context) (herr *errors
 		return s.ReplyStoreError(err, resource.Metric)
 	}
 	// If this is an HTMX request, trigger the metric updated event.
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXMetric) {
+	if htmx.TriggerUpdateEvent(c, resource.Metric) {
 		return
 	}
 
@@ -174,7 +174,7 @@ func (s *Server) DeleteMetric(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	// If this is an HTMX request, trigger the metric deleted event.
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXMetric) {
+	if htmx.TriggerDeleteEvent(c, resource.Metric) {
 		return
 	}
 
@@ -250,7 +250,7 @@ func (s *Server) AddSystemMetric(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	// If this is an HTMX request, trigger the metric created event.
-	if htmx.TriggerCreateEvent(c, htmx.HTMXMetric) {
+	if htmx.TriggerCreateEvent(c, resource.Metric) {
 		return
 	}
 
