@@ -921,5 +921,3 @@ func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 		return nil
 	}
 }
-
-// FIXME: add an auth type partial caching thing like above that caches the auth creds input partial for each auth type

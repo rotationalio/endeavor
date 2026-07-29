@@ -1,0 +1,5 @@
+{{ with .AuthTypeSelectList }}
+{{ range .AuthTypes }}
+<option value="{{ .Value }}">{{ .Name }}</option>
+{{ end }}
+{{ end }}
