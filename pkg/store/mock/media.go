@@ -14,11 +14,12 @@ import (
 //===========================================================================
 
 const (
-	ListMedia     = "ListMedia"
-	CreateMedia   = "CreateMedia"
-	RetrieveMedia = "RetrieveMedia"
-	UpdateMedia   = "UpdateMedia"
-	DeleteMedia   = "DeleteMedia"
+	ListMedia            = "ListMedia"
+	CreateMedia          = "CreateMedia"
+	RetrieveMedia        = "RetrieveMedia"
+	CountMediaByChecksum = "CountMediaByChecksum"
+	UpdateMedia          = "UpdateMedia"
+	DeleteMedia          = "DeleteMedia"
 )
 
 func (s *Store) ListMedia(filter filter.ListFilter) (tidal.Cursor[*models.Media], error) {
@@ -46,6 +47,14 @@ func (s *Store) RetrieveMedia(id ulid.ULID) (*models.Media, error) {
 		return s.OnRetrieveMedia(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveMedia))
+}
+
+func (s *Store) CountMediaByChecksum(checksum []byte) (int64, error) {
+	if s.OnCountMediaByChecksum != nil {
+		s.calls[CountMediaByChecksum]++
+		return s.OnCountMediaByChecksum(checksum)
+	}
+	panic(errors.Fmt("%s callback is not mocked", CountMediaByChecksum))
 }
 
 func (s *Store) UpdateMedia(m *models.Media) error {

@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS models (
     id              UUID PRIMARY KEY,
     provider_id     UUID DEFAULT NULL,
     name            VARCHAR(256) NOT NULL,
-    slug            VARCHAR(256) UNIQUE NOT NULL,
+    slug            VARCHAR(256) NOT NULL,
     description     TEXT DEFAULT NULL,
     links           JSONB DEFAULT NULL,
     author          VARCHAR(512) DEFAULT NULL,
@@ -92,7 +92,9 @@ CREATE TABLE IF NOT EXISTS models (
     usage_id        UUID DEFAULT NULL,
     restricted      BOOLEAN DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT models_provider_slug_unique UNIQUE (provider_id, slug)
 );
 
 -- Licenses are the legal agreements that models are subject to.
@@ -221,7 +223,8 @@ CREATE TABLE IF NOT EXISTS task_versions (
 -- package for more information on how these summaries are stored in a database.
 CREATE TABLE IF NOT EXISTS usage (
     id              UUID PRIMARY KEY,
-    invocations     BYTEA NOT NULL,
+    invocations     INTEGER NOT NULL DEFAULT 0,
+    errors          INTEGER NOT NULL DEFAULT 0,
     latency         BYTEA NOT NULL,
     input_tokens    BYTEA NOT NULL,
     output_tokens   BYTEA NOT NULL,
@@ -432,7 +435,7 @@ CREATE TABLE IF NOT EXISTS media (
     uri             VARCHAR(2000) NOT NULL,
     content_type    VARCHAR(256) NOT NULL,
     file_size       BIGINT NOT NULL,
-    checksum        BYTEA NOT NULL UNIQUE,
+    checksum        BYTEA NOT NULL,
     created_by      UUID DEFAULT NULL,
     converted_from  UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -638,3 +641,4 @@ ALTER TABLE media
 
 -- Indexes to filter by content type.
 CREATE INDEX IF NOT EXISTS idx_media_content_type ON media(content_type);
+CREATE INDEX IF NOT EXISTS idx_media_checksum ON media(checksum);

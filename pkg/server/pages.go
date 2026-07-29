@@ -184,7 +184,7 @@ func (s *Server) AgentsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/agents/index.html", scene.New(c).ForPage("agents"))
 }
 
-func (s *Server) LLMRegistryPage(c *gin.Context) {
+func (s *Server) ModelRegistryPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.llmRegistryPage")
 	defer func() { spanEnd("rendered LLM registry", nil) }()
 
@@ -194,7 +194,7 @@ func (s *Server) LLMRegistryPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/registry/index.html", scene.New(c).ForPage("registry"))
 }
 
-func (s *Server) LLMDetailPage(c *gin.Context) {
+func (s *Server) ModelDetailPage(c *gin.Context) {
 	var (
 		err   error
 		llmID ulid.ULID

@@ -29,6 +29,12 @@ textarea {
     /* Create the outer border (adjust thickness and color). */
 }
 
+/* Make the search dropdown full width */
+.select2-container--bootstrap-5 .select2-search--dropdown,
+.select2-container--bootstrap-5 .select2-search--dropdown .select2-search__field {
+  width: 100% !important;
+}
+
 .select2-container--bootstrap-5 .select2-selection--multiple {
     display: flex !important;
     flex-wrap: wrap !important;
@@ -127,6 +133,20 @@ textarea {
     min-height: 128px;
     max-height: 768px;
     overflow-y: auto;
+}
+
+/* Experiment draft prompt preview: compact messages, no forced empty height */
+#previewContent {
+    overflow-y: auto;
+    min-height: 0;
+}
+
+/* Styles the rendered prompt in the preview content */
+#previewContent .llm-io {
+    min-height: 0;
+    max-height: 14rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
 }
 
 /* Add padding to pre elements inside prompts */

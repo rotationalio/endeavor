@@ -43,7 +43,7 @@ var (
 	Media                   = tidal.New[*models.Media]("media")
 	Metrics                 = tidal.New[*models.Metric]("metrics")
 	ModelGovernancePolicies = tidal.New[*models.ModelGovernancePolicy]("model_governance_policies")
-	Models                  = store.New[*models.Model]("models", store.WithDebug())
+	Models                  = store.New[*models.Model]("models")
 	Notifications           = tidal.New[*models.Notification]("notifications")
 	Providers               = tidal.New[*models.Provider]("providers")
 	Reviews                 = tidal.New[*models.Review]("reviews")

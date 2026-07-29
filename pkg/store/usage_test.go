@@ -59,7 +59,8 @@ func (s *storeSuite) TestAggregateUsage() {
 
 	aggregated, err := s.Store.RetrieveUsage(ctx, usage.ID)
 	require.NoError(s.T(), err)
-	require.Greater(s.T(), aggregated.Invocations.Total(), usage.Invocations.Total())
+	require.Greater(s.T(), aggregated.Invocations, usage.Invocations)
+	require.Greater(s.T(), aggregated.Errors, usage.Errors)
 	require.Greater(s.T(), aggregated.Latency.Total(), usage.Latency.Total())
 	require.Greater(s.T(), aggregated.InputTokens.Total(), usage.InputTokens.Total())
 	require.Greater(s.T(), aggregated.OutputTokens.Total(), usage.OutputTokens.Total())
@@ -89,7 +90,8 @@ func (s *storeSuite) TestRecordUsage() {
 		// Verify the usage was recorded
 		recorded, err := s.Store.RetrieveUsage(ctx, taskVersion.UsageID.ULID)
 		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations.Total())
+		require.NotZero(s.T(), recorded.Invocations)
+		require.NotZero(s.T(), recorded.Errors)
 		require.NotZero(s.T(), recorded.Latency.Total())
 		require.NotZero(s.T(), recorded.InputTokens.Total())
 		require.NotZero(s.T(), recorded.OutputTokens.Total())
@@ -115,7 +117,8 @@ func (s *storeSuite) TestRecordUsage() {
 		// Verify the usage was recorded
 		recorded, err := s.Store.RetrieveUsage(ctx, experiment.UsageID.ULID)
 		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations.Total())
+		require.NotZero(s.T(), recorded.Invocations)
+		require.NotZero(s.T(), recorded.Errors)
 		require.NotZero(s.T(), recorded.Latency.Total())
 		require.NotZero(s.T(), recorded.InputTokens.Total())
 		require.NotZero(s.T(), recorded.OutputTokens.Total())
@@ -141,7 +144,8 @@ func (s *storeSuite) TestRecordUsage() {
 		// Verify the usage was recorded
 		recorded, err := s.Store.RetrieveUsage(ctx, task.UsageID.ULID)
 		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations.Total())
+		require.NotZero(s.T(), recorded.Invocations)
+		require.NotZero(s.T(), recorded.Errors)
 		require.NotZero(s.T(), recorded.Latency.Total())
 		require.NotZero(s.T(), recorded.InputTokens.Total())
 		require.NotZero(s.T(), recorded.OutputTokens.Total())
@@ -167,7 +171,8 @@ func (s *storeSuite) TestRecordUsage() {
 		// Verify the usage was recorded
 		recorded, err := s.Store.RetrieveUsage(ctx, agent.UsageID.ULID)
 		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations.Total())
+		require.NotZero(s.T(), recorded.Invocations)
+		require.NotZero(s.T(), recorded.Errors)
 		require.NotZero(s.T(), recorded.Latency.Total())
 		require.NotZero(s.T(), recorded.InputTokens.Total())
 		require.NotZero(s.T(), recorded.OutputTokens.Total())

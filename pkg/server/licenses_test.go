@@ -7,13 +7,13 @@ import (
 )
 
 // TestV2LicensesEndpoints tests all license endpoints.
-func (s *v2APISuite) TestV2LicensesEndpoints() {
+func (s *ServerTestSuite) TestV2LicensesEndpoints() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 license endpoint coverage (create, retrieve, list, update, delete, and any other endpoints)")
 }
 
 // TestV2LicensesErrors tests error handling for license endpoints.
-func (s *v2APISuite) TestV2LicensesErrors() {
+func (s *ServerTestSuite) TestV2LicensesErrors() {
 	// TODO: redo testing
 	s.T().Skip("TODO: add API v2 license endpoint error coverage (validation, db conflicts, malformed IDs, invalid JSON, not found)")
 }
