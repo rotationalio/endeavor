@@ -1,0 +1,11 @@
+{{ with .APIData }}
+    <div class="alert {{ if .Success }}bg-success{{ else }}bg-danger{{ end }} text-white rounded-3 d-flex align-items-center gap-2 py-2 px-3 mb-0">
+        {{ if .Success }}
+            <i class="fa-solid fa-circle-check flex-shrink-0" aria-hidden="true"></i>
+            <p class="fw-semibold mb-0">Connection successful. You can now save this provider.</p>
+        {{ else }}
+            <i class="fa-solid fa-circle-exclamation flex-shrink-0" aria-hidden="true"></i>
+            <p class="fw-semibold mb-0">Connection failed. Please check the credentials and try again.</p>
+        {{ end }}
+    </div>
+{{ end }}
