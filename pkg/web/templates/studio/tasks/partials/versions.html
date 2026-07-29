@@ -32,12 +32,18 @@
                             </td>
                             <td>{{ .Status }}</td>
                             <td>
-                                <a href="#" class="btn btn-sm btn-primary">
-                                    <i class="fas fa-fw fa-eye"></i> View
-                                </a>
-                                <a href="#" class="btn btn-sm btn-primary">
-                                    <i class="fas fa-fw fa-edit"></i> Edit
-                                </a>
+                                <button type="button" class="btn btn-sm btn-primary">
+                                    Set as Active Version
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary">
+                                    Promote to Environment...
+                                </button>
+                                <button type="button" class="btn btn-sm btn-primary">
+                                    View Generations
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger">
+                                    Retire
+                                </button>
                             </td>
                         </tr>
                     {{ end }}

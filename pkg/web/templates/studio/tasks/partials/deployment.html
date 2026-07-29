@@ -8,8 +8,8 @@
         {{ if not .Environments }}
             <div class="text-center text-muted">
                 <i class="fas fa-fw fa-rocket"></i>
-                <h4>Deployment data unavailable</h4>
-                <p>Deployment configuration will appear when task data is available.</p>
+                <h4>No deployment configured</h4>
+                <p>Complete at least one environment before configuring a deployment.</p>
             </div>
         {{ else }}
             <div class="table-responsive">
@@ -35,15 +35,15 @@
                                     <td>{{ .Environment.URL }}</td>
                                     <td>
                                         <div class="d-flex gap-2">
-                                            <a href="#" class="btn btn-sm btn-primary">
+                                            <button type="button" class="btn btn-sm btn-primary">
                                                 <i class="fas fa-fw fa-play"></i> Deploy
-                                            </a>
-                                            <a href="#" class="btn btn-sm btn-primary">
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-primary">
                                                 <i class="fas fa-fw fa-edit"></i> Change
-                                            </a>
-                                            <a href="#" class="btn btn-sm btn-danger">
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-danger">
                                                 <i class="fas fa-fw fa-ban"></i> Undeploy
-                                            </a>
+                                            </button>
                                         </div>
                                     </td>
                                 {{ else }}

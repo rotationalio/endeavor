@@ -262,17 +262,25 @@
             </div>
           </div>
 
-          <!-- Version History -->
-          <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions" hx-swap="innerHTML transition:true" hx-trigger="load, version-created from:body, version-deleted from:body, version-updated from:body">
-            <div class="d-flex justify-content-center">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
+          <!-- Deployment Configuration -->
+          {{ if eq .Counts.ExperimentCount 0 }}
+            <div class="text-center text-muted">
+              <i class="fas fa-fw fa-rocket"></i>
+              <h4>No deployment configured</h4>
+              <p>Complete at least one experiment before configuring a deployment.</p>
+            </div>
+          {{ else }}
+            <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
+              <div class="d-flex justify-content-center">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
               </div>
             </div>
-          </div>
+          {{ end }}
 
-          <!-- Deployment Configuration -->
-          <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
+          <!-- Version History -->
+          <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions" hx-swap="innerHTML transition:true" hx-trigger="load, version-created from:body, version-deleted from:body, version-updated from:body">
             <div class="d-flex justify-content-center">
               <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Loading...</span>

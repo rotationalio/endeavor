@@ -80,14 +80,26 @@
                         <div class="flex-grow-1">
                             <span class="text-muted">Feedback</span>
                             <h3 class="h2 mb-0">
-                                <span class="text-success">
-                                    <i class="fas fa-fw fa-thumbs-up"></i> 
-                                    {{ if .PositiveFeedback }}{{ .PositiveFeedback }}{{ else }}&mdash;{{ end }}
-                                </span>
-                                <span class="text-danger">
-                                    <i class="fas fa-fw fa-thumbs-down"></i> 
-                                    {{ if .NegativeFeedback }}{{ .NegativeFeedback }}{{ else }}&mdash;{{ end }}
-                                </span>
+                                {{ if or .PositiveFeedback .NegativeFeedback }}
+                                    <span class="text-success">
+                                        {{ if .PositiveFeedback }}
+                                            <i class="fas fa-fw fa-thumbs-up"></i> 
+                                            {{ .PositiveFeedback }}
+                                        {{ else }}
+                                            0
+                                        {{ end }}
+                                    </span>
+                                    <span class="text-danger">
+                                        {{ if .NegativeFeedback }}
+                                            <i class="fas fa-fw fa-thumbs-down"></i> 
+                                            {{ .NegativeFeedback }}
+                                        {{ else }}
+                                            0
+                                        {{ end }}
+                                    </span>
+                                {{ else }}
+                                    &mdash;
+                                {{ end }}
                             </h3>
                         </div>
                     </div>
