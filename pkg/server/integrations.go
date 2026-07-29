@@ -362,7 +362,7 @@ func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return api.Error(http.StatusInternalServerError, err, "could not process updated integration")
 	}
 
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXIntegration) {
+	if htmx.TriggerUpdateEvent(c, resource.Integration) {
 		return nil
 	}
 
@@ -380,7 +380,7 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 		return s.ReplyStoreError(err, resource.Integration)
 	}
 
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXIntegration) {
+	if htmx.TriggerDeleteEvent(c, resource.Integration) {
 		return nil
 	}
 

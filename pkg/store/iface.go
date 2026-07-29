@@ -165,8 +165,11 @@ type CofferSecretStore interface {
 }
 
 type EnvironmentStore interface {
+	EnsureEnvironment() error
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
+	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
+	EnvironmentExists(sql.NamedArg) (ulid.ULID, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	RetrieveEnvironment(sql.NamedArg) (*models.Environment, error)
 	UpdateEnvironment(*models.Environment) error
@@ -218,6 +221,7 @@ type ExperimentToolStore interface {
 
 type GenerationStore interface {
 	ListGenerations(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	ListGenerationsForTask(taskID sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.Generation], error)
 	CreateGeneration(*models.Generation) (sql.Result, error)
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
 	UpdateGeneration(*models.Generation) error

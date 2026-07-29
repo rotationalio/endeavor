@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -14,11 +15,12 @@ import (
 //===========================================================================
 
 const (
-	ListGenerations    = "ListGenerations"
-	CreateGeneration   = "CreateGeneration"
-	RetrieveGeneration = "RetrieveGeneration"
-	UpdateGeneration   = "UpdateGeneration"
-	DeleteGeneration   = "DeleteGeneration"
+	ListGenerations        = "ListGenerations"
+	ListGenerationsForTask = "ListGenerationsForTask"
+	CreateGeneration       = "CreateGeneration"
+	RetrieveGeneration     = "RetrieveGeneration"
+	UpdateGeneration       = "UpdateGeneration"
+	DeleteGeneration       = "DeleteGeneration"
 )
 
 func (s *Store) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
@@ -27,6 +29,14 @@ func (s *Store) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.
 		return s.OnListGenerations(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListGenerations))
+}
+
+func (s *Store) ListGenerationsForTask(taskID sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
+	if s.OnListGenerationsForTask != nil {
+		s.calls[ListGenerationsForTask]++
+		return s.OnListGenerationsForTask(taskID, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListGenerationsForTask))
 }
 
 func (s *Store) CreateGeneration(generation *models.Generation) (sql.Result, error) {
