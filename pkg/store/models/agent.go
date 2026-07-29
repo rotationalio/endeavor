@@ -118,6 +118,7 @@ func (a *Agent) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: a.Name},
 			{Name: "description", Value: a.Description},
 			{Name: "slug", Value: a.Slug},
+			{Name: "bao_id", Value: a.BAOID},
 			{Name: "modified", Value: a.Modified},
 		}
 	default:
