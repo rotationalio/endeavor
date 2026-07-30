@@ -191,9 +191,10 @@ type TaskVersion struct {
 	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
 
 	// Associations
-	Task       *Task       // The task this version belongs to.
-	Experiment *Experiment // The experiment this version is associated with (if any).
-	Usage      *Usage      // The usage information for the task version.
+	Task         *Task           // The task this version belongs to.
+	Experiment   *Experiment     // The experiment this version is associated with (if any).
+	Environments []*DeployedTask // The environments this version is deployed to (if any).
+	Usage        *Usage          // The usage information for the task version.
 }
 
 var (
@@ -210,6 +211,10 @@ var taskVersionFields = [8]string{
 	"horizon",
 	"created",
 	"modified",
+}
+
+func (t *TaskVersion) Status() string {
+	return ""
 }
 
 func (t *TaskVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
@@ -260,54 +265,63 @@ func (t *TaskVersion) Validate(_ tidal.Operation) (err error) {
 }
 
 //=============================================================================
-// TaskEnvironment
+// DeployedTask
 //=============================================================================
 
-// TaskEnvironment is an association between a deployed task version and an environment.
-type TaskEnvironment struct {
+// DeployedTask is an association between a deployed task version and an environment.
+type DeployedTask struct {
 	TaskVersionID ulid.ULID        // The task version associated with this environment.
 	EnvironmentID ulid.ULID        // The environment associated with this task version.
 	ProviderID    ulid.NullULID    // Optional provider override for this task version in this environment.
 	IsDeprecated  bool             // Marks this deployment association as deprecated.
+	DeployedOn    sql.NullTime     // The time the task version was deployed to this environment.
 	Created       fields.Timestamp // The time the row was created.
 	Modified      fields.Timestamp // The time the row was modified.
+
+	// Associations
+	TaskVersion *TaskVersion // The task version this environment is associated with.
+	Environment *Environment // The environment this task version is deployed to.
+	Provider    *Provider    // The provider this task version is deployed to.
 }
 
 var (
-	_ tidal.Model    = (*TaskEnvironment)(nil)
-	_ tidal.Preparer = (*TaskEnvironment)(nil)
+	_ tidal.Model    = (*DeployedTask)(nil)
+	_ tidal.Preparer = (*DeployedTask)(nil)
 )
 
-var taskEnvironmentFields = [6]string{
+var DeployedTaskFields = [7]string{
 	"task_version_id",
 	"environment_id",
 	"provider_id",
 	"is_deprecated",
+	"deployed_on",
 	"created",
 	"modified",
 }
 
-func (t *TaskEnvironment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+func (t *DeployedTask) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&t.TaskVersionID,
 		&t.EnvironmentID,
 		&t.ProviderID,
 		&t.IsDeprecated,
+		&t.DeployedOn,
 		&t.Created,
 		&t.Modified,
 	)
 }
 
-func (t *TaskEnvironment) Fields(_ tidal.Operation) []string {
-	return taskEnvironmentFields[:]
+func (t *DeployedTask) Fields(_ tidal.Operation) []string {
+	return DeployedTaskFields[:]
 }
 
-func (t *TaskEnvironment) Params(op tidal.Operation) []sql.NamedArg {
+func (t *DeployedTask) Params(op tidal.Operation) []sql.NamedArg {
 	switch op {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "provider_id", Value: t.ProviderID},
 			{Name: "is_deprecated", Value: t.IsDeprecated},
+			{Name: "deployed_on", Value: t.DeployedOn},
 			{Name: "modified", Value: t.Modified},
 			{Name: "task_version_id", Value: t.TaskVersionID},
 			{Name: "environment_id", Value: t.EnvironmentID},
@@ -318,13 +332,14 @@ func (t *TaskEnvironment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "environment_id", Value: t.EnvironmentID},
 			{Name: "provider_id", Value: t.ProviderID},
 			{Name: "is_deprecated", Value: t.IsDeprecated},
+			{Name: "deployed_on", Value: t.DeployedOn},
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
 		}
 	}
 }
 
-func (t *TaskEnvironment) Prepare(op tidal.Operation) {
+func (t *DeployedTask) Prepare(op tidal.Operation) {
 	switch op {
 	case tidal.Create:
 		if t.Created.IsZero() {
@@ -551,8 +566,8 @@ func (t *TaskVersion) Equal(other *TaskVersion) bool {
 		t.Horizon.Equal(other.Horizon)
 }
 
-// Compare provides a stable total ordering over all persisted TaskEnvironment fields.
-func (t *TaskEnvironment) Compare(other *TaskEnvironment) int {
+// Compare provides a stable total ordering over all persisted DeployedTask fields.
+func (t *DeployedTask) Compare(other *DeployedTask) int {
 	if t == nil || other == nil {
 		if t == other {
 			return 0
@@ -584,8 +599,8 @@ func (t *TaskEnvironment) Compare(other *TaskEnvironment) int {
 	return t.Modified.Compare(other.Modified)
 }
 
-// Equal reports whether two TaskEnvironment values are field-for-field identical.
-func (t *TaskEnvironment) Equal(other *TaskEnvironment) bool {
+// Equal reports whether two DeployedTask values are field-for-field identical.
+func (t *DeployedTask) Equal(other *DeployedTask) bool {
 	if t == nil || other == nil {
 		return t == other
 	}

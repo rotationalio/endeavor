@@ -235,9 +235,18 @@ func (s Scene) TaskVersionList() *api.TaskVersionList {
 	return nil
 }
 
-func (s Scene) TaskDeployment() *api.TaskDeployment {
+func (s Scene) TaskVersionsOptions() *api.TaskVersionsOptions {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.TaskDeployment); ok {
+		if out, ok := data.(*api.TaskVersionsOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) TaskDeployment() *api.TaskEnvironments {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskEnvironments); ok {
 			return out
 		}
 	}
@@ -483,6 +492,18 @@ func (s Scene) ProviderDetail() *api.Provider {
 	return nil
 }
 
+func (s Scene) ProviderTestConnectivity() *api.ProviderStatusResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(api.ProviderStatusResponse); ok {
+			return &out
+		}
+		if out, ok := data.(*api.ProviderStatusResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ProviderCredentialList() *api.ProviderCredentialList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ProviderCredentialList); ok {
@@ -504,6 +525,42 @@ func (s Scene) ProviderSelectList() *api.ProviderSelectList {
 func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ProviderDefaultOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) PolicyTypeSelectList() *api.PolicyTypeSelectList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.PolicyTypeSelectList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) PolicyFormOptions() *api.PolicyFormOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.PolicyFormOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AuthTypeSelectList() *api.AuthTypeSelectList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AuthTypeSelectList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AuthCredentialOptions() *api.AuthCredentialOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AuthCredentialOptions); ok {
 			return out
 		}
 	}

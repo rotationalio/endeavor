@@ -7,46 +7,46 @@ export PGPORT=6543
 export PGDATABASE=endeavor
 
 ## Make experiments more flexible to edit during draft stage
-# psql -c "ALTER TABLE experiments ALTER COLUMN model_id DROP NOT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN input_type DROP NOT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN input_modality DROP NOT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN output_type DROP NOT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN output_modality DROP NOT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN model_id DROP NOT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN input_type DROP NOT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN input_modality DROP NOT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN output_type DROP NOT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN output_modality DROP NOT NULL"
 
-# psql -c "ALTER TABLE experiments ALTER COLUMN model_id SET DEFAULT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN input_type SET DEFAULT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN input_modality SET DEFAULT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN output_type SET DEFAULT NULL"
-# psql -c "ALTER TABLE experiments ALTER COLUMN output_modality SET DEFAULT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN model_id SET DEFAULT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN input_type SET DEFAULT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN input_modality SET DEFAULT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN output_type SET DEFAULT NULL"
+psql -c "ALTER TABLE experiments ALTER COLUMN output_modality SET DEFAULT NULL"
 
 ## Rename input to context on test case version
-# psql -c "ALTER TABLE test_case_versions RENAME COLUMN input_data TO context;"
-# psql -c "ALTER TABLE test_case_versions RENAME COLUMN input_type TO context_type;"
+psql -c "ALTER TABLE test_case_versions RENAME COLUMN input_data TO context;"
+psql -c "ALTER TABLE test_case_versions RENAME COLUMN input_type TO context_type;"
 
 ## Add provider_id column to model_governance_policies table
-# psql -c "ALTER TABLE model_governance_policies ADD COLUMN IF NOT EXISTS provider_id UUID DEFAULT NULL"
-# psql -c "ALTER TABLE model_governance_policies ADD CONSTRAINT fk_model_governance_policies_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL"
+psql -c "ALTER TABLE model_governance_policies ADD COLUMN IF NOT EXISTS provider_id UUID DEFAULT NULL"
+psql -c "ALTER TABLE model_governance_policies ADD CONSTRAINT fk_model_governance_policies_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL"
 
 ## Add status column to provider_credentials table
-# psql -c "ALTER TABLE provider_credentials ADD COLUMN IF NOT EXISTS status enumify NOT NULL DEFAULT 'unknown'"
+psql -c "ALTER TABLE provider_credentials ADD COLUMN IF NOT EXISTS status enumify NOT NULL DEFAULT 'unknown'"
 
 ## Widen model cost columns for per-token USD pricing
-# psql -c "ALTER TABLE models ALTER COLUMN input_cost TYPE DOUBLE PRECISION"
-# psql -c "ALTER TABLE models ALTER COLUMN output_cost TYPE DOUBLE PRECISION"
+psql -c "ALTER TABLE models ALTER COLUMN input_cost TYPE DOUBLE PRECISION"
+psql -c "ALTER TABLE models ALTER COLUMN output_cost TYPE DOUBLE PRECISION"
 
 # Make Metric slugs globally unique
-# psql -c "ALTER TABLE metrics DROP CONSTRAINT IF EXISTS metrics_task_id_slug_key"
-# psql -c "ALTER TABLE metrics ADD CONSTRAINT metrics_slug_key UNIQUE (slug)"
+psql -c "ALTER TABLE metrics DROP CONSTRAINT IF EXISTS metrics_task_id_slug_key"
+psql -c "ALTER TABLE metrics ADD CONSTRAINT metrics_slug_key UNIQUE (slug)"
 
 # Add fields for system (computed) metrics
-#psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS icon VARCHAR(256) DEFAULT NULL"
-#psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE"
-#psql -c "ALTER TABLE metrics RENAME COLUMN type TO scoring"
-#psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS system_id SMALLINT DEFAULT NULL"
+psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS icon VARCHAR(256) DEFAULT NULL"
+psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS is_system BOOLEAN DEFAULT FALSE"
+psql -c "ALTER TABLE metrics RENAME COLUMN type TO scoring"
+psql -c "ALTER TABLE metrics ADD COLUMN IF NOT EXISTS system_id SMALLINT DEFAULT NULL"
 
 # Allow multiple media rows per checksum; blob store deduplicates bytes
-#psql -c "ALTER TABLE media DROP CONSTRAINT IF EXISTS media_checksum_key"
-#psql -c "CREATE INDEX IF NOT EXISTS idx_media_checksum ON media (checksum)"
+psql -c "ALTER TABLE media DROP CONSTRAINT IF EXISTS media_checksum_key"
+psql -c "CREATE INDEX IF NOT EXISTS idx_media_checksum ON media (checksum)"
 
 # Change usage invocations to integer and add errors column
 psql -c "ALTER TABLE usage ALTER COLUMN invocations TYPE INTEGER USING invocations::INTEGER"
@@ -55,3 +55,14 @@ psql -c "ALTER TABLE usage ADD COLUMN IF NOT EXISTS errors INTEGER NOT NULL DEFA
 # Scope model slug uniqueness to (provider_id, slug)
 psql -c "ALTER TABLE models DROP CONSTRAINT IF EXISTS models_slug_key"
 psql -c "ALTER TABLE models ADD CONSTRAINT models_provider_slug_unique UNIQUE (provider_id, slug)"
+
+# Make environment provider_id optional
+psql -c "ALTER TABLE environments ALTER COLUMN provider_id DROP NOT NULL"
+
+# Rename task_environments to deployed_tasks
+psql -c "ALTER TABLE task_environments RENAME TO deployed_tasks"
+psql -c "ALTER TABLE deployed_tasks ADD COLUMN IF NOT EXISTS deployed_on TIMESTAMPTZ DEFAULT NULL"
+psql -c "ALTER TABLE task_versions ADD CONSTRAINT task_versions_task_id_version_key UNIQUE (task_id, version)"
+
+# Add active column to model_governance_policies table
+psql -c "ALTER TABLE model_governance_policies ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE"

@@ -7,7 +7,7 @@ import (
 )
 
 func TestPolicyType(t *testing.T) {
-	suite := enumify.TestSuite[PolicyType, []string]{
+	suite := enumify.TestSuite[PolicyType, [][]string]{
 		Values: []PolicyType{PolicyTypeUnknown, PolicyTypeLicense, PolicyTypeModel},
 		Names:  policyTypeNames,
 		ICase:  true,

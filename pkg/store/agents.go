@@ -81,7 +81,7 @@ func (tx *Txn) RetrieveAgentInfo(agent *models.Agent) (info *models.AgentInfo, e
 
 // RetrieveAgent returns an agent by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
-func (tx *Txn) RetrieveAgent(ulidOrSlug any) (_ *models.Agent, err error) {
+func (tx *Txn) RetrieveAgent(ulidOrSlug any) (agent *models.Agent, err error) {
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return nil, err
@@ -91,7 +91,23 @@ func (tx *Txn) RetrieveAgent(ulidOrSlug any) (_ *models.Agent, err error) {
 		return b.RetrieveAgent(arg)
 	}
 
-	return crud.Agents.Retrieve(tx.Tx, arg)
+	if agent, err = crud.Agents.Retrieve(tx.Tx, arg); err != nil {
+		return nil, err
+	}
+
+	// Retrieve the agent info.
+	if agent.Info, err = tx.RetrieveAgentInfo(agent); err != nil {
+		return nil, err
+	}
+
+	// Retrieve the BAO if it exists.
+	if agent.BAOID.Valid {
+		if agent.BAO, err = tx.RetrieveBAO(agent.BAOID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
+	return agent, nil
 }
 
 func (tx *Txn) UpdateAgent(agent *models.Agent) (err error) {
@@ -102,6 +118,21 @@ func (tx *Txn) UpdateAgent(agent *models.Agent) (err error) {
 	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
 		return err
 	}
+
+	// Check if we need to create or update the BAO.
+	if agent.BAOID.Valid {
+		agent.BAO.ID = agent.BAOID.ULID
+		if err = tx.UpdateBAO(agent.BAO); err != nil {
+			return err
+		}
+	} else if agent.BAO != nil {
+		agent.BAO.AgentID = ulid.NullULID{ULID: agent.ID, Valid: true}
+		if _, err = tx.CreateBAO(agent.BAO); err != nil {
+			return err
+		}
+		agent.BAOID = ulid.NullULID{ULID: agent.BAO.ID, Valid: true}
+	}
+
 	return crud.Agents.Update(tx.Tx, agent)
 }
 
@@ -161,10 +192,7 @@ func (s *Store) AgentExists(ctx context.Context, ulidOrSlug any) (uid ulid.ULID,
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
 func (s *Store) RetrieveAgent(ctx context.Context, ulidOrSlug any) (agent *models.Agent, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
-		if agent, terr = tx.RetrieveAgent(ulidOrSlug); terr != nil {
-			return terr
-		}
-		agent.Info, terr = tx.RetrieveAgentInfo(agent)
+		agent, terr = tx.RetrieveAgent(ulidOrSlug)
 		return terr
 	})
 	return agent, err

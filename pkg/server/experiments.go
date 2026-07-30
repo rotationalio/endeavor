@@ -303,7 +303,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		// Otherwise trigger the update event on the experiment form.
 		// TODO: if the slug has changed do we need to perform a redirect to the new slug?
-		if htmx.TriggerUpdateEvent(c, htmx.HTMXExperiment) {
+		if htmx.TriggerUpdateEvent(c, resource.Experiment) {
 			return nil
 		}
 	}
@@ -329,7 +329,7 @@ func (s *Server) DeleteExperiment(ctx context.Context, c *gin.Context) (herr *er
 	telemetry.DecrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXExperiment) {
+	if htmx.TriggerDeleteEvent(c, resource.Experiment) {
 		return nil
 	}
 

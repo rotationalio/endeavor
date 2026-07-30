@@ -18,6 +18,7 @@ type ModelGovernancePolicy struct {
 	PolicyType  enum.PolicyType
 	ProviderID  ulid.NullULID
 	Constraints json.RawMessage
+	Active      bool
 }
 
 var (
@@ -30,21 +31,23 @@ var (
 // Model Governance Policy Model Methods
 //===========================================================================
 
-var modelGovernancePolicyFields = [8]string{
+var modelGovernancePolicyFields = [9]string{
 	"id",
 	"provider_id",
 	"name",
 	"description",
 	"policy_type",
 	"constraints",
+	"active",
 	"created",
 	"modified",
 }
 
-var modelGovernancePolicySummaryFields = [3]string{
+var modelGovernancePolicySummaryFields = [4]string{
 	"id",
 	"name",
 	"policy_type",
+	"active",
 }
 
 func (m *ModelGovernancePolicy) Scan(op tidal.Operation, scanner tidal.Scanner) error {
@@ -54,6 +57,7 @@ func (m *ModelGovernancePolicy) Scan(op tidal.Operation, scanner tidal.Scanner) 
 			&m.ID,
 			&m.Name,
 			&m.PolicyType,
+			&m.Active,
 		)
 	default:
 		return scanner.Scan(
@@ -63,6 +67,7 @@ func (m *ModelGovernancePolicy) Scan(op tidal.Operation, scanner tidal.Scanner) 
 			&m.Description,
 			&m.PolicyType,
 			&m.Constraints,
+			&m.Active,
 			&m.Created,
 			&m.Modified,
 		)
@@ -86,6 +91,7 @@ func (m *ModelGovernancePolicy) Params(op tidal.Operation) []sql.NamedArg {
 		{Name: "description", Value: m.Description},
 		{Name: "policy_type", Value: m.PolicyType},
 		{Name: "constraints", Value: m.Constraints},
+		{Name: "active", Value: m.Active},
 		{Name: "created", Value: m.Created},
 		{Name: "modified", Value: m.Modified},
 	}
@@ -100,7 +106,8 @@ func (m *ModelGovernancePolicy) Equal(other *ModelGovernancePolicy) bool {
 		m.Name == other.Name &&
 		m.Description == other.Description &&
 		m.PolicyType == other.PolicyType &&
-		bytes.Equal(m.Constraints, other.Constraints)
+		bytes.Equal(m.Constraints, other.Constraints) &&
+		m.Active == other.Active
 }
 
 //============================================================================

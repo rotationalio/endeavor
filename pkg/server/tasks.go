@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -87,7 +88,7 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 
 	// Parse the agent ID from the URL parameters
 	if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return api.Error(http.StatusNotFound, err, "agent not found")
+		return herr
 	}
 
 	// Set the agentID on the span
@@ -124,7 +125,7 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	// TODO: can we use HTMX headers to determine handling here?
 	if htmx.IsHTMXRequest(c) {
 		if page := c.Query("page"); page == "test-case-management" || page == "evaluation-management" {
-			htmx.TriggerCreateEvent(c, htmx.HTMXTask)
+			htmx.TriggerCreateEvent(c, resource.Task)
 			return nil
 		}
 		htmx.Redirect(c, http.StatusSeeOther, "/tasks/"+task.Slug)
@@ -207,7 +208,7 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	}
 
 	// Handle HTMX requests
-	if htmx.TriggerUpdateEvent(c, htmx.HTMXTask) {
+	if htmx.TriggerUpdateEvent(c, resource.Task) {
 		// TODO: Update task session.
 		return nil
 	}
@@ -234,7 +235,7 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	telemetry.DecrTasksCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Handle HTMX requests
-	if htmx.TriggerDeleteEvent(c, htmx.HTMXTask) {
+	if htmx.TriggerDeleteEvent(c, resource.Task) {
 		return nil
 	}
 
@@ -245,52 +246,6 @@ func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.H
 //============================================================================
 // Task and Deployment
 //============================================================================
-
-func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// var (
-	// 	out *api.TaskDeployment
-	// )
-
-	out := &api.TaskDeployment{}
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/tasks/partials/deployment.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
-}
-
-func (s *Server) ListTaskVersions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// var (
-	// 	out *api.TaskVersionList
-	// )
-
-	out := &api.TaskVersionList{}
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/tasks/partials/versions.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
-}
-
-func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	return nil
-}
-
-func (s *Server) RetrieveTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	return nil
-}
-
-func (s *Server) UpdateTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	return nil
-}
-
-func (s *Server) DeleteTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	return nil
-}
 
 func (s *Server) RetrieveTaskUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// var (
@@ -304,5 +259,285 @@ func (s *Server) RetrieveTaskUsage(ctx context.Context, c *gin.Context) (herr *e
 		HTMLName: "studio/tasks/partials/traffic.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
+	return nil
+}
+
+// Returns a list of all environments and the latest task version that is deployed to
+// that environment along with the status information for the task version.
+func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err    error
+		taskID any
+		envs   []*models.Environment
+		out    *api.TaskEnvironments
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	out = &api.TaskEnvironments{}
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
+			return s.ReplyStoreError(err, resource.Environment)
+		}
+
+		out.Environments = make([]*api.TaskDeployment, 0, len(envs))
+		for _, env := range envs {
+			// Retrieve the latest task version deployed to this environment.
+			var deployed *models.DeployedTask
+			if deployed, err = tx.LatestDeployedTask(taskID, env.ID); err != nil {
+				if !errors.Is(err, errors.ErrNotFound) {
+					return s.ReplyStoreError(err, resource.DeployedTask)
+				}
+			}
+
+			info := api.NewTaskDeployment(env, deployed)
+			out.Environments = append(out.Environments, info)
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/deployment.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+// Returns the version history of all created versions of a task.
+func (s *Server) ListTaskVersions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err      error
+		in       *api.TaskVersionListQuery
+		taskID   any
+		versions []*models.TaskVersion
+		out      *api.TaskVersionList
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.TaskVersionListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse task version list query")
+	}
+
+	if versions, err = s.store.ListVersionsForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
+		return s.ReplyStoreError(err, resource.TaskVersion)
+	}
+
+	out = api.NewTaskVersionList(versions, &in.PageQuery)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/versions.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+// To create a deployment, lists all experiments that are not associated with a
+// task version along with the available environments to assign the task version to.
+// NOTE: this is an HTMX only endpoint.
+func (s *Server) ListTaskVersionsOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err    error
+		taskID any
+		envs   []*models.Environment
+		exps   []*models.Experiment
+		out    *api.TaskVersionsOptions
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	out = &api.TaskVersionsOptions{}
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		// Collect all available environments for the task.
+		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
+			return s.ReplyStoreError(err, resource.Environment)
+		}
+
+		out.Environments = make([]*api.Environment, 0, len(envs))
+		for _, env := range envs {
+			out.Environments = append(out.Environments, api.NewEnvironment(env))
+		}
+
+		// Collect all experiments that are not associated with a task version.
+		if exps, err = tx.NonDeployedExperiments(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		out.Experiments = make([]*api.Experiment, 0, len(exps))
+		for _, exp := range exps {
+			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	c.HTML(http.StatusOK, "studio/tasks/partials/deploy.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// Creates a task version for a given task and experiment and deploys it to the specified environments.
+func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err             error
+		in              *api.TaskVersionForm
+		taskID          any
+		experimentID    any
+		environmentsIDs []any
+		version         *models.TaskVersion
+	)
+
+	// Parse the task ID from the URL parameters
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	// Set the task ID on the span
+	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, taskID))
+
+	in = &api.TaskVersionForm{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse task version data")
+	}
+
+	if err = in.Validate(c.Request.Method); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate task version data")
+	}
+
+	if experimentID, herr = in.ExperimentID(); herr != nil {
+		return herr
+	}
+
+	if environmentsIDs, herr = in.EnvironmentsIDs(); herr != nil {
+		return herr
+	}
+
+	// Create the task version and associations.
+	version = in.Model()
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		// Get the task ID from the database.
+		if version.TaskID, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		// Get the experiment from the database.
+		var experiment *models.Experiment
+		if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		// TODO: convert the experiment to the horizon task.
+		version.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: !experiment.ID.IsZero()}
+		version.Horizon = fields.JSONB([]byte(`{}`))
+
+		// Create the task version in the database
+		if _, err = tx.CreateTaskVersion(version); err != nil {
+			return s.ReplyStoreError(err, resource.TaskVersion)
+		}
+
+		// Create the environment associations in the database
+		// TODO: should these associations be created in the store?
+		for _, environmentID := range environmentsIDs {
+			assoc := &models.DeployedTask{
+				TaskVersionID: version.ID,
+				ProviderID:    ulid.NullULID{Valid: false},
+				IsDeprecated:  false,
+			}
+
+			if assoc.EnvironmentID, err = tx.EnvironmentExists(environmentID); err != nil {
+				return s.ReplyStoreError(err, resource.Environment)
+			}
+
+			if _, err = tx.CreateDeployedTask(assoc); err != nil {
+				return s.ReplyStoreError(err, resource.TaskVersion)
+			}
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, resource.TaskVersion)
+		return nil
+	}
+
+	c.JSON(http.StatusCreated, api.NewTaskVersion(version))
+	return nil
+}
+
+// Retrieves a task version by its ID. NOTE: the taskID is not used in this endpoint.
+func (s *Server) RetrieveTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		version *models.TaskVersion
+		out     *api.TaskVersion
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if version, err = s.store.RetrieveTaskVersion(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.TaskVersion)
+	}
+
+	out = api.NewTaskVersion(version)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/version.html",
+		HTMLData: scene.New(c).WithResource(resource.TaskVersion, out.Version.String(), "").WithAPIData(out),
+	})
+
+	return nil
+}
+
+// Updates a task version by its ID. NOTE: the taskID is not used in this endpoint.
+// TODO: this endpoint must be implemnted.
+// NOTE: the complications are as follows, the experiment cannot be changed on update,
+// but the environments can be added or removed, the version can be changed (so long
+// as it is unique) and the task version can be deprecated in specific environments.
+// This is a rather tricky endpoint to implement and will require a lot of careful thought.
+func (s *Server) UpdateTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return api.Error(http.StatusNotImplemented, errors.ErrNotImplemented, "not implemented")
+}
+
+// Deletes a task version by its ID. NOTE: the taskID is not used in this endpoint.
+func (s *Server) DeleteTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		id  ulid.ULID
+		err error
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.DeleteTaskVersion(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.TaskVersion)
+	}
+
+	if htmx.TriggerDeleteEvent(c, resource.TaskVersion) {
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
 	return nil
 }

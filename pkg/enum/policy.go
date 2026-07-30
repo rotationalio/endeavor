@@ -11,8 +11,19 @@ const (
 	PolicyTypeModel
 )
 
-var policyTypeNames = []string{
-	"unknown",
-	"license",
-	"model",
+var policyTypeNames = [][]string{
+	{
+		"unknown",
+		"license",
+		"model",
+	},
+	{
+		"Unknown",
+		"License",
+		"Model",
+	},
+}
+
+func (p PolicyType) DisplayName() string {
+	return policyTypeNames[1][p]
 }

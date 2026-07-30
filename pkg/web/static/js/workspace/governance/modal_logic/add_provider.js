@@ -10,6 +10,26 @@ const updateAuthFields = (authTypeSelect) => {
   });
 };
 
+// Clear the last connectivity result whenever provider configuration changes.
+document.body.addEventListener("change", (event) => {
+  if (!event.target.closest("#addProviderForm")) return;
+
+  const testConnectionResult = document.getElementById("testConnectionResult");
+  if (testConnectionResult) {
+    testConnectionResult.replaceChildren();
+  }
+});
+
+// Clear the connectivity result after the modal closes.
+document.body.addEventListener("hidden.bs.modal", (event) => {
+  if (event.target.id !== "addProviderModal") return;
+
+  const testConnectionResult = document.getElementById("testConnectionResult");
+  if (testConnectionResult) {
+    testConnectionResult.replaceChildren();
+  }
+});
+
 // Set up event delegation for credential type changes.
 document.body.addEventListener("change", (event) => {
   if (event.target.id === "providerCredentialType") {
@@ -83,26 +103,6 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
   event.target.querySelectorAll(".toggleProviderPasswordButton").forEach((button) => {
     button.addEventListener("click", toggleProviderPassword);
   });
-});
-
-// Show the result of a provider connectivity check. The endpoint returns a
-// successful HTTP response even when the provider itself is unreachable, so
-// inspect the response body's success field instead of only the HTTP status.
-document.body.addEventListener("htmx:afterRequest", (event) => {
-  if (event.detail.elt?.id !== "testConnectionButton" || !event.detail.successful) return;
-
-  try {
-    const result = JSON.parse(event.detail.xhr.responseText);
-    const notyf = new Notyf({ duration: 5000, ripple: false });
-
-    if (result.success) {
-      notyf.success("Provider connection successful.");
-    } else {
-      notyf.error(result.error || "Provider connection failed.");
-    }
-  } catch (error) {
-    console.error("Failed to parse provider connectivity response:", error);
-  }
 });
 
 // Toggle a password field between masked and visible text.

@@ -85,15 +85,15 @@ func TestTaskVersion_Validate(t *testing.T) {
 }
 
 //=============================================================================
-// TaskEnvironment
+// DeployedTask
 //=============================================================================
 
-// TestTaskEnvironmentCRUDConformance verifies TaskEnvironment satisfies tidal CRUD shape expectations.
-func (s *modelSuite) TestTaskEnvironmentCRUDConformance() {
-	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskEnvironment]{
-		Table:  "task_environments",
-		Create: suite.NewTaskEnvironment,
-		Update: suite.UpdateTaskEnvironment,
+// TestDeployedTaskCRUDConformance verifies DeployedTask satisfies tidal CRUD shape expectations.
+func (s *modelSuite) TestDeployedTaskCRUDConformance() {
+	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*DeployedTask]{
+		Table:  "deployed_tasks",
+		Create: suite.NewDeployedTask,
+		Update: suite.UpdateDeployedTask,
 		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
 		// table has no id column (primary key is task_version_id + environment_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},

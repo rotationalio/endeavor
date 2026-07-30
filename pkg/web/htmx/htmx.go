@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 )
 
 // HTMX Request Headers
@@ -56,27 +57,6 @@ func (e HTMXEvent) String() string {
 	}
 }
 
-// HTMX names for models
-const (
-	HTMXAgent              = "agent"
-	HTMXExperiment         = "experiment"
-	HTMXLLM                = "llm"
-	HTMXMetric             = "metric"
-	HTMXModel              = "model"
-	HTMXTask               = "task"
-	HTMXRun                = "run"
-	HTMXPromptTemplate     = "prompt-template"
-	HTMXTestCase           = "test-case"
-	HTMXTestCaseVersion    = "test-case-version"
-	HTMXReview             = "review"
-	HTMXFeedback           = "feedback"
-	HTMXComment            = "comment"
-	HTMXIntegration        = "integration"
-	HTMXNotification       = "notification"
-	HTMXProvider           = "provider"
-	HTMXProviderCredential = "provider-credential"
-)
-
 // HXTrigger is both a request and a response header
 const HXTrigger = "HX-Trigger" // the id of the triggered element if it exists in requests, allows you to trigger client-side events in responses
 
@@ -109,18 +89,18 @@ func Trigger(c *gin.Context, event string) bool {
 }
 
 // Trigger a create event for an HTMX name.
-func TriggerCreateEvent(c *gin.Context, htmxName string) bool {
-	return TriggerHTMXEvent(c, htmxName, HTMXEventCreated)
+func TriggerCreateEvent(c *gin.Context, resource resource.Resource) bool {
+	return TriggerHTMXEvent(c, resource.String(), HTMXEventCreated)
 }
 
 // Trigger an update event for a model.
-func TriggerUpdateEvent(c *gin.Context, htmxName string) bool {
-	return TriggerHTMXEvent(c, htmxName, HTMXEventUpdated)
+func TriggerUpdateEvent(c *gin.Context, resource resource.Resource) bool {
+	return TriggerHTMXEvent(c, resource.String(), HTMXEventUpdated)
 }
 
 // Trigger a delete event for a model.
-func TriggerDeleteEvent(c *gin.Context, htmxName string) bool {
-	return TriggerHTMXEvent(c, htmxName, HTMXEventDeleted)
+func TriggerDeleteEvent(c *gin.Context, resource resource.Resource) bool {
+	return TriggerHTMXEvent(c, resource.String(), HTMXEventDeleted)
 }
 
 func TriggerHTMXEvent(c *gin.Context, htmxName string, event HTMXEvent) bool {

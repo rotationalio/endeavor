@@ -183,8 +183,8 @@ func TestProviderHelpers(t *testing.T) {
 		require.NotNil(t, payload)
 		require.NotNil(t, creds)
 
-		require.Equal(t, "https://openrouter.ai/api/v1", payload.Endpoint)
-		require.Equal(t, "https://openrouter.ai/api/v1/models", payload.CatalogURL)
+		require.Equal(t, "https://openrouter.ai/api/v1/", payload.Endpoint)
+		require.Equal(t, "https://openrouter.ai/api/v1/models/", payload.CatalogURL)
 		require.Equal(t, types.APITypeOpenAIChatCompletions, payload.APIType)
 		require.Equal(t, auth.TypeAPIKey, creds.Type())
 		key, err := creds.APIKey()
