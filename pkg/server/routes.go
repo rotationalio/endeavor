@@ -302,9 +302,8 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
 
+			// TODO: Remove if replaced during generations changes.
 			experiments.GET("/:id/generations", Handler("api.v2.listExperimentGenerations", s.ListExperimentGenerations))
-			// experiments.GET("/:id/reviews", htmx.Only, Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
-			// experiments.GET("/:id/comments", htmx.Only, Handler("api.v2.listExperimentComments", s.ListExperimentComments))
 		}
 
 		// Evaluations provides comparision utilities for experiments on task for the UI only.

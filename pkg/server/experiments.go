@@ -82,6 +82,19 @@ func (s *Server) ListExperiments(ctx context.Context, c *gin.Context) (herr *err
 	return nil
 }
 
+// TODO: Remove if added during generations changes.
+func (s *Server) ListExperimentGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	out := &api.GenerationList{}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
 // Creates a new experiment for the task defined by the URL path component.
 // Nothing needs be posted to CreateExperiment, if nothing is posted, then a draft
 // experiment with a generated default name will be created. If experiment is created
@@ -457,16 +470,4 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
-}
-
-func (s *Server) ListExperimentGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	out := &api.GenerationList{}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/generations/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
 }
