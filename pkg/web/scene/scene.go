@@ -483,6 +483,18 @@ func (s Scene) ProviderDetail() *api.Provider {
 	return nil
 }
 
+func (s Scene) ProviderTestConnectivity() *api.ProviderStatusResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(api.ProviderStatusResponse); ok {
+			return &out
+		}
+		if out, ok := data.(*api.ProviderStatusResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ProviderCredentialList() *api.ProviderCredentialList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ProviderCredentialList); ok {
