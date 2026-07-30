@@ -1,5 +1,5 @@
-{{ with .APIData }}
-    <div class="alert {{ if .Success }}bg-success{{ else }}bg-danger{{ end }} text-white rounded-3 d-flex align-items-center gap-2 py-2 px-3 mb-0">
+{{ with .ProviderTestConnectivity }}
+    <div id="testConnectionResult" class="alert {{ if .Success }}bg-success{{ else }}bg-danger{{ end }} text-white rounded-3 d-flex align-items-center gap-2 py-2 px-3 mb-3">
         {{ if .Success }}
             <i class="fa-solid fa-circle-check flex-shrink-0" aria-hidden="true"></i>
             <p class="fw-semibold mb-0">Connection successful. You can now save this provider.</p>

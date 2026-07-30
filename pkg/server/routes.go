@@ -353,6 +353,13 @@ func (s *Server) setupRoutes() (err error) {
 			notifications.DELETE("/:id", Handler("ui.v2.deleteNotification", s.DeleteNotification))
 		}
 
+		// UI auth type routes (no JSON API documentation)
+		authTypes := v2a.Group("/auth-types", htmx.Only)
+		{
+			authTypes.GET("/providers/:provider_type", Handler("ui.v2.listAuthTypes", s.ListAuthTypes()))
+			authTypes.GET("/:auth_type", Handler("ui.v2.retrieveAuthTypeCredential", s.RetrieveAuthTypeCredential()))
+		}
+
 		providers := v2a.Group("/providers")
 		{
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))

@@ -483,6 +483,18 @@ func (s Scene) ProviderDetail() *api.Provider {
 	return nil
 }
 
+func (s Scene) ProviderTestConnectivity() *api.ProviderStatusResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(api.ProviderStatusResponse); ok {
+			return &out
+		}
+		if out, ok := data.(*api.ProviderStatusResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ProviderCredentialList() *api.ProviderCredentialList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ProviderCredentialList); ok {
@@ -504,6 +516,24 @@ func (s Scene) ProviderSelectList() *api.ProviderSelectList {
 func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ProviderDefaultOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AuthTypeSelectList() *api.AuthTypeSelectList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AuthTypeSelectList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AuthCredentialOptions() *api.AuthCredentialOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AuthCredentialOptions); ok {
 			return out
 		}
 	}
