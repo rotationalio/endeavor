@@ -2,13 +2,8 @@
 <div id="addProviderModal" class="modal fade" tabindex="-1" aria-labelledby="addProviderModalLabel" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header align-items-start">
-        <div>
-          <h3 class="modal-title">Add Model Provider</h3>
-          <p class="mb-0">
-            Connect a model provider so Endeavor can use its models for prototyping and production workflows.
-          </p>
-        </div>
+      <div class="modal-header">
+        <h3 class="modal-title">Add Model Provider</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div hx-get="/v2/providers/types" hx-trigger="load"></div>

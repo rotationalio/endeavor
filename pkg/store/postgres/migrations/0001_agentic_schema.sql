@@ -111,7 +111,6 @@ CREATE TABLE IF NOT EXISTS model_licenses (
 -- Model Governance Policies are used to enforce restrictions on what models can be
 -- used in the Endeavor system. These fields should be able to match against model
 -- catalog responses and models in the database.
--- TODO: This table is not fully fleshed out yet and is subject to change.
 CREATE TABLE IF NOT EXISTS model_governance_policies (
     id              UUID PRIMARY KEY,
     provider_id     UUID DEFAULT NULL,
@@ -119,6 +118,7 @@ CREATE TABLE IF NOT EXISTS model_governance_policies (
     description     TEXT DEFAULT NULL,
     policy_type     enumify,
     constraints     JSONB NOT NULL,
+    active          BOOLEAN NOT NULL DEFAULT TRUE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -151,7 +151,7 @@ CREATE TABLE IF NOT EXISTS agents (
 -- deployed into a global "production" environment. The environment specifies a single
 -- "default" provider that is used to execute tasks that themselves do not specify a
 -- provider in that environment. Environments can be associated with multiple providers
--- via the task_environments table.
+-- via the deployed_tasks table.
 CREATE TABLE IF NOT EXISTS environments (
     id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
@@ -215,7 +215,9 @@ CREATE TABLE IF NOT EXISTS task_versions (
     version         VARCHAR(64) NOT NULL,
     horizon         JSONB NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE(task_id, version) -- ensures that a task can only have one version with a given version number.
 );
 
 -- Usage is a statistical summary of the usage information for a task (aggregated
@@ -235,14 +237,15 @@ CREATE TABLE IF NOT EXISTS usage (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Task Environments are a many-to-many association between tasks and environments.
+-- Deployed Tasks are a many-to-many association between tasks and environments.
 -- Tasks are generally provider agnostic, but task environments can be configured with
 -- specific providers or credentials
-CREATE TABLE IF NOT EXISTS task_environments (
+CREATE TABLE IF NOT EXISTS deployed_tasks (
     task_version_id UUID NOT NULL,
     environment_id  UUID NOT NULL,
     provider_id     UUID DEFAULT NULL,
     is_deprecated   BOOLEAN DEFAULT FALSE,
+    deployed_on     TIMESTAMPTZ DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (task_version_id, environment_id)
@@ -542,14 +545,14 @@ ALTER TABLE task_versions
     ADD CONSTRAINT fk_task_versions_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_task_versions_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
--- Task environments are a many-to-many association between task versions and environments.
--- The provider on the task_environment overrides the default provider for the environment.
--- If the provider is deleted, the task_environment provider will be set to null so that
+-- Deployed tasks are a many-to-many association between task versions and environments.
+-- The provider on the deployed task overrides the default provider for the environment.
+-- If the provider is deleted, the deployed task provider will be set to null so that
 -- the default provider for the environment can be used.
-ALTER TABLE task_environments
-    ADD CONSTRAINT fk_task_environments_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_task_environments_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_task_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
+ALTER TABLE deployed_tasks
+    ADD CONSTRAINT fk_deployed_tasks_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_deployed_tasks_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_deployed_tasks_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
 
 -- Generations can only be associated with a task version or an experiment, but not both.
 -- Task versions and experiments cannot be deleted so long as they have generations because

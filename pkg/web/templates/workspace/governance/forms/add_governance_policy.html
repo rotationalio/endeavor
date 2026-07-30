@@ -1,0 +1,14 @@
+{{ with .PolicyTypeSelectList }}
+<!-- TODO: this is a placeholder, update it to fit with the policy add form -->
+<div id="governancePolicyTypeContainer">
+    <label for="governancePolicyType" class="form-label fw-semibold">Policy type<span class="text-danger">*</span></label>
+    <select id="governancePolicyType" class="form-select select2" required hx-get=""
+        hx-target="#governancePolicyInputContainer" hx-swap="innerHTML" hx-trigger="policy-type-change">
+        <option value="">Select a policy type...</option>
+        {{ range .Types }}
+        <option value="{{ .Value }}">{{ .Name }}</option>
+        {{ end }}
+    </select>
+    <div id="governancePolicyInputContainer" class="mt-4"></div>
+</div>
+{{ end }}
