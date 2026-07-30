@@ -2,6 +2,9 @@
 <form id="addProviderForm" hx-post="/v2/providers" hx-swap="none" hx-ext="form-json"
     hx-disabled-elt="#addProviderButton" data-bs-backdrop="static" hx-validate="true">
     <div class="modal-body">
+        <p>
+            Connect a model provider so Endeavor can use its models for prototyping and production workflows.
+        </p>
         <!-- Provider -->
         <div class="mb-4">
             <label for="providerName" class="form-label fw-semibold">Provider<span class="text-danger">*</span></label>
@@ -19,8 +22,8 @@
         <div id="providerInputContainer"></div>
     </div>
     <div class="modal-footer">
-        <div id="testConnectionResult" class="w-100 mb-3"></div>
-        <div class="w-100 d-flex align-items-center gap-2">
+        <div id="testConnectionResult" class="w-100"></div>
+        <div class="w-100 d-flex align-items-center gap-2 mb-4">
             <i class="fa-solid fa-lock"></i>
             <p class="mb-0">Credentials are stored securely and will not be shown again after saving.</p>
         </div>
