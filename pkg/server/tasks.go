@@ -384,7 +384,9 @@ func (s *Server) ListTaskVersionsOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out = &api.TaskVersionsOptions{}
+	out = &api.TaskVersionsOptions{
+		TaskID: c.Param("id"),
+	}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		// Collect all available environments for the task.
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {

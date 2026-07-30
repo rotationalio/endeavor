@@ -8,7 +8,7 @@
         aria-label="Close"></button>
 </div>
 <div class="modal-body">
-    <form id="deployTaskForm" hx-post="/v2/tasks/{{ .TaskID }}/deploy" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true">
+    <form id="deployTaskForm" hx-post="/v2/tasks/{{ .TaskID }}/versions" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true">
             <!-- Experiment -->
             <div class="mb-4">
                 <label for="experiment" class="form-label fw-semibold">
