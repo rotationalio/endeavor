@@ -27,23 +27,35 @@
                     <tbody>
                         {{ range .Environments }}
                             <tr>
+                                {{ $isLive := eq .Status "Live" }}
                                 <td>{{ .Environment }}</td>
                                 <td>{{ .Status }}</td>
-                                {{ if and (eq .Status "Live") .Version }}
+                                {{ if and $isLive .Version }}
                                     <td>{{ .Version.Version }} / {{ .Version.Experiment.Name }}</td>
                                     <td>{{ .Version.Created }}</td>
                                     <td>{{ .Endpoint }}</td>
                                     <td>
-                                        <div class="d-flex gap-2">
-                                            <button type="button" class="btn btn-sm btn-primary">
-                                                <i class="fas fa-fw fa-play"></i> Deploy
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-primary">
-                                                <i class="fas fa-fw fa-edit"></i> Change
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-danger">
-                                                <i class="fas fa-fw fa-ban"></i> Undeploy
-                                            </button>
+                                        <div class="card-actions">
+                                            <div class="dropdown position-relative">
+                                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                                    <span class="visually-hidden">View {{ .Environment }} Deployment Actions</span>
+                                                    <i class="fas fa-fw fa-ellipsis-h"></i>
+                                                </a>
+                                                <div class="dropdown-menu dropdown-menu-end">
+                                                    <button type="button" class="dropdown-item{{ if $isLive }} disabled{{ end }}"{{ if $isLive }} disabled{{ end }}>
+                                                        <i class="align-middle fas fa-fw fa-play"></i>
+                                                        <span class="align-middle">Deploy</span>
+                                                    </button>
+                                                    <button type="button" class="dropdown-item{{ if not $isLive }} disabled{{ end }}"{{ if not $isLive }} disabled{{ end }}>
+                                                        <i class="align-middle far fa-fw fa-edit"></i>
+                                                        <span class="align-middle">Change</span>
+                                                    </button>
+                                                    <button type="button" class="dropdown-item{{ if not $isLive }} disabled{{ end }}"{{ if not $isLive }} disabled{{ end }}>
+                                                        <i class="align-middle fas fa-fw fa-ban text-danger"></i>
+                                                        <span class="align-middle">Undeploy</span>
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                 {{ else }}
