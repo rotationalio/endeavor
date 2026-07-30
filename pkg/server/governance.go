@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -63,7 +64,13 @@ func (s *Server) ListModelGovernancePolicies(providerScoped bool) HandlerFunc {
 			return s.ReplyStoreError(err, resource.ModelGovernancePolicy)
 		}
 
-		c.JSON(http.StatusOK, api.NewModelGovernancePolicyList(policies, &in.PageQuery))
+		out := api.NewModelGovernancePolicyList(policies, &in.PageQuery)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: "workspace/governance/partials/governance_policy/list.html",
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
 		return nil
 	}
 }
