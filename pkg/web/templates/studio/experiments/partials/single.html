@@ -90,12 +90,13 @@
           {{ .Status }}
         </span>
         <h1 class="mt-1">{{ .Name }}</h1>
+        <p class="mb-0">{{ .Description }}</p>
       </div>
     </div>
 
     <!-- Stat Cards Row -->
     {{ if gt .Status 3 }}
-    {{ with .RunSummary }}
+    {{ with .Usage }}
     <div class="d-flex flex-row align-items-center justify-content-between">
       <!-- Estimated Cost -->
       <div class="flex-fill d-flex">
@@ -103,7 +104,7 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">$ {{ .TotalCost }}</h3>
+                <h3 class="mb-2">${{ .APICost.Total }}</h3>
                 <p class="mb-2">Estimated Cost</p>
               </div>
               <div class="d-inline-block ms-3">
@@ -125,8 +126,8 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .InferenceLatency }}</h3>
-                <p class="mb-2">Run Duration</p>
+                <h3 class="mb-2">{{ .Latency.Mean }}</h3>
+                <p class="mb-2">Avg. Latency</p>
               </div>
               <div class="d-inline-block ms-3">
                 <div class="stat">
@@ -147,7 +148,7 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .GenerationCounts.Total }}</h3>
+                <h3 class="mb-2">{{ .Invocations }}</h3>
                 <p class="mb-2"># of Generations</p>
               </div>
               <div class="d-inline-block ms-3">
@@ -169,7 +170,7 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .TokenCount }}</h3>
+                <h3 class="mb-2">{{ .TotalTokens.Total }}</h3>
                 <p class="mb-2"># of Tokens</p>
               </div>
               <div class="d-inline-block ms-3">
