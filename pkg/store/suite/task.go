@@ -2,6 +2,7 @@ package suite
 
 import (
 	"database/sql"
+	"sync"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -30,13 +31,28 @@ func UpdateTask(t *models.Task) {
 	t.Status = enum.TaskStateExperimenting
 }
 
+var (
+	lvMu        sync.Mutex
+	lastVersion = semver.MustParse("1.0.0")
+)
+
 // NewTaskVersion returns a task version row for conformance tests.
 func NewTaskVersion() *models.TaskVersion {
+	lvMu.Lock()
+	defer lvMu.Unlock()
+
+	lastVersion.Minor++
+	version := semver.Version{
+		Major: lastVersion.Major,
+		Minor: lastVersion.Minor,
+		Patch: lastVersion.Patch,
+	}
+
 	return &models.TaskVersion{
 		TaskID:       TaskID,
 		ExperimentID: ulid.NullULID{ULID: ExperimentID, Valid: true},
 		UsageID:      ulid.NullULID{},
-		Version:      semver.MustParse("1.0.0"),
+		Version:      version,
 		Horizon:      fields.JSONB(`{"task":"conformance"}`),
 	}
 }
