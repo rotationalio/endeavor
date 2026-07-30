@@ -2,9 +2,11 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -21,6 +23,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -143,11 +146,38 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 		return herr
 	}
 
+	data := scene.New(c).WithAPIData(out)
+
+	// Retrieve test case selections for the experiment
+	if experiment := c.Query("experiment"); experiment != "" {
+		var experimentID ulid.ULID
+		if experimentID, err = ulid.Parse(experiment); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse experiment ID")
+		}
+
+		// TOOD: Should happen in the same transaction
+		var experimentTestCases []*models.TestCase
+		if experimentTestCases, err = s.store.ListTestCasesForExperiment(ctx, sql.NamedArg{Name: "experiment_id", Value: experimentID}, filter.New()); err != nil {
+			return s.ReplyStoreError(err, resource.TestCase)
+		}
+
+		selected := make(map[ulid.ULID]bool)
+		for _, tc := range experimentTestCases {
+			selected[tc.ID] = true
+		}
+
+		for _, tc := range out.TestCases {
+			_, tc.Selected = selected[tc.ID]
+		}
+
+		data["ExperimentID"] = experimentID
+	}
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/select.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }
@@ -625,6 +655,77 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"testcases": crate.Len()})
+	return nil
+}
+
+// Update test case associations for an experiment.
+func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		experimentID ulid.ULID
+	)
+
+	// Parse the experiment from the URL path parameters.
+	if experimentID, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in := &api.TestCaseVersions{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case version IDs")
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		// Retrieve the list of test case versions for the experiment.
+		query := filter.New()
+		query = query.Where("experiment_id", filter.Eq, experimentID)
+
+		var cursor tidal.Cursor[*models.ExperimentTestCase]
+		if cursor, err = tx.ListExperimentTestCases(query); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		var etcs []*models.ExperimentTestCase
+		if etcs, err = cursor.List(); err != nil {
+			return err
+		}
+
+		// Remove any test case versions that are not in the list.
+		exists := make(map[ulid.ULID]bool)
+		for _, etc := range etcs {
+			exists[etc.TestCaseVersionID] = true
+
+			if !slices.Contains(in.TestCaseVersionIDs, etc.TestCaseVersionID) {
+				if _, err = tx.DeleteExperimentTestCase(etc.ExperimentID, etc.TestCaseVersionID); err != nil {
+					return err
+				}
+			}
+		}
+
+		// Add any test case version that need to be associated.
+		for _, id := range in.TestCaseVersionIDs {
+			if !exists[id] {
+				etc := &models.ExperimentTestCase{
+					ExperimentID:      experimentID,
+					TestCaseVersionID: id,
+				}
+				if _, err = tx.CreateExperimentTestCase(etc); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
+					return err
+				}
+			}
+		}
+		return nil
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.TestCase)
+		}
+	}
+
+	c.Status(http.StatusNoContent)
 	return nil
 }
 

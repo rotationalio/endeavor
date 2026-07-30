@@ -28,6 +28,7 @@ type TestCase struct {
 	GoldenExample ulid.ULID              `json:"golden_example,omitzero"`
 	Versions      []*TestCaseVersionURLs `json:"versions,omitempty,omitzero"`
 	Latest        *TestCaseVersion       `json:"latest,omitempty,omitzero"`
+	Selected      bool                   `json:"selected,omitzero"`
 }
 
 // Allows versions to be listed for selection.
@@ -86,6 +87,10 @@ type TestCaseListQuery struct {
 	Experiment    string            `json:"experiment,omitempty" form:"experiment_id"`      // optional experiment ID or slug to filter by
 	ContextType   media.Type        `json:"context_type,omitempty" form:"context_type"`     // optional context type to filter by
 	InputModality modality.Modality `json:"input_modality,omitempty" form:"input_modality"` // optional input modality to filter by
+}
+
+type TestCaseVersions struct {
+	TestCaseVersionIDs []ulid.ULID `json:"test_case_version_ids"`
 }
 
 //============================================================================

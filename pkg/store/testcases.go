@@ -31,8 +31,7 @@ var (
 	listTestCasesForTaskSQL = fmt.Sprintf(
 		`SELECT %s FROM task_test_cases ttc
 			JOIN test_cases tc on ttc.test_case_id=tc.id
-			JOIN test_case_versions tcv ON tcv.test_case_id=tc.id
-			  AND tcv.version = (SELECT MAX(tcv2.version) FROM test_case_versions tcv2 WHERE tcv2.test_case_id=tc.id)`,
+			JOIN test_case_versions tcv on tcv.test_case_id=ttc.test_case_id`,
 		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 
 	listTestCasesForExperimentSQL = fmt.Sprintf(
@@ -250,7 +249,17 @@ func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg,
 			return terr
 		}
 		defer cursor.CloseRows()
-		out, terr = cursor.List()
+
+		if out, terr = cursor.List(); terr != nil {
+			return terr
+		}
+
+		// Retrieve the latest test case version for each test case.
+		for _, testCase := range out {
+			if testCase.Latest, terr = tx.RetrieveLatestTestCaseVersion(testCase.ID); terr != nil {
+				return terr
+			}
+		}
 		return terr
 	})
 	return out, err
