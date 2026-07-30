@@ -54,6 +54,10 @@
       "description": "LLM models linked to providers and optional licenses"
     },
     {
+      "name": "Governance",
+      "description": "Model governance policies for catalog restrictions (global and provider-scoped)"
+    },
+    {
       "name": "Licenses",
       "description": "License definitions for models"
     },
@@ -2151,6 +2155,56 @@
         }
       }
     },
+    "/v2/providers/{id}/models/governance": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "List governance policies for provider",
+        "description": "Returns governance policies whose `provider_id` matches the path provider.\nDoes not include global policies (those with a null `provider_id`).\nReturns `404` when the provider does not exist.\n",
+        "operationId": "listV2ProviderModelGovernancePolicies",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated governance policy list scoped to the provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelGovernancePolicyList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/models": {
       "get": {
         "tags": [
@@ -2350,6 +2404,227 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/models/governance": {
+      "get": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "List model governance policies",
+        "description": "Returns a paginated list of model governance policies ordered by `-created` when `order_by` is omitted.\nOptionally filter by `provider_id`, `only_global`, and `active`.\n",
+        "operationId": "listV2ModelGovernancePolicies",
+        "parameters": [
+          {
+            "name": "provider_id",
+            "in": "query",
+            "description": "Return policies scoped to this provider ULID",
+            "schema": {
+              "$ref": "#/components/schemas/ULID"
+            }
+          },
+          {
+            "name": "only_global",
+            "in": "query",
+            "description": "When true, return only global policies (null `provider_id`)",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "description": "Filter by active status",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated governance policy list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelGovernancePolicyList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Create model governance policy",
+        "description": "Creates a model governance policy.\nOmit `provider_id` for a global policy. Defaults `active` to `true` when omitted.\n",
+        "operationId": "createV2ModelGovernancePolicy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelGovernancePolicyCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Governance policy created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelGovernancePolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/models/governance/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Retrieve model governance policy",
+        "description": "Returns a single model governance policy by ULID.",
+        "operationId": "retrieveV2ModelGovernancePolicy",
+        "responses": {
+          "200": {
+            "description": "Governance policy found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelGovernancePolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Partially update model governance policy",
+        "description": "Updates only the fields present in the request body.\nEach provided field is validated independently; omitted fields are left unchanged.\n",
+        "operationId": "patchV2ModelGovernancePolicy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelGovernancePolicyPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Governance policy updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelGovernancePolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Delete model governance policy",
+        "description": "Deletes a model governance policy by ULID.",
+        "operationId": "deleteV2ModelGovernancePolicy",
+        "responses": {
+          "204": {
+            "description": "Governance policy deleted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -6081,6 +6356,143 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Model"
+            }
+          }
+        }
+      },
+      "ModelGovernancePolicy": {
+        "type": "object",
+        "required": [
+          "name",
+          "policy_type",
+          "constraints"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "policy_type": {
+            "type": "string",
+            "enum": [
+              "license",
+              "model"
+            ]
+          },
+          "provider_id": {
+            "$ref": "#/components/schemas/ULID",
+            "description": "Omitted for global policies"
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Policy-type-specific constraint payload"
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "ModelGovernancePolicyCreate": {
+        "type": "object",
+        "required": [
+          "name",
+          "policy_type",
+          "constraints"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "policy_type": {
+            "type": "string",
+            "enum": [
+              "license",
+              "model"
+            ]
+          },
+          "provider_id": {
+            "$ref": "#/components/schemas/ULID",
+            "description": "Omit for a global policy"
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "active": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "ModelGovernancePolicyPatch": {
+        "type": "object",
+        "description": "All fields are optional; only provided fields are updated.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "policy_type": {
+            "type": "string",
+            "enum": [
+              "license",
+              "model"
+            ]
+          },
+          "provider_id": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ULID"
+              }
+            ],
+            "description": "Set to null for a global policy"
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ModelGovernancePolicyList": {
+        "type": "object",
+        "required": [
+          "page",
+          "policies"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "policies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelGovernancePolicy"
             }
           }
         }

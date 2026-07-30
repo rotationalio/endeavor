@@ -10,9 +10,10 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// loadGovernancePolicies returns global and provider-scoped governance policies.
+// loadGovernancePolicies returns global and provider-scoped governance policies
+// that are active.
 func loadGovernancePolicies(ctx context.Context, st *store.Store, providerID ulid.ULID) ([]governance.Policy, error) {
-	rows, err := st.ListModelGovernancePolicies(ctx, &filter.Filter{})
+	rows, err := st.ListModelGovernancePolicies(ctx, filter.Where("active", filter.Is, filter.True))
 	if err != nil {
 		return nil, err
 	}

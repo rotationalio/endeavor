@@ -11,6 +11,7 @@ func NewModelGovernancePolicy() *models.ModelGovernancePolicy {
 		Description: "Only allows models that are open source to be used in experiments.",
 		PolicyType:  enum.PolicyTypeLicense,
 		Constraints: []byte(`["MIT", "Apache-2.0", "GPL-3.0"]`),
+		Active:      true,
 	}
 }
 
@@ -19,4 +20,5 @@ func UpdateModelGovernancePolicy(policy *models.ModelGovernancePolicy) {
 	policy.Description = "Only allows models that are open source and not developed by Facebook to be used in experiments."
 	policy.PolicyType = enum.PolicyTypeLicense
 	policy.Constraints = []byte(`["MIT", "Apache-2.0", "GPL-3.0", "!llama"]`)
+	policy.Active = false
 }
