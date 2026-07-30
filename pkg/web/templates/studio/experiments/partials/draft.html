@@ -274,8 +274,8 @@
                     <div id="testCasesButtons"></div>
                   </div>
                   <!-- Test Cases -->
-                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases" hx-swap="innerHTML transition:true"
-                    hx-trigger="load, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
+                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases/select" hx-vals="js:{experiment: '{{ .ID }}', context_type: document.getElementById('input_types')?.value || ''}" hx-swap="innerHTML transition:true"
+                    hx-trigger="load, change delay:200ms from:#input_types, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
                   </div>
                 </div>
 
