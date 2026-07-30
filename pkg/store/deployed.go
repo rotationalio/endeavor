@@ -11,6 +11,16 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+const (
+	latestDeployedTaskSQL = `
+	SELECT * FROM deployed_tasks dt
+		JOIN task_versions tv ON tv.id = dt.task_version_id
+	WHERE dt.environment_id=:environment_id AND tv.task_id=:task_id AND is_deprecated='f'
+	ORDER BY tv.created DESC
+	LIMIT 1
+	`
+)
+
 //===========================================================================
 // DeployedTask
 //===========================================================================
@@ -33,6 +43,10 @@ func (tx *Txn) CreateDeployedTask(row *models.DeployedTask) (sql.Result, error) 
 
 // Returns the latest deployed task for the given task ULID or slug and the environment ID.
 // If no deployed task is found, a not found error is returned.
+//
+// NOTE: deployed tasks that are deprecated are not returned.
+// NOTE: ordering is by the task version created date, not the task version since
+// semantic versions cannot be sorted lexicographically.
 func (tx *Txn) LatestDeployedTask(taskULIDorSlug any, environmentID ulid.ULID) (out *models.DeployedTask, err error) {
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(taskULIDorSlug); err != nil {
@@ -43,7 +57,17 @@ func (tx *Txn) LatestDeployedTask(taskULIDorSlug any, environmentID ulid.ULID) (
 		return b.LatestDeployedTask(arg, environmentID)
 	}
 
-	return nil, nil
+	var taskID ulid.ULID
+	if taskID, err = tx.TaskExists(arg); err != nil {
+		return nil, err
+	}
+
+	out = &models.DeployedTask{}
+	if err = out.Scan(tidal.Retrieve, tx.QueryRow(latestDeployedTaskSQL, sql.Named("task_id", taskID), sql.Named("environment_id", environmentID))); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (tx *Txn) RetrieveDeployedTask(taskVersionID, environmentID ulid.ULID) (out *models.DeployedTask, err error) {

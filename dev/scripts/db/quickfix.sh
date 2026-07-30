@@ -59,3 +59,4 @@ export PGDATABASE=endeavor
 # Rename task_environments to deployed_tasks
 psql -c "ALTER TABLE task_environments RENAME TO deployed_tasks"
 psql -c "ALTER TABLE deployed_tasks ADD COLUMN IF NOT EXISTS deployed_on TIMESTAMPTZ DEFAULT NULL"
+psql -c "ALTER TABLE task_versions ADD CONSTRAINT task_versions_task_id_version_key UNIQUE (task_id, version)"

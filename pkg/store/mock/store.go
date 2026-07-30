@@ -337,6 +337,7 @@ type Store struct {
 
 	// TaskVersionStore callbacks
 	OnListTaskVersions    func(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
+	OnListVersionsForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.TaskVersion], error)
 	OnCreateTaskVersion   func(*models.TaskVersion) (sql.Result, error)
 	OnRetrieveTaskVersion func(ulid.ULID) (*models.TaskVersion, error)
 	OnUpdateTaskVersion   func(*models.TaskVersion) error

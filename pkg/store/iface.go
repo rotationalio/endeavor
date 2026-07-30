@@ -453,6 +453,7 @@ type TaskVersionIntegrationStore interface {
 
 type TaskVersionStore interface {
 	ListTaskVersions(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
+	ListVersionsForTask(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.TaskVersion], error)
 	CreateTaskVersion(*models.TaskVersion) (sql.Result, error)
 	RetrieveTaskVersion(ulid.ULID) (*models.TaskVersion, error)
 	UpdateTaskVersion(*models.TaskVersion) error

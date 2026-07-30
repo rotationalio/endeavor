@@ -334,6 +334,8 @@ CREATE TABLE IF NOT EXISTS task_versions (
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
+    UNIQUE(task_id, version), -- ensures that a task can only have one version with a given version number.
+
     -- If a task is deleted, all of its task versions are also deleted (cascade).
     -- Experiments are nullable, so when an experiment is deleted it is set to null on the task version.
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.

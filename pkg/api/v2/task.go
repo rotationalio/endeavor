@@ -219,7 +219,6 @@ type TaskDeployment struct {
 }
 
 func NewTaskDeployment(env *models.Environment, task *models.DeployedTask) *TaskDeployment {
-	// TODO: handle the endpoint URL
 	out := &TaskDeployment{
 		Environment: env.Name,
 	}
@@ -240,6 +239,8 @@ func NewTaskDeployment(env *models.Environment, task *models.DeployedTask) *Task
 	// Set the version if it is available.
 	if task.TaskVersion != nil {
 		out.Version = NewTaskVersion(task.TaskVersion)
+
+		// TODO: Correctly handle the endpoint URL when SC-39725 is merged.
 	}
 
 	return out
@@ -302,10 +303,23 @@ func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
 	for _, e := range v.Environments {
 		out.Environments = append(out.Environments, &TaskDeployment{
 			Environment: e.Environment.Name,
-			Version:     NewTaskVersion(e.TaskVersion),
 		})
 	}
 
+	return out
+}
+
+func NewTaskVersionList(versions []*models.TaskVersion, query *paging.PageQuery) *TaskVersionList {
+	out := &TaskVersionList{
+		Page:     paging.NewPage(query),
+		Versions: make([]*TaskVersion, 0, len(versions)),
+	}
+	for _, v := range versions {
+		if v == nil {
+			continue
+		}
+		out.Versions = append(out.Versions, NewTaskVersion(v))
+	}
 	return out
 }
 
@@ -335,9 +349,17 @@ func (f *TaskVersionForm) Model() *models.TaskVersion {
 	return out
 }
 
-func (f *TaskVersionForm) Validate() (err error) {
+func (f *TaskVersionForm) Validate(method string) (err error) {
 	f.Normalize()
-	err = errors.ValidationError(err, ValidateIdentifier("experiment_id", f.Experiment))
+
+	// Experiment is a required field on create but cannot be changed on update.
+	if method == http.MethodPost {
+		err = errors.ValidationError(err, ValidateIdentifier("experiment_id", f.Experiment))
+	} else {
+		if f.Experiment != "" {
+			err = errors.ValidationError(err, errors.ReadOnlyField("experiment_id"))
+		}
+	}
 
 	if len(f.Environments) == 0 {
 		err = errors.ValidationError(err, errors.MissingField("environments"))

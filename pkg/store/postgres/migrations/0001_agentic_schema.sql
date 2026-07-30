@@ -215,7 +215,9 @@ CREATE TABLE IF NOT EXISTS task_versions (
     version         VARCHAR(64) NOT NULL,
     horizon         JSONB NOT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    UNIQUE(task_id, version) -- ensures that a task can only have one version with a given version number.
 );
 
 -- Usage is a statistical summary of the usage information for a task (aggregated
