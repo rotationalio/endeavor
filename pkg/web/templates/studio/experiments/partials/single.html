@@ -211,18 +211,21 @@
     <div class="card-body">
       <div class="d-flex align-items-center justify-content-between">
         <h3 class="card-title mb-4">Model</h3>
-        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#llmData">Collapse</button>
+        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#modelParams">Collapse</button>
       </div>
       <div hx-get="/v2/models/{{ .ModelID }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link" hx-swap="innerHTML">
         <a id="model-link" href="/registry/{{ .ModelID }}" class="btn btn-outline-secondary mb-3"></a>
       </div>
-      {{ if .Parameters }}
-        <div id="modelParams" class="mt-4">
+        <div id="modelParams" class="mt-4 collapse show">
           <h4 class="mb-3">Generation Parameters</h4>
+          {{ if .Parameters }}
           <pre
-            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .DecodeParameters }}</code></pre>
+            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .DecodeParameters }}</code>
+          </pre>
+          {{ else }}
+          <p class="text-muted">No model parameters configured for this experiment.</p>
+          {{ end }}
         </div>
-      {{ end }}
       </div>
     </div>
   </div>
