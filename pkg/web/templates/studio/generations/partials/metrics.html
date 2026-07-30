@@ -37,7 +37,7 @@
           <p class="mb-0">Your feedback has been saved.</p>
         </div>
       </div>
-      <form method="POST" hx-put="/v1/feedback/{{ .FeedbackID }}" hx-ext="form-json">
+      <form method="POST" hx-put="/v2/generations/{{ .GenerationID }}/feedback" hx-ext="form-json">
         <!-- Add the generation ID and the user ID as hidden fields -->
         <input type="hidden" name="generation_id" value="{{ .GenerationID }}">
         <input type="hidden" name="user_id" value="{{ .UserID }}">
