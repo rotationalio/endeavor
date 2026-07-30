@@ -1,0 +1,54 @@
+{{ $experimentID := .ExperimentID }}
+{{ with .TestCaseList }}
+<div hx-swap-oob="innerHTML:#testCasesButtons">
+  {{ template "testcases_buttons" . }}
+</div>
+<section>
+    {{ if .TestCases }}
+    <div id="testCasesSelect" class="d-flex flex-column gap-2"
+         hx-on:change="
+          const root = document.getElementById('testCasesSelect');
+          const btn = document.getElementById('saveTestCasesButton');
+          const current = [...root.querySelectorAll('input[name=\'test_case_version_ids[]\']:checked')]
+            .map(el => el.value).sort().join(',');
+          btn.disabled = current === root.dataset.initial;
+         ">
+      {{ range .TestCases }}
+      <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-{{ .Latest.ID }}">
+        <input class="form-check-input mt-1 flex-shrink-0" type="checkbox"
+          name="test_case_version_ids[]" id="testcase-{{ .Latest.ID }}" value="{{ .Latest.ID }}" {{ if .Selected }}checked{{ end }}>
+        <span class="d-flex flex-column min-w-0">
+          <span class="fw-semibold">{{ .Title }}</span>
+          <span class="text-muted">
+            {{ .Latest.ContextString }}
+          </span>
+        </span>
+      </label>
+      {{ end }}
+    </div>
+    <div class="d-flex justify-content-end mt-3">
+      <button id="saveTestCasesButton" disabled class="btn btn-primary" hx-post="/v2/experiments/{{ $experimentID }}/testcases" hx-ext="form-json" hx-include="[name='test_case_version_ids[]']" hx-disinherit="*" hx-swap="none"
+      hx-on::after-request="
+        if (event.detail.successful) {
+          const root = document.getElementById('testCasesSelect');
+          root.dataset.initial = [...root.querySelectorAll('input[name=\'test_case_version_ids[]\']:checked')]
+            .map(el => el.value).sort().join(',');
+          this.disabled = true;
+        }
+      ">
+        Save Test Cases
+      </button>
+    </div>
+    <script>
+      (() => {
+        const root = document.getElementById('testCasesSelect');
+        if (!root) return;
+        root.dataset.initial = [...root.querySelectorAll("input[name='test_case_version_ids[]']:checked")]
+          .map(el => el.value).sort().join(',');
+     })(); 
+    </script>
+    {{ else }}
+    {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
+    {{ end }}
+</section>
+{{ end }}
