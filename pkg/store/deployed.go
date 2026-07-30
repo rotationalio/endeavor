@@ -13,7 +13,7 @@ import (
 
 const (
 	latestDeployedTaskSQL = `
-	SELECT * FROM deployed_tasks dt
+	SELECT dt.* FROM deployed_tasks dt
 		JOIN task_versions tv ON tv.id = dt.task_version_id
 	WHERE dt.environment_id=:environment_id AND tv.task_id=:task_id AND is_deprecated='f'
 	ORDER BY tv.created DESC

@@ -26,12 +26,20 @@
                 <label for="environments" class="form-label fw-semibold">
                     Environments<span class="text-danger">*</span>
                 </label>
-                <select id="environments" name="environments" class="form-select select2" multiple required data-toggle="select2" data-placeholder="Select environment(s)">
+                <select id="environments" name="environments[]" class="form-select select2" multiple required data-toggle="select2" data-placeholder="Select environment(s)">
                     <option></option>
                     {{ range .Environments }}
                         <option value="{{ .ID }}">{{ .Name }}</option>
                     {{ end }}
                 </select>
+            </div>
+            <!-- Version -->
+            <div class="mb-4">
+                <label for="version" class="form-label fw-semibold">
+                    Version<span class="text-danger">*</span>
+                </label>
+                <input id="version" name="version" type="text" class="form-control"
+                    placeholder="e.g. 1.0.0" required>
             </div>
             <div>
                 <div class="d-flex justify-content-end">

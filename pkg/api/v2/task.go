@@ -298,10 +298,16 @@ func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
 		Status:       v.Status(),
 		Environments: make([]*TaskDeployment, 0, len(v.Environments)),
 		Experiment:   NewExperiment(v.Experiment),
-		Model:        v.Experiment.ModelName.String,
+	}
+
+	if v.Experiment != nil {
+		out.Model = v.Experiment.ModelName.String
 	}
 
 	for _, e := range v.Environments {
+		if e == nil || e.Environment == nil {
+			continue
+		}
 		out.Environments = append(out.Environments, &TaskDeployment{
 			Environment: e.Environment.Name,
 		})
