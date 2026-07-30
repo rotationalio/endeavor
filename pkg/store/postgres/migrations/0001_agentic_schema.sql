@@ -111,7 +111,6 @@ CREATE TABLE IF NOT EXISTS model_licenses (
 -- Model Governance Policies are used to enforce restrictions on what models can be
 -- used in the Endeavor system. These fields should be able to match against model
 -- catalog responses and models in the database.
--- TODO: This table is not fully fleshed out yet and is subject to change.
 CREATE TABLE IF NOT EXISTS model_governance_policies (
     id              UUID PRIMARY KEY,
     provider_id     UUID DEFAULT NULL,
@@ -119,6 +118,7 @@ CREATE TABLE IF NOT EXISTS model_governance_policies (
     description     TEXT DEFAULT NULL,
     policy_type     enumify,
     constraints     JSONB NOT NULL,
+    active          BOOLEAN NOT NULL DEFAULT TRUE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

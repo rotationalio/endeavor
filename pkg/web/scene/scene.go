@@ -522,6 +522,24 @@ func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
 	return nil
 }
 
+func (s Scene) PolicyTypeSelectList() *api.PolicyTypeSelectList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.PolicyTypeSelectList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) PolicyFormOptions() *api.PolicyFormOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.PolicyFormOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) AuthTypeSelectList() *api.AuthTypeSelectList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.AuthTypeSelectList); ok {
