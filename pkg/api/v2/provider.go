@@ -496,44 +496,15 @@ type ProviderDefaultOptions struct {
 // NOTE: the handler only initiates this list one when the route is created and then
 // serializes the data so that the response is cached. The only time this select list
 // will change is when the AvailableProviderTypes list is updated.
-func DefaultProviderOptions(providerType types.ProviderType) *ProviderDefaultOptions {
-	switch providerType {
-	case types.ProviderTypeOpenAICompatible:
-		return &ProviderDefaultOptions{
-			Name:         types.ProviderTypeOpenAICompatible.DisplayName(),
-			Link:         "",
-			ProviderType: types.ProviderTypeOpenAICompatible,
-			Endpoint:     "",
-			CatalogURL:   "",
-			// Allow a custom provider to support all OpenAI API types and all
-			// auth types (all auth types may not be supported yet).
-			APITypes:  []types.APIType{types.APITypeOpenAIChatCompletions, types.APITypeOpenAIResponses},
-			AuthTypes: []auth.Type{auth.TypeAPIKey, auth.TypeToken, auth.TypeBasic, auth.TypeOAuth2Client, auth.TypeOAuth2Refresh, auth.TypeOpenAIOrganization},
-		}
-	case types.ProviderTypeOpenRouter:
-		return &ProviderDefaultOptions{
-			Name:         types.ProviderTypeOpenRouter.DisplayName(),
-			Link:         "https://openrouter.ai",
-			ProviderType: types.ProviderTypeOpenRouter,
-			Endpoint:     "https://openrouter.ai/api/v1",
-			CatalogURL:   "https://openrouter.ai/api/v1/models",
-			// OpenRouter supports OpenAI API types and API keys.
-			APITypes:  []types.APIType{types.APITypeOpenAIChatCompletions, types.APITypeOpenAIResponses},
-			AuthTypes: []auth.Type{auth.TypeAPIKey},
-		}
-	case types.ProviderTypeOpenAI:
-		return &ProviderDefaultOptions{
-			Name:         types.ProviderTypeOpenAI.DisplayName(),
-			Link:         "https://openai.com",
-			ProviderType: types.ProviderTypeOpenAI,
-			Endpoint:     "https://openai.com/api/v1",
-			CatalogURL:   "https://openai.com/api/v1/models",
-			// OpenAI supports OpenAI API types and both API key and OpenAI organization auth.
-			APITypes:  []types.APIType{types.APITypeOpenAIChatCompletions, types.APITypeOpenAIResponses},
-			AuthTypes: []auth.Type{auth.TypeAPIKey, auth.TypeOpenAIOrganization},
-		}
-	default:
-		return nil
+func DefaultProviderOptions(providerType types.ProviderType) (o *ProviderDefaultOptions) {
+	return &ProviderDefaultOptions{
+		Name:         providerType.DisplayName(),
+		Link:         providerType.Link(),
+		ProviderType: providerType,
+		Endpoint:     providerType.Endpoint(),
+		CatalogURL:   providerType.CatalogURL(),
+		APITypes:     providerType.SupportedAPITypes(),
+		AuthTypes:    providerType.SupportedAuthTypes(),
 	}
 }
 

@@ -1,0 +1,101 @@
+{{ with .AuthCredentialOptions }}
+{{ $authType := .AuthType }}
+
+{{ if eq ($authType.String) "api_key" }}
+<!-- API Key -->
+<div class="mb-4" data-provider-auth-type="api_key" id="providerAPIKeyContainer">
+    <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerAPIKey" type="password" name="credential.credentials.api_key" class="form-control" required placeholder="sk-..." />
+        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderAPIKeyButton" data-password-target="providerAPIKey">
+            <i id="toggleProviderAPIKeyIcon" class="fas fa-eye"></i>
+        </button>
+    </div>
+</div>
+{{ end }}
+
+{{ if eq ($authType.String) "oai_organization" }}
+<!-- OpenAI Organization -->
+<div class="mb-4" data-provider-auth-type="oai_organization" id="providerOAIOrganizationContainer">
+    <label for="providerOAIAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAIAPIKey" type="password" name="credential.credentials.api_key" class="form-control" required placeholder="sk-..." />
+        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderOAIAPIKeyButton" data-password-target="providerOAIAPIKey">
+            <i class="fas fa-eye"></i>
+        </button>
+    </div>
+    <label for="providerOAIOrganization" class="form-label fw-semibold mt-3">Organization<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAIOrganization" type="text" name="credential.credentials.organization" class="form-control" required placeholder="acme-corp" />
+    </div>
+    <label for="providerOAIProject" class="form-label fw-semibold mt-3">Project<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAIProject" type="text" name="credential.credentials.project" class="form-control" required placeholder="acme-project" />
+    </div>
+</div>
+{{ end }}
+
+{{ if eq ($authType.String) "token" }}
+<!-- Token -->
+<div class="mb-4" data-provider-auth-type="token" id="providerTokenContainer">
+    <label for="providerToken" class="form-label fw-semibold">Token<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerToken" type="password" name="credential.credentials.token" class="form-control" required placeholder="hf_..." />
+        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderTokenButton" data-password-target="providerToken">
+            <i class="fas fa-eye"></i>
+        </button>
+    </div>
+</div>
+{{ end }}
+
+{{ if eq ($authType.String) "basic" }}
+<!-- Basic -->
+<div class="mb-4" data-provider-auth-type="basic" id="providerBasicAuthContainer">
+    <label for="providerBasicAuthUsername" class="form-label fw-semibold">Username<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerBasicAuthUsername" type="text" name="credential.credentials.username" class="form-control" required placeholder="username" />
+    </div>
+    <label for="providerBasicAuthPassword" class="form-label fw-semibold">Password<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerBasicAuthPassword" type="password" name="credential.credentials.password" class="form-control" required placeholder="password" />
+        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderBasicPasswordButton" data-password-target="providerBasicAuthPassword">
+            <i class="fas fa-eye"></i>
+        </button>
+    </div>
+</div>
+{{ end }}
+
+{{ if eq ($authType.String) "oauth2_client" }}
+<!-- OAuth2 Client -->
+<div class="mb-4" data-provider-auth-type="oauth2_client" id="providerOAuth2ClientContainer">
+    <label for="providerOAuth2ClientID" class="form-label fw-semibold">Client ID<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAuth2ClientID" type="text" name="credential.credentials.client_id" class="form-control" required placeholder="client.id" />
+    </div>
+    <label for="providerOAuth2ClientSecret" class="form-label fw-semibold">Client Secret<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAuth2ClientSecret" type="password" name="credential.credentials.client_secret" class="form-control" required placeholder="secretkey" />
+        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderOAuth2ClientSecretButton" data-password-target="providerOAuth2ClientSecret">
+            <i class="fas fa-eye"></i>
+        </button>
+    </div>
+</div>
+{{ end }}
+
+{{ if eq ($authType.String) "oauth2_refresh" }}
+<!-- OAuth2 Refresh -->
+<div class="mb-4" data-provider-auth-type="oauth2_refresh" id="providerOAuth2RefreshContainer">
+    <label for="providerOAuth2RefreshToken" class="form-label fw-semibold">Refresh Token<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerOAuth2RefreshToken" type="password" name="credential.credentials.refresh_token" class="form-control" required placeholder="refresh_token" />
+        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderOAuth2RefreshButton" data-password-target="providerOAuth2RefreshToken">
+            <i class="fas fa-eye"></i>
+        </button>
+    </div>
+</div>
+{{ end }}
+
+{{ if eq ($authType.String) "none" }}
+<p class="mb-0">No Auth Required.</p>
+{{ end }}
+{{ end }}
