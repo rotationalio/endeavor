@@ -32,7 +32,7 @@ var (
 		  AND e.id NOT IN (
 			SELECT tv.experiment_id
 			FROM task_versions tv
-			WHERE tv.task_id = '%s'
+			WHERE tv.task_id = e.task_id
 		  )
 		ORDER BY e.name`
 )
@@ -73,7 +73,7 @@ func (tx *Txn) NonDeployedExperiments(ulidOrSlug any) (out []*models.Experiment,
 	// return crud.Experiments.List(tx.Tx, flt)
 
 	var rows *sql.Rows
-	if rows, err = tx.Query(fmt.Sprintf(nonDeployedExperimentsSQL, taskID.UUID(), taskID.UUID())); err != nil {
+	if rows, err = tx.Query(fmt.Sprintf(nonDeployedExperimentsSQL, taskID.UUID())); err != nil {
 		return nil, err
 	}
 	defer rows.Close()
