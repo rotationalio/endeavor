@@ -251,31 +251,31 @@ func (s *storeSuite) TestMutableCompositeCRUDRoundTrips() {
 		duplicate func() error
 	}{
 		{
-			name: "TaskEnvironment",
+			name: "DeployedTask",
 			create: func() error {
-				return s.Store.CreateTaskEnvironment(ctx, suite.NewTaskEnvironment())
+				return s.Store.CreateDeployedTask(ctx, suite.NewDeployedTask())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListTaskEnvironments(ctx, filter.Where("task_version_id", filter.Eq, suite.TaskVersionID))
+				rows, err := s.Store.ListDeployedTasks(ctx, filter.Where("task_version_id", filter.Eq, suite.TaskVersionID))
 				return len(rows), err
 			},
 			retrieve: func() error {
-				_, err := s.Store.RetrieveTaskEnvironment(ctx, suite.TaskVersionID, suite.EnvironmentID)
+				_, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
 				return err
 			},
 			update: func() error {
-				row, err := s.Store.RetrieveTaskEnvironment(ctx, suite.TaskVersionID, suite.EnvironmentID)
+				row, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
 				if err != nil {
 					return err
 				}
-				suite.UpdateTaskEnvironment(row)
-				return s.Store.UpdateTaskEnvironment(ctx, row)
+				suite.UpdateDeployedTask(row)
+				return s.Store.UpdateDeployedTask(ctx, row)
 			},
 			delete: func() error {
-				return s.Store.DeleteTaskEnvironment(ctx, suite.TaskVersionID, suite.EnvironmentID)
+				return s.Store.DeleteDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
 			},
 			duplicate: func() error {
-				return s.Store.CreateTaskEnvironment(ctx, suite.NewTaskEnvironment())
+				return s.Store.CreateDeployedTask(ctx, suite.NewDeployedTask())
 			},
 		},
 		{
@@ -378,21 +378,21 @@ func (s *storeSuite) TestMutableCompositeRetrieveNotFound() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// TestTaskEnvironmentUpdatePreservesKeys verifies update changes mutable fields but leaves
+// TestDeployedTaskUpdatePreservesKeys verifies update changes mutable fields but leaves
 // the composite key columns unchanged.
-func (s *storeSuite) TestTaskEnvironmentUpdatePreservesKeys() {
+func (s *storeSuite) TestDeployedTaskUpdatePreservesKeys() {
 	ctx := s.Context()
 	t := s.T()
 
-	require.NoError(t, s.Store.CreateTaskEnvironment(ctx, suite.NewTaskEnvironment()))
+	require.NoError(t, s.Store.CreateDeployedTask(ctx, suite.NewDeployedTask()))
 
-	row, err := s.Store.RetrieveTaskEnvironment(ctx, suite.TaskVersionID, suite.EnvironmentID)
+	row, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
 	require.NoError(t, err)
 
-	suite.UpdateTaskEnvironment(row)
-	require.NoError(t, s.Store.UpdateTaskEnvironment(ctx, row))
+	suite.UpdateDeployedTask(row)
+	require.NoError(t, s.Store.UpdateDeployedTask(ctx, row))
 
-	updated, err := s.Store.RetrieveTaskEnvironment(ctx, suite.TaskVersionID, suite.EnvironmentID)
+	updated, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
 	require.NoError(t, err)
 	require.Equal(t, suite.TaskVersionID, updated.TaskVersionID)
 	require.Equal(t, suite.EnvironmentID, updated.EnvironmentID)

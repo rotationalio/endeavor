@@ -106,12 +106,14 @@ func (s *catalogSuite) TestSyncProvider_loadsProviderScopedGovernancePolicies() 
 		Name:        "global",
 		PolicyType:  enum.PolicyTypeLicense,
 		Constraints: []byte(`{"includes":["MIT"]}`),
+		Active:      true,
 	}
 	scoped := &models.ModelGovernancePolicy{
 		Name:        "scoped",
 		PolicyType:  enum.PolicyTypeLicense,
 		ProviderID:  ulid.NullULID{ULID: provider.ID, Valid: true},
 		Constraints: []byte(`{"excludes":["commercial"]}`),
+		Active:      true,
 	}
 	otherProvider := storesuite.NewProvider()
 	otherProvider.ProviderType = types.ProviderTypeMock
@@ -122,6 +124,7 @@ func (s *catalogSuite) TestSyncProvider_loadsProviderScopedGovernancePolicies() 
 		PolicyType:  enum.PolicyTypeLicense,
 		ProviderID:  ulid.NullULID{ULID: otherProvider.ID, Valid: true},
 		Constraints: []byte(`{"excludes":["other"]}`),
+		Active:      true,
 	}
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, global))
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, scoped))
@@ -158,6 +161,7 @@ func (s *catalogSuite) TestSyncProvider_reconcilesRestrictions() {
 		Name:        "deny-commercial",
 		PolicyType:  enum.PolicyTypeLicense,
 		Constraints: []byte(`{"excludes":["commercial"]}`),
+		Active:      true,
 	}
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, policy))
 	govPolicy := catalog.StorePolicyToGovernanceForTest(policy)

@@ -326,6 +326,28 @@ func (s *Server) setupRoutes() (err error) {
 			licenses.GET("/:id", Handler("api.v2.retrieveLicense", s.RetrieveLicense))
 		}
 
+		models := v2a.Group("/models")
+		{
+			models.GET("", Handler("api.v2.listModels", s.ListModels))
+			models.GET("/options", htmx.Only, Handler("api.v2.listModelOptions", s.ListModelOptions))
+
+			governance := models.Group("/governance")
+			{
+				governance.GET("/types", htmx.Only, Handler("ui.v2.listGovernancePolicyTypes", s.ListGovernancePolicyTypes()))
+				governance.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveGovernancePolicyTypeForm", s.RetrieveGovernancePolicyTypeForm()))
+
+				// Register the ":id" endpoints after the "types" endpoints to avoid conflicts.
+				governance.GET("", Handler("api.v2.listModelGovernancePolicies", s.ListModelGovernancePolicies(false)))
+				governance.POST("", Handler("api.v2.createModelGovernancePolicy", s.CreateModelGovernancePolicy))
+				governance.GET("/:id", Handler("api.v2.retrieveModelGovernancePolicy", s.RetrieveModelGovernancePolicy))
+				governance.PATCH("/:id", Handler("api.v2.patchModelGovernancePolicy", s.PatchModelGovernancePolicy))
+				governance.DELETE("/:id", Handler("api.v2.deleteModelGovernancePolicy", s.DeleteModelGovernancePolicy))
+			}
+
+			// Register the ":id" endpoints after the "options"/"governance" endpoints to avoid conflicts.
+			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
+		}
 		media := v2a.Group("/media")
 		{
 			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
@@ -336,14 +358,6 @@ func (s *Server) setupRoutes() (err error) {
 			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
 		}
 
-		models := v2a.Group("/models")
-		{
-			models.GET("", Handler("api.v2.listModels", s.ListModels))
-			models.GET("/options", htmx.Only, Handler("api.v2.listModelOptions", s.ListModelOptions))
-			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
-			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
-		}
-
 		// UI notifications routes (no JSON API documentation)
 		notifications := v2a.Group("/notifications", htmx.Only)
 		{
@@ -352,6 +366,13 @@ func (s *Server) setupRoutes() (err error) {
 			notifications.GET("/:id", Handler("ui.v2.retrieveNotification", s.RetrieveNotification))
 			notifications.PATCH("/:id", Handler("ui.v2.markNotification", s.MarkNotification))
 			notifications.DELETE("/:id", Handler("ui.v2.deleteNotification", s.DeleteNotification))
+		}
+
+		// UI auth type routes (no JSON API documentation)
+		authTypes := v2a.Group("/auth-types", htmx.Only)
+		{
+			authTypes.GET("/providers/:provider_type", Handler("ui.v2.listAuthTypes", s.ListAuthTypes()))
+			authTypes.GET("/:auth_type", Handler("ui.v2.retrieveAuthTypeCredential", s.RetrieveAuthTypeCredential()))
 		}
 
 		providers := v2a.Group("/providers")
@@ -369,6 +390,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 
 			providers.GET("/:id/models", Handler("api.v2.listProviderModels", s.ListProviderModels))
+			providers.GET("/:id/models/governance", Handler("api.v2.listProviderModelGovernancePolicies", s.ListModelGovernancePolicies(true)))
 
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
@@ -417,23 +439,31 @@ func (s *Server) setupRoutes() (err error) {
 
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
+
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))
 			tasks.GET("/:id/testcases/select", htmx.Only, Handler("api.v2.selectTaskTestCases", s.SelectTaskTestCases))
+
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
 			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
+
+			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
 
 			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
 			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
 			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
 			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
 			tasks.GET("/:id/versions/options", htmx.Only, Handler("api.v2.listTaskVersionsOptions", s.ListTaskVersionsOptions))
-			tasks.GET("/:id/versions/:version", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
-			tasks.PUT("/:id/versions/:version", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
-			tasks.DELETE("/:id/versions/:version", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
-			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
+
+			// NOTE: these routes do not have the taskID but the task version ID in the path.
+			versions := tasks.Group("/versions")
+			{
+				versions.GET("/:id", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
+				versions.PUT("/:id", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
+				versions.DELETE("/:id", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
+			}
 		}
 
 		testcases := v2a.Group("/testcases")

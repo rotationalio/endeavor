@@ -16,6 +16,7 @@ import (
 
 const (
 	ListTaskVersions          = "ListTaskVersions"
+	ListVersionsForTask       = "ListVersionsForTask"
 	CreateTaskVersion         = "CreateTaskVersion"
 	RetrieveLatestTaskVersion = "RetrieveLatestTaskVersion"
 	RetrieveVersionForTask    = "RetrieveVersionForTask"
@@ -30,6 +31,14 @@ func (s *Store) ListTaskVersions(filter filter.ListFilter) (tidal.Cursor[*models
 		return s.OnListTaskVersions(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListTaskVersions))
+}
+
+func (s *Store) ListVersionsForTask(taskIDorSlug sql.NamedArg, filter *filter.Filter) (tidal.Cursor[*models.TaskVersion], error) {
+	if s.OnListVersionsForTask != nil {
+		s.calls[ListVersionsForTask]++
+		return s.OnListVersionsForTask(taskIDorSlug, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListVersionsForTask))
 }
 
 func (s *Store) CreateTaskVersion(taskVersion *models.TaskVersion) (sql.Result, error) {

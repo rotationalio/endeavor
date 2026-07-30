@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
@@ -46,7 +47,7 @@ func (s *storeSuite) TestEnvironmentCRUDRoundTrip() {
 // TestEnvironmentMissingProvider verifies create rejects a missing provider reference.
 func (s *storeSuite) TestEnvironmentMissingProvider() {
 	env := suite.NewEnvironment()
-	env.ProviderID = ulid.MakeSecure()
+	env.ProviderID = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
 	require.ErrorIs(s.T(), s.Store.CreateEnvironment(s.Context(), env), terrors.ErrMissingReference)
 }
 
@@ -62,4 +63,50 @@ func (s *storeSuite) TestEnvironmentDuplicateSlug() {
 // TestEnvironmentProviderDeleteRestricted verifies the fixture provider cannot be deleted while referenced.
 func (s *storeSuite) TestEnvironmentProviderDeleteRestricted() {
 	require.ErrorIs(s.T(), s.Store.DeleteProvider(s.Context(), suite.ProviderID), terrors.ErrDeleteRestricted)
+}
+
+// TestEnsureEnvironmentOnOpen verifies the initialization path used by store.Open
+// creates the default production environment when the environments table is empty.
+func (s *storeSuite) TestEnsureEnvironmentOnOpen() {
+	ctx := s.Context()
+
+	s.deleteAllEnvironments()
+	require.NoError(s.T(), s.Store.Initialize())
+
+	environments, err := s.Store.ListEnvironments(ctx, nil)
+	require.NoError(s.T(), err)
+	s.requireDefaultProductionEnvironment(environments)
+}
+
+// TestEnsureEnvironmentAfterDeleteLast verifies DeleteEnvironment recreates the
+// default production environment when the last environment is removed.
+func (s *storeSuite) TestEnsureEnvironmentAfterDeleteLast() {
+	ctx := s.Context()
+
+	require.NoError(s.T(), s.Store.DeleteEnvironment(ctx, suite.EnvironmentID))
+
+	_, err := s.Store.RetrieveEnvironment(ctx, suite.EnvironmentID)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+
+	environments, err := s.Store.ListEnvironments(ctx, nil)
+	require.NoError(s.T(), err)
+	s.requireDefaultProductionEnvironment(environments)
+}
+
+func (s *storeSuite) deleteAllEnvironments() {
+	s.T().Helper()
+	_, err := s.DB.ExecContext(s.Context(), "DELETE FROM environments")
+	require.NoError(s.T(), err)
+}
+
+func (s *storeSuite) requireDefaultProductionEnvironment(environments []*models.Environment) {
+	s.T().Helper()
+	require.Len(s.T(), environments, 1)
+	require.Equal(s.T(), "Production", environments[0].Name)
+	require.Equal(s.T(), "production", environments[0].Slug)
+	require.True(s.T(), environments[0].Description.Valid)
+	require.Equal(s.T(), "Live environment to integrate agents and tasks with end user systems and data.", environments[0].Description.String)
+	require.True(s.T(), environments[0].Version.Valid)
+	require.Equal(s.T(), "1.0.0", environments[0].Version.String)
+	require.False(s.T(), environments[0].ProviderID.Valid)
 }

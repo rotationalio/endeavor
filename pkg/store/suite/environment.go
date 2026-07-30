@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 // NewEnvironment returns an environment row for conformance tests.
@@ -14,7 +15,7 @@ func NewEnvironment() *models.Environment {
 		Description: sql.NullString{String: "Conformance environment description", Valid: true},
 		Version:     sql.NullString{String: "1.0.0", Valid: true},
 		Region:      sql.NullInt16{Int16: 1, Valid: true},
-		ProviderID:  ProviderID,
+		ProviderID:  ulid.NullULID{ULID: ProviderID, Valid: true},
 	}
 }
 
