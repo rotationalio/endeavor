@@ -519,6 +519,24 @@ func (s Scene) ProviderDefaultOptions() *api.ProviderDefaultOptions {
 	return nil
 }
 
+func (s Scene) AuthTypeSelectList() *api.AuthTypeSelectList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AuthTypeSelectList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) AuthCredentialOptions() *api.AuthCredentialOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.AuthCredentialOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) MimeTypeOptions() []media.Type {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.([]media.Type); ok {
