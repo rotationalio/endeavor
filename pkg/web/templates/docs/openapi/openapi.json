@@ -4730,8 +4730,7 @@
           "slug",
           "description",
           "version",
-          "region",
-          "provider"
+          "region"
         ],
         "properties": {
           "id": {
@@ -4772,8 +4771,7 @@
         "type": "object",
         "required": [
           "name",
-          "slug",
-          "provider"
+          "slug"
         ],
         "properties": {
           "name": {
@@ -4806,8 +4804,7 @@
             "type": "object",
             "required": [
               "name",
-              "slug",
-              "provider"
+              "slug"
             ],
             "properties": {
               "id": {

@@ -98,7 +98,7 @@ var (
 // Open a store with the given database URL. When using a real database backend (e.g.
 // not the mock backend), the database will be initialized with the latest schema and
 // pinged to ensure that a connection has been established.
-func Open(databaseURL string) (_ *Store, err error) {
+func Open(databaseURL string) (s *Store, err error) {
 	var uri *dsn.DSN
 	if uri, err = dsn.Parse(databaseURL); err != nil {
 		return nil, fmt.Errorf("cannot open store: %w", err)
@@ -111,6 +111,7 @@ func Open(databaseURL string) (_ *Store, err error) {
 		if db, err = mock.Open(uri); err != nil {
 			return nil, fmt.Errorf("cannot open mock store: %w", err)
 		}
+		return &Store{db: db}, nil // Do not run initialization on a mock store
 	case dsn.SQLite3:
 		if db, err = sqlite.Open(uri); err != nil {
 			return nil, fmt.Errorf("cannot open sqlite store: %w", err)
@@ -123,7 +124,14 @@ func Open(databaseURL string) (_ *Store, err error) {
 		return nil, fmt.Errorf("unhandled database scheme %q", uri.Provider)
 	}
 
-	return &Store{db: db}, nil
+	s = &Store{db: db}
+
+	if err = s.Initialize(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("cannot initialize store: %w", err)
+	}
+
+	return s, nil
 }
 
 // OpenMock opens a mock store and provides the [Store] and backend [mock.Store]
@@ -160,6 +168,21 @@ func OpenMock(databaseURL string) (store *Store, backend *mock.Store, err error)
 // transaction lifecycle manually.
 type Store struct {
 	db Backend
+}
+
+// Runs any special initialization steps that are required after opening the
+// store.
+//
+// NOTE: Anything added here should be idempotent and should not take too much
+// time, as it will be run each time that the store is opened and will affect
+// server startup times.
+func (e *Store) Initialize() (err error) {
+	// Ensure we always have one environment in the store.
+	if err = e.EnsureEnvironment(); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (e *Store) Close() error {

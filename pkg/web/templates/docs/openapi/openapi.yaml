@@ -3127,7 +3127,6 @@ components:
         - description
         - version
         - region
-        - provider
       properties:
         id:
           $ref: "#/components/schemas/ULID"
@@ -3157,7 +3156,6 @@ components:
       required:
         - name
         - slug
-        - provider
       properties:
         name:
           type: string
