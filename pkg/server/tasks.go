@@ -411,7 +411,7 @@ func (s *Server) ListTaskVersionsOptions(ctx context.Context, c *gin.Context) (h
 		return err.(*errors.HTTPError)
 	}
 
-	c.HTML(http.StatusOK, "studio/tasks/partials/deploy.html", scene.New(c).WithAPIData(out))
+	c.HTML(http.StatusOK, "studio/tasks/forms/deploy.html", scene.New(c).WithAPIData(out))
 	return nil
 }
 

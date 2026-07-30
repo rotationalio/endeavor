@@ -282,6 +282,7 @@ type TaskVersionListQuery struct {
 // Returns a list of experiments that are not associated with a task version along
 // with the available environments to assign the task version to.
 type TaskVersionsOptions struct {
+	TaskID       string         `json:"task_id"`
 	Experiments  []*Experiment  `json:"experiments"`
 	Environments []*Environment `json:"environments"`
 }
