@@ -287,3 +287,11 @@ func (e *Experiment) DecodedPrompts() []Prompt {
 	}
 	return prompts
 }
+
+// DecodedParameters returns the experiment's generation parameter values.
+func (e *Experiment) DecodedParameters() json.RawMessage {
+	if e.Parameters.IsZero() {
+		return nil
+	}
+	return json.RawMessage(e.Parameters)
+}
