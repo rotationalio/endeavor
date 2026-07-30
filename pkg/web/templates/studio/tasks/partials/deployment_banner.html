@@ -1,0 +1,9 @@
+{{ with .TaskDeployment }}
+<h3 class="card-title">This task is live in
+    {{ $last := sub (len .Environments) 1 }}
+    {{ range $index, $environment := .Environments }}
+        <!-- We are doing all this because we want proper grammar in displaying the environment names. -->
+        {{ if $index }}{{ if eq $index $last }}, and {{ else }}, {{ end }}{{ end }}<span class="badge badge-subtle-success">{{ $environment.Environment }}</span>
+    {{ end }}
+</h3>
+{{ end }}

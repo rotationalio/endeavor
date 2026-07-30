@@ -27,12 +27,12 @@
                     <tbody>
                         {{ range .Environments }}
                             <tr>
-                                <td>{{ .Environment.Name }}</td>
+                                <td>{{ .Environment }}</td>
                                 <td>{{ .Status }}</td>
-                                {{ if eq .Status "live" }}
+                                {{ if eq .Status "Live" }}
                                     <td>{{ .Version.Version }} / {{ .Version.Experiment.Name }}</td>
                                     <td>{{ .Version.Created }}</td>
-                                    <td>{{ .Environment.URL }}</td>
+                                    <td>{{ .Endpoint }}</td>
                                     <td>
                                         <div class="d-flex gap-2">
                                             <button type="button" class="btn btn-sm btn-primary">

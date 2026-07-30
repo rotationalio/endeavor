@@ -14,7 +14,7 @@
                 <label for="experiment" class="form-label fw-semibold">
                     Experiment<span class="text-danger">*</span>
                 </label>
-                <select id="experiment" name="experiment" class="form-select select2" required data-toggle="select2" data-placeholder="Select an experiment">
+                <select id="experiment" name="experiment_id" class="form-select select2" required data-toggle="select2" data-placeholder="Select an experiment">
                     <option></option>
                     {{ range .Experiments }}
                         <option value="{{ .ID }}">{{ .Name }}</option>
@@ -26,7 +26,7 @@
                 <label for="environments" class="form-label fw-semibold">
                     Environments<span class="text-danger">*</span>
                 </label>
-                <select id="environments" name="environment" class="form-select select2" multiple required data-toggle="select2" data-placeholder="Select environment(s)">
+                <select id="environments" name="environments" class="form-select select2" multiple required data-toggle="select2" data-placeholder="Select environment(s)">
                     <option></option>
                     {{ range .Environments }}
                         <option value="{{ .ID }}">{{ .Name }}</option>
