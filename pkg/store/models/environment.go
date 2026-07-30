@@ -19,7 +19,7 @@ type Environment struct {
 	Description sql.NullString
 	Version     sql.NullString
 	Region      sql.NullInt16
-	ProviderID  ulid.ULID
+	ProviderID  ulid.NullULID
 
 	// Associated resources
 	Provider *Provider
@@ -151,7 +151,7 @@ func (e *Environment) Compare(other *Environment) int {
 			return 1
 		}
 	}
-	if c := e.ProviderID.Compare(other.ProviderID); c != 0 {
+	if c := CompareNullULID(e.ProviderID, other.ProviderID); c != 0 {
 		return c
 	}
 	if c := e.Created.Compare(other.Created); c != 0 {

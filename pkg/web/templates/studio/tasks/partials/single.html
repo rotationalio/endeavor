@@ -253,7 +253,7 @@
                   <p class="text-muted">Click the Deploy button to configure deployment to staging or production environments.</p>
                 </div>
                 <div>
-                  <button type="button" class="btn btn-success" data-bs-toggle="modal"
+                  <button type="button" class="btn btn-success" data-bs-toggle="modal" hx-get="/v2/tasks/{{ $taskID }}/versions/options" hx-target="#deployTaskModalContent" hx-swap="innerHTML"
                     data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
                     <i class="fas fa-fw fa-rocket"></i> Deploy
                   </button>
@@ -262,13 +262,26 @@
             </div>
           </div>
 
+          <div id="deployTaskModal" class="modal fade" tabindex="-1" aria-labelledby="deployTaskModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+              <div id="deployTaskModalContent" class="modal-content"></div>
+            </div>
+          </div>
+
           <!-- Deployment Configuration -->
           {{ if eq .Counts.ExperimentCount 0 }}
-            <div class="text-center text-muted">
-              <i class="fas fa-fw fa-rocket"></i>
-              <h4>No deployment configured</h4>
-              <p>Complete at least one experiment before configuring a deployment.</p>
+          <div class="card mb-4">
+            <div class="card-body">
+              <!-- Deployment Configuration -->
+              <h3 class="card-title">Deployment Configuration</h3>
+              <p class="text-muted">Configure deployments per environment. Each environment can have a different experiment or version deployed to it.</p>
+              <div class="text-center text-muted">
+                <i class="fas fa-fw fa-rocket"></i>
+                <h4>No deployment configured</h4>
+                <p>Complete at least one experiment before configuring a deployment.</p>
+              </div>
             </div>
+          </div>
           {{ else }}
             <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
               <div class="d-flex justify-content-center">
@@ -320,7 +333,4 @@
     </div>
   </div>
 </section>
-
-
 {{ end }}
-{{ template "deployTaskModal" . }}

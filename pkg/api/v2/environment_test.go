@@ -45,7 +45,7 @@ func TestEnvironmentValidate(t *testing.T) {
 		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "name", "slug")
 	})
 
-	t.Run("update requires provider", func(t *testing.T) {
+	t.Run("create succeeds without provider", func(t *testing.T) {
 		e := &api.Environment{
 			Name:        "Test Environment",
 			Slug:        "test-environment",
@@ -53,7 +53,27 @@ func TestEnvironmentValidate(t *testing.T) {
 			Version:     "1.0.0",
 			Region:      1,
 		}
-		errtest.RequireValidationFields(t, e.Validate(http.MethodPut), "provider")
+		require.NoError(t, e.Validate(http.MethodPost))
+	})
+
+	t.Run("update succeeds without provider", func(t *testing.T) {
+		e := &api.Environment{
+			Name:        "Test Environment",
+			Slug:        "test-environment",
+			Description: "Test Description",
+			Version:     "1.0.0",
+			Region:      1,
+		}
+		require.NoError(t, e.Validate(http.MethodPut))
+	})
+
+	t.Run("provider id is required when provider is set", func(t *testing.T) {
+		e := &api.Environment{
+			Provider: &api.Provider{},
+			Name:     "Test Environment",
+			Slug:     "test-environment",
+		}
+		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "provider.id")
 	})
 
 	t.Run("successful update with provider", func(t *testing.T) {
