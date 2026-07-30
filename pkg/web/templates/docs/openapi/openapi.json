@@ -46,6 +46,10 @@
       "description": "Inference provider registry (endpoints, catalogs, credentials references)"
     },
     {
+      "name": "Auth Types",
+      "description": "Authentication type options and credential input partials for the web UI"
+    },
+    {
       "name": "Models",
       "description": "LLM models linked to providers and optional licenses"
     },
@@ -4017,6 +4021,56 @@
         "summary": "Download secure media",
         "description": "Temporary signed download link for a media file.",
         "operationId": "downloadSecureMediaV2",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/auth-types/providers/{provider_type}": {
+      "get": {
+        "tags": [
+          "Auth Types"
+        ],
+        "summary": "List auth types for provider type",
+        "description": "HTMX partial that returns auth type select options for a provider type.",
+        "operationId": "listV2AuthTypesUI",
+        "parameters": [
+          {
+            "name": "provider_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProviderType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/auth-types/{auth_type}": {
+      "get": {
+        "tags": [
+          "Auth Types"
+        ],
+        "summary": "Auth type credential inputs",
+        "description": "HTMX partial that returns credential input fields for an auth type.",
+        "operationId": "retrieveV2AuthTypeCredentialUI",
+        "parameters": [
+          {
+            "name": "auth_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
