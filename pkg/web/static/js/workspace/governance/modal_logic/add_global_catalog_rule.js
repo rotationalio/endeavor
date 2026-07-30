@@ -79,6 +79,31 @@ const providerHandlers = {
 };
 
 export function initializeAddGlobalCatalogRuleModal(root = document) {
+  const policySelect = root.querySelector("#governancePolicyType");
+  if (policySelect) {
+    if (policySelect.dataset.policyTypeLogicBound === "true") return;
+    policySelect.dataset.policyTypeLogicBound = "true";
+
+    policySelect.addEventListener("change", () => {
+      const inputContainer = document.getElementById("ruleInputContainer");
+      if (!inputContainer) return;
+
+      if (!policySelect.value) {
+        inputContainer.replaceChildren();
+        policySelect.removeAttribute("hx-get");
+        return;
+      }
+
+      policySelect.setAttribute(
+        "hx-get",
+        `/v2/models/governance/types/${encodeURIComponent(policySelect.value)}`,
+      );
+      htmx.process(policySelect);
+      htmx.trigger(policySelect, "policy-type-change");
+    });
+    return;
+  }
+
   const select = root.querySelector("#ruleTypeName");
   if (!select) return;
   if (select.dataset.ruleTypeLogicBound === "true") return;

@@ -95,6 +95,7 @@ func (s *Server) CreateModelGovernancePolicy(ctx context.Context, c *gin.Context
 
 	if htmx.IsHTMXRequest(c) {
 		htmx.TriggerCreateEvent(c, resource.ModelGovernancePolicy)
+		return nil
 	}
 
 	c.JSON(http.StatusCreated, api.NewModelGovernancePolicy(policy))
