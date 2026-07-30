@@ -239,8 +239,7 @@
                 </div>
               {{ else if $hasDeployedVersion }}
                 <div>
-                  <div hx-get="/v2/tasks/{{ $taskID }}/deployment_banner" hx-swap="innerHTML transition:true"></div>
-                  <p class="text-muted mb-0">Manage each environment individually in the Deployment Configuration below.</p>
+                  <div hx-get="/v2/tasks/{{ $taskID }}/deployment_banner" hx-trigger="load" hx-swap="innerHTML transition:true"></div>
                 </div>
               {{ else }}
                 <div>
