@@ -107,7 +107,7 @@ func (e *Environment) Model() (*models.Environment, error) {
 	}
 
 	if e.Provider != nil {
-		out.ProviderID = e.Provider.ID
+		out.ProviderID = nullULID(e.Provider.ID)
 	}
 
 	return out, nil
@@ -129,10 +129,6 @@ func (e *Environment) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("slug"))
 	}
 
-	// TODO: should this be a required field?
-	if e.Provider == nil {
-		err = errors.ValidationError(err, errors.MissingField("provider"))
-	}
 	if e.Provider != nil && e.Provider.ID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("provider.id"))
 	}

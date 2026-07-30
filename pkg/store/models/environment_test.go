@@ -10,6 +10,7 @@ import (
 	. "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -27,7 +28,7 @@ func (s *modelSuite) TestEnvironmentCRUDConformance() {
 
 func TestEnvironment_ValidateInvalid(t *testing.T) {
 	t.Run("MissingName", func(t *testing.T) {
-		env := &Environment{ProviderID: suite.MockULID}
+		env := &Environment{ProviderID: ulid.NullULID{ULID: suite.MockULID, Valid: true}}
 		env.Prepare(tidal.Create)
 		require.ErrorIs(t, env.Validate(tidal.Create), errors.ErrNotNull)
 	})

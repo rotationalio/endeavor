@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS environments (
     description     TEXT DEFAULT NULL,
     version         TEXT DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
-    provider_id     BLOB NOT NULL,
+    provider_id     BLOB DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 

@@ -159,7 +159,7 @@ CREATE TABLE IF NOT EXISTS environments (
     description     TEXT DEFAULT NULL,
     version         VARCHAR(64) DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
-    provider_id     UUID NOT NULL,
+    provider_id     UUID DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
