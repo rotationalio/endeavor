@@ -235,9 +235,9 @@ func (s Scene) TaskVersionList() *api.TaskVersionList {
 	return nil
 }
 
-func (s Scene) TaskDeployment() *api.TaskDeployment {
+func (s Scene) TaskDeployment() *api.TaskEnvironments {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.TaskDeployment); ok {
+		if out, ok := data.(*api.TaskEnvironments); ok {
 			return out
 		}
 	}

@@ -56,5 +56,10 @@ export PGDATABASE=endeavor
 # psql -c "ALTER TABLE models DROP CONSTRAINT IF EXISTS models_slug_key"
 # psql -c "ALTER TABLE models ADD CONSTRAINT models_provider_slug_unique UNIQUE (provider_id, slug)"
 
+# Rename task_environments to deployed_tasks
+psql -c "ALTER TABLE task_environments RENAME TO deployed_tasks"
+psql -c "ALTER TABLE deployed_tasks ADD COLUMN IF NOT EXISTS deployed_on TIMESTAMPTZ DEFAULT NULL"
+psql -c "ALTER TABLE task_versions ADD CONSTRAINT task_versions_task_id_version_key UNIQUE (task_id, version)"
+
 # Add active column to model_governance_policies table
 psql -c "ALTER TABLE model_governance_policies ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE"

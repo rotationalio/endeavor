@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -22,6 +23,24 @@ func (tx *Txn) ListTaskVersions(filter filter.ListFilter) (tidal.Cursor[*models.
 		return b.ListTaskVersions(filter)
 	}
 	return crud.TaskVersions.List(tx.Tx, filter)
+}
+
+func (tx *Txn) ListVersionsForTask(taskIDorSlug any, filter *filter.Filter) (_ tidal.Cursor[*models.TaskVersion], err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(taskIDorSlug); err != nil {
+		return nil, err
+	}
+
+	if b, ok := tx.Tx.(TaskVersionStore); ok {
+		return b.ListVersionsForTask(arg, filter)
+	}
+
+	var taskID ulid.ULID
+	if taskID, err = tx.TaskExists(arg); err != nil {
+		return nil, err
+	}
+
+	return crud.TaskVersions.List(tx.Tx, filter.Where("task_id", tidal.Eq, taskID))
 }
 
 func (tx *Txn) CreateTaskVersion(version *models.TaskVersion) (sql.Result, error) {
@@ -60,6 +79,19 @@ func (s *Store) ListTaskVersions(ctx context.Context, filter filter.ListFilter) 
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.TaskVersion]
 		if cursor, terr = tx.ListTaskVersions(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+func (s *Store) ListVersionsForTask(ctx context.Context, taskIDorSlug any, filter *filter.Filter) (out []*models.TaskVersion, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.TaskVersion]
+		if cursor, terr = tx.ListVersionsForTask(taskIDorSlug, filter); terr != nil {
 			return terr
 		}
 		defer cursor.CloseRows()

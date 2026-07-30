@@ -303,12 +303,13 @@ type Store struct {
 	OnUpdateScore   func(*models.Score) error
 	OnDeleteScore   func(ulid.ULID, ulid.ULID, ulid.ULID) (sql.Result, error)
 
-	// TaskEnvironmentStore callbacks
-	OnListTaskEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.TaskEnvironment], error)
-	OnCreateTaskEnvironment   func(*models.TaskEnvironment) (sql.Result, error)
-	OnRetrieveTaskEnvironment func(ulid.ULID, ulid.ULID) (*models.TaskEnvironment, error)
-	OnUpdateTaskEnvironment   func(*models.TaskEnvironment) error
-	OnDeleteTaskEnvironment   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+	// DeployedTaskStore callbacks
+	OnListDeployedTasks    func(filter.ListFilter) (tidal.Cursor[*models.DeployedTask], error)
+	OnCreateDeployedTask   func(*models.DeployedTask) (sql.Result, error)
+	OnLatestDeployedTask   func(sql.NamedArg, ulid.ULID) (*models.DeployedTask, error)
+	OnRetrieveDeployedTask func(ulid.ULID, ulid.ULID) (*models.DeployedTask, error)
+	OnUpdateDeployedTask   func(*models.DeployedTask) error
+	OnDeleteDeployedTask   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// TaskStore callbacks
 	OnListTasks                func(filter.ListFilter) (tidal.Cursor[*models.Task], error)
@@ -336,6 +337,7 @@ type Store struct {
 
 	// TaskVersionStore callbacks
 	OnListTaskVersions    func(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
+	OnListVersionsForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.TaskVersion], error)
 	OnCreateTaskVersion   func(*models.TaskVersion) (sql.Result, error)
 	OnRetrieveTaskVersion func(ulid.ULID) (*models.TaskVersion, error)
 	OnUpdateTaskVersion   func(*models.TaskVersion) error
