@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
@@ -82,14 +83,21 @@ type PolicyFormOptions struct {
 	PolicyType  enum.PolicyType
 	Name        string
 	Description string
-	Fields      []PolicyFormField
+	License     *PolicyFormLicenseConstraints
+	Model       *PolicyFormModelConstraints
 }
 
-// PolicyFormField is a stand-in form field descriptor for HTMX templates.
-type PolicyFormField struct {
-	Name  string
-	Label string
-	Value string
+// PolicyFormLicenseConstraints mirrors governance.LicensePolicyConstraints.
+type PolicyFormLicenseConstraints struct {
+	Includes []string `json:"includes"`
+	Excludes []string `json:"excludes"`
+}
+
+// PolicyFormModelConstraints mirrors governance.ModelPolicyConstraints.
+type PolicyFormModelConstraints struct {
+	Parameters          *utils.Int32Constraint `json:"parameters,omitempty"`
+	ContextSize         *utils.Int32Constraint `json:"context_size,omitempty"`
+	TokenCostPerMillion *utils.FloatConstraint `json:"token_cost_per_million,omitempty"`
 }
 
 //=============================================================================
@@ -143,7 +151,7 @@ func NewPolicyTypeSelectList() *PolicyTypeSelectList {
 	return out
 }
 
-// NewPolicyFormOptions returns stand-in form data for a policy type.
+// NewPolicyFormOptions returns empty form data for a policy type.
 //
 // NOTE: Be sure to add new [enum.PolicyType]s here when adding a new policy type.
 func NewPolicyFormOptions(policyType enum.PolicyType) *PolicyFormOptions {
@@ -153,20 +161,17 @@ func NewPolicyFormOptions(policyType enum.PolicyType) *PolicyFormOptions {
 			PolicyType:  policyType,
 			Name:        "License Policy",
 			Description: "Restrict models by license includes and excludes.",
-			Fields: []PolicyFormField{
-				{Name: "constraints.includes", Label: "Includes", Value: `["MIT", "Apache-2.0"]`},
-				{Name: "constraints.excludes", Label: "Excludes", Value: `["proprietary"]`},
-			},
+			License:     &PolicyFormLicenseConstraints{},
 		}
 	case enum.PolicyTypeModel:
 		return &PolicyFormOptions{
 			PolicyType:  policyType,
 			Name:        "Model Policy",
 			Description: "Restrict models by size, context, and cost constraints.",
-			Fields: []PolicyFormField{
-				{Name: "constraints.parameters", Label: "Parameters", Value: `{"max": 70}`},
-				{Name: "constraints.context_size", Label: "Context Size", Value: `{"min": 8192}`},
-				{Name: "constraints.token_cost_per_million", Label: "Token Cost Per Million", Value: `{"max": 5.0}`},
+			Model: &PolicyFormModelConstraints{
+				Parameters:          &utils.Int32Constraint{},
+				ContextSize:         &utils.Int32Constraint{},
+				TokenCostPerMillion: &utils.FloatConstraint{},
 			},
 		}
 	default:

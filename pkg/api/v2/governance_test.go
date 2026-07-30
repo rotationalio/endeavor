@@ -154,14 +154,29 @@ func TestNewPolicyTypeSelectList(t *testing.T) {
 
 // TestPolicyFormOptions verifies stand-in form data is returned for license and
 // model policy types and nil for unknown types.
-// TODO: update this to check for specific rendering once the partial is updated
 func TestPolicyFormOptions(t *testing.T) {
 	t.Parallel()
 
 	require.Nil(t, api.NewPolicyFormOptions(enum.PolicyTypeUnknown))
 
-	for _, policyType := range api.AvailablePolicyTypes {
-		require.NotNil(t, api.NewPolicyFormOptions(policyType))
-		require.NotEmpty(t, api.NewPolicyFormOptions(policyType).Fields)
-	}
+	license := api.NewPolicyFormOptions(enum.PolicyTypeLicense)
+	require.NotNil(t, license)
+	require.NotNil(t, license.License)
+	require.Empty(t, license.License.Includes)
+	require.Empty(t, license.License.Excludes)
+	require.Nil(t, license.Model)
+
+	model := api.NewPolicyFormOptions(enum.PolicyTypeModel)
+	require.NotNil(t, model)
+	require.NotNil(t, model.Model)
+	require.Nil(t, model.License)
+	require.NotNil(t, model.Model.Parameters)
+	require.Nil(t, model.Model.Parameters.Min)
+	require.Nil(t, model.Model.Parameters.Max)
+	require.NotNil(t, model.Model.ContextSize)
+	require.Nil(t, model.Model.ContextSize.Min)
+	require.Nil(t, model.Model.ContextSize.Max)
+	require.NotNil(t, model.Model.TokenCostPerMillion)
+	require.Nil(t, model.Model.TokenCostPerMillion.Min)
+	require.Nil(t, model.Model.TokenCostPerMillion.Max)
 }

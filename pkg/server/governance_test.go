@@ -17,8 +17,7 @@ import (
 )
 
 // governancePolicyTypeFormExpectations maps each available policy type to HTML
-// fragments expected in its stand-in form partial.
-// TODO: update this with expectations once the partial is no longer a placeholder template
+// fragments expected in its form partial.
 var governancePolicyTypeFormExpectations = map[enum.PolicyType][]string{
 	enum.PolicyTypeLicense: {
 		"License Policy",
@@ -26,21 +25,21 @@ var governancePolicyTypeFormExpectations = map[enum.PolicyType][]string{
 		"Policy type:",
 		"license",
 		"Includes",
-		`[&#34;MIT&#34;, &#34;Apache-2.0&#34;]`,
+		`placeholder="MIT, Apache-2.0"`,
 		"Excludes",
-		`[&#34;proprietary&#34;]`,
+		`placeholder="proprietary, commercial"`,
 	},
 	enum.PolicyTypeModel: {
 		"Model Policy",
 		"Restrict models by size, context, and cost constraints.",
 		"Policy type:",
 		"model",
-		"Parameters",
-		`{&#34;max&#34;: 70}`,
-		"Context Size",
-		`{&#34;min&#34;: 8192}`,
-		"Token Cost Per Million",
-		`{&#34;max&#34;: 5.0}`,
+		"Model size (billions of parameters)",
+		`placeholder="e.g. 70"`,
+		"Context size (tokens)",
+		`placeholder="e.g. 8192"`,
+		"Token cost per million ($)",
+		`placeholder="e.g. 5.0"`,
 	},
 }
 
