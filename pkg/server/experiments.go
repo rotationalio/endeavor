@@ -458,3 +458,121 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
 }
+
+func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		experimentID any
+		comments     []*models.Comment
+		out          *api.CommentList
+	)
+
+	if experimentID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	in := &api.CommentListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse comment list query")
+	}
+
+	filter := in.Filter(DefaultListOrder).Where("experiment_id", filter.Eq, experimentID)
+	if comments, err = s.store.ListComments(ctx, filter); err != nil {
+		return s.ReplyStoreError(err, resource.Comment)
+	}
+
+	out = api.NewCommentList(comments, &in.PageQuery)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/comments/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+func (s *Server) CreateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		experimentID ulid.ULID
+		comment      *models.Comment
+	)
+
+	if experimentID, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in := &api.Comment{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse comment data")
+	}
+
+	in.ObjectID = experimentID
+	in.ObjectType = enum.ContentTypeExperiment
+	if err = in.Validate(c.Request.Method); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate comment data")
+	}
+
+	if comment, err = in.Model(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process comment data")
+	}
+
+	if err = s.store.CreateComment(ctx, comment); err != nil {
+		return s.ReplyStoreError(err, resource.Comment)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, resource.Comment)
+		return nil
+	}
+
+	c.JSON(http.StatusCreated, api.NewComment(comment))
+	return nil
+}
+
+func (s *Server) UpdateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err       error
+		commentID ulid.ULID
+		comment   *models.Comment
+	)
+
+	if commentID, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	if comment, err = s.store.RetrieveComment(ctx, commentID); err != nil {
+		return s.ReplyStoreError(err, resource.Comment)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, resource.Comment)
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewComment(comment))
+	return nil
+}
+
+func (s *Server) DeleteExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err       error
+		commentID ulid.ULID
+	)
+
+	if commentID, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.DeleteComment(ctx, commentID); err != nil {
+		return s.ReplyStoreError(err, resource.Comment)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerDeleteEvent(c, resource.Comment)
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+	return nil
+}

@@ -34,7 +34,7 @@
     </div>
 
     <!-- Right now the way we run an experiment is by updating the status to "ready" -->
-    <form class="d-none" id="runExperimentForm" hx-patch="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
+    <form class="d-none" id="runExperimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
       <input type="hidden" name="status" value="ready">
     </form>
 
@@ -188,7 +188,7 @@
   </div>
 </section>
 
-<div id="generations-list" hx-get="/v1/experiments/{{ .ID }}/generations?page_size=1000"
+<div id="generations-list" hx-get="/v2/experiments/{{ .ID }}/generations?page_size=1000"
   hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
