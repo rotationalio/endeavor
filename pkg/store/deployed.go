@@ -67,6 +67,15 @@ func (tx *Txn) LatestDeployedTask(taskULIDorSlug any, environmentID ulid.ULID) (
 		return nil, err
 	}
 
+	if out.TaskVersion, err = crud.TaskVersions.Retrieve(tx.Tx, sql.Named("id", out.TaskVersionID)); err != nil {
+		return nil, err
+	}
+	if out.TaskVersion.ExperimentID.Valid {
+		if out.TaskVersion.Experiment, err = crud.Experiments.Retrieve(tx.Tx, sql.Named("id", out.TaskVersion.ExperimentID.ULID)); err != nil {
+			return nil, err
+		}
+	}
+
 	return out, nil
 }
 
@@ -83,6 +92,11 @@ func (tx *Txn) RetrieveDeployedTask(taskVersionID, environmentID ulid.ULID) (out
 	// Retrieve the associations and store them with the deployed task
 	if out.TaskVersion, err = crud.TaskVersions.Retrieve(tx.Tx, sql.NamedArg{Name: "id", Value: taskVersionID}); err != nil {
 		return nil, err
+	}
+	if out.TaskVersion.ExperimentID.Valid {
+		if out.TaskVersion.Experiment, err = crud.Experiments.Retrieve(tx.Tx, sql.Named("id", out.TaskVersion.ExperimentID.ULID)); err != nil {
+			return nil, err
+		}
 	}
 
 	if out.Environment, err = crud.Environments.Retrieve(tx.Tx, sql.NamedArg{Name: "id", Value: environmentID}); err != nil {

@@ -29,7 +29,7 @@
                             <tr>
                                 <td>{{ .Environment }}</td>
                                 <td>{{ .Status }}</td>
-                                {{ if eq .Status "Live" }}
+                                {{ if and (eq .Status "Live") .Version }}
                                     <td>{{ .Version.Version }} / {{ .Version.Experiment.Name }}</td>
                                     <td>{{ .Version.Created }}</td>
                                     <td>{{ .Endpoint }}</td>
