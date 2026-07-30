@@ -45,10 +45,12 @@ func WithBaseURL(raw string, fn func() error) error {
 	prev := snapshotBaseURL()
 	defer setBaseURL(prev)
 
-	if strings.TrimSpace(raw) == "" {
-		setBaseURL(nil)
-	} else if err := SetBaseURL(raw); err != nil {
-		return err
+	if trimmed := strings.TrimSpace(raw); trimmed != "" {
+		if err := SetBaseURL(trimmed); err != nil {
+		    return err
+		}
+	} else 
+	    setBaseURL(nil)
 	}
 
 	return fn()
