@@ -305,7 +305,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/tasks/partials/deployment_list.html",
+		HTMLName: "studio/tasks/partials/deploy.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
