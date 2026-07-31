@@ -6,6 +6,7 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"html"
 	"html/template"
 	"io/fs"
 	"log/slog"
@@ -634,7 +635,7 @@ func static() func(path string) string {
 }
 
 // highlight adds syntax highlighting.
-func highlight(s string) string {
+func highlight(s string) template.HTML {
 	md := goldmark.New(
 		goldmark.WithExtensions(highlighting.NewHighlighting(
 			highlighting.WithStyle("github-dark"),
@@ -646,7 +647,7 @@ func highlight(s string) string {
 	)
 	buf := bytes.Buffer{}
 	if err := md.Convert([]byte(s), &buf); err != nil {
-		return s
+		return template.HTML(html.EscapeString(s))
 	}
-	return buf.String()
+	return template.HTML(buf.String())
 }
