@@ -47,6 +47,7 @@
       <!-- Comments -->
       {{ template "generation_comments" . }}
 
+      {{/* TODO: Uncomment after previous and next generation links are made available in the API. */}}
       <div class="d-flex align-items-center justify-content-between">
         <button class="btn btn-primary" {{/* {{ if .Previous }}onclick="window.location.href='/generations/{{ .Previous }}'"{{ else }}disabled{{ end }}> */}}>
           Previous
