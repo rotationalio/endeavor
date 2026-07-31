@@ -109,24 +109,40 @@ func (s *Server) CreateModelGovernancePolicy(ctx context.Context, c *gin.Context
 	return nil
 }
 
-// RetrieveModelGovernancePolicy returns a single governance policy by ID.
-func (s *Server) RetrieveModelGovernancePolicy(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err    error
-		id     ulid.ULID
-		policy *models.ModelGovernancePolicy
-	)
+const (
+	modelGovernancePolicyDetailTemplate = "workspace/governance/partials/governance_policy/input.html"
+	modelGovernancePolicyEditTemplate   = "workspace/governance/partials/governance_policy/edit.html"
+	modelGovernancePolicyDeleteTemplate = "components/modals/delete.html"
+)
 
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
+// RetrieveModelGovernancePolicy returns a handler that retrieves a governance policy by ID.
+func (s *Server) RetrieveModelGovernancePolicy(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err    error
+			id     ulid.ULID
+			policy *models.ModelGovernancePolicy
+			out    *api.ModelGovernancePolicy
+		)
+
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if policy, err = s.store.RetrieveModelGovernancePolicy(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.ModelGovernancePolicy)
+		}
+
+		out = api.NewModelGovernancePolicy(policy)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(resource.ModelGovernancePolicy, out.Name, out.URL()).WithAPIData(out),
+		})
+		return nil
 	}
-
-	if policy, err = s.store.RetrieveModelGovernancePolicy(ctx, id); err != nil {
-		return s.ReplyStoreError(err, resource.ModelGovernancePolicy)
-	}
-
-	c.JSON(http.StatusOK, api.NewModelGovernancePolicy(policy))
-	return nil
 }
 
 // PatchModelGovernancePolicy partially updates an existing governance policy.
@@ -163,6 +179,7 @@ func (s *Server) PatchModelGovernancePolicy(ctx context.Context, c *gin.Context)
 
 	if htmx.IsHTMXRequest(c) {
 		htmx.TriggerUpdateEvent(c, resource.ModelGovernancePolicy)
+		return nil
 	}
 
 	c.JSON(http.StatusOK, api.NewModelGovernancePolicy(policy))

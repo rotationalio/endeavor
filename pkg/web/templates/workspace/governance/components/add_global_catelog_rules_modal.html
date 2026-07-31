@@ -6,7 +6,7 @@
         <h3 class="modal-title">Add Global Catalog Rule</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div hx-get="/v2/models/governance/types" hx-trigger="load"></div>
+      <div hx-get="/v2/models/governance/types" hx-trigger="shown.bs.modal from:#addGlobalCatalogRuleModal"></div>
     </div>
   </div>
 </div>

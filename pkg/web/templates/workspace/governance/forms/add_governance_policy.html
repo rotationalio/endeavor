@@ -1,6 +1,6 @@
 {{ with .PolicyTypeSelectList }}
-<form id="addGovernancePolicyForm" hx-post="/v2/models/governance" hx-ext="form-json" hx-swap="none" hx-validate="true">
-    <div class="modal-body">
+<div class="modal-body">
+    <form id="addGovernancePolicyForm" hx-post="/v2/models/governance" hx-ext="form-json" hx-swap="none" hx-validate="true">
         <div class="mb-4">
             <label for="governancePolicyName" class="form-label fw-semibold">Policy name<span class="text-danger">*</span></label>
             <input id="governancePolicyName" name="name" class="form-control" required>
@@ -19,19 +19,14 @@
         <!-- Rule Input Container -->
         <div id="ruleInputContainer"></div>
         <!-- Note -->
-        <div class="form-text" id="noteContainer">
+        <div class="form-text mb-4" id="noteContainer">
             <p class="mb-0">Note (optional)</p>
-            <textarea id="note" name="description" class="form-control" rows="3"></textarea>
+            <textarea id="note" name="description" class="form-control" rows="3"
+                placeholder="Explain why this rule exists..."></textarea>
         </div>
-    </div>
-    <div class="modal-footer">
-        <div class="w-100 d-flex justify-content-end align-items-center">
-            <div class="d-flex gap-2">
-                <button type="submit" id="addRuleButton" class="btn btn-primary">
-                    Add Rule
-                </button>
-            </div>
+        <div class="d-flex justify-content-end">
+            <button type="submit" id="addRuleButton" class="btn btn-primary">Add Rule</button>
         </div>
-    </div>
-</form>
+    </form>
+</div>
 {{ end }}

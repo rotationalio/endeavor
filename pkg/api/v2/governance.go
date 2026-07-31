@@ -4,6 +4,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -120,6 +121,14 @@ func NewModelGovernancePolicy(p *models.ModelGovernancePolicy) *ModelGovernanceP
 		Constraints: NestedJSON(p.Constraints),
 		Active:      &active,
 	}
+}
+
+// URL returns the URL for a model governance policy.
+func (p *ModelGovernancePolicy) URL() string {
+	if p == nil || p.ID.IsZero() {
+		return "#undef"
+	}
+	return fmt.Sprintf("/v2/models/governance/%s", p.ID)
 }
 
 // NewModelGovernancePolicyList builds a paginated governance policy list response.
