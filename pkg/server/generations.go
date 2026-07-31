@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -150,3 +151,46 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 // TODO: generation media endpoints are intentionally deferred.
 // Implement after v2 media endpoints land, using parent-relation helpers
 // (same pattern as provider/models) to avoid duplicated list/retrieve wiring.
+
+//=============================================================================
+// Generation Comment Handlers
+//=============================================================================
+
+// ListGenerationComments returns a paginated list of comments for a generation.
+func (s *Server) ListGenerationComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.listComments(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeGeneration, nil
+	})(ctx, c)
+}
+
+// CreateGenerationComment creates a new comment for a generation.
+func (s *Server) CreateGenerationComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.createComment(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeGeneration, nil
+	})(ctx, c)
+}
+
+func (s *Server) UpdateGenerationComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.updateComment(id)(ctx, c)
+}
+
+// DeleteGenerationComment deletes a comment for a generation.
+func (s *Server) DeleteGenerationComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.deleteComment(id)(ctx, c)
+}

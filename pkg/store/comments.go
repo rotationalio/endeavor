@@ -68,6 +68,13 @@ func (s *Store) ListComments(ctx context.Context, filter filter.ListFilter) (out
 		}
 		defer cursor.CloseRows()
 		out, terr = cursor.List()
+
+		for _, comment := range out {
+			if comment.User, terr = tx.RetrieveUser(sql.Named("id", comment.UserID)); terr != nil {
+				return terr
+			}
+		}
+
 		return terr
 	})
 	return out, err
