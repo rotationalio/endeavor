@@ -12,9 +12,9 @@
                 hx-target="#providerInputContainer" hx-swap="innerHTML" hx-trigger="provider-type-change">
                 <option value="">Select a provider...</option>
                 {{ range .Providers }}
-                {{ if .Name }}
-                <option value="{{ .Value }}" data-provider-type="{{ .Value }}">{{ .Name }}</option>
-                {{ end }}
+                    {{ if .Name }}
+                        <option value="{{ .Value }}" data-provider-type="{{ .Value }}">{{ .Name }}</option>
+                    {{ end }}
                 {{ end }}
             </select>
         </div>

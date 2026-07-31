@@ -1,0 +1,78 @@
+{{ with .ModelGovernancePolicyList }}
+<section class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h2 class="h3 mb-0">Global Catalog Rules</h2>
+        {{ $activeCount := 0 }}
+        {{ range .Policies }}
+            {{ if .Active }}{{ $activeCount = add $activeCount 1 }}{{ end }}
+        {{ end }}
+        <p class="mb-0 fs-4 text-muted">{{ $activeCount }} of {{ len .Policies }} rules active · applies to all providers</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+        data-bs-target="#addGlobalCatalogRuleModal">
+        <i class="fas fa-plus"></i>
+        <span>Add Policy</span>
+    </button>
+</section>
+<section>
+    <table class="table" id="governance-policies-table">
+        <thead>
+            <tr>
+                <th>Policy Name</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Created</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ range .Policies }}
+            <tr>
+                <td class="fw-semibold">{{ .Name }}</td>
+                <td>{{ .Description }}</td>
+                <td><span class="badge badge-subtle-secondary">{{ .PolicyType }}</span></td>
+                <td>{{ .Created.Format "Jan 02, 2006 15:04" }}</td>
+                <td>
+                    {{ if .Active }}
+                    <span class="badge badge-subtle-success">Active</span>
+                    {{ else }}
+                    <span class="badge badge-subtle-secondary">Inactive</span>
+                    {{ end }}
+                </td>
+                <td>
+                    <div class="card-actions">
+                        <div class="dropdown position-relative">
+                            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                <span class="visually-hidden">View {{ .Name }} policy actions</span>
+                                <i class="fas fa-fw fa-ellipsis-h"></i>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <button type="button" class="dropdown-item"
+                                    hx-get="/v2/models/governance/{{ .ID }}/edit"
+                                    data-bs-toggle="modal" data-bs-target="#editModal"
+                                    hx-target="#editModalContent">
+                                    <i class="align-middle far fa-fw fa-edit"></i>
+                                    <span class="align-middle">Edit</span>
+                                </button>
+                                <button type="button" class="dropdown-item"
+                                    hx-get="/v2/models/governance/{{ .ID }}/delete"
+                                    data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                    hx-target="#deleteModalContent">
+                                    <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                    <span class="align-middle">Delete</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {{ else }}
+            <tr>
+                <td colspan="6" class="text-center">No governance policies found.</td>
+            </tr>
+            {{ end }}
+        </tbody>
+    </table>
+</section>
+{{ end }}

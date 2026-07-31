@@ -379,7 +379,9 @@ func (s *Server) setupRoutes() (err error) {
 				// Register the ":id" endpoints after the "types" endpoints to avoid conflicts.
 				governance.GET("", Handler("api.v2.listModelGovernancePolicies", s.ListModelGovernancePolicies(false)))
 				governance.POST("", Handler("api.v2.createModelGovernancePolicy", s.CreateModelGovernancePolicy))
-				governance.GET("/:id", Handler("api.v2.retrieveModelGovernancePolicy", s.RetrieveModelGovernancePolicy))
+				governance.GET("/:id", Handler("api.v2.retrieveModelGovernancePolicy", s.RetrieveModelGovernancePolicy(modelGovernancePolicyDetailTemplate)))
+				governance.GET("/:id/edit", Handler("api.v2.editModelGovernancePolicy", s.RetrieveModelGovernancePolicy(modelGovernancePolicyEditTemplate)))
+				governance.GET("/:id/delete", Handler("api.v2.deleteModelGovernancePolicyModal", s.RetrieveModelGovernancePolicy(modelGovernancePolicyDeleteTemplate)))
 				governance.PATCH("/:id", Handler("api.v2.patchModelGovernancePolicy", s.PatchModelGovernancePolicy))
 				governance.DELETE("/:id", Handler("api.v2.deleteModelGovernancePolicy", s.DeleteModelGovernancePolicy))
 			}

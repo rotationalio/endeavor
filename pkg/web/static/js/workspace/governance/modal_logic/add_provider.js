@@ -73,12 +73,15 @@ export function initializeAddProviderModal() {
   // Handle provider changes, including selects inserted by HTMX.
   const providerSelect = document.getElementById("providerName");
   if (providerSelect) {
+    if (providerSelect.dataset.providerLogicBound === "true") return;
+    providerSelect.dataset.providerLogicBound = "true";
+
     providerSelect.addEventListener("change", () => {
       const inputContainer = document.getElementById("providerInputContainer");
       if (!inputContainer) return;
 
       if (!providerSelect.value) {
-        inputContainer.innerHTML = "";
+        inputContainer.replaceChildren();
         providerSelect.removeAttribute("hx-get");
         return;
       }
