@@ -129,16 +129,57 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 	})
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
-		form := &api.ProviderCredentialUpdateForm{}
-		errtest.RequireValidationFields(t, form.Validate(http.MethodPut), "name", "is_default")
+		update := &api.ProviderCredentialUpdate{}
+		errtest.RequireValidationFields(t, update.Validate(http.MethodPut), "name", "is_default")
 
-		form = &api.ProviderCredentialUpdateForm{Name: "Renamed"}
-		require.NoError(t, form.Validate(http.MethodPut))
+		update = &api.ProviderCredentialUpdate{Name: "Renamed"}
+		require.NoError(t, update.Validate(http.MethodPut))
+
+		update = &api.ProviderCredentialUpdate{IsDefault: true}
+		require.NoError(t, update.Validate(http.MethodPut))
+	})
+
+	t.Run("patch requires at least one mutable field", func(t *testing.T) {
+		patch := &api.ProviderCredentialPatch{}
+		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "provider_credential")
 
 		makeDefault := true
-		form = &api.ProviderCredentialUpdateForm{IsDefault: &makeDefault}
-		require.NoError(t, form.Validate(http.MethodPut))
+		patch = &api.ProviderCredentialPatch{IsDefault: &makeDefault}
+		require.NoError(t, patch.Validate(http.MethodPatch))
 	})
+
+	t.Run("patch rejects blank name", func(t *testing.T) {
+		blank := "   "
+		patch := &api.ProviderCredentialPatch{Name: &blank}
+		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "name")
+	})
+}
+
+func TestProviderCredentialPatchMerge(t *testing.T) {
+	current := &models.ProviderCredential{Name: "Primary", IsDefault: false}
+	newName := "Renamed"
+	patch := &api.ProviderCredentialPatch{Name: &newName}
+	patch.Merge(current)
+	require.Equal(t, "Renamed", current.Name)
+	require.False(t, current.IsDefault)
+
+	blank := "   "
+	patch = &api.ProviderCredentialPatch{Name: &blank}
+	patch.Merge(current)
+	require.Equal(t, "Renamed", current.Name)
+}
+
+func TestProviderCredentialUpdateApply(t *testing.T) {
+	current := &models.ProviderCredential{Name: "Primary", IsDefault: false}
+	update := &api.ProviderCredentialUpdate{IsDefault: true}
+	update.Apply(current)
+	require.Equal(t, "Primary", current.Name)
+	require.True(t, current.IsDefault)
+
+	update = &api.ProviderCredentialUpdate{Name: "Renamed"}
+	update.Apply(current)
+	require.Equal(t, "Renamed", current.Name)
+	require.False(t, current.IsDefault)
 }
 
 // TestProviderCredentialConversions verifies store-to-API conversion and back for provider credential fields.

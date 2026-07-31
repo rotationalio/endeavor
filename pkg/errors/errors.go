@@ -89,6 +89,7 @@ var (
 	// Catalog errors
 	ErrProviderNoDefaultCred        = errors.New("provider has no default credential")
 	ErrProviderMultipleDefaultCreds = errors.New("provider has multiple default credentials")
+	ErrNoDefaultProviderCredential  = errors.New("no default provider credential")
 	ErrProviderRequired             = errors.New("provider is required")
 	ErrStoreRequired                = errors.New("store is required")
 

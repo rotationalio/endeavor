@@ -280,6 +280,7 @@ type Store struct {
 	OnUpdateProviderCredentialLastUsed func(ulid.ULID, ulid.ULID, time.Time) error
 	OnUpdateProviderCredentialStatus   func(ulid.ULID, ulid.ULID, types.Status) error
 	OnSetDefaultProviderCredential     func(ulid.ULID, ulid.ULID) error
+	OnRetrieveDefaultProviderCredential func(ulid.ULID) (*models.ProviderCredential, error)
 	OnDeleteProviderCredential         func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// ReviewStore callbacks

@@ -180,7 +180,7 @@ func NewProviderList(providers []*models.Provider, query *paging.PageQuery) *Pro
 
 // ProviderCreateForm is the API payload for provider creates that require
 // credentials to be provided. Use [Provider] for updates to providers
-// and [ProviderCredentialUpdateForm] for updates to credentials.
+// and [ProviderCredentialUpdate] for updates to credentials.
 type ProviderCreateForm struct {
 	Provider
 	Credential *ProviderCredentialCreateForm `json:"credential"`
@@ -294,6 +294,9 @@ func (p *ProviderCredentialCreateForm) Normalize() {
 	}
 
 	p.ProviderCredential.Normalize()
+	if p.Name == "" {
+		p.Name = "Provider Credential"
+	}
 }
 
 // Model converts an API provider credential payload into a store row.
@@ -352,17 +355,17 @@ func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
 }
 
 //=============================================================================
-// Provider Credential Update Form
+// Provider Credential Update (PUT)
 //=============================================================================
 
-// ProviderCredentialUpdateForm is the API payload for provider credential update.
-type ProviderCredentialUpdateForm struct {
-	Name      string `json:"name"`
-	IsDefault *bool  `json:"is_default,omitempty"`
+// ProviderCredentialUpdate is the API payload for provider credential PUT updates.
+type ProviderCredentialUpdate struct {
+	Name      string `json:"name,omitempty"`
+	IsDefault bool   `json:"is_default"`
 }
 
 // Normalize trims user-controlled update fields before validation.
-func (p *ProviderCredentialUpdateForm) Normalize() {
+func (p *ProviderCredentialUpdate) Normalize() {
 	if p == nil {
 		return
 	}
@@ -370,20 +373,75 @@ func (p *ProviderCredentialUpdateForm) Normalize() {
 	p.Name = strings.TrimSpace(p.Name)
 }
 
-// Validate checks provider credential update payload constraints.
-func (p *ProviderCredentialUpdateForm) Validate(method string) (err error) {
-	// NOTE: the provider credential update form is only allowed on PUT and PATCH requests.
-	if method != http.MethodPut && method != http.MethodPatch {
+// Apply replaces mutable metadata on the store credential row.
+func (p *ProviderCredentialUpdate) Apply(credential *models.ProviderCredential) {
+	if p == nil || credential == nil {
+		return
+	}
+
+	p.Normalize()
+	if p.Name != "" {
+		credential.Name = p.Name
+	}
+	credential.IsDefault = p.IsDefault
+}
+
+// Validate checks provider credential PUT payload constraints.
+func (p *ProviderCredentialUpdate) Validate(method string) (err error) {
+	if method != http.MethodPut {
 		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
 	}
 
 	p.Normalize()
-	if p.Name == "" && p.IsDefault == nil {
+	if p.Name == "" && !p.IsDefault {
 		err = errors.ValidationError(err,
 			errors.MissingField("name"),
 			errors.MissingField("is_default"),
 		)
 	}
+	return err
+}
+
+//=============================================================================
+// Provider Credential Patch (PATCH)
+//=============================================================================
+
+// ProviderCredentialPatch is the PATCH request body. All fields are optional.
+type ProviderCredentialPatch struct {
+	Name      *string `json:"name,omitempty"`
+	IsDefault *bool   `json:"is_default,omitempty"`
+}
+
+// Merge applies optional fields from the PATCH body onto the current store credential.
+func (p *ProviderCredentialPatch) Merge(credential *models.ProviderCredential) {
+	if p == nil || credential == nil {
+		return
+	}
+
+	if p.Name != nil {
+		if name := strings.TrimSpace(*p.Name); name != "" {
+			credential.Name = name
+		}
+	}
+	if p.IsDefault != nil {
+		credential.IsDefault = *p.IsDefault
+	}
+}
+
+// Validate checks only the fields present in the PATCH body.
+func (p *ProviderCredentialPatch) Validate(method string) (err error) {
+	if method != http.MethodPatch {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+	}
+
+	if p == nil || (p.Name == nil && p.IsDefault == nil) {
+		return errors.ValidationError(err, errors.MissingField("provider_credential"))
+	}
+
+	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+
 	return err
 }
 

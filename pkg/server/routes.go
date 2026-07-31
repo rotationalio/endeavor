@@ -419,9 +419,11 @@ func (s *Server) setupRoutes() (err error) {
 
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.GET("/:id/credentials/default", Handler("api.v2.retrieveDefaultProviderCredential", s.RetrieveDefaultProviderCredential))
 			providers.GET("/:id/credentials/:secret_id/test-connectivity", Handler("api.v2.testProviderCredentialConnectivity", s.TestProviderCredentialConnectivity))
 			providers.GET("/:id/credentials/:secret_id/delete", Handler("api.v2.deleteProviderCredentialModal", s.RetrieveProviderCredential(providerCredentialDeleteTemplate)))
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
+			providers.PATCH("/:id/credentials/:secret_id", Handler("api.v2.patchProviderCredential", s.PatchProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
 		}
 

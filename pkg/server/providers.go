@@ -296,15 +296,12 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		return s.ReplyStoreError(err, resource.Provider)
 	}
 
-	f := filter.Where("provider_id", filter.Eq, provider.ID).And("is_default", filter.Eq, true)
-	var pCreds []*models.ProviderCredential
-	if pCreds, err = s.store.ListProviderCredentials(ctx, f); err != nil {
+	if providerCred, err = s.store.RetrieveDefaultProviderCredential(ctx, provider.ID); err != nil {
+		if errors.Is(err, errors.ErrNoDefaultProviderCredential) {
+			return api.Error(http.StatusNotFound, err, "no default provider credential")
+		}
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
-	if len(pCreds) != 1 {
-		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider credential not found")
-	}
-	providerCred = pCreds[0]
 
 	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
@@ -721,14 +718,14 @@ func (s *Server) RetrieveProviderCredential(htmlName string) HandlerFunc {
 	}
 }
 
-// UpdateProviderCredential updates mutable metadata for a provider credential.
+// UpdateProviderCredential updates mutable metadata for a provider credential (PUT).
 func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err        error
 		id         any
 		secretID   ulid.ULID
 		providerID ulid.ULID
-		in         *api.ProviderCredentialUpdateForm
+		in         *api.ProviderCredentialUpdate
 		current    *models.ProviderCredential
 	)
 
@@ -739,7 +736,7 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 		return herr
 	}
 
-	in = &api.ProviderCredentialUpdateForm{}
+	in = &api.ProviderCredentialUpdate{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential data")
 	}
@@ -758,17 +755,15 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 			return err
 		}
 
-		if in.Name != "" {
-			current.Name = in.Name
-		}
-		if in.IsDefault != nil {
-			if *in.IsDefault {
-				if err = tx.SetDefaultProviderCredential(providerID, secretID); err != nil {
-					return err
-				}
+		in.Apply(current)
+
+		if in.IsDefault {
+			if err = tx.SetDefaultProviderCredential(providerID, secretID); err != nil {
+				return err
 			}
-			current.IsDefault = *in.IsDefault
+			current.IsDefault = true
 		}
+
 		return tx.UpdateProviderCredential(current)
 	}); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
@@ -782,6 +777,99 @@ func (s *Server) UpdateProviderCredential(ctx context.Context, c *gin.Context) (
 	}
 
 	c.JSON(http.StatusOK, api.NewProviderCredential(current))
+	return nil
+}
+
+// PatchProviderCredential partially updates mutable metadata for a provider credential.
+func (s *Server) PatchProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         any
+		secretID   ulid.ULID
+		providerID ulid.ULID
+		in         *api.ProviderCredentialPatch
+		current    *models.ProviderCredential
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+	if secretID, herr = ParseULID(c, "secret_id"); herr != nil {
+		return herr
+	}
+
+	in = &api.ProviderCredentialPatch{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse provider credential data")
+	}
+	if err = in.Validate(c.Request.Method); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if providerID, err = tx.ProviderExists(id); err != nil {
+			return err
+		} else if providerID.IsZero() {
+			return errors.ErrNotFound
+		}
+
+		if current, err = tx.RetrieveProviderCredential(providerID, secretID); err != nil {
+			return err
+		}
+
+		in.Merge(current)
+
+		if in.IsDefault != nil && *in.IsDefault {
+			if err = tx.SetDefaultProviderCredential(providerID, secretID); err != nil {
+				return err
+			}
+			current.IsDefault = true
+		}
+
+		return tx.UpdateProviderCredential(current)
+	}); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
+		}
+		return s.ReplyStoreError(err, resource.ProviderCredential)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, resource.ProviderCredential)
+	}
+
+	c.JSON(http.StatusOK, api.NewProviderCredential(current))
+	return nil
+}
+
+// RetrieveDefaultProviderCredential returns the default credential for a provider.
+func (s *Server) RetrieveDefaultProviderCredential(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         any
+		providerID ulid.ULID
+		credential *models.ProviderCredential
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if providerID, err = s.store.ProviderExists(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+	if providerID.IsZero() {
+		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
+	}
+
+	if credential, err = s.store.RetrieveDefaultProviderCredential(ctx, providerID); err != nil {
+		if errors.Is(err, errors.ErrNoDefaultProviderCredential) {
+			return api.Error(http.StatusNotFound, err, "no default provider credential")
+		}
+		return s.ReplyStoreError(err, resource.ProviderCredential)
+	}
+
+	c.JSON(http.StatusOK, api.NewProviderCredential(credential))
 	return nil
 }
 

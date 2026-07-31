@@ -1263,6 +1263,30 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/InternalError"
+  /v2/providers/{id}/credentials/default:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags:
+        - Providers
+      summary: Retrieve default provider credential
+      description: Returns the default credential for a provider. Returns `404` when no default credential is configured.
+      operationId: retrieveV2DefaultProviderCredential
+      responses:
+        "200":
+          description: Default provider credential found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v2/providers/{id}/credentials/{secret_id}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -1278,7 +1302,40 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProviderCredentialUpdateForm"
+              $ref: "#/components/schemas/ProviderCredentialUpdate"
+      responses:
+        "200":
+          description: Provider credential updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderCredential"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Providers
+      summary: Partially update provider credential
+      description: |
+        Merges mutable provider credential metadata. Omitted fields are unchanged.
+        When `is_default` is `true`, the store clears any prior default credential for the provider and promotes this credential.
+      operationId: patchV2ProviderCredential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderCredentialPatch"
       responses:
         "200":
           description: Provider credential updated
@@ -4010,14 +4067,21 @@ components:
           type: string
           format: date-time
           readOnly: true
-    ProviderCredentialUpdateForm:
+    ProviderCredentialUpdate:
       type: object
-      description: At least one of `name` or `is_default` must be provided.
-      anyOf:
-        - required:
-            - name
-        - required:
-            - is_default
+      description: |
+        Provider credential PUT body. At least one of `name` or `is_default: true` must be provided.
+        When `is_default` is `true`, the store clears any prior default credential for the provider and promotes this credential.
+      properties:
+        name:
+          type: string
+        is_default:
+          type: boolean
+    ProviderCredentialPatch:
+      type: object
+      description: |
+        Partial provider credential update. Omitted fields are unchanged.
+        When `is_default` is `true`, the store clears any prior default credential for the provider and promotes this credential.
       properties:
         name:
           type: string
