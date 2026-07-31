@@ -1,5 +1,28 @@
 package server
 
+// IMPORTANT: Route paths and slug conflicts
+//
+// Many API resources are addressed by slug or ULID in a path segment such as
+// /v2/providers/:id. Gin matches routes in registration order, so a provider
+// whose slug is "types" would otherwise be retrieved by GET /providers/types
+// instead of the static types handler.
+//
+// We avoid that in two ways:
+//
+//  1. Registration order — register fixed path segments (no slug/ULID param)
+//     before parameterized routes. Examples: /providers/types and
+//     /providers/default before /providers/:id; /integrations/options and
+//     /integrations/card before /integrations/:id; /credentials/default before
+//     /credentials/:secret_id.
+//
+//  2. Reserved slugs — pkg/slugify blocks slugs that collide with those static
+//     segments (see pkg/slugify.reserved). Auto-generated slugs are escaped via
+//     DefaultMod; explicit slugs are rejected at validation. pkg/store/slug.go
+//     treats reserved slugs like taken slugs when generating unique values.
+//
+// When adding a new static segment under a slug-addressable resource, register it
+// above /:id (or the relevant param) and add the segment to pkg/slugify.
+
 import (
 	"context"
 	"log/slog"
@@ -301,6 +324,16 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
+
+			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
+
+			comments := experiments.Group("/:id/comments")
+			{
+				comments.GET("", Handler("api.v2.listExperimentComments", s.ListExperimentComments))
+				comments.POST("", Handler("api.v2.createExperimentComment", s.CreateExperimentComment))
+				comments.PUT("/:commentID", Handler("api.v2.updateExperimentComment", s.UpdateExperimentComment))
+				comments.DELETE("/:commentID", Handler("api.v2.deleteExperimentComment", s.DeleteExperimentComment))
+			}
 		}
 
 		// Evaluations provides comparision utilities for experiments on task for the UI only.
@@ -314,6 +347,14 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
 			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
+
+			comments := generations.Group("/:id/comments")
+			{
+				comments.GET("", Handler("api.v2.listGenerationComments", s.ListGenerationComments))
+				comments.POST("", Handler("api.v2.createGenerationComment", s.CreateGenerationComment))
+				comments.PUT("/:commentID", Handler("api.v2.updateGenerationComment", s.UpdateGenerationComment))
+				comments.DELETE("/:commentID", Handler("api.v2.deleteGenerationComment", s.DeleteGenerationComment))
+			}
 
 			// TODO: add "/:id/media" subroutes after v2 media endpoints land.
 			// Use parent-relation helpers similar to provider/models to avoid duplicated wiring.
@@ -379,12 +420,17 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
 			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
 			providers.POST("/test-connectivity", Handler("api.v2.testProviderFormConnectivity", s.TestProviderFormConnectivity))
+			providers.GET("/default", Handler("api.v2.retrieveDefaultProvider", s.RetrieveDefaultProvider))
+			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
+			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
+
 			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider(providerDetailTemplate)))
 			providers.GET("/:id/edit", Handler("api.v2.editProvider", s.RetrieveProvider(providerEditTemplate)))
 			providers.GET("/:id/delete", Handler("api.v2.deleteProviderModal", s.RetrieveProvider(providerDeleteTemplate)))
 			providers.GET("/:id/test-connectivity", Handler("api.v2.testProviderConnectivity", s.TestProviderConnectivity))
 			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
+			providers.PATCH("/:id", Handler("api.v2.patchProvider", s.PatchProvider))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 
@@ -393,26 +439,24 @@ func (s *Server) setupRoutes() (err error) {
 
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.GET("/:id/credentials/default", Handler("api.v2.retrieveDefaultProviderCredential", s.RetrieveDefaultProviderCredential))
 			providers.GET("/:id/credentials/:secret_id/test-connectivity", Handler("api.v2.testProviderCredentialConnectivity", s.TestProviderCredentialConnectivity))
 			providers.GET("/:id/credentials/:secret_id/delete", Handler("api.v2.deleteProviderCredentialModal", s.RetrieveProviderCredential(providerCredentialDeleteTemplate)))
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
+			providers.PATCH("/:id/credentials/:secret_id", Handler("api.v2.patchProviderCredential", s.PatchProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
-
-			// UI provider type routes (no JSON API documentation)
-			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
-			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
 		}
 
 		integrations := v2a.Group("/integrations")
 		{
 			integrations.GET("", Handler("api.v2.listIntegrations", s.ListIntegrations))
 			integrations.POST("", Handler("api.v2.createIntegration", s.CreateIntegration))
+			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
+			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
 			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration))
 			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateIntegration))
 			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))
 			integrations.GET("/:id/refresh", Handler("api.v2.refreshIntegration", s.RefreshIntegration))
-			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
-			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
 
 			integrations.POST("/:id/oauth/begin", Handler("api.v2.integrationOAuthBegin", s.PostIntegrationOAuthBegin))
 			integrations.POST("/:id/oauth/cancel", Handler("api.v2.integrationOAuthCancel", s.PostIntegrationOAuthCancel))
@@ -441,6 +485,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))
+			tasks.GET("/:id/testcases/select", htmx.Only, Handler("api.v2.selectTaskTestCases", s.SelectTaskTestCases))
 
 			tasks.GET("/:id/metrics", Handler("api.v2.listMetrics", s.ListMetrics))
 			tasks.POST("/:id/metrics", Handler("api.v2.createMetric", s.CreateMetric))

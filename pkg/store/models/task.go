@@ -7,12 +7,12 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
-	"go.rtnl.ai/x/slugify"
 )
 
 //=============================================================================

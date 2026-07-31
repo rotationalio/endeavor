@@ -131,15 +131,10 @@ func (s *providerSyncer) sync(ctx context.Context) (status types.Status, err err
 
 // loadDefaultCredential loads the provider's is_default credential from coffer.
 func (s *providerSyncer) loadDefaultCredential(ctx context.Context, providerID ulid.ULID) (*models.ProviderCredential, *credentials.Credentials, error) {
-	f := filter.Where("provider_id", filter.Eq, providerID).And("is_default", filter.Eq, true)
-	rows, err := s.Store.ListProviderCredentials(ctx, f)
+	providerCred, err := s.Store.RetrieveDefaultProviderCredential(ctx, providerID)
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(rows) != 1 {
-		return nil, nil, endeavorerrors.ErrProviderNoDefaultCred
-	}
-	providerCred := rows[0]
 
 	creds, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID)
 	if err != nil {

@@ -1,9 +1,8 @@
 {{ with .GenerationList }}
-
-{{ if .Generations }}
 <section>
   <div class="card">
     <div class="card-body">
+      {{ if .Generations }}
       <h3 class="card-title mb-4">GENERATIONS</h3>
       {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Please refresh the page to view the updated generations status." }}
       <div class="table-responsive">
@@ -11,7 +10,6 @@
           <thead>
             <tr>
               <th scope="col">Name</th>
-              <th scope="col" class="text-center">Status</th>
               <th scope="col">Created</th>
               <th scope="col">Modified</th>
               <th scope="col">Actions</th>
@@ -20,12 +18,7 @@
           <tbody>
             {{ range .Generations }}
             <tr>
-              <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ if .Name }}{{ .Name }}{{ else }}{{ .ID }}{{ end }}</a></td>
-              <td class="text-center">
-                <span class="text-uppercase badge badge-subtle-success">
-                  {{ .Status }}
-                </span>
-              </td>
+              <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
               <td>{{ datetime .Created }}</td>
               <td>{{ moment .Modified }}</td>
               <td>
@@ -38,8 +31,10 @@
           </tbody>
         </table>
       </div>
+      {{ else }}
+      {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "There are no generations for this experiment yet." }}
+      {{ end }}
     </div>
   </div>
 </section>
-{{ end }}
 {{ end }}

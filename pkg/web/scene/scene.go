@@ -353,15 +353,14 @@ func (s Scene) RenderedPrompt() *api.RenderedPrompt {
 // 	return nil
 // }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) CommentList() *api.CommentList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.CommentList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) CommentList() *api.CommentList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.CommentList); ok {
+			return out
+		}
+	}
+	return nil
+}
 
 // FIXME: fix or remove for v2 api
 // func (s Scene) EvaluationList() *api.EvaluationList {
@@ -588,6 +587,15 @@ func (s Scene) ModelList() *api.ModelList {
 func (s Scene) ModelDetail() *api.Model {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.Model); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ModelUsage() *api.ModelUsage {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelUsage); ok {
 			return out
 		}
 	}

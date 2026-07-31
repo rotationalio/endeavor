@@ -6,11 +6,11 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
 )
 
 // Providers are the external services that Endeavor uses to access LLMs, VLMs, and
@@ -31,6 +31,7 @@ type Provider struct {
 	Extra         fields.NullJSONB   // Additional provider-specific configuration
 	UsageID       ulid.NullULID      // The ID of the cached usage aggregate for this provider
 	Status        types.Status       // Current provider connection status.
+	IsDefault     bool               // Whether this is the global default provider.
 }
 
 var (
@@ -43,7 +44,7 @@ var (
 // Provider Model Methods
 //===========================================================================
 
-var providerFields = [15]string{
+var providerFields = [16]string{
 	"id",
 	"name",
 	"slug",
@@ -57,6 +58,7 @@ var providerFields = [15]string{
 	"extra",
 	"usage_id",
 	"status",
+	"is_default",
 	"created",
 	"modified",
 }
@@ -77,6 +79,7 @@ func (p *Provider) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&p.Extra,
 		&p.UsageID,
 		&p.Status,
+		&p.IsDefault,
 		&p.Created,
 		&p.Modified,
 	)
@@ -105,6 +108,7 @@ func (p *Provider) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "extra", Value: p.Extra},
 			{Name: "usage_id", Value: p.UsageID},
 			{Name: "status", Value: p.Status},
+			{Name: "is_default", Value: p.IsDefault},
 			{Name: "modified", Value: p.Modified},
 		}
 	default:
@@ -122,6 +126,7 @@ func (p *Provider) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "extra", Value: p.Extra},
 			{Name: "usage_id", Value: p.UsageID},
 			{Name: "status", Value: p.Status},
+			{Name: "is_default", Value: p.IsDefault},
 			{Name: "created", Value: p.Created},
 			{Name: "modified", Value: p.Modified},
 		}
@@ -208,6 +213,9 @@ func (p *Provider) Compare(other *Provider) int {
 	if c := CompareInt64(int64(p.Status), int64(other.Status)); c != 0 {
 		return c
 	}
+	if c := CompareBool(p.IsDefault, other.IsDefault); c != 0 {
+		return c
+	}
 	if c := p.Created.Compare(other.Created); c != 0 {
 		return c
 	}
@@ -231,6 +239,7 @@ func (p *Provider) Equal(other *Provider) bool {
 		p.CatalogCached.Equal(other.CatalogCached) &&
 		p.Extra.Equal(other.Extra) &&
 		p.Status == other.Status &&
+		p.IsDefault == other.IsDefault &&
 		CompareNullULID(p.UsageID, other.UsageID) == 0
 }
 

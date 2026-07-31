@@ -458,3 +458,41 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
 }
+
+func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.listComments(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeExperiment, nil
+	})(ctx, c)
+}
+
+func (s *Server) CreateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.createComment(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeExperiment, nil
+	})(ctx, c)
+}
+
+func (s *Server) UpdateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	// Parse the comment ID from the URL parameters
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.updateComment(id)(ctx, c)
+}
+
+func (s *Server) DeleteExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	// Parse the comment ID from the URL parameters
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.deleteComment(id)(ctx, c)
+}

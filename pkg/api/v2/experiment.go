@@ -10,9 +10,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
 )
 
 type Experiment struct {
@@ -286,4 +286,12 @@ func (e *Experiment) DecodedPrompts() []Prompt {
 		return nil
 	}
 	return prompts
+}
+
+// DecodedParameters returns the experiment's generation parameter values.
+func (e *Experiment) DecodedParameters() json.RawMessage {
+	if e.Parameters.IsZero() {
+		return nil
+	}
+	return json.RawMessage(e.Parameters)
 }

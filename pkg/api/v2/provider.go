@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -38,6 +39,7 @@ type Provider struct {
 	Extra         NestedJSON         `json:"extra,omitempty"`
 	Usage         *Usage             `json:"usage,omitempty"`
 	Status        types.Status       `json:"status,omitzero"`
+	IsDefault     bool               `json:"is_default"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -59,6 +61,7 @@ func NewProvider(p *models.Provider) *Provider {
 		CatalogCached: p.CatalogCached.Time(),
 		Extra:         jsonValue(p.Extra),
 		Status:        p.Status,
+		IsDefault:     p.IsDefault,
 	}
 
 	return out
@@ -98,6 +101,7 @@ func (p *Provider) Model() (*models.Provider, error) {
 		CatalogURL:    p.CatalogURL,
 		CatalogCached: fields.Time(p.CatalogCached),
 		Extra:         nullJSON(p.Extra),
+		IsDefault:     p.IsDefault,
 	}
 
 	return out, nil
@@ -125,6 +129,88 @@ func (p *Provider) Validate(method string) (err error) {
 	if p.Status != types.StatusUnknown {
 		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
 	}
+	return err
+}
+
+// ProviderPatch is the PATCH request body. All fields are optional.
+type ProviderPatch struct {
+	Name         *string             `json:"name,omitempty"`
+	Slug         *string             `json:"slug,omitempty"`
+	Link         *string             `json:"link,omitempty"`
+	Description  *string             `json:"description,omitempty"`
+	ProviderType *types.ProviderType `json:"provider_type,omitempty"`
+	Endpoint     *string             `json:"endpoint,omitempty"`
+	APIType      *types.APIType      `json:"api_type,omitempty"`
+	CatalogURL   *string             `json:"catalog_url,omitempty"`
+	Extra        NestedJSON          `json:"extra,omitempty"`
+	IsDefault    *bool               `json:"is_default,omitempty"`
+}
+
+// Merge applies optional fields from the PATCH body onto the current store provider.
+func (p *ProviderPatch) Merge(provider *models.Provider) {
+	if p == nil || provider == nil {
+		return
+	}
+
+	if p.Name != nil {
+		provider.Name = strings.TrimSpace(*p.Name)
+	}
+	if p.Slug != nil {
+		provider.Slug = strings.TrimSpace(*p.Slug)
+	}
+	if p.Link != nil {
+		provider.Link = nullString(strings.TrimSpace(*p.Link))
+	}
+	if p.Description != nil {
+		provider.Description = nullString(strings.TrimSpace(*p.Description))
+	}
+	if p.ProviderType != nil {
+		provider.ProviderType = *p.ProviderType
+	}
+	if p.Endpoint != nil {
+		provider.Endpoint = strings.TrimSpace(*p.Endpoint)
+	}
+	if p.APIType != nil {
+		provider.APIType = *p.APIType
+	}
+	if p.CatalogURL != nil {
+		provider.CatalogURL = strings.TrimSpace(*p.CatalogURL)
+	}
+	if !p.Extra.IsZero() {
+		provider.Extra = nullJSON(p.Extra)
+	}
+	if p.IsDefault != nil {
+		provider.IsDefault = *p.IsDefault
+	}
+}
+
+// Validate checks only the fields present in the PATCH body.
+func (p *ProviderPatch) Validate() (err error) {
+	if p == nil {
+		return nil
+	}
+
+	if p.Name == nil && p.Slug == nil && p.Link == nil && p.Description == nil &&
+		p.ProviderType == nil && p.Endpoint == nil && p.APIType == nil &&
+		p.CatalogURL == nil && p.Extra.IsZero() && p.IsDefault == nil {
+		err = errors.ValidationError(err, errors.MissingField("provider"))
+	}
+
+	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if p.Endpoint != nil && strings.TrimSpace(*p.Endpoint) == "" {
+		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+	}
+	if p.CatalogURL != nil && strings.TrimSpace(*p.CatalogURL) == "" {
+		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+	}
+	if p.Slug != nil {
+		if serr := slugify.Validate(strings.TrimSpace(*p.Slug)); serr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("slug", serr.Error()))
+		}
+	}
+
 	return err
 }
 
@@ -180,7 +266,7 @@ func NewProviderList(providers []*models.Provider, query *paging.PageQuery) *Pro
 
 // ProviderCreateForm is the API payload for provider creates that require
 // credentials to be provided. Use [Provider] for updates to providers
-// and [ProviderCredentialUpdateForm] for updates to credentials.
+// and [ProviderCredentialUpdate] for updates to credentials.
 type ProviderCreateForm struct {
 	Provider
 	Credential *ProviderCredentialCreateForm `json:"credential"`
@@ -294,6 +380,9 @@ func (p *ProviderCredentialCreateForm) Normalize() {
 	}
 
 	p.ProviderCredential.Normalize()
+	if p.Name == "" {
+		p.Name = "Provider Credential"
+	}
 }
 
 // Model converts an API provider credential payload into a store row.
@@ -352,17 +441,17 @@ func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
 }
 
 //=============================================================================
-// Provider Credential Update Form
+// Provider Credential Update (PUT)
 //=============================================================================
 
-// ProviderCredentialUpdateForm is the API payload for provider credential update.
-type ProviderCredentialUpdateForm struct {
-	Name      string `json:"name"`
-	IsDefault *bool  `json:"is_default,omitempty"`
+// ProviderCredentialUpdate is the API payload for provider credential PUT updates.
+type ProviderCredentialUpdate struct {
+	Name      string `json:"name,omitempty"`
+	IsDefault bool   `json:"is_default"`
 }
 
 // Normalize trims user-controlled update fields before validation.
-func (p *ProviderCredentialUpdateForm) Normalize() {
+func (p *ProviderCredentialUpdate) Normalize() {
 	if p == nil {
 		return
 	}
@@ -370,20 +459,75 @@ func (p *ProviderCredentialUpdateForm) Normalize() {
 	p.Name = strings.TrimSpace(p.Name)
 }
 
-// Validate checks provider credential update payload constraints.
-func (p *ProviderCredentialUpdateForm) Validate(method string) (err error) {
-	// NOTE: the provider credential update form is only allowed on PUT and PATCH requests.
-	if method != http.MethodPut && method != http.MethodPatch {
+// Apply replaces mutable metadata on the store credential row.
+func (p *ProviderCredentialUpdate) Apply(credential *models.ProviderCredential) {
+	if p == nil || credential == nil {
+		return
+	}
+
+	p.Normalize()
+	if p.Name != "" {
+		credential.Name = p.Name
+	}
+	credential.IsDefault = p.IsDefault
+}
+
+// Validate checks provider credential PUT payload constraints.
+func (p *ProviderCredentialUpdate) Validate(method string) (err error) {
+	if method != http.MethodPut {
 		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
 	}
 
 	p.Normalize()
-	if p.Name == "" && p.IsDefault == nil {
+	if p.Name == "" && !p.IsDefault {
 		err = errors.ValidationError(err,
 			errors.MissingField("name"),
 			errors.MissingField("is_default"),
 		)
 	}
+	return err
+}
+
+//=============================================================================
+// Provider Credential Patch (PATCH)
+//=============================================================================
+
+// ProviderCredentialPatch is the PATCH request body. All fields are optional.
+type ProviderCredentialPatch struct {
+	Name      *string `json:"name,omitempty"`
+	IsDefault *bool   `json:"is_default,omitempty"`
+}
+
+// Merge applies optional fields from the PATCH body onto the current store credential.
+func (p *ProviderCredentialPatch) Merge(credential *models.ProviderCredential) {
+	if p == nil || credential == nil {
+		return
+	}
+
+	if p.Name != nil {
+		if name := strings.TrimSpace(*p.Name); name != "" {
+			credential.Name = name
+		}
+	}
+	if p.IsDefault != nil {
+		credential.IsDefault = *p.IsDefault
+	}
+}
+
+// Validate checks only the fields present in the PATCH body.
+func (p *ProviderCredentialPatch) Validate(method string) (err error) {
+	if method != http.MethodPatch {
+		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+	}
+
+	if p == nil || (p.Name == nil && p.IsDefault == nil) {
+		return errors.ValidationError(err, errors.MissingField("provider_credential"))
+	}
+
+	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+
 	return err
 }
 

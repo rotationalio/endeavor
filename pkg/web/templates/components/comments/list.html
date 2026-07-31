@@ -18,12 +18,12 @@
               <i class="fas fa-fw fa-ellipsis-h"></i>
             </a>
             <div class="dropdown-menu dropdown-menu-end">
-              {{ if eq $c.User.ID.String $userID }}
+              {{ if eq $c.User.DTO.ID.String $userID }}
               <button class="dropdown-item" disabled>
                 <i class="fas fa-fw fa-edit"></i>
                 <span>Edit</span>
               </button>
-              <button class="dropdown-item" hx-delete="{{ $c.URL }}" hx-swap="none">
+              <button class="dropdown-item" hx-delete="{{ $c.ObjectURL }}" hx-swap="none">
                 <i class="fas fa-fw fa-trash-alt"></i>
                 <span>Delete</span>
               </button>
@@ -37,7 +37,7 @@
           </div>
         </div>
         <p class="mb-2"><strong>{{ $c.User.DisplayName }}</strong></p>
-        <div class="comment">{{ $c.Content }}</div>
+        <div class="comment">{{ $c.RenderedContent }}</div>
         <small class="text-muted">{{ moment $c.Created }}</small>
       </div>
     </div>

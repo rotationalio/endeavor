@@ -1,48 +1,5 @@
 {{ with .ExperimentDetail }}
 
-<!-- If the experiment has not been run yet, alert the user and provide a form -->
-<!-- NOTE: Experiment statuses: 1 = draft, 2 = ready, 3 = active, 4 = review, 5 = completed, 6 = error, 7 = archived -->
-{{ if eq .Status 1 }}
-<div class="row">
-  <div class="col">
-    <div class="alert alert-info alert-outline" role="alert">
-      <div class="alert-icon py-0 d-flex align-items-center">
-        <i class="far fa-fw fa-pause-circle"></i>
-      </div>
-      <div class="alert-message d-flex justify-content-between align-items-center">
-        <p class="my-0 fs-5">
-          This experiment is in <strong>{{ .Status.String | titlecase }}</strong>
-          status<span class="d-none d-sm-inline"> and has not been run yet</span>.
-        </p>
-        {{ if gt .TestCases 0 }}
-        <button class="btn btn-info my-0" type="submit" form="runExperimentForm">
-          <i class="align-middle far fa-fw fa-play-circle"></i>
-          <span class="d-none d-sm-inline">
-            Run <span class="d-none d-md-inline">Experiment ({{ .TestCases }} {{ if eq .TestCases 1 }}test case{{ else }}test cases{{ end }})</span>
-          </span>
-        </button>
-        {{ else }}
-        <div class="d-flex align-items-center">
-          <span class="text-muted me-2">Add test cases to run this experiment</span>
-          <button class="btn btn-info my-0" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
-            <i class="align-middle fas fa-fw fa-plus"></i>
-            <span class="d-none d-sm-inline">Add Test Case</span>
-          </button>
-        </div>
-        {{ end }}
-      </div>
-    </div>
-
-    <!-- Right now the way we run an experiment is by updating the status to "ready" -->
-    <form class="d-none" id="runExperimentForm" hx-patch="/v1/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
-      <input type="hidden" name="status" value="ready">
-    </form>
-
-  </div>
-</div>
-{{ end }}
-<!-- end experiment is draft alert -->
-
 <!-- if the experiment is ready, generations are waiting to be finalized, so show pending alert -->
 {{ if or (eq .Status 2) (eq .Status 3) }}
 <div class="row">
@@ -90,12 +47,13 @@
           {{ .Status }}
         </span>
         <h1 class="mt-1">{{ .Name }}</h1>
+        <p>{{ .Description }}</p>
       </div>
     </div>
 
     <!-- Stat Cards Row -->
     {{ if gt .Status 3 }}
-    {{ with .RunSummary }}
+    {{ with .Usage }}
     <div class="d-flex flex-row align-items-center justify-content-between">
       <!-- Estimated Cost -->
       <div class="flex-fill d-flex">
@@ -103,7 +61,7 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">$ {{ .TotalCost }}</h3>
+                <h3 class="mb-2">${{ .APICost.Total }}</h3>
                 <p class="mb-2">Estimated Cost</p>
               </div>
               <div class="d-inline-block ms-3">
@@ -125,8 +83,8 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .InferenceLatency }}</h3>
-                <p class="mb-2">Run Duration</p>
+                <h3 class="mb-2">{{ .Latency.Mean }}</h3>
+                <p class="mb-2">Avg. Latency</p>
               </div>
               <div class="d-inline-block ms-3">
                 <div class="stat">
@@ -147,7 +105,7 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .GenerationCounts.Total }}</h3>
+                <h3 class="mb-2">{{ .Invocations }}</h3>
                 <p class="mb-2"># of Generations</p>
               </div>
               <div class="d-inline-block ms-3">
@@ -169,7 +127,7 @@
           <div class="card-body py-4">
             <div class="d-flex align-items-start">
               <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .TokenCount }}</h3>
+                <h3 class="mb-2">{{ .TotalTokens.Total }}</h3>
                 <p class="mb-2"># of Tokens</p>
               </div>
               <div class="d-inline-block ms-3">
@@ -188,7 +146,7 @@
   </div>
 </section>
 
-<div id="generations-list" hx-get="/v1/experiments/{{ .ID }}/generations?page_size=1000"
+<div id="generations-list" hx-get="/v2/generations?experiment_id={{ .ID }}&page_size=1000"
   hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -208,23 +166,23 @@
       <div id="promptData" class="collapse mt-3 show">
         {{ if .Prompts }}
         <ul class="list-group list-group-flush">
-          {{ range $index, $prompt := .Prompts }}
+          {{ range $index, $prompt := .DecodedPrompts }}
           <div class="mb-3">
             <div class="mb-2 d-flex justify-content-between align-items-start">
               <div class="d-flex align-items-center gap-2">
-                {{ if eq $prompt.Role "user" }}
+                {{ if eq $prompt.Role.String "user" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="align-middle fas fa-fw fa-user"></i>
                 </div>
-                {{ else if eq $prompt.Role "system" }}
+                {{ else if eq $prompt.Role.String "system" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="outline-icon align-middle fas fa-fw fa-gear"></i>
                 </div>
-                {{ else if eq $prompt.Role "assistant" }}
+                {{ else if eq $prompt.Role.String "assistant" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="align-middle fas fa-fw fa-robot"></i>
                 </div>
-                {{ else if eq $prompt.Role "tool" }}
+                {{ else if eq $prompt.Role.String "tool" }}
                 <div class="badge badge-subtle-secondary" style="padding: 6px;">
                   <i class="align-middle fas fa-fw fa-toolbox"></i>
                 </div>
@@ -247,28 +205,34 @@
   </div>
 </div>
 
-<!-- LLM -->
-<div id="llm">
+<!-- Model -->
+{{ if not .ModelID.IsZero }}
+<div id="model">
   <div class="card">
     <div class="card-body">
       <div class="d-flex align-items-center justify-content-between">
-        <h3 class="card-title mb-4">LLM</h3>
-        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#llmData">Collapse</button>
+        <h3 class="card-title mb-4">Model</h3>
+        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#modelParams">Collapse</button>
       </div>
-      <div id="llmData" class="collapse show">
-        <div class="d-flex" hx-get="/v1/llms/{{ .LLMID }}/preview"
-          hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
-          <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-          </div>
-        </div>
-        <div id="modelParams" class="mt-4">
+      <div hx-get="/v2/models/{{ .ModelID }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link" hx-swap="innerHTML">
+        <a id="model-link" href="/registry/{{ .ModelID }}" class="btn btn-outline-secondary mb-3"></a>
+      </div>
+        <div id="modelParams" class="mt-4 collapse show">
           <h4 class="mb-3">Generation Parameters</h4>
+          {{ if .Parameters }}
           <pre
-            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .ModelParams }}</code></pre>
+            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .DecodeParameters }}</code>
+          </pre>
+          {{ else }}
+          <p class="text-muted">No model parameters configured for this experiment.</p>
+          {{ end }}
         </div>
       </div>
     </div>
   </div>
 </div>
+{{ end }}
+
+<!-- Comments -->
+{{ template "experiment_comments" . }}
 {{ end }}

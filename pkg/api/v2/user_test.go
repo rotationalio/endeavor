@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"database/sql"
+	"net/http"
 	"testing"
 	"time"
 
@@ -23,8 +24,8 @@ import (
 // TestUserValidate verifies user create and update validation rules.
 func TestUserValidate(t *testing.T) {
 	t.Run("requires id and core fields", func(t *testing.T) {
-		for _, create := range []bool{true, false} {
-			errtest.RequireValidationFields(t, (&api.User{}).Validate(create), "id", "name", "email")
+		for _, method := range []string{http.MethodPost, http.MethodPut} {
+			errtest.RequireValidationFields(t, (&api.User{}).Validate(method), "id", "name", "email")
 		}
 	})
 
@@ -34,8 +35,8 @@ func TestUserValidate(t *testing.T) {
 			Name:  "John Doe",
 			Email: "john.doe@example.com",
 		}
-		for _, create := range []bool{true, false} {
-			errtest.RequireValidationFields(t, u.Validate(create), "created", "modified")
+		for _, method := range []string{http.MethodPost, http.MethodPut} {
+			errtest.RequireValidationFields(t, u.Validate(method), "created", "modified")
 		}
 	})
 
@@ -45,8 +46,8 @@ func TestUserValidate(t *testing.T) {
 			Name:  "John Doe",
 			Email: "john.doe@example.com",
 		}
-		for _, create := range []bool{true, false} {
-			require.NoError(t, u.Validate(create))
+		for _, method := range []string{http.MethodPost, http.MethodPut} {
+			require.NoError(t, u.Validate(method))
 		}
 	})
 }
