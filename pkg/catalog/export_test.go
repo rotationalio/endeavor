@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 // FromCatalogForTest forwards to FromCatalog with a fresh license cache for external tests.

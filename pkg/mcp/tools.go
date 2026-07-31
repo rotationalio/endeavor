@@ -21,7 +21,7 @@ import (
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 // ListTools lists tools from the MCP server for the integration.

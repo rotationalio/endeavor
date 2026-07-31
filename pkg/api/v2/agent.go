@@ -9,7 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 type Agent struct {

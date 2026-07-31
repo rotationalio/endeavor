@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/x/randstr"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"gopkg.in/yaml.v3"
 )
 

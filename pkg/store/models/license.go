@@ -6,7 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 // Licenses are the legal agreements that models are subject to.

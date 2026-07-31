@@ -12,7 +12,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 // Metric evaluates one aspect of a task. Metric slugs are unique within the owning

@@ -8,7 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 //=============================================================================
