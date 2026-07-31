@@ -91,6 +91,9 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		isDefault := provider.IsDefault
+		provider.IsDefault = false
+
 		if _, err = tx.CreateProvider(provider); err != nil {
 			return err
 		}
@@ -102,10 +105,11 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 			return err
 		}
 
-		if provider.IsDefault {
+		if isDefault {
 			if err = tx.SetDefaultProvider(provider.ID); err != nil {
 				return err
 			}
+			provider.IsDefault = true
 		}
 
 		return nil
