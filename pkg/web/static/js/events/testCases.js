@@ -1,6 +1,6 @@
 export function initializeTestCaseModalEvents() {
   // Test Case Created Event Listener
-  document.body.addEventListener("test-case-created", (e) => {
+  document.body.addEventListener("test_case-created", (e) => {
     const elt = e.detail?.elt;
     // Close the create test case modal and reset the form.
     if (elt.id === "testCaseForm" || elt.id === "testCaseUploadForm") {
@@ -12,7 +12,7 @@ export function initializeTestCaseModalEvents() {
   });
 
   // Test Case Deleted Event Listener
-  document.body.addEventListener("test-case-deleted", (e) => {
+  document.body.addEventListener("test_case-deleted", (e) => {
     const elt = e.detail?.elt;
     // Close the delete test case modal.
     if (elt.id === "deleteButton") {
@@ -22,7 +22,7 @@ export function initializeTestCaseModalEvents() {
   });
 
   // Test Case Updated Event Listener
-  document.body.addEventListener("test-case-updated", (e) => {
+  document.body.addEventListener("test_case-updated", (e) => {
     const elt = e.detail?.elt;
     // Close the edit test case modal and reset the form.
     const editModal = bootstrap.Modal.getInstance(document.getElementById("editModal"));

@@ -29,9 +29,7 @@ func (q *PageQuery) Normalize() {
 	if q.PageSize <= 0 {
 		q.PageSize = DefaultPageSize
 	}
-	if q.PageSize > MaxPageSize {
-		q.PageSize = MaxPageSize
-	}
+
 	if q.Offset < 0 {
 		q.Offset = 0
 	}

@@ -43,7 +43,7 @@
       </div>
       <div id="testCasesList"
         hx-get="/v2/testcases?agent_id={{ .AgentID }}"
-        hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body"
+        hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body"
         hx-swap="innerHTML transition:true">
       </div>
       {{ else }}
