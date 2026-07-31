@@ -14,21 +14,21 @@ var ErrReserved = errors.New("slug is reserved")
 
 // reserved blocks slugs that collide with static API path segments.
 var reserved = map[string]struct{}{
-	"default":            {},
-	"types":              {},
-	"options":            {},
-	"card":               {},
-	"dashboard":          {},
-	"test-connectivity":  {},
-	"governance":         {},
-	"credentials":        {},
-	"models":             {},
-	"status":             {},
-	"edit":               {},
-	"delete":             {},
-	"download":           {},
-	"upload":             {},
-	"versions":           {},
+	"default":           {},
+	"types":             {},
+	"options":           {},
+	"card":              {},
+	"dashboard":         {},
+	"test-connectivity": {},
+	"governance":        {},
+	"credentials":       {},
+	"models":            {},
+	"status":            {},
+	"edit":              {},
+	"delete":            {},
+	"download":          {},
+	"upload":            {},
+	"versions":          {},
 }
 
 // IsReserved reports whether slug is blocked for user-facing resource identifiers.

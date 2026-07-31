@@ -17,12 +17,12 @@ import (
 //===========================================================================
 
 const (
-	ListProviderCredentials          = "ListProviderCredentials"
-	CreateProviderCredential         = "CreateProviderCredential"
-	RetrieveProviderCredential       = "RetrieveProviderCredential"
-	UpdateProviderCredential         = "UpdateProviderCredential"
-	UpdateProviderCredentialLastUsed = "UpdateProviderCredentialLastUsed"
-	UpdateProviderCredentialStatus   = "UpdateProviderCredentialStatus"
+	ListProviderCredentials           = "ListProviderCredentials"
+	CreateProviderCredential          = "CreateProviderCredential"
+	RetrieveProviderCredential        = "RetrieveProviderCredential"
+	UpdateProviderCredential          = "UpdateProviderCredential"
+	UpdateProviderCredentialLastUsed  = "UpdateProviderCredentialLastUsed"
+	UpdateProviderCredentialStatus    = "UpdateProviderCredentialStatus"
 	SetDefaultProviderCredential      = "SetDefaultProviderCredential"
 	RetrieveDefaultProviderCredential = "RetrieveDefaultProviderCredential"
 	DeleteProviderCredential          = "DeleteProviderCredential"

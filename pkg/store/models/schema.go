@@ -9,11 +9,11 @@ import (
 	"hash"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 // Schema is a persisted input/output schema row.

@@ -8,9 +8,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/evaluation"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/endeavor/pkg/slugify"
 )
 
 type Metric struct {
