@@ -32,7 +32,7 @@
     </div>
     <!-- TODO: Add syntax highlighting -->
   <textarea id="context" name="context" class="form-control input-box" rows="6" required
-      placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }" data-json-type="object"></textarea>
+      placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"></textarea>
     <p id="input_help_text" class="form-text">Enter a valid JSON object</p>
     <p class="error text-danger mt-1" data-error></p>
   </div>
@@ -42,7 +42,9 @@
     <select id="context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type" required>
       <option></option>
       <option value="application/json">application/json</option>
-     </select>
+      <option value="text/plain">text/plain</option>
+      <option value="text/markdown">text/markdown</option>
+    </select>
    </div>
   <div class="d-flex justify-content-end">
     <button type="submit" class="btn btn-primary">Add Test Case</button>

@@ -15,6 +15,70 @@
     </ul>
     <ul class="list-unstyled mb-0">
       <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-input-type-{{ $pane }}">Input Type</label>
+        <div class="col-12 col-sm">
+          <select class="form-select" id="compass-experiment-input-type-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].input_type" required>
+            <option value="application/json" selected>application/json</option>
+            <option value="text/plain">text/plain</option>
+            <option value="text/markdown">text/markdown</option>
+          </select>
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-input-modality-{{ $pane }}">Input Modality</label>
+        <div class="col-12 col-sm">
+          <select class="form-select" id="compass-experiment-input-modality-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].input_modality" required>
+            <option value="text" selected>text</option>
+            <option value="image">image</option>
+            <option value="audio">audio</option>
+            <option value="video">video</option>
+            <option value="document">document</option>
+            <option value="spatial">spatial</option>
+            <option value="timeseries">timeseries</option>
+            <option value="robotic">robotic</option>
+            <option value="genomic">genomic</option>
+          </select>
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-output-type-{{ $pane }}">Output Type</label>
+        <div class="col-12 col-sm">
+          <select class="form-select" id="compass-experiment-output-type-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].output_type" required>
+            <option value="application/json" selected>application/json</option>
+            <option value="text/plain">text/plain</option>
+            <option value="text/markdown">text/markdown</option>
+          </select>
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label"
+          for="compass-experiment-output-modality-{{ $pane }}">Output Modality</label>
+        <div class="col-12 col-sm">
+          <select class="form-select" id="compass-experiment-output-modality-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].output_modality" required>
+            <option value="text" selected>text</option>
+            <option value="image">image</option>
+            <option value="audio">audio</option>
+            <option value="video">video</option>
+            <option value="document">document</option>
+            <option value="spatial">spatial</option>
+            <option value="timeseries">timeseries</option>
+            <option value="robotic">robotic</option>
+            <option value="genomic">genomic</option>
+          </select>
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-start mb-3">
         <label class="col-12 col-sm-3 fw-semibold col-form-label" 
           for="compass-experiment-system-prompt-{{ $pane }}">System Prompt</label>
         <div class="col-12 col-sm">

@@ -267,6 +267,7 @@ func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 
 	in = &api.TestCaseForm{}
 	if err = c.BindJSON(in); err != nil {
+		fmt.Println(err)
 		return api.Error(http.StatusBadRequest, err, "could not parse test case form data")
 	}
 

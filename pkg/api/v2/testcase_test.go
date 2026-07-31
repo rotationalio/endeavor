@@ -35,7 +35,7 @@ func TestTestCaseForm(t *testing.T) {
 		input := &api.TestCaseForm{
 			Title:       "  Red Line Drawing  ",
 			Description: "\t \t \n  This is a test description for a red line drawing  \t\n\r",
-			Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+			Context:     `{"color": "red", "style": "line drawing"}`,
 			ContextType: media.ApplicationJSON,
 			Attachments: []ulid.ULID{
 				ulid.MustParse("01KY7Q2SE0P71JDRHXVSN7XZ79"),
@@ -51,7 +51,7 @@ func TestTestCaseForm(t *testing.T) {
 		expected := &api.TestCaseForm{
 			Title:       "Red Line Drawing",
 			Description: "This is a test description for a red line drawing",
-			Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+			Context:     `{"color": "red", "style": "line drawing"}`,
 			ContextType: media.ApplicationJSON,
 			Attachments: []ulid.ULID{
 				ulid.MustParse("01KY7Q2SE0P71JDRHXVSN7XZ79"),
@@ -71,7 +71,7 @@ func TestTestCaseForm(t *testing.T) {
 				{
 					Title:       "Red Line Drawing",
 					Description: "This is a test description for a red line drawing",
-					Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+					Context:     `{"color": "red", "style": "line drawing"}`,
 					ContextType: media.ApplicationJSON,
 					Attachments: []ulid.ULID{
 						ulid.MustParse("01KY7Q2SE0P71JDRHXVSN7XZ79"),
@@ -79,13 +79,13 @@ func TestTestCaseForm(t *testing.T) {
 				},
 				{
 					Title:       "Red Line Drawing",
-					Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+					Context:     `{"color": "red", "style": "line drawing"}`,
 					ContextType: media.ApplicationJSON,
 				},
 				{
 					Title:       "Red Line Drawing",
 					Description: "This is a test description for a red line drawing",
-					Context:     api.NestedJSON([]byte(`{"context": "create a red line drawing"}`)),
+					Context:     `{"context": "create a red line drawing"}`,
 					ContextType: media.TextPlain,
 				},
 			}
@@ -102,21 +102,21 @@ func TestTestCaseForm(t *testing.T) {
 					{
 						Title:       "Red Line Drawing",
 						Description: "This is a test description for a red line drawing",
-						Context:     api.NestedJSON([]byte(`{"context": "create a red line drawing"}`)),
+						Context:     `{"context": "create a red line drawing"}`,
 						ContextType: media.TextPlain,
 						TaskID:      ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 					},
 					{
 						Title:        "Red Line Drawing",
 						Description:  "This is a test description for a red line drawing",
-						Context:      api.NestedJSON([]byte(`{"context": "create a red line drawing"}`)),
+						Context:      `{"context": "create a red line drawing"}`,
 						ContextType:  media.TextPlain,
 						ExperimentID: ulid.MustParse("01KY7Q34DV6SVNHRH538KAH2Q3"),
 					},
 					{
 						Title:       "Red Line Drawing",
 						Description: "This is a test description for a red line drawing",
-						Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+						Context:     `{"color": "red", "style": "line drawing"}`,
 						ContextType: media.ApplicationJSON,
 						Attachments: []ulid.ULID{
 							ulid.MustParse("01KY7Q2SE0P71JDRHXVSN7XZ79"),
@@ -146,7 +146,7 @@ func TestTestCaseForm(t *testing.T) {
 				{
 					input: &api.TestCaseForm{
 						Description: "This is a test description for a red line drawing",
-						Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+						Context:     `{"color": "red", "style": "line drawing"}`,
 						ContextType: media.ApplicationJSON,
 					},
 					err: errors.MissingField("title"),
@@ -161,14 +161,14 @@ func TestTestCaseForm(t *testing.T) {
 				{
 					input: &api.TestCaseForm{
 						Title:   "Red Line Drawing",
-						Context: api.NestedJSON([]byte(`{"context": "create a red line drawing"}`)),
+						Context: `{"context": "create a red line drawing"}`,
 					},
 					err: errors.MissingField("context_type"),
 				},
 				{
 					input: &api.TestCaseForm{
 						Title:       "Red Line Drawing",
-						Context:     api.NestedJSON([]byte(`{"context": "create a red line drawing"}`)),
+						Context:     `{"context": "create a red line drawing"}`,
 						ContextType: media.ImagePNG,
 					},
 					err: errors.IncorrectField("context_type", "context type must be text or application"),
@@ -183,7 +183,7 @@ func TestTestCaseForm(t *testing.T) {
 					{
 						input: &api.TestCaseForm{
 							Title:       "Minimal",
-							Context:     api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+							Context:     `{"color": "red", "style": "line drawing"}`,
 							ContextType: media.ApplicationJSON,
 							TaskID:      ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 						},
@@ -192,7 +192,7 @@ func TestTestCaseForm(t *testing.T) {
 					{
 						input: &api.TestCaseForm{
 							Title:        "Minimal",
-							Context:      api.NestedJSON([]byte(`{"color": "red", "style": "line drawing"}`)),
+							Context:      `{"color": "red", "style": "line drawing"}`,
 							ContextType:  media.ApplicationJSON,
 							ExperimentID: ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 						},
