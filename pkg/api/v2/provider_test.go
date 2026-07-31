@@ -129,7 +129,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 
 		form = &api.ProviderCredentialCreateForm{Credentials: credentials.APIKey("secret")}
 		require.NoError(t, form.Validate(http.MethodPost))
-		require.Equal(t, "API Key", form.Name)
+		require.Equal(t, "Provider Credential", form.Name)
 	})
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
