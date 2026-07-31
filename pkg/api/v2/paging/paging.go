@@ -8,7 +8,7 @@ const (
 	// DefaultPageSize is applied when a list request omits page_size.
 	DefaultPageSize = 25
 	// MaxPageSize clamps client-supplied page_size values.
-	MaxPageSize = 200
+	MaxPageSize = 1000
 )
 
 // PageQuery describes standard list query parameters for APIv2 routes.
@@ -29,7 +29,9 @@ func (q *PageQuery) Normalize() {
 	if q.PageSize <= 0 {
 		q.PageSize = DefaultPageSize
 	}
-
+	if q.PageSize > MaxPageSize {
+		q.PageSize = MaxPageSize
+	}
 	if q.Offset < 0 {
 		q.Offset = 0
 	}
