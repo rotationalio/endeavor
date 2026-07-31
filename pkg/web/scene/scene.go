@@ -593,6 +593,15 @@ func (s Scene) ModelDetail() *api.Model {
 	return nil
 }
 
+func (s Scene) ModelUsage() *api.ModelUsage {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelUsage); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

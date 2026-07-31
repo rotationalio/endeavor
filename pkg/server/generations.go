@@ -24,9 +24,10 @@ import (
 // ListGenerations returns a paginated list of generations.
 func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err error
-		in  *api.GenerationListQuery
-		out []*models.Generation
+		err         error
+		in          *api.GenerationListQuery
+		generations []*models.Generation
+		out         *api.GenerationList
 	)
 
 	in = &api.GenerationListQuery{}
@@ -38,11 +39,18 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 		return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
 	}
 
-	if out, err = s.store.ListGenerations(ctx, in.Filter(DefaultListOrder)); err != nil {
+	if generations, err = s.store.ListGenerations(ctx, in.Filter(DefaultListOrder)); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGenerationList(out, in))
+	out = api.NewGenerationList(generations, in)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 
@@ -92,20 +100,28 @@ func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr 
 // RetrieveGeneration returns a single generation by ID.
 func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err error
-		id  ulid.ULID
-		out *models.Generation
+		err        error
+		id         ulid.ULID
+		generation *models.Generation
+		out        *api.Generation
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	if out, err = s.store.RetrieveGeneration(ctx, id); err != nil {
+	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGeneration(out))
+	out = api.NewGeneration(generation)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 
