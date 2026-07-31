@@ -328,6 +328,14 @@ func (s *Server) setupRoutes() (err error) {
 			// TODO: Remove if replaced during generations changes.
 			experiments.GET("/:id/generations", Handler("api.v2.listExperimentGenerations", s.ListExperimentGenerations))
 			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
+
+			comments := experiments.Group("/:id/comments")
+			{
+				comments.GET("", Handler("api.v2.listExperimentComments", s.ListExperimentComments))
+				comments.POST("", Handler("api.v2.createExperimentComment", s.CreateExperimentComment))
+				comments.PUT("/:commentID", Handler("api.v2.updateExperimentComment", s.UpdateExperimentComment))
+				comments.DELETE("/:commentID", Handler("api.v2.deleteExperimentComment", s.DeleteExperimentComment))
+			}
 		}
 
 		// Evaluations provides comparision utilities for experiments on task for the UI only.
@@ -341,6 +349,14 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
 			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
+
+			comments := generations.Group("/:id/comments")
+			{
+				comments.GET("", Handler("api.v2.listGenerationComments", s.ListGenerationComments))
+				comments.POST("", Handler("api.v2.createGenerationComment", s.CreateGenerationComment))
+				comments.PUT("/:commentID", Handler("api.v2.updateGenerationComment", s.UpdateGenerationComment))
+				comments.DELETE("/:commentID", Handler("api.v2.deleteGenerationComment", s.DeleteGenerationComment))
+			}
 
 			// TODO: add "/:id/media" subroutes after v2 media endpoints land.
 			// Use parent-relation helpers similar to provider/models to avoid duplicated wiring.
