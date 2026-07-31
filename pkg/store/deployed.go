@@ -67,11 +67,11 @@ func (tx *Txn) LatestDeployedTask(taskULIDorSlug any, environmentID ulid.ULID) (
 		return nil, err
 	}
 
-	if out.TaskVersion, err = crud.TaskVersions.Retrieve(tx.Tx, sql.Named("id", out.TaskVersionID)); err != nil {
+	if out.TaskVersion, err = tx.RetrieveTaskVersion(out.TaskVersionID); err != nil {
 		return nil, err
 	}
 	if out.TaskVersion.ExperimentID.Valid {
-		if out.TaskVersion.Experiment, err = tx.RetrieveExperiment(sql.Named("id", out.TaskVersion.ExperimentID.ULID)); err != nil {
+		if out.TaskVersion.Experiment, err = tx.RetrieveExperiment(out.TaskVersion.ExperimentID.ULID); err != nil {
 			return nil, err
 		}
 	}
@@ -90,21 +90,21 @@ func (tx *Txn) RetrieveDeployedTask(taskVersionID, environmentID ulid.ULID) (out
 	}
 
 	// Retrieve the associations and store them with the deployed task
-	if out.TaskVersion, err = crud.TaskVersions.Retrieve(tx.Tx, sql.NamedArg{Name: "id", Value: taskVersionID}); err != nil {
+	if out.TaskVersion, err = tx.RetrieveTaskVersion(taskVersionID); err != nil {
 		return nil, err
 	}
 	if out.TaskVersion.ExperimentID.Valid {
-		if out.TaskVersion.Experiment, err = crud.Experiments.Retrieve(tx.Tx, sql.Named("id", out.TaskVersion.ExperimentID.ULID)); err != nil {
+		if out.TaskVersion.Experiment, err = tx.RetrieveExperiment(out.TaskVersion.ExperimentID.ULID); err != nil {
 			return nil, err
 		}
 	}
 
-	if out.Environment, err = crud.Environments.Retrieve(tx.Tx, sql.NamedArg{Name: "id", Value: environmentID}); err != nil {
+	if out.Environment, err = tx.RetrieveEnvironment(environmentID); err != nil {
 		return nil, err
 	}
 
 	if out.ProviderID.Valid {
-		if out.Provider, err = crud.Providers.Retrieve(tx.Tx, sql.Named("id", out.ProviderID.ULID)); err != nil {
+		if out.Provider, err = tx.RetrieveProvider(out.ProviderID.ULID); err != nil {
 			return nil, err
 		}
 	}
