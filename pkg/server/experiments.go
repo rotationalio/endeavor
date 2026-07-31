@@ -82,19 +82,6 @@ func (s *Server) ListExperiments(ctx context.Context, c *gin.Context) (herr *err
 	return nil
 }
 
-// TODO: Remove if added during generations changes.
-func (s *Server) ListExperimentGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	out := &api.GenerationList{}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/generations/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
-}
-
 // Creates a new experiment for the task defined by the URL path component.
 // Nothing needs be posted to CreateExperiment, if nothing is posted, then a draft
 // experiment with a generated default name will be created. If experiment is created
@@ -470,4 +457,42 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
+}
+
+func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.listComments(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeExperiment, nil
+	})(ctx, c)
+}
+
+func (s *Server) CreateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.createComment(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeExperiment, nil
+	})(ctx, c)
+}
+
+func (s *Server) UpdateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	// Parse the comment ID from the URL parameters
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.updateComment(id)(ctx, c)
+}
+
+func (s *Server) DeleteExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	// Parse the comment ID from the URL parameters
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.deleteComment(id)(ctx, c)
 }

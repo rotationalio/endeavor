@@ -225,6 +225,11 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 		Experiments: api.NewExperimentList(experiments, nil),
 	}
 
-	c.JSON(http.StatusOK, out)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/registry/partials/usage.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }

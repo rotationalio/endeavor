@@ -131,7 +131,7 @@ func (u *SyncUser) Model() (*models.User, error) {
 //=============================================================================
 
 // Validate checks user payload constraints for create or update requests.
-func (u *User) Validate(create bool) (err error) {
+func (u *User) Validate(method string) (err error) {
 	u.Normalize()
 
 	// NOTE: for the User, due to the way that Quarterdeck syncs users, we

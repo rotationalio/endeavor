@@ -167,8 +167,9 @@ func TestCompact(t *testing.T) {
 	int64Val := int64(2450000)
 
 	tests := []struct {
-		n        any
-		expected string
+		n         any
+		precision []int
+		expected  string
 	}{
 		{n: 0, expected: "0"},
 		{n: 477, expected: "477"},
@@ -186,9 +187,12 @@ func TestCompact(t *testing.T) {
 		{n: (*int)(nil), expected: ""},
 		{n: (*int32)(nil), expected: ""},
 		{n: (*int64)(nil), expected: ""},
+		{n: 131072, precision: []int{0}, expected: "131K"},
+		{n: 2498, precision: []int{0}, expected: "2K"},
+		{n: 2500, precision: []int{0}, expected: "3K"},
 	}
 	for i, tc := range tests {
-		require.Equal(t, tc.expected, compact(tc.n), "unexpected compact amount for the initial value %d", i)
+		require.Equal(t, tc.expected, compact(tc.n, tc.precision...), "unexpected compact amount for the initial value %d", i)
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -23,9 +24,10 @@ import (
 // ListGenerations returns a paginated list of generations.
 func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err error
-		in  *api.GenerationListQuery
-		out []*models.Generation
+		err         error
+		in          *api.GenerationListQuery
+		generations []*models.Generation
+		out         *api.GenerationList
 	)
 
 	in = &api.GenerationListQuery{}
@@ -37,11 +39,18 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 		return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
 	}
 
-	if out, err = s.store.ListGenerations(ctx, in.Filter(DefaultListOrder)); err != nil {
+	if generations, err = s.store.ListGenerations(ctx, in.Filter(DefaultListOrder)); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGenerationList(out, in))
+	out = api.NewGenerationList(generations, in)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 
@@ -91,20 +100,28 @@ func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr 
 // RetrieveGeneration returns a single generation by ID.
 func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err error
-		id  ulid.ULID
-		out *models.Generation
+		err        error
+		id         ulid.ULID
+		generation *models.Generation
+		out        *api.Generation
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	if out, err = s.store.RetrieveGeneration(ctx, id); err != nil {
+	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGeneration(out))
+	out = api.NewGeneration(generation)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 
@@ -134,3 +151,46 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 // TODO: generation media endpoints are intentionally deferred.
 // Implement after v2 media endpoints land, using parent-relation helpers
 // (same pattern as provider/models) to avoid duplicated list/retrieve wiring.
+
+//=============================================================================
+// Generation Comment Handlers
+//=============================================================================
+
+// ListGenerationComments returns a paginated list of comments for a generation.
+func (s *Server) ListGenerationComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.listComments(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeGeneration, nil
+	})(ctx, c)
+}
+
+// CreateGenerationComment creates a new comment for a generation.
+func (s *Server) CreateGenerationComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.createComment(func(ctx context.Context, c *gin.Context) (objectID ulid.ULID, objectType enum.ContentType, herr *errors.HTTPError) {
+		if objectID, herr = ParseULID(c, "id"); herr != nil {
+			return
+		}
+		return objectID, enum.ContentTypeGeneration, nil
+	})(ctx, c)
+}
+
+func (s *Server) UpdateGenerationComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.updateComment(id)(ctx, c)
+}
+
+// DeleteGenerationComment deletes a comment for a generation.
+func (s *Server) DeleteGenerationComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var id ulid.ULID
+	if id, herr = ParseULID(c, "commentID"); herr != nil {
+		return herr
+	}
+
+	return s.deleteComment(id)(ctx, c)
+}

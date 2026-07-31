@@ -146,7 +146,7 @@
   </div>
 </section>
 
-<div id="generations-list" hx-get="/v2/experiments/{{ .ID }}/generations?page_size=1000"
+<div id="generations-list" hx-get="/v2/generations?experiment_id={{ .ID }}&page_size=1000"
   hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
@@ -206,6 +206,7 @@
 </div>
 
 <!-- Model -->
+{{ if not .ModelID.IsZero }}
 <div id="model">
   <div class="card">
     <div class="card-body">
@@ -230,4 +231,8 @@
     </div>
   </div>
 </div>
+{{ end }}
+
+<!-- Comments -->
+{{ template "experiment_comments" . }}
 {{ end }}
