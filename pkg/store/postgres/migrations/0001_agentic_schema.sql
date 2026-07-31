@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS providers (
     extra           JSONB DEFAULT NULL,
     usage_id        UUID DEFAULT NULL,
     status          enumify NOT NULL DEFAULT 'unknown',
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -57,6 +58,11 @@ CREATE TABLE IF NOT EXISTS provider_credentials (
 -- At most one default credential per provider.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider
     ON provider_credentials(provider_id)
+    WHERE is_default = TRUE;
+
+-- At most one default provider globally.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_providers_default
+    ON providers ((TRUE))
     WHERE is_default = TRUE;
 
 -- Models are the specific instances of LLMs, VLMs, and other AI services that providers

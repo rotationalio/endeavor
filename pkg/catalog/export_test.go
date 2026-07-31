@@ -6,12 +6,12 @@ import (
 
 	horizoncatalog "go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
 )
 
 // FromCatalogForTest forwards to FromCatalog with a fresh license cache for external tests.

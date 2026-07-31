@@ -6,10 +6,10 @@
 <!-- Credential Name -->
 <div class="mb-4" id="providerCredentialNameContainer">
     <label for="providerCredentialName" class="form-label fw-semibold">
-        Credential Name<span class="text-danger">*</span>
+        Credential Name
     </label>
     <div class="input-group">
-        <input id="providerCredentialName" type="text" name="credential.name" class="form-control" placeholder="e.g. {{ .Name }} production" required />
+        <input id="providerCredentialName" type="text" name="credential.name" class="form-control" placeholder="e.g. {{ .Name }} production" />
     </div>
 </div>
 
@@ -130,5 +130,10 @@
             <i class="fas fa-eye"></i>
         </button>
     </div>
+</div>
+
+<div class="form-check mb-4">
+    <input class="form-check-input" type="checkbox" id="providerIsDefault" name="is_default" />
+    <label class="form-check-label" for="providerIsDefault">Set as default provider</label>
 </div>
 {{ end }}

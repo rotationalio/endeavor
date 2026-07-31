@@ -25,6 +25,8 @@ const (
 	UpdateProviderCatalogCached = "UpdateProviderCatalogCached"
 	DeleteProvider              = "DeleteProvider"
 	ProviderExists              = "ProviderExists"
+	SetDefaultProvider          = "SetDefaultProvider"
+	RetrieveDefaultProvider     = "RetrieveDefaultProvider"
 )
 
 func (s *Store) ListProviders(filter filter.ListFilter) (tidal.Cursor[*models.Provider], error) {
@@ -104,4 +106,23 @@ func (s *Store) ProviderExists(arg sql.NamedArg) (ulid.ULID, error) {
 		return s.OnProviderExists(arg)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ProviderExists))
+}
+
+func (s *Store) SetDefaultProvider(ulidOrSlug any) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnSetDefaultProvider != nil {
+		s.calls[SetDefaultProvider]++
+		return s.OnSetDefaultProvider(ulidOrSlug)
+	}
+	panic(errors.Fmt("%s callback is not mocked", SetDefaultProvider))
+}
+
+func (s *Store) RetrieveDefaultProvider() (*models.Provider, error) {
+	if s.OnRetrieveDefaultProvider != nil {
+		s.calls[RetrieveDefaultProvider]++
+		return s.OnRetrieveDefaultProvider()
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveDefaultProvider))
 }
