@@ -73,7 +73,7 @@ func (tx *Txn) NonDeployedExperiments(ulidOrSlug any) (out []*models.Experiment,
 	// return crud.Experiments.List(tx.Tx, flt)
 
 	var rows *sql.Rows
-	if rows, err = tx.Query(fmt.Sprintf(nonDeployedExperimentsSQL, sql.Named("task_id", taskID))); err != nil {
+	if rows, err = tx.Query(nonDeployedExperimentsSQL, sql.Named("task_id", taskID)); err != nil {
 		return nil, err
 	}
 	defer rows.Close()
