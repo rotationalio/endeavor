@@ -100,6 +100,7 @@
                                 Set as Default
                             </button>
                             {{ end }}
+                            {{ if not .IsDefault }}
                             <button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/delete"
                                 data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                                 <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
@@ -107,6 +108,7 @@
                                     Delete
                                 </span>
                             </button>
+                            {{ end }}
                         </div>
                     </div>
                 </div>
