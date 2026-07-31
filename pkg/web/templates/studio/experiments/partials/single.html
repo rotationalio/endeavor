@@ -206,6 +206,7 @@
 </div>
 
 <!-- Model -->
+{{ if not .ModelID.IsZero }}
 <div id="model">
   <div class="card">
     <div class="card-body">
@@ -230,4 +231,8 @@
     </div>
   </div>
 </div>
+{{ end }}
+
+<!-- Comments -->
+{{ template "experiment_comments" . }}
 {{ end }}
