@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -384,7 +385,9 @@ func roundDecimals(num any, decimals int) string {
 }
 
 // Compact a number such that 2000 becomes 2K, 2000000 becomes 2M, etc.
-func compact(n any) string {
+// An optional precision argument controls decimal places (default 1). Use 0 for
+// rounded whole units (e.g. 131072 → "131K").
+func compact(n any, precision ...int) string {
 	var t int64
 	switch v := n.(type) {
 	case int:
@@ -412,6 +415,11 @@ func compact(n any) string {
 		return ""
 	}
 
+	decimals := 1
+	if len(precision) > 0 {
+		decimals = precision[0]
+	}
+
 	type unit struct {
 		divisor int64
 		suffix  string
@@ -426,10 +434,13 @@ func compact(n any) string {
 	for _, u := range units {
 		if t >= u.divisor {
 			v := float64(t) / float64(u.divisor)
+			if decimals <= 0 {
+				return fmt.Sprintf("%.0f%s", math.Round(v), u.suffix)
+			}
 			if v == float64(int64(v)) {
 				return fmt.Sprintf("%.0f%s", v, u.suffix)
 			}
-			return fmt.Sprintf("%.1f%s", v, u.suffix)
+			return fmt.Sprintf("%.*f%s", decimals, v, u.suffix)
 		}
 	}
 	return strconv.FormatInt(t, 10)

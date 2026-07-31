@@ -22,27 +22,27 @@
                         <a class="nav-link active" href="#overview" data-bs-toggle="tab" role="tab">Overview</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#cost" data-bs-toggle="tab" role="tab">Cost & Performance</a>
+                        <a class="nav-link" href="#provider-availability" data-bs-toggle="tab" role="tab">Provider Availability</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="#governance" data-bs-toggle="tab" role="tab">Governance</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#catalog" data-bs-toggle="tab" role="tab">Catalog</a>
+                        <a class="nav-link" href="#usage" data-bs-toggle="tab" role="tab">Usage</a>
                     </li>
                 </ul>
                 <div class="tab-content bg-transparent p-0 shadow-none">
                     <div class="tab-pane fade show active" id="overview" role="tabpanel">
                         {{ template "registry.overview" . }}
                     </div>
-                    <div class="tab-pane fade" id="cost" role="tabpanel">
-                        {{ template "registry.cost" . }}
+                    <div class="tab-pane fade" id="provider-availability" role="tabpanel">
+                        {{ template "registry.provider_availability" . }}
                     </div>
                     <div class="tab-pane fade" id="governance" role="tabpanel">
                         {{ template "registry.governance" . }}
                     </div>
-                    <div class="tab-pane fade" id="catalog" role="tabpanel">
-                        {{ template "registry.catalog" . }}
+                    <div class="tab-pane fade" id="usage" role="tabpanel">
+                        {{ template "registry.usage" . }}
                     </div>
                 </div>
             </div>
