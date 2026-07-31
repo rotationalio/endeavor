@@ -123,9 +123,13 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified", "status")
 	})
 
-	t.Run("requires name and credentials", func(t *testing.T) {
+	t.Run("requires credentials and defaults empty name", func(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{}
-		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "name", "credentials")
+		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "credentials")
+
+		form = &api.ProviderCredentialCreateForm{Credentials: credentials.APIKey("secret")}
+		require.NoError(t, form.Validate(http.MethodPost))
+		require.Equal(t, "API Key", form.Name)
 	})
 
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
@@ -153,6 +157,19 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 		patch := &api.ProviderCredentialPatch{Name: &blank}
 		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "name")
 	})
+}
+
+func TestProviderPatchMerge(t *testing.T) {
+	current := &models.Provider{
+		Name:       "OpenAI",
+		Endpoint:   "https://api.openai.com",
+		CatalogURL: "https://example.com/catalog",
+	}
+	newName := "Renamed"
+	patch := &api.ProviderPatch{Name: &newName}
+	patch.Merge(current)
+	require.Equal(t, "Renamed", current.Name)
+	require.Equal(t, "https://api.openai.com", current.Endpoint)
 }
 
 func TestProviderCredentialPatchMerge(t *testing.T) {

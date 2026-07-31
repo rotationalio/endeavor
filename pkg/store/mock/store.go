@@ -271,6 +271,8 @@ type Store struct {
 	OnUpdateProviderCatalogCached func(sql.NamedArg, time.Time) error
 	OnDeleteProvider              func(sql.NamedArg) (sql.Result, error)
 	OnProviderExists              func(sql.NamedArg) (ulid.ULID, error)
+	OnSetDefaultProvider          func(any) error
+	OnRetrieveDefaultProvider     func() (*models.Provider, error)
 
 	// ProviderCredentialStore callbacks
 	OnListProviderCredentials          func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)

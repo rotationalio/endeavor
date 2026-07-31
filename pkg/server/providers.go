@@ -102,6 +102,12 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 			return err
 		}
 
+		if provider.IsDefault {
+			if err = tx.SetDefaultProvider(provider.ID); err != nil {
+				return err
+			}
+		}
+
 		return nil
 	}); err != nil {
 		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
@@ -208,6 +214,11 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 			return err
 		}
 		provider.UsageID = current.UsageID
+		if provider.IsDefault {
+			if err = tx.SetDefaultProvider(id); err != nil {
+				return err
+			}
+		}
 		return tx.UpdateProvider(provider)
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
@@ -215,6 +226,68 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 
 	if htmx.IsHTMXRequest(c) {
 		htmx.TriggerUpdateEvent(c, resource.Provider)
+	}
+
+	c.JSON(http.StatusOK, api.NewProvider(provider))
+	return nil
+}
+
+// PatchProvider partially updates an existing provider.
+func (s *Server) PatchProvider(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err      error
+		id       any
+		in       *api.ProviderPatch
+		provider *models.Provider
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.ProviderPatch{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse provider data")
+	}
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider data")
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if provider, err = tx.RetrieveProvider(id); err != nil {
+			return err
+		}
+
+		in.Merge(provider)
+
+		if in.IsDefault != nil && *in.IsDefault {
+			if err = tx.SetDefaultProvider(id); err != nil {
+				return err
+			}
+			provider.IsDefault = true
+		}
+
+		return tx.UpdateProvider(provider)
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, resource.Provider)
+	}
+
+	c.JSON(http.StatusOK, api.NewProvider(provider))
+	return nil
+}
+
+// RetrieveDefaultProvider returns the global default provider.
+func (s *Server) RetrieveDefaultProvider(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	provider, err := s.store.RetrieveDefaultProvider(ctx)
+	if errors.Is(err, errors.ErrNoDefaultProvider) {
+		return api.Error(http.StatusNotFound, err, "no default provider")
+	}
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
 	}
 
 	c.JSON(http.StatusOK, api.NewProvider(provider))

@@ -1538,6 +1538,37 @@
         }
       }
     },
+    "/v2/providers/default": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Retrieve default provider",
+        "description": "Returns the global default provider. Returns `404` when no default is configured.",
+        "operationId": "retrieveV2DefaultProvider",
+        "responses": {
+          "200": {
+            "description": "Default provider found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/providers/test-connectivity": {
       "post": {
         "tags": [
@@ -1665,6 +1696,54 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProviderUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Provider updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Provider"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Partially update provider",
+        "description": "Merges mutable provider fields. Omitted fields are unchanged.\nWhen `is_default` is `true`, the store clears any prior default and promotes this provider.\n",
+        "operationId": "patchV2Provider",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderPatch"
               }
             }
           }
@@ -5894,6 +5973,10 @@
             "readOnly": true,
             "description": "Server-managed usage tracking reference"
           },
+          "is_default": {
+            "type": "boolean",
+            "description": "Whether this provider is the global default"
+          },
           "created": {
             "type": "string",
             "format": "date-time",
@@ -5923,6 +6006,46 @@
             }
           }
         ]
+      },
+      "ProviderPatch": {
+        "type": "object",
+        "description": "Partial provider update. Omitted fields are unchanged.\nWhen `is_default` is `true`, the store clears any prior default and promotes this provider.\n",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": {
+            "type": "string"
+          },
+          "provider_type": {
+            "$ref": "#/components/schemas/ProviderType"
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          },
+          "api_type": {
+            "$ref": "#/components/schemas/APIType"
+          },
+          "catalog_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "extra": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "is_default": {
+            "type": "boolean"
+          }
+        }
       },
       "ProviderCreateForm": {
         "type": "object",

@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS providers (
     extra           TEXT DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
     status          TEXT NOT NULL DEFAULT 'unknown',
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
@@ -566,4 +567,9 @@ CREATE INDEX IF NOT EXISTS idx_media_checksum ON media(checksum);
 -- At most one default credential per provider.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_provider_credentials_default_by_provider
     ON provider_credentials(provider_id)
+    WHERE is_default = TRUE;
+
+-- At most one default provider globally.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_providers_default
+    ON providers(is_default)
     WHERE is_default = TRUE;

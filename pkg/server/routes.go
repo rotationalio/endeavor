@@ -402,6 +402,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
 			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
 			providers.POST("/test-connectivity", Handler("api.v2.testProviderFormConnectivity", s.TestProviderFormConnectivity))
+			providers.GET("/default", Handler("api.v2.retrieveDefaultProvider", s.RetrieveDefaultProvider))
 			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
 			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
 
@@ -411,6 +412,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("/:id/test-connectivity", Handler("api.v2.testProviderConnectivity", s.TestProviderConnectivity))
 			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
+			providers.PATCH("/:id", Handler("api.v2.patchProvider", s.PatchProvider))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 

@@ -66,3 +66,7 @@ psql -c "ALTER TABLE task_versions ADD CONSTRAINT task_versions_task_id_version_
 
 # Add active column to model_governance_policies table
 psql -c "ALTER TABLE model_governance_policies ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE"
+
+# Add is_default column to providers table
+psql -c "ALTER TABLE providers ADD COLUMN IF NOT EXISTS is_default BOOLEAN NOT NULL DEFAULT FALSE"
+psql -c "CREATE UNIQUE INDEX IF NOT EXISTS idx_providers_default ON providers ((TRUE)) WHERE is_default = TRUE"

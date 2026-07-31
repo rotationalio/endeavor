@@ -374,6 +374,8 @@ type ProviderStore interface {
 	UpdateProviderCatalogCached(sql.NamedArg, time.Time) error
 	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
+	SetDefaultProvider(any) error
+	RetrieveDefaultProvider() (*models.Provider, error)
 }
 
 type ProviderCredentialStore interface {
