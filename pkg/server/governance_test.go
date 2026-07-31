@@ -20,25 +20,20 @@ import (
 // fragments expected in its form partial.
 var governancePolicyTypeFormExpectations = map[enum.PolicyType][]string{
 	enum.PolicyTypeLicense: {
-		"License Policy",
 		"Restrict models by license includes and excludes.",
-		"Policy type:",
-		"license",
 		"Includes",
 		`placeholder="MIT, Apache-2.0"`,
 		"Excludes",
 		`placeholder="proprietary, commercial"`,
 	},
 	enum.PolicyTypeModel: {
-		"Model Policy",
 		"Restrict models by size, context, and cost constraints.",
-		"Policy type:",
-		"model",
 		"Model size (billions of parameters)",
-		`placeholder="e.g. 70"`,
+		`placeholder="e.g. 7"`,
 		"Context size (tokens)",
 		`placeholder="e.g. 8192"`,
 		"Token cost per million ($)",
+		`placeholder="e.g. 0.5"`,
 		`placeholder="e.g. 5.0"`,
 	},
 }
@@ -59,7 +54,7 @@ func TestListGovernancePolicyTypesRendersPolicyTypeOptions(t *testing.T) {
 }
 
 // TestRetrieveGovernancePolicyTypeFormRendersPolicyType verifies each available
-// policy type form partial includes its stand-in label and constraint fields.
+// policy type form partial includes its description and constraint fields.
 func TestRetrieveGovernancePolicyTypeFormRendersPolicyType(t *testing.T) {
 	handler := newGovernanceTestServer(t).RetrieveGovernancePolicyTypeForm()
 

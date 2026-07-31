@@ -1,10 +1,6 @@
 {{ with .PolicyFormOptions }}
 <div class="governance-policy-form-standin">
-    <p class="fw-semibold mb-1">{{ .Name }}</p>
     <p class="text-muted mb-3">{{ .Description }}</p>
-    <p class="mb-2">
-        <span class="fw-semibold">Policy type:</span> {{ .PolicyType }}
-    </p>
 
     {{ with .License }}
     <div class="mb-3">
@@ -25,9 +21,11 @@
         <label class="form-label fw-semibold">Model size (billions of parameters)</label>
         <div class="row g-2">
             <div class="col">
+                <label class="form-label fw-semibold">Min</label>
                 <input type="number" name="constraints.parameters.min" class="form-control" placeholder="e.g. 7"{{ with .Min }} value="{{ . }}"{{ end }}>
             </div>
             <div class="col">
+                <label class="form-label fw-semibold">Max</label>
                 <input type="number" name="constraints.parameters.max" class="form-control" placeholder="e.g. 70"{{ with .Max }} value="{{ . }}"{{ end }}>
             </div>
         </div>
@@ -38,9 +36,11 @@
         <label class="form-label fw-semibold">Context size (tokens)</label>
         <div class="row g-2">
             <div class="col">
+                <label class="form-label fw-semibold">Min</label>
                 <input type="number" name="constraints.context_size.min" class="form-control" placeholder="e.g. 8192"{{ with .Min }} value="{{ . }}"{{ end }}>
             </div>
             <div class="col">
+                <label class="form-label fw-semibold">Max</label>
                 <input type="number" name="constraints.context_size.max" class="form-control" placeholder="e.g. 128000"{{ with .Max }} value="{{ . }}"{{ end }}>
             </div>
         </div>
@@ -51,9 +51,11 @@
         <label class="form-label fw-semibold">Token cost per million ($)</label>
         <div class="row g-2">
             <div class="col">
+                <label class="form-label fw-semibold">Min</label>
                 <input type="number" step="0.01" name="constraints.token_cost_per_million.min" class="form-control" placeholder="e.g. 0.5"{{ with .Min }} value="{{ . }}"{{ end }}>
             </div>
             <div class="col">
+                <label class="form-label fw-semibold">Max</label>
                 <input type="number" step="0.01" name="constraints.token_cost_per_million.max" class="form-control" placeholder="e.g. 5.0"{{ with .Max }} value="{{ . }}"{{ end }}>
             </div>
         </div>

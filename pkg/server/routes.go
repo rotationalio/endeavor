@@ -1,5 +1,28 @@
 package server
 
+// IMPORTANT: Route paths and slug conflicts
+//
+// Many API resources are addressed by slug or ULID in a path segment such as
+// /v2/providers/:id. Gin matches routes in registration order, so a provider
+// whose slug is "types" would otherwise be retrieved by GET /providers/types
+// instead of the static types handler.
+//
+// We avoid that in two ways:
+//
+//  1. Registration order — register fixed path segments (no slug/ULID param)
+//     before parameterized routes. Examples: /providers/types and
+//     /providers/default before /providers/:id; /integrations/options and
+//     /integrations/card before /integrations/:id; /credentials/default before
+//     /credentials/:secret_id.
+//
+//  2. Reserved slugs — pkg/slugify blocks slugs that collide with those static
+//     segments (see pkg/slugify.reserved). Auto-generated slugs are escaped via
+//     DefaultMod; explicit slugs are rejected at validation. pkg/store/slug.go
+//     treats reserved slugs like taken slugs when generating unique values.
+//
+// When adding a new static segment under a slug-addressable resource, register it
+// above /:id (or the relevant param) and add the segment to pkg/slugify.
+
 import (
 	"context"
 	"log/slog"
@@ -372,7 +395,9 @@ func (s *Server) setupRoutes() (err error) {
 				// Register the ":id" endpoints after the "types" endpoints to avoid conflicts.
 				governance.GET("", Handler("api.v2.listModelGovernancePolicies", s.ListModelGovernancePolicies(false)))
 				governance.POST("", Handler("api.v2.createModelGovernancePolicy", s.CreateModelGovernancePolicy))
-				governance.GET("/:id", Handler("api.v2.retrieveModelGovernancePolicy", s.RetrieveModelGovernancePolicy))
+				governance.GET("/:id", Handler("api.v2.retrieveModelGovernancePolicy", s.RetrieveModelGovernancePolicy(modelGovernancePolicyDetailTemplate)))
+				governance.GET("/:id/edit", Handler("api.v2.editModelGovernancePolicy", s.RetrieveModelGovernancePolicy(modelGovernancePolicyEditTemplate)))
+				governance.GET("/:id/delete", Handler("api.v2.deleteModelGovernancePolicyModal", s.RetrieveModelGovernancePolicy(modelGovernancePolicyDeleteTemplate)))
 				governance.PATCH("/:id", Handler("api.v2.patchModelGovernancePolicy", s.PatchModelGovernancePolicy))
 				governance.DELETE("/:id", Handler("api.v2.deleteModelGovernancePolicy", s.DeleteModelGovernancePolicy))
 			}
@@ -413,12 +438,17 @@ func (s *Server) setupRoutes() (err error) {
 			providers.GET("", Handler("api.v2.listProviders", s.ListProviders))
 			providers.POST("", Handler("api.v2.createProvider", s.CreateProvider))
 			providers.POST("/test-connectivity", Handler("api.v2.testProviderFormConnectivity", s.TestProviderFormConnectivity))
+			providers.GET("/default", Handler("api.v2.retrieveDefaultProvider", s.RetrieveDefaultProvider))
+			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
+			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
+
 			providers.GET("/:id", Handler("api.v2.retrieveProvider", s.RetrieveProvider(providerDetailTemplate)))
 			providers.GET("/:id/edit", Handler("api.v2.editProvider", s.RetrieveProvider(providerEditTemplate)))
 			providers.GET("/:id/delete", Handler("api.v2.deleteProviderModal", s.RetrieveProvider(providerDeleteTemplate)))
 			providers.GET("/:id/test-connectivity", Handler("api.v2.testProviderConnectivity", s.TestProviderConnectivity))
 			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
+			providers.PATCH("/:id", Handler("api.v2.patchProvider", s.PatchProvider))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 
@@ -427,26 +457,24 @@ func (s *Server) setupRoutes() (err error) {
 
 			providers.GET("/:id/credentials", Handler("api.v2.listProviderCredentials", s.ListProviderCredentials))
 			providers.POST("/:id/credentials", Handler("api.v2.createProviderCredential", s.CreateProviderCredential))
+			providers.GET("/:id/credentials/default", Handler("api.v2.retrieveDefaultProviderCredential", s.RetrieveDefaultProviderCredential))
 			providers.GET("/:id/credentials/:secret_id/test-connectivity", Handler("api.v2.testProviderCredentialConnectivity", s.TestProviderCredentialConnectivity))
 			providers.GET("/:id/credentials/:secret_id/delete", Handler("api.v2.deleteProviderCredentialModal", s.RetrieveProviderCredential(providerCredentialDeleteTemplate)))
 			providers.PUT("/:id/credentials/:secret_id", Handler("api.v2.updateProviderCredential", s.UpdateProviderCredential))
+			providers.PATCH("/:id/credentials/:secret_id", Handler("api.v2.patchProviderCredential", s.PatchProviderCredential))
 			providers.DELETE("/:id/credentials/:secret_id", Handler("api.v2.deleteProviderCredential", s.DeleteProviderCredential))
-
-			// UI provider type routes (no JSON API documentation)
-			providers.GET("/types", htmx.Only, Handler("ui.v2.listProviderTypes", s.ListProviderTypes()))
-			providers.GET("/types/:type", htmx.Only, Handler("ui.v2.retrieveProviderTypeDefaults", s.RetrieveProviderTypeDefaults()))
 		}
 
 		integrations := v2a.Group("/integrations")
 		{
 			integrations.GET("", Handler("api.v2.listIntegrations", s.ListIntegrations))
 			integrations.POST("", Handler("api.v2.createIntegration", s.CreateIntegration))
+			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
+			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
 			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration))
 			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateIntegration))
 			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))
 			integrations.GET("/:id/refresh", Handler("api.v2.refreshIntegration", s.RefreshIntegration))
-			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
-			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
 
 			integrations.POST("/:id/oauth/begin", Handler("api.v2.integrationOAuthBegin", s.PostIntegrationOAuthBegin))
 			integrations.POST("/:id/oauth/cancel", Handler("api.v2.integrationOAuthCancel", s.PostIntegrationOAuthCancel))

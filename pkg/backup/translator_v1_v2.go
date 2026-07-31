@@ -22,11 +22,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	v2models "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/slugify"
 )
 
 // V1ArchiveData holds typed v1 rows decoded from a backup archive.

@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/tidal"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	terrors "go.rtnl.ai/tidal/errors"
@@ -129,4 +130,43 @@ func (s *storeSuite) TestUpdateProviderCatalogCached() {
 	retrieved, err := s.Store.RetrieveProvider(ctx, suite.ProviderID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), cached, retrieved.CatalogCached.Time())
+}
+
+// TestSetDefaultProvider verifies global default provider promotion.
+func (s *storeSuite) TestSetDefaultProvider() {
+	ctx := s.Context()
+
+	providerA := suite.NewProvider()
+	providerA.Name = fmt.Sprintf("Default Provider A %s", ulid.MakeSecure())
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, providerA))
+
+	providerB := suite.NewProvider()
+	providerB.Name = fmt.Sprintf("Default Provider B %s", ulid.MakeSecure())
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, providerB))
+
+	// With no default set, retrieval should report none configured.
+	_, err := s.Store.RetrieveDefaultProvider(ctx)
+	require.ErrorIs(s.T(), err, errors.ErrNoDefaultProvider)
+
+	// Set provider A as the global default.
+	require.NoError(s.T(), s.Store.SetDefaultProvider(ctx, providerA.ID))
+
+	// Default should now be provider A.
+	defaultProvider, err := s.Store.RetrieveDefaultProvider(ctx)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), providerA.ID, defaultProvider.ID)
+	require.True(s.T(), defaultProvider.IsDefault)
+
+	// Promote provider B by slug; this should clear A and make B the sole default.
+	require.NoError(s.T(), s.Store.SetDefaultProvider(ctx, providerB.Slug))
+
+	// Default should now be provider B.
+	defaultProvider, err = s.Store.RetrieveDefaultProvider(ctx)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), providerB.ID, defaultProvider.ID)
+
+	// Provider A should no longer be marked default.
+	retrievedA, err := s.Store.RetrieveProvider(ctx, providerA.ID)
+	require.NoError(s.T(), err)
+	require.False(s.T(), retrievedA.IsDefault)
 }

@@ -547,6 +547,24 @@ func (s Scene) PolicyFormOptions() *api.PolicyFormOptions {
 	return nil
 }
 
+func (s Scene) ModelGovernancePolicy() *api.ModelGovernancePolicy {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelGovernancePolicy); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ModelGovernancePolicyList() *api.ModelGovernancePolicyList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelGovernancePolicyList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) AuthTypeSelectList() *api.AuthTypeSelectList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.AuthTypeSelectList); ok {
@@ -586,6 +604,15 @@ func (s Scene) ModelList() *api.ModelList {
 func (s Scene) ModelDetail() *api.Model {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.Model); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ModelUsage() *api.ModelUsage {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ModelUsage); ok {
 			return out
 		}
 	}

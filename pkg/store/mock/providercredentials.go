@@ -17,14 +17,15 @@ import (
 //===========================================================================
 
 const (
-	ListProviderCredentials          = "ListProviderCredentials"
-	CreateProviderCredential         = "CreateProviderCredential"
-	RetrieveProviderCredential       = "RetrieveProviderCredential"
-	UpdateProviderCredential         = "UpdateProviderCredential"
-	UpdateProviderCredentialLastUsed = "UpdateProviderCredentialLastUsed"
-	UpdateProviderCredentialStatus   = "UpdateProviderCredentialStatus"
-	SetDefaultProviderCredential     = "SetDefaultProviderCredential"
-	DeleteProviderCredential         = "DeleteProviderCredential"
+	ListProviderCredentials           = "ListProviderCredentials"
+	CreateProviderCredential          = "CreateProviderCredential"
+	RetrieveProviderCredential        = "RetrieveProviderCredential"
+	UpdateProviderCredential          = "UpdateProviderCredential"
+	UpdateProviderCredentialLastUsed  = "UpdateProviderCredentialLastUsed"
+	UpdateProviderCredentialStatus    = "UpdateProviderCredentialStatus"
+	SetDefaultProviderCredential      = "SetDefaultProviderCredential"
+	RetrieveDefaultProviderCredential = "RetrieveDefaultProviderCredential"
+	DeleteProviderCredential          = "DeleteProviderCredential"
 )
 
 func (s *Store) ListProviderCredentials(filter filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error) {
@@ -107,4 +108,12 @@ func (s *Store) SetDefaultProviderCredential(providerID, secretID ulid.ULID) err
 		return s.OnSetDefaultProviderCredential(providerID, secretID)
 	}
 	panic(errors.Fmt("%s callback is not mocked", SetDefaultProviderCredential))
+}
+
+func (s *Store) RetrieveDefaultProviderCredential(providerID ulid.ULID) (*models.ProviderCredential, error) {
+	if s.OnRetrieveDefaultProviderCredential != nil {
+		s.calls[RetrieveDefaultProviderCredential]++
+		return s.OnRetrieveDefaultProviderCredential(providerID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveDefaultProviderCredential))
 }

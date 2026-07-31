@@ -43,9 +43,10 @@ var modelGovernancePolicyFields = [9]string{
 	"modified",
 }
 
-var modelGovernancePolicySummaryFields = [4]string{
+var modelGovernancePolicySummaryFields = [5]string{
 	"id",
 	"name",
+	"description",
 	"policy_type",
 	"active",
 }
@@ -56,6 +57,7 @@ func (m *ModelGovernancePolicy) Scan(op tidal.Operation, scanner tidal.Scanner) 
 		return scanner.Scan(
 			&m.ID,
 			&m.Name,
+			&m.Description,
 			&m.PolicyType,
 			&m.Active,
 		)

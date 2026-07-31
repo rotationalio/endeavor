@@ -12,9 +12,19 @@
         </div>
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">MODALITY</h3>
-          <div class="d-flex align-items-center gap-2">
-            <div class="badge badge-subtle-secondary">{{ .InputModality }}</div>
-            <div class="badge badge-subtle-secondary">{{ .OutputModality }}</div>
+          <div class="d-flex flex-column gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="text-muted">In:</span>
+              {{ if .InputModality }}
+              <div class="badge badge-subtle-secondary">{{ .InputModality }}</div>
+              {{ else }}&mdash;{{ end }}
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="text-muted">Out:</span>
+              {{ if .OutputModality }}
+              <div class="badge badge-subtle-secondary">{{ .OutputModality }}</div>
+              {{ else }}&mdash;{{ end }}
+            </div>
           </div>
         </div>
 
@@ -22,7 +32,7 @@
 
         <div class="mb-3">
           <h3 class="h4 mb-2 text-muted">CONTEXT WINDOW</h3>
-          <span>{{ if .ContextSize }}{{ compact .ContextSize }}{{ else }}&mdash;{{ end }}</span>
+          <span>{{ if .ContextSize }}{{ compact .ContextSize 0 }}{{ else }}&mdash;{{ end }}</span>
         </div>
 
         {{/* <div class="border-top mb-3"></div>

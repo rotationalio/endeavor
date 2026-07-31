@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/x/randstr"
-	"go.rtnl.ai/x/slugify"
 	"gopkg.in/yaml.v3"
 )
 
