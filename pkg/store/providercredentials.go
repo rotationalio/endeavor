@@ -152,6 +152,36 @@ func (tx *Txn) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, st
 	return nil
 }
 
+func (tx *Txn) RetrieveDefaultProviderCredential(providerID ulid.ULID) (*models.ProviderCredential, error) {
+	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
+		return b.RetrieveDefaultProviderCredential(providerID)
+	}
+
+	if providerID.IsZero() {
+		return nil, errors.ErrMissingID
+	}
+
+	f := filter.Where("provider_id", filter.Eq, providerID).And("is_default", filter.Eq, true)
+	cursor, err := tx.ListProviderCredentials(f)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	rows, err := cursor.List()
+	if err != nil {
+		return nil, err
+	}
+	switch len(rows) {
+	case 0:
+		return nil, errors.ErrNoDefaultProviderCredential
+	case 1:
+		return rows[0], nil
+	default:
+		return nil, errors.ErrProviderMultipleDefaultCreds
+	}
+}
+
 //===========================================================================
 // Store Methods
 //===========================================================================
@@ -201,6 +231,14 @@ func (s *Store) SetDefaultProviderCredential(ctx context.Context, providerID, se
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.SetDefaultProviderCredential(providerID, secretID)
 	})
+}
+
+func (s *Store) RetrieveDefaultProviderCredential(ctx context.Context, providerID ulid.ULID) (row *models.ProviderCredential, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		row, terr = tx.RetrieveDefaultProviderCredential(providerID)
+		return terr
+	})
+	return row, err
 }
 
 func (s *Store) UpdateProviderCredentialLastUsed(ctx context.Context, providerID, secretID ulid.ULID, lastUsed time.Time) error {

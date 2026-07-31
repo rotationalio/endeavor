@@ -19,6 +19,9 @@
             <!-- Model Provider Name -->
             <td class="fw-semibold">
                 <a href="/providers/{{ .Slug }}">{{ .Name }}</a>
+                {{ if .IsDefault }}
+                <span class="ms-1 badge badge-subtle-secondary text-uppercase">Default</span>
+                {{ end }}
             </td>
             {{/*
             <!-- Provider Status -->
@@ -87,6 +90,17 @@
                                     Manage
                                 </span>
                             </a>
+                            {{ if not .IsDefault }}
+                            <button type="button" class="dropdown-item"
+                                hx-patch="/v2/providers/{{ .ID }}"
+                                hx-ext="form-json"
+                                hx-vals='{ "is_default": true }'
+                                hx-swap="none">
+                                <i class="fas fa-fw fa-star"></i>
+                                Set as Default
+                            </button>
+                            {{ end }}
+                            {{ if not .IsDefault }}
                             <button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/delete"
                                 data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                                 <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
@@ -94,6 +108,7 @@
                                     Delete
                                 </span>
                             </button>
+                            {{ end }}
                         </div>
                     </div>
                 </div>

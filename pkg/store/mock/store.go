@@ -271,16 +271,19 @@ type Store struct {
 	OnUpdateProviderCatalogCached func(sql.NamedArg, time.Time) error
 	OnDeleteProvider              func(sql.NamedArg) (sql.Result, error)
 	OnProviderExists              func(sql.NamedArg) (ulid.ULID, error)
+	OnSetDefaultProvider          func(any) error
+	OnRetrieveDefaultProvider     func() (*models.Provider, error)
 
 	// ProviderCredentialStore callbacks
-	OnListProviderCredentials          func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
-	OnCreateProviderCredential         func(*models.ProviderCredential) (sql.Result, error)
-	OnRetrieveProviderCredential       func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
-	OnUpdateProviderCredential         func(*models.ProviderCredential) error
-	OnUpdateProviderCredentialLastUsed func(ulid.ULID, ulid.ULID, time.Time) error
-	OnUpdateProviderCredentialStatus   func(ulid.ULID, ulid.ULID, types.Status) error
-	OnSetDefaultProviderCredential     func(ulid.ULID, ulid.ULID) error
-	OnDeleteProviderCredential         func(ulid.ULID, ulid.ULID) (sql.Result, error)
+	OnListProviderCredentials           func(filter.ListFilter) (tidal.Cursor[*models.ProviderCredential], error)
+	OnCreateProviderCredential          func(*models.ProviderCredential) (sql.Result, error)
+	OnRetrieveProviderCredential        func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
+	OnUpdateProviderCredential          func(*models.ProviderCredential) error
+	OnUpdateProviderCredentialLastUsed  func(ulid.ULID, ulid.ULID, time.Time) error
+	OnUpdateProviderCredentialStatus    func(ulid.ULID, ulid.ULID, types.Status) error
+	OnSetDefaultProviderCredential      func(ulid.ULID, ulid.ULID) error
+	OnRetrieveDefaultProviderCredential func(ulid.ULID) (*models.ProviderCredential, error)
+	OnDeleteProviderCredential          func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// ReviewStore callbacks
 	OnListReviews    func(filter.ListFilter) (tidal.Cursor[*models.Review], error)

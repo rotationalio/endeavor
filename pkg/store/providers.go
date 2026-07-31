@@ -21,6 +21,8 @@ import (
 const (
 	updateProviderStatusSQL        = "UPDATE providers SET status=:status, modified=:modified WHERE "
 	updateProviderCatalogCachedSQL = "UPDATE providers SET catalog_cached=:catalog_cached, modified=:modified WHERE "
+	clearDefaultProviderSQL        = "UPDATE providers SET is_default = FALSE WHERE is_default = TRUE"
+	promoteDefaultProviderSQL      = "UPDATE providers SET is_default = TRUE, modified = :modified WHERE "
 )
 
 //===========================================================================
@@ -149,7 +151,6 @@ const (
 	providerExistsSQL = "SELECT id FROM providers WHERE "
 )
 
-// Returns the ID of the provider if it exists or ErrNotFound if it does not.
 func (tx *Txn) ProviderExists(ulidOrSlug any) (id ulid.ULID, err error) {
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(ulidOrSlug); err != nil {
@@ -165,6 +166,66 @@ func (tx *Txn) ProviderExists(ulidOrSlug any) (id ulid.ULID, err error) {
 		return ulid.Zero, err
 	}
 	return id, nil
+}
+
+func (tx *Txn) SetDefaultProvider(ulidOrSlug any) error {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.SetDefaultProvider(ulidOrSlug)
+	}
+
+	var arg sql.NamedArg
+	var err error
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
+		return err
+	}
+
+	if _, err = tx.RetrieveProvider(arg); err != nil {
+		return err
+	}
+
+	if _, err = tx.Exec(clearDefaultProviderSQL); err != nil {
+		return err
+	}
+
+	modified := fields.TimeNow()
+	query := promoteDefaultProviderSQL + arg.Name + "=:" + arg.Name
+	result, err := tx.Exec(query,
+		sql.Named("modified", modified),
+		arg,
+	)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return errors.TidalErrNotFound
+	}
+	return nil
+}
+
+func (tx *Txn) RetrieveDefaultProvider() (*models.Provider, error) {
+	if b, ok := tx.Tx.(ProviderStore); ok {
+		return b.RetrieveDefaultProvider()
+	}
+
+	f := filter.Where("is_default", filter.Eq, true)
+	cursor, err := tx.ListProviders(f)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	rows, err := cursor.List()
+	if err != nil {
+		return nil, err
+	}
+	switch len(rows) {
+	case 0:
+		return nil, errors.ErrNoDefaultProvider
+	case 1:
+		return rows[0], nil
+	default:
+		return nil, errors.ErrMultipleDefaultProviders
+	}
 }
 
 //===========================================================================
@@ -234,4 +295,18 @@ func (s *Store) ProviderExists(ctx context.Context, ulidOrSlug any) (id ulid.ULI
 		return terr
 	})
 	return id, err
+}
+
+func (s *Store) SetDefaultProvider(ctx context.Context, ulidOrSlug any) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.SetDefaultProvider(ulidOrSlug)
+	})
+}
+
+func (s *Store) RetrieveDefaultProvider(ctx context.Context) (provider *models.Provider, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		provider, terr = tx.RetrieveDefaultProvider()
+		return terr
+	})
+	return provider, err
 }

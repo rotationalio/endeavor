@@ -17,7 +17,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
-	"go.rtnl.ai/tidal/filter"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
 
@@ -88,12 +87,10 @@ func (s *catalogSuite) createMockProviderWithCredential() *models.Provider {
 // will construct from the same provider and default credential rows.
 func (s *catalogSuite) providerClientConfig(provider *models.Provider) clientconfig.Provider {
 	ctx := s.Context()
-	f := filter.Where("provider_id", filter.Eq, provider.ID).And("is_default", filter.Eq, true)
-	rows, err := s.Store.ListProviderCredentials(ctx, f)
+	row, err := s.Store.RetrieveDefaultProviderCredential(ctx, provider.ID)
 	s.Require().NoError(err)
-	s.Require().Len(rows, 1)
 
-	creds, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, rows[0].SecretID)
+	creds, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, row.SecretID)
 	s.Require().NoError(err)
 
 	return clientconfig.Provider{
