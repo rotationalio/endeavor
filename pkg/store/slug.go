@@ -33,9 +33,7 @@ func (tx *Txn) uniqueSlug(name, slug, table string) (string, error) {
 	}
 
 	for range 3 {
-		slug = slugify.SlugifyMod(name, func(n string) string {
-			return n + " " + randstr.AlphaLower(4)
-		})
+		slug = slugify.Slugify(name + " " + randstr.AlphaLower(4))
 		taken, err = tx.slugUnavailable(table, slug)
 		if err != nil {
 			return "", err
