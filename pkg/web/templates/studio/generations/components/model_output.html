@@ -9,7 +9,8 @@
             <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button" onclick="toggleOutput()">Show Raw</button>
           </div>
           <div class="mt-3" id="output">
-            <div id="outputRich">{{ .OutputText }}</div>
+            <pre id="outputRich" class="llm-io">{{ autoformat .OutputText }}</pre>
+            <pre id="outputRaw" class="llm-io d-none">{{ .OutputText }}</pre>
           </div>
         </div>
       </div>
@@ -22,7 +23,8 @@
     </div> */}}
   </div>
 </div>
-<script>
+{{/* TODO: Will the output text be returned as rich text or raw text? */}}
+{{/* <script>
   function toggleOutput() {
     const richOutput = document.getElementById('outputRich');
     const rawOutput = document.getElementById('outputRaw');
@@ -39,4 +41,5 @@
     }
   };
 </script>
+*/}}
 {{ end }}
