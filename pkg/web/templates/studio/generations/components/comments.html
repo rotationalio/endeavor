@@ -2,11 +2,12 @@
 <div>
   <div class="row">
     <div class="col-12">
-      <div class="mb-4" hx-get="/v2/generations/{{ .ID }}/comments" hx-trigger="load, comment-created from:body, comment-deleted from:body">
+      {{/* TODO: Enable when the v2 generation comments endpoint is available. */}}
+      {{/* <div class="mb-4" hx-get="/v2/generations/{{ .ID }}/comments" hx-trigger="load, comment-created from:body, comment-deleted from:body">
         <div class="spinner-border text-primary" role="status">
           <span class="visually-hidden">Loading...</span>
         </div>
-      </div>
+      </div> */}}
       <div class="card">
         <div class="card-body">
           <h4>Add Review Note</h4>

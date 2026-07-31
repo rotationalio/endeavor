@@ -99,20 +99,28 @@ func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr 
 // RetrieveGeneration returns a single generation by ID.
 func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err error
-		id  ulid.ULID
-		out *models.Generation
+		err        error
+		id         ulid.ULID
+		generation *models.Generation
+		out        *api.Generation
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	if out, err = s.store.RetrieveGeneration(ctx, id); err != nil {
+	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGeneration(out))
+	out = api.NewGeneration(generation)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/generations/partials/single.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

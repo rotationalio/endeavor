@@ -4,7 +4,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <h4>Text Stats</h4>
       </div>
-      {{ with .MetricList }}
+      {{ with .MetricsList }}
       {{ range .Metrics }}
       {{ if .Type.IsComputed }}
       <div class="mb-3">
@@ -19,7 +19,9 @@
       </div>
       {{ end }} <!--end ".Type.IsComputed"-->
       {{ end }} <!--end .Metrics-->
-      {{ end }} <!--end .MetricList-->
+      {{ else }}
+      {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Generation metrics are not available yet." }}
+      {{ end }} <!--end .MetricsList-->
     </div>
   </div>
 </div>
@@ -29,6 +31,7 @@
       <div class="d-flex align-items-center justify-content-between">
         <h4>Feedback</h4>
       </div>
+      {{ with .MetricsList }}
       <div id="success-message" class="alert alert-success d-none" role="status">
         <div class="alert-icon">
           <i class="fas fa-fw fa-check-circle"></i>
@@ -37,12 +40,11 @@
           <p class="mb-0">Your feedback has been saved.</p>
         </div>
       </div>
-      <form method="POST" hx-put="/v2/generations/{{ .GenerationID }}/feedback" hx-ext="form-json">
+      <form method="POST" hx-put="/v2/generations/{{ $.GenerationID }}/feedback" hx-ext="form-json">
         <!-- Add the generation ID and the user ID as hidden fields -->
-        <input type="hidden" name="generation_id" value="{{ .GenerationID }}">
-        <input type="hidden" name="user_id" value="{{ .UserID }}">
+        <input type="hidden" name="generation_id" value="{{ $.GenerationID }}">
+        <input type="hidden" name="user_id" value="{{ $.UserID }}">
         <!-- Iterate over the metrics and create an input for each -->
-        {{ with .MetricList }}
         {{ range .Metrics }}
         {{ if not .Type.IsComputed }}
         <div class="mb-3">
@@ -52,9 +54,11 @@
         </div>
         {{ end }} <!--end "not .Type.IsComputed"-->
         {{ end }} <!--end ".Metrics"-->
-        {{ end }} <!--end ".MetricList"-->
         <button id="feedback-submit-btn" type="submit" class="btn btn-primary w-100">Submit</button>
       </form>
+      {{ else }}
+      {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Generation feedback is not available yet." }}
+      {{ end }} <!--end .MetricsList-->
     </div>
   </div>
 </div>

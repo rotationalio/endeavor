@@ -23,13 +23,14 @@
           {{ template "generation_model_output" . }}
         </div><!-- end review tab -->
 
-        <!-- Prompt Tab -->
+        {{/* <!-- Prompt Tab -->
         <div class="tab-pane" id="tab-prompt" role="tabpanel">
           <!-- Rendered Prompt -->
           {{ template "generation_rendered_prompt" . }}
-        </div>
+        </div> */}}
 
         <!-- Info Tab -->
+        {{/* TODO: Confirm if Info Tab will remain. */}}
         <div class="tab-pane" id="tab-info" role="tabpanel">
 
         </div>
@@ -46,11 +47,11 @@
       {{ template "generation_comments" . }}
 
       <div class="d-flex align-items-center justify-content-between">
-        <button class="btn btn-primary" {{ if .Previous }}onclick="window.location.href='/generations/{{ .Previous }}'"{{ else }}disabled{{ end }}>
+        <button class="btn btn-primary" {{/* {{ if .Previous }}onclick="window.location.href='/generations/{{ .Previous }}'"{{ else }}disabled{{ end }}> */}}>
           Previous
         </button>
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-primary" {{ if .Next }}onclick="window.location.href='/generations/{{ .Next }}'"{{ else }}disabled{{ end }}>
+          <button class="btn btn-primary" {{/* {{ if .Next }}onclick="window.location.href='/generations/{{ .Next }}'"{{ else }}disabled{{ end }}> */}}>
             Next
           </button>
         </div>
