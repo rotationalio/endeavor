@@ -16,6 +16,7 @@
             <th scope="col">Email</th>
             <th scope="col" class="text-center">Status</th>
             <th scope="col">% Complete</th>
+            <th scope="col" class="text-end">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -40,10 +41,18 @@
                   aria-valuemax="100" {{ .ProgressStyleTag }}>{{ .Progress }}</div>
               </div>
             </td>
+            <td class="text-end">
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                hx-get="/v2/reviews/{{ .ID }}/delete" data-bs-toggle="modal"
+                data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                <i class="fas fa-fw fa-trash-alt"></i>
+                <span class="visually-hidden">Delete reviewer</span>
+              </button>
+            </td>
           </tr>
           {{ else }}
           <tr>
-            <td colspan="4" class="text-center">No reviewers added to experiment yet</td>
+            <td colspan="5" class="text-center">No reviewers added to experiment yet</td>
           </tr>
           {{ end }}
         </tbody>

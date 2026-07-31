@@ -42,6 +42,8 @@ tags:
     description: User notification messages and read state
   - name: Users
     description: User management
+  - name: Reviews
+    description: Experiment reviewer assignments and progress
 security:
   - bearerAuth: []
 paths:
@@ -2709,6 +2711,77 @@ paths:
       responses:
         "200":
           description: OK
+  /v2/experiments/{id}/reviews:
+    get:
+      tags:
+        - Reviews
+      summary: List experiment reviews
+      description: Returns reviewer assignments and their read-only progress for an experiment.
+      operationId: listV2ExperimentReviews
+      parameters:
+        - $ref: "#/components/parameters/resourceId"
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
+      responses:
+        "200":
+          description: Paginated experiment review list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/reviews/batch:
+    post:
+      tags:
+        - Reviews
+      summary: Invite reviewers
+      description: Creates reviewer assignments for an experiment.
+      operationId: inviteV2Reviewers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteReviewers"
+      responses:
+        "201":
+          description: Reviewer assignments created
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/reviews/{id}:
+    delete:
+      tags:
+        - Reviews
+      summary: Delete review
+      description: Removes a reviewer assignment.
+      operationId: deleteV2Review
+      parameters:
+        - $ref: "#/components/parameters/resourceId"
+      responses:
+        "204":
+          description: Review assignment deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   securitySchemes:
     bearerAuth:
@@ -4477,6 +4550,79 @@ components:
       properties:
         is_read:
           type: boolean
+    Review:
+      type: object
+      required:
+        - experiment_id
+        - user_id
+        - status
+        - completed
+        - total
+        - percent
+        - progress
+      properties:
+        id:
+          $ref: "#/components/schemas/ULID"
+          readOnly: true
+        experiment_id:
+          $ref: "#/components/schemas/ULID"
+        user_id:
+          $ref: "#/components/schemas/ULID"
+        status:
+          type: string
+          enum:
+            - unknown
+            - invited
+            - started
+            - in progress
+            - completed
+            - archived
+        user:
+          $ref: "#/components/schemas/User"
+        completed:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+        percent:
+          type: number
+          format: double
+        progress:
+          type: string
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+    ReviewList:
+      type: object
+      required:
+        - page
+        - reviews
+      properties:
+        page:
+          $ref: "#/components/schemas/Page"
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+    InviteReviewers:
+      type: object
+      required:
+        - experiment_id
+        - reviewers
+      properties:
+        experiment_id:
+          $ref: "#/components/schemas/ULID"
+        reviewers:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ULID"
     User:
       type: object
       required:
