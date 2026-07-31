@@ -8,9 +8,9 @@
       </div>
       <div class="modal-body">
         <p>Invite a reviewer to review this experiment.</p>
-        <form id="addReviewerForm" hx-post="/v1/reviews/batch" hx-ext="form-json">
+        <form id="addReviewerForm" hx-post="/v2/reviews/batch" hx-ext="form-json">
           <input type="hidden" name="experiment_id" value="{{ .ExperimentID }}">
-          <div hx-get="/v1/reviewers?experiment_id={{ .ExperimentID }}" hx-trigger="load, review-created from:body"></div>
+          <div hx-get="/v2/reviewers?experiment_id={{ .ExperimentID }}" hx-trigger="shown.bs.modal from:#addReviewerModal, review-created from:body"></div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary text-nowrap">Invite Reviewer</button>
           </div>

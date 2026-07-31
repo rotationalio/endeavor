@@ -1,5 +1,7 @@
 package resource
 
+import "strings"
+
 //go:generate enumify -names resourceNames
 
 // Resource is used by both GenericForeign keys to identify the table to collect the
@@ -88,4 +90,8 @@ var resourceNames = []string{
 	"test_case_attachment",
 	"usage_metrics",
 	"user",
+}
+
+func (r Resource) DisplayName() string {
+	return strings.ReplaceAll(resourceNames[r], "_", " ")
 }

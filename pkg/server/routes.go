@@ -301,6 +301,9 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
+
+			// TODO: Remove if replaced during generations changes.
+			experiments.GET("/:id/generations", Handler("api.v2.listExperimentGenerations", s.ListExperimentGenerations))
 			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
 		}
 
