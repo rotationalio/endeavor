@@ -257,7 +257,7 @@
                       <div id="testCasePreview"
                         hx-get="/v2/tasks/{{ $taskID }}/testcases/options?page_size=1000"
                         hx-swap="none"
-                        hx-trigger="load, test-case-created from:body, test-case-updated from:body, test-case-deleted from:body">
+                        hx-trigger="load, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body">
                       </div>
                     </div>
                   </div>
@@ -275,7 +275,7 @@
                   </div>
                   <!-- Test Cases -->
                   <div hx-get="/v2/tasks/{{ $taskID }}/testcases/select" hx-vals="js:{experiment: '{{ .ID }}', context_type: document.getElementById('input_types')?.value || ''}" hx-swap="innerHTML transition:true"
-                    hx-trigger="load, change delay:200ms from:#input_types, test-case-created from:body, test-case-deleted from:body, test-case-updated from:body">
+                    hx-trigger="load, change delay:200ms from:#input_types, test_case-created from:body, test_case-deleted from:body, test_case-updated from:body">
                   </div>
                 </div>
 
