@@ -53,8 +53,8 @@ type GenerationList struct {
 // experiment_id or task_version_id may be provided.
 type GenerationListQuery struct {
 	paging.PageQuery
-	ExperimentID  ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id"`
-	TaskVersionID ulid.ULID `json:"task_version_id,omitzero" form:"task_version_id"`
+	ExperimentID  ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id,parser=encoding.TextUnmarshaler"`
+	TaskVersionID ulid.ULID `json:"task_version_id,omitzero" form:"task_version_id,parser=encoding.TextUnmarshaler"`
 }
 
 // NewGeneration converts a store generation into an API generation.
