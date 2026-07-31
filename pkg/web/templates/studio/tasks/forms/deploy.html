@@ -1,14 +1,13 @@
+{{ $taskID := .Session.TaskID }}
 {{ with .TaskVersionsOptions }}
-<div class="modal-header align-items-start">
-    <div>
-        <h3 class="modal-title" id="deployTaskModalLabel">Deploy Task</h3>
-        <p class="text-muted mb-0">Select an experiment and the environments you want to deploy it to.</p>
-    </div>
+<div class="modal-header">
+    <h3 class="modal-title" id="deployTaskModalLabel">Deploy Task</h3>
     <button type="button" class="btn-close" data-bs-dismiss="modal"
         aria-label="Close"></button>
 </div>
 <div class="modal-body">
-    <form id="deployTaskForm" hx-post="/v2/tasks/{{ .TaskID }}/versions" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true">
+    <p class="text-muted">Select an experiment and the environments you want to deploy it to.</p>
+    <form id="deployTaskForm" hx-post="/v2/tasks/{{ $taskID }}/versions" hx-ext="form-json" hx-disabled-elt="#deployTaskButton" data-bs-backdrop="static" hx-validate="true">
             <!-- Experiment -->
             <div class="mb-4">
                 <label for="experiment" class="form-label fw-semibold">

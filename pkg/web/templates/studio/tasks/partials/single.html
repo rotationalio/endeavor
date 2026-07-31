@@ -239,7 +239,7 @@
                 </div>
               {{ else if $hasDeployedVersion }}
                 <div>
-                  <div hx-get="/v2/tasks/{{ $taskID }}/deployment_banner" hx-trigger="load" hx-swap="innerHTML transition:true"></div>
+                  <div id="deploymentBanner"></div>
                 </div>
               {{ else }}
                 <div>
@@ -277,7 +277,7 @@
             </div>
           </div>
           {{ else }}
-            <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment_list" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
+            <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
               <div class="d-flex justify-content-center">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>

@@ -71,7 +71,7 @@ func (tx *Txn) LatestDeployedTask(taskULIDorSlug any, environmentID ulid.ULID) (
 		return nil, err
 	}
 	if out.TaskVersion.ExperimentID.Valid {
-		if out.TaskVersion.Experiment, err = crud.Experiments.Retrieve(tx.Tx, sql.Named("id", out.TaskVersion.ExperimentID.ULID)); err != nil {
+		if out.TaskVersion.Experiment, err = tx.RetrieveExperiment(sql.Named("id", out.TaskVersion.ExperimentID.ULID)); err != nil {
 			return nil, err
 		}
 	}

@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -265,16 +264,16 @@ func (s *Server) RetrieveTaskUsage(ctx context.Context, c *gin.Context) (herr *e
 
 // Returns a list of all environments and the latest task version that is deployed to
 // that environment along with the status information for the task version.
-// Turned this into a helper function to be used by the deployment list and banner endpoints.
-func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (out *api.TaskEnvironments, herr *errors.HTTPError) {
+func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err    error
 		taskID any
 		envs   []*models.Environment
+		out    *api.TaskEnvironments
 	)
 
 	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return nil, herr
+		return herr
 	}
 
 	out = &api.TaskEnvironments{}
@@ -288,7 +287,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (ou
 			// Retrieve the latest task version deployed to this environment.
 			var deployed *models.DeployedTask
 			if deployed, err = tx.LatestDeployedTask(taskID, env.ID); err != nil {
-				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+				if !errors.Is(err, errors.ErrNotFound) {
 					return s.ReplyStoreError(err, resource.DeployedTask)
 				}
 			}
@@ -299,37 +298,13 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (ou
 
 		return nil
 	}); err != nil {
-		return nil, err.(*errors.HTTPError)
-	}
-
-	return out, nil
-}
-
-func (s *Server) RetrieveTaskDeploymentList(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	out, herr := s.RetrieveTaskDeployment(ctx, c)
-	if herr != nil {
-		return herr
+		return err.(*errors.HTTPError)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/tasks/partials/deployment_list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
-}
-
-func (s *Server) RetrieveTaskDeploymentBanner(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	out, herr := s.RetrieveTaskDeployment(ctx, c)
-	if herr != nil {
-		return herr
-	}
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/tasks/partials/deployment_banner.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
@@ -384,9 +359,7 @@ func (s *Server) ListTaskVersionsOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out = &api.TaskVersionsOptions{
-		TaskID: c.Param("id"),
-	}
+	out = &api.TaskVersionsOptions{}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		// Collect all available environments for the task.
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {

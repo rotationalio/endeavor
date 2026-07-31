@@ -5,13 +5,7 @@
         <!-- Deployment Configuration -->
         <h3 class="card-title">Deployment Configuration</h3>
         <p class="text-muted">Configure deployments per environment. Each environment can have a different experiment or version deployed to it.</p>
-        {{ if not .Environments }}
-            <div class="text-center text-muted">
-                <i class="fas fa-fw fa-rocket"></i>
-                <h4>No deployment configured</h4>
-                <p>Complete at least one environment before configuring a deployment.</p>
-            </div>
-        {{ else }}
+        {{ if .Environments }}
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
                     <thead>
@@ -27,49 +21,56 @@
                     <tbody>
                         {{ range .Environments }}
                             <tr>
-                                {{ $isLive := eq .Status "Live" }}
-                                <td>{{ .Environment }}</td>
-                                <td>{{ .Status }}</td>
-                                {{ if and $isLive .Version }}
-                                    <td>{{ .Version.Version }} / {{ .Version.Experiment.Name }}</td>
-                                    <td>{{ .Version.Created }}</td>
-                                    <td>{{ .Endpoint }}</td>
-                                    <td>
-                                        <div class="card-actions">
-                                            <div class="dropdown position-relative">
-                                                <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                                                    <span class="visually-hidden">View {{ .Environment }} Deployment Actions</span>
-                                                    <i class="fas fa-fw fa-ellipsis-h"></i>
-                                                </a>
-                                                <div class="dropdown-menu dropdown-menu-end">
-                                                    <button type="button" class="dropdown-item{{ if $isLive }} disabled{{ end }}"{{ if $isLive }} disabled{{ end }}>
-                                                        <i class="align-middle fas fa-fw fa-play"></i>
-                                                        <span class="align-middle">Deploy</span>
-                                                    </button>
-                                                    <button type="button" class="dropdown-item{{ if not $isLive }} disabled{{ end }}"{{ if not $isLive }} disabled{{ end }}>
+                                <td>{{if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
+                                <td>{{if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
+                                <td>{{ if .Version }}{{ .Version.Version }} / {{ .Version.Experiment.Name }}{{ else }}&mdash;{{ end }}</td>
+                                <td>{{ if .Version }}{{ .Version.Created }}{{ else }}&mdash;{{ end }}</td>
+                                <td>{{ if .Endpoint }}{{ .Endpoint }}{{ else }}&mdash;{{ end }}</td>
+                                <td>
+                                    {{ $isLive := eq .Status "Live" }}
+                                    <div class="card-actions">
+                                        <div class="dropdown position-relative">
+                                            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                                <span class="visually-hidden">View {{ .Environment }} Deployment Actions</span>
+                                                <i class="fas fa-fw fa-ellipsis-h"></i>
+                                            </a>
+                                            <div class="dropdown-menu dropdown-menu-end">
+                                                {{ if $isLive }}
+                                                    <button type="button" class="dropdown-item">
                                                         <i class="align-middle far fa-fw fa-edit"></i>
                                                         <span class="align-middle">Change</span>
                                                     </button>
-                                                    <button type="button" class="dropdown-item{{ if not $isLive }} disabled{{ end }}"{{ if not $isLive }} disabled{{ end }}>
+                                                    <button type="button" class="dropdown-item">
                                                         <i class="align-middle fas fa-fw fa-ban text-danger"></i>
                                                         <span class="align-middle">Undeploy</span>
                                                     </button>
-                                                </div>
+                                                {{ else }}
+                                                    <button type="button" class="dropdown-item">
+                                                        <i class="align-middle fas fa-fw fa-play"></i>
+                                                        <span class="align-middle">Deploy</span>
+                                                    </button>
+                                                    <button type="button" class="dropdown-item">
+                                                        <i class="align-middle far fa-fw fa-edit"></i>
+                                                        <span class="align-middle">Change</span>
+                                                    </button>
+                                                {{ end }}
                                             </div>
                                         </div>
-                                    </td>
-                                {{ else }}
-                                    <td>&mdash;</td>
-                                    <td>&mdash;</td>
-                                    <td>&mdash;</td>
-                                    <td>&mdash;</td>
-                                {{ end }}
+                                    </div>
+                                </td>
                             </tr>
                         {{ end }}
                     </tbody>
                 </table>
             </div>
+        {{ else }}
+            <div class="text-center text-muted">
+                <i class="fas fa-fw fa-rocket"></i>
+                <h4>No deployment configured</h4>
+                <p>Complete at least one environment before configuring a deployment.</p>
+            </div>
         {{ end }}
     </div>
 </div>
 {{ end }}
+{{ template "deployment_banner.html" . }}

@@ -450,8 +450,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
 
 			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
-			tasks.GET("/:id/deployment_list", Handler("api.v2.retrieveTaskDeploymentList", s.RetrieveTaskDeploymentList))
-			tasks.GET("/:id/deployment_banner", Handler("api.v2.retrieveTaskDeploymentBanner", s.RetrieveTaskDeploymentBanner))
+			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
 			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
 			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
 			tasks.GET("/:id/versions/options", htmx.Only, Handler("api.v2.listTaskVersionsOptions", s.ListTaskVersionsOptions))
