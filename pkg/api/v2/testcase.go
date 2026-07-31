@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -27,6 +28,7 @@ type TestCase struct {
 	GoldenExample ulid.ULID              `json:"golden_example,omitzero"`
 	Versions      []*TestCaseVersionURLs `json:"versions,omitempty,omitzero"`
 	Latest        *TestCaseVersion       `json:"latest,omitempty,omitzero"`
+	Selected      bool                   `json:"selected,omitzero"`
 }
 
 // Allows versions to be listed for selection.
@@ -80,9 +82,15 @@ type TestCaseList struct {
 // can only specify one of the three.
 type TestCaseListQuery struct {
 	paging.PageQuery
-	Agent      string `json:"agent,omitempty" form:"agent_id"`           // optional agent ID or slug to filter by
-	Task       string `json:"task,omitempty" form:"task_id"`             // optional task ID or slug to filter by
-	Experiment string `json:"experiment,omitempty" form:"experiment_id"` // optional experiment ID or slug to filter by
+	Agent         string            `json:"agent,omitempty" form:"agent_id"`                // optional agent ID or slug to filter by
+	Task          string            `json:"task,omitempty" form:"task_id"`                  // optional task ID or slug to filter by
+	Experiment    string            `json:"experiment,omitempty" form:"experiment_id"`      // optional experiment ID or slug to filter by
+	ContextType   media.Type        `json:"context_type,omitempty" form:"context_type"`     // optional context type to filter by
+	InputModality modality.Modality `json:"input_modality,omitempty" form:"input_modality"` // optional input modality to filter by
+}
+
+type TestCaseVersions struct {
+	TestCaseVersionIDs []ulid.ULID `json:"test_case_version_ids"`
 }
 
 //============================================================================
