@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -475,12 +476,12 @@ func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *er
 func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err          error
-		experimentID any
+		experimentID ulid.ULID
 		comments     []*models.Comment
 		out          *api.CommentList
 	)
 
-	if experimentID, herr = ParseIdentifier(c, "id"); herr != nil {
+	if experimentID, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
@@ -489,17 +490,24 @@ func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusBadRequest, err, "could not parse comment list query")
 	}
 
-	filter := in.Filter(DefaultListOrder).Where("experiment_id", filter.Eq, experimentID)
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not validate comment list query")
+	}
+
+	filter := in.Filter(DefaultListOrder).Where("object_id", filter.Eq, experimentID)
 	if comments, err = s.store.ListComments(ctx, filter); err != nil {
 		return s.ReplyStoreError(err, resource.Comment)
 	}
 
 	out = api.NewCommentList(comments, &in.PageQuery)
+	data := scene.New(c).WithAPIData(out)
+	data["Title"] = "Comments"
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/comments/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLName: "components/comments/list.html",
+		HTMLData: data,
 	})
 	return nil
 }
@@ -507,6 +515,9 @@ func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (he
 func (s *Server) CreateExperimentComment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err          error
+		userID       ulid.ULID
+		claims       *auth.Claims
+		subjectType  auth.SubjectType
 		experimentID ulid.ULID
 		comment      *models.Comment
 	)
@@ -515,11 +526,27 @@ func (s *Server) CreateExperimentComment(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
+	// Get the authentication claims to determine the user identity.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	// Get the user ID from the claims. If no ID is specified or the subject type is
+	// not a user (e.g. an API Key) then return an unauthorized error.
+	if subjectType, userID, err = claims.SubjectID(); err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
 	in := &api.Comment{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse comment data")
 	}
 
+	in.User = &api.User{
+		DTO: api.DTO{
+			ID: userID,
+		},
+	}
 	in.ObjectID = experimentID
 	in.ObjectType = enum.ContentTypeExperiment
 	if err = in.Validate(c.Request.Method); err != nil {

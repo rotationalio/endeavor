@@ -18,7 +18,7 @@
               <i class="fas fa-fw fa-ellipsis-h"></i>
             </a>
             <div class="dropdown-menu dropdown-menu-end">
-              {{ if eq $c.User.ID.String $userID }}
+              {{ if eq $c.User.DTO.ID.String $userID }}
               <button class="dropdown-item" disabled>
                 <i class="fas fa-fw fa-edit"></i>
                 <span>Edit</span>

@@ -1,9 +1,12 @@
 package api
 
 import (
+	"fmt"
+	"html/template"
 	"net/http"
 	"strings"
 
+	"github.com/gomarkdown/markdown"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -17,7 +20,7 @@ type Comment struct {
 	DTO
 	ObjectID   ulid.ULID        `json:"object_id"`          // The ID of the object the comment is associated with
 	ObjectType enum.ContentType `json:"object"`             // The type of object the comment is associated with
-	Content    string           `json:"content"`            // The comment content
+	Content    template.HTML    `json:"content"`            // The comment content
 	ReplyTo    ulid.ULID        `json:"reply_to,omitempty"` // The ID of the comment this comment is replying to
 
 	// Associations
@@ -46,10 +49,12 @@ func NewComment(c *models.Comment) *Comment {
 	}
 
 	out := &Comment{
-		DTO:     DTO{ID: c.ID, Created: c.Created.Time(), Modified: c.Modified.Time()},
-		Content: c.Content,
-		User:    NewUser(c.User),
-		Replies: make([]*Comment, 0, len(c.Replies)),
+		DTO:        DTO{ID: c.ID, Created: c.Created.Time(), Modified: c.Modified.Time()},
+		ObjectID:   c.ObjectID,
+		ObjectType: c.ObjectType,
+		Content:    template.HTML(markdown.ToHTML([]byte(c.Content), nil, nil)),
+		User:       NewUser(c.User),
+		Replies:    make([]*Comment, 0, len(c.Replies)),
 	}
 
 	if c.ReplyTo.Valid {
@@ -79,6 +84,10 @@ func NewCommentList(comments []*models.Comment, query *paging.PageQuery) *Commen
 	return out
 }
 
+func (c *Comment) URL() string {
+	return fmt.Sprintf("/v2/%s/%s/comments/%s", c.ObjectType.Pluralize(), c.ObjectID, c.ID)
+}
+
 //=============================================================================
 // Comment Conversions
 //=============================================================================
@@ -88,7 +97,7 @@ func (c *Comment) Normalize() {
 		return
 	}
 
-	c.Content = strings.TrimSpace(c.Content)
+	c.Content = template.HTML(strings.TrimSpace(string(c.Content)))
 }
 
 func (c *Comment) Model() (*models.Comment, error) {
@@ -103,7 +112,7 @@ func (c *Comment) Model() (*models.Comment, error) {
 		ObjectID:   c.ObjectID,
 		ObjectType: c.ObjectType,
 		UserID:     c.User.DTO.ID,
-		Content:    c.Content,
+		Content:    string(c.Content),
 		ReplyTo:    nullULID(c.ReplyTo),
 	}
 
@@ -152,13 +161,9 @@ func (c *Comment) Validate(method string) (err error) {
 			err = errors.ValidationError(err, errors.ReadOnlyField("user"))
 		}
 
-		if uerr := c.User.Validate(method); uerr != nil {
-			var verrs errors.ValidationErrors
-			if errors.As(uerr, &verrs) {
-				err = errors.ValidationError(err, verrs.Prefix("user")...)
-			} else {
-				err = errors.ValidationError(err, errors.IncorrectField("user", uerr.Error()))
-			}
+		// User ID is required
+		if c.User.DTO.ID.IsZero() {
+			err = errors.ValidationError(err, errors.MissingField("user.id"))
 		}
 	}
 

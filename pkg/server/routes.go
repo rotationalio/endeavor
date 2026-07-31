@@ -327,14 +327,13 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 
-			/*
-				comments := generations.Group("/:id/comments")
-				{
-					comments.GET("", Handler("api.v2.listGenerationComments", s.ListGenerationComments))
-					comments.POST("", Handler("api.v2.createGenerationComment", s.CreateGenerationComment))
-					comments.PUT("/:commentID", Handler("api.v2.updateGenerationComment", s.UpdateGenerationComment))
-					comments.DELETE("/:commentID", Handler("api.v2.deleteGenerationComment", s.DeleteGenerationComment))
-				}*/
+			comments := generations.Group("/:id/comments")
+			{
+				comments.GET("", Handler("api.v2.listGenerationComments", s.ListGenerationComments))
+				comments.POST("", Handler("api.v2.createGenerationComment", s.CreateGenerationComment))
+				comments.PUT("/:commentID", Handler("api.v2.updateGenerationComment", s.UpdateGenerationComment))
+				comments.DELETE("/:commentID", Handler("api.v2.deleteGenerationComment", s.DeleteGenerationComment))
+			}
 
 			// TODO: add "/:id/media" subroutes after v2 media endpoints land.
 			// Use parent-relation helpers similar to provider/models to avoid duplicated wiring.

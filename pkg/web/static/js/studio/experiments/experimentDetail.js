@@ -10,7 +10,7 @@ htmx.onLoad((content) => {
 let isQuillInitialized = false;
 let editor;
 
-document.addEventListener("DOMContentLoaded", (e) => {
+document.addEventListener("htmx:afterSettle", (e) => {
   if (isQuillInitialized) return;
 
   isQuillInitialized = true;
@@ -62,7 +62,7 @@ document.body.addEventListener("htmx:afterSettle", (e) => {
       pre.classList.add('chroma-pre');
     });
   });
-  
+
   const copyPromptBtn = document.querySelectorAll('.copy-prompt-btn');
   copyPromptBtn.forEach(btn => {
     const prompt = btn.parentElement?.nextElementSibling;
