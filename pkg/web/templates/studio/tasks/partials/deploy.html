@@ -53,6 +53,7 @@
                                             </a>
                                             <div class="dropdown-menu dropdown-menu-end">
                                                 {{ if $isLive }}
+                                                <!-- TODO: Ask the backend to provide a similar endpoint that undeploys the experiment being changed. -->
                                                     <button type="button" class="dropdown-item"
                                                         data-bs-toggle="modal" data-bs-target="#deployTaskModal"
                                                         hx-get="/v2/tasks/{{ $taskID }}/versions/options"
