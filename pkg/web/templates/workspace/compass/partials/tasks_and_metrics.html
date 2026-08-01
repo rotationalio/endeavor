@@ -45,7 +45,6 @@
             <!-- Tasks -->
             <div class="card-body tab-content compass-task-tab-content" id="compass-task-tab-content">
               {{ range $i, $t := .Tasks }}
-              {{ $outMime := compassOutputMime $t.TaskOutputType }}
               <div class="tab-pane fade compass-task-pane{{ if eq $i 0 }} show active{{ end }}"
                 id="compass-task-pane-{{ $i }}" role="tabpanel" aria-labelledby="compass-task-tab-{{ $i }}">
                 <div class="d-flex justify-content-between align-items-center">
@@ -65,26 +64,6 @@
                   <label class="form-label fw-semibold" for="compass-task-desc-{{ $i }}">Description</label>
                   <textarea class="form-control" id="compass-task-desc-{{ $i }}" name="tasks[{{ $i }}].description"
                     rows="5" required>{{ $t.TaskDescription }}</textarea>
-                </div>
-                <div class="mb-3">
-                  <label class="form-label fw-semibold" for="compass-task-in-{{ $i }}">Input Type</label>
-                  <select class="form-select" id="compass-task-in-{{ $i }}" name="tasks[{{ $i }}].input_type" required>
-                    <option value="application/json" selected>application/json</option>
-                    <option value="text/plain">text/plain</option>
-                  </select>
-                </div>
-                <div class="mb-4">
-                  <label class="form-label fw-semibold" for="compass-task-out-{{ $i }}">Output Type</label>
-                  <select class="form-select" id="compass-task-out-{{ $i }}" name="tasks[{{ $i }}].output_type">
-                    <option value="text/plain" {{ if eq $outMime "text/plain" }}selected{{ end }}>text/plain</option>
-                    <option value="application/json" {{ if eq $outMime "application/json" }}selected{{ end }}>
-                      application/json</option>
-                    <option value="text/markdown" {{ if eq $outMime "text/markdown" }}selected{{ end }}>text/markdown
-                    </option>
-                    {{ if and (ne $outMime "text/plain") (ne $outMime "application/json") (ne $outMime "text/markdown") }}
-                    <option value="{{ $outMime }}" selected>{{ $outMime }}</option>
-                    {{ end }}
-                  </select>
                 </div>
                 <hr class="my-4" />
                 <!-- Metrics -->
