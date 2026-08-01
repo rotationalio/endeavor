@@ -233,6 +233,9 @@ func (s *Server) setupRoutes() (err error) {
 	// Unauthenticated API Routes
 	// it was converted from v1 by copying the v1 routes and replacing "v1" with
 	// "v2".
+	//
+	// NOTE: When adding an unauthenticated route, also add its path to the public
+	// map in TestV2Auth in pkg/server/common_test.go.
 	v2o := s.router.Group("/v2")
 	{
 		// Status/Heartbeat endpoint
@@ -316,6 +319,7 @@ func (s *Server) setupRoutes() (err error) {
 		experiments := v2a.Group("/experiments")
 		{
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
+			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
 			experiments.PATCH("/:id", Handler("api.v2.patchExperiment", s.UpdateExperiment))
 			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
@@ -334,6 +338,18 @@ func (s *Server) setupRoutes() (err error) {
 				comments.PUT("/:commentID", Handler("api.v2.updateExperimentComment", s.UpdateExperimentComment))
 				comments.DELETE("/:commentID", Handler("api.v2.deleteExperimentComment", s.DeleteExperimentComment))
 			}
+		}
+
+		reviews := v2a.Group("/reviews")
+		{
+			reviews.POST("/batch", Handler("api.v2.inviteReviewers", s.InviteReviewers))
+			reviews.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteReviewModal", s.DeleteReviewModal))
+			reviews.DELETE("/:id", Handler("api.v2.deleteReview", s.DeleteReview))
+		}
+
+		reviewers := v2a.Group("/reviewers", htmx.Only)
+		{
+			reviewers.GET("", Handler("api.v2.listReviewers", s.ListReviewers))
 		}
 
 		// Evaluations provides comparision utilities for experiments on task for the UI only.
@@ -555,219 +571,16 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// Disabled APIv1 Routes.
-	// TODO: remove these once v2 API is completely finished.
-	v1oDisabled := s.router.Group("/v1")
-	{
-		// Status/Heartbeat endpoint
-		v1oDisabled.GET("/status", s.disabledV1Handler)
-
-		// Documentation routes
-		v1oDisabled.GET("/docs/openapi.:ext", s.disabledV1Handler)
-		v1oDisabled.GET("/docs", s.disabledV1Handler)
-
-		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
-		// NOTE: Path should match [mcp.IntegrationOAuthCallbackPath].
-		v1oDisabled.GET("/oauth/callback/mcp", s.disabledV1Handler)
-
-		// Temporary signed download links for Media rows
-		v1oDisabled.GET("/media/secure/:filename", s.disabledV1Handler)
-	}
-	v1aDisabled := s.router.Group("/v1", authenticate)
-	{
-		// Backup endpoint
-		if s.conf.Backup.EnableAPI {
-			v1aDisabled.GET("/backup", s.disabledV1Handler)
-		}
-
-		// Providers endpoint
-		providers := v1aDisabled.Group("/providers")
-		{
-			providers.GET("/llms", s.disabledV1Handler)
-		}
-
-		// LLMs endpoint
-		llms := v1aDisabled.Group("/llms")
-		{
-			llms.GET("", s.disabledV1Handler)
-			llms.POST("", s.disabledV1Handler)
-			llms.GET("/:id", s.disabledV1Handler)
-			llms.PUT("/:id", s.disabledV1Handler)
-			llms.DELETE("/:id", s.disabledV1Handler)
-			llms.GET("/options", s.disabledV1Handler)
-			llms.GET("/:id/preview", s.disabledV1Handler)
-		}
-
-		// Integrations endpoint
-		integrations := v1aDisabled.Group("/integrations")
-		{
-			integrations.GET("", s.disabledV1Handler)
-			integrations.POST("", s.disabledV1Handler)
-			integrations.POST("/:id/oauth/begin", s.disabledV1Handler)
-			integrations.POST("/:id/oauth/cancel", s.disabledV1Handler)
-			integrations.GET("/:id/oauth/status", s.disabledV1Handler)
-			integrations.GET("/:id", s.disabledV1Handler)
-			integrations.PUT("/:id", s.disabledV1Handler)
-			integrations.DELETE("/:id", s.disabledV1Handler)
-			integrations.GET("/:id/refresh", s.disabledV1Handler)
-			integrations.GET("/options", s.disabledV1Handler)
-			integrations.GET("/card", s.disabledV1Handler)
-		}
-
-		// Agents endpoint
-		agents := v1aDisabled.Group("/agents")
-		{
-			agents.GET("", s.disabledV1Handler)
-			agents.POST("", s.disabledV1Handler)
-			agents.GET("/:id", s.disabledV1Handler)
-			agents.PUT("/:id", s.disabledV1Handler)
-			agents.DELETE("/:id", s.disabledV1Handler)
-			agents.GET("/:id/edit", s.disabledV1Handler)
-			agents.GET("/:id/tasks", s.disabledV1Handler)
-			agents.GET("/:id/tasks/experiments", s.disabledV1Handler)
-			agents.GET("/:id/tasks/evaluations", s.disabledV1Handler)
-			agents.GET("/:id/tasks/testcases", s.disabledV1Handler)
-			agents.GET("/:id/tasks/options", s.disabledV1Handler)
-			agents.POST("/:id/tasks", s.disabledV1Handler)
-		}
-
-		// Tasks endpoint
-		tasks := v1aDisabled.Group("/tasks")
-		{
-			tasks.GET("/:id", s.disabledV1Handler)
-			tasks.GET("/:id/edit", s.disabledV1Handler)
-			tasks.PUT("/:id", s.disabledV1Handler)
-			tasks.DELETE("/:id", s.disabledV1Handler)
-			tasks.GET("/:id/experiments", s.disabledV1Handler)
-			tasks.POST("/:id/experiments", s.disabledV1Handler)
-			tasks.GET("/:id/experiments/options", s.disabledV1Handler)
-			tasks.GET("/:id/testcases", s.disabledV1Handler)
-			tasks.GET("/:id/testcases/preview", s.disabledV1Handler)
-			tasks.POST("/:id/testcases", s.disabledV1Handler)
-			tasks.GET("/:id/testcases/download", s.disabledV1Handler)
-			tasks.POST("/:id/testcases/upload", s.disabledV1Handler)
-			tasks.GET("/:id/runs", s.disabledV1Handler)
-			tasks.GET("/:id/metrics", s.disabledV1Handler)
-			tasks.POST("/:id/metrics", s.disabledV1Handler)
-		}
-
-		// Experiments endpoint
-		experiments := v1aDisabled.Group("/experiments")
-		{
-			experiments.GET("/:id", s.disabledV1Handler)
-			experiments.PUT("/:id", s.disabledV1Handler)
-			experiments.PATCH("/:id", s.disabledV1Handler)
-			experiments.DELETE("/:id", s.disabledV1Handler)
-			experiments.POST("/:id/clone", s.disabledV1Handler)
-			experiments.GET("/:id/edit", s.disabledV1Handler)
-			experiments.GET("/:id/generations", s.disabledV1Handler)
-			experiments.GET("/:id/scores", s.disabledV1Handler)
-
-			reviews := experiments.Group("/:id/reviews")
-			{
-				reviews.GET("", s.disabledV1Handler)
-			}
-
-			comments := experiments.Group("/:id/comments", SetParam("ctype", "experiment"))
-			{
-				comments.GET("", s.disabledV1Handler)
-				comments.POST("", s.disabledV1Handler)
-				comments.PUT("/:commentID", s.disabledV1Handler)
-				comments.DELETE("/:commentID", s.disabledV1Handler)
-			}
-		}
-
-		// Media endpoint
-		media := v1aDisabled.Group("/media")
-		{
-			media.GET("", s.disabledV1Handler)
-			media.POST("", s.disabledV1Handler)
-			media.GET("/:id", s.disabledV1Handler)
-			media.PUT("/:id", s.disabledV1Handler)
-			media.DELETE("/:id", s.disabledV1Handler)
-		}
-
-		// Metrics endpoint
-		metrics := v1aDisabled.Group("/metrics")
-		{
-			metrics.GET("/:id", s.disabledV1Handler)
-			metrics.PUT("/:id", s.disabledV1Handler)
-			metrics.DELETE("/:id", s.disabledV1Handler)
-		}
-
-		// Generations endpoint
-		generations := v1aDisabled.Group("/generations")
-		{
-			generations.GET("/:id", s.disabledV1Handler)
-			generations.PUT("/:id", s.disabledV1Handler)
-			generations.GET("/:id/metrics", s.disabledV1Handler)
-
-			comments := generations.Group("/:id/comments", SetParam("ctype", "generation"))
-			{
-				comments.GET("", s.disabledV1Handler)
-				comments.POST("", s.disabledV1Handler)
-				comments.PUT("/:commentID", s.disabledV1Handler)
-				comments.DELETE("/:commentID", s.disabledV1Handler)
-			}
-		}
-
-		// Reviews endpoint
-		reviews := v1aDisabled.Group("/reviews")
-		{
-			reviews.GET("", s.disabledV1Handler)
-			reviews.POST("", s.disabledV1Handler)
-			reviews.POST("/batch", s.disabledV1Handler)
-			reviews.GET("/:id", s.disabledV1Handler)
-			reviews.PUT("/:id", s.disabledV1Handler)
-			reviews.DELETE("/:id", s.disabledV1Handler)
-		}
-
-		reviewers := v1aDisabled.Group("/reviewers")
-		{
-			reviewers.GET("", s.disabledV1Handler)
-		}
-
-		// Evaluations endpoint
-		evaluations := v1aDisabled.Group("/evaluations")
-		{
-			evaluations.GET("", s.disabledV1Handler)
-			evaluations.GET("/summary", s.disabledV1Handler)
-			evaluations.GET("/compare", s.disabledV1Handler)
-		}
-
-		// Feedback endpoint
-		feedback := v1aDisabled.Group("/feedback")
-		{
-			feedback.GET("", s.disabledV1Handler)
-			feedback.POST("", s.disabledV1Handler)
-			feedback.GET("/:id", s.disabledV1Handler)
-			feedback.PUT("/:id", s.disabledV1Handler)
-			feedback.DELETE("/:id", s.disabledV1Handler)
-		}
-
-		// Notifications endpoint
-		notifications := v1aDisabled.Group("/notifications")
-		{
-			notifications.GET("", s.disabledV1Handler)
-			notifications.POST("", s.disabledV1Handler)
-			notifications.GET("/:id", s.disabledV1Handler)
-			notifications.PUT("/:id", s.disabledV1Handler)
-			notifications.PATCH("/:id/read", s.disabledV1Handler)
-			notifications.DELETE("/:id", s.disabledV1Handler)
-		}
-
-		// Dashboard summaries
-		dashboardSummary := v1aDisabled.Group("/dashboard-summary")
-		{
-			dashboardSummary.GET("/main", s.disabledV1Handler)
-		}
-	}
+	// TODO: remove this once we no longer need v1
+	// Keep a compact compatibility response for stale v1 clients and templates.
+	s.router.Any("/v1", s.disabledV1Handler)
+	s.router.Any("/v1/*path", s.disabledV1Handler)
 
 	return nil
 }
 
+// TODO: remove this once we no longer need v1
 // Disables v1 API routes via returning a 503 Service Unavailable error.
-// TODO: remove this once v1 API is completely eliminated.
 func (s *Server) disabledV1Handler(c *gin.Context) {
 	c.JSON(http.StatusServiceUnavailable, api.Reply{Success: false, Error: "v1 API is disabled"})
 }
