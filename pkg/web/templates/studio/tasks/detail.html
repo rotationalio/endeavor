@@ -6,7 +6,7 @@
 {{ define "studio.pageTitle" }}TASK MANAGEMENT{{ end }}
 {{ define "content" }}
 <div>
-  <div hx-get="/v2/tasks/{{ .ID }}" hx-trigger="load, task-updated from:body, experiment-created from:body, metric-created from:body, test_case-created from:body">
+  <div hx-get="/v2/tasks/{{ .ID }}" hx-trigger="load, task-updated from:body, experiment-created from:body, metric-created from:body, test_case-created from:body, task_version-created from:body, task_version-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

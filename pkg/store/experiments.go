@@ -25,7 +25,16 @@ const (
 )
 
 var (
-	nonDeployedExperimentsSQL = ``
+	nonDeployedExperimentsSQL = `
+		SELECT *
+		FROM experiments e
+		WHERE e.task_id = :task_id
+		  AND e.id NOT IN (
+			SELECT tv.experiment_id
+			FROM task_versions tv
+			WHERE tv.task_id = e.task_id
+		  )
+		ORDER BY e.name`
 )
 
 // --- Txn Methods ---
@@ -64,7 +73,7 @@ func (tx *Txn) NonDeployedExperiments(ulidOrSlug any) (out []*models.Experiment,
 	// return crud.Experiments.List(tx.Tx, flt)
 
 	var rows *sql.Rows
-	if rows, err = tx.Query(fmt.Sprintf(nonDeployedExperimentsSQL, taskID)); err != nil {
+	if rows, err = tx.Query(nonDeployedExperimentsSQL, sql.Named("task_id", taskID)); err != nil {
 		return nil, err
 	}
 	defer rows.Close()

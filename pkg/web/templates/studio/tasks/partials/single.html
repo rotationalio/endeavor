@@ -239,13 +239,7 @@
                 </div>
               {{ else if $hasDeployedVersion }}
                 <div>
-                  <h3 class="card-title">This task is live in
-                    {{ $last := sub (len .Environments) 1 }}
-                    {{ range $index, $environment := .Environments }}
-                      {{ if $index }}{{ if eq $index $last }}, and {{ else }}, {{ end }}{{ end }}<span class="badge badge-subtle-success">{{ $environment.Name }}</span>
-                    {{ end }}
-                  </h3>
-                  <p class="text-muted mb-0">Manage each environment individually in the Deployment Configuration below.</p>
+                  <div id="deploymentBanner"></div>
                 </div>
               {{ else }}
                 <div>
@@ -283,7 +277,7 @@
             </div>
           </div>
           {{ else }}
-            <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
+            <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, task_version-created from:body, task_version-deleted from:body, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
               <div class="d-flex justify-content-center">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
@@ -293,7 +287,7 @@
           {{ end }}
 
           <!-- Version History -->
-          <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions" hx-swap="innerHTML transition:true" hx-trigger="load, version-created from:body, version-deleted from:body, version-updated from:body">
+          <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions" hx-swap="innerHTML transition:true" hx-trigger="load, task_version-created from:body, task_version-deleted from:body, task_version-updated from:body">
             <div class="d-flex justify-content-center">
               <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Loading...</span>
