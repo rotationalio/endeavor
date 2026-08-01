@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/x/slugify"
 )
 
 // Licenses are the legal agreements that models are subject to.

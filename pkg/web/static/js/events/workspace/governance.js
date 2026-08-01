@@ -1,7 +1,7 @@
 export function initializeGlobalCatalogRuleEvents() {
-  document.body.addEventListener("global-catalog-rule-created", (e) => {
+  document.body.addEventListener("mgp-created", (e) => {
     const elt = e.detail?.elt;
-    if (elt?.id !== "addGlobalCatalogRuleForm") return;
+    if (elt?.id !== "addGovernancePolicyForm") return;
 
     const modal = bootstrap.Modal.getInstance(
       document.getElementById("addGlobalCatalogRuleModal"),
