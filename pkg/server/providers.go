@@ -611,9 +611,15 @@ func (s *Server) ListProviderModels(ctx context.Context, c *gin.Context) (herr *
 		return herr
 	}
 
-	// TODO: HTMX negotiation for provider models
+	htmlData := scene.New(c).WithAPIData(models)
+	htmlData["ProviderID"] = id
 
-	c.JSON(http.StatusOK, models)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     models,
+		HTMLName: "workspace/providers/partials/model-catalog/list.html",
+		HTMLData: htmlData,
+	})
 	return nil
 }
 
