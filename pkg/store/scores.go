@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
@@ -13,13 +14,6 @@ import (
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
-
-//
-// TODO: score aggregation and batch write helpers may be added here later, e.g.:
-//   - UpsertScoresForReview(reviewer, generation, []metric scores) in one txn
-//   - ListScoresByGeneration / aggregate averages or counts by metric
-//   - CountCompletedScoresForReview(review_id) for review progress UI
-// v1 stored JSON scores on feedback/generations; v2 uses this normalized table.
 
 //===========================================================================
 // Txn Methods
@@ -37,6 +31,27 @@ func (tx *Txn) CreateScore(row *models.Score) (sql.Result, error) {
 		return b.CreateScore(row)
 	}
 	return crud.Scores.Create(tx.Tx, row)
+}
+
+// UpsertScore creates a score or updates the existing row identified by the
+// reviewer, generation, and metric composite key.
+func (tx *Txn) UpsertScore(row *models.Score) error {
+	if b, ok := tx.Tx.(ScoreStore); ok {
+		return b.UpsertScore(row)
+	}
+
+	current, err := tx.RetrieveScore(row.ReviewerID, row.GenerationID, row.MetricID)
+	if err != nil {
+		if errors.Is(err, tidal.ErrNotFound) {
+			_, err = tx.CreateScore(row)
+			return err
+		}
+		return err
+	}
+
+	current.ReviewID = row.ReviewID
+	current.Score = row.Score
+	return tx.UpdateScore(current)
 }
 
 func (tx *Txn) RetrieveScore(reviewerID, generationID, metricID ulid.ULID) (*models.Score, error) {
@@ -89,6 +104,13 @@ func (s *Store) CreateScore(ctx context.Context, row *models.Score) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.CreateScore(row)
 		return err
+	})
+}
+
+// UpsertScore creates or updates one score in a transaction.
+func (s *Store) UpsertScore(ctx context.Context, row *models.Score) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpsertScore(row)
 	})
 }
 

@@ -25,6 +25,7 @@ type Metric struct {
 	MaxScore    float64         `json:"max_score,omitempty"`
 	MinScore    float64         `json:"min_score,omitempty"`
 	Step        float64         `json:"step,omitempty"`
+	System      bool            `json:"system,omitempty"`
 	Value       *float64        `json:"value,omitempty"`
 }
 
@@ -59,6 +60,7 @@ func NewMetric(m *models.Metric) *Metric {
 		MaxScore:    m.MaxScore,
 		MinScore:    m.MinScore,
 		Step:        m.Step,
+		System:      m.System,
 		Value:       nil, // This comes from feedback not from the metric itself
 	}
 

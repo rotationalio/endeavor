@@ -18,6 +18,7 @@ const (
 	ListScores    = "ListScores"
 	CreateScore   = "CreateScore"
 	RetrieveScore = "RetrieveScore"
+	UpsertScore   = "UpsertScore"
 	UpdateScore   = "UpdateScore"
 	DeleteScore   = "DeleteScore"
 )
@@ -47,6 +48,17 @@ func (s *Store) RetrieveScore(reviewerID, generationID, metricID ulid.ULID) (*mo
 		return s.OnRetrieveScore(reviewerID, generationID, metricID)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveScore))
+}
+
+func (s *Store) UpsertScore(row *models.Score) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpsertScore != nil {
+		s.calls[UpsertScore]++
+		return s.OnUpsertScore(row)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpsertScore))
 }
 
 func (s *Store) UpdateScore(row *models.Score) error {

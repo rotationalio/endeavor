@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -32,6 +33,20 @@ func ParseULID(c *gin.Context, param string) (id ulid.ULID, _ *errors.HTTPError)
 		return id, api.Error(http.StatusNotFound, err, "unknown endeavor resource id")
 	}
 	return id, nil
+}
+
+// userFromClaims returns the authenticated user ID from the request claims.
+func userFromClaims(c *gin.Context) (ulid.ULID, *errors.HTTPError) {
+	claims, err := auth.GetClaims(c)
+	if err != nil {
+		return ulid.ULID{}, api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	subjectType, userID, err := claims.SubjectID()
+	if err != nil || subjectType != auth.SubjectUser || userID.IsZero() {
+		return ulid.ULID{}, api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+	return userID, nil
 }
 
 // ParseIdentifier parses the required ULID or slug URL path parameter. If it fails to
