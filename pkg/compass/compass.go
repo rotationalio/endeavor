@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
@@ -68,7 +67,6 @@ type GenerateTasksAndMetricsRequest struct {
 type Task struct {
 	Task            string   `json:"task"`
 	TaskDescription string   `json:"taskDescription"`
-	TaskOutputType  string   `json:"taskOutputType"`
 	Metrics         []Metric `json:"metrics"`
 }
 
@@ -133,10 +131,14 @@ type GenerateExperimentsRequest struct {
 type AvailableLLMs []string
 
 type Experiment struct {
-	Name         string       `json:"name"`
-	SystemPrompt string       `json:"systemPrompt"`
-	UserPrompt   string       `json:"userPrompt"`
-	LLMSelection LLMSelection `json:"llmSelection"`
+	Name           string       `json:"name"`
+	InputType      string       `json:"inputType"`
+	InputModality  string       `json:"inputModality"`
+	OutputType     string       `json:"outputType"`
+	OutputModality string       `json:"outputModality"`
+	SystemPrompt   string       `json:"systemPrompt"`
+	UserPrompt     string       `json:"userPrompt"`
+	LLMSelection   LLMSelection `json:"llmSelection"`
 }
 
 type LLMSelection struct {
@@ -196,15 +198,11 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 		Title: tc.Name,
 	}
 
-	// Try to parse the test case as JSON.
-	var jsonData json.RawMessage
-	if err := json.Unmarshal([]byte(tc.TestCase), &jsonData); err == nil {
-		form.Context = api.NestedJSON(jsonData)
+	// Infer if this is a JSON object or a plain text string.
+	form.Context = tc.TestCase
+	if json.Valid([]byte(tc.TestCase)) {
 		form.ContextType = media.ApplicationJSON
 	} else {
-		// Assume this is a plain text string.
-		// Plain text strings must be quoted to be valid JSON.
-		form.Context = api.NestedJSON(json.RawMessage(fmt.Sprintf(`"%s"`, tc.TestCase)))
 		form.ContextType = media.TextPlain
 	}
 

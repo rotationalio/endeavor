@@ -62,7 +62,8 @@ type TestCaseAttachment struct {
 type TestCaseForm struct {
 	Title       string     `json:"title"`                // required title of the test case
 	Description string     `json:"description,omitzero"` // optional description of the test case
-	Context     NestedJSON `json:"context"`              // renders the prompt template, must be empty object
+	Context     string     `json:"context"`              // renders the prompt template, must be empty object
+	ContextJSON NestedJSON `json:"context_json"`         // renders the prompt template as a JSON object
 	ContextType media.Type `json:"context_type"`         // must be a text media type
 
 	// Attachments must be created using the media API and associated with the test case version.
@@ -236,9 +237,14 @@ func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion
 	}
 
 	tv = &models.TestCaseVersion{
-		Context:     nullJSON(t.Context),
 		ContextType: t.ContextType,
 	}
+
+	var data json.RawMessage
+	if data, err = t.encodeContext(); err != nil {
+		return nil, nil, err
+	}
+	tv.Context = nullJSON(NestedJSON(data))
 
 	return tc, tv, nil
 }
@@ -250,11 +256,22 @@ func (t *TestCaseForm) Normalize() {
 
 	t.Title = strings.TrimSpace(t.Title)
 	t.Description = strings.TrimSpace(t.Description)
+	t.Context = strings.TrimSpace(t.Context)
 
 	// Remove all zero valued IDs from the attachments slice.
 	t.Attachments = slices.DeleteFunc(t.Attachments, func(id ulid.ULID) bool {
 		return id.IsZero()
 	})
+}
+
+func (t *TestCaseForm) encodeContext() (data json.RawMessage, err error) {
+	if t.ContextType.IsApplication() {
+		if !json.Valid([]byte(t.Context)) {
+			return nil, errors.New("expected a valid JSON object")
+		}
+		return json.RawMessage(t.Context), nil
+	}
+	return json.Marshal(t.Context)
 }
 
 func (t *TestCaseForm) Validate(method string) (err error) {
@@ -264,7 +281,7 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("title"))
 	}
 
-	if t.Context.IsZero() {
+	if t.Context == "" {
 		err = errors.ValidationError(err, errors.MissingField("context"))
 	}
 
@@ -278,6 +295,10 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 			if (!t.ContextType.IsText() && !t.ContextType.IsApplication()) || t.ContextType.IsUnknown() {
 				err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
 			}
+		}
+
+		if _, cerr := t.encodeContext(); cerr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("context", cerr.Error()))
 		}
 	}
 

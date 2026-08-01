@@ -1,14 +1,32 @@
 {{ with .PolicyTypeSelectList }}
-<!-- TODO: this is a placeholder, update it to fit with the policy add form -->
-<div id="governancePolicyTypeContainer">
-    <label for="governancePolicyType" class="form-label fw-semibold">Policy type<span class="text-danger">*</span></label>
-    <select id="governancePolicyType" class="form-select select2" required hx-get=""
-        hx-target="#governancePolicyInputContainer" hx-swap="innerHTML" hx-trigger="policy-type-change">
-        <option value="">Select a policy type...</option>
-        {{ range .Types }}
-        <option value="{{ .Value }}">{{ .Name }}</option>
-        {{ end }}
-    </select>
-    <div id="governancePolicyInputContainer" class="mt-4"></div>
+<div class="modal-body">
+    <form id="addGovernancePolicyForm" hx-post="/v2/models/governance" hx-ext="form-json" hx-swap="none" hx-validate="true">
+        <div class="mb-4">
+            <label for="governancePolicyName" class="form-label fw-semibold">Policy name<span class="text-danger">*</span></label>
+            <input id="governancePolicyName" name="name" class="form-control" required>
+        </div>
+        <!-- Governance policy type -->
+        <div class="mb-4" id="governancePolicyTypeContainer">
+            <label for="governancePolicyType" class="form-label fw-semibold">Policy type<span class="text-danger">*</span></label>
+            <select id="governancePolicyType" name="policy_type" class="form-select select2" required hx-get=""
+                hx-target="#ruleInputContainer" hx-swap="innerHTML" hx-trigger="policy-type-change">
+                <option value="">Select a policy type...</option>
+                {{ range .Types }}
+                <option value="{{ .Value }}">{{ .Name }}</option>
+                {{ end }}
+            </select>
+        </div>
+        <!-- Rule Input Container -->
+        <div id="ruleInputContainer"></div>
+        <!-- Note -->
+        <div class="form-text mb-4" id="noteContainer">
+            <p class="mb-0">Note (optional)</p>
+            <textarea id="note" name="description" class="form-control" rows="3"
+                placeholder="Explain why this rule exists..."></textarea>
+        </div>
+        <div class="d-flex justify-content-end">
+            <button type="submit" id="addRuleButton" class="btn btn-primary">Add Rule</button>
+        </div>
+    </form>
 </div>
 {{ end }}

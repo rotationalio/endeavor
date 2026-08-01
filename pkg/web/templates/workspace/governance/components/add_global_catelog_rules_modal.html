@@ -1,0 +1,13 @@
+{{ define "addGlobalCatalogRuleModal" }}
+<div id="addGlobalCatalogRuleModal" class="modal fade" tabindex="-1" aria-labelledby="addGlobalCatalogRuleModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Global Catalog Rule</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div hx-get="/v2/models/governance/types" hx-trigger="shown.bs.modal from:#addGlobalCatalogRuleModal"></div>
+    </div>
+  </div>
+</div>
+{{ end }}
