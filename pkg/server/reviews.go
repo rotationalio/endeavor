@@ -38,6 +38,9 @@ func (s *Server) ListExperimentReviews(ctx context.Context, c *gin.Context) (her
 	if err = c.ShouldBindQuery(query); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse review list query")
 	}
+	if err = query.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "invalid review list query")
+	}
 	query.ExperimentID = experimentID
 
 	if reviews, err = s.reviewViews(ctx, experimentID); err != nil {
@@ -74,18 +77,25 @@ func (s *Server) ListReviewers(ctx context.Context, c *gin.Context) (herr *error
 		if _, err = tx.RetrieveExperiment(experimentID); err != nil {
 			return err
 		}
+
 		if reviewCur, err = tx.ListReviews(filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
 			return err
 		}
 		if reviews, err = reviewCur.List(); err != nil {
+			reviewCur.CloseRows()
 			return err
 		}
+		reviewCur.CloseRows()
+
 		if userCur, err = tx.ListUsers(filter.New()); err != nil {
 			return err
 		}
 		if users, err = userCur.List(); err != nil {
+			userCur.CloseRows()
 			return err
 		}
+		userCur.CloseRows()
+
 		return nil
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
@@ -247,23 +257,32 @@ func (s *Server) reviewViews(ctx context.Context, experimentID ulid.ULID) (out [
 		if revCur, err = tx.ListReviews(filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
 			return err
 		}
+
 		if reviews, err = revCur.List(); err != nil {
+			revCur.CloseRows()
 			return err
 		}
+		revCur.CloseRows()
 
 		if genCur, err = tx.ListGenerations(filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
 			return err
 		}
+
 		if generations, err = genCur.List(); err != nil {
+			genCur.CloseRows()
 			return err
 		}
+		genCur.CloseRows()
 
 		if metCur, err = tx.ListMetricsForTask(experiment.TaskID, filter.New()); err != nil {
 			return err
 		}
+
 		if metrics, err = metCur.List(); err != nil {
+			metCur.CloseRows()
 			return err
 		}
+		metCur.CloseRows()
 
 		humanMetrics := make(map[ulid.ULID]struct{})
 		for _, metric := range metrics {
@@ -293,8 +312,10 @@ func (s *Server) reviewViews(ctx context.Context, experimentID ulid.ULID) (out [
 				return err
 			}
 			if scores, err = scoCur.List(); err != nil {
+				scoCur.CloseRows()
 				return err
 			}
+			scoCur.CloseRows()
 
 			completed := int64(0)
 			for _, score := range scores {
