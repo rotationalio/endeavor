@@ -303,6 +303,7 @@ type Store struct {
 	OnListScores    func(filter.ListFilter) (tidal.Cursor[*models.Score], error)
 	OnCreateScore   func(*models.Score) (sql.Result, error)
 	OnRetrieveScore func(ulid.ULID, ulid.ULID, ulid.ULID) (*models.Score, error)
+	OnUpsertScore   func(*models.Score) error
 	OnUpdateScore   func(*models.Score) error
 	OnDeleteScore   func(ulid.ULID, ulid.ULID, ulid.ULID) (sql.Result, error)
 

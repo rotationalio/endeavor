@@ -319,8 +319,11 @@ func (s *Server) reviewViews(ctx context.Context, experimentID ulid.ULID) (out [
 
 			completed := int64(0)
 			for _, score := range scores {
-				if _, ok := generationIDs[score.GenerationID]; ok {
-					if _, ok = humanMetrics[score.MetricID]; ok {
+				if score.ReviewID.Valid && score.ReviewID.ULID == review.ID {
+					if _, ok := generationIDs[score.GenerationID]; !ok {
+						continue
+					}
+					if _, ok := humanMetrics[score.MetricID]; ok {
 						completed++
 					}
 				}

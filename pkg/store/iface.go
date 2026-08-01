@@ -410,6 +410,8 @@ type ScoreStore interface {
 	ListScores(filter.ListFilter) (tidal.Cursor[*models.Score], error)
 	CreateScore(*models.Score) (sql.Result, error)
 	RetrieveScore(reviewerID, generationID, metricID ulid.ULID) (*models.Score, error)
+	// UpsertScore creates or updates a score by its composite key.
+	UpsertScore(*models.Score) error
 	UpdateScore(*models.Score) error
 	DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error)
 }

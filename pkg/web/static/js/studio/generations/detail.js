@@ -7,11 +7,13 @@ import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 document.body.addEventListener("feedback-updated", () => {
   const successMessage = document.getElementById("success-message");
   const feedbackSubmitBtn = document.getElementById("feedback-submit-btn");
+  const feedbackForm = document.querySelector("form[hx-post*='/feedback']");
 
   successMessage.classList.remove("d-none");
   feedbackSubmitBtn.classList.remove("btn-primary");
   feedbackSubmitBtn.classList.add("btn-success");
   feedbackSubmitBtn.textContent = 'Feedback saved!';
+  feedbackForm?.reset();
 
   setTimeout(() => {
     successMessage.classList.add("d-none");
