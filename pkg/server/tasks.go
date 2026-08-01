@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -287,7 +288,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 			// Retrieve the latest task version deployed to this environment.
 			var deployed *models.DeployedTask
 			if deployed, err = tx.LatestDeployedTask(taskID, env.ID); err != nil {
-				if !errors.Is(err, errors.ErrNotFound) {
+				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
 					return s.ReplyStoreError(err, resource.DeployedTask)
 				}
 			}
@@ -304,7 +305,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/tasks/partials/deployment.html",
+		HTMLName: "studio/tasks/partials/deploy.html",
 		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
@@ -386,7 +387,7 @@ func (s *Server) ListTaskVersionsOptions(ctx context.Context, c *gin.Context) (h
 		return err.(*errors.HTTPError)
 	}
 
-	c.HTML(http.StatusOK, "studio/tasks/partials/deploy.html", scene.New(c).WithAPIData(out))
+	c.HTML(http.StatusOK, "studio/tasks/forms/deploy.html", scene.New(c).WithAPIData(out))
 	return nil
 }
 

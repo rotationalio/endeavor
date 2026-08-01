@@ -1,6 +1,6 @@
-{{ define "catalog" }}
-<!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
-<div class="tab-pane" id="catalog" role="tabpanel">
+{{ $providerID := .ProviderID }}
+{{ with .ModelList }}
+<div>
     <div class="mb-3 card">
         <div class="card-body">
             <section>
@@ -8,14 +8,10 @@
                 <p class="mb-0 fs-4 text-muted">Models available from this provider and their capabilities.</p>
             </section>
             <div class="d-none d-flex gap-2 ms-2" id="model-catalog-actions">
-                <button type="button" class="btn btn-outline-secondary" id="hideBlockedButton">
-                    <i class="fas fa-eye-slash"></i>
-                    <span>Hide Blocked</span>
-                </button>
                 <button type="button" class="btn btn-outline-secondary" id="refreshButton"
-                    hx-get="catalog"
-                    hx-target="#catalog"
-                    hx-swap="outerHTML"
+                    hx-post="/v2/providers/{{ $providerID }}/refresh-catalog"
+                    hx-on::after-request="htmx.trigger('#catalog', 'load')"
+                    hx-swap="none"
                     hx-disabled-elt="this">
                     <i class="fas fa-refresh"></i>
                     <span>Refresh</span>
@@ -26,48 +22,43 @@
                     <tr>
                         <th>Model</th>
                         <th>Slug</th>
-                        <th>Version</th>
-                        <th>Type</th>
+                        <th>Author</th>
+                        <th>Description</th>
+                        <th>Provider</th>
+                        <th>Modalities</th>
                         <th>Size</th>
-                        <th>Licensor</th>
-                        <th>License</th>
-                        <th>Allowed Parameters</th>
+                        <th>Context</th>
                         <th>Input/Output Cost</th>
-                        <th>Energy Usage</th>
+                        <th>API Type</th>
                     </tr>
                 </thead>
                 <tbody>
                     {{ range .Models }}
-                        <tr {{ if .Blocked }}class="opacity-50 blocked-model"{{ end }}>
+                        <tr>
                             <td class="fw-semibold">
-                                {{ .Name }}
-                                {{ if .RuleNote }}
-                                    <div class="text-danger small">
-                                        {{ .RuleNote }}
-                                    </div>
-                                {{ end }}
+                                {{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}
                             </td>
                             <td>
                                 <code>
-                                    {{ .Slug }}
+                                    {{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}
                                 </code>
                             </td>
-                            <td>{{ .Version }}</td>
+                            <td>{{ if .Author }}{{ .Author }}{{ else }}&mdash;{{ end }}</td>
+                            <td>
+                                <div style="max-width: 20rem; max-height: 4rem; overflow-y: auto; white-space: normal;">
+                                    {{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}
+                                </div>
+                            </td>
+                            <td>{{ if .ProviderName }}{{ .ProviderName }}{{ else }}&mdash;{{ end }}</td>
                             <td>
                                 <span class="badge badge-subtle-secondary">
-                                    {{ .Type }}
+                                    {{ if .InputModality }}{{ .InputModality }}{{ else }}&mdash;{{ end }} / {{ if .OutputModality }}{{ .OutputModality }}{{ else }}&mdash;{{ end }}
                                 </span>
                             </td>
-                            <td>{{ .Size }}</td>
-                            <td>{{ .Licensor }}</td>
-                            <td>{{ .License }}</td>
-                            <td>
-                                <code>
-                                    {{ join ", " .AllowedParameters }}
-                                </code>
-                            </td>
-                            <td>{{ .InputCost }} / {{ .OutputCost }} per 1M tokens</td>
-                            <td>{{ .EnergyUsage }}</td>
+                            <td>{{ if .Size }}{{ .Size }}{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ if .ContextSize }}{{ .ContextSize }}{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }} per 1M tokens</td>
+                            <td>{{ if .APIType }}{{ .APIType }}{{ else }}&mdash;{{ end }}</td>
                         </tr>
                     {{ end }}
                 </tbody>
