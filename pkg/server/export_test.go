@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -48,6 +49,11 @@ func (s *Server) Store() *store.Store {
 // HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests.
 func (s *Server) HTTPHandler() http.Handler {
 	return s.router
+}
+
+// Routes returns the registered routes for server integration tests.
+func (s *Server) Routes() []gin.RouteInfo {
+	return s.router.Routes()
 }
 
 //=============================================================================
