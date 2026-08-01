@@ -75,13 +75,6 @@
                                                         <i class="align-middle fas fa-fw fa-play"></i>
                                                         <span class="align-middle">Deploy</span>
                                                     </button>
-                                                    <button type="button" class="dropdown-item"
-                                                        data-bs-toggle="modal" data-bs-target="#deployTaskModal"
-                                                        hx-get="/v2/tasks/{{ $taskID }}/versions/options"
-                                                        hx-target="#deployTaskModalContent" hx-swap="innerHTML">
-                                                        <i class="align-middle far fa-fw fa-edit"></i>
-                                                        <span class="align-middle">Change</span>
-                                                    </button>
                                                 {{ end }}
                                             </div>
                                         </div>
