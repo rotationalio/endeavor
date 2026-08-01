@@ -54,10 +54,9 @@
                                             <div class="dropdown-menu dropdown-menu-end">
                                                 {{ if $isLive }}
                                                     <button type="button" class="dropdown-item"
-                                                        hx-put="/v2/tasks/versions/{{ .Version.ID }}"
-                                                        hx-ext="form-json"
-                                                        hx-vals='{"environments":["{{ .Environment }}"]}'
-                                                        hx-swap="none">
+                                                        data-bs-toggle="modal" data-bs-target="#deployTaskModal"
+                                                        hx-get="/v2/tasks/{{ $taskID }}/versions/options"
+                                                        hx-target="#deployTaskModalContent" hx-swap="innerHTML">
                                                         <i class="align-middle far fa-fw fa-edit"></i>
                                                         <span class="align-middle">Change</span>
                                                     </button>
