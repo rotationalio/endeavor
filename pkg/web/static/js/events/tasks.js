@@ -25,4 +25,15 @@ export function initializeTaskModalEvents() {
     editModal.hide();
     elt.reset();
   });
+
+  document.body.addEventListener("task_version-created", (e) => {
+    const elt = e.detail?.elt;
+    if (elt?.id !== "deployTaskForm") {
+      return;
+    }
+
+    // Close the deploy modal after the version and deployments have been created.
+    bootstrap.Modal.getInstance(document.getElementById("deployTaskModal"))?.hide();
+    elt.reset();
+  });
 };
