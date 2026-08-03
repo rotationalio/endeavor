@@ -83,6 +83,7 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
 		return herr
 	}
+	out.TaskID = c.Param("id")
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -627,14 +628,22 @@ func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *e
 }
 
 // Uploads a zip file containing test case crates to the server, unpacking them
-// into the database as new test cases, versions, and attachments.
+// into the database as new test cases, versions, and attachments. If task_id is
+// supplied, each imported test case is also associated with that task.
 func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		fh    *multipart.FileHeader
-		f     multipart.File
-		crate *requisition.TestCaseCrate
-		err   error
+		fh     *multipart.FileHeader
+		f      multipart.File
+		crate  *requisition.TestCaseCrate
+		taskID ulid.ULID
+		err    error
 	)
+
+	if taskIDString := c.PostForm("task_id"); taskIDString != "" {
+		if taskID, err = ulid.Parse(taskIDString); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse task ID")
+		}
+	}
 
 	if fh, err = c.FormFile("file"); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not find form file")
@@ -650,8 +659,18 @@ func (s *Server) UploadTestCases(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	svc := requisition.Open(s.store, s.blobs)
-	if err = svc.ImportTestCases(ctx, crate); err != nil {
+	if taskID.IsZero() {
+		err = svc.ImportTestCases(ctx, crate)
+	} else {
+		err = svc.ImportTestCasesForTask(ctx, taskID, crate)
+	}
+	if err != nil {
 		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, resource.TestCase)
+		return nil
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"testcases": crate.Len()})
