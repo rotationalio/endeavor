@@ -40,7 +40,8 @@ type ModelGovernancePolicyList struct {
 	Policies []*ModelGovernancePolicy `json:"policies"`
 }
 
-// ModelGovernancePolicyListQuery binds list query parameters for governance policies.
+// ModelGovernancePolicyListQuery binds list query parameters for governance
+// policies. If OnlyGlobal is true then ProviderID is ignored.
 type ModelGovernancePolicyListQuery struct {
 	paging.PageQuery
 	ProviderID ulid.ULID `json:"provider_id,omitzero" form:"provider_id"`
@@ -196,11 +197,10 @@ func NewPolicyFormOptions(policyType enum.PolicyType) *PolicyFormOptions {
 func (q *ModelGovernancePolicyListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	f := q.PageQuery.Filter(defaultOrder...)
 
+	// Only one of these provider_id filters is allowed
 	if q.OnlyGlobal {
 		f = f.And("provider_id", filter.Is, filter.Null)
-	}
-
-	if !q.ProviderID.IsZero() {
+	} else if !q.ProviderID.IsZero() {
 		f = f.And("provider_id", filter.Eq, q.ProviderID)
 	}
 
