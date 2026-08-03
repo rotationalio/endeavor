@@ -197,18 +197,18 @@ func (q *ModelGovernancePolicyListQuery) Filter(defaultOrder ...string) *filter.
 	f := q.PageQuery.Filter(defaultOrder...)
 
 	if q.OnlyGlobal {
-		f = f.Where("provider_id", filter.Is, filter.Null)
+		f = f.And("provider_id", filter.Is, filter.Null)
 	}
 
 	if !q.ProviderID.IsZero() {
-		f = f.Where("provider_id", filter.Eq, q.ProviderID)
+		f = f.And("provider_id", filter.Eq, q.ProviderID)
 	}
 
 	if q.Active != nil {
 		if *q.Active {
-			f = f.Where("active", filter.Is, filter.True)
+			f = f.And("active", filter.Is, filter.True)
 		} else {
-			f = f.Where("active", filter.Is, filter.False)
+			f = f.And("active", filter.Is, filter.False)
 		}
 	}
 
