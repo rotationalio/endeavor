@@ -41,7 +41,7 @@ func (tx *Txn) ListMetricsForTask(taskIDorSlug any, filter *filter.Filter) (_ ti
 		return nil, err
 	}
 
-	filter = filter.Where("task_id", tidal.Eq, taskID)
+	filter = filter.And("task_id", tidal.Eq, taskID)
 	return crud.Metrics.List(tx.Tx, filter)
 }
 
@@ -55,7 +55,7 @@ func (tx *Txn) ListSystemMetricsForTask(taskIDorSlug any, f *filter.Filter) (out
 		return nil, err
 	}
 
-	f = filter.Where("task_id", tidal.Eq, taskID).And("is_system", tidal.Eq, tidal.True)
+	f = f.And("task_id", tidal.Eq, taskID).And("is_system", tidal.Eq, tidal.True)
 	query := listSystemMetricsForTaskSQL + f.Clause()
 
 	var rows *sql.Rows
