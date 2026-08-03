@@ -93,7 +93,7 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter,
 
 	// Filter by context type if provided
 	if !contextType.IsUnknown() {
-		query = query.Where("tcv.context_type", filter.Eq, contextType.String())
+		query = query.And("tcv.context_type", filter.Eq, contextType.String())
 	}
 
 	// Execute the test case query joining the associated task test cases table.
