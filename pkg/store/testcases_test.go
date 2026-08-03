@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
@@ -115,23 +116,25 @@ func (s *storeSuite) TestListTestCasesForTaskPreservesTaskIDFilter() {
 
 	// Ensure that each task only lists it's own test cases
 
+	q := &api.TestCaseListQuery{}
+
 	rows, err := s.Store.ListTestCasesForTask(
 		ctx,
-		sql.Named("id", task.ID),
-		filter.Where("task_id", filter.Eq, task.ID),
+		sql.Named("task_id", task.ID),
+		q.Filter(),
 		media.Type(testCaseVersion.ContextType),
 	)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
-	require.Equal(t, rows[0].ID, task.ID)
+	require.Equal(t, testCase.ID, rows[0].ID, "associated to the wrong test case ID")
 
 	rows, err = s.Store.ListTestCasesForTask(
 		ctx,
-		sql.Named("id", task.ID),
-		filter.Where("task_id", filter.Eq, otherTask.ID),
-		media.Type(testCaseVersion.ContextType),
+		sql.Named("task_id", otherTask.ID),
+		q.Filter(),
+		media.Type(otherCaseVersion.ContextType),
 	)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
-	require.Equal(t, rows[0].ID, otherTask.ID)
+	require.Equal(t, otherCase.ID, rows[0].ID, "associated to the wrong test case ID")
 }
