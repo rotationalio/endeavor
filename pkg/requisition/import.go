@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -17,6 +18,19 @@ import (
 
 // ImportTestCases inserts a crate into the database, creating new rows for every object.
 func (s *Service) ImportTestCases(ctx context.Context, crate *TestCaseCrate) error {
+	return s.importTestCases(ctx, ulid.ULID{}, crate)
+}
+
+// ImportTestCasesForTask inserts a crate into the database and associates every
+// imported test case with the supplied task.
+func (s *Service) ImportTestCasesForTask(ctx context.Context, taskID ulid.ULID, crate *TestCaseCrate) error {
+	if taskID.IsZero() {
+		return fmt.Errorf("requisition: task ID is required")
+	}
+	return s.importTestCases(ctx, taskID, crate)
+}
+
+func (s *Service) importTestCases(ctx context.Context, taskID ulid.ULID, crate *TestCaseCrate) error {
 	if crate == nil {
 		return fmt.Errorf("requisition: nil crate")
 	}
@@ -26,7 +40,7 @@ func (s *Service) ImportTestCases(ctx context.Context, crate *TestCaseCrate) err
 
 	return s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		for _, exported := range crate.Cases {
-			if err := s.importCrateTestCase(ctx, tx, exported); err != nil {
+			if err := s.importCrateTestCase(ctx, tx, taskID, exported); err != nil {
 				return err
 			}
 		}
@@ -34,7 +48,7 @@ func (s *Service) ImportTestCases(ctx context.Context, crate *TestCaseCrate) err
 	})
 }
 
-func (s *Service) importCrateTestCase(ctx context.Context, tx *store.Txn, exported CrateTestCase) error {
+func (s *Service) importCrateTestCase(ctx context.Context, tx *store.Txn, taskID ulid.ULID, exported CrateTestCase) error {
 	testCase := importTestCase(exported.Case)
 	if _, err := tx.CreateTestCase(testCase); err != nil {
 		return err
@@ -46,6 +60,15 @@ func (s *Service) importCrateTestCase(ctx context.Context, tx *store.Txn, export
 	}
 	if _, err := tx.CreateTestCaseVersion(version); err != nil {
 		return err
+	}
+
+	if !taskID.IsZero() {
+		if _, err := tx.CreateTaskTestCase(&models.TaskTestCase{
+			TaskID:     taskID,
+			TestCaseID: testCase.ID,
+		}); err != nil {
+			return err
+		}
 	}
 
 	for _, attachment := range exported.Case.Attachments {
