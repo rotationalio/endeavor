@@ -13,7 +13,7 @@ import (
 // A result is the output of a task execution.
 type Result struct {
 	Usage        Usage
-	LLM          LLM
+	LLM          Model
 	Output       any
 	MimeType     media.Type
 	Capabilities Capabilities

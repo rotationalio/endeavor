@@ -18,7 +18,7 @@ func NewExperiment() *models.Experiment {
 		TaskID:         TaskID,
 		UsageID:        ulid.NullULID{},
 		ModelID:        ulid.NullULID{ULID: ModelID, Valid: true},
-		InputType:      sql.NullString{String: "application/json", Valid: true},
+		ContextType:      sql.NullString{String: "application/json", Valid: true},
 		InputModality:  1,
 		InputSchemaID:  ulid.NullULID{},
 		OutputType:     sql.NullString{String: "text/plain", Valid: true},
@@ -37,7 +37,7 @@ func UpdateExperiment(e *models.Experiment) {
 	e.Status = enum.ExperimentStatusReady
 	e.UsageID = ulid.NullULID{}
 	e.ModelID = ulid.NullULID{ULID: ModelID, Valid: true}
-	e.InputType = sql.NullString{String: "application/xml", Valid: true}
+	e.ContextType = sql.NullString{String: "application/xml", Valid: true}
 	e.InputModality = 3
 	e.InputSchemaID = ulid.NullULID{}
 	e.OutputType = sql.NullString{String: "text/html", Valid: true}

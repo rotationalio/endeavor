@@ -171,10 +171,10 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 
 	// Create the request object to send the first LLM message.
 	request := &Request{
-		Model:        task.LLM.Slug,
-		Params:       params.New(task.LLM.Params),
+		Model:        task.Model.Slug,
+		Params:       params.New(task.Model.Params),
 		Attachments:  input.Attachments,
-		OutputSchema: &task.Output,
+		OutputSchema: task.Output,
 	}
 
 	// Step 2: Render the prompts.
@@ -223,9 +223,9 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 	}
 
 	result.Usage = response.Usage
-	result.LLM = LLM{
+	result.LLM = Model{
 		Slug:   response.Model,
-		Params: task.LLM.Params,
+		Params: task.Model.Params,
 	}
 
 	// Step 4: Finalize the runner for the task.

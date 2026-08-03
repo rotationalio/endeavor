@@ -862,7 +862,7 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			Status:         row.Status,
 			TaskID:         row.TaskID,
 			ModelID:        ulid.NullULID{ULID: modelID, Valid: true},
-			InputType:      sql.NullString{String: defaultTextMIME, Valid: true},
+			ContextType:      sql.NullString{String: defaultTextMIME, Valid: true},
 			InputModality:  modality.Text,
 			OutputType:     sql.NullString{String: defaultTextMIME, Valid: true},
 			OutputModality: modality.Text,

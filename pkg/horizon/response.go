@@ -16,7 +16,7 @@ type Response struct {
 	Meta        Meta
 }
 
-// Represents the LLM output that is returned to the user.
+// Represents the Model output that is returned to the user.
 type Output struct {
 	ID        string
 	Role      Role
@@ -27,7 +27,7 @@ type Output struct {
 	Meta      Meta
 }
 
-// A citation is a URL citation from the LLM response.
+// A citation is a URL citation from the Model response.
 type Citation struct {
 	StartIndex  int64
 	EndIndex    int64

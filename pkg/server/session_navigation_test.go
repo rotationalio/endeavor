@@ -248,7 +248,7 @@ func (s *ServerTestSuite) seedSessionNavCase() sessionNavCase {
 			Status:         enum.ExperimentStatusDraft,
 			TaskID:         c.TaskID,
 			ModelID:        ulid.NullULID{ULID: model.ID, Valid: true},
-			InputType:      sql.NullString{String: "application/json", Valid: true},
+			ContextType:      sql.NullString{String: "application/json", Valid: true},
 			InputModality:  modality.Text,
 			OutputType:     sql.NullString{String: "text/plain", Valid: true},
 			OutputModality: modality.Text,

@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
@@ -31,10 +33,10 @@ type Experiment struct {
 	UsageID        ulid.NullULID
 	ModelID        ulid.NullULID
 	ModelName      sql.NullString
-	InputType      sql.NullString
+	ContextType    sql.NullString
 	InputModality  modality.Modality
 	InputSchemaID  ulid.NullULID
-	OutputType     sql.NullString
+	OutputType     sql.NullString // TODO: make a string array and add InputTypes as a string array
 	OutputModality modality.Modality
 	OutputSchemaID ulid.NullULID
 	Renderer       render.Type
@@ -95,7 +97,7 @@ func (e *Experiment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&e.TaskID,
 		&e.UsageID,
 		&e.ModelID,
-		&e.InputType,
+		&e.ContextType,
 		&e.InputModality,
 		&e.InputSchemaID,
 		&e.OutputType,
@@ -123,7 +125,7 @@ func (e *Experiment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "status", Value: e.Status},
 			{Name: "usage_id", Value: e.UsageID},
 			{Name: "model_id", Value: e.ModelID},
-			{Name: "input_type", Value: e.InputType},
+			{Name: "input_type", Value: e.ContextType},
 			{Name: "input_modality", Value: e.InputModality},
 			{Name: "input_schema_id", Value: e.InputSchemaID},
 			{Name: "output_type", Value: e.OutputType},
@@ -145,7 +147,7 @@ func (e *Experiment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "task_id", Value: e.TaskID},
 			{Name: "usage_id", Value: e.UsageID},
 			{Name: "model_id", Value: e.ModelID},
-			{Name: "input_type", Value: e.InputType},
+			{Name: "input_type", Value: e.ContextType},
 			{Name: "input_modality", Value: e.InputModality},
 			{Name: "input_schema_id", Value: e.InputSchemaID},
 			{Name: "output_type", Value: e.OutputType},
@@ -195,7 +197,7 @@ func (e *Experiment) Clone() *Experiment {
 		Status:         enum.ExperimentStatusDraft,
 		TaskID:         e.TaskID,
 		ModelID:        e.ModelID,
-		InputType:      e.InputType,
+		ContextType:    e.ContextType,
 		InputModality:  e.InputModality,
 		InputSchemaID:  e.InputSchemaID,
 		OutputType:     e.OutputType,
@@ -206,6 +208,74 @@ func (e *Experiment) Clone() *Experiment {
 		Parameters:     e.Parameters,
 	}
 	return clone
+}
+
+// Converts the experiment into a horizon task for execution by the Horizon runner and
+// configuration of a Task Release for deployment.
+func (e *Experiment) Horizon() *horizon.Task {
+	// Always use the experiment ID to populate the horizon task ID.
+	// Task Releases will get their own own IDs to link back to the database.
+	task := &horizon.Task{
+		ID: e.ID,
+		Modalities: &horizon.Modalities{
+			Input:   e.InputModality,
+			Output:  e.OutputModality,
+			Context: media.Type(e.ContextType.String),
+		},
+		Input:        &horizon.Schema{},
+		Output:       &horizon.Schema{},
+		Model:        horizon.Model{},
+		Prompts:      horizon.Prompts{},
+		Providers:    nil,
+		Capabilities: &horizon.Capabilities{},
+	}
+
+	// Use the task description, name, and slug to populate the horizon task, falling
+	// back to the experiment description, name, and slug if it is not available.
+	// NOTE: semantic versioning is only set for task releases, not experiments.
+	if e.Task != nil {
+		task.Slug = e.Task.Slug
+		task.Name = e.Task.Name
+		task.Description = e.Task.Description.String
+	} else {
+		task.Slug = e.Slug
+		task.Name = e.Name
+		task.Description = e.Description.String
+	}
+
+	// The context type should default to application/json if not set.
+	if task.Modalities.Context.IsUnknown() {
+		task.Modalities.Context = media.ApplicationJSON
+	}
+
+	if e.InputSchema != nil {
+		task.Input = e.InputSchema.Horizon()
+	}
+
+	if e.OutputSchema != nil {
+		task.Output = e.OutputSchema.Horizon()
+	}
+
+	// NOTE: Model should never be nil otherwise horizon will not execute.
+	if e.Model != nil {
+		task.Model.Slug = e.Model.Slug
+
+		if e.Parameters.Valid {
+			task.Model.Params = make(map[string]any)
+			_ = e.Parameters.JSONB.UnmarshalTo(&task.Model.Params)
+		}
+	}
+
+	// NOTE: Prompts should never be nil otherwise horizon will not execute.
+	// NOTE: we expect that the prompts are serialized as horizon Prompt objects by default.
+	if e.Prompts.Valid {
+		_ = e.Prompts.JSONB.UnmarshalTo(&task.Prompts)
+	}
+
+	// TODO: the m2m join needs to be available for this method.
+	// TODO: implement capabilities on horizon.
+
+	return task
 }
 
 //=============================================================================
@@ -473,7 +543,7 @@ func (e *Experiment) Compare(other *Experiment) int {
 	if c := CompareNullULID(e.ModelID, other.ModelID); c != 0 {
 		return c
 	}
-	if c := CompareNullString(e.InputType, other.InputType); c != 0 {
+	if c := CompareNullString(e.ContextType, other.ContextType); c != 0 {
 		return c
 	}
 	if c := CompareInt64(int64(e.InputModality), int64(other.InputModality)); c != 0 {
@@ -518,7 +588,7 @@ func (e *Experiment) Equal(other *Experiment) bool {
 		e.TaskID == other.TaskID &&
 		CompareNullULID(e.UsageID, other.UsageID) == 0 &&
 		CompareNullULID(e.ModelID, other.ModelID) == 0 &&
-		CompareNullString(e.InputType, other.InputType) == 0 &&
+		CompareNullString(e.ContextType, other.ContextType) == 0 &&
 		e.InputModality == other.InputModality &&
 		CompareNullULID(e.InputSchemaID, other.InputSchemaID) == 0 &&
 		CompareNullString(e.OutputType, other.OutputType) == 0 &&

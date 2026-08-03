@@ -54,7 +54,7 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		Slug:           e.Slug,
 		Description:    stringValue(e.Description),
 		Status:         e.Status,
-		InputType:      stringValue(e.InputType),
+		InputType:      stringValue(e.ContextType),
 		InputModality:  e.InputModality,
 		OutputType:     stringValue(e.OutputType),
 		OutputModality: e.OutputModality,
@@ -110,7 +110,7 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		Slug:           e.Slug,
 		Description:    nullString(e.Description),
 		Status:         e.Status,
-		InputType:      nullString(e.InputType),
+		ContextType:      nullString(e.InputType),
 		InputModality:  e.InputModality,
 		OutputType:     nullString(e.OutputType),
 		OutputModality: e.OutputModality,
@@ -149,7 +149,7 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		}
 
 		if e.InputType != "" {
-			experiment.InputType = nullString(e.InputType)
+			experiment.ContextType = nullString(e.InputType)
 		}
 		if !e.InputModality.IsZero() {
 			experiment.InputModality = e.InputModality

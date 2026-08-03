@@ -4,6 +4,8 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
@@ -22,21 +24,31 @@ type Tasks []Task
 // A single, independent unit of work that can be executed, including all of the
 // necessary inputs, outputs, clients, capabilities, and other configuration.
 type Task struct {
-	ID           ulid.ULID         `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                               // The ID of the task
-	Slug         string            `json:"slug" yaml:"slug" msg:"slug"`                                                       // The slug of the task
-	Name         string            `json:"name" yaml:"name" msg:"name"`                                                       // The name of the task
-	Description  string            `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"`    // The description of the task
-	Version      semver.Version    `json:"version" yaml:"version" msg:"version"`                                              // The version of the task
-	Input        Schema            `json:"input,omitempty" yaml:"input,omitempty" msg:"input,omitempty"`                      // The input schema of the task
-	Output       Schema            `json:"output" yaml:"output" msg:"output"`                                                 // The output type of the task
-	LLM          LLM               `json:"llm" yaml:"llm" msg:"llm"`                                                          // The LLM used for the task
+	ID           ulid.ULID         `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                            // The ID of the task
+	Slug         string            `json:"slug" yaml:"slug" msg:"slug"`                                                    // The slug of the task
+	Name         string            `json:"name" yaml:"name" msg:"name"`                                                    // The name of the task
+	Description  string            `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the task
+	Version      semver.Version    `json:"version" yaml:"version" msg:"version"`                                           // The version of the task
+	Modalities   *Modalities       `json:"modalities" yaml:"modalities" msg:"modalities"`
+	Input        *Schema           `json:"input,omitempty" yaml:"input,omitempty" msg:"input,omitempty"`                      // The input schema of the task
+	Output       *Schema           `json:"output" yaml:"output" msg:"output"`                                                 // The output type of the task
+	Model        Model             `json:"model" yaml:"model" msg:"model"`                                                    // The Model used for the task
 	Prompts      Prompts           `json:"prompts" yaml:"prompts" msg:"prompts"`                                              // The prompts used for the task
 	Providers    []config.Provider `json:"providers,omitempty" yaml:"providers,omitempty" msg:"providers,omitempty"`          // The inference providers used for the task
 	Capabilities *Capabilities     `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
 }
 
-// Defines an LLM used for a task by slug and parameters.
-type LLM struct {
+// Defines the input and output modalities of a task as well as the media type of the
+// context data (which should default to application/json).
+// TODO: be more flexible with the context data type and allow for other media types.
+type Modalities struct {
+	Input   modality.Modality `json:"input" yaml:"input" msg:"input"`
+	Output  modality.Modality `json:"output" yaml:"output" msg:"output"`
+	Context media.Type        `json:"context" yaml:"context" msg:"context"`
+}
+
+// Defines an Model used for a task by slug and parameters.
+type Model struct {
 	Slug   string         `json:"slug" yaml:"slug" msg:"slug"`                                     // The slug of the model
 	Params map[string]any `json:"params,omitempty" yaml:"params,omitempty" msg:"params,omitempty"` // The parameters for the model
 }
