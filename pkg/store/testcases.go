@@ -89,7 +89,7 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter,
 	}
 
 	// Filter the query by the task ID.
-	query = query.Where("ttc.task_id", filter.Eq, taskID)
+	query = query.And("ttc.task_id", filter.Eq, taskID)
 
 	// Filter by context type if provided
 	if !contextType.IsUnknown() {
