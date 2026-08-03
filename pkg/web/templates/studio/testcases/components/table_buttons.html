@@ -6,17 +6,20 @@
   </button>
   <div>
     <form method="post" action="/v2/testcases/upload" enctype="multipart/form-data"
-      hx-post="/v2/testcases/upload" hx-encoding="multipart/form-data" hx-swap="none">
+      hx-post="/v2/testcases/upload" hx-trigger="change from:input[type=file]"
+      hx-encoding="multipart/form-data" hx-swap="none">
       {{ if .TaskID }}<input type="hidden" name="task_id" value="{{ .TaskID }}">{{ end }}
-      <input type="file" name="file" accept=".zip,application/zip" required>
-      <button type="submit" class="btn btn-secondary">
+      <input type="file" id="testCaseUploadFile" name="file" accept=".zip,application/zip" class="d-none">
+      <label for="testCaseUploadFile" class="btn btn-secondary mb-0">
         <i class="fas fa-fw fa-upload"></i>
         <span>Upload</span>
-      </button>
+      </label>
     </form>
+  </div>
+  <div>
     {{ if .TestCases }}
       <form method="post" action="/v2/testcases/download?{{ range .TestCases }}testcases={{ .ID }}&{{ end }}" target="_blank">
-        <button type="submit" class="btn btn-secondary">
+        <button type="submit" class="btn btn-secondary mb-0">
           <i class="fas fa-fw fa-download"></i>
           <span>Download</span>
         </button>
