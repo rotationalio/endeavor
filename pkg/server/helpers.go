@@ -126,7 +126,7 @@ func (s *Server) ReplyStoreError(err error, model resource.Resource) *errors.HTT
 		return api.Error(
 			http.StatusConflict,
 			err,
-			fmt.Sprintf("Delete all associated %ss before deleting this %s", strings.Join(resourceNames, ", "), model.DisplayName()),
+			fmt.Sprintf("Delete all associated %s records before deleting this %s", strings.Join(resourceNames, ", "), model.DisplayName()),
 		)
 	case errors.Is(err, errors.ErrDBReference),
 		errors.Is(err, errors.TidalErrMissingReference):
