@@ -127,10 +127,15 @@ func (s *Server) UpdateMetric(ctx context.Context, c *gin.Context) (herr *errors
 		id     any
 		in     *api.Metric
 		metric *models.Metric
+		old    *models.Metric
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
+	}
+
+	if old, err = s.store.RetrieveMetric(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Metric)
 	}
 
 	in = &api.Metric{}
@@ -150,6 +155,11 @@ func (s *Server) UpdateMetric(ctx context.Context, c *gin.Context) (herr *errors
 	if err = s.store.UpdateMetric(ctx, metric); err != nil {
 		return s.ReplyStoreError(err, resource.Metric)
 	}
+
+	if htmx.RedirectOnSlugChange(c, old.Slug, metric.Slug, "/v2/metrics/"+metric.Slug) {
+		return nil
+	}
+
 	// If this is an HTMX request, trigger the metric updated event.
 	if htmx.TriggerUpdateEvent(c, resource.Metric) {
 		return
