@@ -58,6 +58,10 @@ func (s *Server) ListModelGovernancePolicies(providerScoped bool) HandlerFunc {
 
 			in.ProviderID = providerID
 			in.OnlyGlobal = false
+		} else {
+			// Global rules only show up in Global Catalog Rules tab.
+			// Provider-scoped rules only show up in Provider Governance tab.
+			in.OnlyGlobal = true
 		}
 
 		if policies, err = s.store.ListModelGovernancePolicies(ctx, in.Filter(DefaultListOrder)); err != nil {
