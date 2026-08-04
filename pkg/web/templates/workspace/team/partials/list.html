@@ -20,7 +20,6 @@
           </tr>
         </thead>
         <tbody>
-          {{ if .Users }}
           {{ range .Users }}
           <tr>
             <td>
@@ -39,15 +38,15 @@
               <div class="card-actions">
                 <div class="dropdown position-relative">
                   <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                    <span class="visually-hidden">View Task Actions</span>
+                    <span class="visually-hidden">View User Actions</span>
                     <i class="fas fa-fw fa-ellipsis-h"></i>
                   </a>
                   <div class="dropdown-menu dropdown-menu-end">
-                    <button type="button" class="dropdown-item" hx-get="/v2/users/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
+                    <button type="button" class="dropdown-item" hx-get="/v2/users/{{ .DTO.ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
                       <i class="align-middle far fa-fw fa-eye"></i>
                       <span class="align-middle">Edit</span>
                     </button>
-                    <button type="button" class="dropdown-item" hx-get="/v2/users/{{ .ID }}/delete" data-bs-toggle="modal"
+                    <button type="button" class="dropdown-item" hx-get="/v2/users/{{ .DTO.ID }}/delete" data-bs-toggle="modal"
                       data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                       <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
                       <span class="align-middle">Delete</span>
@@ -56,11 +55,6 @@
                 </div>
               </div>
             </td> --> */}}
-          </tr>
-          {{ end }}
-          {{ else }}
-          <tr>
-            <td colspan="4" class="text-center">No team members have been added. Click the add user above to get started!</td>
           </tr>
           {{ end }}
         </tbody>
