@@ -255,3 +255,53 @@ func TestModelListQueryFilter(t *testing.T) {
 		require.NotEqual(t, rows[0].ID, apiv2testdata.ModelFilterBaselineID)
 	})
 }
+
+func TestModelListQueryFilterClause(t *testing.T) {
+	restricted := true
+	query := &api.ModelListQuery{
+		Restricted:       &restricted,
+		ProviderID:       ulid.Make(),
+		Author:           "Alice",
+		PublishedAfter:   time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+		PublishedBefore:  time.Date(2024, 12, 31, 0, 0, 0, 0, time.UTC),
+		InputModality:    modality.Text,
+		OutputModality:   modality.Image,
+		ContextSizeAbove: 1000,
+		InputCostLimit:   0.01,
+		OutputCostLimit:  0.02,
+		TPMLimit:         100,
+		RPMLimit:         200,
+		IsModerated:      &restricted,
+		APIType:          types.APITypeMock,
+		AuthType:         auth.TypeToken,
+	}
+
+	clause := query.Filter().Clause()
+	require.Contains(t, clause, "WHERE restricted IS TRUE")
+	require.Contains(t, clause, "AND provider_id =")
+	require.Contains(t, clause, "AND author =")
+	require.Contains(t, clause, "AND (published >= ")
+	require.Contains(t, clause, "OR published <= ")
+	require.Contains(t, clause, "AND input_modality =")
+	require.Contains(t, clause, "AND output_modality =")
+	require.Contains(t, clause, "AND context_size >=")
+	require.Contains(t, clause, "AND input_cost <=")
+	require.Contains(t, clause, "AND output_cost <=")
+	require.Contains(t, clause, "AND tpm_limit >=")
+	require.Contains(t, clause, "AND rpm_limit >=")
+	require.Contains(t, clause, "AND is_moderated IS TRUE")
+	require.Contains(t, clause, "AND api_type =")
+	require.Contains(t, clause, "AND auth_type =")
+	require.Len(t, query.Filter().Params(), 13)
+
+	query.PublishedAfter = time.Time{}
+	clause = query.Filter().Clause()
+	require.NotContains(t, clause, " published >= ")
+	require.Contains(t, clause, "AND published <= ")
+
+	query.PublishedAfter = query.PublishedBefore
+	query.PublishedBefore = time.Time{}
+	clause = query.Filter().Clause()
+	require.Contains(t, clause, "AND published >= ")
+	require.NotContains(t, clause, " published <= ")
+}

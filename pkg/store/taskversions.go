@@ -40,7 +40,7 @@ func (tx *Txn) ListVersionsForTask(taskIDorSlug any, filter *filter.Filter) (_ t
 		return nil, err
 	}
 
-	return crud.TaskVersions.List(tx.Tx, filter.Where("task_id", tidal.Eq, taskID))
+	return crud.TaskVersions.List(tx.Tx, filter.And("task_id", tidal.Eq, taskID))
 }
 
 func (tx *Txn) CreateTaskVersion(version *models.TaskVersion) (sql.Result, error) {
