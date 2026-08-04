@@ -9,9 +9,33 @@
             <i class="fas fa-fw fa-gear"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <a href="#" class="dropdown-item"><i class="fas fa-fw fa-plug-circle-check"></i> Test Connection</a>
-            <a href="#" class="dropdown-item"><i class="fas fa-fw fa-sync"></i> Refresh Models</a>
-            <a href="#" class="dropdown-item"><i class="fas fa-fw fa-ban text-danger"></i> Disable Provider</a>
+            <button type="button" class="dropdown-item"
+              hx-get="/v2/providers/{{ .ID }}/test-connectivity"
+              hx-swap="none"
+              hx-disabled-elt="this">
+              <i class="fas fa-fw fa-plug-circle-check"></i> Test Connection
+            </button>
+            <button type="button" class="dropdown-item"
+              hx-post="/v2/providers/{{ .ID }}/refresh-catalog"
+              hx-swap="none"
+              hx-disabled-elt="this">
+              <i class="fas fa-fw fa-sync"></i> Refresh Models
+            </button>
+            {{ if eq .Status.String "disabled" }}
+              <button type="button" class="dropdown-item"
+                hx-patch="/v2/providers/{{ .ID }}/status/pending"
+                hx-swap="none"
+                hx-disabled-elt="this">
+                <i class="fas fa-fw fa-plug-circle-check"></i> Enable Provider
+              </button>
+            {{ else }}
+              <button type="button" class="dropdown-item"
+                hx-patch="/v2/providers/{{ .ID }}/status/disabled"
+                hx-swap="none"
+                hx-disabled-elt="this">
+                <i class="fas fa-fw fa-ban text-danger"></i> Disable Provider
+              </button>
+            {{ end }}
           </div>
         </div>
       </div>
