@@ -141,6 +141,12 @@ type Experiment struct {
 	LLMSelection   LLMSelection `json:"llmSelection"`
 }
 
+type ModelListOptionsRequest struct {
+	api.ModelListQuery
+	Pane             int    `json:"pane" form:"pane"`
+	RecommendedModel string `json:"recommended_model" form:"recommended_model"`
+}
+
 type LLMSelection struct {
 	RecommendedModel string `json:"recommendedModel"`
 	Justification    string `json:"justification"`
