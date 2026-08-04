@@ -85,7 +85,7 @@ func (s *Server) UpdateTaskSession(c *gin.Context, task *models.Task) {
 	}
 }
 
-// UpdateExperimentSession refreshes experiment name and slug after it is run.
+// UpdateExperimentSession refreshes experiment name and slug after an in-place API update.
 func (s *Server) UpdateExperimentSession(c *gin.Context, experiment *models.Experiment) {
 	session := scene.GetSession(c)
 	if session == nil {

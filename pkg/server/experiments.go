@@ -298,13 +298,14 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {
+		s.UpdateExperimentSession(c, experiment)
+
 		if htmx.RedirectOnSlugChange(c, oldSlug, experiment.Slug, "/experiments/"+experiment.Slug) {
 			return nil
 		}
 
 		// If we're no longer in draft state, redirect to the experiment detail view.
 		if experiment.Status != enum.ExperimentStatusDraft {
-			s.UpdateExperimentSession(c, experiment)
 			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
 			return nil
 		}
