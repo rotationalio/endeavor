@@ -3,6 +3,7 @@
     <thead>
         <tr>
             <th>Model Provider</th>
+            <th>Status</th>
             <th>Last Synced</th>
             <th>Actions</th>
         </tr>
@@ -17,6 +18,13 @@
                 {{ if .IsDefault }}
                 <span class="ms-1 badge badge-subtle-secondary text-uppercase">Default</span>
                 {{ end }}
+            </td>
+            <!-- Status -->
+            <td>
+                <span class="{{ .Status.BadgeColor }}">
+                    <i class="{{ .Status.Icon }}"></i>
+                    {{ .Status.Label }}
+                </span>
             </td>
             <!-- Last Synced -->
             <td>
@@ -68,7 +76,7 @@
         {{ end }}
         {{ else }}
         <tr>
-            <td colspan="3" class="text-center">Add a new provider to get started.</td>
+            <td colspan="4" class="text-center">Add a new provider to get started.</td>
         </tr>
         {{ end }}
     </tbody>
