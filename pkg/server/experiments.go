@@ -223,6 +223,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		id         any
 		in         *api.Experiment
 		experiment *models.Experiment
+		oldSlug    string
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -245,6 +246,8 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		if experiment, err = tx.RetrieveExperiment(id); err != nil {
 			return err
 		}
+		// Capture before PUT/PATCH replaces or mutates the model.
+		oldSlug = experiment.Slug
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -295,14 +298,18 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {
+		if htmx.RedirectOnSlugChange(c, oldSlug, experiment.Slug, "/experiments/"+experiment.Slug) {
+			return nil
+		}
+
 		// If we're no longer in draft state, redirect to the experiment detail view.
 		if experiment.Status != enum.ExperimentStatusDraft {
+			s.UpdateExperimentSession(c, experiment)
 			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
 			return nil
 		}
 
 		// Otherwise trigger the update event on the experiment form.
-		// TODO: if the slug has changed do we need to perform a redirect to the new slug?
 		if htmx.TriggerUpdateEvent(c, resource.Experiment) {
 			return nil
 		}

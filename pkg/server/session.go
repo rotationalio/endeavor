@@ -71,6 +71,34 @@ func (s *Server) UpdateAgentSession(c *gin.Context, agent *models.Agent) {
 	}
 }
 
+// UpdateTaskSession refreshes task name and slug after an in-place API update.
+func (s *Server) UpdateTaskSession(c *gin.Context, task *models.Task) {
+	session := scene.GetSession(c)
+	if session == nil {
+		session = &scene.Session{}
+	}
+
+	if session.TaskID != nil && *session.TaskID == task.ID {
+		session.Task = task.Name
+		session.TaskSlug = task.Slug
+		scene.SetSession(c, session)
+	}
+}
+
+// UpdateExperimentSession refreshes experiment name and slug after it is run.
+func (s *Server) UpdateExperimentSession(c *gin.Context, experiment *models.Experiment) {
+	session := scene.GetSession(c)
+	if session == nil {
+		session = &scene.Session{}
+	}
+
+	if session.ExperimentID != nil && *session.ExperimentID == experiment.ID {
+		session.Experiment = experiment.Name
+		session.ExperimentSlug = experiment.Slug
+		scene.SetSession(c, session)
+	}
+}
+
 // ############################################################################
 // Private Session API
 // ############################################################################
