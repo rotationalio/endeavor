@@ -405,6 +405,16 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		return herr
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     result,
+			HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
+			HTMLData: scene.New(c).WithAPIData(result),
+		})
+		return nil
+	}
+
 	c.JSON(http.StatusOK, result)
 	return nil
 }
@@ -495,6 +505,16 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 
 	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true); herr != nil {
 		return herr
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     result,
+			HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
+			HTMLData: scene.New(c).WithAPIData(result),
+		})
+		return nil
 	}
 
 	c.JSON(http.StatusOK, result)
