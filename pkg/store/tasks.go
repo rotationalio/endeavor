@@ -228,6 +228,14 @@ func (tx *Txn) CreateCompassAgentTasks(tasks []*models.Task) (created []*models.
 			return nil, err
 		}
 
+		// Create metrics for the task
+		for _, metric := range task.Metrics {
+			metric.TaskID = task.ID
+			if _, err = tx.CreateMetric(metric); err != nil {
+				return nil, err
+			}
+		}
+
 		created = append(created, task)
 	}
 	return created, nil

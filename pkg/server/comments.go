@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -40,14 +39,11 @@ func (s *Server) listComments(fn ObjectFunc) HandlerFunc {
 			return herr
 		}
 
-		fmt.Println("in.ObjectID", in.ObjectID)
-		fmt.Println("in.ObjectType", in.ObjectType)
-
 		if err = in.Validate(); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not validate comment list query")
 		}
 
-		filter := in.Filter(DefaultListOrder).Where("object_id", filter.Eq, in.ObjectID).Where("object_type", filter.Eq, in.ObjectType)
+		filter := in.Filter(DefaultListOrder).And("object_id", filter.Eq, in.ObjectID).And("object_type", filter.Eq, in.ObjectType)
 		if comments, err = s.store.ListComments(ctx, filter); err != nil {
 			return s.ReplyStoreError(err, resource.Comment)
 		}

@@ -44,10 +44,10 @@ func (s *Server) ListMedia(ctx context.Context, c *gin.Context) (herr *errors.HT
 	// Create a filter from the query parameters.
 	queryFilter = in.Filter(DefaultListOrder)
 	if in.ContentType != "" {
-		queryFilter.Where("content_type", filter.Eq, in.ContentType)
+		queryFilter.And("content_type", filter.Eq, in.ContentType)
 	}
 	if !in.CreatedBy.IsZero() {
-		queryFilter.Where("created_by", filter.Eq, in.CreatedBy)
+		queryFilter.And("created_by", filter.Eq, in.CreatedBy)
 	}
 
 	if out, err = s.store.ListMedia(ctx, queryFilter); err != nil {
