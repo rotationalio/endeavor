@@ -38,7 +38,7 @@ type ModelGovernancePolicy struct {
 type ModelGovernancePolicyList struct {
 	Page       *paging.Page             `json:"page"`
 	Policies   []*ModelGovernancePolicy `json:"policies"`
-	ProviderID ulid.ULID               `json:"provider_id,omitzero"`
+	ProviderID ulid.ULID                `json:"provider_id,omitzero"`
 }
 
 // ModelGovernancePolicyListQuery binds list query parameters for governance
@@ -73,7 +73,7 @@ type PolicyTypeSelect struct {
 // PolicyTypeSelectList is the response for available policy-type select options.
 type PolicyTypeSelectList struct {
 	Types      []*PolicyTypeSelect `json:"types"`
-	ProviderID ulid.ULID       `json:"provider_id,omitzero"`
+	ProviderID ulid.ULID           `json:"provider_id,omitzero"`
 }
 
 // AvailablePolicyTypes are the policy types available for selection.
