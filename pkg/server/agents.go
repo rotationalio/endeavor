@@ -160,10 +160,15 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		id    any
 		in    *api.Agent
 		agent *models.Agent
+		old   *models.Agent
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
+	}
+
+	if old, err = s.store.RetrieveAgent(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Agent)
 	}
 
 	in = &api.Agent{}
@@ -185,9 +190,15 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 
+	// Keep dashboard navigation aligned with the updated agent slug.
+	s.UpdateAgentSession(c, agent)
+
 	// Return update trigger event if an HTMX request.
 	if htmx.IsHTMXRequest(c) {
-		// TODO: Update the agent session.
+		if htmx.RedirectOnSlugChange(c, old.Slug, agent.Slug, "/agents/"+agent.Slug) {
+			return nil
+		}
+
 		htmx.TriggerUpdateEvent(c, resource.Agent)
 		return
 	}

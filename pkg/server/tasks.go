@@ -183,10 +183,15 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		id   any
 		in   *api.Task
 		task *models.Task
+		old  *models.Task
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
+	}
+
+	if old, err = s.store.RetrieveTask(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Task)
 	}
 
 	in = &api.Task{}
@@ -208,9 +213,14 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return s.ReplyStoreError(err, resource.Task)
 	}
 
+	s.UpdateTaskSession(c, task)
+
 	// Handle HTMX requests
-	if htmx.TriggerUpdateEvent(c, resource.Task) {
-		// TODO: Update task session.
+	if htmx.IsHTMXRequest(c) {
+		if htmx.RedirectOnSlugChange(c, old.Slug, task.Slug, "/tasks/"+task.Slug) {
+			return nil
+		}
+		htmx.TriggerUpdateEvent(c, resource.Task)
 		return nil
 	}
 
