@@ -1,7 +1,7 @@
 import { initializeModelProvidersTable, initializeGlobalCatalogRulesTable } from "./datatables.js";
 import { initializeGlobalCatalogRulesToggles } from "./globalCatalogRules.js";
-import { initializeAddProviderModal } from "./modal_logic/add_provider.js";
 import "./modal_logic/add_catalog_rule.js";
+import "./modal_logic/add_provider.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 
 htmx.onLoad((content) => {

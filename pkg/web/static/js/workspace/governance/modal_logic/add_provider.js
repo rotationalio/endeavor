@@ -30,51 +30,36 @@ document.body.addEventListener("hidden.bs.modal", (event) => {
   }
 });
 
-// Set up event delegation for credential type changes.
+// Set up event delegation for credential and provider type changes.
 document.body.addEventListener("change", (event) => {
   if (event.target.id === "providerCredentialType") {
     updateAuthFields(event.target);
   }
+  if (event.target.id !== "providerName") return;
+  if (!event.target.closest("#addProviderForm")) return;
+
+  const providerSelect = event.target;
+  const inputContainer = document.getElementById("providerInputContainer");
+  if (!inputContainer) return;
+
+  if (!providerSelect.value) {
+    inputContainer.replaceChildren();
+    providerSelect.removeAttribute("hx-get");
+    return;
+  }
+
+  const selectedOption = providerSelect.options[providerSelect.selectedIndex];
+  const providerType = selectedOption.dataset.providerType || providerSelect.value;
+  providerSelect.setAttribute(
+    "hx-get",
+    `/v2/providers/types/${encodeURIComponent(providerType)}`,
+  );
+  htmx.process(providerSelect);
+  htmx.trigger(providerSelect, "provider-type-change");
 });
-
-export function initializeAddProviderModal() {
-  const authTypeSelect = document.getElementById("providerCredentialType");
-  if (authTypeSelect) {
-    updateAuthFields(authTypeSelect);
-  }
-
-  // Handle provider changes, including selects inserted by HTMX.
-  const providerSelect = document.getElementById("providerName");
-  if (providerSelect) {
-    if (providerSelect.dataset.providerLogicBound === "true") return;
-    providerSelect.dataset.providerLogicBound = "true";
-
-    providerSelect.addEventListener("change", () => {
-      const inputContainer = document.getElementById("providerInputContainer");
-      if (!inputContainer) return;
-
-      if (!providerSelect.value) {
-        inputContainer.replaceChildren();
-        providerSelect.removeAttribute("hx-get");
-        return;
-      }
-
-      const selectedOption = providerSelect.options[providerSelect.selectedIndex];
-      const providerType = selectedOption.dataset.providerType || providerSelect.value;
-      providerSelect.setAttribute(
-        "hx-get",
-        `/v2/providers/types/${encodeURIComponent(providerType)}`,
-      );
-      htmx.process(providerSelect);
-      htmx.trigger(providerSelect, "provider-type-change");
-    });
-  }
-}
 
 // Bind password visibility controls after HTMX inserts the provider form.
 document.body.addEventListener("htmx:afterSettle", (event) => {
-  initializeAddProviderModal();
-
   event.target.querySelectorAll(".toggleProviderPasswordButton").forEach((button) => {
     if (button.dataset.passwordLogicBound === "true") return;
     button.dataset.passwordLogicBound = "true";
