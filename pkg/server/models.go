@@ -163,7 +163,7 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 
 		// List experiments for the model
 		var cursor tidal.Cursor[*models.Experiment]
-		if cursor, err = tx.ListExperiments(filter.New().Where("model_id", filter.Eq, model.ID).Where("usage_id", filter.IsNot, filter.Null)); err != nil {
+		if cursor, err = tx.ListExperiments(filter.Where("model_id", filter.Eq, model.ID).And("usage_id", filter.IsNot, filter.Null)); err != nil {
 			return err
 		}
 		defer cursor.CloseRows()

@@ -5,6 +5,7 @@ package store
 import (
 	"context"
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
