@@ -38,33 +38,6 @@ document.body.addEventListener("change", (event) => {
 });
 
 export function initializeAddProviderModal() {
-  const form = document.getElementById("addProviderForm");
-  const addProviderButton = document.getElementById("addProviderButton");
-  const testConnectionButton = document.getElementById("testConnectionButton");
-
-  // The Add Provider button is gated on a successful Test Connection. Any
-  // change to the form inputs invalidates the last test result and re-disables
-  // submission until the connection is re-tested.
-  /*   const resetTestConnectionGate = () => {
-      if (addProviderButton) addProviderButton.disabled = true;
-    };
-   */
-  /*   if (form && form.dataset.testGateBound !== "true") {
-      form.dataset.testGateBound = "true";
-      form.addEventListener("input", resetTestConnectionGate);
-      form.addEventListener("change", resetTestConnectionGate);
-    }
-  
-    if (testConnectionButton && testConnectionButton.dataset.testGateBound !== "true") {
-      testConnectionButton.dataset.testGateBound = "true";
-      testConnectionButton.addEventListener("htmx:afterRequest", (e) => {
-        if (!e.detail.successful) return;
-        if (addProviderButton) addProviderButton.disabled = false;
-      });
-    } */
-
-  //resetTestConnectionGate();
-
   const authTypeSelect = document.getElementById("providerCredentialType");
   if (authTypeSelect) {
     updateAuthFields(authTypeSelect);
@@ -100,10 +73,11 @@ export function initializeAddProviderModal() {
 
 // Bind password visibility controls after HTMX inserts the provider form.
 document.body.addEventListener("htmx:afterSettle", (event) => {
-   // Initialize the add provider modal after HTMX settles.
-   initializeAddProviderModal();
+  initializeAddProviderModal();
 
   event.target.querySelectorAll(".toggleProviderPasswordButton").forEach((button) => {
+    if (button.dataset.passwordLogicBound === "true") return;
+    button.dataset.passwordLogicBound = "true";
     button.addEventListener("click", toggleProviderPassword);
   });
 });
