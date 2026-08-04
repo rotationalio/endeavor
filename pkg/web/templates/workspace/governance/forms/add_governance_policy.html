@@ -1,6 +1,7 @@
 {{ with .PolicyTypeSelectList }}
 <div class="modal-body">
     <form id="addGovernancePolicyForm" hx-post="/v2/models/governance" hx-ext="form-json" hx-swap="none" hx-validate="true">
+        {{ if .ProviderID }}<input type="hidden" name="provider_id" value="{{ .ProviderID }}">{{ end }}
         <div class="mb-4">
             <label for="governancePolicyName" class="form-label fw-semibold">Policy name<span class="text-danger">*</span></label>
             <input id="governancePolicyName" name="name" class="form-control" required>

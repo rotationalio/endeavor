@@ -1,6 +1,7 @@
 import { formValidation } from "../../main.js";
 import { initializeModelCatalogTable, initializeProviderCredentialListTable } from "./datatables.js";
 import { initializeProviderGovernanceRulesToggles } from "./providerGovernanceRules.js";
+import "../governance/modal_logic/add_global_catalog_rule.js";
 
 // Initialize the model catalog DataTable whenever htmx loads content — both the
 // initial page load and any subsequent HTMX refreshes of the catalog partial.

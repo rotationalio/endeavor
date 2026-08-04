@@ -8,7 +8,10 @@
             </p>
         </div>
         <div>
-            <button type="button" class="btn btn-primary" id="addRuleBtn">
+            <button type="button" class="btn btn-primary" id="addRuleBtn"
+                data-bs-toggle="modal" data-bs-target="#addCatalogRuleModal"
+                hx-get="/v2/models/governance/types" hx-target="#addCatalogRuleModalContent"
+                hx-swap="innerHTML">
                 <i class="fas fa-plus"></i>
                 <span>Add Rule</span>
             </button>

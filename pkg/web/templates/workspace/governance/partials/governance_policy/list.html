@@ -9,7 +9,9 @@
         <p class="mb-0 fs-4 text-muted">{{ $activeCount }} of {{ len .Policies }} rules active · applies to all providers</p>
     </div>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal"
-        data-bs-target="#addGlobalCatalogRuleModal">
+        data-bs-target="#addCatalogRuleModal"
+        hx-get="/v2/models/governance/types{{ if .ProviderID }}?provider_id={{ .ProviderID }}{{ end }}"
+        hx-target="#addCatalogRuleModalContent" hx-swap="innerHTML">
         <i class="fas fa-plus"></i>
         <span>Add Policy</span>
     </button>

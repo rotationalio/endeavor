@@ -4,7 +4,7 @@ export function initializeGlobalCatalogRuleEvents() {
     if (elt?.id !== "addGovernancePolicyForm") return;
 
     const modal = bootstrap.Modal.getInstance(
-      document.getElementById("addGlobalCatalogRuleModal"),
+      document.getElementById("addCatalogRuleModal"),
     );
     modal?.hide();
     elt.reset();
