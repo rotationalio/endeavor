@@ -72,7 +72,7 @@ func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (ou
 	}
 
 	var cursor tidal.Cursor[*models.TestCaseVersion]
-	if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, testcaseID).Where("version", filter.Eq, version).Limit(1)); err != nil {
+	if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, testcaseID).And("version", filter.Eq, version).Limit(1)); err != nil {
 		return nil, err
 	}
 	defer cursor.CloseRows()

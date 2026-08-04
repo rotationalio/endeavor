@@ -1,7 +1,12 @@
 package store_test
 
 import (
+	"database/sql"
+
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -71,4 +76,65 @@ func (s *storeSuite) TestCreateCompassTestCases() {
 	require.NoError(t, err)
 	require.False(t, testCase.ID.IsZero())
 	require.False(t, testCaseVersion.ID.IsZero())
+}
+
+// TestListTestCasesForTaskPreservesTaskIDFilter verifies that the task ID
+// filter supplied by the caller is combined with the context type filter.
+func (s *storeSuite) TestListTestCasesForTaskPreservesTaskIDFilter() {
+	ctx := s.Context()
+	t := s.T()
+
+	// Create the primary task and test case attached to that task
+
+	task := suite.NewTask()
+	require.NoError(t, s.Store.CreateTask(ctx, task))
+
+	testCase := suite.NewTestCase()
+	testCaseVersion := suite.NewTestCaseVersion()
+	require.NoError(t, s.Store.CreateTestCase(ctx, testCase))
+	testCaseVersion.TestCaseID = testCase.ID
+	require.NoError(t, s.Store.CreateTestCaseVersion(ctx, testCaseVersion))
+	require.NoError(t, s.Store.CreateTaskTestCase(ctx, &models.TaskTestCase{
+		TaskID:     task.ID,
+		TestCaseID: testCase.ID,
+	}))
+
+	// Create the 'other' task and test case attached to that task
+
+	otherTask := suite.NewTask()
+	require.NoError(t, s.Store.CreateTask(ctx, otherTask))
+
+	otherCase := suite.NewTestCase()
+	otherCaseVersion := suite.NewTestCaseVersion()
+	require.NoError(t, s.Store.CreateTestCase(ctx, otherCase))
+	otherCaseVersion.TestCaseID = otherCase.ID
+	require.NoError(t, s.Store.CreateTestCaseVersion(ctx, otherCaseVersion))
+	require.NoError(t, s.Store.CreateTaskTestCase(ctx, &models.TaskTestCase{
+		TaskID:     otherTask.ID,
+		TestCaseID: otherCase.ID,
+	}))
+
+	// Ensure that each task only lists it's own test cases
+
+	q := &api.TestCaseListQuery{}
+
+	rows, err := s.Store.ListTestCasesForTask(
+		ctx,
+		sql.Named("task_id", task.ID),
+		q.Filter(),
+		media.Type(testCaseVersion.ContextType),
+	)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Equal(t, testCase.ID, rows[0].ID, "associated to the wrong test case ID")
+
+	rows, err = s.Store.ListTestCasesForTask(
+		ctx,
+		sql.Named("task_id", otherTask.ID),
+		q.Filter(),
+		media.Type(otherCaseVersion.ContextType),
+	)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	require.Equal(t, otherCase.ID, rows[0].ID, "associated to the wrong test case ID")
 }

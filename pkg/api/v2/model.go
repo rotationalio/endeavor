@@ -94,69 +94,71 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 
 	if q.Restricted == nil || !*q.Restricted {
 		// default to false if not set
-		f = f.Where("restricted", filter.Is, filter.False)
+		f = f.And("restricted", filter.Is, filter.False)
 	} else if *q.Restricted {
-		f = f.Where("restricted", filter.Is, filter.True)
+		f = f.And("restricted", filter.Is, filter.True)
 	}
 
 	if !q.ProviderID.IsZero() {
-		f = f.Where("provider_id", filter.Eq, q.ProviderID)
+		f = f.And("provider_id", filter.Eq, q.ProviderID)
 	}
 
 	if q.Author != "" {
-		f = f.Where("author", filter.Eq, q.Author)
+		f = f.And("author", filter.Eq, q.Author)
 	}
 
-	if !q.PublishedAfter.IsZero() {
-		f = f.Where("published", filter.Gte, q.PublishedAfter)
-	}
-
-	if !q.PublishedBefore.IsZero() {
-		f = f.Where("published", filter.Lte, q.PublishedBefore)
+	if !q.PublishedAfter.IsZero() && !q.PublishedBefore.IsZero() {
+		f = f.AndGroup(func(fil *filter.WhereGroup) {
+			fil.Where("published", filter.Gte, q.PublishedAfter).Or("published", filter.Lte, q.PublishedBefore)
+		})
+	} else if !q.PublishedAfter.IsZero() {
+		f = f.And("published", filter.Gte, q.PublishedAfter)
+	} else if !q.PublishedBefore.IsZero() {
+		f = f.And("published", filter.Lte, q.PublishedBefore)
 	}
 
 	if q.InputModality != 0 {
-		f = f.Where("input_modality", filter.Eq, q.InputModality)
+		f = f.And("input_modality", filter.Eq, q.InputModality)
 	}
 
 	if q.OutputModality != 0 {
-		f = f.Where("output_modality", filter.Eq, q.OutputModality)
+		f = f.And("output_modality", filter.Eq, q.OutputModality)
 	}
 
 	if q.ContextSizeAbove != 0 {
-		f = f.Where("context_size", filter.Gte, q.ContextSizeAbove)
+		f = f.And("context_size", filter.Gte, q.ContextSizeAbove)
 	}
 
 	if q.InputCostLimit != 0 {
-		f = f.Where("input_cost", filter.Lte, q.InputCostLimit)
+		f = f.And("input_cost", filter.Lte, q.InputCostLimit)
 	}
 
 	if q.OutputCostLimit != 0 {
-		f = f.Where("output_cost", filter.Lte, q.OutputCostLimit)
+		f = f.And("output_cost", filter.Lte, q.OutputCostLimit)
 	}
 
 	if q.TPMLimit != 0 {
-		f = f.Where("tpm_limit", filter.Gte, q.TPMLimit)
+		f = f.And("tpm_limit", filter.Gte, q.TPMLimit)
 	}
 
 	if q.RPMLimit != 0 {
-		f = f.Where("rpm_limit", filter.Gte, q.RPMLimit)
+		f = f.And("rpm_limit", filter.Gte, q.RPMLimit)
 	}
 
 	if q.IsModerated != nil {
 		if *q.IsModerated {
-			f = f.Where("is_moderated", filter.Is, filter.True)
+			f = f.And("is_moderated", filter.Is, filter.True)
 		} else {
-			f = f.Where("is_moderated", filter.Is, filter.False)
+			f = f.And("is_moderated", filter.Is, filter.False)
 		}
 	}
 
 	if q.APIType != 0 {
-		f = f.Where("api_type", filter.Eq, q.APIType)
+		f = f.And("api_type", filter.Eq, q.APIType)
 	}
 
 	if q.AuthType != 0 {
-		f = f.Where("auth_type", filter.Eq, q.AuthType)
+		f = f.And("auth_type", filter.Eq, q.AuthType)
 	}
 
 	return f

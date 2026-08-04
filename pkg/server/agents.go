@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/ulid"
 )
 
 const (
@@ -74,8 +73,12 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		// Remove the BAO from the agent if it is present.
 		if agent.BAO != nil {
+			// If this agent includes a BAO, create the agent first then update it with
+			// the BAO.
+			// FIXME: We should be able to create the agent and BAO in one step, but
+			// currently we get a foreign key constraint error.
+
 			bao := *agent.BAO
 			agent.BAO = nil
 
@@ -83,8 +86,8 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 				return err
 			}
 
-			bao.AgentID = ulid.NullULID{ULID: agent.ID, Valid: true}
-			if _, err = tx.CreateBAO(&bao); err != nil {
+			agent.BAO = &bao
+			if err = tx.UpdateAgent(agent); err != nil {
 				return err
 			}
 		} else {

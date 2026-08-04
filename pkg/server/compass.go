@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -641,15 +642,35 @@ func (s *Server) ListModelsOptions(htmlName string) HandlerFunc {
 			return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
 		}
 
-		if models, err = s.store.ListModels(ctx, filter.New()); err != nil {
+		in := &compass.ModelListOptionsRequest{}
+		if err = c.BindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse model list query")
+		}
+
+		if models, err = s.store.ListModels(ctx, in.Filter(DefaultListOrder)); err != nil {
 			return s.ReplyStoreError(err, resource.Model)
+		}
+
+		out := api.NewModelList(models, &in.PageQuery)
+		data := scene.New(c).WithAPIData(out)
+
+		// If a recommended model is provided, set the slug of the recommended model in the data.
+		if in.RecommendedModel != "" {
+			data["RecommendedModel"] = in.RecommendedModel
+		}
+
+		// If a pane (the tab index of the column displaying experiment data in Compass)
+		// is provided, set the field name and select ID in the data.
+		if in.Pane != 0 {
+			data["FieldName"] = fmt.Sprintf("experiments[%d].experiments[0].model_id", in.Pane)
+			data["Pane"] = in.Pane
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     models,
+			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(models),
+			HTMLData: data,
 		})
 
 		return nil
