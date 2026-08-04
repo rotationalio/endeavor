@@ -18,6 +18,7 @@
             </button>
             <button type="button" class="dropdown-item"
               hx-post="/v2/providers/{{ .ID }}/refresh-catalog"
+              hx-on::after-request="htmx.trigger('#catalog', 'load')"
               hx-swap="none"
               hx-disabled-elt="this">
               <i class="fas fa-fw fa-sync"></i> Refresh Models
