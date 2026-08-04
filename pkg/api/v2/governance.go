@@ -38,7 +38,7 @@ type ModelGovernancePolicy struct {
 type ModelGovernancePolicyList struct {
 	Page       *paging.Page             `json:"page"`
 	Policies   []*ModelGovernancePolicy `json:"policies"`
-	ProviderID ulid.ULID               `json:"provider_id,omitzero"`
+	ProviderID ulid.ULID                `json:"provider_id,omitzero"`
 }
 
 // ModelGovernancePolicyListQuery binds list query parameters for governance
