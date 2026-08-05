@@ -561,6 +561,17 @@ func (s *Server) EvaluationsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/evaluations/index.html", out)
 }
 
+func (s *Server) GenerationsPage(c *gin.Context) {
+	_, _, spanEnd := newSpan(c, "ui.generationsPage")
+	defer func() { spanEnd("rendered generations page", nil) }()
+
+	s.BindStudioSession(c, StudioListView())
+
+	out := scene.New(c).ForPage("generations")
+	out["TaskVersionID"] = c.Query("task_version_id")
+	c.HTML(http.StatusOK, "studio/generations/index.html", out)
+}
+
 func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	var (
 		err   error

@@ -34,6 +34,7 @@
                                     &mdash;
                                 {{ end }}
                             </td>
+                            <!-- TODO: Style the task version status. -->
                             <td>{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
                             <td>
                                 <div class="card-actions">
@@ -53,14 +54,13 @@
                                                 <span class="align-middle">Promote to Environment...</span>
                                             </button>
                                             -->
-                                            <button type="button" class="dropdown-item"
-                                                hx-get="/v2/generations?task_version_id={{ .ID }}&page_size=1000"
-                                                hx-target="#taskVersionGenerations" hx-swap="innerHTML">
+                                            <a class="dropdown-item"
+                                                href="/generations?task_version_id={{ .ID }}&page_size=1000">
                                                 <i class="align-middle fas fa-fw fa-list"></i>
                                                 <span class="align-middle">View Generations</span>
-                                            </button>
+                                            </a>
                                             <button type="button" class="dropdown-item"
-                                                hx-get="/v2/tasks/versions/{{ .ID }}?modal=delete"
+                                                hx-get="/v2/tasks/versions/{{ .ID }}/delete"
                                                 data-bs-toggle="modal" data-bs-target="#deleteModal"
                                                 hx-target="#deleteModalContent">
                                                 <i class="align-middle fas fa-fw fa-ban text-danger"></i>
@@ -84,7 +84,5 @@
     </div>
   </div>
 </div>
-
-<div id="taskVersionGenerations"></div>
 
 {{ end }}
