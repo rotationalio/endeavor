@@ -25,7 +25,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -262,6 +261,18 @@ type Store struct {
 	OnUpdateModel   func(*models.Model) error
 	OnDeleteModel   func(sql.NamedArg) (sql.Result, error)
 
+	// ModelGovernancePolicyStore callbacks
+	OnListModelGovernancePolicies   func(filter.ListFilter) (tidal.Cursor[*models.ModelGovernancePolicy], error)
+	OnCreateModelGovernancePolicy   func(*models.ModelGovernancePolicy) (sql.Result, error)
+	OnRetrieveModelGovernancePolicy func(ulid.ULID) (*models.ModelGovernancePolicy, error)
+	OnUpdateModelGovernancePolicy   func(*models.ModelGovernancePolicy) error
+	OnDeleteModelGovernancePolicy   func(ulid.ULID) (sql.Result, error)
+
+	// ModelRestrictionsStore callbacks
+	OnListModelRestrictions  func(ulid.ULID) (tidal.Cursor[*models.ModelGovernancePolicy], error)
+	OnRestrictModel          func(ulid.ULID, ulid.ULID) error
+	OnDeleteModelRestriction func(ulid.ULID, ulid.ULID) error
+
 	// ProviderStore callbacks
 	OnListProviders               func(filter.ListFilter) (tidal.Cursor[*models.Provider], error)
 	OnCreateProvider              func(*models.Provider) (sql.Result, error)
@@ -371,14 +382,15 @@ type Store struct {
 	OnDeleteTestCaseVersion   func(ulid.ULID) (sql.Result, error)
 
 	// UsageStore callbacks
-	OnListUsages     func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
-	OnCreateUsage    func(*models.Usage) (sql.Result, error)
-	OnRetrieveUsage  func(ulid.ULID) (*models.Usage, error)
-	OnUpsertUsage    func(*models.Usage) (sql.Result, error)
-	OnUpdateUsage    func(*models.Usage) error
-	OnDeleteUsage    func(ulid.ULID) (sql.Result, error)
-	OnAggregateUsage func(*models.Usage) error
-	OnRecordUsage    func(resource.Reference, *models.Generation) error
+	OnListUsages      func(filter.ListFilter) (tidal.Cursor[*models.Usage], error)
+	OnCreateUsage     func(*models.Usage) (sql.Result, error)
+	OnRetrieveUsage   func(ulid.ULID) (*models.Usage, error)
+	OnUpsertUsage     func(*models.Usage) (sql.Result, error)
+	OnUpdateUsage     func(*models.Usage) error
+	OnDeleteUsage     func(ulid.ULID) (sql.Result, error)
+	OnAggregateUsages func(*models.Usage, []ulid.ULID) error
+	OnRecordUsage     func(*models.Generation, string, string) error
+	OnRecordToolUsage func(ulid.ULID, *models.Usage) error
 
 	// UserStore callbacks
 	OnListUsers      func(filter.ListFilter) (tidal.Cursor[*models.User], error)

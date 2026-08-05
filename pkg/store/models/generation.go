@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -164,6 +165,33 @@ func (g *Generation) Validate(op tidal.Operation) (err error) {
 	}
 
 	return err
+}
+
+// Usage returns the usage delta represented by the generation.
+func (g *Generation) Usage() (out Usage) {
+	out.Invocations = 1
+	if g.Error.Valid {
+		out.Errors = 1
+	}
+	if g.Latency.Valid {
+		out.Latency.Update(time.Duration(g.Latency.Int64))
+	}
+	if g.InputTokens.Valid {
+		out.InputTokens.Update(g.InputTokens.Int64)
+	}
+	if g.OutputTokens.Valid {
+		out.OutputTokens.Update(g.OutputTokens.Int64)
+	}
+	if g.TotalTokens.Valid {
+		out.TotalTokens.Update(g.TotalTokens.Int64)
+	}
+	if g.APICost.Valid {
+		out.APICost.Update(g.APICost.Float64)
+	}
+	if g.EnergyCost.Valid {
+		out.EnergyCost.Update(g.EnergyCost.Float64)
+	}
+	return out
 }
 
 //=============================================================================
