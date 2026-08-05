@@ -66,7 +66,7 @@ func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter
 	// Filter the query by the agent ID.
 	// TODO: note that any filtering or ordering will be incorrect because it needs
 	// to be prefixed by "tc." - the table alias for the test cases table.
-	query = query.Where("t.agent_id", filter.Eq, agentID)
+	query = query.And("t.agent_id", filter.Eq, agentID)
 
 	// Execute the test case query joining on the task table and filtering by the agent ID.
 	var rows *sql.Rows
@@ -89,11 +89,11 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter,
 	}
 
 	// Filter the query by the task ID.
-	query = query.Where("ttc.task_id", filter.Eq, taskID)
+	query = query.And("ttc.task_id", filter.Eq, taskID)
 
 	// Filter by context type if provided
 	if !contextType.IsUnknown() {
-		query = query.Where("tcv.context_type", filter.Eq, contextType.String())
+		query = query.And("tcv.context_type", filter.Eq, contextType.String())
 	}
 
 	// Execute the test case query joining the associated task test cases table.
@@ -117,7 +117,7 @@ func (tx *Txn) ListTestCasesForExperiment(idOrSlug sql.NamedArg, query *filter.F
 	}
 
 	// Filter the query by the experiment ID.
-	query = query.Where("etc.experiment_id", filter.Eq, experimentID)
+	query = query.And("etc.experiment_id", filter.Eq, experimentID)
 
 	// Execute the test case query joining the associated experiment test cases table.
 	var rows *sql.Rows

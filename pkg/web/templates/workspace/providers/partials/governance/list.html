@@ -78,7 +78,10 @@
                     </div>
                 </div>
                 <div>
-                    <button type="button" class="btn btn-primary" id="addProviderRuleBtn">
+                    <button type="button" class="btn btn-primary" id="addProviderRuleBtn"
+                        data-bs-toggle="modal" data-bs-target="#addCatalogRuleModal"
+                        hx-get="/v2/models/governance/types?provider_id={{ .ProviderID }}"
+                        hx-target="#addCatalogRuleModalContent" hx-swap="innerHTML">
                         <i class="fas fa-plus"></i>
                         <span>Add Rule</span>
                     </button>

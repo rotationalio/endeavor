@@ -140,6 +140,28 @@ func TestModelGovernancePolicyListQueryFilter(t *testing.T) {
 	require.NotNil(t, qActiveFalse.Filter())
 }
 
+func TestModelGovernancePolicyListQueryFilterClause(t *testing.T) {
+	providerID := ulid.Make()
+	active := true
+	query := &api.ModelGovernancePolicyListQuery{
+		OnlyGlobal: true,
+		ProviderID: providerID,
+		Active:     &active,
+	}
+
+	clause := query.Filter().Clause()
+	require.Contains(t, clause, "WHERE provider_id IS NULL AND active IS TRUE")
+	require.NotContains(t, clause, "provider_id =")
+	require.Len(t, query.Filter().Params(), 0)
+
+	query.OnlyGlobal = false
+	clause = query.Filter().Clause()
+	require.NotContains(t, clause, "provider_id IS NULL")
+	require.Contains(t, clause, "provider_id =")
+	require.Contains(t, clause, "AND active IS TRUE")
+	require.Len(t, query.Filter().Params(), 1)
+}
+
 // TestNewPolicyTypeSelectList verifies the HTMX select list includes every
 // available policy type with the expected option values.
 func TestNewPolicyTypeSelectList(t *testing.T) {

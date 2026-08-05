@@ -58,6 +58,10 @@ func (s *Server) ListModelGovernancePolicies(providerScoped bool) HandlerFunc {
 
 			in.ProviderID = providerID
 			in.OnlyGlobal = false
+		} else {
+			// Global rules only show up in Global Catalog Rules tab.
+			// Provider-scoped rules only show up in Provider Governance tab.
+			in.OnlyGlobal = true
 		}
 
 		if policies, err = s.store.ListModelGovernancePolicies(ctx, in.Filter(DefaultListOrder)); err != nil {
@@ -65,6 +69,9 @@ func (s *Server) ListModelGovernancePolicies(providerScoped bool) HandlerFunc {
 		}
 
 		out := api.NewModelGovernancePolicyList(policies, &in.PageQuery)
+		if scoped {
+			out.ProviderID = in.ProviderID
+		}
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
@@ -225,6 +232,18 @@ func (s *Server) ListGovernancePolicyTypes() HandlerFunc {
 	)
 
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		if providerIDString := c.Query("provider_id"); providerIDString != "" {
+			providerID, err := ulid.Parse(providerIDString)
+			if err != nil {
+				return api.Error(http.StatusBadRequest, err, "could not parse provider_id")
+			}
+
+			policyTypes := api.NewPolicyTypeSelectList()
+			policyTypes.ProviderID = providerID
+			c.HTML(http.StatusOK, listGovernancePolicyTypesTemplate, scene.New(c).WithAPIData(policyTypes))
+			return nil
+		}
+
 		c.DataFromReader(http.StatusOK, cached.ContentLength(), cached.ContentType(), cached.Reader(), nil)
 		return nil
 	}

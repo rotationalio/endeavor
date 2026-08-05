@@ -1,14 +1,9 @@
 {{ with .ProviderList }}
-<!-- The access variables used here are subject to change until we know the actual shape of the data coming in. This is just a placeholder. -->
 <table class="table" id="model-providers-table">
     <thead>
         <tr>
             <th>Model Provider</th>
-            <!--   <th>Provider Status</th>
-                <th>Credential Status</th>
-                <th>Sync Status</th> -->
             <th>Last Synced</th>
-            <!-- <th>Model Catalog Access</th> -->
             <th>Actions</th>
         </tr>
     </thead>
@@ -23,38 +18,6 @@
                 <span class="ms-1 badge badge-subtle-secondary text-uppercase">Default</span>
                 {{ end }}
             </td>
-            {{/*
-            <!-- Provider Status -->
-            <!--   <td>
-                        {{ if eq .ProviderStatus "Connected" }}
-                            <span class="badge badge-subtle-success">{{ .ProviderStatus }}</span>
-                        {{ else if eq .ProviderStatus "Disabled" }}
-                            <span class="badge badge-subtle-secondary">{{ .ProviderStatus }}</span>
-                        {{ else }}
-                            <span class="badge badge-subtle-danger">{{ .ProviderStatus }}</span>
-                        {{ end }}
-                    </td> -->
-            <!-- Credential Status -->
-            <!--  <td>
-                        {{ if eq .CredentialStatus "Connected" }}
-                            <span class="badge badge-subtle-success">{{ .CredentialStatus }}</span>
-                        {{ else if or (eq .CredentialStatus "Expired") (eq .CredentialStatus "Missing") }}
-                            <span class="badge badge-subtle-danger">{{ .CredentialStatus }}</span>
-                        {{ end }}
-                    </td> -->
-            <!-- Sync Status -->
-            <!--  <td>
-                        {{ if eq .SyncStatus "Connected" }}
-                            <span class="badge badge-subtle-success">{{ .SyncStatus }}</span>
-                        {{ else if eq .SyncStatus "Syncing" }}
-                            <span class="badge badge-subtle-warning">{{ .SyncStatus }}</span>
-                        {{ else if eq .SyncStatus "Error" }}
-                            <span class="badge badge-subtle-danger">{{ .SyncStatus }}</span>
-                        {{ else if eq .SyncStatus "Not configured" }}
-                            <span class="badge badge-subtle-secondary">{{ .SyncStatus }}</span>
-                        {{ end }}
-                    </td> -->
-            */}}
             <!-- Last Synced -->
             <td>
                 {{ if not .CatalogCached.IsZero }}
@@ -63,18 +26,6 @@
                 &mdash;
                 {{ end }}
             </td>
-            {{/*
-            <!-- Model Catalog Access -->
-            <!-- <td>
-                        {{ if eq .ModelCatalogAccess "Full" }}
-                            <span class="badge badge-subtle-primary">{{ .ModelCatalogAccess }}</span>
-                        {{ else if eq .ModelCatalogAccess "Restricted" }}
-                            <span class="badge badge-subtle-warning">{{ .ModelCatalogAccess }}</span>
-                        {{ else if or (eq .ModelCatalogAccess "Limited") (eq .ModelCatalogAccess "Restricted") }}
-                            <span class="badge badge-subtle-secondary">{{ .ModelCatalogAccess }}</span>
-                        {{ end }}
-                    </td> -->
-            */}}
             <!-- Actions -->
             <td>
                 <div class="card-actions">

@@ -36,11 +36,13 @@ type ModelGovernancePolicy struct {
 
 // ModelGovernancePolicyList is the paginated list response for governance policies.
 type ModelGovernancePolicyList struct {
-	Page     *paging.Page             `json:"page"`
-	Policies []*ModelGovernancePolicy `json:"policies"`
+	Page       *paging.Page             `json:"page"`
+	Policies   []*ModelGovernancePolicy `json:"policies"`
+	ProviderID ulid.ULID                `json:"provider_id,omitzero"`
 }
 
-// ModelGovernancePolicyListQuery binds list query parameters for governance policies.
+// ModelGovernancePolicyListQuery binds list query parameters for governance
+// policies. If OnlyGlobal is true then ProviderID is ignored.
 type ModelGovernancePolicyListQuery struct {
 	paging.PageQuery
 	ProviderID ulid.ULID `json:"provider_id,omitzero" form:"provider_id"`
@@ -70,7 +72,8 @@ type PolicyTypeSelect struct {
 
 // PolicyTypeSelectList is the response for available policy-type select options.
 type PolicyTypeSelectList struct {
-	Types []*PolicyTypeSelect `json:"types"`
+	Types      []*PolicyTypeSelect `json:"types"`
+	ProviderID ulid.ULID           `json:"provider_id,omitzero"`
 }
 
 // AvailablePolicyTypes are the policy types available for selection.
@@ -196,19 +199,18 @@ func NewPolicyFormOptions(policyType enum.PolicyType) *PolicyFormOptions {
 func (q *ModelGovernancePolicyListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	f := q.PageQuery.Filter(defaultOrder...)
 
+	// Only one of these provider_id filters is allowed
 	if q.OnlyGlobal {
-		f = f.Where("provider_id", filter.Is, filter.Null)
-	}
-
-	if !q.ProviderID.IsZero() {
-		f = f.Where("provider_id", filter.Eq, q.ProviderID)
+		f = f.And("provider_id", filter.Is, filter.Null)
+	} else if !q.ProviderID.IsZero() {
+		f = f.And("provider_id", filter.Eq, q.ProviderID)
 	}
 
 	if q.Active != nil {
 		if *q.Active {
-			f = f.Where("active", filter.Is, filter.True)
+			f = f.And("active", filter.Is, filter.True)
 		} else {
-			f = f.Where("active", filter.Is, filter.False)
+			f = f.And("active", filter.Is, filter.False)
 		}
 	}
 

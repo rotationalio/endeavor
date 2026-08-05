@@ -73,6 +73,17 @@ func Redirect(c *gin.Context, code int, location string) {
 	c.Redirect(code, location)
 }
 
+// RedirectOnSlugChange redirects an HTMX request when a resource's slug changes.
+// It returns true when a redirect response was written.
+func RedirectOnSlugChange(c *gin.Context, oldSlug, newSlug, location string) bool {
+	if !IsHTMXRequest(c) || oldSlug == newSlug {
+		return false
+	}
+
+	Redirect(c, http.StatusSeeOther, location)
+	return true
+}
+
 // Returns true if the request contains the HXRequest header.
 func IsHTMXRequest(c *gin.Context) bool {
 	return strings.ToLower(c.GetHeader(HXRequest)) == "true"

@@ -229,6 +229,9 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if htmx.IsHTMXRequest(c) {
+		if htmx.RedirectOnSlugChange(c, current.Slug, provider.Slug, "/providers/"+provider.Slug) {
+			return nil
+		}
 		htmx.TriggerUpdateEvent(c, resource.Provider)
 	}
 
@@ -243,6 +246,7 @@ func (s *Server) PatchProvider(ctx context.Context, c *gin.Context) (herr *error
 		id       any
 		in       *api.ProviderPatch
 		provider *models.Provider
+		oldSlug  string
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -261,6 +265,7 @@ func (s *Server) PatchProvider(ctx context.Context, c *gin.Context) (herr *error
 		if provider, err = tx.RetrieveProvider(id); err != nil {
 			return err
 		}
+		oldSlug = provider.Slug
 
 		in.Merge(provider)
 
@@ -277,6 +282,9 @@ func (s *Server) PatchProvider(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if htmx.IsHTMXRequest(c) {
+		if htmx.RedirectOnSlugChange(c, oldSlug, provider.Slug, "/providers/"+provider.Slug) {
+			return nil
+		}
 		htmx.TriggerUpdateEvent(c, resource.Provider)
 	}
 

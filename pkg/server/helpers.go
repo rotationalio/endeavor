@@ -3,7 +3,9 @@ package server
 // Shared helpers for JSON-only APIv2 handlers.
 
 import (
+	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -96,7 +98,36 @@ func (s *Server) ReplyStoreError(err error, model resource.Resource) *errors.HTT
 		return api.Error(http.StatusConflict, err, model.String()+" already exists")
 	case errors.Is(err, errors.ErrDeleteRestricted),
 		errors.Is(err, errors.TidalErrDeleteRestricted):
-		return api.Error(http.StatusConflict, err, model.String()+" cannot be deleted because other records depend on it")
+		var restricted []resource.Resource
+		switch model {
+		case resource.Provider:
+			restricted = []resource.Resource{resource.Environment}
+		case resource.Agent:
+			restricted = []resource.Resource{resource.Task}
+		case resource.TaskVersion:
+			restricted = []resource.Resource{resource.Generation}
+		case resource.Experiment:
+			restricted = []resource.Resource{resource.Generation}
+		case resource.Media:
+			restricted = []resource.Resource{resource.Generation, resource.TestCase}
+		case resource.Model:
+			restricted = []resource.Resource{resource.Experiment}
+		case resource.Schema:
+			restricted = []resource.Resource{resource.Experiment}
+		case resource.TestCaseVersion:
+			restricted = []resource.Resource{resource.Experiment}
+		default:
+			return api.Error(http.StatusConflict, err, model.String()+" cannot be deleted because other records depend on it")
+		}
+		resourceNames := make([]string, len(restricted))
+		for i, r := range restricted {
+			resourceNames[i] = r.DisplayName()
+		}
+		return api.Error(
+			http.StatusConflict,
+			err,
+			fmt.Sprintf("Delete all associated %s records before deleting this %s", strings.Join(resourceNames, ", "), model.DisplayName()),
+		)
 	case errors.Is(err, errors.ErrDBReference),
 		errors.Is(err, errors.TidalErrMissingReference):
 		return api.Error(http.StatusUnprocessableEntity, err, model.String()+" references a related record that does not exist")

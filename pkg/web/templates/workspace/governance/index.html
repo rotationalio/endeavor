@@ -24,7 +24,9 @@
           </button>
         </li>
         <li>
-          <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#addGlobalCatalogRuleModal" id="addGlobalCatalogRuleItem">
+          <button type="button" class="dropdown-item" data-bs-toggle="modal"
+            data-bs-target="#addCatalogRuleModal" hx-get="/v2/models/governance/types"
+            hx-target="#addCatalogRuleModalContent" hx-swap="innerHTML" id="addGlobalCatalogRuleItem">
             Global Catalog Rule
           </button>
         </li>
@@ -86,7 +88,7 @@
   </div>
 </div>
 {{ template "addProviderModal" . }}
-{{ template "addGlobalCatalogRuleModal" . }}
+{{ template "addCatalogRuleModal" . }}
 {{ end }}
 {{ define "appcode"}}
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
