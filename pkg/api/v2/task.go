@@ -316,6 +316,17 @@ func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
 	return out
 }
 
+func (t *TaskVersion) URL(deleted bool) string {
+	switch {
+	case deleted && !t.ID.IsZero():
+		return "/v2/tasks/versions/" + t.ID.String()
+	case !t.ID.IsZero():
+		return "/v2/tasks/versions/" + t.ID.String()
+	default:
+		return "#undef"
+	}
+}
+
 func NewTaskVersionList(versions []*models.TaskVersion, query *paging.PageQuery) *TaskVersionList {
 	out := &TaskVersionList{
 		Page:     paging.NewPage(query),

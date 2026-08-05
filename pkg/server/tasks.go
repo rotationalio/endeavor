@@ -139,9 +139,10 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 }
 
 const (
-	taskDetailTemplate = "studio/tasks/partials/single.html"
-	taskEditTemplate   = "studio/tasks/forms/edit.html"
-	taskDeleteTemplate = "components/modals/delete.html"
+	taskDetailTemplate        = "studio/tasks/partials/single.html"
+	taskVersionDetailTemplate = "studio/tasks/partials/version.html"
+	taskEditTemplate          = "studio/tasks/forms/edit.html"
+	taskDeleteTemplate        = "components/modals/delete.html"
 )
 
 func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
@@ -493,31 +494,33 @@ func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 }
 
 // Retrieves a task version by its ID. NOTE: the taskID is not used in this endpoint.
-func (s *Server) RetrieveTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err     error
-		id      ulid.ULID
-		version *models.TaskVersion
-		out     *api.TaskVersion
-	)
+func (s *Server) RetrieveTaskVersion(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err     error
+			id      ulid.ULID
+			version *models.TaskVersion
+			out     *api.TaskVersion
+		)
 
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if version, err = s.store.RetrieveTaskVersion(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.TaskVersion)
+		}
+
+		out = api.NewTaskVersion(version)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(resource.TaskVersion, out.Version.String(), out.URL(true)).WithAPIData(out),
+		})
+
+		return nil
 	}
-
-	if version, err = s.store.RetrieveTaskVersion(ctx, id); err != nil {
-		return s.ReplyStoreError(err, resource.TaskVersion)
-	}
-
-	out = api.NewTaskVersion(version)
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/tasks/partials/version.html",
-		HTMLData: scene.New(c).WithResource(resource.TaskVersion, out.Version.String(), "").WithAPIData(out),
-	})
-
-	return nil
 }
 
 // Updates a task version by its ID. NOTE: the taskID is not used in this endpoint.
