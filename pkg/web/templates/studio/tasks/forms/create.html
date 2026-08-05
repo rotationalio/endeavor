@@ -3,10 +3,11 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 class="modal-title" id="createTaskModalLabel">Create Task</h3>
+        <h3 class="modal-title" id="createTaskModalLabel">Add Task</h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
+        <p class="fs-4">A task is a unit of work an agent performs. Evaluate it with experiments and metrics before deploying it.</p>
         <form id="createTaskForm" hx-post="/v2/agents/{{ .AgentID }}/tasks" hx-ext="form-json" hx-disabled-elt="#createTaskButton" data-bs-backdrop="static" hx-validate="true">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">
