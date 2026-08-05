@@ -44,7 +44,7 @@
           <div class="mb-4">
             <label for="kpis">Success Criteria</label>
             {{ $criteria := "" }}
-            {{ with .BAO.DedcodeKPIs }}
+            {{ with .BAO.DecodeKPIs }}
             {{ if gt (len .) 0 }}
             {{ $criteria = (index . 0).Criteria }}
             {{ end }}
