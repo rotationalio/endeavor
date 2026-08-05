@@ -36,9 +36,6 @@ func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *error
 	if out, herr = s.listTestCases(ctx, c, nil); herr != nil {
 		return herr
 	}
-	if herr = s.setTestCaseListTaskID(ctx, out, c.Query("task_id")); herr != nil {
-		return herr
-	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -84,9 +81,6 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	// List the test cases.
 	var out *api.TestCaseList
 	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
-		return herr
-	}
-	if herr = s.setTestCaseListTaskID(ctx, out, c.Param("id")); herr != nil {
 		return herr
 	}
 
@@ -149,9 +143,6 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 	}
 
 	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
-		return herr
-	}
-	if herr = s.setTestCaseListTaskID(ctx, out, c.Param("id")); herr != nil {
 		return herr
 	}
 
@@ -261,25 +252,6 @@ func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api
 	out = api.NewTestCaseList(testcases, &in.PageQuery)
 	return out, nil
 
-}
-
-// setTestCaseListTaskID preserves a canonical task ID for task-scoped HTML
-// lists so shared create and upload controls associate new test cases correctly.
-func (s *Server) setTestCaseListTaskID(ctx context.Context, out *api.TestCaseList, identifier string) (herr *errors.HTTPError) {
-	if identifier == "" {
-		return nil
-	}
-	if taskID, err := ulid.Parse(identifier); err == nil {
-		out.TaskID = taskID.String()
-		return nil
-	}
-
-	task, err := s.store.RetrieveTask(ctx, identifier)
-	if err != nil {
-		return s.ReplyStoreError(err, resource.Task)
-	}
-	out.TaskID = task.ID.String()
-	return nil
 }
 
 // Creates a new test case along with the first test case version using the supplied

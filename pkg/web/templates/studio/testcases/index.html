@@ -12,16 +12,7 @@
         <div class="flex-grow-1">
           <label for="taskFilter" class="form-label fw-semibold">Filter by Task</label>
           <!--DefaultTaskID is the newest task, supplied by TestCasesPage, so this page starts with a task-scoped rather than combined list.-->
-          <select id="taskFilter" class="form-select select2" data-toggle="select2" data-placeholder="Select a task"
-            hx-on:change="
-              const list = document.getElementById('testCasesList');
-              const url = this.value
-                ? '/v2/testcases?task_id=' + this.value + '&page_size=1000'
-                : '/v2/testcases?task_id={{ .DefaultTaskID }}&page_size=1000';
-              list.setAttribute('hx-get', url);
-              htmx.process(list);
-              htmx.trigger(list, 'refresh');
-            ">
+          <select id="taskFilter" class="form-select select2" data-toggle="select2" data-placeholder="Select a task">
             <option></option>
             {{ range .Tasks }}
             <option value="{{ .ID }}" {{ if eq .ID $.DefaultTaskID }}selected{{ end }}>{{ .Name }}</option>
@@ -43,6 +34,8 @@
         <div id="testCasesButtons"></div>
       </div>
       <div id="testCasesList"
+        data-task-id="{{ .DefaultTaskID }}"
+        data-default-task-id="{{ .DefaultTaskID }}"
         hx-get="/v2/testcases?task_id={{ .DefaultTaskID }}&page_size=1000"
         hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body"
         hx-swap="innerHTML transition:true">

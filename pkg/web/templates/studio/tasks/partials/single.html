@@ -184,7 +184,7 @@
                 <h3 class="card-title mb-0">Task Test Cases</h3>
                 <div id="testCasesButtons"></div>
               </div>
-              <div id="testCases" hx-get="/v2/tasks/{{ $taskID }}/testcases?page_size=1000" hx-swap="innerHTML transition:true"
+              <div id="testCases" data-task-id="{{ $taskID }}" hx-get="/v2/tasks/{{ $taskID }}/testcases?page_size=1000" hx-swap="innerHTML transition:true"
                 hx-trigger="load, test_case-created from:body, test_case-deleted from:body, test_case-updated from:body">
                 <div class="d-flex justify-content-center">
                   <div class="spinner-border text-primary" role="status">

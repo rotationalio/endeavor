@@ -9,8 +9,7 @@
     {{ if not .ExperimentID }}
       <form method="post" action="/v2/testcases/upload" enctype="multipart/form-data"
         hx-post="/v2/testcases/upload" hx-trigger="change from:input[type=file]"
-        hx-encoding="multipart/form-data" hx-swap="none">
-        {{ if .TaskID }}<input type="hidden" name="task_id" value="{{ .TaskID }}">{{ end }}
+        hx-encoding="multipart/form-data" hx-swap="none" data-test-case-upload>
         <input type="file" id="testCaseUploadFile" name="file" accept=".zip,application/zip" class="d-none">
         <label for="testCaseUploadFile" class="btn btn-secondary mb-0">
           <i class="fas fa-fw fa-upload"></i>
