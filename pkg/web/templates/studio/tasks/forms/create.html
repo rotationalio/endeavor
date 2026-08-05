@@ -7,7 +7,14 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="fs-4">A task is a unit of work an agent performs. Evaluate it with experiments and metrics before deploying it.</p>
+        <div class="alert alert-info alert-outline mb-4" role="alert">
+          <div class="alert-icon">
+            <i class="fas fa-info-circle"></i>
+          </div>
+          <div class="alert-message">
+            <p class="mb-0">A task is a unit of work an agent performs. Evaluate it with experiments and metrics before deploying it.</p>
+          </div>
+        </div>
         <form id="createTaskForm" hx-post="/v2/agents/{{ .AgentID }}/tasks" hx-ext="form-json" hx-disabled-elt="#createTaskButton" data-bs-backdrop="static" hx-validate="true">
           <div class="mb-4">
             <label for="name" class="form-label fw-semibold">
