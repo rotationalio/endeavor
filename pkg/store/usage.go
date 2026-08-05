@@ -8,8 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
-	"go.rtnl.ai/endeavor/pkg/store/resource"
-
+	usageinternal "go.rtnl.ai/endeavor/pkg/store/internal"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -47,7 +46,6 @@ func (tx *Txn) UpsertUsage(usage *models.Usage) (_ sql.Result, err error) {
 	return nil, tx.UpdateUsage(usage)
 }
 
-// RetrieveUsage retrieves a usage row by its ULID.
 func (tx *Txn) RetrieveUsage(id ulid.ULID) (*models.Usage, error) {
 	if b, ok := tx.Tx.(UsageStore); ok {
 		return b.RetrieveUsage(id)
@@ -56,30 +54,56 @@ func (tx *Txn) RetrieveUsage(id ulid.ULID) (*models.Usage, error) {
 }
 
 func (tx *Txn) UpdateUsage(usage *models.Usage) error {
-	if b, ok := tx.Tx.(UsageStore); ok {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
 		return b.UpdateUsage(usage)
 	}
 	return crud.Usage.Update(tx.Tx, usage)
 }
 
 func (tx *Txn) DeleteUsage(id ulid.ULID) (sql.Result, error) {
-	if b, ok := tx.Tx.(UsageStore); ok {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
 		return b.DeleteUsage(id)
 	}
 	return crud.Usage.Delete(tx.Tx, sql.Named("id", id))
 }
 
-func (tx *Txn) AggregateUsage(usage *models.Usage) error {
-	if b, ok := tx.Tx.(UsageStoreBackend); ok {
-		return b.AggregateUsage(usage)
+// Records a generation's usage statistics for the generation's parent tree. This
+// includes: experiment usage, task usage, task version usage, agent usage, and
+// global usage. If the generation has no task or experiment associated with it,
+// then the usage will be recorded only as global usage. If the provider and/or
+// model IDs or slugs are given, then the associated usages will be updated as
+// well.
+func (tx *Txn) RecordUsage(generation *models.Generation, provider, model string) error {
+	if b, ok := tx.Tx.(UsageStore); ok {
+		return b.RecordUsage(generation, provider, model)
 	}
+
+	// Collect the usage IDs in a shared method for all backends (basic SQL)
+	usageIDs, err := usageinternal.CollectUsageIDs(tx.Tx, generation, provider, model)
+	if err != nil {
+		return err
+	}
+
+	// Perform the updates using backend-specific locking.
+	delta := generation.Usage()
+	return tx.AggregateUsages(&delta, usageIDs)
+}
+
+// AggregateUsages merges the delta into each usage identified by usageIDs.
+func (tx *Txn) AggregateUsages(delta *models.Usage, usageIDs []ulid.ULID) error {
+	if b, ok := tx.Tx.(UsageStoreBackend); ok {
+		return b.AggregateUsages(delta, usageIDs)
+	}
+	// NOTE: must be implemented by the backend due to locking requirements
 	return errors.ErrNotImplemented
 }
 
-func (tx *Txn) RecordUsage(ref resource.Reference, generation *models.Generation) error {
+// Records the tool usage for the integration's usage statistics.
+func (tx *Txn) RecordToolUsage(integrationID ulid.ULID, usage *models.Usage) error {
 	if b, ok := tx.Tx.(UsageStoreBackend); ok {
-		return b.RecordUsage(ref, generation)
+		return b.RecordToolUsage(integrationID, usage)
 	}
+	// NOTE: must be implemented by the backend due to locking requirements
 	return errors.ErrNotImplemented
 }
 
@@ -87,9 +111,6 @@ func (tx *Txn) RecordUsage(ref resource.Reference, generation *models.Generation
 // Store Methods
 //===========================================================================
 
-// TODO: have the ListUsages method return a tidal.Page[*models.Usage] so that
-// we can close the transaction and do a complete read of the tidal page. For
-// now, we just return the list of usage records.
 func (s *Store) ListUsages(ctx context.Context, filter filter.ListFilter) (out []*models.Usage, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.Usage]
@@ -117,7 +138,6 @@ func (s *Store) UpsertUsage(ctx context.Context, usage *models.Usage) error {
 	})
 }
 
-// RetrieveUsage retrieves a usage row by its ULID.
 func (s *Store) RetrieveUsage(ctx context.Context, id ulid.ULID) (usage *models.Usage, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		usage, terr = tx.RetrieveUsage(id)
@@ -139,14 +159,28 @@ func (s *Store) DeleteUsage(ctx context.Context, id ulid.ULID) error {
 	})
 }
 
-func (s *Store) AggregateUsage(ctx context.Context, usage *models.Usage) error {
+// Records a generation's usage statistics for the generation's parent tree. This
+// includes: experiment usage, task usage, task version usage, agent usage, and
+// global usage. If the generation has no task or experiment associated with it,
+// then the usage will be recorded only as global usage. If the provider and/or
+// model IDs or slugs are given, then the associated usages will be updated as
+// well.
+func (s *Store) RecordUsage(ctx context.Context, generation *models.Generation, provider, model string) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		return tx.AggregateUsage(usage)
+		return tx.RecordUsage(generation, provider, model)
 	})
 }
 
-func (s *Store) RecordUsage(ctx context.Context, ref resource.Reference, generation *models.Generation) error {
+// AggregateUsages merges the delta into each usage identified by usageIDs.
+func (s *Store) AggregateUsages(ctx context.Context, delta *models.Usage, usageIDs []ulid.ULID) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		return tx.RecordUsage(ref, generation)
+		return tx.AggregateUsages(delta, usageIDs)
+	})
+}
+
+// Records the tool usage for the integration's usage statistics.
+func (s *Store) RecordToolUsage(ctx context.Context, integrationID ulid.ULID, usage *models.Usage) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.RecordToolUsage(integrationID, usage)
 	})
 }
