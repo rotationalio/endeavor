@@ -1,6 +1,7 @@
 {{ with .TestCaseList }}
 <div hx-swap-oob="innerHTML:#testCasesButtons">
-  {{ template "testcases_buttons" . }}
+  <!-- TODO: Remove the explicit button context once uploads support experiment associations. -->
+  {{ template "testcases_buttons" dict "TestCases" .TestCases "TaskID" .TaskID "ExperimentID" "" }}
 </div>
 <section>
   {{ if .TestCases }}
