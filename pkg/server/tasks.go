@@ -139,9 +139,10 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 }
 
 const (
-	taskDetailTemplate = "studio/tasks/partials/single.html"
-	taskEditTemplate   = "studio/tasks/forms/edit.html"
-	taskDeleteTemplate = "components/modals/delete.html"
+	taskDetailTemplate        = "studio/tasks/partials/single.html"
+	taskEditTemplate          = "studio/tasks/forms/edit.html"
+	taskDeleteTemplate        = "components/modals/delete.html"
+	taskVersionDeleteTemplate = "components/modals/delete.html"
 )
 
 func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
@@ -510,11 +511,17 @@ func (s *Server) RetrieveTaskVersion(ctx context.Context, c *gin.Context) (herr 
 	}
 
 	out = api.NewTaskVersion(version)
+	htmlName := "studio/tasks/partials/version.html"
+	resourceURL := ""
+	if c.Query("modal") == "delete" {
+		htmlName = taskVersionDeleteTemplate
+		resourceURL = "/v2/tasks/versions/" + out.ID.String()
+	}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
-		HTMLName: "studio/tasks/partials/version.html",
-		HTMLData: scene.New(c).WithResource(resource.TaskVersion, out.Version.String(), "").WithAPIData(out),
+		HTMLName: htmlName,
+		HTMLData: scene.New(c).WithResource(resource.TaskVersion, out.Version.String(), resourceURL).WithAPIData(out),
 	})
 
 	return nil
