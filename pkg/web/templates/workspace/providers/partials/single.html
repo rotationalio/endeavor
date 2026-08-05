@@ -26,6 +26,7 @@
             {{ if eq .Status.String "disabled" }}
               <button type="button" class="dropdown-item"
                 hx-patch="/v2/providers/{{ .ID }}/status/pending"
+                hx-on::after-request="if (event.detail.successful) window.location.reload()"
                 hx-swap="none"
                 hx-disabled-elt="this">
                 <i class="fas fa-fw fa-plug-circle-check"></i> Enable Provider
@@ -33,6 +34,7 @@
             {{ else }}
               <button type="button" class="dropdown-item"
                 hx-patch="/v2/providers/{{ .ID }}/status/disabled"
+                hx-on::after-request="if (event.detail.successful) window.location.reload()"
                 hx-swap="none"
                 hx-disabled-elt="this">
                 <i class="fas fa-fw fa-ban text-danger"></i> Disable Provider
