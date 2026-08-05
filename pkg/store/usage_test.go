@@ -1,14 +1,20 @@
 package store_test
 
 import (
+	"context"
+	"database/sql"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/stats"
 )
 
 //=============================================================================
@@ -45,139 +51,265 @@ func (s *storeSuite) TestUsageCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// Test usage aggregation through the provider specific store methods.
-func (s *storeSuite) TestAggregateUsage() {
+// TestRecordToolUsage verifies integration usage recording for both fresh and
+// existing usage rows.
+func (s *storeSuite) TestRecordToolUsage() {
 	ctx := s.Context()
 
-	usage := suite.NewUsage()
-	require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
-	require.False(s.T(), usage.ID.IsZero())
+	for _, test := range []struct {
+		name     string
+		existing bool
+	}{
+		{name: "fresh usage row"},
+		{name: "existing usage row", existing: true},
+	} {
+		s.T().Run(test.name, func(t *testing.T) {
+			integration := suite.NewIntegration()
+			baseline := &models.Usage{}
 
-	agg := suite.NewUsage()
-	agg.ID = usage.ID
-	require.NoError(s.T(), s.Store.AggregateUsage(ctx, agg))
+			if test.existing {
+				usage := suite.NewUsage()
+				require.NoError(t, s.Store.CreateUsage(ctx, usage))
+				integration.UsageID = ulid.NullULID{ULID: usage.ID, Valid: true}
+				baseline = usage
+			}
 
-	aggregated, err := s.Store.RetrieveUsage(ctx, usage.ID)
-	require.NoError(s.T(), err)
-	require.Greater(s.T(), aggregated.Invocations, usage.Invocations)
-	require.Greater(s.T(), aggregated.Errors, usage.Errors)
-	require.Greater(s.T(), aggregated.Latency.Total(), usage.Latency.Total())
-	require.Greater(s.T(), aggregated.InputTokens.Total(), usage.InputTokens.Total())
-	require.Greater(s.T(), aggregated.OutputTokens.Total(), usage.OutputTokens.Total())
-	require.Greater(s.T(), aggregated.TotalTokens.Total(), usage.TotalTokens.Total())
-	require.Greater(s.T(), aggregated.APICost.Total(), usage.APICost.Total())
-	require.Greater(s.T(), aggregated.EnergyCost.Total(), usage.EnergyCost.Total())
+			require.NoError(t, s.Store.CreateIntegration(ctx, integration))
+
+			delta := suite.NewUsage()
+			require.NoError(t, s.Store.RecordToolUsage(ctx, integration.ID, delta))
+
+			recordedIntegration, err := s.Store.RetrieveIntegration(ctx, integration.ID)
+			require.NoError(t, err)
+			require.True(t, recordedIntegration.UsageID.Valid)
+			if test.existing {
+				require.Equal(t, integration.UsageID.ULID, recordedIntegration.UsageID.ULID)
+			}
+
+			recordedUsage := mustRetrieveUsage(t, s, ctx, recordedIntegration.UsageID.ULID)
+			assertUsageMerge(t, baseline, recordedUsage, delta)
+		})
+	}
 }
 
-// Test record usage through the provider specific store methods.
+// TestRecordUsage verifies parent-tree usage recording for both fresh and
+// existing usage rows.
 func (s *storeSuite) TestRecordUsage() {
 	ctx := s.Context()
 
-	s.T().Run("task version", func(t *testing.T) {
-		usage := suite.NewUsage()
-		require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
-		require.False(s.T(), usage.ID.IsZero())
+	for _, test := range []struct {
+		name       string
+		experiment bool
+		existing   bool
+	}{
+		{name: "task version fresh", existing: false},
+		{name: "task version existing", existing: true},
+		{name: "experiment fresh", experiment: true, existing: false},
+		{name: "experiment existing", experiment: true, existing: true},
+	} {
+		s.T().Run(test.name, func(t *testing.T) {
+			// Capture the global aggregate before recording so both newly
+			// created and previously existing global rows can be compared.
+			globalBefore, globalErr := s.Store.RetrieveUsage(ctx, config.GlobalUsageMetricsID)
+			if globalErr != nil {
+				require.ErrorIs(t, globalErr, tidal.ErrNotFound)
+			}
+			globalBaseline := &models.Usage{}
+			if globalBefore != nil {
+				globalBaseline = globalBefore
+			}
 
-		taskVersion := suite.NewTaskVersion()
-		taskVersion.UsageID = ulid.NullULID{ULID: usage.ID, Valid: true}
-		require.NoError(s.T(), s.Store.CreateTaskVersion(ctx, taskVersion))
-		require.False(s.T(), taskVersion.ID.IsZero())
+			// Build the shared parent tree: agent -> task, with either a task
+			// version or an experiment selected as the generation's direct parent.
+			agent := suite.NewAgent()
+			task := suite.NewTask()
+			task.AgentID = agent.ID
 
-		generation := suite.NewGeneration()
-		ref := resource.Reference{Resource: resource.TaskVersion, ID: taskVersion.ID}
-		require.NoError(s.T(), s.Store.RecordUsage(ctx, ref, generation))
+			// For existing-row cases, create and attach usage rows up front.
+			// Fresh-row cases leave every usage_id null so RecordUsage must create
+			// and attach zeroed usage rows.
+			var agentUsage, taskUsage, parentUsage, providerUsage, modelUsage *models.Usage
+			if test.existing {
+				agentUsage = suite.NewUsage()
+				taskUsage = suite.NewUsage()
+				parentUsage = suite.NewUsage()
+				providerUsage = suite.NewUsage()
+				modelUsage = suite.NewUsage()
+				require.NoError(t, s.Store.CreateUsage(ctx, agentUsage))
+				require.NoError(t, s.Store.CreateUsage(ctx, taskUsage))
+				require.NoError(t, s.Store.CreateUsage(ctx, parentUsage))
+				require.NoError(t, s.Store.CreateUsage(ctx, providerUsage))
+				require.NoError(t, s.Store.CreateUsage(ctx, modelUsage))
+				agent.UsageID = ulid.NullULID{ULID: agentUsage.ID, Valid: true}
+				task.UsageID = ulid.NullULID{ULID: taskUsage.ID, Valid: true}
+			}
 
-		// Verify the usage was recorded
-		recorded, err := s.Store.RetrieveUsage(ctx, taskVersion.UsageID.ULID)
-		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations)
-		require.NotZero(s.T(), recorded.Errors)
-		require.NotZero(s.T(), recorded.Latency.Total())
-		require.NotZero(s.T(), recorded.InputTokens.Total())
-		require.NotZero(s.T(), recorded.OutputTokens.Total())
-		require.NotZero(s.T(), recorded.TotalTokens.Total())
-		require.NotZero(s.T(), recorded.APICost.Total())
-		require.NotZero(s.T(), recorded.EnergyCost.Total())
-	})
+			// Keep the expected pre-recording usage state in the same order as
+			// the usage rows checked below.
+			baselineUsages := []*models.Usage{
+				agentUsage, taskUsage, providerUsage, modelUsage, parentUsage,
+			}
+			for i, baseline := range baselineUsages {
+				if baseline == nil {
+					baselineUsages[i] = &models.Usage{}
+				}
+			}
+			baselineUsages = append(baselineUsages, globalBaseline)
 
-	s.T().Run("experiment", func(t *testing.T) {
-		usage := suite.NewUsage()
-		require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
-		require.False(s.T(), usage.ID.IsZero())
+			// Persist the agent and task before creating resources that reference
+			// them, then create the provider/model association used by the test.
+			require.NoError(t, s.Store.CreateAgent(ctx, agent))
+			task.AgentID = agent.ID
+			require.NoError(t, s.Store.CreateTask(ctx, task))
 
-		experiment := suite.NewExperiment()
-		experiment.UsageID = ulid.NullULID{ULID: usage.ID, Valid: true}
-		require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
-		require.False(s.T(), experiment.ID.IsZero())
+			provider := suite.NewProvider()
+			if test.existing {
+				provider.UsageID = ulid.NullULID{ULID: providerUsage.ID, Valid: true}
+			}
+			require.NoError(t, s.Store.CreateProvider(ctx, provider))
 
-		generation := suite.NewGeneration()
-		ref := resource.Reference{Resource: resource.Experiment, ID: experiment.ID}
-		require.NoError(s.T(), s.Store.RecordUsage(ctx, ref, generation))
+			model := suite.NewModel()
+			model.ProviderID = ulid.NullULID{ULID: provider.ID, Valid: true}
+			if test.existing {
+				model.UsageID = ulid.NullULID{ULID: modelUsage.ID, Valid: true}
+			}
+			require.NoError(t, s.Store.CreateModel(ctx, model))
 
-		// Verify the usage was recorded
-		recorded, err := s.Store.RetrieveUsage(ctx, experiment.UsageID.ULID)
-		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations)
-		require.NotZero(s.T(), recorded.Errors)
-		require.NotZero(s.T(), recorded.Latency.Total())
-		require.NotZero(s.T(), recorded.InputTokens.Total())
-		require.NotZero(s.T(), recorded.OutputTokens.Total())
-		require.NotZero(s.T(), recorded.TotalTokens.Total())
-		require.NotZero(s.T(), recorded.APICost.Total())
-		require.NotZero(s.T(), recorded.EnergyCost.Total())
-	})
+			// Create either an experiment-backed or task-version-backed generation
+			// and record its usage through the public Store API.
+			generation := suite.NewGeneration()
+			if test.experiment {
+				// The experiment path records experiment, task, agent, provider,
+				// model, and global usage.
+				experiment := suite.NewExperiment()
+				experiment.TaskID = task.ID
+				experiment.ModelID = ulid.NullULID{ULID: model.ID, Valid: true}
+				if test.existing {
+					experiment.UsageID = ulid.NullULID{ULID: parentUsage.ID, Valid: true}
+				}
+				require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+				generation.TaskVersionID = ulid.NullULID{}
+				generation.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
 
-	s.T().Run("task", func(t *testing.T) {
-		usage := suite.NewUsage()
-		require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
-		require.False(s.T(), usage.ID.IsZero())
+				require.NoError(t, s.Store.RecordUsage(ctx, generation, provider.ID.String(), model.ID.String()))
 
-		task := suite.NewTask()
-		task.UsageID = ulid.NullULID{ULID: usage.ID, Valid: true}
-		require.NoError(s.T(), s.Store.CreateTask(ctx, task))
-		require.False(s.T(), task.ID.IsZero())
+				recordedExperiment, retrieveErr := s.Store.RetrieveExperiment(ctx, sql.Named("id", experiment.ID))
+				require.NoError(t, retrieveErr)
+				require.True(t, recordedExperiment.UsageID.Valid)
+				parentUsage = mustRetrieveUsage(t, s, ctx, recordedExperiment.UsageID.ULID)
+			} else {
+				// The task-version path records task-version, task, agent,
+				// provider, model, and global usage.
+				version := suite.NewTaskVersion()
+				version.TaskID = task.ID
+				version.ExperimentID = ulid.NullULID{}
+				if test.existing {
+					version.UsageID = ulid.NullULID{ULID: parentUsage.ID, Valid: true}
+				}
+				require.NoError(t, s.Store.CreateTaskVersion(ctx, version))
+				generation.TaskVersionID = ulid.NullULID{ULID: version.ID, Valid: true}
+				generation.ExperimentID = ulid.NullULID{}
 
-		generation := suite.NewGeneration()
-		ref := resource.Reference{Resource: resource.Task, ID: task.ID}
-		require.NoError(s.T(), s.Store.RecordUsage(ctx, ref, generation))
+				require.NoError(t, s.Store.RecordUsage(ctx, generation, provider.ID.String(), model.ID.String()))
 
-		// Verify the usage was recorded
-		recorded, err := s.Store.RetrieveUsage(ctx, task.UsageID.ULID)
-		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations)
-		require.NotZero(s.T(), recorded.Errors)
-		require.NotZero(s.T(), recorded.Latency.Total())
-		require.NotZero(s.T(), recorded.InputTokens.Total())
-		require.NotZero(s.T(), recorded.OutputTokens.Total())
-		require.NotZero(s.T(), recorded.TotalTokens.Total())
-		require.NotZero(s.T(), recorded.APICost.Total())
-		require.NotZero(s.T(), recorded.EnergyCost.Total())
-	})
+				recordedVersion, retrieveErr := s.Store.RetrieveTaskVersion(ctx, version.ID)
+				require.NoError(t, retrieveErr)
+				require.True(t, recordedVersion.UsageID.Valid)
+				parentUsage = mustRetrieveUsage(t, s, ctx, recordedVersion.UsageID.ULID)
+			}
 
-	s.T().Run("agent", func(t *testing.T) {
-		usage := suite.NewUsage()
-		require.NoError(s.T(), s.Store.CreateUsage(ctx, usage))
-		require.False(s.T(), usage.ID.IsZero())
+			// Retrieve every resource in the parent tree and its attached usage
+			// row so the test verifies both ID attachment and aggregation.
+			recordedTask, retrieveErr := s.Store.RetrieveTask(ctx, sql.Named("id", task.ID))
+			require.NoError(t, retrieveErr)
+			require.True(t, recordedTask.UsageID.Valid)
+			recordedTaskUsage := mustRetrieveUsage(t, s, ctx, recordedTask.UsageID.ULID)
 
-		agent := suite.NewAgent()
-		agent.UsageID = ulid.NullULID{ULID: usage.ID, Valid: true}
-		require.NoError(s.T(), s.Store.CreateAgent(ctx, agent))
-		require.False(s.T(), agent.ID.IsZero())
+			recordedAgent, retrieveErr := s.Store.RetrieveAgent(ctx, sql.Named("id", agent.ID))
+			require.NoError(t, retrieveErr)
+			require.True(t, recordedAgent.UsageID.Valid)
+			recordedAgentUsage := mustRetrieveUsage(t, s, ctx, recordedAgent.UsageID.ULID)
 
-		generation := suite.NewGeneration()
-		ref := resource.Reference{Resource: resource.Agent, ID: agent.ID}
-		require.NoError(s.T(), s.Store.RecordUsage(ctx, ref, generation))
+			recordedProvider, retrieveErr := s.Store.RetrieveProvider(ctx, sql.Named("id", provider.ID))
+			require.NoError(t, retrieveErr)
+			require.True(t, recordedProvider.UsageID.Valid)
+			recordedProviderUsage := mustRetrieveUsage(t, s, ctx, recordedProvider.UsageID.ULID)
 
-		// Verify the usage was recorded
-		recorded, err := s.Store.RetrieveUsage(ctx, agent.UsageID.ULID)
-		require.NoError(s.T(), err)
-		require.NotZero(s.T(), recorded.Invocations)
-		require.NotZero(s.T(), recorded.Errors)
-		require.NotZero(s.T(), recorded.Latency.Total())
-		require.NotZero(s.T(), recorded.InputTokens.Total())
-		require.NotZero(s.T(), recorded.OutputTokens.Total())
-		require.NotZero(s.T(), recorded.TotalTokens.Total())
-		require.NotZero(s.T(), recorded.APICost.Total())
-		require.NotZero(s.T(), recorded.EnergyCost.Total())
-	})
+			recordedModel, retrieveErr := s.Store.RetrieveModel(ctx, sql.Named("id", model.ID))
+			require.NoError(t, retrieveErr)
+			require.True(t, recordedModel.UsageID.Valid)
+			recordedModelUsage := mustRetrieveUsage(t, s, ctx, recordedModel.UsageID.ULID)
+
+			recordedGlobalUsage, retrieveErr := s.Store.RetrieveUsage(ctx, config.GlobalUsageMetricsID)
+			require.NoError(t, retrieveErr)
+
+			// Compare every usage field and every statistics property against the
+			// expected merge result for all resource and global aggregates.
+			recordedUsages := []*models.Usage{
+				recordedAgentUsage, recordedTaskUsage, recordedProviderUsage,
+				recordedModelUsage, parentUsage, recordedGlobalUsage,
+			}
+			delta := generationUsageDelta()
+			for i, usage := range recordedUsages {
+				assertUsageMerge(t, baselineUsages[i], usage, delta)
+			}
+
+			// A generation without exactly one direct parent is invalid and must
+			// fail before any usage collection or aggregation occurs.
+			err := s.Store.RecordUsage(ctx, &models.Generation{}, "", "")
+			require.ErrorIs(t, err, errors.ErrGenerationParent)
+		})
+	}
+}
+
+// mustRetrieveUsage retrieves a usage row and fails the test on error.
+func mustRetrieveUsage(t *testing.T, s *storeSuite, ctx context.Context, id ulid.ULID) *models.Usage {
+	t.Helper()
+	usage, err := s.Store.RetrieveUsage(ctx, id)
+	require.NoError(t, err)
+	return usage
+}
+
+// generationUsageDelta returns the expected usage represented by NewGeneration.
+func generationUsageDelta() *models.Usage {
+	delta := &models.Usage{Invocations: 1, Errors: 1}
+	delta.Latency.Update(100 * time.Nanosecond)
+	delta.InputTokens.Update(10)
+	delta.OutputTokens.Update(20)
+	delta.TotalTokens.Update(30)
+	delta.APICost.Update(0.01)
+	delta.EnergyCost.Update(0.02)
+	return delta
+}
+
+// assertUsageMerge verifies scalar fields, timestamps, and all aggregate
+// statistics after applying delta to before.
+func assertUsageMerge(t *testing.T, before, actual, delta *models.Usage) {
+	t.Helper()
+	require.False(t, actual.ID.IsZero())
+	require.False(t, actual.Created.IsZero())
+	require.False(t, actual.Modified.IsZero())
+	require.Equal(t, before.Invocations+delta.Invocations, actual.Invocations)
+	require.Equal(t, before.Errors+delta.Errors, actual.Errors)
+	assertStatistics(t, before.Latency, actual.Latency, delta.Latency)
+	assertStatistics(t, before.InputTokens, actual.InputTokens, delta.InputTokens)
+	assertStatistics(t, before.OutputTokens, actual.OutputTokens, delta.OutputTokens)
+	assertStatistics(t, before.TotalTokens, actual.TotalTokens, delta.TotalTokens)
+	assertStatistics(t, before.APICost, actual.APICost, delta.APICost)
+	assertStatistics(t, before.EnergyCost, actual.EnergyCost, delta.EnergyCost)
+}
+
+// assertStatistics verifies every exposed property of a merged statistic.
+func assertStatistics[T stats.Number](t *testing.T, before, actual, delta stats.Statistics[T]) {
+	t.Helper()
+	expected := before
+	expected.Append(&delta)
+	require.Equal(t, expected.N(), actual.N())
+	require.Equal(t, expected.Minimum(), actual.Minimum())
+	require.Equal(t, expected.Maximum(), actual.Maximum())
+	require.Equal(t, expected.Range(), actual.Range())
+	require.Equal(t, expected.Total(), actual.Total())
+	require.InDelta(t, expected.Mean(), actual.Mean(), 1e-12)
+	require.InDelta(t, expected.Variance(), actual.Variance(), 1e-12)
+	require.InDelta(t, expected.StdDev(), actual.StdDev(), 1e-12)
 }

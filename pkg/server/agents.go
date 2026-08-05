@@ -186,6 +186,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 
 	// Set the ID to the URL id and update the agent in the store.
 	agent.SetIdentifier(id)
+	agent.BAOID = old.BAOID
 	if err = s.store.UpdateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
