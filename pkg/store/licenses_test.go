@@ -4,7 +4,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 )
 
@@ -46,11 +45,17 @@ func (s *storeSuite) TestLicenseCRUDRoundTrip() {
 // TestLicenseDuplicateSlug verifies global slug uniqueness is enforced.
 func (s *storeSuite) TestLicenseDuplicateSlug() {
 	ctx := s.Context()
+	require := s.Require()
 
 	first := suite.NewLicense()
-	require.NoError(s.T(), s.Store.CreateLicense(ctx, first))
+	first.Name = "Fixture License"
+	first.Slug = ""
+	require.NoError(s.Store.CreateLicense(ctx, first))
 
 	dup := suite.NewLicense()
+	dup.Name = "Different License Name"
 	dup.Slug = first.Slug
-	require.ErrorIs(s.T(), s.Store.CreateLicense(ctx, dup), terrors.ErrAlreadyExists)
+	require.NoError(s.Store.CreateLicense(ctx, dup))
+	require.NotEqual(first.Slug, dup.Slug)
+	require.Regexp("^fixture-license-[a-zA-Z]{4}$", dup.Slug)
 }

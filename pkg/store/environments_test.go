@@ -54,10 +54,14 @@ func (s *storeSuite) TestEnvironmentMissingProvider() {
 // TestEnvironmentDuplicateSlug verifies global slug uniqueness is enforced.
 func (s *storeSuite) TestEnvironmentDuplicateSlug() {
 	ctx := s.Context()
+	require := s.Require()
 
 	dup := suite.NewEnvironment()
 	dup.Slug = "fixture-environment"
-	require.ErrorIs(s.T(), s.Store.CreateEnvironment(ctx, dup), terrors.ErrAlreadyExists)
+
+	require.NoError(s.Store.CreateEnvironment(ctx, dup))
+	require.NotEqual("fixture-environment", dup.Slug)
+	require.Regexp("^fixture-environment-[a-zA-Z]{4}$", dup.Slug)
 }
 
 // TestEnvironmentProviderDeleteRestricted verifies the fixture provider cannot be deleted while referenced.
