@@ -671,12 +671,6 @@ func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *error
 
 		// Add tasks to the scene.
 		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
-		// Set the default task ID to the most recently created task. Tasks are
-		// ordered by created time descending, so this keeps the test case page
-		// task-scoped rather than showing an agent-wide combined list.
-		if len(tasks) > 0 {
-			out["DefaultTaskID"] = tasks[0].ID
-		}
 		out["AgentID"] = session.AgentID
 		out["AgentSlug"] = session.AgentSlug
 	}
