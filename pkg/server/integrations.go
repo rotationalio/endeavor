@@ -291,7 +291,13 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 	}
 
 	if modal := c.Query("modal"); modal != "" && modal == "delete" {
-		s.DeleteModalView(c, "tool", integration.Name, "/v2/integrations/"+integration.ID.String())
+		c.HTML(http.StatusOK, "components/modals/delete.html",
+			scene.New(c).WithResource(
+				resource.Integration,
+				integration.Name,
+				"/v2/integrations/"+integration.ID.String(),
+			),
+		)
 		return nil, nil
 	}
 
