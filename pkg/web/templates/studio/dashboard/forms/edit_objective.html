@@ -25,21 +25,20 @@
           </textarea>
           </div>
           <div class="row mb-4">
-            {{ with .BAO.DecodeSponsor }}
+            {{ $sponsor := .BAO.DecodeSponsor }}
             <div class="col-md-6">
               <label for="sponsor_name" class="form-label fw-semibold">Business Sponsor Name<span
                   class="text-danger">*</span></label>
               <input type="text" class="form-control" id="sponsor_name" name="bao.sponsor[name]" required
-                placeholder="Name of business sponsor" value='{{ .Name }}'>
+                placeholder="Name of business sponsor" value="{{ if $sponsor }}{{ $sponsor.Name }}{{ end }}">
             </div>
             <div class="col-md-6">
               <label for="sponsor_email" class="form-label fw-semibold">Business Sponsor Email<span
                   class="text-danger">*</span></label>
               <input type="email" class="form-control" id="sponsor_email" name="bao.sponsor[email]" required
                 placeholder="Email address of business sponsor"
-                value='{{ .Email }}'>
+                value="{{ if $sponsor }}{{ $sponsor.Email }}{{ end }}">
             </div>
-            {{ end }}
           </div>
           <div class="mb-4">
             <label for="kpis">Success Criteria</label>

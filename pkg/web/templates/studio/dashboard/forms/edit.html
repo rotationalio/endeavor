@@ -21,7 +21,6 @@
     </label>
     <input type="text" class="form-control" id="slug" name="slug" value="{{ .Slug }}">
   </div>
-  {{ if .BAO }}
   {{ with .BAO }}
   <input type="hidden" name="bao.objectives" value="{{ .Objectives }}">
   {{ $criteria := "" }}
@@ -39,7 +38,6 @@
   {{ with .DecodeSponsor }}
   <input type="hidden" name="bao.sponsor[name]" value="{{ .Name }}">
   <input type="hidden" name="bao.sponsor[email]" value="{{ .Email }}">
-  {{ end }}
   {{ end }}
   {{ end }}
   <div class="d-flex justify-content-end">
