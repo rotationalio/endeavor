@@ -34,9 +34,10 @@ type Experiment struct {
 	ModelID        ulid.NullULID
 	ModelName      sql.NullString
 	ContextType    sql.NullString
+	InputTypes     fields.NullStringArray
 	InputModality  modality.Modality
 	InputSchemaID  ulid.NullULID
-	OutputType     sql.NullString // TODO: make a string array and add InputTypes as a string array
+	OutputTypes    fields.NullStringArray
 	OutputModality modality.Modality
 	OutputSchemaID ulid.NullULID
 	Renderer       render.Type
@@ -65,7 +66,7 @@ var (
 	_ tidal.Validator = (*Experiment)(nil)
 )
 
-var experimentFields = [19]string{
+var experimentFields = [20]string{
 	"id",
 	"name",
 	"slug",
@@ -74,10 +75,11 @@ var experimentFields = [19]string{
 	"task_id",
 	"usage_id",
 	"model_id",
-	"input_type",
+	"context_type",
+	"input_types",
 	"input_modality",
 	"input_schema_id",
-	"output_type",
+	"output_types",
 	"output_modality",
 	"output_schema_id",
 	"renderer",
@@ -98,9 +100,10 @@ func (e *Experiment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&e.UsageID,
 		&e.ModelID,
 		&e.ContextType,
+		&e.InputTypes,
 		&e.InputModality,
 		&e.InputSchemaID,
-		&e.OutputType,
+		&e.OutputTypes,
 		&e.OutputModality,
 		&e.OutputSchemaID,
 		&e.Renderer,
@@ -125,10 +128,11 @@ func (e *Experiment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "status", Value: e.Status},
 			{Name: "usage_id", Value: e.UsageID},
 			{Name: "model_id", Value: e.ModelID},
-			{Name: "input_type", Value: e.ContextType},
+			{Name: "context_type", Value: e.ContextType},
+			{Name: "input_types", Value: e.InputTypes},
 			{Name: "input_modality", Value: e.InputModality},
 			{Name: "input_schema_id", Value: e.InputSchemaID},
-			{Name: "output_type", Value: e.OutputType},
+			{Name: "output_types", Value: e.OutputTypes},
 			{Name: "output_modality", Value: e.OutputModality},
 			{Name: "output_schema_id", Value: e.OutputSchemaID},
 			{Name: "renderer", Value: e.Renderer},
@@ -147,10 +151,11 @@ func (e *Experiment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "task_id", Value: e.TaskID},
 			{Name: "usage_id", Value: e.UsageID},
 			{Name: "model_id", Value: e.ModelID},
-			{Name: "input_type", Value: e.ContextType},
+			{Name: "context_type", Value: e.ContextType},
+			{Name: "input_types", Value: e.InputTypes},
 			{Name: "input_modality", Value: e.InputModality},
 			{Name: "input_schema_id", Value: e.InputSchemaID},
-			{Name: "output_type", Value: e.OutputType},
+			{Name: "output_types", Value: e.OutputTypes},
 			{Name: "output_modality", Value: e.OutputModality},
 			{Name: "output_schema_id", Value: e.OutputSchemaID},
 			{Name: "renderer", Value: e.Renderer},
@@ -198,9 +203,10 @@ func (e *Experiment) Clone() *Experiment {
 		TaskID:         e.TaskID,
 		ModelID:        e.ModelID,
 		ContextType:    e.ContextType,
+		InputTypes:     e.InputTypes,
 		InputModality:  e.InputModality,
 		InputSchemaID:  e.InputSchemaID,
-		OutputType:     e.OutputType,
+		OutputTypes:    e.OutputTypes,
 		OutputModality: e.OutputModality,
 		OutputSchemaID: e.OutputSchemaID,
 		Renderer:       e.Renderer,
@@ -546,13 +552,16 @@ func (e *Experiment) Compare(other *Experiment) int {
 	if c := CompareNullString(e.ContextType, other.ContextType); c != 0 {
 		return c
 	}
+	if c := CompareNullStringArray(e.InputTypes, other.InputTypes); c != 0 {
+		return c
+	}
 	if c := CompareInt64(int64(e.InputModality), int64(other.InputModality)); c != 0 {
 		return c
 	}
 	if c := CompareNullULID(e.InputSchemaID, other.InputSchemaID); c != 0 {
 		return c
 	}
-	if c := CompareNullString(e.OutputType, other.OutputType); c != 0 {
+	if c := CompareNullStringArray(e.OutputTypes, other.OutputTypes); c != 0 {
 		return c
 	}
 	if c := CompareInt64(int64(e.OutputModality), int64(other.OutputModality)); c != 0 {
@@ -589,9 +598,10 @@ func (e *Experiment) Equal(other *Experiment) bool {
 		CompareNullULID(e.UsageID, other.UsageID) == 0 &&
 		CompareNullULID(e.ModelID, other.ModelID) == 0 &&
 		CompareNullString(e.ContextType, other.ContextType) == 0 &&
+		CompareNullStringArray(e.InputTypes, other.InputTypes) == 0 &&
 		e.InputModality == other.InputModality &&
 		CompareNullULID(e.InputSchemaID, other.InputSchemaID) == 0 &&
-		CompareNullString(e.OutputType, other.OutputType) == 0 &&
+		CompareNullStringArray(e.OutputTypes, other.OutputTypes) == 0 &&
 		e.OutputModality == other.OutputModality &&
 		CompareNullULID(e.OutputSchemaID, other.OutputSchemaID) == 0 &&
 		e.Renderer == other.Renderer &&

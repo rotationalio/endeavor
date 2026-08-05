@@ -34,9 +34,10 @@ func TestExperiment_ValidateInvalid(t *testing.T) {
 		experiment := &Experiment{
 			TaskID:         suite.MockULID,
 			ModelID:        ulid.NullULID{ULID: suite.MockULID, Valid: true},
-			ContextType:      sql.NullString{String: "application/json", Valid: true},
+			ContextType:    sql.NullString{String: "application/json", Valid: true},
+			InputTypes:     fields.NullStringArray{StringArray: []string{"application/json"}, Valid: true},
 			InputModality:  1,
-			OutputType:     sql.NullString{String: "text/plain", Valid: true},
+			OutputTypes:    fields.NullStringArray{StringArray: []string{"text/plain"}, Valid: true},
 			OutputModality: 1,
 			Renderer:       render.Go,
 			Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[]`), Valid: true},

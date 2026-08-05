@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -248,9 +249,10 @@ func (s *ServerTestSuite) seedSessionNavCase() sessionNavCase {
 			Status:         enum.ExperimentStatusDraft,
 			TaskID:         c.TaskID,
 			ModelID:        ulid.NullULID{ULID: model.ID, Valid: true},
-			ContextType:      sql.NullString{String: "application/json", Valid: true},
+			ContextType:    sql.NullString{String: "application/json", Valid: true},
+			InputTypes:     fields.NullStringArray{StringArray: []string{"application/json"}, Valid: true},
 			InputModality:  modality.Text,
-			OutputType:     sql.NullString{String: "text/plain", Valid: true},
+			OutputTypes:    fields.NullStringArray{StringArray: []string{"text/plain"}, Valid: true},
 			OutputModality: modality.Text,
 		}
 		if _, err := tx.CreateExperiment(experiment); err != nil {

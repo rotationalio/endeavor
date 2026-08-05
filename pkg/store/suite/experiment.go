@@ -18,10 +18,11 @@ func NewExperiment() *models.Experiment {
 		TaskID:         TaskID,
 		UsageID:        ulid.NullULID{},
 		ModelID:        ulid.NullULID{ULID: ModelID, Valid: true},
-		ContextType:      sql.NullString{String: "application/json", Valid: true},
+		ContextType:    sql.NullString{String: "application/json", Valid: true},
+		InputTypes:     fields.NullStringArray{StringArray: []string{"application/json"}, Valid: true},
 		InputModality:  1,
 		InputSchemaID:  ulid.NullULID{},
-		OutputType:     sql.NullString{String: "text/plain", Valid: true},
+		OutputTypes:    fields.NullStringArray{StringArray: []string{"text/plain"}, Valid: true},
 		OutputModality: 2,
 		OutputSchemaID: ulid.NullULID{},
 		Renderer:       render.Go,
@@ -38,9 +39,10 @@ func UpdateExperiment(e *models.Experiment) {
 	e.UsageID = ulid.NullULID{}
 	e.ModelID = ulid.NullULID{ULID: ModelID, Valid: true}
 	e.ContextType = sql.NullString{String: "application/xml", Valid: true}
+	e.InputTypes = fields.NullStringArray{StringArray: []string{"application/xml"}, Valid: true}
 	e.InputModality = 3
 	e.InputSchemaID = ulid.NullULID{}
-	e.OutputType = sql.NullString{String: "text/html", Valid: true}
+	e.OutputTypes = fields.NullStringArray{StringArray: []string{"text/html"}, Valid: true}
 	e.OutputModality = 4
 	e.OutputSchemaID = ulid.NullULID{}
 	e.Renderer = render.Go

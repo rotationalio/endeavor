@@ -19,35 +19,36 @@ import (
 // TestExperimentCRUDRoundTrip verifies create, list, retrieve, update, and delete through Store.
 func (s *storeSuite) TestExperimentCRUDRoundTrip() {
 	ctx := s.Context()
+	require := s.Require()
 
 	experiment := suite.NewExperiment()
-	require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
-	require.False(s.T(), experiment.ID.IsZero())
-	require.NotEmpty(s.T(), experiment.Slug)
+	require.NoError(s.Store.CreateExperiment(ctx, experiment))
+	require.False(experiment.ID.IsZero())
+	require.NotEmpty(experiment.Slug)
 
 	rows, err := s.Store.ListExperiments(ctx, filter.Where("id", filter.Eq, experiment.ID))
-	require.NoError(s.T(), err)
-	require.Len(s.T(), rows, 1)
-	require.Equal(s.T(), experiment.ID, rows[0].ID)
-	require.Equal(s.T(), experiment.Name, rows[0].Name)
-	require.Equal(s.T(), experiment.Slug, rows[0].Slug)
+	require.NoError(err)
+	require.Len(rows, 1)
+	require.Equal(experiment.ID, rows[0].ID)
+	require.Equal(experiment.Name, rows[0].Name)
+	require.Equal(experiment.Slug, rows[0].Slug)
 
 	retrieved, err := s.Store.RetrieveExperiment(ctx, experiment.ID)
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), experiment.Name, retrieved.Name)
+	require.NoError(err)
+	require.Equal(experiment.Name, retrieved.Name)
 
 	suite.UpdateExperiment(retrieved)
-	require.NoError(s.T(), s.Store.UpdateExperiment(ctx, retrieved))
+	require.NoError(s.Store.UpdateExperiment(ctx, retrieved))
 
 	updated, err := s.Store.RetrieveExperiment(ctx, experiment.ID)
-	require.NoError(s.T(), err)
-	require.Equal(s.T(), retrieved.Name, updated.Name)
-	require.Equal(s.T(), enum.ExperimentStatusReady, updated.Status)
+	require.NoError(err)
+	require.Equal(retrieved.Name, updated.Name)
+	require.Equal(enum.ExperimentStatusReady, updated.Status)
 
-	require.NoError(s.T(), s.Store.DeleteExperiment(ctx, experiment.ID))
+	require.NoError(s.Store.DeleteExperiment(ctx, experiment.ID))
 
 	_, err = s.Store.RetrieveExperiment(ctx, experiment.ID)
-	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+	require.ErrorIs(err, tidal.ErrNotFound)
 }
 
 // TestExperimentIDMethods verifies Exists, Retrieve, and Delete accept id or slug
