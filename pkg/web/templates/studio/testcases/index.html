@@ -20,7 +20,7 @@
             </div>
             {{ range $index, $task := .Tasks }}
             <button type="button" class="list-group-item list-group-item-action border-0 test-case-task"
-                    hx-get="/v2/testcases?task_id={{ $task.ID }}&page_size=1000"
+                    hx-get="/v2/tasks/{{ $task.ID }}/testcases?page_size=1000"
                     hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}"
                     hx-target="#testCasesList"
                     data-task-id="{{ $task.ID }}">
@@ -33,10 +33,6 @@
     </div>
     <div class="col-10">
       <div class="h-100" style="min-height: 70vh; transition: height 0.3s ease;">
-        <div class="mb-3 d-flex align-items-center justify-content-between">
-          <h3 class="card-title mb-0">Test Cases</h3>
-          <div id="testCasesButtons"></div>
-        </div>
         <div id="testCasesList"
           hx-trigger="refresh, task-created from:body, task-updated from:body, task-deleted from:body, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body"
           hx-swap="innerHTML transition:true">
