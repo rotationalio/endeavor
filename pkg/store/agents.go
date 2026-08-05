@@ -122,6 +122,7 @@ func (tx *Txn) UpdateAgent(agent *models.Agent) (err error) {
 	// Check if we need to create or update the BAO.
 	if agent.BAOID.Valid {
 		agent.BAO.ID = agent.BAOID.ULID
+		agent.BAO.AgentID = ulid.NullULID{ULID: agent.ID, Valid: true}
 		if err = tx.UpdateBAO(agent.BAO); err != nil {
 			return err
 		}

@@ -115,7 +115,7 @@ func (b *BAO) IsZero() bool {
 //=============================================================================
 
 // Decode KPIs from the JSON array to the API struct.
-func (b *BAO) DedcodeKPIs() []KPI {
+func (b *BAO) DecodeKPIs() []KPI {
 	if b.KPIs.IsZero() {
 		return nil
 	}
