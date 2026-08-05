@@ -525,7 +525,7 @@ func (s *Server) setupRoutes() (err error) {
 			versions := tasks.Group("/versions")
 			{
 				versions.GET("/:id", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion(taskVersionDetailTemplate)))
-				versions.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskVersionModal", s.RetrieveTaskVersion(taskVersionDeleteTemplate)))
+				versions.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskVersionModal", s.RetrieveTaskVersion(taskDeleteTemplate)))
 				versions.PUT("/:id", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
 				versions.DELETE("/:id", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
 			}

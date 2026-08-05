@@ -143,7 +143,6 @@ const (
 	taskVersionDetailTemplate = "studio/tasks/partials/version.html"
 	taskEditTemplate          = "studio/tasks/forms/edit.html"
 	taskDeleteTemplate        = "components/modals/delete.html"
-	taskVersionDeleteTemplate = "components/modals/delete.html"
 )
 
 func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
