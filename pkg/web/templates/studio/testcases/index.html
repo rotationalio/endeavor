@@ -11,26 +11,27 @@
       <div class="d-flex align-items-end gap-2 mb-4">
         <div class="flex-grow-1">
           <label for="taskFilter" class="form-label fw-semibold">Filter by Task</label>
+          <!--DefaultTaskID is the newest task, supplied by TestCasesPage, so this page starts with a task-scoped rather than combined list.-->
           <select id="taskFilter" class="form-select select2" data-toggle="select2" data-placeholder="Select a task"
             hx-on:change="
               const list = document.getElementById('testCasesList');
               const url = this.value
-                ? '/v2/testcases?task_id=' + this.value
-                : '/v2/testcases?agent_id={{ .AgentID }}';
+                ? '/v2/testcases?task_id=' + this.value + '&page_size=1000'
+                : '/v2/testcases?task_id={{ .DefaultTaskID }}&page_size=1000';
               list.setAttribute('hx-get', url);
               htmx.process(list);
               htmx.trigger(list, 'refresh');
             ">
             <option></option>
             {{ range .Tasks }}
-            <option value="{{ .ID }}">{{ .Name }}</option>
+            <option value="{{ .ID }}" {{ if eq .ID $.DefaultTaskID }}selected{{ end }}>{{ .Name }}</option>
             {{ end }}
           </select>
         </div>
         <button type="button" id="clearTaskFilter" class="btn btn-outline-secondary"
           hx-on:click="
             const select = document.getElementById('taskFilter');
-            $(select).val(null).trigger('change');
+            $(select).val('{{ .DefaultTaskID }}').trigger('change');
             select.dispatchEvent(new Event('change', { bubbles: true }));
           ">
           Clear
@@ -42,7 +43,7 @@
         <div id="testCasesButtons"></div>
       </div>
       <div id="testCasesList"
-        hx-get="/v2/testcases?agent_id={{ .AgentID }}"
+        hx-get="/v2/testcases?task_id={{ .DefaultTaskID }}&page_size=1000"
         hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body"
         hx-swap="innerHTML transition:true">
       </div>
