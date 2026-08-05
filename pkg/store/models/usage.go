@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/x/stats"
 )
 
@@ -155,4 +156,17 @@ func (u *Usage) Equal(other *Usage) bool {
 		EqualStats(u.TotalTokens, other.TotalTokens) &&
 		EqualStats(u.APICost, other.APICost) &&
 		EqualStats(u.EnergyCost, other.EnergyCost)
+}
+
+// Merge merges the usage data from other into u.
+func (u *Usage) Merge(other Usage) {
+	u.Invocations += other.Invocations
+	u.Errors += other.Errors
+	u.Latency.Append(&other.Latency)
+	u.InputTokens.Append(&other.InputTokens)
+	u.OutputTokens.Append(&other.OutputTokens)
+	u.TotalTokens.Append(&other.TotalTokens)
+	u.APICost.Append(&other.APICost)
+	u.EnergyCost.Append(&other.EnergyCost)
+	u.Modified = fields.TimeNow()
 }

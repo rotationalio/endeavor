@@ -23,15 +23,16 @@ var (
 	ErrDBReference           = errors.New("missing id of foreign key reference")
 	ErrDeleteRestricted      = errors.New("cannot delete record because other records depend on it")
 	ErrInvalidIdentifier     = errors.New("identifier must be a ulid.ULID or string slug")
+	ErrInvalidResource       = errors.New("invalid resource type")
 	ErrMissingAssociation    = errors.New("associated records are not cached on the model")
 	ErrMissingID             = errors.New("non-zero identifier is required")
 	ErrMissingRecipient      = errors.New("recipient id is required to list notifications")
+	ErrMissingTaskIdentifier = errors.New("either task id or task slug is required for association")
 	ErrNoIDOnCreate          = errors.New("cannot create a record with an existing id")
 	ErrNotFound              = errors.New("record not found in the database")
 	ErrNotNull               = errors.New("cannot set a required field to null")
 	ErrReadOnly              = errors.New("database or transaction is read-only")
 	ErrUpdateAssociations    = errors.New("cannot update record with associated records loaded")
-	ErrMissingTaskIdentifier = errors.New("either task id or task slug is required for association")
 
 	// API and Server errors
 	ErrHTMXOnly    = errors.New("this endpoint is only available to user interface requests")
