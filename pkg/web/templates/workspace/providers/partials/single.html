@@ -1,7 +1,7 @@
 {{ with .ProviderDetail }}
 <div>
   <div class="mb-4">
-    <div class="d-flex align-items-center gap-1">
+    <div class="d-flex align-items-center gap-1 mb-1">
       <h1 class="mb-0">{{ .Name }}</h1>
       <div class="card-actions">
         <div class="dropdown position-relative">
@@ -40,6 +40,14 @@
             {{ end }}
           </div>
         </div>
+      </div>
+    </div>
+    <div>
+      <div class="h3">
+        <span class="badge {{ .Status.BadgeColor }}">
+          <i class="{{ .Status.Icon }}"></i>
+          {{ .Status.Label }}
+        </span>
       </div>
     </div>
   </div>

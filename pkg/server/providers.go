@@ -405,17 +405,12 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		return herr
 	}
 
-	if htmx.IsHTMXRequest(c) {
-		c.Negotiate(http.StatusOK, gin.Negotiate{
-			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     result,
-			HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
-			HTMLData: scene.New(c).WithAPIData(result),
-		})
-		return nil
-	}
-
-	c.JSON(http.StatusOK, result)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     result,
+		HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
+		HTMLData: scene.New(c).WithAPIData(result),
+	})
 	return nil
 }
 
@@ -507,17 +502,12 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 		return herr
 	}
 
-	if htmx.IsHTMXRequest(c) {
-		c.Negotiate(http.StatusOK, gin.Negotiate{
-			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     result,
-			HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
-			HTMLData: scene.New(c).WithAPIData(result),
-		})
-		return nil
-	}
-
-	c.JSON(http.StatusOK, result)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     result,
+		HTMLName: "workspace/governance/partials/providers/test_connectivity.html",
+		HTMLData: scene.New(c).WithAPIData(result),
+	})
 	return nil
 }
 
