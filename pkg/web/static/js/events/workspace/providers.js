@@ -35,3 +35,9 @@ export function initializeProviderCredentialModalEvents() {
     }
   });
 }
+
+document.body.addEventListener("htmx:afterSettle", (event) => {
+  event.target.querySelectorAll(".auto-dismiss").forEach((element) => {
+    setTimeout(() => element.remove(), 3000);
+  });
+});
