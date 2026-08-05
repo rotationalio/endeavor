@@ -8,7 +8,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -39,7 +38,7 @@ type withReadTxBackend interface {
 // CompleteStore is a convenience interface that combines all the model
 // interfaces.
 //
-// TODO: The mock store is tested against the complete store interface; ensure
+// NOTE: The mock store is tested against the complete store interface; ensure
 // that all new model interfaces are added to this interface.
 type CompleteStore interface {
 	AgentStore
@@ -67,6 +66,8 @@ type CompleteStore interface {
 	MediaStore
 	MetricStore
 	ModelStore
+	ModelGovernancePolicyStore
+	ModelRestrictionsStore
 	NotificationStore
 	ProviderStore
 	ProviderCredentialStore
@@ -491,12 +492,16 @@ type TestCaseVersionStore interface {
 	DeleteTestCaseVersion(ulid.ULID) (sql.Result, error)
 }
 
-// UsageStoreBackend holds provider-specific usage operations.
-// Generic [Txn] methods delegate here when the underlying conn.Tx
-// is a postgres or sqlite backend wrapper.
+// UsageStoreBackend holds usage operations which may require locking a row or
+// the whole usages table. Update/Delete must be included for the row locking
+// to be correct.
 type UsageStoreBackend interface {
-	AggregateUsage(*models.Usage) error
-	RecordUsage(resource.Reference, *models.Generation) error
+	// AggregateUsages merges the delta into each usage identified by usageIDs.
+	AggregateUsages(delta *models.Usage, usageIDs []ulid.ULID) error
+	// Records the tool usage for the integration's usage statistics.
+	RecordToolUsage(integrationID ulid.ULID, toolUsage *models.Usage) error
+	UpdateUsage(*models.Usage) error
+	DeleteUsage(ulid.ULID) (sql.Result, error)
 }
 
 type UsageStore interface {
@@ -504,8 +509,13 @@ type UsageStore interface {
 	CreateUsage(*models.Usage) (sql.Result, error)
 	UpsertUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
-	UpdateUsage(*models.Usage) error
-	DeleteUsage(ulid.ULID) (sql.Result, error)
+	// Records a generation's usage statistics for the generation's parent tree. This
+	// includes: experiment usage, task usage, task version usage, agent usage, and
+	// global usage. If the generation has no task or experiment associated with it,
+	// then the usage will be recorded only as global usage. If the provider and/or
+	// model IDs or slugs are given, then the associated usages will be updated as
+	// well.
+	RecordUsage(generation *models.Generation, provider, model string) error
 	UsageStoreBackend
 }
 

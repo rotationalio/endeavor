@@ -34,3 +34,20 @@ func NextID(ulids []ulid.ULID, id ulid.ULID) *ulid.ULID {
 	}
 	return nil
 }
+
+// Return a slice of unique ULIDs, removing zero IDs.
+func UniqueULIDs(ulids []ulid.ULID) []ulid.ULID {
+	seen := make(map[ulid.ULID]struct{}, len(ulids))
+	out := make([]ulid.ULID, 0, len(ulids))
+	for _, id := range ulids {
+		if id.IsZero() {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out
+}
