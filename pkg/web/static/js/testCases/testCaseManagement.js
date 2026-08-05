@@ -1,5 +1,4 @@
 import { formValidation } from "../main.js";
-import { initializeSelect2 } from "../ui/select2.js";
 import { initializeTestCasesTable } from "./datatables.js";
 
 function syncTestCaseUploadTask() {
@@ -22,22 +21,27 @@ function syncTestCaseUploadTask() {
   });
 }
 
-document.addEventListener("change", (event) => {
-  if (event.target.id !== "taskFilter") return;
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const taskButton = event.detail.elt;
+  if (!taskButton?.matches(".test-case-task")) return;
 
   const list = document.getElementById("testCasesList");
   if (!list) return;
 
-  const taskID = event.target.value || list.dataset.defaultTaskId;
+  const taskID = taskButton.dataset.taskId;
   list.dataset.taskId = taskID;
   list.setAttribute("hx-get", `/v2/testcases?task_id=${taskID}&page_size=1000`);
   htmx.process(list);
-  htmx.trigger(list, "refresh");
+
+  document.querySelectorAll(".test-case-task").forEach((button) => {
+    button.classList.toggle("active", button === taskButton);
+  });
+
+  syncTestCaseUploadTask();
 });
 
 htmx.onLoad((content) => {
   initializeTestCasesTable(content);
-  initializeSelect2(content, { allowClear: true });
   syncTestCaseUploadTask();
 });
 
