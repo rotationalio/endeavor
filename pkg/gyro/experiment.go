@@ -30,7 +30,7 @@ type ExperimentGeneration struct {
 	TestCaseVersionID ulid.ULID `json:"testcase"`
 }
 
-func (e ExperimentGeneration) Kind() string {
+func (e *ExperimentGeneration) Kind() string {
 	return kindExperimentGeneration
 }
 

@@ -24,6 +24,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	v2models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -1087,7 +1088,9 @@ func (t *TranslatorV1V2) TranslateExperimentRunTasks(rows []*v1models.RunTask) e
 			assoc = &v2models.ExperimentTestCase{
 				ExperimentID:      experimentID,
 				TestCaseVersionID: versionID,
+				Status:            status.Pending,
 				Created:           fields.Time(row.Created),
+				Modified:          fields.Time(row.Created),
 			}
 			t.experimentTestCasesByKey[key] = assoc
 			t.experimentTestCases = append(t.experimentTestCases, assoc)
