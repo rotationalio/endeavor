@@ -5,7 +5,9 @@ import { initializeSelect2 } from "../../ui/select2.js";
 // For debouncing the prompt preview refresh.
 const PROMPT_PREVIEW_DEBOUNCE_MS = 1000;
 const EXPERIMENT_CREATED_ALERT_DISMISS_MS = 5000;
+const FORM_SAVED_INDICATOR_TIMEOUT_MS = 5000;
 let promptPreviewRefreshTimer;
+let formSavedIndicatorTimer;
 
 // Preview test-case dropdown: only on when both prompts have text; off and cleared otherwise.
 function syncExperimentPromptPreviewSelect() {
@@ -141,4 +143,20 @@ $(document).on("htmx:configRequest", function (evt) {
       $("#integrationCardList").empty();
     }
   }
+});
+
+// After the form is saved, update the saved indicator.
+$(document).on("experiment-updated", function (event) {
+  const elt = $("#formSavedIndicator");
+  const now = new Date().toLocaleTimeString({
+    'hour': '2-digit',
+    'minute': '2-digit',
+    'hour12': false,
+  });
+  elt.html("<i class='fas fa-fw fa-check-circle text-success'></i> Experiment saved!");
+
+  clearTimeout(formSavedIndicatorTimer);
+  formSavedIndicatorTimer = setTimeout(() => {
+    elt.html(`Last saved: ${now}`);
+  }, FORM_SAVED_INDICATOR_TIMEOUT_MS);
 });
