@@ -19,7 +19,7 @@ func NewGeneration() *models.Generation {
 		Title:          sql.NullString{String: "Conformance Generation", Valid: true},
 		Error:          sql.NullString{String: "initial error", Valid: true},
 		Context:        fields.NullJSONB{JSONB: fields.JSONB(`{"phase":"create"}`), Valid: true},
-		Prompt:         sql.NullString{String: "conformance prompt", Valid: true},
+		Prompt:         fields.NullJSONB{JSONB: fields.JSONB(`[{"role": "user", "content": "conformance prompt"}]`), Valid: true},
 		InputModality:  modality.Text.NullModality(),
 		OutputModality: modality.Image.NullModality(),
 		OutputText:     sql.NullString{String: "conformance output", Valid: true},
@@ -41,7 +41,7 @@ func UpdateGeneration(g *models.Generation) {
 	g.Title = sql.NullString{String: "Updated Conformance Generation", Valid: true}
 	g.Error = sql.NullString{String: "updated error", Valid: true}
 	g.Context = fields.NullJSONB{JSONB: fields.JSONB(`{"phase":"update"}`), Valid: true}
-	g.Prompt = sql.NullString{String: "updated prompt", Valid: true}
+	g.Prompt = fields.NullJSONB{JSONB: fields.JSONB(`[{"role": "user", "content": "updated prompt"}]`), Valid: true}
 	g.InputModality = (modality.Text | modality.Image).NullModality()
 	g.OutputModality = modality.Audio.NullModality()
 	g.OutputText = sql.NullString{String: "updated output", Valid: true}

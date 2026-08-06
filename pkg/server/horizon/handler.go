@@ -152,7 +152,7 @@ func (h Handler) Handle(c *gin.Context) {
 	}
 	kvs = append(kvs, attrs.Slug(resource.Task, h.task.Slug))
 	kvs = append(kvs, attrs.String("task.version", h.task.Version.String()))
-	kvs = append(kvs, attrs.Slug(resource.Model, h.task.LLM.Slug))
+	kvs = append(kvs, attrs.Slug(resource.Model, h.task.Model.Slug))
 
 	ctx, _, spanEnd := teltrace.StartSpan(c.Request.Context(), tracer, "horizon.handler.handle", trace.WithAttributes(kvs...))
 	defer func() { spanEnd("horizon handler completed", err) }()

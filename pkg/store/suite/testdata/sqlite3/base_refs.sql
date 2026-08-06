@@ -33,9 +33,9 @@ INSERT INTO environments (id, name, slug, provider_id)
 VALUES
     (x'0000000000004000800000000000001a', 'Fixture Environment', 'fixture-environment', x'00000000000040008000000000000011');
 
-INSERT INTO experiments (id, name, slug, task_id, model_id, input_type, input_modality, output_type, output_modality)
+INSERT INTO experiments (id, name, slug, task_id, model_id, context_type, input_types, input_modality, output_types, output_modality)
 VALUES
-    (x'0000000000004000800000000000001b', 'Fixture Experiment', 'fixture-experiment', x'00000000000040008000000000000013', x'00000000000040008000000000000014', 'application/json', 1, 'text/plain', 1);
+    (x'0000000000004000800000000000001b', 'Fixture Experiment', 'fixture-experiment', x'00000000000040008000000000000013', x'00000000000040008000000000000014', 'application/json', '["application/json"]', 1, '["text/plain"]', 1);
 
 INSERT INTO metrics (id, task_id, name, slug, description, scoring, widget, max_score, min_score, step)
 VALUES
