@@ -1,12 +1,14 @@
 package api
 
 import (
+	"encoding/json"
 	"sort"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/tidal/fields"
 )
 
 type PromptRenderRequest struct {
@@ -43,6 +45,10 @@ func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) *RenderedPr
 		}
 	}
 	return out
+}
+
+func (p *Prompt) IsZero() bool {
+	return p == nil || (p.Index == 0 && p.Role == horizon.RoleUnknown && p.Template == "")
 }
 
 func (r *PromptRenderRequest) Validate() (err error) {
@@ -96,4 +102,73 @@ func (r *PromptRenderRequest) Horizon() (out horizon.Prompts) {
 		}
 	}
 	return out
+}
+
+//============================================================================
+// Horizon to API Prompts Conversion
+//============================================================================
+
+// Convert a slice of Horizon prompts to a slice of API prompts.
+func ConvertHorizon(prompts horizon.Prompts) []*Prompt {
+	out := make([]*Prompt, len(prompts))
+	for i := range prompts {
+		out[i] = &Prompt{
+			Index:    prompts[i].Index,
+			Role:     prompts[i].Role,
+			Template: prompts[i].Template,
+		}
+	}
+	return out
+}
+
+// Ensure the API prompts are serialized as Horizon types for the Horizon runner.
+func HorizonPrompts(prompts []*Prompt, renderer render.Type) horizon.Prompts {
+	out := make(horizon.Prompts, len(prompts))
+	for i := range prompts {
+		// Do not include any zero valued prompts.
+		if prompts[i].IsZero() {
+			continue
+		}
+
+		out[i] = horizon.Prompt{
+			Index:    prompts[i].Index,
+			Role:     prompts[i].Role,
+			Template: prompts[i].Template,
+			Renderer: renderer,
+		}
+	}
+	return out
+}
+
+// UnmarshalHorizon from a nullable JSONB field into a slice of API prompts.
+func UnmarshalHorizon(jsonb fields.NullJSONB) ([]*Prompt, error) {
+	// If not valid, return nil for the prompts slice.
+	if !jsonb.Valid {
+		return nil, nil
+	}
+
+	var prompts horizon.Prompts
+	if err := json.Unmarshal(jsonb.JSONB, &prompts); err != nil {
+		return nil, err
+	}
+
+	return ConvertHorizon(prompts), nil
+}
+
+// MarshalHorizon from a slice of API prompts into a nullable JSONB field.
+func MarshalHorizon(prompts []*Prompt, renderer render.Type) (_ fields.NullJSONB, err error) {
+	if len(prompts) == 0 {
+		return fields.NullJSONB{Valid: false}, nil
+	}
+
+	out := HorizonPrompts(prompts, renderer)
+	if len(out) == 0 {
+		return fields.NullJSONB{Valid: false}, nil
+	}
+
+	var data []byte
+	if data, err = json.Marshal(out); err == nil {
+		return fields.NullJSONB{JSONB: data, Valid: len(data) > 0}, nil
+	}
+	return fields.NullJSONB{Valid: false}, err
 }
