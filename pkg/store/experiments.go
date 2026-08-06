@@ -263,11 +263,28 @@ func (tx *Txn) CreateExperimentTestCase(row *models.ExperimentTestCase) (sql.Res
 	return crud.ExperimentTestCases.Create(tx.Tx, row)
 }
 
-func (tx *Txn) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error) {
+func (tx *Txn) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (etc *models.ExperimentTestCase, err error) {
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.RetrieveExperimentTestCase(experimentID, testCaseVersionID)
 	}
-	return crud.ExperimentTestCases.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID))
+
+	// Fetch the experiment test case
+	if etc, err = crud.ExperimentTestCases.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID)); err != nil {
+		return nil, err
+	}
+
+	// Fetch the associated models
+	if etc.Experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+		return nil, err
+	}
+	if etc.TestCaseVersion, err = tx.RetrieveTestCaseVersion(testCaseVersionID); err != nil {
+		return nil, err
+	}
+	if etc.TestCase, err = tx.RetrieveTestCase(etc.TestCaseVersion.TestCaseID); err != nil {
+		return nil, err
+	}
+
+	return etc, nil
 }
 
 func (tx *Txn) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {

@@ -2,7 +2,6 @@ package models
 
 import (
 	"database/sql"
-	"encoding/json"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon"
@@ -192,18 +191,34 @@ func (t *TestCaseVersion) Prepare(op tidal.Operation) {
 // Horizon Handling
 //============================================================================
 
-func (t *TestCaseVersion) Horizon() (out horizon.Context, err error) {
-	// Return a generic empty context if the context is not valid.
-	if !t.Context.Valid {
-		return map[string]any{
-			"context": "",
-		}, nil
+func (t *TestCaseVersion) Horizon() (out *horizon.Input, err error) {
+	out = &horizon.Input{
+		Source: "tcv_" + t.ID.String(),
 	}
 
-	// Unmarshal the context into a map[string]any.
-	if err = json.Unmarshal(t.Context.JSONB, &out); err != nil {
-		return nil, err
+	// Return a generic empty context if the context is not valid.
+	if t.Context.Valid {
+		if err = t.Context.JSONB.UnmarshalTo(&out.Context); err != nil {
+			return nil, err
+		}
+	} else {
+		out.Context = map[string]any{
+			"context": "",
+		}
 	}
+
+	// TODO: we need to create media grants to send attachments to horizon.
+	if len(t.Attachments) > 0 {
+		out.Attachments = make([]*horizon.Attachment, 0, len(t.Attachments))
+		for _, attachment := range t.Attachments {
+			out.Attachments = append(out.Attachments, &horizon.Attachment{
+				MimeType: attachment.ContentType,
+				Filename: attachment.Name,
+				URL:      attachment.URI,
+			})
+		}
+	}
+
 	return out, nil
 }
 

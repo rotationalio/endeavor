@@ -14,6 +14,7 @@ package gyro
 import (
 	"context"
 	"database/sql"
+	"log/slog"
 	"sync"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -24,6 +25,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Global accessors for a gyro singleton.
@@ -38,13 +40,17 @@ var (
 
 // Init the gyro singleton with a store to handle database operations. If the gyro
 // package is already initialized, it will be cleared and the new store will be used.
-func Init(db *store.Store) {
+func Init(db *store.Store) error {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
 	// Clear the original singleton to ensure the garbage collector can reclaim the memory.
 	gyro = nil
 	gyro = &Gyro{db: db}
+
+	// Register the gyro task workers (note this will happen the first call using sync.Once)
+	registerWorkers()
+	return nil
 }
 
 // Close the gyro singleton so that it can no longer be used.
@@ -96,16 +102,39 @@ func (g *Gyro) Execute(ctx context.Context, input *horizon.Input, task *horizon.
 }
 
 // Execute the Endeavor experiment against the input using the gyro runner.
-func (g *Gyro) ExecuteExperiment(ctx context.Context, input *horizon.Input, experiment *models.Experiment) (result *horizon.Result, err error) {
-	task := experiment.Horizon()
+func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTestCase) (generation *models.Generation, err error) {
+	// Check if the experiment test case can be executed.
+	if etc.Experiment == nil || etc.TestCaseVersion == nil || etc.TestCase == nil || etc.Experiment.Model == nil {
+		return nil, errors.ErrCannotExecuteExperiment
+	}
+
+	// Create the runner with the gyro reference.
 	runner := &Runner{gyro: g}
+	task := etc.Experiment.Horizon()
 
 	// Ensure that the generation row is created with the experiment ID.
 	runner.generation = &models.Generation{
-		ExperimentID: ulid.NullULID{ULID: experiment.ID, Valid: !experiment.ID.IsZero()},
+		ExperimentID: ulid.NullULID{ULID: etc.Experiment.ID, Valid: !etc.Experiment.ID.IsZero()},
 	}
 
-	return horizon.Run(ctx, input, task, runner)
+	// Add the title from the test case if available.
+	if etc.TestCase != nil && etc.TestCase.Title != "" {
+		runner.generation.Title = sql.NullString{String: etc.TestCase.Title, Valid: true}
+	}
+
+	var input *horizon.Input
+	if input, err = etc.TestCaseVersion.Horizon(); err != nil {
+		return runner.generation, err
+	}
+
+	// The ExperimentGenerator does not need the result of the horizon run since the
+	// Gyro runner will save the generation to the database. The ID of the generation
+	// is returned to the caller to allow the ExperimentGenerator to track the
+	// generation. This is returned even on error
+	if _, err = horizon.Run(ctx, input, task, runner); err != nil {
+		return runner.generation, err
+	}
+	return runner.generation, nil
 }
 
 // Execute the Endeavor task release against the input using the gyro runner.
@@ -171,14 +200,22 @@ func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err err
 }
 
 // Execute an LLM generation or model inference request to the runner backend.
-func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (_ *horizon.Response, err error) {
+func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (response *horizon.Response, err error) {
 	// Store the rendered prompt on the generation row.
 	if err = r.generation.Context.MarshalFrom(request.Input); err != nil {
 		return nil, err
 	}
 
 	// Execute the generation request.
-	return r.provider.Generate(ctx, request)
+	if response, err = r.provider.Generate(ctx, request); err != nil {
+		// If a generation error occurs (and only a generation error), then store that
+		// error on the generation row so that it is visible in the front-end UI.
+		r.generation.Error = sql.NullString{String: err.Error(), Valid: true}
+		if dberr := r.gyro.db.CreateGeneration(ctx, r.generation); dberr != nil {
+			rlog.ErrorContext(ctx, "failed to store generation error", slog.Any("error", dberr))
+		}
+	}
+	return response, err
 }
 
 // The finalize method will always be called last allowing the runner to perform any

@@ -432,7 +432,10 @@ CREATE TABLE IF NOT EXISTS experiment_test_cases (
     experiment_id           UUID NOT NULL,
     test_case_version_id    UUID NOT NULL,
     generation_id           UUID DEFAULT NULL,
+    radish_id               BIGINT DEFAULT NULL,
+    status                  enumify DEFAULT 'pending'::enumify,
     created                 TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    modified                TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (experiment_id, test_case_version_id)
 );
 

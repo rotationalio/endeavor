@@ -26,8 +26,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
-	"go.rtnl.ai/endeavor/pkg/inference"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
@@ -61,7 +61,6 @@ type Server struct {
 	conf              config.Config
 	csrf              csrf.TokenHandler
 	errc              chan error
-	inference         inference.Client
 	router            *gin.Engine
 	srv               *http.Server
 	started           time.Time
@@ -123,11 +122,6 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Connect to the inference server for LLM requests
-	if s.inference, err = inference.New(s.conf.Inference); err != nil {
-		return nil, err
-	}
-
 	// Initialize the background task queue. Production uses the store connection;
 	// tests fall back to the unmanaged config when the store has no SQLDB.
 	daikonCfg := s.conf.Daikon
@@ -154,6 +148,11 @@ func New() (s *Server, err error) {
 	// Initialize Beacon
 	if err = beacon.Initialize(s.reloadTaskRoutes); err != nil {
 		return nil, fmt.Errorf("beacon init: %w", err)
+	}
+
+	// Initialize Gyro
+	if err = gyro.Init(s.store); err != nil {
+		return nil, fmt.Errorf("gyro init: %w", err)
 	}
 
 	// Configure the gin router if enabled

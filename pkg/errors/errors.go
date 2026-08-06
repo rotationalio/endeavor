@@ -100,7 +100,8 @@ var (
 	ErrUnknownComputedMetric = errors.New("unknown computed metric")
 
 	// Gyro errors
-	ErrGyroNotInitialized = errors.New("gyro has not been initialized")
+	ErrGyroNotInitialized      = errors.New("gyro has not been initialized")
+	ErrCannotExecuteExperiment = errors.New("missing required resources to execute experiment")
 
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
