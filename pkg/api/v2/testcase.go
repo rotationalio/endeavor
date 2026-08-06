@@ -79,9 +79,6 @@ type TestCaseForm struct {
 type TestCaseList struct {
 	Page      *paging.Page `json:"page"`
 	TestCases []*TestCase  `json:"testcases"`
-	// TaskID is populated for task-scoped HTML lists so uploads can preserve
-	// the task association. It is not part of the JSON API response.
-	TaskID string `json:"-"`
 }
 
 // Can optionally filter test cases by agent, task, or ID (either ULID or slug) but
