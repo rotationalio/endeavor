@@ -46,13 +46,19 @@ func (s *storeSuite) TestSchemaCRUDRoundTrip() {
 // TestSchemaDuplicateSlug verifies global slug uniqueness is enforced.
 func (s *storeSuite) TestSchemaDuplicateSlug() {
 	ctx := s.Context()
+	require := s.Require()
 
 	first := suite.NewSchema()
-	require.NoError(s.T(), s.Store.CreateSchema(ctx, first))
+	first.Name = "Fixture Schema"
+	first.Slug = ""
+	require.NoError(s.Store.CreateSchema(ctx, first))
 
 	dup := suite.NewSchema()
+	dup.Name = "Different Schema Name"
 	dup.Slug = first.Slug
-	require.ErrorIs(s.T(), s.Store.CreateSchema(ctx, dup), terrors.ErrAlreadyExists)
+	require.NoError(s.Store.CreateSchema(ctx, dup))
+	require.NotEqual(first.Slug, dup.Slug)
+	require.Regexp("^fixture-schema-[a-zA-Z]{4}$", dup.Slug)
 }
 
 // TestSchemaSlugUniqueness verifies missing slugs are generated uniquely for duplicate names.

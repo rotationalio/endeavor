@@ -19,6 +19,7 @@ import (
 )
 
 const (
+	providerTable                  = "providers"
 	updateProviderStatusSQL        = "UPDATE providers SET status=:status, modified=:modified WHERE "
 	updateProviderCatalogCachedSQL = "UPDATE providers SET catalog_cached=:catalog_cached, modified=:modified WHERE "
 	clearDefaultProviderSQL        = "UPDATE providers SET is_default = FALSE WHERE is_default = TRUE"
@@ -41,7 +42,7 @@ func (tx *Txn) CreateProvider(provider *models.Provider) (_ sql.Result, err erro
 		return b.CreateProvider(provider)
 	}
 
-	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, "providers"); err != nil {
+	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, providerTable, provider.ID); err != nil {
 		return nil, err
 	}
 	return crud.Providers.Create(tx.Tx, provider)
@@ -65,7 +66,7 @@ func (tx *Txn) UpdateProvider(provider *models.Provider) (err error) {
 		return b.UpdateProvider(provider)
 	}
 
-	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, "providers"); err != nil {
+	if provider.Slug, err = tx.uniqueSlug(provider.Name, provider.Slug, providerTable, provider.ID); err != nil {
 		return err
 	}
 

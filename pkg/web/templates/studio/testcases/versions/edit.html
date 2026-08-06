@@ -1,7 +1,7 @@
 {{ with .TestCaseVersionDetail }}
 <div class="mb-4">
   <label for="context" class="form-label fw-semibold">Input Context<span class="text-danger ms-1">*</span></label>
-  <textarea class="form-control" id="context" name="context" rows="6" required data-json-type="object">{{ .ContextString }}</textarea>
+  <textarea class="form-control" id="context" name="context" rows="6" required>{{ .ContextString }}</textarea>
   <p class="error text-danger mt-1" data-error></p>
 </div>
 <div class="mb-4">
