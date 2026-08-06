@@ -21,6 +21,25 @@
     </label>
     <input type="text" class="form-control" id="slug" name="slug" value="{{ .Slug }}">
   </div>
+  {{ with .BAO }}
+  <input type="hidden" name="bao.objectives" value="{{ .Objectives }}">
+  {{ $criteria := "" }}
+  {{ with .DecodeKPIs }}
+  {{ if gt (len .) 0 }}
+  {{ $criteria = (index . 0).Criteria }}
+  {{ end }}
+  {{ end }}
+  <input type="hidden" name="bao.kpis[0].criteria" value="{{ $criteria }}">
+  {{ $endUsers := "" }}
+  {{ if gt (len .EndUsers) 0 }}
+  {{ $endUsers = commalist .EndUsers }}
+  {{ end }}
+  <input type="hidden" name="bao.end_users[]" value="{{ $endUsers }}">
+  {{ with .DecodeSponsor }}
+  <input type="hidden" name="bao.sponsor[name]" value="{{ .Name }}">
+  <input type="hidden" name="bao.sponsor[email]" value="{{ .Email }}">
+  {{ end }}
+  {{ end }}
   <div class="d-flex justify-content-end">
     <button type="submit" class="btn btn-primary">Save</button>
   </div>

@@ -19,6 +19,7 @@ import (
 )
 
 const (
+	taskTable     = "tasks"
 	taskExistsSQL = "SELECT id FROM tasks WHERE %s = :%s"
 
 	taskInfoSQL = `SELECT
@@ -62,7 +63,7 @@ func (tx *Txn) CreateTask(task *models.Task) (sql.Result, error) {
 		return b.CreateTask(task)
 	}
 	var err error
-	if task.Slug, err = tx.uniqueSlug(task.Name, task.Slug, "tasks"); err != nil {
+	if task.Slug, err = tx.uniqueSlug(task.Name, task.Slug, taskTable, task.ID); err != nil {
 		return nil, err
 	}
 	return crud.Tasks.Create(tx.Tx, task)
@@ -121,7 +122,7 @@ func (tx *Txn) UpdateTask(task *models.Task) error {
 		return b.UpdateTask(task)
 	}
 	var err error
-	if task.Slug, err = tx.uniqueSlug(task.Name, task.Slug, "tasks"); err != nil {
+	if task.Slug, err = tx.uniqueSlug(task.Name, task.Slug, taskTable, task.ID); err != nil {
 		return err
 	}
 	return crud.Tasks.Update(tx.Tx, task)

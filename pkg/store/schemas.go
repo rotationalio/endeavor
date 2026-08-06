@@ -13,6 +13,10 @@ import (
 	"go.rtnl.ai/tidal/filter"
 )
 
+const (
+	schemaTable = "schemas"
+)
+
 //===========================================================================
 // Txn Methods
 //===========================================================================
@@ -30,7 +34,7 @@ func (tx *Txn) CreateSchema(schema *models.Schema) (sql.Result, error) {
 		return b.CreateSchema(schema)
 	}
 
-	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, "schemas"); err != nil {
+	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, schemaTable, schema.ID); err != nil {
 		return nil, err
 	}
 
@@ -55,7 +59,7 @@ func (tx *Txn) UpdateSchema(schema *models.Schema) (err error) {
 		return b.UpdateSchema(schema)
 	}
 
-	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, "schemas"); err != nil {
+	if schema.Slug, err = tx.uniqueSlug(schema.Name, schema.Slug, schemaTable, schema.ID); err != nil {
 		return err
 	}
 	return crud.Schemas.Update(tx.Tx, schema)

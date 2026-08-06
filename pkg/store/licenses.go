@@ -13,6 +13,10 @@ import (
 	"go.rtnl.ai/tidal/filter"
 )
 
+const (
+	licenseTable = "model_licenses"
+)
+
 //===========================================================================
 // Txn Methods
 //===========================================================================
@@ -29,7 +33,7 @@ func (tx *Txn) CreateLicense(license *models.License) (_ sql.Result, err error) 
 		return b.CreateLicense(license)
 	}
 
-	if license.Slug, err = tx.uniqueSlug(license.Name, license.Slug, "model_licenses"); err != nil {
+	if license.Slug, err = tx.uniqueSlug(license.Name, license.Slug, licenseTable, license.ID); err != nil {
 		return nil, err
 	}
 	return crud.Licenses.Create(tx.Tx, license)
@@ -54,7 +58,7 @@ func (tx *Txn) UpdateLicense(license *models.License) (err error) {
 		return b.UpdateLicense(license)
 	}
 
-	if license.Slug, err = tx.uniqueSlug(license.Name, license.Slug, "model_licenses"); err != nil {
+	if license.Slug, err = tx.uniqueSlug(license.Name, license.Slug, licenseTable, license.ID); err != nil {
 		return err
 	}
 	return crud.Licenses.Update(tx.Tx, license)

@@ -106,21 +106,24 @@ func (s *storeSuite) TestTaskIDMethods() {
 // TestTaskSlugUniqueness verifies slug assignment and global uniqueness.
 func (s *storeSuite) TestTaskSlugUniqueness() {
 	ctx := s.Context()
-	t := s.T()
+	require := s.Require()
 
-	s.Run("assigns unique slug when base is taken", func() {
+	s.Run("assigns unique slug from name", func() {
 		task := suite.NewTask()
 		task.Name = "Fixture Task"
 		task.Slug = ""
-		require.NoError(t, s.Store.CreateTask(ctx, task))
-		require.NotEqual(t, "fixture-task", task.Slug)
-		require.Regexp(t, "^fixture-task-[a-zA-Z]{4}$", task.Slug)
+		require.NoError(s.Store.CreateTask(ctx, task))
+		require.NotEqual("fixture-task", task.Slug)
+		require.Regexp("^fixture-task-[a-zA-Z]{4}$", task.Slug)
 	})
 
-	s.Run("rejects duplicate slug", func() {
+	s.Run("assigns unique slug when duplicated", func() {
 		dup := suite.NewTask()
+		dup.Name = "Different Task Name"
 		dup.Slug = "fixture-task"
-		require.ErrorIs(t, s.Store.CreateTask(ctx, dup), errors.TidalErrAlreadyExists)
+		require.NoError(s.Store.CreateTask(ctx, dup))
+		require.NotEqual("fixture-task", dup.Slug)
+		require.Regexp("^fixture-task-[a-zA-Z]{4}$", dup.Slug)
 	})
 }
 

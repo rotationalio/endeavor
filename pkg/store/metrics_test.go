@@ -116,3 +116,49 @@ func (s *storeSuite) TestMetricCreateUpdatesTaskState() {
 	require.NoError(t, err)
 	require.Equal(t, enum.TaskStateExperimenting, task.Status)
 }
+
+func (s *storeSuite) TestMetricSlugUniqueness() {
+	ctx := s.Context()
+	require := s.Require()
+
+	// Create a task with a completeness metric.
+	task1 := suite.NewTask()
+	task1.Name = "Summarize Article"
+	task1.Slug = "summarize-article"
+	require.NoError(s.Store.CreateTask(ctx, task1))
+
+	metric1 := suite.NewMetric()
+	metric1.TaskID = task1.ID
+	metric1.Name = "Completeness"
+	metric1.Slug = "completeness"
+
+	// Create a second task with a different name but the same completeness metric.
+	task2 := suite.NewTask()
+	task2.Name = "Summarize Safety Protocol"
+	task2.Slug = "summarize-safety-protocol"
+	require.NoError(s.Store.CreateTask(ctx, task2))
+
+	require.NoError(s.Store.CreateMetric(ctx, metric1))
+	require.Equal("completeness", metric1.Slug)
+
+	metric2 := suite.NewMetric()
+	metric2.TaskID = task2.ID
+	metric2.Name = "Completeness"
+	metric2.Slug = "completeness"
+	require.NoError(s.Store.CreateMetric(ctx, metric2))
+	require.Equal("summarize-safety-protocol-completeness", metric2.Slug)
+
+	// Create a third task with the same name and the same completeness metric.
+	task3 := suite.NewTask()
+	task3.Name = "Summarize Article"
+	task3.Slug = "summarize-article"
+	require.NoError(s.Store.CreateTask(ctx, task3))
+	require.Regexp("^summarize-article-[a-zA-Z]{4}$", task3.Slug)
+
+	metric3 := suite.NewMetric()
+	metric3.TaskID = task3.ID
+	metric3.Name = "Completeness"
+	metric3.Slug = "completeness"
+	require.NoError(s.Store.CreateMetric(ctx, metric3))
+	require.Equal(task3.Slug+"-completeness", metric3.Slug)
+}
