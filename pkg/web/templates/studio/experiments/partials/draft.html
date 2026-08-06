@@ -276,7 +276,7 @@
                         Select test cases to use in your experiment.
                       </p>
                     </div>
-                    <div id="testCasesButtons"></div>
+                    <div id="testCasesButtons" data-task-id="{{ $taskID }}"></div>
                   </div>
                   <!-- Test Cases -->
                   <div hx-get="/v2/tasks/{{ $taskID }}/testcases/select" hx-vals="js:{experiment: '{{ .ID }}', context_type: document.getElementById('input_types')?.value || ''}" hx-swap="innerHTML transition:true"
