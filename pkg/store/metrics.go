@@ -5,7 +5,9 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -15,8 +17,8 @@ import (
 )
 
 const (
+	metricTable                 = "metrics"
 	listSystemMetricsForTaskSQL = `SELECT system_id FROM metrics`
-	metricsSlugExistsSQL        = `SELECT EXISTS(SELECT 1 FROM metrics WHERE slug=:slug) AS slug_exists`
 	tasksSlugSQL                = `SELECT slug FROM tasks WHERE id=:id`
 )
 
@@ -91,19 +93,19 @@ func (tx *Txn) CreateMetric(metric *models.Metric) (result sql.Result, err error
 		}
 	}
 
-	// Ensure the metric slug is globally unique.
-	var exists bool
-	if err = tx.QueryRow(metricsSlugExistsSQL, sql.Named("slug", metric.Slug)).Scan(&exists); err != nil {
+	// Ensure the metric slug is always prefixed with the task slug globally unique.
+	var taskSlug string
+	if err = tx.QueryRow(tasksSlugSQL, sql.Named("id", metric.TaskID)).Scan(&taskSlug); err != nil {
 		return nil, err
 	}
 
-	// If the slug already exists, prepend the task slug to the metric slug.
-	if exists {
-		var taskSlug string
-		if err = tx.QueryRow(tasksSlugSQL, sql.Named("id", metric.TaskID)).Scan(&taskSlug); err != nil {
-			return nil, err
-		}
-		metric.Slug = taskSlug + "-" + metric.Slug
+	if taskSlug == "" {
+		return nil, fmt.Errorf("could not prefix metric slug with task slug: %w", errors.ErrSlugConstraint)
+	}
+
+	metric.Slug = taskSlug + "-" + metric.Slug
+	if metric.Slug, err = tx.uniqueSlug("", metric.Slug, metricTable, metric.ID); err != nil {
+		return nil, err
 	}
 
 	if result, err = crud.Metrics.Create(tx.Tx, metric); err != nil {
