@@ -29,8 +29,10 @@
         </div>
         <div class="w-100 d-flex justify-content-end align-items-center">
             <div class="d-flex gap-2">
+                <!-- hx-vals preserves the checkbox state as a JSON boolean for the test request. -->
                 <button type="button" id="testConnectionButton" class="btn btn-outline-secondary"
                     hx-post="/v2/providers/test-connectivity" hx-include="#addProviderForm" hx-ext="form-json"
+                    hx-vals='js:{is_default: document.getElementById("providerIsDefault").checked}'
                     hx-target="#testConnectionResult" hx-swap="innerHTML"
                     hx-disabled-elt="#testConnectionButton">
                     Test Connection

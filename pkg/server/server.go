@@ -109,7 +109,7 @@ func New() (s *Server, err error) {
 	}
 
 	// Create the compass client
-	if s.compass, err = compass.New(s.conf.Compass.Base); err != nil {
+	if s.compass, err = compass.New(s.conf.Compass.Base, compass.WithBackoff(s.conf.Compass.Backoff), compass.WithMaxRetries(s.conf.Compass.MaxRetries)); err != nil {
 		return nil, err
 	}
 

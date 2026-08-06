@@ -30,8 +30,13 @@ var (
 	// Note: This returns only the latest test case version for each test case.
 	listTestCasesForTaskSQL = fmt.Sprintf(
 		`SELECT %s FROM task_test_cases ttc
-			JOIN test_cases tc on ttc.test_case_id=tc.id
-			JOIN test_case_versions tcv on tcv.test_case_id=ttc.test_case_id`,
+        JOIN test_cases tc on ttc.test_case_id=tc.id
+        JOIN test_case_versions tcv on tcv.test_case_id=tc.id
+            AND tcv.version = (
+                SELECT MAX(version) 
+                FROM test_case_versions 
+                WHERE test_case_id = tc.id
+            )`,
 		store.FieldList("tc", crud.TestCases.Fields(model.List)))
 
 	listTestCasesForExperimentSQL = fmt.Sprintf(
