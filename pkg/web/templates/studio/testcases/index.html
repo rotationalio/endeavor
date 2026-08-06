@@ -4,76 +4,71 @@
 
 {{ template "studio.html" . }}
 {{ define "content" }}
+{{ if .Tasks }}
 <section>
-  <div class="card mb-4">
-    <div class="card-body">
-      {{ if .Tasks }}
-      <div class="d-flex align-items-end gap-2 mb-4">
-        <div class="flex-grow-1">
-          <label for="taskFilter" class="form-label fw-semibold">Filter by Task</label>
-          <select id="taskFilter" class="form-select select2" data-toggle="select2" data-placeholder="Select a task"
-            hx-on:change="
-              const list = document.getElementById('testCasesList');
-              const url = this.value
-                ? '/v2/testcases?task_id=' + this.value
-                : '/v2/testcases?agent_id={{ .AgentID }}';
-              list.setAttribute('hx-get', url);
-              htmx.process(list);
-              htmx.trigger(list, 'refresh');
-            ">
-            <option></option>
-            {{ range .Tasks }}
-            <option value="{{ .ID }}">{{ .Name }}</option>
+  <div class="row">
+    <div class="col-2">
+      <div class="card h-100" style="min-height: 70vh; transition: height 0.3s ease;">
+        <div class="row g-0">
+          <div class="col-12 list-group">
+            <div class="px-4 d-none d-md-block">
+              <div class="d-flex align-items-start align-items-center">
+                <div class="flex-grow-1">
+                  <h3 class="card-title my-4">TASKS</h3>
+                </div>
+              </div>
+            </div>
+            {{ range $index, $task := .Tasks }}
+            <button type="button" class="list-group-item list-group-item-action border-0 test-case-task"
+                    hx-get="/v2/tasks/{{ $task.ID }}/testcases?page_size=1000"
+                    hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}"
+                    hx-target="#testCasesList"
+                    data-task-id="{{ $task.ID }}">
+              <span>{{ truncate $task.Name 100 }}</span>
+            </button>
             {{ end }}
-          </select>
-        </div>
-        <button type="button" id="clearTaskFilter" class="btn btn-outline-secondary"
-          hx-on:click="
-            const select = document.getElementById('taskFilter');
-            $(select).val(null).trigger('change');
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-          ">
-          Clear
-        </button>
-      </div>
-
-      <div class="mb-3 d-flex align-items-center justify-content-between">
-        <h3 class="card-title mb-0">Test Cases</h3>
-        <div id="testCasesButtons"></div>
-      </div>
-      <div id="testCasesList"
-        hx-get="/v2/testcases?agent_id={{ .AgentID }}"
-        hx-trigger="load, refresh, task-created from:body, task-updated from:body, task-deleted from:body, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body"
-        hx-swap="innerHTML transition:true">
-      </div>
-      {{ else }}
-      <div class="row">
-        <div class="col-12">
-          <div class="alert alert-primary alert-outline mb-0" role="alert">
-            <div class="alert-icon pb-0">
-              <i class="far fa-fw fa-bell pb-0 align-icon-middle"></i>
-            </div>
-            <div class="alert-message d-flex justify-content-between align-items-center">
-                <p class="mb-0"><span class="fw-bold">No tasks found</span> for this agent. Create a task and then add test cases to get started.</p>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
-                  <i class="fas fa-fw fa-plus"></i>
-                  <span>Add Task</span>
-                </button>
-            </div>
           </div>
         </div>
       </div>
-      {{ end }}
     </div>
-    {{ template "createTaskModal" . }}
-    {{ template "addTestCasesModal" . }}
+    <div class="col-10">
+      <div class="h-100" style="min-height: 70vh; transition: height 0.3s ease;">
+        <div id="testCasesList"
+          hx-trigger="refresh, task-created from:body, task-updated from:body, task-deleted from:body, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body"
+          hx-swap="innerHTML transition:true">
+        </div>
+      </div>
+    </div>
   </div>
 </section>
+{{ else }}
+<div class="card">
+  <div class="card-body">
+    <div class="row">
+      <div class="col-12">
+        <div class="alert alert-primary alert-outline mb-0" role="alert">
+          <div class="alert-icon pb-0">
+            <i class="far fa-fw fa-bell pb-0 align-icon-middle"></i>
+          </div>
+          <div class="alert-message d-flex justify-content-between align-items-center">
+              <p class="mb-0"><span class="fw-bold">No tasks found</span> for this agent. Create a task and then add test cases to get started.</p>
+              <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+                <i class="fas fa-fw fa-plus"></i>
+                <span>Add Task</span>
+              </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {{ template "createTaskModal" . }}
+</div>
+{{ end }}
+{{ template "addTestCasesModal" . }}
 {{ end }}
 
 {{ define "studio_appcode"}}
 <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
 <script src='{{ static "/js/testCases/testCaseManagement.js" }}' type="module"></script>
 {{ end }}
