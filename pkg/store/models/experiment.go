@@ -232,7 +232,7 @@ func (e *Experiment) Horizon() *horizon.Task {
 		Output:       &horizon.Schema{},
 		Model:        horizon.Model{},
 		Prompts:      horizon.Prompts{},
-		Providers:    nil,
+		Provider:     nil,
 		Capabilities: &horizon.Capabilities{},
 	}
 

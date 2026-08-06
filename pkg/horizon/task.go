@@ -24,18 +24,18 @@ type Tasks []Task
 // A single, independent unit of work that can be executed, including all of the
 // necessary inputs, outputs, clients, capabilities, and other configuration.
 type Task struct {
-	ID           ulid.ULID         `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                            // The ID of the task
-	Slug         string            `json:"slug" yaml:"slug" msg:"slug"`                                                    // The slug of the task
-	Name         string            `json:"name" yaml:"name" msg:"name"`                                                    // The name of the task
-	Description  string            `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the task
-	Version      semver.Version    `json:"version" yaml:"version" msg:"version"`                                           // The version of the task
-	Modalities   *Modalities       `json:"modalities" yaml:"modalities" msg:"modalities"`
-	Input        *Schema           `json:"input,omitempty" yaml:"input,omitempty" msg:"input,omitempty"`                      // The input schema of the task
-	Output       *Schema           `json:"output" yaml:"output" msg:"output"`                                                 // The output type of the task
-	Model        Model             `json:"model" yaml:"model" msg:"model"`                                                    // The Model used for the task
-	Prompts      Prompts           `json:"prompts" yaml:"prompts" msg:"prompts"`                                              // The prompts used for the task
-	Providers    []config.Provider `json:"providers,omitempty" yaml:"providers,omitempty" msg:"providers,omitempty"`          // The inference providers used for the task
-	Capabilities *Capabilities     `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
+	ID           ulid.ULID        `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"`                            // The ID of the task
+	Slug         string           `json:"slug" yaml:"slug" msg:"slug"`                                                    // The slug of the task
+	Name         string           `json:"name" yaml:"name" msg:"name"`                                                    // The name of the task
+	Description  string           `json:"description,omitempty" yaml:"description,omitempty" msg:"description,omitempty"` // The description of the task
+	Version      semver.Version   `json:"version" yaml:"version" msg:"version"`                                           // The version of the task
+	Modalities   *Modalities      `json:"modalities" yaml:"modalities" msg:"modalities"`
+	Input        *Schema          `json:"input,omitempty" yaml:"input,omitempty" msg:"input,omitempty"`                      // The input schema of the task
+	Output       *Schema          `json:"output" yaml:"output" msg:"output"`                                                 // The output type of the task
+	Model        Model            `json:"model" yaml:"model" msg:"model"`                                                    // The Model used for the task
+	Prompts      Prompts          `json:"prompts" yaml:"prompts" msg:"prompts"`                                              // The prompts used for the task
+	Capabilities *Capabilities    `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
+	Provider     *config.Provider `json:"provider,omitempty" yaml:"provider,omitempty" msg:"provider,omitempty"`             // The inference provider used for the task
 }
 
 // Defines the input and output modalities of a task as well as the media type of the
