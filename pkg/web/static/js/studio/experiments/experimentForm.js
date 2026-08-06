@@ -116,6 +116,22 @@ $(document).on("htmx:afterSettle", function (event) {
   formValidation(experimentForm);
 });
 
+document.body.addEventListener("htmx:confirm", (e) => {
+  if (!(e.detail.path?.startsWith("/v2/experiments/") && e.detail.verb === "put")) {
+    return; // don't preventDefault — let other requests proceed normally
+  }
+
+  // Only gate the Run button, not other PUTs if any appear later
+  if (e.detail.elt?.id !== "runExperimentBtn") return;
+
+  e.preventDefault();
+
+  formValidation("#experimentForm"); // no-op if already initialized
+  if ($("#experimentForm").valid()) {
+    e.detail.issueRequest();
+  }
+});
+
 $(document).on("htmx:configRequest", function (evt) {
   const elt = evt.detail?.elt;
   const p = evt.detail.parameters;
