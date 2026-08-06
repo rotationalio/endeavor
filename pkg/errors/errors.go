@@ -99,6 +99,9 @@ var (
 	// Computed metric errors
 	ErrUnknownComputedMetric = errors.New("unknown computed metric")
 
+	// Gyro errors
+	ErrGyroNotInitialized = errors.New("gyro has not been initialized")
+
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
 	ErrNotImplemented = errors.New("this operation is not implemented")

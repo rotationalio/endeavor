@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -21,15 +20,16 @@ type Experiment struct {
 	Slug           string                `json:"slug"`
 	Description    string                `json:"description"`
 	Status         enum.ExperimentStatus `json:"status"`
-	InputType      string                `json:"input_type"`
+	ContextType    string                `json:"context_type"`
+	InputTypes     []string              `json:"input_types"`
 	InputModality  modality.Modality     `json:"input_modality"`
-	OutputType     string                `json:"output_type"`
+	OutputTypes    []string              `json:"output_types"`
 	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
 	OutputModality modality.Modality     `json:"output_modality"`
 	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
 	ModelID        ulid.ULID             `json:"model_id,omitzero"`
 	Renderer       render.Type           `json:"renderer"`
-	Prompts        NestedJSON            `json:"prompts"`
+	Prompts        []*Prompt             `json:"prompts"`
 	Parameters     NestedJSON            `json:"parameters"`
 	Usage          *Usage                `json:"usage,omitempty"`
 }
@@ -54,16 +54,19 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		Slug:           e.Slug,
 		Description:    stringValue(e.Description),
 		Status:         e.Status,
-		InputType:      stringValue(e.InputType),
+		ContextType:    stringValue(e.ContextType),
+		InputTypes:     stringArrayValue(e.InputTypes),
 		InputModality:  e.InputModality,
-		OutputType:     stringValue(e.OutputType),
+		OutputTypes:    stringArrayValue(e.OutputTypes),
 		OutputModality: e.OutputModality,
 		ModelID:        ulidValue(e.ModelID),
 		Renderer:       e.Renderer,
-		Prompts:        jsonValue(e.Prompts),
 		Parameters:     jsonValue(e.Parameters),
 		Usage:          NewUsage(e.Usage),
 	}
+
+	// Ensure the prompts are serialized as Horizon types for the Horizon runner.
+	out.Prompts, _ = UnmarshalHorizon(e.Prompts)
 
 	// TODO: handle m2m associations
 	// TODO: handle nested objects such as schemas
@@ -110,15 +113,18 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		Slug:           e.Slug,
 		Description:    nullString(e.Description),
 		Status:         e.Status,
-		InputType:      nullString(e.InputType),
+		ContextType:    nullString(e.ContextType),
+		InputTypes:     nullStringArray(e.InputTypes),
 		InputModality:  e.InputModality,
-		OutputType:     nullString(e.OutputType),
+		OutputTypes:    nullStringArray(e.OutputTypes),
 		OutputModality: e.OutputModality,
 		ModelID:        nullULID(e.ModelID),
 		Renderer:       e.Renderer,
-		Prompts:        nullJSON(e.Prompts),
 		Parameters:     nullJSON(e.Parameters),
 	}
+
+	// Ensure prompts are serialized as Horizon types for the Horizon runner.
+	out.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
 
 	// TODO: handle nested objects such as schemas
 	// TODO: handle m2m associations
@@ -148,14 +154,17 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 			experiment.Status = e.Status
 		}
 
-		if e.InputType != "" {
-			experiment.InputType = nullString(e.InputType)
+		if e.ContextType != "" {
+			experiment.ContextType = nullString(e.ContextType)
+		}
+		if len(e.InputTypes) > 0 {
+			experiment.InputTypes = nullStringArray(e.InputTypes)
 		}
 		if !e.InputModality.IsZero() {
 			experiment.InputModality = e.InputModality
 		}
-		if e.OutputType != "" {
-			experiment.OutputType = nullString(e.OutputType)
+		if len(e.OutputTypes) > 0 {
+			experiment.OutputTypes = nullStringArray(e.OutputTypes)
 		}
 		if !e.OutputModality.IsZero() {
 			experiment.OutputModality = e.OutputModality
@@ -166,8 +175,8 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		if e.Renderer != render.Unknown {
 			experiment.Renderer = e.Renderer
 		}
-		if !e.Prompts.IsZero() {
-			experiment.Prompts = nullJSON(e.Prompts)
+		if len(e.Prompts) > 0 {
+			experiment.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
 		}
 		if !e.Parameters.IsZero() {
 			experiment.Parameters = nullJSON(e.Parameters)
@@ -202,14 +211,17 @@ func (e *Experiment) Validate(method string) (err error) {
 
 	// Handle required fields on PUT requests only.
 	if method == http.MethodPut {
-		if e.InputType == "" {
-			err = errors.ValidationError(err, errors.MissingField("input_type"))
+		if e.ContextType == "" {
+			err = errors.ValidationError(err, errors.MissingField("context_type"))
+		}
+		if len(e.InputTypes) == 0 {
+			err = errors.ValidationError(err, errors.MissingField("input_types"))
 		}
 		if e.InputModality.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("input_modality"))
 		}
-		if e.OutputType == "" {
-			err = errors.ValidationError(err, errors.MissingField("output_type"))
+		if len(e.OutputTypes) == 0 {
+			err = errors.ValidationError(err, errors.MissingField("output_types"))
 		}
 		if e.OutputModality.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("output_modality"))
@@ -217,7 +229,7 @@ func (e *Experiment) Validate(method string) (err error) {
 		if e.Renderer == render.Unknown {
 			err = errors.ValidationError(err, errors.MissingField("renderer"))
 		}
-		if e.Prompts.IsZero() {
+		if len(e.Prompts) == 0 {
 			err = errors.ValidationError(err, errors.MissingField("prompts"))
 		}
 	}
@@ -240,25 +252,28 @@ func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStat
 		if e.Status != enum.ExperimentStatusUnknown {
 			err = errors.ReadOnlyField("status")
 		}
-		if e.InputType != "" {
-			err = errors.ReadOnlyField("input_type")
+		if e.ContextType != "" {
+			err = errors.ReadOnlyField("context_type")
 		}
-		if e.InputModality.IsZero() {
+		if len(e.InputTypes) > 0 {
+			err = errors.ReadOnlyField("input_types")
+		}
+		if !e.InputModality.IsZero() {
 			err = errors.ReadOnlyField("input_modality")
 		}
-		if e.OutputType != "" {
+		if len(e.OutputTypes) > 0 {
 			err = errors.ReadOnlyField("output_type")
 		}
-		if e.OutputModality.IsZero() {
+		if !e.OutputModality.IsZero() {
 			err = errors.ReadOnlyField("output_modality")
 		}
 		if e.Renderer != render.Unknown {
 			err = errors.ReadOnlyField("renderer")
 		}
-		if e.Prompts.IsZero() {
+		if len(e.Prompts) > 0 {
 			err = errors.ReadOnlyField("prompts")
 		}
-		if e.Parameters.IsZero() {
+		if !e.Parameters.IsZero() {
 			err = errors.ReadOnlyField("parameters")
 		}
 	}
@@ -274,24 +289,4 @@ func (e *Experiment) Normalize() {
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
-}
-
-// Decode the prompts from a JSON array to a slice of Prompt objects.
-func (e *Experiment) DecodedPrompts() []Prompt {
-	if e.Prompts.IsZero() {
-		return nil
-	}
-	var prompts []Prompt
-	if err := json.Unmarshal(e.Prompts, &prompts); err != nil {
-		return nil
-	}
-	return prompts
-}
-
-// DecodedParameters returns the experiment's generation parameter values.
-func (e *Experiment) DecodedParameters() json.RawMessage {
-	if e.Parameters.IsZero() {
-		return nil
-	}
-	return json.RawMessage(e.Parameters)
 }

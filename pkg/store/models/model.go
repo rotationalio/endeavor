@@ -27,7 +27,7 @@ type Model struct {
 	ProviderID     ulid.NullULID         // The ID of the provider that hosts this model
 	ProviderName   sql.NullString        // The name of the provider that hosts this model (NOTE: even though provider.Name is NOT NULL, this is a LEFT JOIN and provider ID can be null, which would make name NULL)
 	Name           string                // Name of the model
-	Slug           string                // Slug for reference in URLs
+	Slug           string                // Slug that uniquely identifies the model within the provider (usually unique for provider but cannot be used for URLs)
 	Description    sql.NullString        // Brief description of the model
 	Links          fields.NullJSONB      // Related links for the model
 	Author         sql.NullString        // The author or organization that created the model

@@ -862,9 +862,9 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			Status:         row.Status,
 			TaskID:         row.TaskID,
 			ModelID:        ulid.NullULID{ULID: modelID, Valid: true},
-			InputType:      sql.NullString{String: defaultTextMIME, Valid: true},
+			ContextType:    sql.NullString{String: defaultTextMIME, Valid: true},
 			InputModality:  modality.Text,
-			OutputType:     sql.NullString{String: defaultTextMIME, Valid: true},
+			OutputTypes:    fields.NullStringArray{StringArray: []string{defaultTextMIME}, Valid: true},
 			OutputModality: modality.Text,
 			Renderer:       render.Go,
 			Prompts:        marshalNullJSONB(row.Prompts),
@@ -973,7 +973,6 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 			Title:          toNullString(row.Name),
 			Error:          row.Error,
 			Context:        marshalNullJSONB(context),
-			Prompt:         toNullString(row.RenderedPrompt.Transcript()),
 			InputModality:  modality.Text.NullModality(),
 			OutputModality: mediaTypeToNullModality(row.OutputType),
 			OutputText:     toNullString(row.Output),
@@ -986,6 +985,13 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 			APICost:        sql.NullFloat64{Float64: row.APICost, Valid: true},
 			EnergyCost:     sql.NullFloat64{Float64: row.EnergyCost, Valid: true},
 		}
+
+		if len(row.RenderedPrompt) > 0 {
+			if messages, err := json.Marshal(row.RenderedPrompt); err == nil {
+				generation.Prompt = fields.NullJSONB{JSONB: messages, Valid: true}
+			}
+		}
+
 		out = append(out, generation)
 		t.generationsByID[generation.ID] = generation
 	}

@@ -94,3 +94,14 @@ func (p *Provider) Equals(other *Provider) bool {
 		p.Credentials.Validate() == nil &&
 		other.Validate() == nil
 }
+
+// IsZero returns true if the provider configuration is empty.
+func (p *Provider) IsZero() bool {
+	return p.ID.IsZero() &&
+		p.APIType == types.APITypeUnknown &&
+		p.InferenceEndpoint == "" &&
+		p.ProviderType == types.ProviderTypeUnknown &&
+		p.CatalogEndpoint == "" &&
+		p.DefaultModel == "" &&
+		p.Credentials == nil
+}

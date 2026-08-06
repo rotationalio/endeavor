@@ -10,11 +10,11 @@ VALUES
     ('00000000-0000-4000-8000-00000000002a', '00000000-0000-4000-8000-000000000012', 'Verify Experimenting Task', 'verify-experimenting-task', 'experimenting'),
     ('00000000-0000-4000-8000-00000000002b', '00000000-0000-4000-8000-000000000012', 'Verify Deployed Task', 'verify-deployed-task', 'deployed');
 
-INSERT INTO experiments (id, name, slug, task_id, model_id, input_type, input_modality, output_type, output_modality)
+INSERT INTO experiments (id, name, slug, task_id, model_id, context_type, input_types, input_modality, output_types, output_modality)
 VALUES
-    ('00000000-0000-4000-8000-00000000002c', 'Verify Complete Draft Experiment', 'verify-complete-draft-experiment', '00000000-0000-4000-8000-000000000029', '00000000-0000-4000-8000-000000000014', 'application/json', 1, 'text/plain', 1),
-    ('00000000-0000-4000-8000-00000000002d', 'Verify Experimenting Experiment', 'verify-experimenting-experiment', '00000000-0000-4000-8000-00000000002a', '00000000-0000-4000-8000-000000000014', 'application/json', 1, 'text/plain', 1),
-    ('00000000-0000-4000-8000-00000000002e', 'Verify Deployed Experiment', 'verify-deployed-experiment', '00000000-0000-4000-8000-00000000002b', '00000000-0000-4000-8000-000000000014', 'application/json', 1, 'text/plain', 1);
+    ('00000000-0000-4000-8000-00000000002c', 'Verify Complete Draft Experiment', 'verify-complete-draft-experiment', '00000000-0000-4000-8000-000000000029', '00000000-0000-4000-8000-000000000014', 'application/json', '["application/json"]', 1, '["text/plain"]', 1),
+    ('00000000-0000-4000-8000-00000000002d', 'Verify Experimenting Experiment', 'verify-experimenting-experiment', '00000000-0000-4000-8000-00000000002a', '00000000-0000-4000-8000-000000000014', 'application/json', '["application/json"]', 1, '["text/plain"]', 1),
+    ('00000000-0000-4000-8000-00000000002e', 'Verify Deployed Experiment', 'verify-deployed-experiment', '00000000-0000-4000-8000-00000000002b', '00000000-0000-4000-8000-000000000014', 'application/json', '["application/json"]', 1, '["text/plain"]', 1);
 
 INSERT INTO metrics (id, task_id, name, slug, description, scoring, widget, max_score, min_score, step)
 VALUES

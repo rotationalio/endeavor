@@ -24,7 +24,8 @@ type Generation struct {
 	Title          sql.NullString
 	Error          sql.NullString
 	Context        fields.NullJSONB
-	Prompt         sql.NullString
+	Prompt         fields.NullJSONB
+	Model          fields.NullJSONB
 	InputModality  modality.NullModality
 	OutputModality modality.NullModality
 	OutputText     sql.NullString
@@ -42,7 +43,7 @@ type Generation struct {
 var _ tidal.Model = (*Generation)(nil)
 var _ tidal.Validator = (*Generation)(nil)
 
-var generationFields = [21]string{
+var generationFields = [22]string{
 	"id",
 	"task_version_id",
 	"experiment_id",
@@ -50,6 +51,7 @@ var generationFields = [21]string{
 	"error",
 	"context",
 	"prompt",
+	"model",
 	"input_modality",
 	"output_modality",
 	"output_text",
@@ -75,6 +77,7 @@ func (g *Generation) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&g.Error,
 		&g.Context,
 		&g.Prompt,
+		&g.Model,
 		&g.InputModality,
 		&g.OutputModality,
 		&g.OutputText,
@@ -104,6 +107,7 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "error", Value: g.Error},
 			{Name: "context", Value: g.Context},
 			{Name: "prompt", Value: g.Prompt},
+			{Name: "model", Value: g.Model},
 			{Name: "input_modality", Value: g.InputModality},
 			{Name: "output_modality", Value: g.OutputModality},
 			{Name: "output_text", Value: g.OutputText},
@@ -128,6 +132,7 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "error", Value: g.Error},
 			{Name: "context", Value: g.Context},
 			{Name: "prompt", Value: g.Prompt},
+			{Name: "model", Value: g.Model},
 			{Name: "input_modality", Value: g.InputModality},
 			{Name: "output_modality", Value: g.OutputModality},
 			{Name: "output_text", Value: g.OutputText},
@@ -279,7 +284,7 @@ func (g *Generation) Compare(other *Generation) int {
 	if c := CompareNullJSONB(g.Context, other.Context); c != 0 {
 		return c
 	}
-	if c := CompareNullString(g.Prompt, other.Prompt); c != 0 {
+	if c := CompareNullJSONB(g.Prompt, other.Prompt); c != 0 {
 		return c
 	}
 	if c := CompareNullModality(g.InputModality, other.InputModality); c != 0 {
@@ -335,7 +340,7 @@ func (g *Generation) Equal(other *Generation) bool {
 		g.Title == other.Title &&
 		g.Error == other.Error &&
 		g.Context.Equal(other.Context) &&
-		g.Prompt == other.Prompt &&
+		g.Prompt.Equal(other.Prompt) &&
 		g.InputModality == other.InputModality &&
 		g.OutputModality == other.OutputModality &&
 		g.OutputText == other.OutputText &&
