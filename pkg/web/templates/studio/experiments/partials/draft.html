@@ -11,11 +11,12 @@
       <h1 class="mb-0">{{ .Name }}</h1>
      <!--  <div class="mb-3">
     <a href="/docs/experiments" target="_blank" class="text-muted"><i
-          class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a> 
+          class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div> -->
   </div>
   <form id="experimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s"
     hx-ext="form-json" hx-swap="none">
+    <input id="experiment_id" type="hidden" name="experiment" value="{{ .ID }}">
     <!-- Experiment Overview -->
     <div class="card">
       <div class="card-body">
@@ -24,7 +25,7 @@
             <i class="fas fa-info-circle"></i>
           </div>
           <div class="alert-message">
-            <p class="mb-0">An experiment is a configuration for evaluating a task. It includes an LLM, prompts, and optional parameters. 
+            <p class="mb-0">An experiment is a configuration for evaluating a task. It includes an LLM, prompts, and optional parameters.
               Running an experiment produces a generation for each test case. Create multiple experiments to compare which setup works best.</p>
           </div>
         </div>
@@ -71,13 +72,13 @@
                   <a class="nav-link active" href="#model" data-bs-toggle="tab" role="tab">Model Selection</a>
                 </li>
                 <li class="nav-item">
-                  <a class="nav-link" href="#prompts" data-bs-toggle="tab" role="tab">Prompt Configuration</a>
+                  <a id="promptsTab" class="nav-link" href="#prompts" data-bs-toggle="tab" role="tab">Prompt Configuration</a>
                 </li>
                 <li class="nav-item">
-                  <a class="nav-link" href="#testcases" data-bs-toggle="tab" role="tab">Test Cases</a>
+                  <a id="testcasesTab" class="nav-link" href="#testcases" data-bs-toggle="tab" role="tab">Test Cases</a>
                 </li>
                 <li class="nav-item">
-                  <a class="nav-link" href="#integrations" data-bs-toggle="tab" role="tab">Integrations</a>
+                  <a id="integrationsTab" class="nav-link" href="#integrations" data-bs-toggle="tab" role="tab">Integrations</a>
                 </li>
               </ul>
 
@@ -120,49 +121,52 @@
                         </div>
                       </div>
                     </div>
-                    <div class="row mb-4">
-                      <div class="col-6">
-                        <div class="d-flex align-items-center gap-1">
-                          <label for="input_types" class="form-label fw-semibold">
-                            Input Context Type<span class="text-danger">*</span></label>
-                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                            title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
-                        </div>
-                        <select id="input_types" name="input_type" class="form-select select2"
-                          data-toggle="select2" data-placeholder="Select input type" required>
-                          <option value="">Select input type</option>
-                          <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>
-                            application/json
-                          </option>
-                          <option value="text/markdown" {{ if eq .InputType "text/markdown" }}selected{{ end }}>
-                            text/markdown
-                          </option>
-                          <option value="text/plain" {{ if eq .InputType "text/plain" }}selected{{ end }}>
-                            text/plain
-                          </option>
-                        </select>
+                    <div class="mb-4">
+                      <div class="d-flex align-items-center gap-1">
+                        <label for="context_type" class="form-label fw-semibold">
+                          Input Context Type<span class="text-danger">*</span></label>
+                        <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
                       </div>
-                      <div class="col-6">
-                        <div class="d-flex align-items-center gap-1">
-                          <label for="output_types" class="form-label fw-semibold">
-                            Output Type<span class="text-danger">*</span>
-                          </label>
-                          <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                            title="MIME type of model responses. Affects how results are displayed and validated."></i>
-                        </div>
-                        <select id="output_types" name="output_type" class="form-select select2" data-placeholder="Select output type" required
-                          required hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none"
-                          hx-target="this" data-selected="{{ .OutputType }}" data-toggle="select2"
-                          hx-on::after-swap="if(this.dataset.selected) { this.value = this.dataset.selected; $(this).trigger('change.select2'); }">
-                          <option value="">Select output type</option>
-                        </select>
+                      <select id="context_type" name="context_type" class="form-select select2"
+                        data-toggle="select2" data-placeholder="Select input context type" required>
+                        <option value="">Select input context type</option>
+                        <option value="application/json" {{ if eq .ContextType "application/json" }}selected{{ end }}>
+                          application/json
+                        </option>
+                        <option value="text/markdown" {{ if eq .ContextType "text/markdown" }}selected{{ end }}>
+                          text/markdown
+                        </option>
+                        <option value="text/plain" {{ if eq .ContextType "text/plain" }}selected{{ end }}>
+                          text/plain
+                        </option>
+                      </select>
+                    </div>
+                    <div class="mb-4">
+                      <div class="d-flex align-items-center gap-1">
+                        <label for="output_types" class="form-label fw-semibold">
+                          Output Type<span class="text-danger">*</span>
+                        </label>
+                        <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="MIME type of model responses. Affects how results are displayed and validated."></i>
                       </div>
+                      <select id="output_types" name="output_types[]" class="form-select select2" multiple required
+                        data-placeholder="Select output type" data-toggle="select2" data-selected="{{ join .OutputTypes "," }}"
+                        hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none"
+                        hx-target="this"
+                        hx-on::after-swap="
+                        if (this.dataset.selected) {
+                          const vals = this.dataset.selected.split(',').filter(Boolean);
+                          $(this).val(vals).trigger('change.select2');
+                        }">
+                        <option value="">Select output type</option>
+                      </select>
                     </div>
                     <div class="mb-4"
                       data-selected="{{ if not .ModelID.IsZero }}{{ .ModelID }}{{ end }}"
                       hx-get="/v2/models/options?page_size=1000"
-                      hx-trigger="load, change delay:200ms from:#input_modality, change delay:200ms from:#output_modality"
-                      hx-include="#input_modality,#output_modality"
+                      hx-trigger="load, change delay:200ms from:#input_modality"
+                      hx-include="#input_modality"
                       hx-swap="innerHTML transition:true"
                       hx-on::before-request="const sel = document.getElementById('model_id'); if (sel && sel.value) this.dataset.selected = sel.value"
                       hx-on::after-swap="const sel = this.querySelector('#model_id'); if (sel && this.dataset.selected) { sel.value = this.dataset.selected; $(sel).trigger('change.select2'); }">
@@ -201,7 +205,7 @@
                           <input type="text" class="model-selection form-control" id="top_p" name="parameters.top_p">
                         </div>
                       </div>
-                    </div> 
+                    </div>
                     */}}
                   </div>
                 </div>
@@ -215,10 +219,9 @@
                     </p>
                   </div>
 
-                  {{ $prompts := .DecodedPrompts }}
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
-                  {{ range $prompts }}
+                  {{ range .Prompts }}
                     {{ if eq .Index 0 }} {{ $systemPrompt = .Template }} {{ end }}
                     {{ if eq .Index 1 }} {{ $userPrompt = .Template }} {{ end }}
                   {{ end }}
@@ -261,8 +264,9 @@
                       </div>
                       <div id="testCasePreview"
                         hx-get="/v2/tasks/{{ $taskID }}/testcases/options?page_size=1000"
+                        hx-include="#context_type"
                         hx-swap="none"
-                        hx-trigger="load, test_case-created from:body, test_case-updated from:body, test_case-deleted from:body">
+                        hx-trigger="shown.bs.tab from:#promptsTab">
                       </div>
                     </div>
                   </div>
@@ -279,8 +283,8 @@
                     <div id="testCasesButtons" data-task-id="{{ $taskID }}"></div>
                   </div>
                   <!-- Test Cases -->
-                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases/select" hx-vals="js:{experiment: '{{ .ID }}', context_type: document.getElementById('input_types')?.value || ''}" hx-swap="innerHTML transition:true"
-                    hx-trigger="load, change delay:200ms from:#input_types, test_case-created from:body, test_case-deleted from:body, test_case-updated from:body">
+                  <div hx-get="/v2/tasks/{{ $taskID }}/testcases/select" hx-include="#experiment_id, #context_type" hx-swap="innerHTML transition:true"
+                    hx-trigger="shown.bs.tab from:#testcasesTab, test_case-created from:body, test_case-deleted from:body, test_case-updated from:body">
                   </div>
                 </div>
 
@@ -294,8 +298,8 @@
                         Servers & Tools</a> page to continue.
                     </p>
                   </div>
-                  <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="load"
-                    hx-target="#integrationOptionsList">
+                  <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="shown.bs.tab from:#integrationsTab"
+                    hx-swap="innerHTML transition:true" hx-target="#integrationOptionsList" hx-params="none">
                   </div>
                   <!-- MCP Server Options -->
                   <div id="integrationOptionsList"></div>
@@ -309,7 +313,10 @@
           <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
           <!-- TODO: Disable button until user selects model and test cases -->
           <!-- TODO: Give user ability to choose renderer -->
-          <button hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='{"renderer":"go","prompts.0.index":0,"prompts.1.index":1}' hx-swap="none" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
+          <div>
+            <span id="formSavedIndicator" class="text-muted me-3">Last saved: {{ moment .Modified }}</span>
+            <button id="runExperimentBtn" hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean)}' hx-swap="none" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
+          </div>
         </div>
       </div>
       </div>
