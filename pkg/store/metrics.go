@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -95,16 +96,15 @@ func (tx *Txn) CreateMetric(metric *models.Metric) (result sql.Result, err error
 
 	// Ensure the metric slug is always prefixed with the task slug globally unique.
 	var taskSlug string
-	if err = tx.QueryRow(tasksSlugSQL, sql.Named("id", metric.TaskID)).Scan(&taskSlug); err != nil {
-		return nil, err
+	if err = tx.QueryRow(tasksSlugSQL, sql.Named("id", metric.TaskID)).Scan(&taskSlug); err != nil && !errors.Is(err, tidal.ErrNotFound) {
+		return nil, fmt.Errorf("could not prefix metric slug with task slug: %w", err)
 	}
 
-	if taskSlug == "" {
-		return nil, fmt.Errorf("could not prefix metric slug with task slug: %w", errors.ErrSlugConstraint)
+	if taskSlug != "" {
+		metric.Slug = slugify.Slugify(taskSlug + " " + metric.Name)
 	}
 
-	metric.Slug = taskSlug + "-" + metric.Slug
-	if metric.Slug, err = tx.uniqueSlug("", metric.Slug, metricTable, metric.ID); err != nil {
+	if metric.Slug, err = tx.uniqueSlug(metric.Name, metric.Slug, metricTable, metric.ID); err != nil {
 		return nil, err
 	}
 
