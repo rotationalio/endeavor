@@ -117,18 +117,30 @@ $(document).on("htmx:afterSettle", function (event) {
 });
 
 document.body.addEventListener("htmx:confirm", (e) => {
+  // Check the request and id to ensure prevent default is only run when the form is submitted.
   if (!(e.detail.path?.startsWith("/v2/experiments/") && e.detail.verb === "put")) {
-    return; // don't preventDefault — let other requests proceed normally
+    return;
   }
 
-  // Only gate the Run button, not other PUTs if any appear later
   if (e.detail.elt?.id !== "runExperimentBtn") return;
 
   e.preventDefault();
 
-  formValidation("#experimentForm"); // no-op if already initialized
+  // Validate the form to ensure error messages appear in the form.
+  formValidation("#experimentForm");
   if ($("#experimentForm").valid()) {
+    // Submit the request if the form is valid. htmx:confirm requires a manual trigger.
     e.detail.issueRequest();
+  }
+});
+
+// jQuery Validate only re-checks a field on focus, blur, keyup, and click. Select2 hides the
+// native select and renders its dropdown outside the form, so none of those fire and required
+// errors linger after a selection. Re-check the field on the change event Select2 dispatches.
+$(document).on("change", "#experimentForm select.select2", function () {
+  const validator = this.form ? $(this.form).data("validator") : null;
+  if (validator) {
+    validator.element(this);
   }
 });
 
