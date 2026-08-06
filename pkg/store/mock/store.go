@@ -150,6 +150,7 @@ type Store struct {
 	OnUpdateExperiment       func(*models.Experiment) error
 	OnDeleteExperiment       func(sql.NamedArg) (sql.Result, error)
 	OnUpdateExperimentStatus func(ulid.ULID) error
+	OnExperimentReady        func(ulid.ULID) error
 
 	// ExperimentTestCaseStore callbacks
 	OnListTestCasesForExperiment func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)

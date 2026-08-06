@@ -246,6 +246,22 @@ func (tx *Txn) UpdateExperimentStatus(experimentID ulid.ULID) (err error) {
 	return nil
 }
 
+// ExperimentReady returns true if an experiment has all of the elements required for
+// execution. Readiness checks that the status is Ready, that there is a an associated
+// model, that there is a context type, that the input and output modalities match the
+// models' modalities, that there is a renderer, that there are prompts, and that there
+// are at least one associated test case. Because of all of the association checks, this
+// function must be called in the database layer, not the API layer.
+//
+// NOTE: no errors are returned if the experiment is ready.
+func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
+	if b, ok := tx.Tx.(ExperimentStore); ok {
+		return b.ExperimentReady(experimentID)
+	}
+
+	return nil
+}
+
 // --- Store Methods ---
 
 func (s *Store) ListExperiments(ctx context.Context, filter filter.ListFilter) (out []*models.Experiment, err error) {

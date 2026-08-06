@@ -135,12 +135,24 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// TODO: need to handle ErrDBReference for Model slugs/IDs.
-		_, err = tx.CreateExperiment(experiment)
-		return err
+		if _, err = tx.CreateExperiment(experiment); err != nil {
+			return err
+		}
 
-		// TODO: if the experiment is marked as ready, check if it can be run. If not,
+		// If the experiment is marked as ready, check if it can be run. If not,
 		// rollback the transaction and return an error. Note: readiness must be done
 		// in the database layer, not the API layer.
+		if experiment.Status == enum.ExperimentStatusReady {
+			if err = tx.ExperimentReady(experiment.ID); err != nil {
+				var notReady errors.ExperimentNotReady
+				if errors.As(err, &notReady) {
+					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
+				}
+				return err
+			}
+		}
+
+		return nil
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
@@ -242,10 +254,10 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	// can be updated or not.
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
 		// Retrieve the current experiment from the database.
-		// TODO: only retrieve the experiment ID and status from the database, not the entire experiment.
 		if experiment, err = tx.RetrieveExperiment(id); err != nil {
 			return err
 		}
+
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
 
@@ -280,11 +292,25 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// Apply the update to the experiment in the database.
-		return tx.UpdateExperiment(experiment)
+		if err = tx.UpdateExperiment(experiment); err != nil {
+			return err
+		}
 
-		// TODO: if the experiment is marked as ready, check if it can be run. If not,
+		// If the experiment is marked as ready, check if it can be run. If not,
 		// rollback the transaction and return an error. Note: readiness must be done
 		// in the database layer, not the API layer.
+		if experiment.Status == enum.ExperimentStatusReady {
+			if err = tx.ExperimentReady(experiment.ID); err != nil {
+				var notReady errors.ExperimentNotReady
+				if errors.As(err, &notReady) {
+					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
+				}
+				return err
+			}
+		}
+
+		// Commit the changes to the experiment.
+		return nil
 	}); err != nil {
 		switch e := err.(type) {
 		case *errors.HTTPError:
