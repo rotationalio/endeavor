@@ -18,6 +18,14 @@ export function initializeTaskModalEvents() {
     }
   });
 
+  document.body.addEventListener("task_version-deleted", (e) => {
+    const elt = e.detail?.elt;
+    // Close the delete task version modal.
+    if (elt?.id === "deleteButton") {
+      bootstrap.Modal.getInstance(document.getElementById("deleteModal"))?.hide();
+    }
+  });
+
   document.body.addEventListener("task-updated", (e) => {
     const elt = e.detail?.elt;
     // Close the edit task modal and reset the form.
