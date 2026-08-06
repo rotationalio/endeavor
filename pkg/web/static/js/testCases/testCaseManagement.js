@@ -26,12 +26,17 @@ htmx.onLoad((content) => {
 
 document.body.addEventListener("htmx:afterSettle", () => {
   const createTaskForm = "#createTaskForm";
-  if (createTaskForm) {
+  if (document.querySelector(createTaskForm)) {
     formValidation(createTaskForm);
   }
 
   const testCaseForm = "#testCaseForm";
-  if (testCaseForm) {
+  if (document.querySelector(testCaseForm)) {
     formValidation(testCaseForm);
+  }
+
+  const testCaseUploadForm = "#testCaseUploadForm";
+  if (document.querySelector(testCaseUploadForm)) {
+    formValidation(testCaseUploadForm);
   }
 });

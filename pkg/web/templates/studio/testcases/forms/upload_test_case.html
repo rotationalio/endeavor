@@ -1,5 +1,4 @@
 {{ define "uploadForm" }}
-<p class="mb-0 fw-semibold">Upload Test Cases</p>
 <form
   id="testCaseUploadForm"
   method="post"
@@ -21,7 +20,8 @@
       </select>
     </div>
   {{ end }}
-  <div class="mb-4">
+  <label for="uploadTestCasesForm" class="form-label fw-semibold input-label">Upload Test Cases<span class="text-danger">*</span></label>
+  <div id="uploadTestCasesForm" class="mb-4">
     <div class="input-group">
       <input
         type="file"

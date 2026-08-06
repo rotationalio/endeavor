@@ -1,7 +1,7 @@
 {{ $experimentID := .ExperimentID }}
 {{ with .TestCaseList }}
 <div hx-swap-oob="innerHTML:#testCasesButtons">
-  {{ template "export_button" . }}
+  {{ template "testcases_buttons" . }}
 </div>
 <section>
     {{ if .TestCases }}
