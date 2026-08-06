@@ -1,0 +1,16 @@
+{{ define "export_button" }}
+<div class="d-flex align-items-center gap-2">
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTestCaseModal">
+    <i class="fas fa-fw fa-plus"></i>
+    <span>Test Case</span>
+  </button>
+  <form method="post" action="/v2/testcases/download" target="_blank"
+    onsubmit="this.task.value = document.querySelector('#testCasesList,#testCases,#testCasesButtons')?.dataset.taskId || '';">
+    <input type="hidden" name="task">
+    <button type="submit" class="btn btn-secondary mb-0">
+      <i class="fas fa-fw fa-file-export"></i>
+      <span>Export</span>
+    </button>
+  </form>
+</div>
+{{ end }}

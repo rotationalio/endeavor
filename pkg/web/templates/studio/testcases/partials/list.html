@@ -1,13 +1,10 @@
 {{ with .TestCaseList }}
-{{ $showDownload := false }}
-{{ if .TestCases }} {{ $showDownload = true }} {{ end }}
 {{ if .TestCases }}
 <div class="card">
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h3 class="card-title mb-0">Task Test Cases</h3>
-      <!-- TODO: Remove ShowUpload once uploads can be associated with experiments. -->
-      {{ template "testcases_buttons" dict "ShowUpload" true "ShowDownload" $showDownload }}
+      {{ template "export_button" . }}
     </div>
     <table id="testCases-table" class="table">
       <thead>
@@ -62,8 +59,7 @@
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h3 class="card-title mb-0">Task Test Cases</h3>
-      <!-- TODO: Remove ShowUpload once uploads can be associated with experiments. -->
-      {{ template "testcases_buttons" dict "ShowUpload" true "ShowDownload" $showDownload }}
+    {{ template "export_button" . }}
     </div>
     {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
   </div>

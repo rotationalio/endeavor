@@ -1,10 +1,7 @@
 {{ $experimentID := .ExperimentID }}
 {{ with .TestCaseList }}
-{{ $showDownload := false }}
-{{ if .TestCases }} {{ $showDownload = true }} {{ end }}
 <div hx-swap-oob="innerHTML:#testCasesButtons">
-  <!-- TODO: Remove ShowUpload once uploads can be associated with experiments. -->
-  {{ template "testcases_buttons" dict "ShowUpload" false "ShowDownload" $showDownload }}
+  {{ template "export_button" . }}
 </div>
 <section>
     {{ if .TestCases }}
