@@ -113,21 +113,24 @@ func (s *storeSuite) TestAgentIDMethods() {
 // TestAgentSlugUniqueness verifies slug assignment and global uniqueness.
 func (s *storeSuite) TestAgentSlugUniqueness() {
 	ctx := s.Context()
-	t := s.T()
+	require := s.Require()
 
-	s.Run("assigns unique slug when base is taken", func() {
+	s.Run("assigns unique slug from name", func() {
 		agent := suite.NewAgent()
 		agent.Name = "Fixture Agent"
 		agent.Slug = ""
-		require.NoError(t, s.Store.CreateAgent(ctx, agent))
-		require.NotEqual(t, "fixture-agent", agent.Slug)
-		require.Regexp(t, "^fixture-agent-[a-zA-Z]{4}$", agent.Slug)
+		require.NoError(s.Store.CreateAgent(ctx, agent))
+		require.NotEqual("fixture-agent", agent.Slug)
+		require.Regexp("^fixture-agent-[a-zA-Z]{4}$", agent.Slug)
 	})
 
-	s.Run("rejects duplicate slug", func() {
-		dup := suite.NewAgent()
-		dup.Slug = "fixture-agent"
-		require.ErrorIs(t, s.Store.CreateAgent(ctx, dup), errors.TidalErrAlreadyExists)
+	s.Run("assigns unique slug when duplicated", func() {
+		agent := suite.NewAgent()
+		agent.Name = "Different Agent Name"
+		agent.Slug = "fixture-agent"
+		require.NoError(s.Store.CreateAgent(ctx, agent))
+		require.NotEqual("fixture-agent", agent.Slug)
+		require.Regexp("^fixture-agent-[a-zA-Z]{4}$", agent.Slug)
 	})
 }
 
