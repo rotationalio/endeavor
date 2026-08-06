@@ -19,6 +19,8 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+const contextKey = "context"
+
 // Detail view of a test case (can be versioned to support different modalities).
 // NOTE: this is a read-only data structure, use TestCaseForm to create or update a test case.
 type TestCase struct {
@@ -77,9 +79,6 @@ type TestCaseForm struct {
 type TestCaseList struct {
 	Page      *paging.Page `json:"page"`
 	TestCases []*TestCase  `json:"testcases"`
-	// TaskID is populated for task-scoped HTML lists so uploads can preserve
-	// the task association. It is not part of the JSON API response.
-	TaskID string `json:"-"`
 }
 
 // Can optionally filter test cases by agent, task, or ID (either ULID or slug) but
@@ -211,16 +210,29 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 
 // ContextString returns the input context as a human-readable string for display.
 // Empty or zero-valued context returns an empty string.
-func (t *TestCaseVersion) ContextString() (string, error) {
+func (t *TestCaseVersion) ContextString() (_ string, err error) {
 	if t == nil || t.Context.IsZero() {
 		return "", nil
 	}
 
-	var buf bytes.Buffer
-	if err := json.Indent(&buf, t.Context, "", "  "); err != nil {
-		return string(t.Context), nil
+	if t.ContextType.IsApplication() {
+		var buf bytes.Buffer
+		if err := json.Indent(&buf, t.Context, "", "  "); err != nil {
+			return string(t.Context), nil
+		}
+		return buf.String(), nil
+	} else {
+		var context map[string]string
+		if err = json.Unmarshal(t.Context, &context); err != nil {
+			return "", err
+		}
+
+		if s, ok := context[contextKey]; ok {
+			return s, nil
+		} else {
+			return "", nil
+		}
 	}
-	return buf.String(), nil
 }
 
 //============================================================================
@@ -273,8 +285,13 @@ func (t *TestCaseForm) encodeContext() (data json.RawMessage, err error) {
 			return nil, errors.New("expected a valid JSON object")
 		}
 		return json.RawMessage(t.Context), nil
+	} else {
+		// If the type is not JSON, store in a context field
+		context := map[string]string{
+			contextKey: t.Context,
+		}
+		return json.Marshal(context)
 	}
-	return json.Marshal(t.Context)
 }
 
 func (t *TestCaseForm) Validate(method string) (err error) {

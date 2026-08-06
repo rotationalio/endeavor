@@ -83,7 +83,6 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
 		return herr
 	}
-	out.TaskID = c.Param("id")
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -603,9 +602,15 @@ func (s *Server) DeleteTestCaseVersion(ctx context.Context, c *gin.Context) (her
 // TestCase Download and Upload
 //=============================================================================
 
-// Returns a zip file containing the latest version of each selected test case.
+// Returns a zip file containing the latest version of each selected test case. The
+// filter may be supplied as query parameters or as form fields, since browsers must
+// post a native form to receive the file as a download.
 func (s *Server) DownloadTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	req, err := requisition.ParseTestCaseRequisitionQuery(c.Request.URL.Query())
+	if err := c.Request.ParseForm(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case download form")
+	}
+
+	req, err := requisition.ParseTestCaseRequisitionQuery(c.Request.Form)
 	if err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case download query")
 	}

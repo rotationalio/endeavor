@@ -207,6 +207,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			generations := studio.Group("/generations")
 			{
+				generations.GET("", s.GenerationsPage)
 				generations.GET("/:id", s.GenerationsDetailPage)
 			}
 
@@ -523,7 +524,8 @@ func (s *Server) setupRoutes() (err error) {
 			// NOTE: these routes do not have the taskID but the task version ID in the path.
 			versions := tasks.Group("/versions")
 			{
-				versions.GET("/:id", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion))
+				versions.GET("/:id", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion(taskVersionDetailTemplate)))
+				versions.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskVersionModal", s.RetrieveTaskVersion(taskDeleteTemplate)))
 				versions.PUT("/:id", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
 				versions.DELETE("/:id", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
 			}
