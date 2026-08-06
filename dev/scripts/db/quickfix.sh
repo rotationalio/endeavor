@@ -76,3 +76,8 @@ psql -c "ALTER TABLE experiments RENAME COLUMN input_type TO context_type"
 psql -c "ALTER TABLE experiments DROP COLUMN IF EXISTS output_type"
 psql -c "ALTER TABLE experiments ADD COLUMN IF NOT EXISTS input_types JSONB DEFAULT NULL"
 psql -c "ALTER TABLE experiments ADD COLUMN IF NOT EXISTS output_types JSONB DEFAULT NULL"
+
+# Modify generations table for horizon compatibility
+psql -c "ALTER TABLE generations DROP COLUMN IF EXISTS prompt"
+psql -c "ALTER TABLE generations ADD COLUMN IF NOT EXISTS prompt JSONB DEFAULT NULL"
+psql -c "ALTER TABLE generations ADD COLUMN IF NOT EXISTS model JSONB DEFAULT NULL"

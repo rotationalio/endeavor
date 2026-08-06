@@ -68,7 +68,7 @@ func main() {
 		g := &models.Generation{
 			ExperimentID:   ulid.NullULID{ULID: expID, Valid: true},
 			Title:          sql.NullString{String: fmt.Sprintf("%s %02d", titlePrefix, i), Valid: true},
-			Prompt:         sql.NullString{String: fmt.Sprintf("Seed prompt %d: summarize this test case.", i), Valid: true},
+			Prompt:         fields.NullJSONB{JSONB: []byte(fmt.Sprintf(`[{"role": "user", "content": "Seed prompt %d: summarize this test case."}]`, i)), Valid: true},
 			OutputText:     sql.NullString{String: fmt.Sprintf("Seed output %d — lorem ipsum for UI partials.", i), Valid: true},
 			InputModality:  modality.Text.NullModality(),
 			OutputModality: modality.Text.NullModality(),
