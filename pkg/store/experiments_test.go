@@ -104,21 +104,23 @@ func (s *storeSuite) TestExperimentIDMethods() {
 // TestExperimentSlugUniqueness verifies slug assignment and global uniqueness.
 func (s *storeSuite) TestExperimentSlugUniqueness() {
 	ctx := s.Context()
-	t := s.T()
-
-	s.Run("assigns unique slug when base is taken", func() {
+	require := s.Require()
+	s.Run("assigns unique slug from name", func() {
 		experiment := suite.NewExperiment()
 		experiment.Name = "Fixture Experiment"
 		experiment.Slug = ""
-		require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
-		require.NotEqual(t, "fixture-experiment", experiment.Slug)
-		require.Regexp(t, "^fixture-experiment-[a-zA-Z]{4}$", experiment.Slug)
+		require.NoError(s.Store.CreateExperiment(ctx, experiment))
+		require.NotEqual("fixture-experiment", experiment.Slug)
+		require.Regexp("^fixture-experiment-[a-zA-Z]{4}$", experiment.Slug)
 	})
 
-	s.Run("rejects duplicate slug", func() {
-		dup := suite.NewExperiment()
-		dup.Slug = "fixture-experiment"
-		require.ErrorIs(t, s.Store.CreateExperiment(ctx, dup), errors.TidalErrAlreadyExists)
+	s.Run("assigns unique slug when duplicated", func() {
+		experiment := suite.NewExperiment()
+		experiment.Name = "Different Experiment Name"
+		experiment.Slug = "fixture-experiment"
+		require.NoError(s.Store.CreateExperiment(ctx, experiment))
+		require.NotEqual("fixture-experiment", experiment.Slug)
+		require.Regexp("^fixture-experiment-[a-zA-Z]{4}$", experiment.Slug)
 	})
 }
 

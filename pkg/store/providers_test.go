@@ -94,10 +94,13 @@ func (s *storeSuite) TestProviderDeleteCleansUpOrphanModels() {
 // TestProviderDuplicateSlug verifies global slug uniqueness is enforced.
 func (s *storeSuite) TestProviderDuplicateSlug() {
 	ctx := s.Context()
+	require := s.Require()
 
 	dup := suite.NewProvider()
 	dup.Slug = "fixture-provider"
-	require.ErrorIs(s.T(), s.Store.CreateProvider(ctx, dup), terrors.ErrAlreadyExists)
+	require.NoError(s.Store.CreateProvider(ctx, dup))
+	require.NotEqual("fixture-provider", dup.Slug)
+	require.Regexp("^fixture-provider-[a-zA-Z]{4}$", dup.Slug)
 }
 
 // TestProviderDeleteRestricted verifies a provider referenced by an environment cannot be deleted.

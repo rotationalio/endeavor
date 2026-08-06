@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	agentTable        = "agents"
 	agentExistsSQL    = "SELECT id FROM agents WHERE %s = :%s"
 	agentTaskCountSQL = "SELECT COUNT(*) AS task_count, COUNT(DISTINCT CASE WHEN status = 'deployed' THEN id END) AS deployed_task_count FROM tasks WHERE agent_id = :id"
 )
@@ -36,7 +37,7 @@ func (tx *Txn) CreateAgent(agent *models.Agent) (_ sql.Result, err error) {
 		return b.CreateAgent(agent)
 	}
 
-	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
+	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, agentTable, agent.ID); err != nil {
 		return nil, err
 	}
 
@@ -115,7 +116,7 @@ func (tx *Txn) UpdateAgent(agent *models.Agent) (err error) {
 		return b.UpdateAgent(agent)
 	}
 
-	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, "agents"); err != nil {
+	if agent.Slug, err = tx.uniqueSlug(agent.Name, agent.Slug, agentTable, agent.ID); err != nil {
 		return err
 	}
 

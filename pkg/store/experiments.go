@@ -21,6 +21,7 @@ import (
 //===========================================================================
 
 const (
+	experimentTable     = "experiments"
 	experimentExistsSQL = "SELECT id FROM experiments WHERE %s = :%s"
 )
 
@@ -96,7 +97,7 @@ func (tx *Txn) CreateExperiment(experiment *models.Experiment) (sql.Result, erro
 	}
 
 	var err error
-	if experiment.Slug, err = tx.uniqueSlug(experiment.Name, experiment.Slug, "experiments"); err != nil {
+	if experiment.Slug, err = tx.uniqueSlug(experiment.Name, experiment.Slug, experimentTable, experiment.ID); err != nil {
 		return nil, err
 	}
 
@@ -160,7 +161,7 @@ func (tx *Txn) UpdateExperiment(experiment *models.Experiment) error {
 		return b.UpdateExperiment(experiment)
 	}
 	var err error
-	if experiment.Slug, err = tx.uniqueSlug(experiment.Name, experiment.Slug, "experiments"); err != nil {
+	if experiment.Slug, err = tx.uniqueSlug(experiment.Name, experiment.Slug, experimentTable, experiment.ID); err != nil {
 		return err
 	}
 	return crud.Experiments.Update(tx.Tx, experiment)
