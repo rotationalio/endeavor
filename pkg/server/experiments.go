@@ -300,13 +300,19 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	if htmx.IsHTMXRequest(c) {
 		s.UpdateExperimentSession(c, experiment)
 
-		if htmx.RedirectOnSlugChange(c, oldSlug, experiment.Slug, "/experiments/"+experiment.Slug) {
+		redirectTo := "/experiments/" + experiment.Slug
+		if experiment.Status == enum.ExperimentStatusDraft {
+			redirectTo += "/edit"
+		}
+
+		// Assume that we will continue to edit the experiment after the Patch request
+		if htmx.RedirectOnSlugChange(c, oldSlug, experiment.Slug, redirectTo) {
 			return nil
 		}
 
 		// If we're no longer in draft state, redirect to the experiment detail view.
 		if experiment.Status != enum.ExperimentStatusDraft {
-			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
+			htmx.Redirect(c, http.StatusSeeOther, redirectTo)
 			return nil
 		}
 

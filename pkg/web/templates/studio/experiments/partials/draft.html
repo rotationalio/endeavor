@@ -11,7 +11,7 @@
       <h1 class="mb-0">{{ .Name }}</h1>
      <!--  <div class="mb-3">
     <a href="/docs/experiments" target="_blank" class="text-muted"><i
-          class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a> 
+          class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div> -->
   </div>
   <form id="experimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s"
@@ -24,7 +24,7 @@
             <i class="fas fa-info-circle"></i>
           </div>
           <div class="alert-message">
-            <p class="mb-0">An experiment is a configuration for evaluating a task. It includes an LLM, prompts, and optional parameters. 
+            <p class="mb-0">An experiment is a configuration for evaluating a task. It includes an LLM, prompts, and optional parameters.
               Running an experiment produces a generation for each test case. Create multiple experiments to compare which setup works best.</p>
           </div>
         </div>
@@ -131,13 +131,13 @@
                         <select id="input_types" name="input_type" class="form-select select2"
                           data-toggle="select2" data-placeholder="Select input type" required>
                           <option value="">Select input type</option>
-                          <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>
+                          <option value="application/json" {{ if eq .ContextType "application/json" }}selected{{ end }}>
                             application/json
                           </option>
-                          <option value="text/markdown" {{ if eq .InputType "text/markdown" }}selected{{ end }}>
+                          <option value="text/markdown" {{ if eq .ContextType "text/markdown" }}selected{{ end }}>
                             text/markdown
                           </option>
-                          <option value="text/plain" {{ if eq .InputType "text/plain" }}selected{{ end }}>
+                          <option value="text/plain" {{ if eq .ContextType "text/plain" }}selected{{ end }}>
                             text/plain
                           </option>
                         </select>
@@ -152,7 +152,7 @@
                         </div>
                         <select id="output_types" name="output_type" class="form-select select2" data-placeholder="Select output type" required
                           required hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none"
-                          hx-target="this" data-selected="{{ .OutputType }}" data-toggle="select2"
+                          hx-target="this" data-selected="" data-toggle="select2"
                           hx-on::after-swap="if(this.dataset.selected) { this.value = this.dataset.selected; $(this).trigger('change.select2'); }">
                           <option value="">Select output type</option>
                         </select>
@@ -201,7 +201,7 @@
                           <input type="text" class="model-selection form-control" id="top_p" name="parameters.top_p">
                         </div>
                       </div>
-                    </div> 
+                    </div>
                     */}}
                   </div>
                 </div>
@@ -215,10 +215,9 @@
                     </p>
                   </div>
 
-                  {{ $prompts := .DecodedPrompts }}
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
-                  {{ range $prompts }}
+                  {{ range .Prompts }}
                     {{ if eq .Index 0 }} {{ $systemPrompt = .Template }} {{ end }}
                     {{ if eq .Index 1 }} {{ $userPrompt = .Template }} {{ end }}
                   {{ end }}
@@ -309,7 +308,10 @@
           <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
           <!-- TODO: Disable button until user selects model and test cases -->
           <!-- TODO: Give user ability to choose renderer -->
-          <button hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='{"renderer":"go","prompts.0.index":0,"prompts.1.index":1}' hx-swap="none" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
+          <div>
+            <span id="formSavedIndicator" class="text-muted me-3">Last saved: {{ moment .Modified }}</span>
+            <button hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='{"renderer":"go","prompts.0.index":0,"prompts.1.index":1}' hx-swap="none" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
+          </div>
         </div>
       </div>
       </div>
