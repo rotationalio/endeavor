@@ -69,6 +69,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/secure"
+	"go.rtnl.ai/radish/backoff"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
 
@@ -125,6 +126,13 @@ func Unmarked() config.Config {
 		Compass: config.CompassConfig{
 			Base:    "http://localhost:8080",
 			Timeout: 10 * time.Second,
+			Backoff: backoff.Config{
+				Policy: backoff.PolicyLinear,
+				Delay:  10 * time.Second,
+				Factor: 2.0,
+				Sigma:  750 * time.Millisecond,
+			},
+			MaxRetries: 3,
 		},
 		Daikon: config.MockDaikonConfig(),
 		MCP: config.MCPConfig{

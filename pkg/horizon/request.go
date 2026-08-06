@@ -18,16 +18,16 @@ type Request struct {
 
 // A message is a single message sent to the LLM as part of a request.
 type Message struct {
-	Role    Role   // The role of the message sender (e.g. system, user, assistant, tool, developer).
-	Content string // The rendered content of the message.
-	Status  string // Any of "in_progress", "completed", "incomplete".
-	Phase   string // Any of "commentary", "final_answer".
-	Type    string // Should be "message"
+	Role    Role   `json:"role"`    // The role of the message sender (e.g. system, user, assistant, tool, developer).
+	Content string `json:"content"` // The rendered content of the message.
+	Status  string `json:"status"`  // Any of "in_progress", "completed", "incomplete".
+	Phase   string `json:"phase"`   // Any of "commentary", "final_answer".
+	Type    string `json:"type"`    // Should be "message"
 }
 
 // An attachment is a file, image, link, etc. that is attached to a request.
 type Attachment struct {
-	MimeType media.Type // The MIME type of the attachment.
-	Filename string     // The filename of the attachment.
-	URL      string     // The URI of the attachment, either a remote URL or a base64 encoded data URL.
+	MimeType media.Type `json:"media_type"` // The MIME type of the attachment.
+	Filename string     `json:"filename"`   // The filename of the attachment.
+	URL      string     `json:"url"`        // The URI of the attachment, either a remote URL or a base64 encoded data URL.
 }

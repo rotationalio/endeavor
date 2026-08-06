@@ -9,11 +9,14 @@ import (
 	"hash"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 // Schema is a persisted input/output schema row.
@@ -162,6 +165,24 @@ func (s *Schema) SetJSONData(payload any) error {
 	s.Normalize()
 	s.NormalizeJSON()
 	return nil
+}
+
+// Horizon returns a horizon schema object.
+func (s *Schema) Horizon() *horizon.Schema {
+	out := &horizon.Schema{
+		Name:        s.Name,
+		Description: s.Description.String,
+		Strict:      s.Strict.Bool,
+		MimeType:    media.Type(s.MimeType),
+		URI:         s.URI.String,
+		Data:        s.Data.String,
+	}
+
+	if s.Version != "" {
+		out.Version, _ = semver.Parse(s.Version)
+	}
+
+	return out
 }
 
 // Hash returns a stable hash of the persisted schema data, excluding storage

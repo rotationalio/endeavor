@@ -166,7 +166,7 @@
       <div id="promptData" class="collapse mt-3 show">
         {{ if .Prompts }}
         <ul class="list-group list-group-flush">
-          {{ range $index, $prompt := .DecodedPrompts }}
+          {{ range $index, $prompt := .Prompts }}
           <div class="mb-3">
             <div class="mb-2 d-flex justify-content-between align-items-start">
               <div class="d-flex align-items-center gap-2">
@@ -221,7 +221,7 @@
           <h4 class="mb-3">Generation Parameters</h4>
           {{ if .Parameters }}
           <pre
-            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .DecodeParameters }}</code>
+            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .Parameters }}</code>
           </pre>
           {{ else }}
           <p class="text-muted">No model parameters configured for this experiment.</p>
@@ -232,7 +232,4 @@
   </div>
 </div>
 {{ end }}
-
-<!-- Comments -->
-{{ template "experiment_comments" . }}
 {{ end }}
