@@ -19,7 +19,10 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-const kindBeaconRefresh = "beacon.refresh"
+const (
+	kindBeaconRefresh = "beacon.refresh"
+	taskTries         = 3 // number of times to retry the task before giving up
+)
 
 // tracer is the OpenTelemetry tracer used for Beacon refresh spans.
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon/beacon")
@@ -48,7 +51,7 @@ type beaconRefreshWorker struct {
 }
 
 func (w *beaconRefreshWorker) Retry(info *radish.TaskInfo[*BeaconRefreshTask]) *radish.Retry {
-	if info.Attempts >= 2 {
+	if info.Attempts >= taskTries {
 		return &radish.Retry{Retry: false}
 	}
 	return nil
@@ -73,12 +76,11 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 		))
 	defer func() { spanEnd("beacon refresh task completed", err) }()
 
-	if info.Attempts <= 1 {
-		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(conf.TTL), radish.OnlyOne()); err != nil {
+	defer func() {
+		if _, err = daikon.ScheduleSingleInstance(teltrace.DetachContextForAsync(ctx), info, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(conf.TTL)); err != nil {
 			rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
-			return err
 		}
-	}
+	}()
 
 	if err = RefreshCompassFixtures(ctx, client, zipPath); err != nil {
 		rlog.ErrorAttrs(ctx, "beacon refresh: fixture refresh failed", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))

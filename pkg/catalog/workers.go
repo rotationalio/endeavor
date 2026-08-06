@@ -26,6 +26,7 @@ import (
 const (
 	kindSyncController      = "catalog.sync.controller"
 	kindProviderCatalogSync = "catalog.provider.sync"
+	taskTries               = 3 // number of times to retry the task before giving up
 )
 
 var (
@@ -51,7 +52,7 @@ type syncControllerWorker struct {
 }
 
 func (w *syncControllerWorker) Retry(info *radish.TaskInfo[*SyncControllerTask]) *radish.Retry {
-	if info.Attempts >= 3 {
+	if info.Attempts >= taskTries {
 		return &radish.Retry{Retry: false}
 	}
 	return nil
@@ -79,18 +80,11 @@ func (w *syncControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[*Sy
 		slog.Duration("provider_sync_interval", catalogCfg.ProviderSyncInterval),
 	)
 
-	if info.Attempts <= 1 {
-		next := &SyncControllerTask{Startup: false}
-		if _, err = daikon.Schedule(
-			teltrace.DetachContextForAsync(ctx),
-			next,
-			time.Now().Add(catalogCfg.SyncControllerInterval),
-			radish.OnlyOne(),
-		); err != nil {
+	defer func() {
+		if _, err = daikon.ScheduleSingleInstance(teltrace.DetachContextForAsync(ctx), info, &SyncControllerTask{Startup: false}, time.Now().Add(catalogCfg.SyncControllerInterval)); err != nil {
 			rlog.ErrorAttrs(ctx, "could not schedule next catalog sync controller task", slog.Any("err", err))
-			return err
 		}
-	}
+	}()
 
 	var providers []*models.Provider
 	if providers, err = w.store.ListProviders(ctx, &filter.Filter{}); err != nil {

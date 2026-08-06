@@ -21,6 +21,7 @@ import (
 const (
 	kindRefreshController  = "mcp.refresh.controller"
 	kindIntegrationRefresh = "mcp.integration.refresh"
+	taskTries              = 3 // number of times to retry the task before giving up
 )
 
 // RefreshControllerTask scans integrations and enqueues refresh work.
@@ -36,7 +37,7 @@ type refreshControllerWorker struct {
 }
 
 func (w *refreshControllerWorker) Retry(info *radish.TaskInfo[*RefreshControllerTask]) *radish.Retry {
-	if info.Attempts >= 3 {
+	if info.Attempts >= taskTries {
 		return &radish.Retry{Retry: false}
 	}
 	return nil
@@ -59,19 +60,12 @@ func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[
 		slog.Duration("integration_refresh_interval", mcpCfg.IntegrationRefreshInterval),
 	)
 
-	if info.Attempts <= 1 {
-		next := &RefreshControllerTask{Startup: false}
-		if _, err = daikon.Schedule(
-			teltrace.DetachContextForAsync(ctx),
-			next,
-			time.Now().Add(mcpCfg.RefreshControllerInterval),
-			radish.OnlyOne(),
-		); err != nil {
+	defer func() {
+		if _, err = daikon.ScheduleSingleInstance(teltrace.DetachContextForAsync(ctx), info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); err != nil {
 			rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
 			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
-			return err
 		}
-	}
+	}()
 
 	if _, ok := SnapshotGateway(); !ok {
 		rlog.DebugAttrs(ctx, "mcp refresh: skip; gateway not initialized")

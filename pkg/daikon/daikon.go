@@ -71,16 +71,21 @@ import (
 )
 
 var (
-	ErrNotInitialized     = errors.New("daikon: not initialized")
-	ErrNotStarted         = errors.New("daikon: not started")
 	ErrAlreadyInitialized = errors.New("daikon: already initialized")
 	ErrAlreadyStarted     = errors.New("daikon: already started")
+	ErrNotInitialized     = errors.New("daikon: not initialized")
+	ErrNotSingleInstance  = errors.New("daikon: not a single instance")
+	ErrNotStarted         = errors.New("daikon: not started")
+	ErrTaskKindMismatch   = errors.New("daikon: input task kinds do not match")
+
+	// Same as ErrNotSingleInstance, but for fun!
+	ErrHighlander = ErrNotSingleInstance
 )
 
 var (
-	mu       sync.RWMutex
-	instance *radish.Radish
-	started  bool
+	instanceMu sync.RWMutex   // Protects instance
+	instance   *radish.Radish // Global radish instance
+	started    bool           // true if daikon is started
 )
 
 //===============================================
@@ -91,8 +96,8 @@ var (
 // cfg.Conn must already be set by the caller. Takes an exclusive lock on the
 // radish instance.
 func Init(cfg config.DaikonConfig) error {
-	mu.Lock()
-	defer mu.Unlock()
+	instanceMu.Lock()
+	defer instanceMu.Unlock()
 
 	if instance != nil {
 		return ErrAlreadyInitialized
@@ -119,8 +124,8 @@ func Init(cfg config.DaikonConfig) error {
 // Start runs the Radish executor pool. Takes an exclusive lock on the radish
 // instance.
 func Start() error {
-	mu.Lock()
-	defer mu.Unlock()
+	instanceMu.Lock()
+	defer instanceMu.Unlock()
 
 	if instance == nil {
 		return ErrNotInitialized
@@ -140,8 +145,8 @@ func Start() error {
 // Shutdown stops executors and clears the singleton so tests can re-init. Takes
 // an exclusive lock on the radish instance.
 func Shutdown() {
-	mu.Lock()
-	defer mu.Unlock()
+	instanceMu.Lock()
+	defer instanceMu.Unlock()
 
 	if instance != nil {
 		instance.Shutdown()
@@ -158,8 +163,8 @@ func Shutdown() {
 // Register adds a worker to the global Radish instance. Must be called after
 // [Init] and before [Start]. Takes a read lock on the radish instance.
 func Register[T radish.Task](worker radish.Worker[T]) error {
-	mu.RLock()
-	defer mu.RUnlock()
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
 	if instance == nil {
 		return ErrNotInitialized
 	}
@@ -172,8 +177,8 @@ func Register[T radish.Task](worker radish.Worker[T]) error {
 // Enqueue adds a task for immediate execution. Takes a read lock on the
 // radish instance.
 func Enqueue(ctx context.Context, task radish.Task, opts ...radish.Option) (id int64, err error) {
-	mu.RLock()
-	defer mu.RUnlock()
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
 	if instance == nil {
 		return 0, ErrNotInitialized
 	}
@@ -186,8 +191,8 @@ func Enqueue(ctx context.Context, task radish.Task, opts ...radish.Option) (id i
 // Schedule adds a task to run no earlier than executeAfter. Takes a read lock
 // on the radish instance.
 func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time, opts ...radish.Option) (id int64, err error) {
-	mu.RLock()
-	defer mu.RUnlock()
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
 	if instance == nil {
 		return 0, ErrNotInitialized
 	}
@@ -200,8 +205,8 @@ func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time, opt
 // Cancel marks a scheduled or queued task as cancelled so it will not run. Takes
 // a read lock on the radish instance.
 func Cancel(ctx context.Context, id int64) error {
-	mu.RLock()
-	defer mu.RUnlock()
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
 	if instance == nil {
 		return ErrNotInitialized
 	}
