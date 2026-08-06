@@ -4,15 +4,18 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/radish/backoff"
 )
 
 // New creates a new Compassv1 client that implements the client interface.
@@ -47,9 +50,11 @@ func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
 }
 
 type Compassv1 struct {
-	endpoint *url.URL
-	client   *http.Client
-	creds    *credentials.Credentials
+	endpoint   *url.URL
+	client     *http.Client
+	creds      *credentials.Credentials
+	backoff    backoff.BackOff
+	maxRetries int
 }
 
 // Ensure the Compassv1 implements the client interface
@@ -113,7 +118,7 @@ func (c *Compassv1) GenerateExperiments(ctx context.Context, in *GenerateExperim
 // REST Resource Methods
 //===========================================================================
 
-func (c *Compassv1) Create(ctx context.Context, endpoint string, in, out interface{}) (err error) {
+func (c *Compassv1) Create(ctx context.Context, endpoint string, in, out any) (err error) {
 	var req *http.Request
 	if req, err = c.NewRequest(ctx, http.MethodPost, endpoint, in, nil); err != nil {
 		return err
@@ -138,7 +143,29 @@ const (
 	contentType  = "application/json; charset=utf-8"
 )
 
-func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data interface{}, params *url.Values) (req *http.Request, err error) {
+func (c *Compassv1) CreateWithBackoff(ctx context.Context, endpoint string, in, out any) (err error) {
+	attempts := 0
+	for {
+		var cerr error
+		if cerr = c.Create(ctx, endpoint, in, out); cerr == nil {
+			return nil
+		}
+
+		err = RequestError(err, cerr)
+		if !shouldRetry(cerr) {
+			return err
+		}
+
+		attempts++
+		if attempts > c.maxRetries {
+			return RequestError(err, errors.New("max retries exceeded"))
+		}
+
+		time.Sleep(c.backoff.Delay(attempts))
+	}
+}
+
+func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data any, params *url.Values) (req *http.Request, err error) {
 	// Resolve the URL reference from the path.
 	url := c.endpoint.ResolveReference(&url.URL{Path: path})
 	if params != nil && len(*params) > 0 {
@@ -194,7 +221,7 @@ func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data in
 
 // Do executes an http request against the server, performs error checking, and
 // deserializes the response data into the specified struct.
-func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (rep *http.Response, err error) {
+func (c *Compassv1) Do(req *http.Request, data any, checkStatus bool) (rep *http.Response, err error) {
 	if rep, err = c.client.Do(req); err != nil {
 		return rep, fmt.Errorf("could not execute request: %s", err)
 	}
@@ -232,16 +259,16 @@ func (c *Compassv1) Do(req *http.Request, data interface{}, checkStatus bool) (r
 		if ct != "" {
 			mt, _, err := mime.ParseMediaType(ct)
 			if err != nil {
-				return nil, fmt.Errorf("malformed content-type header: %w", err)
+				return nil, &ParsingError{err: fmt.Errorf("malformed content-type header: %w", err)}
 			}
 
 			if mt != accept {
-				return nil, fmt.Errorf("unexpected content type: %q", mt)
+				return nil, &ParsingError{err: fmt.Errorf("unexpected content type: %q", mt)}
 			}
 		}
 
 		if err = json.Unmarshal(body, data); err != nil {
-			return nil, fmt.Errorf("could not deserialize response data: %w", err)
+			return nil, &ParsingError{err: fmt.Errorf("could not deserialize response data: %w", err)}
 		}
 	}
 

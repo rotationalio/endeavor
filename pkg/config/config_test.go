@@ -158,6 +158,13 @@ var validConfig = config.Config{
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",
 		Timeout: 150 * time.Second,
+		Backoff: backoff.Config{
+			Policy: backoff.PolicyLinear,
+			Delay:  10 * time.Second,
+			Factor: 2.0,
+			Sigma:  750 * time.Millisecond,
+		},
+		MaxRetries: 3,
 	},
 	MCP: config.MCPConfig{
 		RefreshControllerInterval:  1 * time.Minute,
