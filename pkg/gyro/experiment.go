@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"go.rtnl.ai/endeavor/pkg/daikon"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -72,6 +73,12 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 			return terr
 		}
 
+		// Update the status of the experiment
+		etc.Experiment.Status = enum.ExperimentStatusActive
+		if terr = tx.UpdateExperiment(etc.Experiment); terr != nil {
+			return terr
+		}
+
 		return nil
 	}); err != nil {
 		return err
@@ -102,6 +109,9 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 	// Step 4: TODO: run any computed metrics against the output.
 
 	// Step 5: Check if the experiment is complete and update its status.
+	if err = gyro.db.UpdateExperimentStatus(ctx, info.Task.ExperimentID); err != nil {
+		return err
+	}
 
 	return nil
 }

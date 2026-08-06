@@ -6,8 +6,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
+	"go.rtnl.ai/x/rlog"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -180,6 +183,69 @@ func (tx *Txn) DeleteExperiment(ulidOrSlug any) (sql.Result, error) {
 	return crud.Experiments.Delete(tx.Tx, arg)
 }
 
+const (
+	experimentStatusSQL = "SELECT status FROM experiments WHERE id=:id"
+	experimentInfoSQL   = `SELECT
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id) AS testcase_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='pending') AS pending_count
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='failed') AS failed_count
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='succeeded') AS completed_count
+	`
+	updateExperimentStatusSQL = "UPDATE experiments SET status=:status WHERE id=:id"
+)
+
+// UpdateExperimentStatus checks the status of an experiment and updates it according
+// to the statuses of all its associated test cases. This is a complex operation that
+// requires several queries, which is why it is a helper method on the store.
+func (tx *Txn) UpdateExperimentStatus(experimentID ulid.ULID) (err error) {
+	if b, ok := tx.Tx.(ExperimentStore); ok {
+		return b.UpdateExperimentStatus(experimentID)
+	}
+
+	// Check the current status of the experiment
+	var currentStatus enum.ExperimentStatus
+	if err = tx.QueryRow(experimentStatusSQL, sql.Named("id", experimentID)).Scan(&currentStatus); err != nil {
+		return err
+	}
+
+	// If the experiment is in draft state or is in a completed, errored, or archived state,
+	// there are no checks or further action that needs to be performed.
+	if currentStatus < enum.ExperimentStatusReady || currentStatus >= enum.ExperimentStatusCompleted {
+		return nil
+	}
+
+	if currentStatus == enum.ExperimentStatusReview {
+		// TODO: check to see if all reviews have been completed
+		return nil
+	} else {
+		// Check to see if all test cases have had generations
+		var testcases, pending, failed, completed int64
+		if err = tx.QueryRow(experimentInfoSQL, sql.Named("id", experimentID)).Scan(&testcases, &pending, &failed, &completed); err != nil {
+			return err
+		}
+
+		// Determine the experiment status
+		if pending+failed+completed != testcases {
+			rlog.Warn("experiment has test cases in an unexpected state", slog.Int64("testcases", testcases), slog.Int64("pending", pending), slog.Int64("failed", failed), slog.Int64("completed", completed))
+		}
+
+		switch {
+		case pending > 0:
+			currentStatus = enum.ExperimentStatusActive
+		case failed > 0:
+			currentStatus = enum.ExperimentStatusError
+		case completed > 0 && pending == 0 && failed == 0:
+			currentStatus = enum.ExperimentStatusReview
+		}
+
+		if _, err = tx.Exec(updateExperimentStatusSQL, sql.Named("id", experimentID), sql.Named("status", currentStatus)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // --- Store Methods ---
 
 func (s *Store) ListExperiments(ctx context.Context, filter filter.ListFilter) (out []*models.Experiment, err error) {
@@ -240,6 +306,12 @@ func (s *Store) DeleteExperiment(ctx context.Context, ulidOrSlug any) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		_, err := tx.DeleteExperiment(ulidOrSlug)
 		return err
+	})
+}
+
+func (s *Store) UpdateExperimentStatus(ctx context.Context, experimentID ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateExperimentStatus(experimentID)
 	})
 }
 

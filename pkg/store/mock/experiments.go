@@ -103,6 +103,7 @@ const (
 	RetrieveExperimentTestCase = "RetrieveExperimentTestCase"
 	UpdateExperimentTestCase   = "UpdateExperimentTestCase"
 	DeleteExperimentTestCase   = "DeleteExperimentTestCase"
+	UpdateExperimentStatus     = "UpdateExperimentStatus"
 )
 
 func (s *Store) ListTestCasesForExperiment(idOrSlug sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
@@ -160,4 +161,15 @@ func (s *Store) DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.UL
 		return s.OnDeleteExperimentTestCase(experimentID, testCaseVersionID)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteExperimentTestCase))
+}
+
+func (s *Store) UpdateExperimentStatus(experimentID ulid.ULID) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnUpdateExperimentStatus != nil {
+		s.calls[UpdateExperimentStatus]++
+		return s.OnUpdateExperimentStatus(experimentID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", UpdateExperimentStatus))
 }
