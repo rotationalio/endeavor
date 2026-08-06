@@ -21,29 +21,54 @@
                 <tbody>
                     {{ range .Versions }}
                         <tr>
-                            <td>{{ .Version }}</td>
-                            <td>{{ .Experiment.Name }}</td>
-                            <td>{{ .Model }}</td>
-                            <td>{{ .Created }}</td>
+                            <td>{{ if .Version }}{{ .Version }}{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ if .Experiment }}{{ .Experiment.Name }}{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ if .Model }}{{ .Model }}{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ if .Created }}{{ .Created }}{{ else }}&mdash;{{ end }}</td>
                             <td>
-                                {{ range .Environments }}
-                                    <span class="badge badge-subtle-secondary">{{ .Environment }}</span>
+                                {{ if .Environments }}
+                                    {{ range .Environments }}
+                                        <span class="badge badge-subtle-secondary">{{ .Environment }}</span>
+                                    {{ end }}
+                                {{ else }}
+                                    &mdash;
                                 {{ end }}
                             </td>
-                            <td>{{ .Status }}</td>
+                            <!-- TODO: Style the task version status. -->
+                            <td>{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
                             <td>
-                                <button type="button" class="btn btn-sm btn-primary">
-                                    Set as Active Version
-                                </button>
-                                <button type="button" class="btn btn-sm btn-primary">
-                                    Promote to Environment...
-                                </button>
-                                <button type="button" class="btn btn-sm btn-primary">
-                                    View Generations
-                                </button>
-                                <button type="button" class="btn btn-sm btn-danger">
-                                    Retire
-                                </button>
+                                <div class="card-actions">
+                                    <div class="dropdown position-relative">
+                                        <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                            <span class="visually-hidden">View {{ .Version }} Actions</span>
+                                            <i class="fas fa-fw fa-ellipsis-h"></i>
+                                        </a>
+                                        <div class="dropdown-menu dropdown-menu-end">
+                                            <!-- Commenting these out for now as these are not implemented yet.
+                                            <button type="button" class="dropdown-item">
+                                                <i class="align-middle fas fa-fw fa-check"></i>
+                                                <span class="align-middle">Set as Active Version</span>
+                                            </button>
+                                            <button type="button" class="dropdown-item">
+                                                <i class="align-middle fas fa-fw fa-arrow-up"></i>
+                                                <span class="align-middle">Promote to Environment...</span>
+                                            </button>
+                                            -->
+                                            <a class="dropdown-item"
+                                                href="/generations?task_version_id={{ .ID }}&page_size=1000">
+                                                <i class="align-middle fas fa-fw fa-list"></i>
+                                                <span class="align-middle">View Generations</span>
+                                            </a>
+                                            <button type="button" class="dropdown-item"
+                                                hx-get="/v2/tasks/versions/{{ .ID }}/delete"
+                                                data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                hx-target="#deleteModalContent">
+                                                <i class="align-middle fas fa-fw fa-ban text-danger"></i>
+                                                <span class="align-middle">Retire</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     {{ end }}

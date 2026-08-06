@@ -5,7 +5,6 @@ import { initializeMetricsTable } from "../../metrics/datatables.js";
 import { formValidation } from "../../main.js";
 
 
-
 // Initialize jQuery form validator.
 function validateForm(form) {
   formValidation(form);
@@ -17,7 +16,7 @@ htmx.onLoad((content) => {
   initializeExperimentsTable(content);
   initializeTestCasesTable(content);
   initializeMetricsTable(content);
-})
+});
 
 document.body.addEventListener("htmx:afterSettle", () => {
   const editTaskForm = "#editTaskForm";

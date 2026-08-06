@@ -1,11 +1,28 @@
 import { formValidation } from "../main.js";
-import { initializeSelect2 } from "../ui/select2.js";
 import { initializeTestCasesTable } from "./datatables.js";
+
+document.addEventListener("htmx:beforeRequest", (event) => {
+  const taskButton = event.detail.elt;
+  if (!taskButton?.matches(".test-case-task")) return;
+
+  const taskID = taskButton.dataset.taskId;
+  if (!taskID) return;
+
+  const list = document.getElementById("testCasesList");
+  if (list) {
+    list.dataset.taskId = taskID;
+    list.setAttribute("hx-get", `/v2/tasks/${taskID}/testcases?page_size=1000`);
+    htmx.process(list);
+  }
+
+  document.querySelectorAll(".test-case-task").forEach((button) => {
+    button.classList.toggle("active", button === taskButton);
+  });
+});
 
 htmx.onLoad((content) => {
   initializeTestCasesTable(content);
-  initializeSelect2(content, { allowClear: true });
-})
+});
 
 document.body.addEventListener("htmx:afterSettle", () => {
   const createTaskForm = "#createTaskForm";
