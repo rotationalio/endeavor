@@ -61,7 +61,7 @@ func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[
 	)
 
 	defer func() {
-		if _, err = daikon.ScheduleSingleInstance(teltrace.DetachContextForAsync(ctx), info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); err != nil {
+		if _, err = daikon.ScheduleSingleInstance(ctx, info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); err != nil {
 			rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
 			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
 		}

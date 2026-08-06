@@ -13,6 +13,8 @@ import (
 	"go.rtnl.ai/radish/models"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/x/rlog"
+
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
 //===============================================
@@ -108,12 +110,15 @@ func ScheduleSingleInstance[T radish.Task](ctx context.Context, info *radish.Tas
 		return 0, ErrTaskKindMismatch
 	}
 
+	// Detached context from tracing for scheduling.
+	detachedCtx := teltrace.DetachContextForAsync(ctx)
+
 	// NOTE: IsSingleInstance serializes calls to itself within the same Endeavor
 	// instance, but not for multi-instance Endeavor.
 	var single bool
 	if single, err = IsSingleInstance(ctx, info); single && err == nil {
 		var serr error
-		if id, serr = Schedule(ctx, task, executeAfter); serr != nil {
+		if id, serr = Schedule(detachedCtx, task, executeAfter); serr != nil {
 			rlog.ErrorAttrs(ctx, "daikon: could not schedule next refresh for single instance", slog.Any("err", serr))
 		}
 		return id, nil
@@ -123,7 +128,7 @@ func ScheduleSingleInstance[T radish.Task](ctx context.Context, info *radish.Tas
 		// it's the safest way to ensure we queue a task.
 		rlog.ErrorAttrs(ctx, "daikon: could not determine single instance", slog.Any("err", err))
 		var serr error
-		if id, serr = Schedule(ctx, task, executeAfter, radish.OnlyOneReplace()); serr != nil {
+		if id, serr = Schedule(detachedCtx, task, executeAfter, radish.OnlyOneReplace()); serr != nil {
 			rlog.ErrorAttrs(ctx, "daikon: could not replace next scheduled instance", slog.Any("err", serr))
 			return 0, errors.Join(err, serr)
 		}

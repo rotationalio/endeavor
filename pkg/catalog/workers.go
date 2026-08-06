@@ -81,7 +81,7 @@ func (w *syncControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[*Sy
 	)
 
 	defer func() {
-		if _, err = daikon.ScheduleSingleInstance(teltrace.DetachContextForAsync(ctx), info, &SyncControllerTask{Startup: false}, time.Now().Add(catalogCfg.SyncControllerInterval)); err != nil {
+		if _, err = daikon.ScheduleSingleInstance(ctx, info, &SyncControllerTask{Startup: false}, time.Now().Add(catalogCfg.SyncControllerInterval)); err != nil {
 			rlog.ErrorAttrs(ctx, "could not schedule next catalog sync controller task", slog.Any("err", err))
 		}
 	}()
