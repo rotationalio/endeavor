@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/ulid"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -22,7 +23,7 @@ import (
 func (s *modelSuite) TestMetricCRUDConformance() {
 	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*Metric]{
 		Table:  "metrics",
-		Create: suite.NewMetric,
+		Create: func() *Metric { return suite.NewMetric(ulid.Null) },
 		Update: suite.UpdateMetric,
 		Equal: func(a, b *Metric) bool {
 			return a.Equal(b)

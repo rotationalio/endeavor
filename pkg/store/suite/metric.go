@@ -6,12 +6,17 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 // NewMetric returns a metric row for conformance tests.
-func NewMetric() *models.Metric {
+func NewMetric(taskID ulid.ULID) *models.Metric {
+	if taskID.IsZero() {
+		taskID = TaskID
+	}
+
 	return &models.Metric{
-		TaskID:      TaskID,
+		TaskID:      taskID,
 		Name:        "Test Metric",
 		Description: sql.NullString{String: "Test Description", Valid: true},
 		Scoring:     scoring.Boolean,
