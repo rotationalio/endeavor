@@ -590,9 +590,9 @@ type ProviderSelectList struct {
 
 // The provider types that are available for selection.
 // NOTE: update this list when new provider types become available!
-var AvailableProviderTypes = [3]types.ProviderType{
+var AvailableProviderTypes = [1]types.ProviderType{
 	// NOTE: No unknown or mock provider types here, only concrete provider types.
-	// TODO: re-enable the OpenAI and compatible providers once they have been fixed and tested
+	// TODO: re-enable the OpenAI and compatible providers once they have been fixed and tested; update the '1' above as well
 	// types.ProviderTypeOpenAI,
 	// types.ProviderTypeOpenAICompatible,
 	types.ProviderTypeOpenRouter,
