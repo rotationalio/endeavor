@@ -38,7 +38,7 @@ require (
 	go.rtnl.ai/confire v1.2.0
 	go.rtnl.ai/enumify v1.1.0
 	go.rtnl.ai/gimlet v1.6.3
-	go.rtnl.ai/radish v1.1.0
+	go.rtnl.ai/radish v1.2.0
 	go.rtnl.ai/tidal v1.8.2
 	go.rtnl.ai/ulid v1.3.0
 	go.rtnl.ai/x v1.20.0
@@ -150,8 +150,8 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260724162435-b2f20204f0df // indirect
 	google.golang.org/grpc v1.82.1 // indirect
 	google.golang.org/protobuf v1.36.11 // indirect
-	modernc.org/libc v1.74.3 // indirect
+	modernc.org/libc v1.74.4 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.11.0 // indirect
-	modernc.org/sqlite v1.54.0 // indirect
+	modernc.org/sqlite v1.55.0 // indirect
 )

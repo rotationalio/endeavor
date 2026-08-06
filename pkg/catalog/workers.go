@@ -40,8 +40,7 @@ var (
 
 // SyncControllerTask scans providers and enqueues catalog sync work.
 type SyncControllerTask struct {
-	Startup    bool   `json:"startup"`
-	Generation uint64 `json:"generation"`
+	Startup bool `json:"startup"`
 }
 
 func (t *SyncControllerTask) Kind() string { return kindSyncController }
@@ -60,14 +59,6 @@ func (w *syncControllerWorker) Retry(info *radish.TaskInfo[*SyncControllerTask])
 
 func (w *syncControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[*SyncControllerTask]) (err error) {
 	task := info.Task
-
-	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
-		rlog.DebugAttrs(ctx, "catalog sync: skip stale controller task",
-			slog.Uint64("generation", task.Generation),
-			slog.Uint64("current_generation", daikon.Epoch()),
-		)
-		return nil
-	}
 
 	var cfg config.Config
 	if cfg, err = config.Get(); err != nil {
@@ -89,11 +80,12 @@ func (w *syncControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[*Sy
 	)
 
 	if info.Attempts <= 1 {
-		next := &SyncControllerTask{Startup: false, Generation: task.Generation}
+		next := &SyncControllerTask{Startup: false}
 		if _, err = daikon.Schedule(
 			teltrace.DetachContextForAsync(ctx),
 			next,
 			time.Now().Add(catalogCfg.SyncControllerInterval),
+			radish.OnlyOne(),
 		); err != nil {
 			rlog.ErrorAttrs(ctx, "could not schedule next catalog sync controller task", slog.Any("err", err))
 			return err
@@ -196,13 +188,8 @@ func Start() {
 			return
 		}
 
-		if _, err := daikon.Enqueue(context.Background(), &SyncControllerTask{Startup: true, Generation: daikon.Epoch()}); err != nil {
+		if _, err := daikon.Enqueue(context.Background(), &SyncControllerTask{Startup: true}, radish.OnlyOneReplace()); err != nil {
 			panic(err)
 		}
 	})
-}
-
-// Shutdown invalidates the catalog sync controller epoch.
-func Shutdown(ctx context.Context) {
-	daikon.BumpEpoch()
 }

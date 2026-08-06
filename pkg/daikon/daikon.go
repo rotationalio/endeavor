@@ -58,33 +58,6 @@
 // Endeavor does not define ENDEAVOR_RADISH_* variables. Connection settings are
 // always managed through the Endeavor store in production by setting ManagedDB and
 // Conn on the config before [Init].
-//
-// # Controller epochs
-//
-// Periodic controllers that self-reschedule (catalog sync, MCP refresh, beacon
-// refresh, and similar) should only have one active controller chain per server
-// run. Persisted tasks can outlive a process, so each controller task should
-// carry a generation field stamped from [Epoch].
-//
-// [Start] begins the server-run epoch. Domain Start functions enqueue the first
-// controller task with [Epoch]. Successors inherit that generation. Domain
-// Shutdown functions call [BumpEpoch] so scheduled successors are rejected on
-// delivery. Workers skip tasks when [IsStaleEpoch] reports true on the first
-// attempt (retries skip the check so transient schedule failures can recover).
-//
-// Example:
-//
-//	// on package Start:
-//	gen := daikon.Epoch()
-//	daikon.Enqueue(ctx, &MyControllerTask{Generation: gen})
-//
-//	// on package Shutdown:
-//	daikon.BumpEpoch()
-//
-//	// in the worker:
-//	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
-//	    return nil
-//	}
 package daikon
 
 import (
@@ -140,7 +113,6 @@ func Init(cfg config.DaikonConfig) error {
 	}
 
 	instance = tasks
-	resetEpoch()
 	return nil
 }
 
@@ -156,8 +128,6 @@ func Start() error {
 	if started {
 		return ErrAlreadyStarted
 	}
-
-	beginEpoch()
 
 	if err := instance.Run(); err != nil {
 		return err
@@ -179,7 +149,6 @@ func Shutdown() {
 
 	instance = nil
 	started = false
-	resetEpoch()
 }
 
 //===============================================
@@ -202,7 +171,7 @@ func Register[T radish.Task](worker radish.Worker[T]) error {
 
 // Enqueue adds a task for immediate execution. Takes a read lock on the
 // radish instance.
-func Enqueue(ctx context.Context, task radish.Task) (id int64, err error) {
+func Enqueue(ctx context.Context, task radish.Task, opts ...radish.Option) (id int64, err error) {
 	mu.RLock()
 	defer mu.RUnlock()
 	if instance == nil {
@@ -211,12 +180,12 @@ func Enqueue(ctx context.Context, task radish.Task) (id int64, err error) {
 	if !started {
 		return 0, ErrNotStarted
 	}
-	return instance.Enqueue(ctx, task)
+	return instance.Enqueue(ctx, task, opts...)
 }
 
 // Schedule adds a task to run no earlier than executeAfter. Takes a read lock
 // on the radish instance.
-func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time) (id int64, err error) {
+func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time, opts ...radish.Option) (id int64, err error) {
 	mu.RLock()
 	defer mu.RUnlock()
 	if instance == nil {
@@ -225,7 +194,7 @@ func Schedule(ctx context.Context, task radish.Task, executeAfter time.Time) (id
 	if !started {
 		return 0, ErrNotStarted
 	}
-	return instance.Schedule(ctx, task, executeAfter)
+	return instance.Schedule(ctx, task, executeAfter, opts...)
 }
 
 // Cancel marks a scheduled or queued task as cancelled so it will not run. Takes

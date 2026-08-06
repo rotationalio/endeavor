@@ -38,8 +38,7 @@ var (
 
 // BeaconRefreshTask refreshes the Compass fixture archive from Beacon.
 type BeaconRefreshTask struct {
-	ZipPath    string `json:"zip_path"`
-	Generation uint64 `json:"generation"`
+	ZipPath string `json:"zip_path"`
 }
 
 func (t *BeaconRefreshTask) Kind() string { return kindBeaconRefresh }
@@ -59,14 +58,6 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 	task := info.Task
 	zipPath := task.ZipPath
 
-	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
-		rlog.DebugAttrs(ctx, "beacon refresh: skip stale refresh task",
-			slog.Uint64("generation", task.Generation),
-			slog.Uint64("current_generation", daikon.Epoch()),
-		)
-		return nil
-	}
-
 	var conf config.BeaconConfig
 	if cfg, gerr := config.Get(); gerr != nil {
 		return gerr
@@ -83,7 +74,7 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 	defer func() { spanEnd("beacon refresh task completed", err) }()
 
 	if info.Attempts <= 1 {
-		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath, Generation: task.Generation}, time.Now().Add(conf.TTL)); err != nil {
+		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(conf.TTL), radish.OnlyOne()); err != nil {
 			rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
 			return err
 		}
@@ -152,7 +143,7 @@ func Start(ctx context.Context) (err error) {
 	}
 
 	startOnce.Do(func() {
-		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath, Generation: daikon.Epoch()}, time.Now().Add(60*time.Second)); err != nil {
+		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(60*time.Second), radish.OnlyOneReplace()); err != nil {
 			rlog.ErrorAttrs(ctx, "beacon refresh: could not queue first refresh", slog.Any("err", err))
 			return
 		}
@@ -162,9 +153,7 @@ func Start(ctx context.Context) (err error) {
 	return err
 }
 
-// Shutdown invalidates the beacon refresh epoch.
 func Shutdown(ctx context.Context) {
-	daikon.BumpEpoch()
 	initOnce = sync.Once{}
 	startOnce = sync.Once{}
 	initErr = nil

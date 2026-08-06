@@ -333,9 +333,6 @@ func (s *Server) Shutdown() (err error) {
 		}
 	}
 
-	// Shutdown catalog sync before mcp and daikon
-	catalog.Shutdown(ctx)
-
 	// Shutdown the mcp subsystem before daikon
 	mcp.Shutdown()
 

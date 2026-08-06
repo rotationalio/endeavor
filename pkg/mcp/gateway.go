@@ -12,6 +12,7 @@ import (
 	oauthclient "go.rtnl.ai/endeavor/pkg/oauth/client"
 	"go.rtnl.ai/endeavor/pkg/oauth/client/wait"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/radish"
 	"go.rtnl.ai/ulid"
 )
 
@@ -73,7 +74,7 @@ func Initialize(st *store.Store) error {
 // called before calling Start, otherwise Start will panic.
 func Start() {
 	startonce.Do(func() {
-		if _, err := daikon.Enqueue(context.Background(), &RefreshControllerTask{Startup: true, Generation: daikon.Epoch()}); err != nil {
+		if _, err := daikon.Enqueue(context.Background(), &RefreshControllerTask{Startup: true}, radish.OnlyOneReplace()); err != nil {
 			panic(err)
 		}
 	})
@@ -93,8 +94,6 @@ func SnapshotGateway() (*Gateway, bool) {
 // [setIntegrationStatus], which uses [SnapshotGateway] ([gwMu.RLock]). Holding the
 // exclusive lock across CloseAll would deadlock the same goroutine.
 func Shutdown() {
-	daikon.BumpEpoch()
-
 	gwMu.Lock()
 	if gwSingleton == nil {
 		gwMu.Unlock()
