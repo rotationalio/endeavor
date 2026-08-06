@@ -6,6 +6,8 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -15,8 +17,8 @@ import (
 )
 
 const (
+	metricsTable                = "metrics"
 	listSystemMetricsForTaskSQL = `SELECT system_id FROM metrics`
-	metricsSlugExistsSQL        = `SELECT EXISTS(SELECT 1 FROM metrics WHERE slug=:slug) AS slug_exists`
 	tasksSlugSQL                = `SELECT slug FROM tasks WHERE id=:id`
 )
 
@@ -91,9 +93,16 @@ func (tx *Txn) CreateMetric(metric *models.Metric) (result sql.Result, err error
 		}
 	}
 
-	// Ensure the metric slug is globally unique.
+	// Prepare a name-derived slug before checking uniqueness. The CRUD layer
+	// prepares the model again before insertion, so checking first would allow
+	// a generated slug to bypass the uniqueness check.
+	if metric.Slug == "" && metric.Name != "" {
+		metric.Slug = slugify.Slugify(metric.Name)
+	}
+
+	// Ensure the metric slug is globally unique and not reserved.
 	var exists bool
-	if err = tx.QueryRow(metricsSlugExistsSQL, sql.Named("slug", metric.Slug)).Scan(&exists); err != nil {
+	if exists, err = slugTaken(tx, metricsTable, metric.Slug); err != nil {
 		return nil, err
 	}
 
@@ -104,6 +113,21 @@ func (tx *Txn) CreateMetric(metric *models.Metric) (result sql.Result, err error
 			return nil, err
 		}
 		metric.Slug = taskSlug + "-" + metric.Slug
+
+		// Ensure the task metric slug name is unique
+		for range maxSlugAttempts {
+			if exists, err = slugTaken(tx, metricsTable, metric.Slug); err != nil {
+				return nil, err
+			}
+			if !exists {
+				break // we can use this slug
+			}
+			metric.Slug = slugify.AppendAlphaSuffix(metric.Slug)
+		}
+		if exists {
+			// Somehow, we got 2 random suffixes that were taken.
+			return nil, errors.ErrSlugConstraint
+		}
 	}
 
 	if result, err = crud.Metrics.Create(tx.Tx, metric); err != nil {

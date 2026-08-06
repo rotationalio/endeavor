@@ -37,20 +37,20 @@ func IsReserved(slug string) bool {
 	return ok
 }
 
-// DefaultMod returns name with a random lowercase suffix for reserved-slug escape.
-func DefaultMod(name string) string {
-	return name + "-" + randstr.AlphaLower(4)
+// AppendAlphaSuffix returns s with a random 4-char lowercase suffix for reserved-slug escape.
+func AppendAlphaSuffix(s string) string {
+	return s + "-" + randstr.AlphaLower(4)
 }
 
-// Slugify slugifies name; if the result is reserved, applies DefaultMod and re-slugifies.
+// Slugify slugifies name; if the result is reserved, applies AppendAlphaSuffix and re-slugifies.
 func Slugify(name string) string {
-	return SlugifyMod(name, DefaultMod)
+	return SlugifyMod(name, AppendAlphaSuffix)
 }
 
 // SlugifyMod slugifies name; if reserved, slugifies mod(name) instead.
 func SlugifyMod(name string, mod func(string) string) string {
 	if mod == nil {
-		mod = DefaultMod
+		mod = AppendAlphaSuffix
 	}
 
 	s := xslug.Slugify(name)

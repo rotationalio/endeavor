@@ -7,73 +7,103 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/randstr"
 )
 
 const (
+	// maxSlugAttempts is the number of times to attempt to generate a unique slug.
 	maxSlugAttempts = 3
-	slugExistsSQL   = " SELECT EXISTS(SELECT 1 FROM %s WHERE slug=:slug AND id<>:id)"
+
+	selectSlugSQL = " SELECT slug FROM %s WHERE id=:id"
+	slugExistsSQL = " SELECT EXISTS(SELECT 1 FROM %s WHERE slug=:slug)"
 )
 
-// uniqueSlug ensures that the slug is unique in the table. If the slug is not
-// set, it derives one from the name. Adds a random suffix to the slug if it is
-// already taken or reserved. If the slug is set for the specified ID, it will not
-// return an error and return the original slug (for updates).
+// Retruns a unique slug for the specified table, using an existing slug when
+// appropriate, the supplied slug when valid and available, or a slug generated
+// from the name when necessary.
+//
+// NOTE: this method will panic if table is not supplied (a dev error)
 func (tx *Txn) uniqueSlug(name, slug, table string, id ulid.ULID) (_ string, err error) {
-	// Validate the input and create the slug if needed.
+	if table == "" {
+		panic(fmt.Errorf("developer error: table name is required for unique slug validation"))
+	}
+
+	// Try to retrieve the existing slug if we have an id.
+	existing := ""
+	if !id.IsZero() {
+		if err = tx.QueryRow(fmt.Sprintf(selectSlugSQL, table), sql.Named("id", id)).Scan(&existing); err != nil {
+			if !errors.Is(err, sql.ErrNoRows) {
+				// If we didn't find a row, then this ID is for a new row, so
+				// there is no existing slug and we need to try and create one,
+				// otherwise we can't reliably check for unique slugs for this
+				// id for some reason and we'll safely return an error.
+				return "", err
+			}
+		}
+	}
+
+	// Validate the inputs and generate a slug.
 	if slug == "" && name == "" {
+		// If we had an existing slug but the arguments are empty, then return
+		// the existing slug.
+		if existing != "" {
+			return existing, nil
+		}
+		// If we don't have any of these, we can't do anything.
 		return "", errors.ErrEmptySlug
 	} else if slug == "" {
+		// If we don't have a slug, generate one from the name; this also
+		// validates the slug at the same time so we don't need to call it.
 		slug = slugify.Slugify(name)
+	} else {
+		// Validate the input slug argument.
+		if err = slugify.Validate(slug); err != nil {
+			// The input slug is invalid, so regenerate it from the name.
+			slug = slugify.Slugify(name)
+		}
 	}
 
-	// Validate the slug.
-	if err = slugify.Validate(slug); err != nil {
-		return "", err
+	// If the slug matches the existing slug, return it.
+	if slug == existing {
+		return slug, nil
 	}
-
-	// Create the query function inline to fix the query with the table name
-	slugExists := slugExistsQuery(table, id)
 
 	// Save the original slug so we're only appending one random suffix, not multiple
 	// if we have to retry the slug exists query loop because we're super unlucky.
 	original := slug
 
 	// Try to find a unique slug.
-	for i := 0; i < maxSlugAttempts; i++ {
+	for range maxSlugAttempts {
 		var taken bool
-		if taken, err = slugExists(tx, slug); err != nil {
+		if taken, err = slugTaken(tx, table, slug); err != nil {
 			return "", err
 		} else if !taken {
+			// We can use this slug.
 			return slug, nil
 		}
 
-		// This slug is already taken, generate a new slug
-		slug = original + "-" + randstr.AlphaLower(4)
+		// This slug is already taken, append a suffix to make it unique.
+		slug = slugify.AppendAlphaSuffix(original)
 	}
 
 	// If we've exhausted all attempts, return an error.
 	return "", errors.ErrSlugConstraint
 }
 
-// Returns a closure for checking if a slug is already taken for the specified table.
-// The closure scopes the query to the given table and ID parameter.
-func slugExistsQuery(table string, id ulid.ULID) func(tx *Txn, slug string) (exists bool, err error) {
+// Returns true if the slug already exists in the database or is a reserved
+// slug, false otherwise.
+//
+// NOTE: this method will panic if table is not supplied (a dev error)
+func slugTaken(tx *Txn, table, slug string) (taken bool, err error) {
 	if table == "" {
 		panic(fmt.Errorf("developer error: table name is required for unique slug validation"))
 	}
 
-	idParam := sql.Named("id", id)
-	query := fmt.Sprintf(slugExistsSQL, table)
-
-	return func(tx *Txn, slug string) (exists bool, err error) {
-		if slugify.IsReserved(slug) {
-			return true, nil
-		}
-
-		if err = tx.QueryRow(query, sql.Named("slug", slug), idParam).Scan(&exists); err != nil {
-			return false, err
-		}
-		return exists, nil
+	if slugify.IsReserved(slug) {
+		return true, nil
 	}
+
+	if err = tx.QueryRow(fmt.Sprintf(slugExistsSQL, table), sql.Named("slug", slug)).Scan(&taken); err != nil {
+		return true, err
+	}
+	return taken, nil
 }

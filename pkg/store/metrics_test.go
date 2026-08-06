@@ -1,8 +1,12 @@
 package store_test
 
 import (
+	"testing"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -117,48 +121,290 @@ func (s *storeSuite) TestMetricCreateUpdatesTaskState() {
 	require.Equal(t, enum.TaskStateExperimenting, task.Status)
 }
 
+type metricSlugFixture struct {
+	taskSlug   string
+	metricSlug string
+}
+
+// TestMetricSlugUniqueness verifies metric slug generation and collision handling
+// against the real store database.
 func (s *storeSuite) TestMetricSlugUniqueness() {
 	ctx := s.Context()
 	require := s.Require()
 
-	// Create a task with a completeness metric.
-	task1 := suite.NewTask()
-	task1.Name = "Summarize Article"
-	task1.Slug = "summarize-article"
-	require.NoError(s.Store.CreateTask(ctx, task1))
+	tests := []struct {
+		name       string
+		taskSlug   string
+		metricName string
+		inputSlug  string
+		fixtures   []metricSlugFixture
+		wantSlug   string
+		wantRegexp string
+		wantErr    error
+	}{
+		{
+			name:       "available explicit slug",
+			taskSlug:   "metric-available-task",
+			metricName: "Quality",
+			inputSlug:  "quality",
+			wantSlug:   "quality",
+		},
+		{
+			name:       "available name-derived slug",
+			taskSlug:   "metric-derived-task",
+			metricName: "Generated Quality",
+			wantSlug:   "generated-quality",
+		},
+		{
+			name:       "reserved slug prefixes task slug",
+			taskSlug:   "metric-reserved-task",
+			metricName: "Default Quality",
+			inputSlug:  "default",
+			wantSlug:   "metric-reserved-task-default",
+		},
+		{
+			name:       "global collision prefixes task slug",
+			taskSlug:   "metric-global-task",
+			metricName: "Quality",
+			inputSlug:  "quality-global",
+			fixtures: []metricSlugFixture{
+				{taskSlug: "metric-global-existing", metricSlug: "quality-global"},
+			},
+			wantSlug: "metric-global-task-quality-global",
+		},
+		{
+			name:       "name-derived collision prefixes task slug",
+			taskSlug:   "metric-derived-collision-task",
+			metricName: "Generated Collision",
+			fixtures: []metricSlugFixture{
+				{taskSlug: "metric-derived-existing", metricSlug: "generated-collision"},
+			},
+			wantSlug: "metric-derived-collision-task-generated-collision",
+		},
+		{
+			name:       "prefixed collision retries with suffix",
+			taskSlug:   "metric-prefix-task",
+			metricName: "Quality",
+			inputSlug:  "quality-prefix",
+			fixtures: []metricSlugFixture{
+				{taskSlug: "metric-prefix-original", metricSlug: "quality-prefix"},
+				{taskSlug: "metric-prefix-existing", metricSlug: "metric-prefix-task-quality-prefix"},
+			},
+			wantRegexp: `^metric-prefix-task-quality-prefix-[a-z]{4}$`,
+		},
+		{
+			name:     "empty slug returns an error",
+			taskSlug: "metric-empty-task",
+			wantErr:  errors.ErrEmptySlug,
+		},
+	}
 
-	metric1 := suite.NewMetric()
-	metric1.TaskID = task1.ID
-	metric1.Name = "Completeness"
-	metric1.Slug = "completeness"
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			for _, fixture := range tc.fixtures {
+				task := suite.NewTask()
+				task.Name = fixture.taskSlug
+				task.Slug = fixture.taskSlug
+				require.NoError(s.Store.CreateTask(ctx, task))
 
-	// Create a second task with a different name but the same completeness metric.
-	task2 := suite.NewTask()
-	task2.Name = "Summarize Safety Protocol"
-	task2.Slug = "summarize-safety-protocol"
-	require.NoError(s.Store.CreateTask(ctx, task2))
+				metric := suite.NewMetric()
+				metric.TaskID = task.ID
+				metric.Slug = fixture.metricSlug
+				require.NoError(s.Store.CreateMetric(ctx, metric))
+			}
 
-	require.NoError(s.Store.CreateMetric(ctx, metric1))
-	require.Equal("completeness", metric1.Slug)
+			task := suite.NewTask()
+			task.Name = tc.taskSlug
+			task.Slug = tc.taskSlug
+			require.NoError(s.Store.CreateTask(ctx, task))
 
-	metric2 := suite.NewMetric()
-	metric2.TaskID = task2.ID
-	metric2.Name = "Completeness"
-	metric2.Slug = "completeness"
-	require.NoError(s.Store.CreateMetric(ctx, metric2))
-	require.Equal("summarize-safety-protocol-completeness", metric2.Slug)
+			metric := suite.NewMetric()
+			metric.TaskID = task.ID
+			metric.Name = tc.metricName
+			metric.Slug = tc.inputSlug
 
-	// Create a third task with the same name and the same completeness metric.
-	task3 := suite.NewTask()
-	task3.Name = "Summarize Article"
-	task3.Slug = "summarize-article"
-	require.NoError(s.Store.CreateTask(ctx, task3))
-	require.Regexp("^summarize-article-[a-zA-Z]{4}$", task3.Slug)
+			err := s.Store.CreateMetric(ctx, metric)
+			if tc.wantErr != nil {
+				require.ErrorIs(err, tc.wantErr)
+				return
+			}
 
-	metric3 := suite.NewMetric()
-	metric3.TaskID = task3.ID
-	metric3.Name = "Completeness"
-	metric3.Slug = "completeness"
-	require.NoError(s.Store.CreateMetric(ctx, metric3))
-	require.Equal(task3.Slug+"-completeness", metric3.Slug)
+			require.NoError(err)
+			if tc.wantSlug != "" {
+				require.Equal(tc.wantSlug, metric.Slug)
+			}
+			if tc.wantRegexp != "" {
+				require.Regexp(tc.wantRegexp, metric.Slug)
+			}
+		})
+	}
+}
+
+// TestMetricSlugUniquenessMock exhaustively exercises metric slug collision
+// handling with mocked database rows.
+func TestMetricSlugUniquenessMock(t *testing.T) {
+	tests := []struct {
+		name        string
+		metricName  string
+		inputSlug   string
+		rows        []mockRowSpec
+		wantSlug    string
+		wantRegexp  string
+		wantErr     error
+		wantAnyErr  bool
+		wantQueries int
+	}{
+		{
+			name:        "available explicit slug",
+			metricName:  "Quality",
+			inputSlug:   "quality",
+			rows:        metricStateRows(false),
+			wantSlug:    "quality",
+			wantQueries: 2,
+		},
+		{
+			name:        "available name-derived slug",
+			metricName:  "Generated Quality",
+			rows:        metricStateRows(false),
+			wantSlug:    "generated-quality",
+			wantQueries: 2,
+		},
+		{
+			name:       "global collision prefixes task slug",
+			metricName: "Quality",
+			inputSlug:  "quality",
+			rows: []mockRowSpec{
+				{values: []any{true}},
+				{values: []any{"task-slug"}},
+				{values: []any{false}},
+				{values: []any{int64(0), int64(0), int64(1), "draft"}},
+			},
+			wantSlug:    "task-slug-quality",
+			wantQueries: 4,
+		},
+		{
+			name:       "reserved slug prefixes task slug",
+			metricName: "Default Quality",
+			inputSlug:  "default",
+			rows: []mockRowSpec{
+				{values: []any{"task-slug"}},
+				{values: []any{false}},
+				{values: []any{int64(0), int64(0), int64(1), "draft"}},
+			},
+			wantSlug:    "task-slug-default",
+			wantQueries: 3,
+		},
+		{
+			name:       "name-derived collision prefixes task slug",
+			metricName: "Generated Quality",
+			rows: []mockRowSpec{
+				{values: []any{true}},
+				{values: []any{"task-slug"}},
+				{values: []any{false}},
+				{values: []any{int64(0), int64(0), int64(1), "draft"}},
+			},
+			wantSlug:    "task-slug-generated-quality",
+			wantQueries: 4,
+		},
+		{
+			name:       "prefixed collision retries with suffix",
+			metricName: "Quality",
+			inputSlug:  "quality",
+			rows: []mockRowSpec{
+				{values: []any{true}},
+				{values: []any{"task-slug"}},
+				{values: []any{true}},
+				{values: []any{false}},
+				{values: []any{int64(0), int64(0), int64(1), "draft"}},
+			},
+			wantRegexp:  `^task-slug-quality-[a-z]{4}$`,
+			wantQueries: 5,
+		},
+		{
+			name:       "returns constraint error after prefix collisions",
+			metricName: "Quality",
+			inputSlug:  "quality",
+			rows: []mockRowSpec{
+				{values: []any{true}},
+				{values: []any{"task-slug"}},
+				{values: []any{true}},
+				{values: []any{true}},
+				{values: []any{true}},
+			},
+			wantErr:     errors.ErrSlugConstraint,
+			wantQueries: 5,
+		},
+		{
+			name:        "returns initial uniqueness query error",
+			metricName:  "Quality",
+			inputSlug:   "quality",
+			rows:        []mockRowSpec{{error: true}},
+			wantAnyErr:  true,
+			wantQueries: 1,
+		},
+		{
+			name:       "returns task slug query error",
+			metricName: "Quality",
+			inputSlug:  "quality",
+			rows: []mockRowSpec{
+				{values: []any{true}},
+				{error: true},
+			},
+			wantAnyErr:  true,
+			wantQueries: 2,
+		},
+		{
+			name:       "returns prefixed uniqueness query error",
+			metricName: "Quality",
+			inputSlug:  "quality",
+			rows: []mockRowSpec{
+				{values: []any{true}},
+				{values: []any{"task-slug"}},
+				{error: true},
+			},
+			wantAnyErr:  true,
+			wantQueries: 3,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, backend, cleanup := newSlugTxn(t, tc.rows)
+			t.Cleanup(cleanup)
+
+			metric := suite.NewMetric()
+			metric.TaskID = ulid.MakeSecure()
+			metric.Name = tc.metricName
+			metric.Slug = tc.inputSlug
+
+			_, err := tx.CreateMetric(metric)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+			} else if tc.wantAnyErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+				if tc.wantSlug != "" {
+					require.Equal(t, tc.wantSlug, metric.Slug)
+				}
+				if tc.wantRegexp != "" {
+					require.Regexp(t, tc.wantRegexp, metric.Slug)
+				}
+			}
+
+			backend.AssertCalls(t, mock.QueryRow, tc.wantQueries)
+			if err != nil {
+				backend.AssertNotCalled(t, mock.Exec)
+			} else {
+				backend.AssertCalls(t, mock.Exec, 1)
+			}
+		})
+	}
+}
+
+func metricStateRows(available bool) []mockRowSpec {
+	return []mockRowSpec{
+		{values: []any{available}},
+		{values: []any{int64(0), int64(0), int64(1), "draft"}},
+	}
 }
