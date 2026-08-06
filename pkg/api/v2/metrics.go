@@ -155,7 +155,7 @@ func (m *Metric) Validate(method string) (err error) {
 	}
 
 	if m.Scoring == scoring.Unknown {
-		err = errors.ValidationError(err, errors.MissingField("type"))
+		err = errors.ValidationError(err, errors.MissingField("scoring"))
 	}
 
 	if m.Value != nil {
@@ -166,26 +166,26 @@ func (m *Metric) Validate(method string) (err error) {
 		switch m.Scoring {
 		case scoring.Boolean:
 			if len(m.Options) != 2 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 2 options for boolean metric type"))
+				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 2 options for boolean scoring"))
 			}
 		case scoring.ThreePointLikert:
 			if len(m.Options) != 3 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 3 options for three point likert metric type"))
+				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 3 options for three point likert scoring"))
 			}
 		case scoring.FivePointLikert:
 			if len(m.Options) != 5 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 5 options for five point likert metric type"))
+				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 5 options for five point likert scoring"))
 			}
 		case scoring.Categorical:
 			if len(m.Options) == 1 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for categorical metric type"))
+				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for categorical scoring"))
 			}
 		case scoring.Ranking:
 			if len(m.Options) == 1 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for ranking metric type"))
+				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for ranking scoring"))
 			}
 		case scoring.Numeric:
-			err = errors.ValidationError(err, errors.IncorrectField("options", "cannot specify options for numeric metric type"))
+			err = errors.ValidationError(err, errors.IncorrectField("options", "cannot specify options for numeric scoring"))
 		}
 	} else {
 		switch m.Scoring {

@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	environmentTable     = "environments"
 	countEnvironmentsSQL = "SELECT COUNT(id) FROM environments"
 	environmentExistsSQL = "SELECT id FROM environments WHERE %s = :%s"
 )
@@ -84,7 +85,7 @@ func (tx *Txn) CreateEnvironment(environment *models.Environment) (_ sql.Result,
 		return b.CreateEnvironment(environment)
 	}
 
-	if environment.Slug, err = tx.uniqueSlug(environment.Name, environment.Slug, "environments"); err != nil {
+	if environment.Slug, err = tx.uniqueSlug(environment.Name, environment.Slug, environmentTable, environment.ID); err != nil {
 		return nil, err
 	}
 
@@ -125,7 +126,7 @@ func (tx *Txn) UpdateEnvironment(environment *models.Environment) (err error) {
 		return b.UpdateEnvironment(environment)
 	}
 
-	if environment.Slug, err = tx.uniqueSlug(environment.Name, environment.Slug, "environments"); err != nil {
+	if environment.Slug, err = tx.uniqueSlug(environment.Name, environment.Slug, environmentTable, environment.ID); err != nil {
 		return err
 	}
 	return crud.Environments.Update(tx.Tx, environment)
