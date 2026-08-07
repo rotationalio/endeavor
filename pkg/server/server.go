@@ -315,10 +315,14 @@ func (s *Server) Shutdown() (err error) {
 		err = errors.Join(err, fmt.Errorf("could not shutdown the server: %w", serr))
 	}
 
-	// Shutdown OTLP telemetry
-	if serr := telemetry.Shutdown(ctx); serr != nil {
-		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %w", serr))
-	}
+	// Stop background workers before shutting down the resources they use.
+	daikon.Shutdown()
+
+	// Shutdown the MCP subsystem after the task queue has stopped.
+	mcp.Shutdown()
+
+	// Shutdown the Beacon subsystem after the task queue has stopped.
+	beacon.Shutdown()
 
 	// Shutdown the blob store
 	if serr := s.blobs.Close(); serr != nil {
@@ -332,19 +336,13 @@ func (s *Server) Shutdown() (err error) {
 		}
 	}
 
-	// Shutdown catalog sync before mcp and daikon
-	catalog.Shutdown(ctx)
-
-	// Shutdown the mcp subsystem before daikon
-	mcp.Shutdown()
-
-	// Shutdown Beacon before daikon
-	beacon.Shutdown(ctx)
-
-	// Shutdown the background task queue
-	daikon.Shutdown()
-
+	// log the shutdown just before we shutdown telemetry
 	rlog.DebugAttrs(context.Background(), "endeavor server shutdown", slog.Any("err", err))
+
+	if serr := telemetry.Shutdown(ctx); serr != nil {
+		err = errors.Join(err, fmt.Errorf("could not shutdown telemetry: %w", serr))
+	}
+
 	return err
 }
 
