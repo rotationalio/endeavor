@@ -3,6 +3,7 @@ package catalog
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -81,8 +82,12 @@ func (w *syncControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[*Sy
 	)
 
 	defer func() {
-		if _, err = daikon.ScheduleSingleInstance(ctx, info, &SyncControllerTask{Startup: false}, time.Now().Add(catalogCfg.SyncControllerInterval)); err != nil {
-			rlog.ErrorAttrs(ctx, "could not schedule next catalog sync controller task", slog.Any("err", err))
+		if _, err = daikon.ScheduleOnlyOne(ctx, info, &SyncControllerTask{Startup: false}, time.Now().Add(catalogCfg.SyncControllerInterval)); err != nil {
+			if !errors.Is(err, daikon.ErrHighlander) {
+				rlog.ErrorAttrs(ctx, "could not schedule next catalog sync controller task", slog.Any("err", err))
+			} else {
+				rlog.DebugAttrs(ctx, "catalog sync controller: another task was already scheduled but there can be only one")
+			}
 		}
 	}()
 

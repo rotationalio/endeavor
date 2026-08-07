@@ -61,27 +61,27 @@
 //
 // # Single-instance tasks
 //
-// Use [IsSingleInstance] and [ScheduleSingleInstance] for tasks that should have
-// at most one active or scheduled instance for a given task kind. A running task
-// can pass its [radish.TaskInfo] to [IsSingleInstance] to determine whether it is
-// the only running task of that kind and whether another task of the same kind is
-// pending, scheduled, or retrying. If it is safe to queue a follow-on task,
-// [ScheduleSingleInstance] checks the same conditions and schedules it for the
-// requested time:
+// Use [IsAwaiting] and [ScheduleOnlyOne] for tasks that should have at most one
+// scheduled or otherwise awaiting instance for a given task kind. Running
+// instances are ignored and continue to completion. [ScheduleOnlyOne] checks
+// whether another task is awaiting processing and schedules the task only when
+// none is found:
 //
-//	func (w *RefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*RefreshTask]) error {
-//		if _, err := daikon.ScheduleSingleInstance(ctx, info, &RefreshTask{}, time.Now()); err != nil {
-//			return err
-//		}
+//	func (w *RefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*RefreshTask]) (err error) {
+//		defer func() {
+//			if _, scheduleErr := daikon.ScheduleOnlyOne(ctx, info, &RefreshTask{}, time.Now()); scheduleErr != nil {
+//				err = scheduleErr
+//			}
+//		}()
+//
+//		doSomeWork()
+//
 //		return nil
 //	}
 //
-// These helpers serialize checks only within a single Endeavor process. When
-// multiple Endeavor instances share a task table, a race can still allow more
-// than one task to be scheduled. If checking the current state fails,
-// [ScheduleSingleInstance] falls back to [radish.OnlyOneReplace], which is safer
-// but locks the tasks table. [ErrHighlander] is returned when another instance is
-// already running or scheduled.
+// If checking the current state fails, [ScheduleOnlyOne] falls back to
+// [radish.OnlyOneReplace], which is safer but locks the tasks table. [ErrHighlander]
+// is returned when another instance is already scheduled or awaiting.
 package daikon
 
 import (

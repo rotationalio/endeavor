@@ -4,6 +4,7 @@ package beacon
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -77,8 +78,12 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 	defer func() { spanEnd("beacon refresh task completed", err) }()
 
 	defer func() {
-		if _, err = daikon.ScheduleSingleInstance(ctx, info, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(conf.TTL)); err != nil {
-			rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
+		if _, err = daikon.ScheduleOnlyOne(ctx, info, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(conf.TTL)); err != nil {
+			if !errors.Is(err, daikon.ErrHighlander) {
+				rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
+			} else {
+				rlog.DebugAttrs(ctx, "beacon refresh: another refresh was already scheduled but there can be only one")
+			}
 		}
 	}()
 

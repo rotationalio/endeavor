@@ -2,9 +2,11 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -61,9 +63,14 @@ func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[
 	)
 
 	defer func() {
-		if _, err = daikon.ScheduleSingleInstance(ctx, info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); err != nil {
-			rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
-			teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
+		if _, err = daikon.ScheduleOnlyOne(ctx, info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); err != nil {
+			if !errors.Is(err, daikon.ErrHighlander) {
+				rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
+				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
+			} else {
+				rlog.DebugAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
+				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed", attribute.Bool("highlander", true))
+			}
 		}
 	}()
 
