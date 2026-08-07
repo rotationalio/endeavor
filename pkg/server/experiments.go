@@ -8,8 +8,10 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -154,12 +156,20 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		return nil
 	}); err != nil {
-		return s.ReplyStoreError(err, resource.Experiment)
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
 	}
 
 	telemetry.IncrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
-	// TODO: schedule the experiment to run if it is marked as ready.
+	// Schedule the experiment to run if it is marked as ready.
+	if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+	}
 
 	// Depending on the state of the experiment, redirect to the appropriate view.
 	if htmx.IsHTMXRequest(c) {
@@ -320,7 +330,10 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	// TODO: schedule the experiment to run if it is marked as ready.
+	// Schedule the experiment to run if it is marked as ready.
+	if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+	}
 
 	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {

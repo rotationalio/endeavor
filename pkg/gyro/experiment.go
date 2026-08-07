@@ -13,14 +13,103 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/radish/status"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
 const (
-	maxExperimentGenerationAttempts = 3
-	kindExperimentGeneration        = "gyro.experiment.generation"
+	maxTaskAttempts          = 3
+	kindEnqueueExperiment    = "gyro.experiment.enqueue"
+	kindExperimentGeneration = "gyro.experiment.generation"
 )
+
+//============================================================================
+// Enqueue Experiment Tasks
+//============================================================================
+
+type EnqueueExperiment struct {
+	ExperimentID ulid.ULID `json:"experiment"`
+	EnqueueAll   bool      `json:"enqueue_all"`
+}
+
+func (e *EnqueueExperiment) Kind() string {
+	return kindEnqueueExperiment
+}
+
+type ExperimentEnqueuer struct {
+	radish.WorkerDefaults[*EnqueueExperiment]
+}
+
+func (w *ExperimentEnqueuer) Retry(info *radish.TaskInfo[*EnqueueExperiment]) *radish.Retry {
+	if info.Attempts >= maxTaskAttempts {
+		return &radish.Retry{Retry: false}
+	}
+	return nil
+}
+
+func (w *ExperimentEnqueuer) Do(ctx context.Context, info *radish.TaskInfo[*EnqueueExperiment]) (err error) {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+
+	if gyro == nil {
+		return errors.ErrGyroNotInitialized
+	}
+
+	// Update the status of the experiment.
+	if err = gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) (terr error) {
+		// Fetch all the test cases associated with the experiment.
+		query := filter.Where("experiment_id", tidal.Eq, info.Task.ExperimentID)
+
+		// If we're not enqueuing all the test cases, only include test cases that are pending.
+		if !info.Task.EnqueueAll {
+			query = query.Where("status", tidal.Eq, status.Pending)
+		}
+
+		// Get a cursor of all of the test cases.
+		var cursor tidal.Cursor[*models.ExperimentTestCase]
+		if cursor, terr = tx.ListExperimentTestCases(query); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+
+		// Iterate over the test cases and enqueue them.
+		for cursor.Next() {
+			var etc *models.ExperimentTestCase
+			if etc, terr = cursor.Model(); terr != nil {
+				return terr
+			}
+
+			task := &ExperimentGeneration{
+				ExperimentID:      etc.ExperimentID,
+				TestCaseVersionID: etc.TestCaseVersionID,
+			}
+
+			if etc.RadishID.Int64, terr = daikon.Enqueue(ctx, task); terr != nil {
+				return terr
+			}
+			etc.RadishID.Valid = etc.RadishID.Int64 > 0
+
+			// Update the status of the test case to pending.
+			etc.Status = status.Pending
+			if terr = tx.UpdateExperimentTestCase(etc); terr != nil {
+				return terr
+			}
+		}
+
+		// Update the status of the experiment.
+		if terr = tx.UpdateExperimentStatus(info.Task.ExperimentID); terr != nil {
+			return terr
+		}
+
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	return nil
+}
 
 //============================================================================
 // Experiment Generation
@@ -40,7 +129,7 @@ type ExperimentGenerator struct {
 }
 
 func (w *ExperimentGenerator) Retry(info *radish.TaskInfo[*ExperimentGeneration]) *radish.Retry {
-	if info.Attempts >= maxExperimentGenerationAttempts {
+	if info.Attempts >= maxTaskAttempts {
 		return &radish.Retry{Retry: false}
 	}
 	return nil
@@ -126,6 +215,14 @@ var (
 
 func registerWorkers() {
 	registerOnce.Do(func() {
+		if err := daikon.Register(&ExperimentEnqueuer{}); err != nil {
+			rlog.FatalAttrs(
+				context.Background(),
+				"failed to register experiment enqueuer worker",
+				slog.Any("err", err),
+			)
+		}
+
 		if err := daikon.Register(&ExperimentGenerator{}); err != nil {
 			rlog.FatalAttrs(
 				context.Background(),
