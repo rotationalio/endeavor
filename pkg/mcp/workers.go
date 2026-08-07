@@ -63,12 +63,12 @@ func (w *refreshControllerWorker) Do(ctx context.Context, info *radish.TaskInfo[
 	)
 
 	defer func() {
-		if _, err = daikon.ScheduleOnlyOne(ctx, info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); err != nil {
-			if !errors.Is(err, daikon.ErrHighlander) {
-				rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
+		if _, scheduleErr := daikon.ScheduleOnlyOne(ctx, info, &RefreshControllerTask{Startup: false}, time.Now().Add(mcpCfg.RefreshControllerInterval)); scheduleErr != nil {
+			if !errors.Is(scheduleErr, daikon.ErrHighlander) {
+				rlog.ErrorAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", scheduleErr))
 				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed")
 			} else {
-				rlog.DebugAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", err))
+				rlog.DebugAttrs(ctx, "could not schedule next refresh controller task run", slog.Any("err", scheduleErr))
 				teltrace.AddSpanEvent(ctx, "mcp.refresh.controller.schedule_next_failed", attribute.Bool("highlander", true))
 			}
 		}

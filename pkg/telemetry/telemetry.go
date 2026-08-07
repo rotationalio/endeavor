@@ -25,7 +25,10 @@ const (
 	DefaultServiceName = "endeavor"
 )
 
-type shutdownFn func(ctx context.Context) error
+type shutdownFn struct {
+	name string
+	fn   func(context.Context) error
+}
 
 var (
 	disabled bool
@@ -98,7 +101,9 @@ func setup(ctx context.Context) {
 	// open telemetry sdk objects that have been created before the error occurred.
 	cleanup := func(ctx context.Context) error {
 		for _, fn := range shutdown {
-			closeerr = errors.Join(closeerr, fn(ctx))
+			if err := fn.fn(ctx); err != nil {
+				closeerr = errors.Join(closeerr, fmt.Errorf("%s shutdown: %w", fn.name, err))
+			}
 		}
 
 		shutdown = nil
@@ -123,7 +128,7 @@ func setup(ctx context.Context) {
 		initerr = errors.Join(err, cleanup(ctx))
 		return
 	}
-	shutdown = append(shutdown, evTracerProvider.Shutdown)
+	shutdown = append(shutdown, shutdownFn{name: "trace provider", fn: evTracerProvider.Shutdown})
 	otel.SetTracerProvider(evTracerProvider)
 
 	// Set up meter provider
@@ -131,7 +136,7 @@ func setup(ctx context.Context) {
 		initerr = errors.Join(err, cleanup(ctx))
 		return
 	}
-	shutdown = append(shutdown, evMeterProvider.Shutdown)
+	shutdown = append(shutdown, shutdownFn{name: "meter provider", fn: evMeterProvider.Shutdown})
 	otel.SetMeterProvider(evMeterProvider)
 
 	// Initialize all custom metrics
@@ -145,7 +150,7 @@ func setup(ctx context.Context) {
 		initerr = errors.Join(err, cleanup(ctx))
 		return
 	}
-	shutdown = append(shutdown, evLoggerProvider.Shutdown)
+	shutdown = append(shutdown, shutdownFn{name: "logger provider", fn: evLoggerProvider.Shutdown})
 	global.SetLoggerProvider(evLoggerProvider)
 
 	installAppLogging()
@@ -159,7 +164,9 @@ func Shutdown(ctx context.Context) error {
 	}
 
 	for _, fn := range shutdown {
-		closeerr = errors.Join(closeerr, fn(ctx))
+		if err := fn.fn(ctx); err != nil {
+			closeerr = errors.Join(closeerr, fmt.Errorf("%s shutdown: %w", fn.name, err))
+		}
 	}
 
 	shutdown = nil
