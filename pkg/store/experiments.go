@@ -9,6 +9,9 @@ import (
 	"log/slog"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/x/rlog"
 
@@ -191,7 +194,8 @@ const (
 	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='failed') AS failed_count
 	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='succeeded') AS completed_count
 	`
-	updateExperimentStatusSQL = "UPDATE experiments SET status=:status WHERE id=:id"
+	countExperimentTestCasesSQL = "SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:experiment_id"
+	updateExperimentStatusSQL   = "UPDATE experiments SET status=:status WHERE id=:id"
 )
 
 // UpdateExperimentStatus checks the status of an experiment and updates it according
@@ -257,6 +261,89 @@ func (tx *Txn) UpdateExperimentStatus(experimentID ulid.ULID) (err error) {
 func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.ExperimentReady(experimentID)
+	}
+
+	var experiment *models.Experiment
+	if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+		return err
+	}
+
+	if experiment.Status != enum.ExperimentStatusReady {
+		return errors.ErrNotRunnableState
+	}
+
+	if !experiment.ModelID.Valid || experiment.ModelID.ULID.IsZero() {
+		return errors.ErrMissingModel
+	}
+
+	if !experiment.ContextType.Valid || experiment.ContextType.String == "" {
+		return errors.ErrMissingContextType
+	}
+
+	if experiment.InputModality.IsZero() {
+		return errors.ErrMissingInputModality
+	}
+
+	if experiment.OutputModality.IsZero() {
+		return errors.ErrMissingOutputModality
+	}
+
+	if experiment.Renderer == render.Unknown {
+		return errors.ErrMissingRenderer
+	}
+
+	if !experiment.Prompts.Valid || experiment.Prompts.JSONB.IsNull() {
+		return errors.ErrMissingPrompts
+	}
+
+	// Unmarshal the prompts to check if they are valid.
+	var prompts horizon.Prompts
+	if err = experiment.Prompts.JSONB.UnmarshalTo(&prompts); err != nil {
+		return errors.ErrMissingPrompts
+	}
+
+	if len(prompts) == 0 {
+		return errors.ErrMissingPrompts
+	}
+
+	for _, prompt := range prompts {
+		if prompt.Role == horizon.RoleUnknown || prompt.Template == "" {
+			return errors.ErrMissingPrompts
+		}
+	}
+
+	// Fetch the associated model to check its modalities.
+	var model *models.Model
+	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return errors.ErrMissingModel
+		}
+		return err
+	}
+
+	// Check the modalities
+	if model.InputModality.Valid {
+		// TODO: this should be an intersection of the modalities not straight equality.
+		if model.InputModality.Modality != experiment.InputModality {
+			return errors.ErrModalityMismatch
+		}
+	}
+
+	if model.OutputModality.Valid {
+		// TODO: this should be an intersection of the modalities not straight equality.
+		if model.OutputModality.Modality != experiment.OutputModality {
+			return errors.ErrModalityMismatch
+		}
+	}
+
+	// Count the test cases associated with the experiment.
+	var testcases int64
+	if err = tx.QueryRow(countExperimentTestCasesSQL, sql.Named("experiment_id", experimentID)).Scan(&testcases); err != nil {
+		return err
+	}
+
+	if testcases == 0 {
+		return errors.ErrNoTestCases
 	}
 
 	return nil
