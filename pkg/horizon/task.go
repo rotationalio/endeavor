@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
+	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -36,6 +37,18 @@ type Task struct {
 	Prompts      Prompts          `json:"prompts" yaml:"prompts" msg:"prompts"`                                              // The prompts used for the task
 	Capabilities *Capabilities    `json:"capabilities,omitempty" yaml:"capabilities,omitempty" msg:"capabilities,omitempty"` // The capabilities enabled for the task
 	Provider     *config.Provider `json:"provider,omitempty" yaml:"provider,omitempty" msg:"provider,omitempty"`             // The inference provider used for the task
+}
+
+// Validate checks the fields required by the execution pipeline before a task is
+// registered or executed.
+func (t *Task) Validate() error {
+	if t == nil {
+		return errors.ErrTaskRequired
+	}
+	if t.Modalities == nil {
+		return errors.ErrTaskModalitiesRequired
+	}
+	return nil
 }
 
 // Defines the input and output modalities of a task as well as the media type of the

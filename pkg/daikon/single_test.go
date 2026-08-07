@@ -145,7 +145,9 @@ func installBranchDaikonWorkers(t *testing.T, start bool, workers int) {
 	cfg := config.MockDaikonConfig()
 	cfg.DatabaseURL = "sqlite3:///" + filepath.ToSlash(filepath.Join(t.TempDir(), "daikon.db"))
 	cfg.NumWorkers = workers
-	cfg.PollInterval = 10 * time.Millisecond
+	// These tests only inspect scheduling state; avoid having executors race
+	// those assertions and teardown while SQLite is being reinitialized.
+	cfg.PollInterval = 30 * time.Second
 	cfg.PollJitter = 1 * time.Millisecond
 	require.NoError(t, daikon.Init(cfg))
 	t.Cleanup(daikon.Shutdown)

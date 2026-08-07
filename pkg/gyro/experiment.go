@@ -67,20 +67,24 @@ func (w *ExperimentEnqueuer) Do(ctx context.Context, info *radish.TaskInfo[*Enqu
 			query = query.Where("status", tidal.Eq, status.Pending)
 		}
 
-		// Get a cursor of all of the test cases.
+		// Materialize the rows before enqueueing or updating anything. Keeping
+		// the cursor open while reusing the transaction can invalidate the
+		// PostgreSQL connection.
 		var cursor tidal.Cursor[*models.ExperimentTestCase]
 		if cursor, terr = tx.ListExperimentTestCases(query); terr != nil {
 			return terr
 		}
-		defer cursor.CloseRows()
+		var testcases []*models.ExperimentTestCase
+		if testcases, terr = cursor.List(); terr != nil {
+			_ = cursor.CloseRows()
+			return terr
+		}
+		if terr = cursor.CloseRows(); terr != nil {
+			return terr
+		}
 
 		// Iterate over the test cases and enqueue them.
-		for cursor.Next() {
-			var etc *models.ExperimentTestCase
-			if etc, terr = cursor.Model(); terr != nil {
-				return terr
-			}
-
+		for _, etc := range testcases {
 			task := &ExperimentGeneration{
 				ExperimentID:      etc.ExperimentID,
 				TestCaseVersionID: etc.TestCaseVersionID,

@@ -322,15 +322,17 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 
 	// Check the modalities
 	if model.InputModality.Valid {
-		// TODO: this should be an intersection of the modalities not straight equality.
-		if model.InputModality.Modality != experiment.InputModality {
+		// The model must support every modality requested by the experiment. A
+		// multimodal model may support additional modalities.
+		if model.InputModality.Modality&experiment.InputModality != experiment.InputModality {
 			return errors.ErrModalityMismatch
 		}
 	}
 
 	if model.OutputModality.Valid {
-		// TODO: this should be an intersection of the modalities not straight equality.
-		if model.OutputModality.Modality != experiment.OutputModality {
+		// The model must support every modality requested by the experiment. A
+		// multimodal model may support additional modalities.
+		if model.OutputModality.Modality&experiment.OutputModality != experiment.OutputModality {
 			return errors.ErrModalityMismatch
 		}
 	}

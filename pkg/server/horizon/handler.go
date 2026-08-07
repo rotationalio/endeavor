@@ -1,6 +1,7 @@
 package horizon
 
 import (
+	"fmt"
 	"iter"
 	"net/http"
 	"strings"
@@ -53,6 +54,10 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	// TODO: how do we handle task versions?
 	handlers = make([]Handler, 0)
 	for task := range src.Tasks() {
+		if err := task.Validate(); err != nil {
+			return nil, fmt.Errorf("invalid Horizon task %q: %w", taskSlug(task), err)
+		}
+
 		handler := Handler{task: *task}
 
 		// Attempt to find an agent associated with the task.
@@ -69,6 +74,18 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 		return nil, err
 	}
 	return handlers, nil
+}
+
+// taskSlug returns a useful identifier for validation errors, including when the
+// exporter unexpectedly returns a nil task.
+func taskSlug(task *horizon.Task) string {
+	if task == nil {
+		return "<nil>"
+	}
+	if task.Slug != "" {
+		return task.Slug
+	}
+	return task.ID.String()
 }
 
 // Registers this handler's task routes on the provided [gin.IRouter].
@@ -159,8 +176,7 @@ func (h Handler) Handle(c *gin.Context) {
 		return
 	}
 
-	// Execute the task with a fresh Gyro runner so it can resolve the persisted
-	// provider and record an independent generation for this request.
+	// Execute the task with gyro and no persistence for the generation.
 	if result, err = gyro.Execute(ctx, &horizon.Input{Context: context}, &h.task); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Reply{Success: false, Error: "could not execute task"})

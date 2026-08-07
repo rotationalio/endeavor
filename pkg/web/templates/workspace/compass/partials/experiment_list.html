@@ -1,6 +1,7 @@
 {{ $pane := .CompassExperimentsList.Pane }}
 {{ with .CompassExperimentsList }}
 <input type="hidden" name="experiments[{{ $pane }}].experiments[0].status" value="ready">
+<input type="hidden" name="experiments[{{ $pane }}].experiments[0].renderer" value="go">
 <div class="compass-experiment-list">
   <div class="border rounded p-3 mb-3">
     <ul class="list-unstyled mb-0">
@@ -18,7 +19,7 @@
         <label class="col-12 col-sm-3 fw-semibold col-form-label"
           for="compass-experiment-input-type-{{ $pane }}">Input Type</label>
         <div class="col-12 col-sm">
-          <select class="form-select" id="compass-experiment-input-type-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].input_type" required>
+          <select class="form-select" id="compass-experiment-input-type-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].context_type" required>
             <option value="application/json" selected>application/json</option>
             <option value="text/plain">text/plain</option>
             <option value="text/markdown">text/markdown</option>

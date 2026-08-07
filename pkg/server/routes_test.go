@@ -103,6 +103,25 @@ func TestReloadTaskRoutesDoesNotSwapOnBadArchive(t *testing.T) {
 	require.Contains(t, server.TaskRouteDispatch(s), "tasks/old-task")
 }
 
+// TestReloadTaskRoutesRejectsTaskWithoutModalities verifies malformed task
+// definitions are rejected before their routes become available.
+func TestReloadTaskRoutesRejectsTaskWithoutModalities(t *testing.T) {
+	conf := conftest.Config()
+	require.NoError(t, config.Set(conf))
+	t.Cleanup(config.Reset)
+
+	badPath := filepath.Join(t.TempDir(), "missing-modalities.zip")
+	out, err := archive.Open(badPath, archive.ModeWrite)
+	require.NoError(t, err)
+	require.NoError(t, out.Task(&horizon.Task{Slug: "missing-modalities"}))
+	require.NoError(t, out.Close())
+
+	s := server.NewTaskRouteTestServer(conf)
+	server.SetTaskZIPPath(s, badPath)
+
+	require.ErrorContains(t, server.ReloadTaskRoutes(s), "task modalities are required")
+}
+
 // writeTaskRouteFixture writes a minimal Horizon task archive to path.
 func writeTaskRouteFixture(path, slug string) error {
 	out, err := archive.Open(path, archive.ModeWrite)
@@ -110,7 +129,10 @@ func writeTaskRouteFixture(path, slug string) error {
 		return err
 	}
 
-	if err = out.Task(&horizon.Task{Slug: slug}); err != nil {
+	if err = out.Task(&horizon.Task{
+		Slug:       slug,
+		Modalities: &horizon.Modalities{},
+	}); err != nil {
 		_ = out.Close()
 		return err
 	}
