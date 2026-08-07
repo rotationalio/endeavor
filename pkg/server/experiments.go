@@ -167,8 +167,10 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	telemetry.IncrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Schedule the experiment to run if it is marked as ready.
-	if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+	if experiment.Status == enum.ExperimentStatusReady {
+		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+		}
 	}
 
 	// Depending on the state of the experiment, redirect to the appropriate view.
@@ -331,8 +333,10 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	// Schedule the experiment to run if it is marked as ready.
-	if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+	if experiment.Status == enum.ExperimentStatusReady {
+		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+		}
 	}
 
 	// Handle HTMX requests

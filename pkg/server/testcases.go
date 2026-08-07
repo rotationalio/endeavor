@@ -23,6 +23,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -733,6 +734,7 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 				etc := &models.ExperimentTestCase{
 					ExperimentID:      experimentID,
 					TestCaseVersionID: id,
+					Status:            status.Pending,
 				}
 				if _, err = tx.CreateExperimentTestCase(etc); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 					return err
