@@ -720,10 +720,10 @@ func (s *Server) ListModelsOptions(htmlName string) HandlerFunc {
 			data["RecommendedModel"] = in.RecommendedModel
 		}
 
-		// If a pane (the tab index of the column displaying experiment data in Compass)
-		// is provided, set the field name and select ID in the data.
+		// Set the field name for the Compass experiment form. Pane zero is a valid
+		// tab index and must use the same nested field name as every other pane.
+		data["FieldName"] = fmt.Sprintf("experiments[%d].experiments[0].model_id", in.Pane)
 		if in.Pane != 0 {
-			data["FieldName"] = fmt.Sprintf("experiments[%d].experiments[0].model_id", in.Pane)
 			data["Pane"] = in.Pane
 		}
 
