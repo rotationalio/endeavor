@@ -175,14 +175,22 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 
 	// Step 2: Execute the Horizon runner via Gyro.
 	if generation, err = gyro.ExecuteExperiment(ctx, etc); err != nil {
-		// Update the experiment test case with the execution error.
-		if generation != nil {
-			etc.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
-		}
+		// Keep the test case running while Radish retries it. On the final attempt,
+		// mark it failed and reconcile the parent experiment in one transaction.
+		if info.Attempts >= maxTaskAttempts {
+			if generation != nil {
+				etc.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
+			}
 
-		etc.Status = status.Failed
-		if dberr := gyro.db.UpdateExperimentTestCase(ctx, etc); dberr != nil {
-			rlog.ErrorContext(ctx, "failed to update experiment test case", slog.Any("error", dberr))
+			etc.Status = status.Failed
+			if dberr := gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) error {
+				if dberr := tx.UpdateExperimentTestCase(etc); dberr != nil {
+					return dberr
+				}
+				return tx.UpdateExperimentStatus(info.Task.ExperimentID)
+			}); dberr != nil {
+				rlog.ErrorContext(ctx, "failed to update experiment test case", slog.Any("error", dberr))
+			}
 		}
 
 		return err

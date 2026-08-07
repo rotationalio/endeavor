@@ -243,11 +243,12 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 // slug, and description can be changed via a PATCH request.
 func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err        error
-		id         any
-		in         *api.Experiment
-		experiment *models.Experiment
-		oldSlug    string
+		err            error
+		id             any
+		in             *api.Experiment
+		experiment     *models.Experiment
+		oldSlug        string
+		shouldSchedule bool
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -272,6 +273,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
+		previousStatus := experiment.Status
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -321,6 +323,9 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			}
 		}
 
+		// Schedule on the first transition to ready.
+		shouldSchedule = shouldScheduleExperiment(previousStatus, experiment.Status)
+
 		// Commit the changes to the experiment.
 		return nil
 	}); err != nil {
@@ -332,8 +337,8 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	// Schedule the experiment to run if it is marked as ready.
-	if experiment.Status == enum.ExperimentStatusReady {
+	// Schedule only when a draft experiment first transitions to ready.
+	if shouldSchedule {
 		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
 		}
@@ -367,6 +372,12 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 	c.JSON(http.StatusOK, api.NewExperiment(experiment))
 	return nil
+}
+
+// shouldScheduleExperiment reports whether an update first makes an experiment ready
+// to run. Subsequent edits must not enqueue duplicate generation tasks.
+func shouldScheduleExperiment(previous, current enum.ExperimentStatus) bool {
+	return previous == enum.ExperimentStatusDraft && current == enum.ExperimentStatusReady
 }
 
 func (s *Server) DeleteExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {

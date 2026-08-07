@@ -190,8 +190,9 @@ const (
 	experimentStatusSQL = "SELECT status FROM experiments WHERE id=:id"
 	experimentInfoSQL   = `SELECT
 	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id) AS testcase_count,
-	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='pending') AS pending_count
-	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='failed') AS failed_count
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='pending') AS pending_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='running') AS running_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='failed') AS failed_count,
 	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='succeeded') AS completed_count
 	`
 	countExperimentTestCasesSQL = "SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:experiment_id"
@@ -218,33 +219,30 @@ func (tx *Txn) UpdateExperimentStatus(experimentID ulid.ULID) (err error) {
 		return nil
 	}
 
-	if currentStatus == enum.ExperimentStatusReview {
-		// TODO: check to see if all reviews have been completed
-		return nil
-	} else {
-		// Check to see if all test cases have had generations
-		var testcases, pending, failed, completed int64
-		if err = tx.QueryRow(experimentInfoSQL, sql.Named("id", experimentID)).Scan(&testcases, &pending, &failed, &completed); err != nil {
-			return err
-		}
+	// Check to see if all test cases have had generations
+	var testcases, pending, running, failed, completed int64
+	if err = tx.QueryRow(experimentInfoSQL, sql.Named("id", experimentID)).Scan(&testcases, &pending, &running, &failed, &completed); err != nil {
+		return err
+	}
 
-		// Determine the experiment status
-		if pending+failed+completed != testcases {
-			rlog.Warn("experiment has test cases in an unexpected state", slog.Int64("testcases", testcases), slog.Int64("pending", pending), slog.Int64("failed", failed), slog.Int64("completed", completed))
-		}
+	// Determine the experiment status
+	if pending+running+failed+completed != testcases {
+		rlog.WarnAttrs(context.Background(), "experiment has test cases in an unexpected state", slog.Int64("testcases", testcases), slog.Int64("pending", pending), slog.Int64("running", running), slog.Int64("failed", failed), slog.Int64("completed", completed))
+	}
 
-		switch {
-		case pending > 0:
-			currentStatus = enum.ExperimentStatusActive
-		case failed > 0:
-			currentStatus = enum.ExperimentStatusError
-		case completed > 0 && pending == 0 && failed == 0:
-			currentStatus = enum.ExperimentStatusReview
-		}
+	switch {
+	case pending > 0 || running > 0:
+		currentStatus = enum.ExperimentStatusActive
+	case failed > 0:
+		currentStatus = enum.ExperimentStatusError
+	case testcases > 0 && completed == testcases:
+		currentStatus = enum.ExperimentStatusReview
+	}
 
-		if _, err = tx.Exec(updateExperimentStatusSQL, sql.Named("id", experimentID), sql.Named("status", currentStatus)); err != nil {
-			return err
-		}
+	// TODO: advance experiments from review to completed when all reviews are complete.
+
+	if _, err = tx.Exec(updateExperimentStatusSQL, sql.Named("id", experimentID), sql.Named("status", currentStatus)); err != nil {
+		return err
 	}
 
 	return nil
@@ -451,6 +449,11 @@ func (tx *Txn) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.U
 	// Fetch the associated models
 	if etc.Experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
 		return nil, err
+	}
+	if etc.Experiment.ModelID.Valid && !etc.Experiment.ModelID.ULID.IsZero() {
+		if etc.Experiment.Model, err = tx.RetrieveModel(etc.Experiment.ModelID.ULID); err != nil {
+			return nil, err
+		}
 	}
 	if etc.TestCaseVersion, err = tx.RetrieveTestCaseVersion(testCaseVersionID); err != nil {
 		return nil, err
