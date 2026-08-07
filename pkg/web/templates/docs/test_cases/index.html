@@ -25,10 +25,10 @@
     <!-- TODO: Add image to match text above -->
     <p>
       The examples below demonstrate what may be entered in the <span class="fw-semibold">Input Context</span> field when adding
-      a test case using the <a href="/docs/test-cases/manage-test-cases#create-with-form">form</a>. Test cases may also be uploaded using a JSON or CSV
-      file. 
+      a test case using the <a href="/docs/test-cases/manage-test-cases#create-with-form">form</a>. Test cases may also be
+      uploaded using a ZIP archive.
     </p>
-    <p>The expected formats for file uploads are listed in the
+    <p>The expected ZIP archive format is described in the
       <a href="/docs/test-cases/manage-test-cases#create-with-upload">Add Test Cases via File Upload</a> section.
     </p>
     <p>Examples:</p>
@@ -60,8 +60,9 @@
         <span class="fw-semibold">Input Context</span> field.
       </li>
       <li class="mb-2">
-        <span class="fw-semibold">Upload file</span>: When uploading a <span class="fw-semibold">.json</span> file, the file
-        must follow the test case upload schema described in the <a href="/docs/test-cases/manage-test-cases#create-with-upload">Add Test Cases via File Upload</a> section.
+      <span class="fw-semibold">ZIP archive context</span>: When a <code>testcase.yaml</code> file contains structured
+        JSON context, the context must match the task's input type. The archive layout and YAML schema are described in
+        the <a href="/docs/test-cases/manage-test-cases#create-with-upload">Add Test Cases via File Upload</a> section.
       </li>
     </ul>
   </section>

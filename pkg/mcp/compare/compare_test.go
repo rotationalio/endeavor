@@ -148,7 +148,8 @@ func TestIntegrationCompare(t *testing.T) {
 			Capabilities: &mcpsdk.ServerCapabilities{
 				Completions:  &mcpsdk.CompletionCapabilities{},
 				Experimental: nil,
-				Logging:      &mcpsdk.LoggingCapabilities{},
+				//lint:ignore SA1019 Keep logging support during MCP deprecation window
+				Logging: &mcpsdk.LoggingCapabilities{},
 				Prompts: &mcpsdk.PromptCapabilities{
 					ListChanged: true,
 				},

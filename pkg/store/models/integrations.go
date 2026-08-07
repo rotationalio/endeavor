@@ -241,6 +241,7 @@ func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) 
 			}
 		}
 
+		//lint:ignore SA1019 Keep logging support during MCP deprecation window
 		if init.Capabilities.Logging != nil {
 			i.Capabilities.Logging = fields.NullJSONB{
 				Valid: true,

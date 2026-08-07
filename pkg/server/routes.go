@@ -34,6 +34,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
@@ -228,7 +229,8 @@ func (s *Server) setupRoutes() (err error) {
 			components.GET("/mimetypes/select", htmx.Only, Handler("ui.v2.mimeTypeOptions", s.SelectMimeType()))
 		}
 
-		// FIXME: (v2-store) re-enable docs UI routes after v2-only docs handlers are available.
+		// Documentation pages are static UI content and are available to authenticated users.
+		docs.Routes(ui.Group("/docs"))
 	}
 
 	// Unauthenticated API Routes

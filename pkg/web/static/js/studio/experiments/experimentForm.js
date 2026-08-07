@@ -1,4 +1,4 @@
-import { formValidation } from "../../main.js";
+import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeTestCasesTable } from "../../testCases/datatables.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 
@@ -136,15 +136,8 @@ document.body.addEventListener("htmx:confirm", (e) => {
   }
 });
 
-// jQuery Validate only re-checks a field on focus, blur, keyup, and click. Select2 hides the
-// native select and renders its dropdown outside the form, so none of those fire and required
-// errors linger after a selection. Re-check the field on the change event Select2 dispatches.
-$(document).on("change", "#experimentForm select.select2", function () {
-  const validator = this.form ? $(this.form).data("validator") : null;
-  if (validator) {
-    validator.element(this);
-  }
-});
+// Enable select2 validation recheck for experiment form
+enableSelect2Validation("#experimentForm");
 
 $(document).on("htmx:configRequest", function (evt) {
   const elt = evt.detail?.elt;

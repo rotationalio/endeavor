@@ -62,11 +62,11 @@
       class="fw-semibold">+ Test Case</span> button. This will open the "Add Test Case" form inside a modal.
   </p>
   <p>
-    There are two ways to add test cases: by manually completing the form or by uploading a JSON or CSV file. At the
+    There are two ways to add test cases: by manually completing the form or by uploading a ZIP archive. At the
     top of the form, there are two tabs: <span class="fw-semibold">Form</span> and <span
       class="fw-semibold">Upload</span>.
     Select the <span class="fw-semibold">Form</span> tab to add one test case at a time.
-    To upload a JSON or CSV file, select the <span class="fw-semibold">Upload</span> tab.
+    To upload a ZIP archive, select the <span class="fw-semibold">Upload</span> tab.
   </p>
   <p>
     <span class="fw-semibold">Note:</span> The <span class="fw-semibold">Form</span> tab is selected by default.
@@ -101,12 +101,12 @@
     <p>
       Only one file may be uploaded at a time. However, each file may contain one or more test cases.
     </p>
-    <p>The instructions below will guide you through adding test cases via a JSON or CSV file:</p>
+    <p>The instructions below will guide you through adding test cases via a ZIP archive:</p>
     <ol class="text-lg">
       <li class="mb-2">
         Select the <span class="fw-semibold">Upload</span> tab.
       </li>
-      <li class="mb-2">Click "Choose File" to select a JSON or CSV file to upload.</li>
+      <li class="mb-2">Click "Choose File" to select a ZIP archive to upload.</li>
       <li class="mb-2">
         After the file is uploaded, click the <span class="fw-semibold">Upload Test Cases</span> button to add the test
         cases.
@@ -117,106 +117,41 @@
       </li>
     </ol>
 
-    <p>The expected file formats are:</p>
+    <p>Use this standard archive layout for one or more test cases:</p>
+    <pre class="mb-3"><code>testcases-timestamp.zip
+|_test-case-1-slug/
+|  |_testcase.yaml
+|_test-case-2-slug/
+|  |_testcase.yaml
+|_test-case-3-slug/
+|  |_testcase.yaml</code></pre>
+    <p>
+      Each folder name becomes the test case slug and must contain a <code>testcase.yaml</code> file. Additional
+      attachment files may be stored beside that YAML file in the same folder.
+    </p>
+    <p>The <code>testcase.yaml</code> file supports these fields:</p>
     <ul class="text-lg">
-      <li class="mb-2">
-        <span class="fw-semibold">.csv</span>: Each row will represent one test case. A
-        <a href='{{ static "/templates/test_case_csv_template.csv" }}' download="test_case_csv_template.csv"
-          target="_blank">sample CSV template</a>
-        is available to download.
-      </li>
-      <li class="mb-2">
-        <span class="fw-semibold">.json</span>: An array of test case objects. A
-        <a href='{{ static "/templates/test_case_json_template.json" }}' download="test_case_json_template.json"
-          target="_blank">sample JSON template</a>
-        is available to download.
-      </li>
+      <li class="mb-2"><code>title</code>: the test case name.</li>
+      <li class="mb-2"><code>description</code>: optional description.</li>
+      <li class="mb-2"><code>version</code>: version number; defaults to <code>1</code> when omitted.</li>
+      <li class="mb-2"><code>context</code>: the test case input, as structured JSON or text.</li>
+      <li class="mb-2"><code>context_type</code>: optional MIME type, such as <code>application/json</code> or
+        <code>text/plain</code>.</li>
+      <li class="mb-2"><code>attachments</code>: optional metadata for files stored beside
+        <code>testcase.yaml</code>.</li>
     </ul>
+    <p class="mb-0">For example:</p>
+    <pre><code>title: Test Case 1
+description: Check the revenue response
+version: 1
+context:
+  question: What was the net revenue for January 2025?
+context_type: application/json</code></pre>
 
     <p>
-      Expand the sections below to view the expected upload schema (CSV required columns and JSON required keys).
+      The folder name determines the imported test case slug. Each archive member must belong to one of these
+      test-case folders and every folder must contain its own <code>testcase.yaml</code>.
     </p>
-    <div class="accordion" id="test-case-upload-expected-contents">
-      <div class="accordion-item">
-        <h3 class="accordion-header" id="test-case-upload-csv-heading">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-            data-bs-target="#test-case-upload-csv-collapse" aria-expanded="false"
-            aria-controls="test-case-upload-csv-collapse">
-            <span class="fw-semibold">CSV upload columns</span>
-          </button>
-        </h3>
-        <div id="test-case-upload-csv-collapse" class="accordion-collapse collapse"
-          aria-labelledby="test-case-upload-csv-heading" data-bs-parent="#test-case-upload-expected-contents">
-          <div class="accordion-body">
-            The expected columns are:
-            <span class="fw-semibold">Name</span>, <span class="fw-semibold">Input Context</span>,
-            <span class="fw-semibold">Input Type</span>, <span class="fw-semibold">Expected Output</span>,
-            <span class="fw-semibold">Output Type</span>.
-            <div class="mt-2">
-              <span class="fw-semibold">Note:</span> Input Type, Expected Output, and Output Type are required for
-              uploads and must match what was selected when the task was created.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="accordion-item">
-        <h3 class="accordion-header" id="test-case-upload-json-heading">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-            data-bs-target="#test-case-upload-json-collapse" aria-expanded="false"
-            aria-controls="test-case-upload-json-collapse">
-            <span class="fw-semibold">JSON upload schema</span>
-          </button>
-        </h3>
-        <div id="test-case-upload-json-collapse" class="accordion-collapse collapse"
-          aria-labelledby="test-case-upload-json-heading" data-bs-parent="#test-case-upload-expected-contents">
-          <div class="accordion-body">
-            The JSON file must include the following keys:
-            <ul class="text-lg">
-              <li class="mb-2"><span class="fw-semibold">name</span></li>
-              <li class="mb-2">
-                <span class="fw-semibold">input_context</span> should be an object with a <span
-                  class="fw-semibold">context</span> string.
-              </li>
-              <li class="mb-2">
-                <span class="fw-semibold">input_type</span> (Required for uploads and must match the task input type)
-              </li>
-              <li class="mb-2">
-                <span class="fw-semibold">expected_output</span> (Required for uploads and must match the task output
-                type)
-              </li>
-              <li class="mb-2">
-                <span class="fw-semibold">output_type</span> (Required for uploads and must match the task output type)
-              </li>
-            </ul>
-            <p class="mb-1">Example:</p>
-            <pre class="mb-0">
-              <code class="language-json">
-                [
-                  {
-                    "name": "Test Case 1",
-                    "input_context": {
-                      "context": "Calculate total net revenue for the year 2025."
-                    },
-                    "input_type": "application/json",
-                    "expected_output": "The total net revenue for the year 2025 is $100,000.",
-                    "output_type": "text/plain"
-                  },
-                  {
-                    "name": "Test Case 2",
-                    "input_context": {
-                      "context": "What was the net revenue for January 2025?"
-                    },
-                    "input_type": "application/json",
-                    "expected_output": "The net revenue for January 2025 was $10,000.",
-                    "output_type": "text/plain"
-                  }
-                ]
-              </code>
-            </pre>
-          </div>
-        </div>
-      </div>
-    </div>
   </section>
 </section>
 

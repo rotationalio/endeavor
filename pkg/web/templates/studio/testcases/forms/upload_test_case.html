@@ -1,20 +1,21 @@
 {{ define "uploadForm" }}
-<p class="mb-0 fw-semibold">Upload Test Cases</p>
 <form
   id="testCaseUploadForm"
   hx-encoding="multipart/form-data"
-  hx-post="/v1/tasks/{{ .ID }}/testcases/upload"
+  hx-post="/v2/testcases/upload"
   hx-swap="none"
->
-  <div class="mb-4">
+  hx-vals="js:{task_id: '{{ .ID }}' || document.querySelector('.test-case-task.active')?.dataset.taskId || document.querySelector('#testCasesList')?.dataset.taskId}">
+  <label for="uploadTestCasesForm" class="form-label fw-semibold input-label">Upload Test Cases<span class="text-danger">*</span></label>
+  <div id="uploadTestCasesForm" class="mb-4">
     <div class="input-group">
       <input
         type="file"
         class="form-control"
         id="file"
         name="file"
-        accept=".json,.csv"
-        placeholder="Upload a JSON or CSV file with test cases"
+        accept=".zip,application/zip"
+        placeholder="Upload a ZIP file with test cases"
+        required
       />
     </div>
   </div>
