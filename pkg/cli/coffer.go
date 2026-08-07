@@ -134,7 +134,7 @@ func generate(opts CofferGenerateOptions) error {
 		return err
 	}
 
-	spec, err := purser.NewPKCS8(der, defaultEdition)
+	spec, err := purser.NewPKCS8(der, edition)
 	if err != nil {
 		return err
 	}
@@ -190,7 +190,7 @@ func registerKey(ctx context.Context, opts CofferRegisterOptions, operation stri
 		edition = defaultEdition
 	}
 
-	spec, err := purser.NewPKCS8(block.Bytes, defaultEdition)
+	spec, err := purser.NewPKCS8(block.Bytes, edition)
 	if err != nil {
 		return err
 	}
