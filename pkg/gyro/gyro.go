@@ -14,6 +14,7 @@ package gyro
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"log/slog"
 	"sync"
 
@@ -246,9 +247,9 @@ func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (respon
 //
 // Gyro saves the generation to the database as part of the finalization process.
 func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err error) {
-	// TODO: handle other mime types and better attachment handling.
-	// TODO: do not panic if the output is not a string.
-	r.generation.OutputText = sql.NullString{String: result.Output.(string), Valid: result.Output != nil}
+	if r.generation.OutputText, err = outputText(result.Output); err != nil {
+		return err
+	}
 
 	// Store the model configuration
 	if err = r.generation.Model.MarshalFrom(result.LLM); err != nil {
@@ -279,4 +280,29 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 
 		return nil
 	})
+}
+
+// outputText converts a Horizon result into the text stored on a generation.
+// Structured JSON results are represented by horizon as json.RawMessage, while
+// plain text results are represented as strings.
+// TODO: handle this better, probably
+func outputText(output any) (sql.NullString, error) {
+	if output == nil {
+		return sql.NullString{}, nil
+	}
+
+	switch output := output.(type) {
+	case string:
+		return sql.NullString{String: output, Valid: true}, nil
+	case json.RawMessage:
+		return sql.NullString{String: string(output), Valid: true}, nil
+	case []byte:
+		return sql.NullString{String: string(output), Valid: true}, nil
+	default:
+		data, err := json.Marshal(output)
+		if err != nil {
+			return sql.NullString{}, err
+		}
+		return sql.NullString{String: string(data), Valid: true}, nil
+	}
 }
