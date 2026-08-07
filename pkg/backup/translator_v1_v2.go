@@ -16,7 +16,6 @@ import (
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
@@ -24,6 +23,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	v2models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -255,9 +255,9 @@ func (t *TranslatorV1V2) Translate(src *V1ArchiveData) (out *V2TranslatedData, e
 }
 
 // GenerateDefaultProviders synthesizes default v2 providers/credentials for OpenRouter
-// when an inference API key is available from the environment or loaded config.
+// when an OpenRouter API key is available from the environment.
 func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2models.ProviderCredential, []*credentials.Credentials, error) {
-	key := inferenceAPIKey()
+	key := openRouterAPIKey()
 	if key == "" {
 		return nil, nil, nil, nil
 	}
@@ -284,16 +284,9 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
 }
 
-// inferenceAPIKey returns the inference API key from the environment or loaded config.
-func inferenceAPIKey() string {
-	if key := strings.TrimSpace(os.Getenv("ENDEAVOR_INFERENCE_API_KEY")); key != "" {
-		return key
-	}
-	conf, err := config.Get()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(conf.Inference.APIKey)
+// openRouterAPIKey returns the configured OpenRouter API key.
+func openRouterAPIKey() string {
+	return strings.TrimSpace(os.Getenv("ENDEAVOR_OPENROUTER_API_KEY"))
 }
 
 // TranslateUsers maps v1 users directly to v2 users.
@@ -1087,7 +1080,9 @@ func (t *TranslatorV1V2) TranslateExperimentRunTasks(rows []*v1models.RunTask) e
 			assoc = &v2models.ExperimentTestCase{
 				ExperimentID:      experimentID,
 				TestCaseVersionID: versionID,
+				Status:            status.Pending,
 				Created:           fields.Time(row.Created),
+				Modified:          fields.Time(row.Created),
 			}
 			t.experimentTestCasesByKey[key] = assoc
 			t.experimentTestCases = append(t.experimentTestCases, assoc)

@@ -60,8 +60,6 @@ var testEnv = contest.Env{
 	"ENDEAVOR_SECURE_HSTS_SECONDS":                                   "63244800",
 	"ENDEAVOR_SECURE_HSTS_INCLUDE_SUBDOMAINS":                        "true",
 	"ENDEAVOR_SECURE_HSTS_PRELOAD":                                   "true",
-	"ENDEAVOR_INFERENCE_ENDPOINT_URL":                                "http://openai.example.com",
-	"ENDEAVOR_INFERENCE_API_KEY":                                     "apikey",
 	"ENDEAVOR_HORIZON_RENDERER_CACHE_SIZE":                           "4",
 	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
 	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1s",
@@ -147,10 +145,6 @@ var validConfig = config.Config{
 			IncludeSubdomains: true,
 			Preload:           true,
 		},
-	},
-	Inference: config.InferenceConfig{
-		EndpointURL: "http://openai.example.com",
-		APIKey:      "apikey",
 	},
 	Horizon: horizon.Config{
 		RendererCacheSize: 4,
@@ -385,16 +379,6 @@ func TestMark(t *testing.T) {
 				Static:      validConfig.Static,
 				Auth:        validConfig.Auth,
 				CSRF:        validConfig.CSRF,
-			},
-			{
-				Mode:        validConfig.Mode,
-				BindAddr:    validConfig.BindAddr,
-				Origin:      validConfig.Origin,
-				DatabaseURL: validConfig.DatabaseURL,
-				Static:      validConfig.Static,
-				Auth:        validConfig.Auth,
-				CSRF:        validConfig.CSRF,
-				Inference:   validConfig.Inference,
 			},
 		}
 		for i, conf := range testCases {

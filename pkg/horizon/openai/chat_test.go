@@ -32,6 +32,7 @@ func TestChatIntegration(t *testing.T) {
 		t.Skip("skipping live test in short mode")
 	}
 
+	conftest.LoadEnv(t)
 	conftest.InstallConfig(t, "")
 	conf := config.Provider{
 		APIType:           types.APITypeOpenAIChatCompletions,

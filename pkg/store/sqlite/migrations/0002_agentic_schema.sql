@@ -511,7 +511,10 @@ CREATE TABLE IF NOT EXISTS experiment_test_cases (
     experiment_id           BLOB NOT NULL,
     test_case_version_id    BLOB NOT NULL,
     generation_id           BLOB DEFAULT NULL,
+    radish_id               INTEGER DEFAULT NULL,
+    status                  TEXT DEFAULT 'pending',
     created                 DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    modified                DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (experiment_id, test_case_version_id),
 
     -- If an experiment is deleted, all of its test case associations are also deleted (cascade).

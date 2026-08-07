@@ -23,6 +23,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -155,7 +156,7 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 			return api.Error(http.StatusBadRequest, err, "could not parse experiment ID")
 		}
 
-		// TOOD: Should happen in the same transaction
+		// TODO: Should happen in the same transaction
 		var experimentTestCases []*models.TestCase
 		if experimentTestCases, err = s.store.ListTestCasesForExperiment(ctx, sql.NamedArg{Name: "experiment_id", Value: experimentID}, filter.New()); err != nil {
 			return s.ReplyStoreError(err, resource.TestCase)
@@ -733,6 +734,7 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 				etc := &models.ExperimentTestCase{
 					ExperimentID:      experimentID,
 					TestCaseVersionID: id,
+					Status:            status.Pending,
 				}
 				if _, err = tx.CreateExperimentTestCase(etc); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 					return err
@@ -815,11 +817,11 @@ func (s *Server) PromptRenderTestCaseVersion(ctx context.Context, c *gin.Context
 
 func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCaseVersion) (herr *errors.HTTPError) {
 	var (
-		err     error
-		in      *api.PromptRenderRequest
-		context horizon.Context
-		msgs    []horizon.Message
-		out     *api.RenderedPrompt
+		err   error
+		in    *api.PromptRenderRequest
+		input *horizon.Input
+		msgs  []horizon.Message
+		out   *api.RenderedPrompt
 	)
 
 	in = &api.PromptRenderRequest{}
@@ -832,11 +834,11 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	}
 
 	// Generate the rendered prompt.
-	if context, err = tc.Horizon(); err != nil {
+	if input, err = tc.Horizon(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not prepare test case context: test case is invalid")
 	}
 
-	if msgs, err = horizon.Render(in.Horizon(), context); err != nil {
+	if msgs, err = horizon.Render(in.Horizon(), input.Context); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not render prompts")
 	}
 

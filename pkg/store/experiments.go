@@ -6,10 +6,17 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
+	"go.rtnl.ai/x/rlog"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/tidal/store"
@@ -180,6 +187,167 @@ func (tx *Txn) DeleteExperiment(ulidOrSlug any) (sql.Result, error) {
 	return crud.Experiments.Delete(tx.Tx, arg)
 }
 
+const (
+	experimentStatusSQL = "SELECT status FROM experiments WHERE id=:id"
+	experimentInfoSQL   = `SELECT
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id) AS testcase_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='pending') AS pending_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='running') AS running_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='failed') AS failed_count,
+	(SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:id AND status='succeeded') AS completed_count
+	`
+	countExperimentTestCasesSQL = "SELECT COUNT(*) FROM experiment_test_cases WHERE experiment_id=:experiment_id"
+	updateExperimentStatusSQL   = "UPDATE experiments SET status=:status WHERE id=:id"
+)
+
+// UpdateExperimentStatus checks the status of an experiment and updates it according
+// to the statuses of all its associated test cases. This is a complex operation that
+// requires several queries, which is why it is a helper method on the store.
+func (tx *Txn) UpdateExperimentStatus(experimentID ulid.ULID) (err error) {
+	if b, ok := tx.Tx.(ExperimentStore); ok {
+		return b.UpdateExperimentStatus(experimentID)
+	}
+
+	// Check the current status of the experiment
+	var currentStatus enum.ExperimentStatus
+	if err = tx.QueryRow(experimentStatusSQL, sql.Named("id", experimentID)).Scan(&currentStatus); err != nil {
+		return err
+	}
+
+	// If the experiment is in draft state or is in a completed, errored, or archived state,
+	// there are no checks or further action that needs to be performed.
+	if currentStatus < enum.ExperimentStatusReady || currentStatus >= enum.ExperimentStatusCompleted {
+		return nil
+	}
+
+	// Check to see if all test cases have had generations
+	var testcases, pending, running, failed, completed int64
+	if err = tx.QueryRow(experimentInfoSQL, sql.Named("id", experimentID)).Scan(&testcases, &pending, &running, &failed, &completed); err != nil {
+		return err
+	}
+
+	// Determine the experiment status
+	if pending+running+failed+completed != testcases {
+		rlog.WarnAttrs(context.Background(), "experiment has test cases in an unexpected state", slog.Int64("testcases", testcases), slog.Int64("pending", pending), slog.Int64("running", running), slog.Int64("failed", failed), slog.Int64("completed", completed))
+	}
+
+	switch {
+	case pending > 0 || running > 0:
+		currentStatus = enum.ExperimentStatusActive
+	case failed > 0:
+		currentStatus = enum.ExperimentStatusError
+	case testcases > 0 && completed == testcases:
+		currentStatus = enum.ExperimentStatusReview
+	}
+
+	// TODO: advance experiments from review to completed when all reviews are complete.
+
+	if _, err = tx.Exec(updateExperimentStatusSQL, sql.Named("id", experimentID), sql.Named("status", currentStatus)); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// ExperimentReady returns true if an experiment has all of the elements required for
+// execution. Readiness checks that the status is Ready, that there is a an associated
+// model, that there is a context type, that the input and output modalities match the
+// models' modalities, that there is a renderer, that there are prompts, and that there
+// are at least one associated test case. Because of all of the association checks, this
+// function must be called in the database layer, not the API layer.
+//
+// NOTE: no errors are returned if the experiment is ready.
+func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
+	if b, ok := tx.Tx.(ExperimentStore); ok {
+		return b.ExperimentReady(experimentID)
+	}
+
+	var experiment *models.Experiment
+	if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+		return err
+	}
+
+	if experiment.Status != enum.ExperimentStatusReady {
+		return errors.ErrNotRunnableState
+	}
+
+	if !experiment.ModelID.Valid || experiment.ModelID.ULID.IsZero() {
+		return errors.ErrMissingModel
+	}
+
+	if !experiment.ContextType.Valid || experiment.ContextType.String == "" {
+		return errors.ErrMissingContextType
+	}
+
+	if experiment.InputModality.IsZero() {
+		return errors.ErrMissingInputModality
+	}
+
+	if experiment.OutputModality.IsZero() {
+		return errors.ErrMissingOutputModality
+	}
+
+	if experiment.Renderer == render.Unknown {
+		return errors.ErrMissingRenderer
+	}
+
+	if !experiment.Prompts.Valid || experiment.Prompts.JSONB.IsNull() {
+		return errors.ErrMissingPrompts
+	}
+
+	// Unmarshal the prompts to check if they are valid.
+	var prompts horizon.Prompts
+	if err = experiment.Prompts.JSONB.UnmarshalTo(&prompts); err != nil {
+		return errors.ErrMissingPrompts
+	}
+
+	if len(prompts) == 0 {
+		return errors.ErrMissingPrompts
+	}
+
+	for _, prompt := range prompts {
+		if prompt.Role == horizon.RoleUnknown || prompt.Template == "" {
+			return errors.ErrMissingPrompts
+		}
+	}
+
+	// Fetch the associated model to check its modalities.
+	var model *models.Model
+	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return errors.ErrMissingModel
+		}
+		return err
+	}
+
+	// Check the modalities
+	if model.InputModality.Valid {
+		// TODO: this should be an intersection of the modalities not straight equality.
+		if model.InputModality.Modality != experiment.InputModality {
+			return errors.ErrModalityMismatch
+		}
+	}
+
+	if model.OutputModality.Valid {
+		// TODO: this should be an intersection of the modalities not straight equality.
+		if model.OutputModality.Modality != experiment.OutputModality {
+			return errors.ErrModalityMismatch
+		}
+	}
+
+	// Count the test cases associated with the experiment.
+	var testcases int64
+	if err = tx.QueryRow(countExperimentTestCasesSQL, sql.Named("experiment_id", experimentID)).Scan(&testcases); err != nil {
+		return err
+	}
+
+	if testcases == 0 {
+		return errors.ErrNoTestCases
+	}
+
+	return nil
+}
+
 // --- Store Methods ---
 
 func (s *Store) ListExperiments(ctx context.Context, filter filter.ListFilter) (out []*models.Experiment, err error) {
@@ -243,6 +411,12 @@ func (s *Store) DeleteExperiment(ctx context.Context, ulidOrSlug any) error {
 	})
 }
 
+func (s *Store) UpdateExperimentStatus(ctx context.Context, experimentID ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateExperimentStatus(experimentID)
+	})
+}
+
 //===========================================================================
 // ExperimentTestCase
 //===========================================================================
@@ -263,11 +437,33 @@ func (tx *Txn) CreateExperimentTestCase(row *models.ExperimentTestCase) (sql.Res
 	return crud.ExperimentTestCases.Create(tx.Tx, row)
 }
 
-func (tx *Txn) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (*models.ExperimentTestCase, error) {
+func (tx *Txn) RetrieveExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (etc *models.ExperimentTestCase, err error) {
 	if b, ok := tx.Tx.(ExperimentTestCaseStore); ok {
 		return b.RetrieveExperimentTestCase(experimentID, testCaseVersionID)
 	}
-	return crud.ExperimentTestCases.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID))
+
+	// Fetch the experiment test case
+	if etc, err = crud.ExperimentTestCases.Retrieve(tx.Tx, sql.Named("experiment_id", experimentID), sql.Named("test_case_version_id", testCaseVersionID)); err != nil {
+		return nil, err
+	}
+
+	// Fetch the associated models
+	if etc.Experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+		return nil, err
+	}
+	if etc.Experiment.ModelID.Valid && !etc.Experiment.ModelID.ULID.IsZero() {
+		if etc.Experiment.Model, err = tx.RetrieveModel(etc.Experiment.ModelID.ULID); err != nil {
+			return nil, err
+		}
+	}
+	if etc.TestCaseVersion, err = tx.RetrieveTestCaseVersion(testCaseVersionID); err != nil {
+		return nil, err
+	}
+	if etc.TestCase, err = tx.RetrieveTestCase(etc.TestCaseVersion.TestCaseID); err != nil {
+		return nil, err
+	}
+
+	return etc, nil
 }
 
 func (tx *Txn) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {
@@ -275,6 +471,43 @@ func (tx *Txn) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {
 		return b.UpdateExperimentTestCase(row)
 	}
 	return crud.ExperimentTestCases.Update(tx.Tx, row)
+}
+
+// claimExperimentTestCaseGenerationSQL is the SQL statement used to claim a test
+// case generation task atomically.
+const claimExperimentTestCaseGenerationSQL = `
+		UPDATE experiment_test_cases
+		SET status=:status, radish_id=:radish_id, modified=:modified
+		WHERE experiment_id=:experiment_id
+		  AND test_case_version_id=:test_case_version_id
+		  AND (radish_id IS NULL OR radish_id=:claim_task_id)
+	`
+
+// ClaimExperimentTestCaseGeneration records taskID as the sole generation task
+// allowed to execute row. It returns false when another task has already claimed
+// the association.
+func (tx *Txn) ClaimExperimentTestCaseGeneration(row *models.ExperimentTestCase, taskID int64) (claimed bool, err error) {
+	row.Status = status.Running
+	row.RadishID = sql.NullInt64{Int64: taskID, Valid: true}
+	row.Prepare(tidal.Update)
+
+	var result sql.Result
+	if result, err = tx.Exec(claimExperimentTestCaseGenerationSQL,
+		sql.Named("status", row.Status),
+		sql.Named("radish_id", row.RadishID),
+		sql.Named("modified", row.Modified),
+		sql.Named("experiment_id", row.ExperimentID),
+		sql.Named("test_case_version_id", row.TestCaseVersionID),
+		sql.Named("claim_task_id", taskID),
+	); err != nil {
+		return false, err
+	}
+
+	var affected int64
+	if affected, err = result.RowsAffected(); err != nil {
+		return false, err
+	}
+	return affected == 1, nil
 }
 
 func (tx *Txn) DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (sql.Result, error) {

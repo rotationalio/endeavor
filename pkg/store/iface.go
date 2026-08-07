@@ -202,6 +202,8 @@ type ExperimentStore interface {
 	UpdateExperiment(*models.Experiment) error
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	DeleteExperiment(sql.NamedArg) (sql.Result, error)
+	UpdateExperimentStatus(ulid.ULID) error
+	ExperimentReady(ulid.ULID) error
 }
 
 type ExperimentTestCaseStore interface {

@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/ulid"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -25,9 +26,8 @@ var (
 
 // Task handler for a single task.
 type Handler struct {
-	agent  *horizon.Agent
-	task   horizon.Task
-	runner horizon.Runner
+	agent *horizon.Agent
+	task  horizon.Task
 }
 
 // Loads the set of task handlers from the source exporter.
@@ -49,18 +49,11 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 		}
 	}
 
-	// Create the temporary runner for these tasks.
-	// TODO: the runner should be the Endeavor runner here.
-	var runner horizon.Runner
-	if runner, err = LoadRunner(); err != nil {
-		return nil, err
-	}
-
 	// Load the tasks and create handlers for each task.
 	// TODO: how do we handle task versions?
 	handlers = make([]Handler, 0)
 	for task := range src.Tasks() {
-		handler := Handler{task: *task, runner: runner}
+		handler := Handler{task: *task}
 
 		// Attempt to find an agent associated with the task.
 		if agent, ok := agentIDs[task.ID]; !task.ID.IsZero() && ok {
@@ -166,8 +159,9 @@ func (h Handler) Handle(c *gin.Context) {
 		return
 	}
 
-	// Execute the runner on the task
-	if result, err = horizon.Run(ctx, &horizon.Input{Context: context}, &h.task, h.runner); err != nil {
+	// Execute the task with a fresh Gyro runner so it can resolve the persisted
+	// provider and record an independent generation for this request.
+	if result, err = gyro.Execute(ctx, &horizon.Input{Context: context}, &h.task); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Reply{Success: false, Error: "could not execute task"})
 		return

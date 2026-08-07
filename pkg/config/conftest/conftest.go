@@ -116,10 +116,6 @@ func Unmarked() config.Config {
 				DefaultSrc: []string{"http:"},
 			},
 		},
-		Inference: config.InferenceConfig{
-			EndpointURL: "mock://",
-			APIKey:      "apikey",
-		},
 		Horizon: horizon.Config{
 			RendererCacheSize: 4,
 		},
@@ -230,9 +226,9 @@ func RequireDatabaseURL(t *testing.T) string {
 	return RequireEnvVar(t, "ENDEAVOR_DATABASE_URL")
 }
 
-// OpenRouterAPIKey returns ENDEAVOR_INFERENCE_API_KEY when set ([LoadEnv] may load it from .env).
+// OpenRouterAPIKey returns ENDEAVOR_OPENROUTER_API_KEY when set ([LoadEnv] may load it from .env).
 func OpenRouterAPIKey() (key string, ok bool) {
-	return EnvVar("ENDEAVOR_INFERENCE_API_KEY")
+	return EnvVar("ENDEAVOR_OPENROUTER_API_KEY")
 }
 
 // RequireOpenRouterAPIKey returns [OpenRouterAPIKey]'s API key or fails the test immediately.
@@ -240,12 +236,12 @@ func OpenRouterAPIKey() (key string, ok bool) {
 // when not short, so missing configuration surfaces as a failure instead of a silent skip.
 func RequireOpenRouterAPIKey(t *testing.T) string {
 	t.Helper()
-	return RequireEnvVar(t, "ENDEAVOR_INFERENCE_API_KEY")
+	return RequireEnvVar(t, "ENDEAVOR_OPENROUTER_API_KEY")
 }
 
-// OpenRouterEndpointURL returns ENDEAVOR_INFERENCE_ENDPOINT_URL when set ([LoadEnv] may load it from .env).
+// OpenRouterEndpointURL returns ENDEAVOR_OPENROUTER_ENDPOINT_URL when set ([LoadEnv] may load it from .env).
 func OpenRouterEndpointURL() (url string, ok bool) {
-	return EnvVar("ENDEAVOR_INFERENCE_ENDPOINT_URL")
+	return EnvVar("ENDEAVOR_OPENROUTER_ENDPOINT_URL")
 }
 
 // RequireOpenRouterEndpointURL returns [OpenRouterEndpointURL]'s endpoint URL or fails the test immediately.
@@ -253,7 +249,7 @@ func OpenRouterEndpointURL() (url string, ok bool) {
 // when not short, so missing configuration surfaces as a failure instead of a silent skip.
 func RequireOpenRouterEndpointURL(t *testing.T) string {
 	t.Helper()
-	return RequireEnvVar(t, "ENDEAVOR_INFERENCE_ENDPOINT_URL")
+	return RequireEnvVar(t, "ENDEAVOR_OPENROUTER_ENDPOINT_URL")
 }
 
 // ---------------------------------------------------------------------------
@@ -304,8 +300,8 @@ func ModuleRoot(t *testing.T) (rootDir string) {
 // are omitted so tests do not point at the dev app database or mutate app coffer config.
 var dotEnvKeysForTests = []string{
 	"POSTGRES_DATABASE_URL",
-	"ENDEAVOR_INFERENCE_API_KEY",
-	"ENDEAVOR_INFERENCE_ENDPOINT_URL",
+	"ENDEAVOR_OPENROUTER_API_KEY",
+	"ENDEAVOR_OPENROUTER_ENDPOINT_URL",
 }
 
 // loadDotEnvKeys reads .env and sets only [dotEnvKeysForTests] in the process environment.
