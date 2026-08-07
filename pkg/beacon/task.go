@@ -62,11 +62,23 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 	task := info.Task
 	zipPath := task.ZipPath
 
-	var conf config.BeaconConfig
-	if cfg, gerr := config.Get(); gerr != nil {
+	var (
+		cfg  config.Config
+		conf config.BeaconConfig
+	)
+	if loaded, gerr := config.Get(); gerr != nil {
 		return gerr
 	} else {
-		conf = cfg.Tasks.Beacon
+		cfg = loaded
+		conf = loaded.Tasks.Beacon
+	}
+
+	// The worker remains registered even when refresh is disabled so that
+	// persisted tasks from an earlier configuration are consumed cleanly.
+	// Do not reschedule them: a zero TTL would otherwise create a hot loop.
+	if !cfg.Tasks.EnableLoader || !conf.RefreshEnabled() {
+		rlog.DebugAttrs(ctx, "beacon refresh: task ignored; refresh is disabled")
+		return nil
 	}
 
 	rlog.DebugAttrs(ctx, "beacon refresh: starting task")
@@ -120,16 +132,17 @@ func Initialize(reload func() error) error {
 			return
 		}
 
-		if !cfg.Tasks.EnableLoader || !cfg.Tasks.Beacon.RefreshEnabled() {
-			return
+		client = nil
+		if cfg.Tasks.Beacon.RefreshEnabled() {
+			if client, err = New(cfg.Tasks.Beacon); err != nil {
+				initErr = err
+				return
+			}
 		}
 
-		if client, err = New(cfg.Tasks.Beacon); err != nil {
-			initErr = err
+		if initErr = daikon.Register(&beaconRefreshWorker{}); initErr != nil {
 			return
 		}
-
-		initErr = daikon.Register(&beaconRefreshWorker{})
 	})
 	return initErr
 }
