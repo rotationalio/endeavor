@@ -21,6 +21,7 @@
                 <thead>
                     <tr>
                         <th>Model</th>
+                        <th>Slug</th>
                         <th>Author</th>
                         <th>Description</th>
                         <th>Modalities</th>
@@ -33,8 +34,11 @@
                     {{ range .Models }}
                         <tr>
                             <td>
-                                {{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}
+                                {{ if .Name }}
+                                <a href="/registry/{{ .ID }}">{{ .Name }}</a>
+                                {{ else }}&mdash;{{ end }}
                             </td>
+                            <td>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</td>
                             <td>{{ if .Author }}{{ .Author }}{{ else }}&mdash;{{ end }}</td>
                             <td>
                                 <!-- TODO: Add show more button -->
@@ -49,7 +53,11 @@
                             </td>
                             <td>{{ if .ContextSize }}{{ compact .ContextSize 0 }}{{ else }}&mdash;{{ end }}</td>
                             <td><span class="text-muted small">In</span> {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / <span class="text-muted small">Out</span> {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }}</td>
-                            <td>{{ if .APIType }}{{ .APIType.DisplayName }}{{ else }}&mdash;{{ end }}</td>
+                            <td>
+                                {{ if .APIType }}
+                                <span class="badge bg-primary">{{ .APIType.DisplayName }}</span>
+                                {{ else }}&mdash;{{ end }}
+                            </td>
                         </tr>
                     {{ end }}
                 </tbody>

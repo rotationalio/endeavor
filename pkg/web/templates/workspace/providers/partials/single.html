@@ -1,14 +1,12 @@
 {{ with .ProviderDetail }}
 <div>
   <div class="mb-4">
-    <div class="d-flex align-items-center gap-1 mb-1">
-      <div>
-        <div class="badge {{ .Status.BadgeColor }}">
-          <i class="{{ .Status.Icon }}"></i>
-          {{ .Status.Label }}
-        </div>
-        <h1 class="mb-0">{{ .Name }}</h1>
-      </div>
+    <div class="badge {{ .Status.BadgeColor }} mb-1">
+      <i class="{{ .Status.Icon }}"></i>
+      {{ .Status.Label }}
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <h1 class="mb-0">{{ .Name }}</h1>
       <div class="card-actions">
         <div class="dropdown position-relative">
           <a href="#" data-bs-toggle="dropdown" data-bs-display="static">

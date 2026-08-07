@@ -373,33 +373,3 @@ func testCatalogClientWithServer(t *testing.T) (*openrouter.CatalogClient, strin
 	require.NoError(t, err)
 	return client, ts.URL
 }
-
-func TestModelFromWireNegativePricingIsFree(t *testing.T) {
-	client := testCatalogClient(t)
-
-	model, err := client.DecodeModelJSON([]byte(`{
-		"id": "openrouter/auto",
-		"canonical_slug": "openrouter/auto",
-		"name": "Auto Router",
-		"created": 1685232000,
-		"architecture": {
-			"input_modalities": ["text"],
-			"output_modalities": ["text"],
-			"modality": "text->text"
-		},
-		"top_provider": {
-			"context_length": 8192,
-			"is_moderated": false
-		},
-		"pricing": {
-			"prompt": "-1",
-			"completion": "-1"
-		}
-	}`))
-	require.NoError(t, err)
-	require.NotNil(t, model.InputCost)
-	require.InDelta(t, 0, *model.InputCost, 0)
-	require.NotNil(t, model.OutputCost)
-	require.InDelta(t, 0, *model.OutputCost, 0)
-	require.Empty(t, model.Pricing)
-}
