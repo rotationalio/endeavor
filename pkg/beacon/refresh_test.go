@@ -83,7 +83,10 @@ func writeFixtureZip(path, slug string) error {
 		return err
 	}
 
-	if err = out.Task(&horizon.Task{Slug: slug}); err != nil {
+	if err = out.Task(&horizon.Task{
+		Slug:       slug,
+		Modalities: &horizon.Modalities{},
+	}); err != nil {
 		_ = out.Close()
 		return err
 	}

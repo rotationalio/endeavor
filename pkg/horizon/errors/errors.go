@@ -26,6 +26,8 @@ var (
 
 	// Task-related errors
 	ErrTaskArchiveBootstrapFailed = errors.New("horizon task archive bootstrap failed")
+	ErrTaskRequired               = errors.New("task is required")
+	ErrTaskModalitiesRequired     = errors.New("task modalities are required")
 
 	// Schema-related errors
 	ErrNoJSONSchema = errors.New("cannot derive JSON schema without schema data or URI")

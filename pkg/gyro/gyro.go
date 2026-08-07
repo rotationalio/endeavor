@@ -182,6 +182,10 @@ func (g *Gyro) ExecuteTask(ctx context.Context, input *horizon.Input, release *m
 // Gyro prepares the task by getting the provider and credentials from the database if
 // not set on the task itself. It then ensures that a client exists for the provider.
 func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
+	if err = task.Validate(); err != nil {
+		return err
+	}
+
 	if task.Provider == nil || task.Provider.IsZero() {
 		// Lookup the default provider from the database.
 		if task.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx); err != nil {
