@@ -1,3 +1,5 @@
+import { clearFormErrors } from "../main.js";
+
 export function initializeTestCaseModalEvents() {
   // Test Case Created Event Listener
   document.body.addEventListener("test_case-created", (e) => {
@@ -8,6 +10,7 @@ export function initializeTestCaseModalEvents() {
       createTestCaseModal.hide();
       elt.reset();
       $(elt).find("select.select2").val(null).trigger("change");
+      clearFormErrors(elt);
     }
   });
 
@@ -28,5 +31,6 @@ export function initializeTestCaseModalEvents() {
     const editModal = bootstrap.Modal.getInstance(document.getElementById("editModal"));
     editModal.hide();
     elt.reset();
+    clearFormErrors(elt);
   });
 }

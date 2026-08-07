@@ -1,8 +1,8 @@
 {{ $experimentID := .ExperimentID }}
 {{ with .TestCaseList }}
-<div hx-swap-oob="innerHTML:#testCasesButtons">
+{{/* <div hx-swap-oob="innerHTML:#testCasesButtons">
   {{ template "testcases_buttons" . }}
-</div>
+</div> */}}
 <section>
     {{ if .TestCases }}
     <div id="testCasesSelect" class="d-flex flex-column gap-2"

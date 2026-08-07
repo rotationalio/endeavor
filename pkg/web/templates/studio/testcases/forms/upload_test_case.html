@@ -1,25 +1,10 @@
 {{ define "uploadForm" }}
 <form
   id="testCaseUploadForm"
-  method="post"
-  enctype="multipart/form-data"
   hx-encoding="multipart/form-data"
   hx-post="/v2/testcases/upload"
   hx-swap="none"
->
-  {{ if .ID }}
-    <input type="hidden" name="task_id" value="{{ .ID }}">
-  {{ else if .Tasks }}
-    <div class="mb-4">
-      <label for="uploadTaskSelect" class="form-label fw-semibold input-label">Select a Task<span class="text-danger">*</span></label>
-      <select id="uploadTaskSelect" name="task_id" class="form-select select2" data-toggle="select2" data-placeholder="Select a task to add a test case" required>
-        <option></option>
-          {{ range .Tasks }}
-        <option value="{{ .ID }}">{{ .Name }}</option>
-          {{ end }}
-      </select>
-    </div>
-  {{ end }}
+  hx-vals="js:{task_id: '{{ .ID }}' || document.querySelector('.test-case-task.active')?.dataset.taskId || document.querySelector('#testCasesList')?.dataset.taskId}">
   <label for="uploadTestCasesForm" class="form-label fw-semibold input-label">Upload Test Cases<span class="text-danger">*</span></label>
   <div id="uploadTestCasesForm" class="mb-4">
     <div class="input-group">

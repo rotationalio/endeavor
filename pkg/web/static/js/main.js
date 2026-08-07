@@ -56,11 +56,10 @@ document.body.addEventListener('htmx:responseError', (e) => {
           status === 422 ||
           (status === 404 && target?.hasAttribute('data-error-404'));
 
-        // If jquery validate is used to validate form errors, don't display a toast.
+        // If jquery validate is used, don't display a toast, but still allow inline errors
         const elt = e.detail.elt
         const form = elt.closest('form');
-        if (form && $(form).data('validator')) return;
-
+        const hasValidator = form && $(form).data('validator');
 
         // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
         // display the error message inline.
@@ -92,7 +91,9 @@ document.body.addEventListener('htmx:responseError', (e) => {
           }
         }
 
-        // Otherwise, display a notification.
+        // Otherwise, display a notification (but skip toast for forms with jQuery validation).
+        if (hasValidator) return;
+        
         if (error?.error) {
           notyf.error("Error: " + error.error);
         } else {
@@ -110,7 +111,6 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
   if (!e.detail.successful) {
     return
   }
-
 
   // Only skip toast if the target element (not the triggering element) has data-stayopen="true"
   // This prevents toasts for validation requests but allows them for form submissions
@@ -185,6 +185,27 @@ export function formValidation(formID) {
   });
 }
 
+export function clearFormErrors(formElement) {
+  const errorElements = formElement.querySelectorAll('[data-error]');
+  if (errorElements.length > 0) {
+    errorElements.forEach(el => {
+      el.innerHTML = '';
+    });
+  }
+}
+
+// jQuery Validate only re-checks a field on focus, blur, keyup, and click. Select2 hides the
+// native select and renders its dropdown outside the form, so none of those fire and required
+// errors linger after a selection. Re-check the field on the change event Select2 dispatches.
+export function enableSelect2Validation(formSelector) {
+  $(document).on("change", `${formSelector} select.select2`, function () {
+    const validator = this.form ? $(this.form).data("validator") : null;
+    if (validator) {
+      validator.element(this);
+    }
+  });
+}
+
 export function getCookie(name) {
   const nameEQ = name + "=";
   const cookies = document.cookie.split(';');
@@ -223,6 +244,9 @@ $(document).on('hidden.bs.modal', '.modal', function () {
     $form.find('.error').removeClass('error');
     $form.find('.is-invalid').removeClass('is-invalid');
     $form.find('.is-valid').removeClass('is-valid');
+
+    // Clear inline error messages from data-error elements.
+    clearFormErrors($form[0]);
   }
 });
 
