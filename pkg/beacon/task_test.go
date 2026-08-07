@@ -14,7 +14,7 @@ import (
 // TestStartBackgroundRefreshDisabled verifies disabled refresh configurations are no-ops.
 func TestStartBackgroundRefreshDisabled(t *testing.T) {
 	t.Cleanup(config.Reset)
-	t.Cleanup(func() { beacon.Shutdown(context.Background()) })
+	t.Cleanup(func() { beacon.Shutdown() })
 	ctx := context.Background()
 
 	t.Run("loader disabled", func(t *testing.T) {

@@ -4,6 +4,7 @@ package beacon
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -19,7 +20,10 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-const kindBeaconRefresh = "beacon.refresh"
+const (
+	kindBeaconRefresh = "beacon.refresh"
+	taskTries         = 3 // number of times to retry the task before giving up
+)
 
 // tracer is the OpenTelemetry tracer used for Beacon refresh spans.
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/horizon/beacon")
@@ -38,8 +42,7 @@ var (
 
 // BeaconRefreshTask refreshes the Compass fixture archive from Beacon.
 type BeaconRefreshTask struct {
-	ZipPath    string `json:"zip_path"`
-	Generation uint64 `json:"generation"`
+	ZipPath string `json:"zip_path"`
 }
 
 func (t *BeaconRefreshTask) Kind() string { return kindBeaconRefresh }
@@ -49,7 +52,7 @@ type beaconRefreshWorker struct {
 }
 
 func (w *beaconRefreshWorker) Retry(info *radish.TaskInfo[*BeaconRefreshTask]) *radish.Retry {
-	if info.Attempts >= 2 {
+	if info.Attempts >= taskTries {
 		return &radish.Retry{Retry: false}
 	}
 	return nil
@@ -58,14 +61,6 @@ func (w *beaconRefreshWorker) Retry(info *radish.TaskInfo[*BeaconRefreshTask]) *
 func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*BeaconRefreshTask]) (err error) {
 	task := info.Task
 	zipPath := task.ZipPath
-
-	if info.Attempts <= 1 && daikon.IsStaleEpoch(task.Generation) {
-		rlog.DebugAttrs(ctx, "beacon refresh: skip stale refresh task",
-			slog.Uint64("generation", task.Generation),
-			slog.Uint64("current_generation", daikon.Epoch()),
-		)
-		return nil
-	}
 
 	var conf config.BeaconConfig
 	if cfg, gerr := config.Get(); gerr != nil {
@@ -82,12 +77,15 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 		))
 	defer func() { spanEnd("beacon refresh task completed", err) }()
 
-	if info.Attempts <= 1 {
-		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath, Generation: task.Generation}, time.Now().Add(conf.TTL)); err != nil {
-			rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", err))
-			return err
+	defer func() {
+		if _, scheduleErr := daikon.ScheduleOnlyOne(ctx, info, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(conf.TTL)); scheduleErr != nil {
+			if !errors.Is(scheduleErr, daikon.ErrHighlander) {
+				rlog.ErrorAttrs(ctx, "beacon refresh: could not schedule next refresh", slog.Any("err", scheduleErr))
+			} else {
+				rlog.DebugAttrs(ctx, "beacon refresh: another refresh was already scheduled but there can be only one")
+			}
 		}
-	}
+	}()
 
 	if err = RefreshCompassFixtures(ctx, client, zipPath); err != nil {
 		rlog.ErrorAttrs(ctx, "beacon refresh: fixture refresh failed", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))
@@ -152,7 +150,7 @@ func Start(ctx context.Context) (err error) {
 	}
 
 	startOnce.Do(func() {
-		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath, Generation: daikon.Epoch()}, time.Now().Add(60*time.Second)); err != nil {
+		if _, err = daikon.Schedule(ctx, &BeaconRefreshTask{ZipPath: zipPath}, time.Now().Add(60*time.Second), radish.OnlyOneReplace()); err != nil {
 			rlog.ErrorAttrs(ctx, "beacon refresh: could not queue first refresh", slog.Any("err", err))
 			return
 		}
@@ -162,9 +160,7 @@ func Start(ctx context.Context) (err error) {
 	return err
 }
 
-// Shutdown invalidates the beacon refresh epoch.
-func Shutdown(ctx context.Context) {
-	daikon.BumpEpoch()
+func Shutdown() {
 	initOnce = sync.Once{}
 	startOnce = sync.Once{}
 	initErr = nil
