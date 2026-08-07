@@ -204,20 +204,21 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 		return err
 	}
 
-	// Create the generation record from the task if not already created on the runner.
-	if r.generation == nil {
-		r.generation = &models.Generation{}
+	// Only executions with an explicit task-version or experiment association
+	// persist generations.
+	if r.generation != nil {
+		r.generation.InputModality = modality.NullModality{Modality: task.Modalities.Input, Valid: !task.Modalities.Input.IsZero()}
+		r.generation.OutputModality = modality.NullModality{Modality: task.Modalities.Output, Valid: !task.Modalities.Output.IsZero()}
 	}
-
-	// Prepare the generation row with the task information.
-	r.generation.InputModality = modality.NullModality{Modality: task.Modalities.Input, Valid: !task.Modalities.Input.IsZero()}
-	r.generation.OutputModality = modality.NullModality{Modality: task.Modalities.Output, Valid: !task.Modalities.Output.IsZero()}
 	return nil
 }
 
 // Store and preprocess the context before rendering the prompts.
 func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err error) {
-	if err = r.generation.Context.MarshalFrom(context); err != nil {
+	if r.generation != nil {
+		err = r.generation.Context.MarshalFrom(context)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return context, nil
@@ -225,18 +226,22 @@ func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err err
 
 // Execute an LLM generation or model inference request to the runner backend.
 func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (response *horizon.Response, err error) {
-	// Store the rendered prompt on the generation row.
-	if err = r.generation.Context.MarshalFrom(request.Input); err != nil {
-		return nil, err
+	if r.generation != nil {
+		// Store the rendered prompt on the generation row.
+		if err = r.generation.Context.MarshalFrom(request.Input); err != nil {
+			return nil, err
+		}
 	}
 
 	// Execute the generation request.
 	if response, err = r.provider.Generate(ctx, request); err != nil {
 		// If a generation error occurs (and only a generation error), then store that
 		// error on the generation row so that it is visible in the front-end UI.
-		r.generation.Error = sql.NullString{String: err.Error(), Valid: true}
-		if dberr := r.gyro.db.CreateGeneration(ctx, r.generation); dberr != nil {
-			rlog.ErrorContext(ctx, "failed to store generation error", slog.Any("error", dberr))
+		if r.generation != nil {
+			r.generation.Error = sql.NullString{String: err.Error(), Valid: true}
+			if dberr := r.gyro.db.CreateGeneration(ctx, r.generation); dberr != nil {
+				rlog.ErrorContext(ctx, "failed to store generation error", slog.Any("error", dberr))
+			}
 		}
 	}
 	return response, err
@@ -247,6 +252,10 @@ func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (respon
 //
 // Gyro saves the generation to the database as part of the finalization process.
 func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err error) {
+	if r.generation == nil {
+		return nil
+	}
+
 	if r.generation.OutputText, err = outputText(result.Output); err != nil {
 		return err
 	}

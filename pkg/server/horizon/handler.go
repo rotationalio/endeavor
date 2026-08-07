@@ -176,8 +176,7 @@ func (h Handler) Handle(c *gin.Context) {
 		return
 	}
 
-	// Execute the task with a fresh Gyro runner so it can resolve the persisted
-	// provider and record an independent generation for this request.
+	// Execute the task with gyro and no persistence for the generation.
 	if result, err = gyro.Execute(ctx, &horizon.Input{Context: context}, &h.task); err != nil {
 		c.Error(err)
 		c.JSON(http.StatusInternalServerError, api.Reply{Success: false, Error: "could not execute task"})
