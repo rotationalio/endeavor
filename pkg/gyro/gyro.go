@@ -53,13 +53,20 @@ func Init(db *store.Store) error {
 	return nil
 }
 
-// Close the gyro singleton so that it can no longer be used.
-func Close() {
+// Shutdown clears the gyro singleton and resets its task worker registration so a
+// subsequent server initialization can register workers with a new Daikon instance.
+func Shutdown() {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
 	// Clear the singleton to ensure the garbage collector can reclaim the memory.
 	gyro = nil
+	registerOnce = sync.Once{}
+}
+
+// Close is a backward-compatible alias for Shutdown.
+func Close() {
+	Shutdown()
 }
 
 // Execute the Horizon task against the input using the gyro runner.

@@ -318,6 +318,10 @@ func (s *Server) Shutdown() (err error) {
 	// Stop background workers before shutting down the resources they use.
 	daikon.Shutdown()
 
+	// Clear Gyro after its workers have stopped and reset task registration for a
+	// subsequent server initialization.
+	gyro.Shutdown()
+
 	// Shutdown the MCP subsystem after the task queue has stopped.
 	mcp.Shutdown()
 
