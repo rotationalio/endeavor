@@ -11,7 +11,9 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -19,6 +21,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -621,9 +624,67 @@ func (s *Server) CreateCompassExperiments(ctx context.Context, c *gin.Context) *
 		}
 	}
 
-	// Store experiments in the database.
-	if err = s.store.CreateExperiments(ctx, prepared); err != nil {
+	// Create each experiment with the task's current test case versions, then
+	// verify it is runnable before scheduling its generation tasks.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (terr error) {
+		testCaseVersionIDs := make(map[ulid.ULID][]ulid.ULID, len(seenTask))
+		for taskID := range seenTask {
+			var cursor tidal.Cursor[*models.TaskTestCase]
+			if cursor, terr = tx.ListTaskTestCases(filter.Where("task_id", filter.Eq, taskID)); terr != nil {
+				return terr
+			}
+
+			var associations []*models.TaskTestCase
+			if associations, terr = cursor.List(); terr != nil {
+				_ = cursor.CloseRows()
+				return terr
+			}
+			if terr = cursor.CloseRows(); terr != nil {
+				return terr
+			}
+
+			for _, association := range associations {
+				var testCase *models.TestCase
+				if testCase, terr = tx.RetrieveTestCase(association.TestCaseID); terr != nil {
+					return terr
+				}
+				if testCase.Latest != nil {
+					testCaseVersionIDs[taskID] = append(testCaseVersionIDs[taskID], testCase.Latest.ID)
+				}
+			}
+		}
+
+		for _, experiment := range prepared {
+			if _, terr = tx.CreateExperiment(experiment); terr != nil {
+				return terr
+			}
+
+			for _, testCaseVersionID := range testCaseVersionIDs[experiment.TaskID] {
+				if _, terr = tx.CreateExperimentTestCase(&models.ExperimentTestCase{
+					ExperimentID:      experiment.ID,
+					TestCaseVersionID: testCaseVersionID,
+				}); terr != nil {
+					return terr
+				}
+			}
+
+			if terr = tx.ExperimentReady(experiment.ID); terr != nil {
+				return terr
+			}
+		}
+		return nil
+	}); err != nil {
+		var notReady errors.ExperimentNotReady
+		if errors.As(err, &notReady) {
+			return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
+		}
 		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	for _, experiment := range prepared {
+		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+		}
 	}
 
 	// Redirect to the agent detail page.
