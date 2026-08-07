@@ -67,7 +67,7 @@ var _ Client = &Compassv1{}
 const domainExtractionEP = "/api/compass/domain-extraction"
 
 func (c *Compassv1) GenerateDomain(ctx context.Context, in *GenerateDomainRequest) (out *GenerateDomainResponse, err error) {
-	if err = c.Create(ctx, domainExtractionEP, in, &out); err != nil {
+	if err = c.CreateWithBackoff(ctx, domainExtractionEP, in, &out); err != nil {
 		return nil, err
 	}
 
@@ -77,7 +77,7 @@ func (c *Compassv1) GenerateDomain(ctx context.Context, in *GenerateDomainReques
 const previewAgentEP = "/api/compass/define-business-objective"
 
 func (c *Compassv1) GenerateAgentPreview(ctx context.Context, in *GenerateAgentPreviewRequest) (out *GenerateAgentPreviewResponse, err error) {
-	if err = c.Create(ctx, previewAgentEP, in, &out); err != nil {
+	if err = c.CreateWithBackoff(ctx, previewAgentEP, in, &out); err != nil {
 		return nil, err
 	}
 
@@ -87,7 +87,7 @@ func (c *Compassv1) GenerateAgentPreview(ctx context.Context, in *GenerateAgentP
 const createTasksAndMetricsEP = "/api/compass/create-tasks-and-metrics"
 
 func (c *Compassv1) GenerateTasksAndMetrics(ctx context.Context, in *GenerateTasksAndMetricsRequest) (out *GenerateTasksAndMetricsResponse, err error) {
-	if err = c.Create(ctx, createTasksAndMetricsEP, in, &out); err != nil {
+	if err = c.CreateWithBackoff(ctx, createTasksAndMetricsEP, in, &out); err != nil {
 		return nil, err
 	}
 
@@ -97,7 +97,7 @@ func (c *Compassv1) GenerateTasksAndMetrics(ctx context.Context, in *GenerateTas
 const testCasesEP = "/api/compass/test-case-generation"
 
 func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCasesRequest) (out *GenerateTestCasesResponse, err error) {
-	if err = c.Create(ctx, testCasesEP, in, &out); err != nil {
+	if err = c.CreateWithBackoff(ctx, testCasesEP, in, &out); err != nil {
 		return nil, err
 	}
 
@@ -107,7 +107,7 @@ func (c *Compassv1) GenerateTestCases(ctx context.Context, in *GenerateTestCases
 const experimentationEP = "/api/compass/experimentation"
 
 func (c *Compassv1) GenerateExperiments(ctx context.Context, in *GenerateExperimentsRequest) (out *GenerateExperimentsResponse, err error) {
-	if err = c.Create(ctx, experimentationEP, in, &out); err != nil {
+	if err = c.CreateWithBackoff(ctx, experimentationEP, in, &out); err != nil {
 		return nil, err
 	}
 
@@ -161,7 +161,9 @@ func (c *Compassv1) CreateWithBackoff(ctx context.Context, endpoint string, in, 
 			return RequestError(err, errors.New("max retries exceeded"))
 		}
 
-		time.Sleep(c.backoff.Delay(attempts))
+		if c.backoff != nil {
+			time.Sleep(c.backoff.Delay(attempts))
+		}
 	}
 }
 
