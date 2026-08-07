@@ -81,3 +81,8 @@ psql -c "ALTER TABLE experiments ADD COLUMN IF NOT EXISTS output_types JSONB DEF
 psql -c "ALTER TABLE generations DROP COLUMN IF EXISTS prompt"
 psql -c "ALTER TABLE generations ADD COLUMN IF NOT EXISTS prompt JSONB DEFAULT NULL"
 psql -c "ALTER TABLE generations ADD COLUMN IF NOT EXISTS model JSONB DEFAULT NULL"
+
+# Modify experiment_test_cases table to add radish_id and status columns
+psql -c "ALTER TABLE experiment_test_cases ADD COLUMN IF NOT EXISTS radish_id BIGINT DEFAULT NULL"
+psql -c "ALTER TABLE experiment_test_cases ADD COLUMN IF NOT EXISTS status enumify DEFAULT 'pending'::enumify"
+psql -c "ALTER TABLE experiment_test_cases ADD COLUMN IF NOT EXISTS modified TIMESTAMPTZ NOT NULL DEFAULT NOW()"

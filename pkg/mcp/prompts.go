@@ -11,7 +11,6 @@ import (
 
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/inference/ai"
 	"go.rtnl.ai/endeavor/pkg/mcp/session"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -102,7 +101,7 @@ func ListPrompts(ctx context.Context, integration *models.Integration) (prompts 
 }
 
 // GetPrompt fetches an MCP prompt with optional arguments.
-func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[string]string) (result []*ai.ChatMessage, err error) {
+func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[string]string) (result horizon.Prompts, err error) {
 	var (
 		client *Client
 		res    *mcpsdk.GetPromptResult
@@ -126,7 +125,7 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 	}
 
 	// Fetches the prompt from the MCP server for the integration using a read lock.
-	result, err = session.RunWithSessionRLock(&client.session, func(session *mcpsdk.ClientSession) ([]*ai.ChatMessage, error) {
+	result, err = session.RunWithSessionRLock(&client.session, func(session *mcpsdk.ClientSession) (horizon.Prompts, error) {
 		// Fetch prompt from the server.
 		params := &mcpsdk.GetPromptParams{
 			Name:      prompt.Name,
@@ -137,12 +136,14 @@ func GetPrompt(ctx context.Context, prompt *models.MCPPrompt, arguments map[stri
 		}
 
 		// Turn MCP prompt messages into our chat messages (text content only).
-		for _, msg := range res.Messages {
+		result = make(horizon.Prompts, 0, len(res.Messages))
+		for i, msg := range res.Messages {
 			if text, ok := msg.Content.(*mcpsdk.TextContent); ok {
 				roletype, _ := horizon.ParseRole(msg.Role)
-				result = append(result, &ai.ChatMessage{
-					Role:    roletype,
-					Content: text.Text,
+				result = append(result, horizon.Prompt{
+					Index:    uint(i),
+					Role:     roletype,
+					Template: text.Text,
 				})
 			}
 		}

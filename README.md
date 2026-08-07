@@ -26,7 +26,7 @@ Self-hosted model support and orchestration integrations coming Summer 2025.
 
 ## Getting Started
 
-OpenRouter is the default inference service for Endeavor. To use Endeavor locally, you should first create an API key from [OpenRouter](https://openrouter.ai/). Then, create a `.env` file in the same directory as `docker-compose.yaml` and put your API key there.
+OpenRouter environment variables are used by live tests and selected CLI migration tools. They do not configure the providers used to run Endeavor experiments: configure experiment providers and their credentials in the Endeavor UI instead. If you need the test or CLI integration, create an API key from [OpenRouter](https://openrouter.ai/) and add it to a `.env` file in the same directory as `docker-compose.yaml`.
 
 ```shell
 cp .env.template .env
@@ -35,9 +35,9 @@ cp .env.template .env
 in `.env`:
 
 ```shell
-# Inference client
-ENDEAVOR_INFERENCE_ENDPOINT_URL=https://openrouter.ai/api/v1
-ENDEAVOR_INFERENCE_API_KEY=your_api_key_here
+# OpenRouter
+ENDEAVOR_OPENROUTER_ENDPOINT_URL=https://openrouter.ai/api/v1
+ENDEAVOR_OPENROUTER_API_KEY=your_api_key_here
 ```
 
 ### Local Development
@@ -181,7 +181,7 @@ This command will prompt you to type in your password and confirm it; at which p
 
 ### Integration tests
 
-`conftest.LoadEnv` applies a small **allowlist** from your `.env`: `POSTGRES_DATABASE_URL` (Postgres test DSN on port `6543`), `ENDEAVOR_INFERENCE_API_KEY`, and `ENDEAVOR_INFERENCE_ENDPOINT_URL`. It does **not** load `ENDEAVOR_DATABASE_URL`, blobs paths, or other app runtime config.
+`conftest.LoadEnv` applies a small **allowlist** from your `.env`: `POSTGRES_DATABASE_URL` (Postgres test DSN on port `6543`), `ENDEAVOR_OPENROUTER_API_KEY`, and `ENDEAVOR_OPENROUTER_ENDPOINT_URL`. It does **not** load `ENDEAVOR_DATABASE_URL`, blobs paths, or other app runtime config.
 
 #### Writing DB-backed tests with `conftest`
 

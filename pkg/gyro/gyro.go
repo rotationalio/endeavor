@@ -14,6 +14,8 @@ package gyro
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"log/slog"
 	"sync"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -24,6 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Global accessors for a gyro singleton.
@@ -38,22 +41,33 @@ var (
 
 // Init the gyro singleton with a store to handle database operations. If the gyro
 // package is already initialized, it will be cleared and the new store will be used.
-func Init(db *store.Store) {
+func Init(db *store.Store) error {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
 	// Clear the original singleton to ensure the garbage collector can reclaim the memory.
 	gyro = nil
 	gyro = &Gyro{db: db}
+
+	// Register the gyro task workers (note this will happen the first call using sync.Once)
+	registerWorkers()
+	return nil
 }
 
-// Close the gyro singleton so that it can no longer be used.
-func Close() {
+// Shutdown clears the gyro singleton and resets its task worker registration so a
+// subsequent server initialization can register workers with a new Daikon instance.
+func Shutdown() {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
 	// Clear the singleton to ensure the garbage collector can reclaim the memory.
 	gyro = nil
+	registerOnce = sync.Once{}
+}
+
+// Close is a backward-compatible alias for Shutdown.
+func Close() {
+	Shutdown()
 }
 
 // Execute the Horizon task against the input using the gyro runner.
@@ -79,6 +93,18 @@ type Gyro struct {
 	db *store.Store
 }
 
+// Execute runs a Horizon task with the initialized Gyro singleton. Its runner
+// resolves the persisted default provider when the task has none.
+func Execute(ctx context.Context, input *horizon.Input, task *horizon.Task) (*horizon.Result, error) {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+
+	if gyro == nil {
+		return nil, errors.ErrGyroNotInitialized
+	}
+	return gyro.Execute(ctx, input, task)
+}
+
 type Runner struct {
 	gyro       *Gyro              // Reference to parent to access the store
 	provider   *client.Provider   // The provider client to use for inference (should be a pointer to avoid copying)
@@ -96,16 +122,39 @@ func (g *Gyro) Execute(ctx context.Context, input *horizon.Input, task *horizon.
 }
 
 // Execute the Endeavor experiment against the input using the gyro runner.
-func (g *Gyro) ExecuteExperiment(ctx context.Context, input *horizon.Input, experiment *models.Experiment) (result *horizon.Result, err error) {
-	task := experiment.Horizon()
+func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTestCase) (generation *models.Generation, err error) {
+	// Check if the experiment test case can be executed.
+	if etc.Experiment == nil || etc.TestCaseVersion == nil || etc.TestCase == nil || etc.Experiment.Model == nil {
+		return nil, errors.ErrCannotExecuteExperiment
+	}
+
+	// Create the runner with the gyro reference.
 	runner := &Runner{gyro: g}
+	task := etc.Experiment.Horizon()
 
 	// Ensure that the generation row is created with the experiment ID.
 	runner.generation = &models.Generation{
-		ExperimentID: ulid.NullULID{ULID: experiment.ID, Valid: !experiment.ID.IsZero()},
+		ExperimentID: ulid.NullULID{ULID: etc.Experiment.ID, Valid: !etc.Experiment.ID.IsZero()},
 	}
 
-	return horizon.Run(ctx, input, task, runner)
+	// Add the title from the test case if available.
+	if etc.TestCase != nil && etc.TestCase.Title != "" {
+		runner.generation.Title = sql.NullString{String: etc.TestCase.Title, Valid: true}
+	}
+
+	var input *horizon.Input
+	if input, err = etc.TestCaseVersion.Horizon(); err != nil {
+		return runner.generation, err
+	}
+
+	// The ExperimentGenerator does not need the result of the horizon run since the
+	// Gyro runner will save the generation to the database. The ID of the generation
+	// is returned to the caller to allow the ExperimentGenerator to track the
+	// generation. This is returned even on error
+	if _, err = horizon.Run(ctx, input, task, runner); err != nil {
+		return runner.generation, err
+	}
+	return runner.generation, nil
 }
 
 // Execute the Endeavor task release against the input using the gyro runner.
@@ -134,6 +183,10 @@ func (g *Gyro) ExecuteTask(ctx context.Context, input *horizon.Input, release *m
 // Gyro prepares the task by getting the provider and credentials from the database if
 // not set on the task itself. It then ensures that a client exists for the provider.
 func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
+	if err = task.Validate(); err != nil {
+		return err
+	}
+
 	if task.Provider == nil || task.Provider.IsZero() {
 		// Lookup the default provider from the database.
 		if task.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx); err != nil {
@@ -151,34 +204,47 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 		return err
 	}
 
-	// Create the generation record from the task if not already created on the runner.
-	if r.generation == nil {
-		r.generation = &models.Generation{}
+	// Only executions with an explicit task-version or experiment association
+	// persist generations.
+	if r.generation != nil {
+		r.generation.InputModality = modality.NullModality{Modality: task.Modalities.Input, Valid: !task.Modalities.Input.IsZero()}
+		r.generation.OutputModality = modality.NullModality{Modality: task.Modalities.Output, Valid: !task.Modalities.Output.IsZero()}
 	}
-
-	// Prepare the generation row with the task information.
-	r.generation.InputModality = modality.NullModality{Modality: task.Modalities.Input, Valid: !task.Modalities.Input.IsZero()}
-	r.generation.OutputModality = modality.NullModality{Modality: task.Modalities.Output, Valid: !task.Modalities.Output.IsZero()}
 	return nil
 }
 
 // Store and preprocess the context before rendering the prompts.
 func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err error) {
-	if err = r.generation.Context.MarshalFrom(context); err != nil {
+	if r.generation != nil {
+		err = r.generation.Context.MarshalFrom(context)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return context, nil
 }
 
 // Execute an LLM generation or model inference request to the runner backend.
-func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (_ *horizon.Response, err error) {
-	// Store the rendered prompt on the generation row.
-	if err = r.generation.Context.MarshalFrom(request.Input); err != nil {
-		return nil, err
+func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (response *horizon.Response, err error) {
+	if r.generation != nil {
+		// Store the rendered prompt on the generation row.
+		if err = r.generation.Context.MarshalFrom(request.Input); err != nil {
+			return nil, err
+		}
 	}
 
 	// Execute the generation request.
-	return r.provider.Generate(ctx, request)
+	if response, err = r.provider.Generate(ctx, request); err != nil {
+		// If a generation error occurs (and only a generation error), then store that
+		// error on the generation row so that it is visible in the front-end UI.
+		if r.generation != nil {
+			r.generation.Error = sql.NullString{String: err.Error(), Valid: true}
+			if dberr := r.gyro.db.CreateGeneration(ctx, r.generation); dberr != nil {
+				rlog.ErrorContext(ctx, "failed to store generation error", slog.Any("error", dberr))
+			}
+		}
+	}
+	return response, err
 }
 
 // The finalize method will always be called last allowing the runner to perform any
@@ -186,9 +252,13 @@ func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (_ *hor
 //
 // Gyro saves the generation to the database as part of the finalization process.
 func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err error) {
-	// TODO: handle other mime types and better attachment handling.
-	// TODO: do not panic if the output is not a string.
-	r.generation.OutputText = sql.NullString{String: result.Output.(string), Valid: result.Output != nil}
+	if r.generation == nil {
+		return nil
+	}
+
+	if r.generation.OutputText, err = outputText(result.Output); err != nil {
+		return err
+	}
 
 	// Store the model configuration
 	if err = r.generation.Model.MarshalFrom(result.LLM); err != nil {
@@ -219,4 +289,29 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 
 		return nil
 	})
+}
+
+// outputText converts a Horizon result into the text stored on a generation.
+// Structured JSON results are represented by horizon as json.RawMessage, while
+// plain text results are represented as strings.
+// TODO: handle this better, probably
+func outputText(output any) (sql.NullString, error) {
+	if output == nil {
+		return sql.NullString{}, nil
+	}
+
+	switch output := output.(type) {
+	case string:
+		return sql.NullString{String: output, Valid: true}, nil
+	case json.RawMessage:
+		return sql.NullString{String: string(output), Valid: true}, nil
+	case []byte:
+		return sql.NullString{String: string(output), Valid: true}, nil
+	default:
+		data, err := json.Marshal(output)
+		if err != nil {
+			return sql.NullString{}, err
+		}
+		return sql.NullString{String: string(data), Valid: true}, nil
+	}
 }

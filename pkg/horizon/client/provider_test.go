@@ -110,22 +110,15 @@ func TestNewProvider_InvalidConfigNotCached(t *testing.T) {
 }
 
 // TestCheckConnectivity_OpenRouter runs a live catalog and inference connectivity
-// check against OpenRouter when ENDEAVOR_INFERENCE_API_KEY is set.
+// check against OpenRouter with the required OpenRouter environment configuration.
 func TestCheckConnectivity_OpenRouter(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping live OpenRouter connectivity test in short mode")
 	}
 
 	conftest.LoadEnv(t)
-	apiKey, ok := conftest.OpenRouterAPIKey()
-	if !ok {
-		t.Skip("set ENDEAVOR_INFERENCE_API_KEY to run live OpenRouter connectivity test")
-	}
-
-	endpoint, ok := conftest.OpenRouterEndpointURL()
-	if !ok {
-		endpoint = "https://openrouter.ai/api/v1"
-	}
+	apiKey := conftest.RequireOpenRouterAPIKey(t)
+	endpoint := conftest.RequireOpenRouterEndpointURL(t)
 
 	t.Cleanup(func() { client.ResetProviderCacheForTest(t) })
 

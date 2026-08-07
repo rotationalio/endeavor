@@ -8,8 +8,10 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -135,19 +137,41 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// TODO: need to handle ErrDBReference for Model slugs/IDs.
-		_, err = tx.CreateExperiment(experiment)
-		return err
+		if _, err = tx.CreateExperiment(experiment); err != nil {
+			return err
+		}
 
-		// TODO: if the experiment is marked as ready, check if it can be run. If not,
+		// If the experiment is marked as ready, check if it can be run. If not,
 		// rollback the transaction and return an error. Note: readiness must be done
 		// in the database layer, not the API layer.
+		if experiment.Status == enum.ExperimentStatusReady {
+			if err = tx.ExperimentReady(experiment.ID); err != nil {
+				var notReady errors.ExperimentNotReady
+				if errors.As(err, &notReady) {
+					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
+				}
+				return err
+			}
+		}
+
+		return nil
 	}); err != nil {
-		return s.ReplyStoreError(err, resource.Experiment)
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
 	}
 
 	telemetry.IncrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
-	// TODO: schedule the experiment to run if it is marked as ready.
+	// Schedule the experiment to run if it is marked as ready.
+	if experiment.Status == enum.ExperimentStatusReady {
+		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+		}
+	}
 
 	// Depending on the state of the experiment, redirect to the appropriate view.
 	if htmx.IsHTMXRequest(c) {
@@ -219,11 +243,12 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 // slug, and description can be changed via a PATCH request.
 func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err        error
-		id         any
-		in         *api.Experiment
-		experiment *models.Experiment
-		oldSlug    string
+		err            error
+		id             any
+		in             *api.Experiment
+		experiment     *models.Experiment
+		oldSlug        string
+		shouldSchedule bool
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -242,12 +267,13 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	// can be updated or not.
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
 		// Retrieve the current experiment from the database.
-		// TODO: only retrieve the experiment ID and status from the database, not the entire experiment.
 		if experiment, err = tx.RetrieveExperiment(id); err != nil {
 			return err
 		}
+
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
+		previousStatus := experiment.Status
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -280,11 +306,28 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// Apply the update to the experiment in the database.
-		return tx.UpdateExperiment(experiment)
+		if err = tx.UpdateExperiment(experiment); err != nil {
+			return err
+		}
 
-		// TODO: if the experiment is marked as ready, check if it can be run. If not,
+		// If the experiment is marked as ready, check if it can be run. If not,
 		// rollback the transaction and return an error. Note: readiness must be done
 		// in the database layer, not the API layer.
+		if experiment.Status == enum.ExperimentStatusReady {
+			if err = tx.ExperimentReady(experiment.ID); err != nil {
+				var notReady errors.ExperimentNotReady
+				if errors.As(err, &notReady) {
+					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
+				}
+				return err
+			}
+		}
+
+		// Schedule on the first transition to ready.
+		shouldSchedule = shouldScheduleExperiment(previousStatus, experiment.Status)
+
+		// Commit the changes to the experiment.
+		return nil
 	}); err != nil {
 		switch e := err.(type) {
 		case *errors.HTTPError:
@@ -294,7 +337,12 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	// TODO: schedule the experiment to run if it is marked as ready.
+	// Schedule only when a draft experiment first transitions to ready.
+	if shouldSchedule {
+		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
+		}
+	}
 
 	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {
@@ -324,6 +372,12 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 	c.JSON(http.StatusOK, api.NewExperiment(experiment))
 	return nil
+}
+
+// shouldScheduleExperiment reports whether an update first makes an experiment ready
+// to run. Subsequent edits must not enqueue duplicate generation tasks.
+func shouldScheduleExperiment(previous, current enum.ExperimentStatus) bool {
+	return previous == enum.ExperimentStatusDraft && current == enum.ExperimentStatusReady
 }
 
 func (s *Server) DeleteExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {

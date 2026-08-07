@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 )
@@ -54,6 +55,11 @@ func (s *Server) HTTPHandler() http.Handler {
 // Routes returns the registered routes for server integration tests.
 func (s *Server) Routes() []gin.RouteInfo {
 	return s.router.Routes()
+}
+
+// ShouldScheduleExperimentForTest exposes experiment scheduling decisions to external tests.
+func ShouldScheduleExperimentForTest(previous, current enum.ExperimentStatus) bool {
+	return shouldScheduleExperiment(previous, current)
 }
 
 //=============================================================================

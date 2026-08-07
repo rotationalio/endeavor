@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -44,20 +45,12 @@ type Experiment struct {
 	Prompts        fields.NullJSONB
 	Parameters     fields.NullJSONB
 
-	// Usage can be fetched on detail retrieval and added to the model
-	Usage *Usage
-
-	// TODO: These associations should not be fetched on detail retrieval?
+	// Associations are fetched on detail retrieval and added to the model
+	Usage        *Usage
 	Task         *Task
 	Model        *Model
 	InputSchema  *Schema
 	OutputSchema *Schema
-
-	// TODO: How do we handle these m2m associations from the API?
-	TestCases    []*ExperimentTestCase
-	MCPPrompts   []*ExperimentPrompt
-	MCPResources []*ExperimentResource
-	MCPTools     []*ExperimentTool
 }
 
 var (
@@ -293,7 +286,15 @@ type ExperimentTestCase struct {
 	ExperimentID      ulid.ULID
 	TestCaseVersionID ulid.ULID
 	GenerationID      ulid.NullULID
+	RadishID          sql.NullInt64
+	Status            status.Status
 	Created           fields.Timestamp
+	Modified          fields.Timestamp
+
+	// Associated models that are fetched on RetrieveExperimentTestCase
+	Experiment      *Experiment
+	TestCase        *TestCase // NOTE: if thi sis retrieved on TestCaseVersion, then we should remove this
+	TestCaseVersion *TestCaseVersion
 }
 
 var (
@@ -301,11 +302,14 @@ var (
 	_ tidal.Preparer = (*ExperimentTestCase)(nil)
 )
 
-var experimentTestCaseFields = [4]string{
+var experimentTestCaseFields = [7]string{
 	"experiment_id",
 	"test_case_version_id",
 	"generation_id",
+	"radish_id",
+	"status",
 	"created",
+	"modified",
 }
 
 func (e *ExperimentTestCase) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
@@ -313,7 +317,10 @@ func (e *ExperimentTestCase) Scan(_ tidal.Operation, scanner tidal.Scanner) erro
 		&e.ExperimentID,
 		&e.TestCaseVersionID,
 		&e.GenerationID,
+		&e.RadishID,
+		&e.Status,
 		&e.Created,
+		&e.Modified,
 	)
 }
 
@@ -326,7 +333,10 @@ func (e *ExperimentTestCase) Params(op tidal.Operation) []sql.NamedArg {
 	case tidal.Update:
 		return []sql.NamedArg{
 			{Name: "generation_id", Value: e.GenerationID},
+			{Name: "radish_id", Value: e.RadishID},
+			{Name: "status", Value: e.Status},
 			{Name: "experiment_id", Value: e.ExperimentID},
+			{Name: "modified", Value: e.Modified},
 			{Name: "test_case_version_id", Value: e.TestCaseVersionID},
 		}
 	default:
@@ -334,14 +344,25 @@ func (e *ExperimentTestCase) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "experiment_id", Value: e.ExperimentID},
 			{Name: "test_case_version_id", Value: e.TestCaseVersionID},
 			{Name: "generation_id", Value: e.GenerationID},
+			{Name: "radish_id", Value: e.RadishID},
+			{Name: "status", Value: e.Status},
 			{Name: "created", Value: e.Created},
+			{Name: "modified", Value: e.Modified},
 		}
 	}
 }
 
 func (e *ExperimentTestCase) Prepare(op tidal.Operation) {
-	if op == tidal.Create && e.Created.IsZero() {
+	switch op {
+	case tidal.Create:
 		e.Created = fields.TimeNow()
+		e.Modified = e.Created
+	case tidal.Update:
+		e.Modified = fields.TimeNow()
+	}
+
+	if e.Status == status.Unknown {
+		e.Status = status.Pending
 	}
 }
 

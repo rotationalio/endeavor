@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -100,6 +101,66 @@ func (s *storeSuite) TestExperimentIDMethods() {
 	s.Run("invalid identifier delete", func() {
 		require.ErrorIs(t, s.Store.DeleteExperiment(ctx, bad), errors.ErrInvalidIdentifier)
 	})
+}
+
+func (s *storeSuite) TestRetrieveExperimentTestCaseLoadsExecutionResources() {
+	ctx := s.Context()
+	require := s.Require()
+
+	association := suite.NewExperimentTestCase()
+	require.NoError(s.Store.CreateExperimentTestCase(ctx, association))
+
+	retrieved, err := s.Store.RetrieveExperimentTestCase(ctx, association.ExperimentID, association.TestCaseVersionID)
+	require.NoError(err)
+	require.NotNil(retrieved.Experiment)
+	require.NotNil(retrieved.Experiment.Model)
+	require.Equal(suite.ModelID, retrieved.Experiment.Model.ID)
+	require.NotNil(retrieved.TestCaseVersion)
+	require.NotNil(retrieved.TestCase)
+}
+
+func (s *storeSuite) TestUpdateExperimentStatus() {
+	ctx := s.Context()
+	require := s.Require()
+
+	experiment, err := s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	experiment.Status = enum.ExperimentStatusActive
+	require.NoError(s.Store.UpdateExperiment(ctx, experiment))
+
+	first := suite.NewExperimentTestCase()
+	first.Status = status.Running
+	require.NoError(s.Store.CreateExperimentTestCase(ctx, first))
+
+	version := suite.NewTestCaseVersion()
+	require.NoError(s.Store.CreateTestCaseVersion(ctx, version))
+	second := &models.ExperimentTestCase{
+		ExperimentID:      suite.ExperimentID,
+		TestCaseVersionID: version.ID,
+		Status:            status.Succeeded,
+	}
+	require.NoError(s.Store.CreateExperimentTestCase(ctx, second))
+
+	require.NoError(s.Store.UpdateExperimentStatus(ctx, suite.ExperimentID))
+	experiment, err = s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	require.Equal(enum.ExperimentStatusActive, experiment.Status)
+
+	first.Status = status.Succeeded
+	require.NoError(s.Store.UpdateExperimentTestCase(ctx, first))
+	require.NoError(s.Store.UpdateExperimentStatus(ctx, suite.ExperimentID))
+	experiment, err = s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	require.Equal(enum.ExperimentStatusReview, experiment.Status)
+
+	experiment.Status = enum.ExperimentStatusActive
+	require.NoError(s.Store.UpdateExperiment(ctx, experiment))
+	first.Status = status.Failed
+	require.NoError(s.Store.UpdateExperimentTestCase(ctx, first))
+	require.NoError(s.Store.UpdateExperimentStatus(ctx, suite.ExperimentID))
+	experiment, err = s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	require.Equal(enum.ExperimentStatusError, experiment.Status)
 }
 
 // TestExperimentSlugUniqueness verifies slug assignment and global uniqueness.

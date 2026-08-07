@@ -31,6 +31,8 @@ type restorerV2Suite struct {
 func TestRestorerV2SQLite(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
 	require.True(t, ok, "could not locate restore test")
+	conftest.LoadEnv(t)
+	conftest.RequireOpenRouterAPIKey(t)
 	t.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "web", "static")))
 	t.Setenv("RADISH_DATABASE_URL", "mock:///")
 
@@ -41,7 +43,6 @@ func TestRestorerV2SQLite(t *testing.T) {
 	conf.Coffer.Keys = map[string]config.CofferKey{
 		coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
 	}
-	conf.Inference.APIKey = "test-e2e-api-key"
 	require.NoError(t, config.Set(conf))
 	t.Cleanup(func() {
 		require.NoError(t, config.Set(previousConfig))

@@ -73,7 +73,6 @@ func (tx *Txn) DeleteModelGovernancePolicy(id ulid.ULID) (sql.Result, error) {
 	return crud.ModelGovernancePolicies.Delete(tx.Tx, sql.Named("id", id))
 }
 
-// TODO: add tests
 func (tx *Txn) ListModelRestrictions(modelID ulid.ULID) (_ tidal.Cursor[*models.ModelGovernancePolicy], err error) {
 	if b, ok := tx.Tx.(ModelRestrictionsStore); ok {
 		return b.ListModelRestrictions(modelID)
@@ -90,7 +89,6 @@ func (tx *Txn) ListModelRestrictions(modelID ulid.ULID) (_ tidal.Cursor[*models.
 	return store.Rows[*models.ModelGovernancePolicy](tx, rows), nil
 }
 
-// TODO: add tests
 func (tx *Txn) RestrictModel(modelID, policyID ulid.ULID) error {
 	if b, ok := tx.Tx.(ModelRestrictionsStore); ok {
 		return b.RestrictModel(modelID, policyID)
@@ -100,7 +98,6 @@ func (tx *Txn) RestrictModel(modelID, policyID ulid.ULID) error {
 	return err
 }
 
-// TODO: add tests
 func (tx *Txn) DeleteModelRestriction(modelID, policyID ulid.ULID) error {
 	if b, ok := tx.Tx.(ModelRestrictionsStore); ok {
 		return b.DeleteModelRestriction(modelID, policyID)
