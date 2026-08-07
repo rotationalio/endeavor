@@ -92,6 +92,18 @@ type Gyro struct {
 	db *store.Store
 }
 
+// Execute runs a Horizon task with the initialized Gyro singleton. Its runner
+// resolves the persisted default provider when the task has none.
+func Execute(ctx context.Context, input *horizon.Input, task *horizon.Task) (*horizon.Result, error) {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+
+	if gyro == nil {
+		return nil, errors.ErrGyroNotInitialized
+	}
+	return gyro.Execute(ctx, input, task)
+}
+
 type Runner struct {
 	gyro       *Gyro              // Reference to parent to access the store
 	provider   *client.Provider   // The provider client to use for inference (should be a pointer to avoid copying)

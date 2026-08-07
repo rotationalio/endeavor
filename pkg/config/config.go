@@ -46,7 +46,6 @@ type Config struct {
 	Auth              AuthConfig
 	CSRF              CSRFConfig
 	Secure            secure.Config
-	Inference         InferenceConfig
 	Horizon           horizon.Config
 	MCP               MCPConfig
 	Catalog           CatalogConfig
