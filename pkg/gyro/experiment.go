@@ -146,20 +146,24 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 	var (
 		etc        *models.ExperimentTestCase
 		generation *models.Generation
+		claimed    bool
 	)
 
-	// Step 1: Load the required resources from the database and update the status.
+	// Step 1: Load and claim the test case before invoking the provider. A retry
+	// from this task retains its claim; duplicate tasks exit without generating.
 	if err = gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) (terr error) {
 		// Fetch the experiment test case association.
 		if etc, terr = tx.RetrieveExperimentTestCase(info.Task.ExperimentID, info.Task.TestCaseVersionID); terr != nil {
 			return terr
 		}
 
-		// Update the status of the experiment test case.
-		etc.Status = status.Running
-		etc.RadishID = sql.NullInt64{Int64: info.ID, Valid: true}
-		if terr = tx.UpdateExperimentTestCase(etc); terr != nil {
+		// Claim execution only if no other task owns this association, or if this
+		// task is retrying an earlier failed attempt.
+		if claimed, terr = tx.ClaimExperimentTestCaseGeneration(etc, info.ID); terr != nil {
 			return terr
+		}
+		if !claimed {
+			return nil
 		}
 
 		// Update the status of the experiment
@@ -171,6 +175,9 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 		return nil
 	}); err != nil {
 		return err
+	}
+	if !claimed {
+		return nil
 	}
 
 	// Step 2: Execute the Horizon runner via Gyro.

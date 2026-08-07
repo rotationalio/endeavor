@@ -92,6 +92,49 @@ func (s *experimentGenerationSuite) TestMockProviderGeneration() {
 	s.Require().Equal(enum.ExperimentStatusReview, experiment.Status)
 }
 
+// TestDuplicateGenerationTaskIsIgnored verifies a duplicate Radish task cannot
+// take ownership of a completed test case or invoke the provider a second time.
+func (s *experimentGenerationSuite) TestDuplicateGenerationTaskIsIgnored() {
+	ctx := s.Context()
+
+	// Stage 1: configure a successful mock provider and create one executable
+	// association for two distinct generation task IDs to contend over.
+	provider := s.createMockProvider(ctx)
+	inference := s.createMockInference(provider)
+	inference.OnGenerate = func(context.Context, *horizon.Request) (*horizon.Response, error) {
+		return &horizon.Response{
+			Model: "fixture-model",
+			Output: []horizon.Output{{
+				Role:    horizon.RoleAssistant,
+				Content: "claimed completion",
+			}},
+		}, nil
+	}
+
+	experiment, testCaseVersionIDs := s.createExperimentWithTestCases(ctx, 1)
+	task := gyro.ExperimentGeneration{
+		ExperimentID:      experiment.ID,
+		TestCaseVersionID: testCaseVersionIDs[0],
+	}
+
+	// Stage 2: the first task claims the association and persists its generation.
+	s.Require().NoError(gyro.RunExperimentGeneratorForTest(ctx, s.Store, 101, 1, task))
+	association, err := s.Store.RetrieveExperimentTestCase(ctx, experiment.ID, testCaseVersionIDs[0])
+	s.Require().NoError(err)
+	s.Require().Equal(int64(101), association.RadishID.Int64)
+	s.Require().True(association.GenerationID.Valid)
+	generationID := association.GenerationID.ULID
+
+	// Stage 3: a second task for the same association is a no-op. It must not
+	// replace the original owner or create another provider generation.
+	s.Require().NoError(gyro.RunExperimentGeneratorForTest(ctx, s.Store, 102, 1, task))
+	association, err = s.Store.RetrieveExperimentTestCase(ctx, experiment.ID, testCaseVersionIDs[0])
+	s.Require().NoError(err)
+	s.Require().Equal(int64(101), association.RadishID.Int64)
+	s.Require().Equal(generationID, association.GenerationID.ULID)
+	inference.AssertCalled(s.T(), mock.Generate, 1)
+}
+
 // TestMockProviderRetryPreservesRunningState verifies a retryable provider error does
 // not prematurely mark an experiment test case as failed.
 func (s *experimentGenerationSuite) TestMockProviderRetryPreservesRunningState() {

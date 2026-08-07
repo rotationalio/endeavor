@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/x/rlog"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/tidal/store"
@@ -470,6 +471,43 @@ func (tx *Txn) UpdateExperimentTestCase(row *models.ExperimentTestCase) error {
 		return b.UpdateExperimentTestCase(row)
 	}
 	return crud.ExperimentTestCases.Update(tx.Tx, row)
+}
+
+// claimExperimentTestCaseGenerationSQL is the SQL statement used to claim a test
+// case generation task atomically.
+const claimExperimentTestCaseGenerationSQL = `
+		UPDATE experiment_test_cases
+		SET status=:status, radish_id=:radish_id, modified=:modified
+		WHERE experiment_id=:experiment_id
+		  AND test_case_version_id=:test_case_version_id
+		  AND (radish_id IS NULL OR radish_id=:claim_task_id)
+	`
+
+// ClaimExperimentTestCaseGeneration records taskID as the sole generation task
+// allowed to execute row. It returns false when another task has already claimed
+// the association.
+func (tx *Txn) ClaimExperimentTestCaseGeneration(row *models.ExperimentTestCase, taskID int64) (claimed bool, err error) {
+	row.Status = status.Running
+	row.RadishID = sql.NullInt64{Int64: taskID, Valid: true}
+	row.Prepare(tidal.Update)
+
+	var result sql.Result
+	if result, err = tx.Exec(claimExperimentTestCaseGenerationSQL,
+		sql.Named("status", row.Status),
+		sql.Named("radish_id", row.RadishID),
+		sql.Named("modified", row.Modified),
+		sql.Named("experiment_id", row.ExperimentID),
+		sql.Named("test_case_version_id", row.TestCaseVersionID),
+		sql.Named("claim_task_id", taskID),
+	); err != nil {
+		return false, err
+	}
+
+	var affected int64
+	if affected, err = result.RowsAffected(); err != nil {
+		return false, err
+	}
+	return affected == 1, nil
 }
 
 func (tx *Txn) DeleteExperimentTestCase(experimentID, testCaseVersionID ulid.ULID) (sql.Result, error) {
