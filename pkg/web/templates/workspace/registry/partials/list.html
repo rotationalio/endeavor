@@ -27,7 +27,7 @@
                     <th scope="col">Provider</th>
                     <th scope="col">Input Modality</th>
                     <th scope="col">Output Modality</th>
-                    <th scope="col">Input/Output Cost</th>
+                    <th scope="col">Cost/1M tokens</th>
                 </tr>
             </thead>
             <tbody>
@@ -51,9 +51,7 @@
                     </td>
                     <td>
                         {{ if or (hasCost .InputCost) (hasCost .OutputCost) }}
-                        {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / {{
-                        if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }} per
-                        1M
+                        <span class="text-muted small">In</span> {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / <span class="text-muted small">Out</span> {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }}
                         {{ else }}&mdash;{{ end }}
                     </td>
                 </tr>

@@ -418,6 +418,9 @@ func pricingFromWire(wire WirePricing) catalog.Pricing {
 		if amount == "" || amount == "0" {
 			continue
 		}
+		if value, err := strconv.ParseFloat(amount, 64); err == nil && value < 0 {
+			continue
+		}
 		out = append(out, catalog.Price{
 			Tag:      field.tag,
 			Display:  field.display,
@@ -439,6 +442,10 @@ func parsePrice(amount string) (*float64, error) {
 	value, err := strconv.ParseFloat(amount, 64)
 	if err != nil {
 		return nil, err
+	}
+	if value < 0 {
+		zero := 0.0
+		return &zero, nil
 	}
 	return &value, nil
 }
