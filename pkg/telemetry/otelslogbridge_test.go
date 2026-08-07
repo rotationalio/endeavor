@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
+	"go.opentelemetry.io/otel/attribute"
 	apilog "go.opentelemetry.io/otel/log"
 	"go.opentelemetry.io/otel/log/global"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
@@ -121,8 +122,8 @@ func TestOtelslogBridgeRecordShape(t *testing.T) {
 
 			// Structured args become OTEL attributes.
 			var keys []string
-			r.WalkAttributes(func(kv apilog.KeyValue) bool {
-				keys = append(keys, kv.Key)
+			r.WalkAttributes(func(kv attribute.KeyValue) bool {
+				keys = append(keys, string(kv.Key))
 				return true
 			})
 			require.Contains(t, keys, "widget_id")
