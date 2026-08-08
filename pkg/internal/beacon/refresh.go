@@ -15,7 +15,10 @@ import (
 // RefreshCompassFixtures fetches the latest Compass fixture archive from Beacon,
 // validates it as a Horizon archive, then atomically replaces zipPath.
 func RefreshCompassFixtures(ctx context.Context, client *Client, zipPath string) (err error) {
-	rlog.DebugAttrs(ctx, "beacon: refreshing compass fixtures", slog.String("tasks.zip_path", zipPath))
+	rlog.DebugAttrs(ctx, "beacon: refreshing compass fixtures",
+		slog.String("tasks.zip_path", zipPath),
+		slog.String("client.endpoint", client.endpoint),
+	)
 
 	// Fetch the latest Compass fixtures from Beacon.
 	var data []byte
@@ -24,7 +27,11 @@ func RefreshCompassFixtures(ctx context.Context, client *Client, zipPath string)
 		if errors.Is(err, ErrNotModified) {
 			return nil
 		}
-		rlog.ErrorAttrs(ctx, "beacon: could not fetch compass fixtures", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))
+		rlog.ErrorAttrs(ctx, "beacon: could not fetch compass fixtures",
+			slog.Any("err", err),
+			slog.String("tasks.zip_path", zipPath),
+			slog.String("client.endpoint", client.endpoint),
+		)
 		return err
 	}
 

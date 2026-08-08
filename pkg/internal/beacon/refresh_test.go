@@ -9,11 +9,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/beacon"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
+	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 )
 
 // TestRefreshCompassFixtures verifies that fixture refresh replaces only with a valid zip.

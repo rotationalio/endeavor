@@ -6,13 +6,15 @@ import (
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/x/semver"
 )
 
 // BeaconConfig specifies the configuration for Beacon fixture refresh.
 type BeaconConfig struct {
-	URL         string             `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
-	TTL         time.Duration      `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
-	Credentials credentials.Config `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
+	URL            string             `split_words:"true" default:"" desc:"the base URL of the Beacon fixture API"`
+	TTL            time.Duration      `split_words:"true" default:"0s" desc:"how often Beacon fixtures should be refreshed"`
+	Credentials    credentials.Config `desc:"the credentials for the beacon client; must use the basic auth type when Beacon refresh is enabled"`
+	CompassVersion string             `split_words:"true" default:"" desc:"the specific semver version of the Compass fixture to use; if empty, the beacon client will retrieve the latest fixture for the Endeavor version running"`
 }
 
 // Validate validates Beacon settings if they are configured.
@@ -30,6 +32,12 @@ func (c BeaconConfig) Validate() (err error) {
 
 	if verr := c.Credentials.Validate("credentials"); verr != nil {
 		err = confire.Join(err, verr)
+	}
+
+	if c.CompassVersion != "" {
+		if _, err = semver.Parse(c.CompassVersion); err != nil {
+			err = confire.Join(err, confire.Invalid("", "compassVersion", "must be a valid semver version"))
+		}
 	}
 
 	return err
