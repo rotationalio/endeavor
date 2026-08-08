@@ -222,13 +222,13 @@ services:
       BEACON_BIND_ADDR: ":8800"
       BEACON_ALLOWED_ORIGINS: "http://localhost:8000"
       BEACON_COMPASS_ENABLED: "true"
-      BEACON_COMPASS_FIXTURES: "/fixtures"
+      BEACON_COMPASS_FIXTURES: "/fixtures/compass"
       # Must match Endeavor ENDEAVOR_TASKS_BEACON_CREDENTIALS_* in .env
       BEACON_AUTH_AUTHORIZED_USERS: "rotational:theeaglefliesatdawn"
     volumes:
       # NOTE: you may need to adjust this path to match your local filesystem
       # to point to the beacon fixtures directory (i.e. ../beacon/fixtures).
-      - $GOPATH/src/go.rtnl.ai/beacon/fixtures:/fixtures
+      - $GOPATH/src/go.rtnl.ai/beacon/fixtures/compass:/fixtures/compass
 
 volumes:
   quarterdeckData:

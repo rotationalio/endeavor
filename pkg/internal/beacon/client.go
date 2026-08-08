@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	ehttp "go.rtnl.ai/endeavor/pkg/http"
 )
@@ -19,9 +20,9 @@ const requestTimeout = 30 * time.Second
 
 // Client is a client for the Beacon API.
 type Client struct {
-	baseURL    *url.URL
-	username   string
-	password   string
+	endpoint   string // cached compass fixtures endpoint for this endeavor version
+	username   string // for beacon's basic auth
+	password   string // for beacon's basic auth
 	httpClient *http.Client
 }
 
@@ -40,13 +41,28 @@ func NewWithHTTPClient(conf config.BeaconConfig, httpClient *http.Client) (_ *Cl
 		return nil, ErrIncompleteBaseURL
 	}
 
+	q := url.Values{}
+	endeavorVersion, _, _ := strings.Cut(pkg.Version(false), "+") // eliminate the git hash
+	q.Set("endeavor_version", endeavorVersion)
+	if conf.CompassVersion != "" {
+		// This version param should override endeavor_version for beacon's
+		// compass fixture service; we keep both in case beacon needs endeavor's
+		// version for some reason later.
+		q.Set("version", conf.CompassVersion)
+	}
+
+	endpoint := baseURL
+	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/v1/compass"
+	endpoint.RawQuery = q.Encode()
+	endpoint.RawFragment = ""
+
 	if httpClient == nil {
 		httpClient = ehttp.DefaultClient
 	}
 
 	username, password := conf.GetBasicAuth()
 	return &Client{
-		baseURL:    baseURL,
+		endpoint:   endpoint.String(),
 		username:   username,
 		password:   password,
 		httpClient: httpClient,
@@ -65,15 +81,9 @@ func (c *Client) FetchCompassFixtures(ctx context.Context) (_ []byte, err error)
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 
-	// Build the request URL for the /v1/compass endpoint.
-	endpoint := *c.baseURL
-	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/v1/compass"
-	endpoint.RawQuery = ""
-	endpoint.Fragment = ""
-
 	// Create an HTTP GET request with the configured context.
 	var req *http.Request
-	if req, err = http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil); err != nil {
+	if req, err = http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint, nil); err != nil {
 		return nil, err
 	}
 
