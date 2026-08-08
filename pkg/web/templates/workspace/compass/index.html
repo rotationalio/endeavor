@@ -1,5 +1,18 @@
 {{ template "compass.html" . }}
 {{ define "compass.content" }}
+{{ if .ProviderRequired }}
+<div class="alert alert-info alert-outline">
+  <div class="alert-icon">
+    <i class="fas fa-info-circle"></i>
+  </div>
+  <div class="alert-message">
+    <p class="mb-0">
+      You must add a default provider to use Compass.
+      <a href="/governance">Add Provider</a>
+    </p>
+  </div>
+</div>
+{{ else }}
 <div id="compass-shared-context" class="d-none" aria-hidden="true"></div>
 <div id="agent-details" class="d-none" aria-hidden="true"></div>
 <div id="compass-content">
@@ -85,6 +98,7 @@
     </div>
   </section>
 </div>
+{{ end }}
 {{ end }}
 
 {{ define "appcode" }}

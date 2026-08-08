@@ -1,7 +1,11 @@
 {{ with .ProviderDetail }}
 <div>
   <div class="mb-4">
-    <div class="d-flex align-items-center gap-1 mb-1">
+    <div class="badge {{ .Status.BadgeColor }} mb-1">
+      <i class="{{ .Status.Icon }}"></i>
+      {{ .Status.Label }}
+    </div>
+    <div class="d-flex align-items-center gap-1">
       <h1 class="mb-0">{{ .Name }}</h1>
       <div class="card-actions">
         <div class="dropdown position-relative">
@@ -9,47 +13,29 @@
             <i class="fas fa-fw fa-gear"></i>
           </a>
           <div class="dropdown-menu dropdown-menu-end">
-            <button type="button" class="dropdown-item"
-              hx-get="/v2/providers/{{ .ID }}/test-connectivity"
-              hx-target="#testConnectionResult"
-              hx-swap="innerHTML"
-              hx-disabled-elt="this">
+            <button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/test-connectivity"
+              hx-target="#testConnectionResult" hx-swap="innerHTML" hx-disabled-elt="this">
               <i class="fas fa-fw fa-plug-circle-check"></i> Test Connection
             </button>
-            <button type="button" class="dropdown-item"
-              hx-post="/v2/providers/{{ .ID }}/refresh-catalog"
-              hx-on::after-request="htmx.trigger('#catalog', 'load')"
-              hx-swap="none"
-              hx-disabled-elt="this">
+            <button type="button" class="dropdown-item" hx-post="/v2/providers/{{ .ID }}/refresh-catalog"
+              hx-on::after-request="htmx.trigger('#catalog', 'load')" hx-swap="none" hx-disabled-elt="this">
               <i class="fas fa-fw fa-sync"></i> Refresh Models
             </button>
             {{ if eq .Status.String "disabled" }}
-              <button type="button" class="dropdown-item"
-                hx-patch="/v2/providers/{{ .ID }}/status/pending"
-                hx-on::after-request="if (event.detail.successful) window.location.reload()"
-                hx-swap="none"
-                hx-disabled-elt="this">
-                <i class="fas fa-fw fa-plug-circle-check"></i> Enable Provider
-              </button>
+            <button type="button" class="dropdown-item" hx-patch="/v2/providers/{{ .ID }}/status/pending"
+              hx-on::after-request="if (event.detail.successful) window.location.reload()" hx-swap="none"
+              hx-disabled-elt="this">
+              <i class="fas fa-fw fa-plug-circle-check"></i> Enable Provider
+            </button>
             {{ else }}
-              <button type="button" class="dropdown-item"
-                hx-patch="/v2/providers/{{ .ID }}/status/disabled"
-                hx-on::after-request="if (event.detail.successful) window.location.reload()"
-                hx-swap="none"
-                hx-disabled-elt="this">
-                <i class="fas fa-fw fa-ban text-danger"></i> Disable Provider
-              </button>
+            <button type="button" class="dropdown-item" hx-patch="/v2/providers/{{ .ID }}/status/disabled"
+              hx-on::after-request="if (event.detail.successful) window.location.reload()" hx-swap="none"
+              hx-disabled-elt="this">
+              <i class="fas fa-fw fa-ban text-danger"></i> Disable Provider
+            </button>
             {{ end }}
           </div>
         </div>
-      </div>
-    </div>
-    <div>
-      <div class="h3">
-        <span class="badge {{ .Status.BadgeColor }}">
-          <i class="{{ .Status.Icon }}"></i>
-          {{ .Status.Label }}
-        </span>
       </div>
     </div>
   </div>
@@ -60,34 +46,40 @@
       <div class="tab">
         <ul class="nav nav-pills nav-fill mb-4 border rounded" role="tablist">
           <li class="nav-item">
-            <a class="nav-link active" href="#credentials" data-bs-toggle="tab" role="tab">Details & Credentials</a>
+            <a id="credentialsTab" class="nav-link active" href="#credentials" data-bs-toggle="tab" role="tab">Details &
+              Credentials</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#catalog" data-bs-toggle="tab" role="tab">Model Catalog</a>
+            <a id="catalogTab" class="nav-link" href="#catalog" data-bs-toggle="tab" role="tab">Model Catalog</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#governance" data-bs-toggle="tab" role="tab">Provider Governance</a>
+            <a id="governanceTab" class="nav-link" href="#governance" data-bs-toggle="tab" role="tab">Provider
+              Governance</a>
           </li>
         </ul>
         <div class="tab-content bg-transparent p-0">
           {{ template "credentials" . }}
-          <div class="tab-pane" id="catalog" role="tabpanel"
-            hx-get="/v2/providers/{{ .ID }}/models" hx-trigger="load" hx-swap="innerHTML">
+          <div class="tab-pane" id="catalog" role="tabpanel" hx-get="/v2/providers/{{ .ID }}/models?page_size=1000"
+            hx-trigger="shown.bs.tab from:#catalogTab" hx-swap="innerHTML">
             <div class="spinner-border text-primary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
           </div>
-          <div class="tab-pane" id="governance" role="tabpanel"
-            hx-get="/v2/providers/{{ .ID }}/models/governance"
-            hx-trigger="load, mgp-created from:body, mgp-updated from:body, mgp-deleted from:body"
-            hx-swap="innerHTML">
-            <div class="spinner-border text-primary" role="status">
-              <span class="visually-hidden">Loading...</span>
+          <div class="tab-pane" id="governance" role="tabpanel">
+            <div class="card">
+              <div class="card-body">
+                <div hx-get="/v2/providers/{{ .ID }}/models/governance"
+                  hx-trigger="shown.bs.tab from:#governanceTab, mgp-created from:body, mgp-updated from:body, mgp-deleted from:body"
+                  hx-swap="innerHTML">
+                  <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
-{{ end }}
+  {{ end }}

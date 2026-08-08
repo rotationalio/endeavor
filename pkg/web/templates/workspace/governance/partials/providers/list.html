@@ -13,7 +13,7 @@
         {{ range .Providers }}
         <tr>
             <!-- Model Provider Name -->
-            <td class="fw-semibold">
+            <td>
                 <a href="/providers/{{ .Slug }}">{{ .Name }}</a>
                 {{ if .IsDefault }}
                 <span class="ms-1 badge badge-subtle-secondary text-uppercase">Default</span>

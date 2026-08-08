@@ -24,41 +24,40 @@
                         <th>Slug</th>
                         <th>Author</th>
                         <th>Description</th>
-                        <th>Provider</th>
                         <th>Modalities</th>
-                        <th>Size</th>
                         <th>Context</th>
-                        <th>Input/Output Cost</th>
+                        <th>Cost/1M tokens</th>
                         <th>API Type</th>
                     </tr>
                 </thead>
                 <tbody>
                     {{ range .Models }}
                         <tr>
-                            <td class="fw-semibold">
-                                {{ if .Name }}{{ .Name }}{{ else }}&mdash;{{ end }}
-                            </td>
                             <td>
-                                <code>
-                                    {{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}
-                                </code>
+                                {{ if .Name }}
+                                <a href="/registry/{{ .ID }}">{{ .Name }}</a>
+                                {{ else }}&mdash;{{ end }}
                             </td>
+                            <td>{{ if .Slug }}{{ .Slug }}{{ else }}&mdash;{{ end }}</td>
                             <td>{{ if .Author }}{{ .Author }}{{ else }}&mdash;{{ end }}</td>
                             <td>
+                                <!-- TODO: Add show more button -->
                                 <div style="max-width: 20rem; max-height: 4rem; overflow-y: auto; white-space: normal;">
                                     {{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}
                                 </div>
                             </td>
-                            <td>{{ if .ProviderName }}{{ .ProviderName }}{{ else }}&mdash;{{ end }}</td>
                             <td>
                                 <span class="badge badge-subtle-secondary">
                                     {{ if .InputModality }}{{ .InputModality }}{{ else }}&mdash;{{ end }} / {{ if .OutputModality }}{{ .OutputModality }}{{ else }}&mdash;{{ end }}
                                 </span>
                             </td>
-                            <td>{{ if .Size }}{{ .Size }}{{ else }}&mdash;{{ end }}</td>
-                            <td>{{ if .ContextSize }}{{ .ContextSize }}{{ else }}&mdash;{{ end }}</td>
-                            <td>{{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }} per 1M tokens</td>
-                            <td>{{ if .APIType }}{{ .APIType }}{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ if .ContextSize }}{{ compact .ContextSize 0 }}{{ else }}&mdash;{{ end }}</td>
+                            <td><span class="text-muted small">In</span> {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / <span class="text-muted small">Out</span> {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }}</td>
+                            <td>
+                                {{ if .APIType }}
+                                <span class="badge bg-primary">{{ .APIType.DisplayName }}</span>
+                                {{ else }}&mdash;{{ end }}
+                            </td>
                         </tr>
                     {{ end }}
                 </tbody>
