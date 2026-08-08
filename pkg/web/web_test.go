@@ -292,11 +292,12 @@ func TestHasCost(t *testing.T) {
 
 func TestFormatCostPerMillion(t *testing.T) {
 	var (
-		zero    float64 = 0
-		perTok  float64 = 0.00003
-		nilCost *float64
-		f32     float32 = 0.000001
-		nilF32  *float32
+		zero         float64 = 0
+		perTok       float64 = 0.00003
+		freeSentinel float64 = -1
+		nilCost      *float64
+		f32          float32 = 0.000001
+		nilF32       *float32
 	)
 
 	tests := []struct {
@@ -315,6 +316,8 @@ func TestFormatCostPerMillion(t *testing.T) {
 		{input: &f32, expected: "1.00"},
 		{input: nilCost, expected: ""},
 		{input: nilF32, expected: ""},
+		{input: float64(-1), expected: "0.00"},
+		{input: &freeSentinel, expected: "0.00"},
 		{input: 1000, expected: "1000"}, // non-float types are passed through
 	}
 	for i, tc := range tests {

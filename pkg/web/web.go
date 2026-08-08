@@ -453,20 +453,28 @@ func hasCost(v *float64) bool {
 
 // formatCostPerMillion formats a per-token USD cost as the equivalent per 1M tokens.
 // Nil pointers return an empty string; templates should use hasCost to show &mdash; for unknown costs.
+// Negative per-token values (e.g. OpenRouter's -1 free sentinel) are treated as zero.
 func formatCostPerMillion(f any) string {
+	scale := func(v float64) string {
+		if v < 0 {
+			v = 0
+		}
+		return strconv.FormatFloat(v*1_000_000, 'f', 2, 64)
+	}
+
 	switch n := f.(type) {
 	case float64:
-		return strconv.FormatFloat(n*1_000_000, 'f', 2, 64)
+		return scale(n)
 	case *float64:
 		if n != nil {
-			return strconv.FormatFloat(*n*1_000_000, 'f', 2, 64)
+			return scale(*n)
 		}
 		return ""
 	case float32:
-		return strconv.FormatFloat(float64(n)*1_000_000, 'f', 2, 32)
+		return scale(float64(n))
 	case *float32:
 		if n != nil {
-			return strconv.FormatFloat(float64(*n)*1_000_000, 'f', 2, 32)
+			return scale(float64(*n))
 		}
 		return ""
 	}
