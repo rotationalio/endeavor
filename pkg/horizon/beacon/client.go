@@ -14,8 +14,12 @@ import (
 	ehttp "go.rtnl.ai/endeavor/pkg/http"
 )
 
-// requestTimeout is the maximum duration for HTTP requests to Beacon.
-const requestTimeout = 30 * time.Second
+const (
+	// requestTimeout is the maximum duration for HTTP requests to Beacon.
+	requestTimeout = 30 * time.Second
+	// this is the last compatible version of compass for endeavor v0.37.0
+	compassFixtureVersion = "0.33.0"
+)
 
 // Client is a client for the Beacon API.
 type Client struct {
@@ -68,7 +72,7 @@ func (c *Client) FetchCompassFixtures(ctx context.Context) (_ []byte, err error)
 	// Build the request URL for the /v1/compass endpoint.
 	endpoint := *c.baseURL
 	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/v1/compass"
-	endpoint.RawQuery = ""
+	endpoint.RawQuery = url.Values{"version": []string{compassFixtureVersion}}.Encode()
 	endpoint.Fragment = ""
 
 	// Create an HTTP GET request with the configured context.

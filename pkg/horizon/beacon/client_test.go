@@ -16,9 +16,10 @@ import (
 // TestFetchFixtures verifies Beacon fixture fetch behavior over HTTP.
 func TestFetchFixtures(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		var gotPath, gotUser, gotPass string
+		var gotPath, gotVersion, gotUser, gotPass string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			gotPath = r.URL.Path
+			gotVersion = r.URL.Query().Get("version")
 			gotUser, gotPass, _ = r.BasicAuth()
 			_, _ = w.Write([]byte("zip-bytes"))
 		}))
@@ -31,6 +32,7 @@ func TestFetchFixtures(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, []byte("zip-bytes"), data)
 		require.Equal(t, "/v1/compass", gotPath)
+		require.Equal(t, "0.33.0", gotVersion)
 		require.Equal(t, "beacon", gotUser)
 		require.Equal(t, "secret", gotPass)
 	})
