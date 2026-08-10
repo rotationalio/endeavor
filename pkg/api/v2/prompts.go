@@ -172,3 +172,25 @@ func MarshalHorizon(prompts []*Prompt, renderer render.Type) (_ fields.NullJSONB
 	}
 	return fields.NullJSONB{Valid: false}, err
 }
+
+// UnmarshalMessages from a nullable JSONB field into a slice of API messages.
+func UnmarshalMessages(jsonb fields.NullJSONB) (out []*Message, err error) {
+	// If not valid, return nil for the messages slice.
+	if !jsonb.Valid {
+		return nil, nil
+	}
+
+	var messages []horizon.Message
+	if err = json.Unmarshal(jsonb.JSONB, &messages); err != nil {
+		return nil, err
+	}
+
+	out = make([]*Message, len(messages))
+	for i := range messages {
+		out[i] = &Message{
+			Role:    messages[i].Role,
+			Content: messages[i].Content,
+		}
+	}
+	return out, nil
+}

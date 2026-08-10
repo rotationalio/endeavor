@@ -3,12 +3,10 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
-	"encoding/json"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -28,7 +26,7 @@ type Generation struct {
 	Title          string            `json:"title,omitzero"`
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`
-	Prompt         []*Prompt         `json:"prompt,omitzero"`
+	Prompt         []*Message        `json:"prompt,omitzero"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	OutputText     string            `json:"output_text,omitzero"`
@@ -86,22 +84,7 @@ func NewGeneration(g *models.Generation) *Generation {
 		EnergyUsage:    jsonValue(g.EnergyUsage),
 	}
 
-	if g.Prompt.Valid {
-		var prompts []*horizon.Message
-		if err := json.Unmarshal(g.Prompt.JSONB, &prompts); err != nil {
-			return out
-		}
-
-		// TODO: the rendered prompt is returned as "template" not "content".
-		out.Prompt = make([]*Prompt, len(prompts))
-		for i, p := range prompts {
-			out.Prompt[i] = &Prompt{
-				Index:    uint(i),
-				Role:     p.Role,
-				Template: p.Content,
-			}
-		}
-	}
+	out.Prompt, _ = UnmarshalMessages(g.Prompt)
 
 	return out
 }
