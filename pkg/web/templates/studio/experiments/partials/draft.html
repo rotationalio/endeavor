@@ -14,8 +14,8 @@
           class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div> -->
   </div>
-  <form id="experimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s"
-    hx-ext="form-json" hx-swap="none">
+  <form id="experimentForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input[event.target.name !== 'test_case_version_ids[]'] delay:1s, change[event.target.name !== 'test_case_version_ids[]'] delay:1s"
+    hx-ext="form-json" hx-swap="none" hx-params="not test_case_version_ids[]">
     <input id="experiment_id" type="hidden" name="experiment" value="{{ .ID }}">
     <!-- Experiment Overview -->
     <div class="card">
@@ -315,7 +315,7 @@
           <!-- TODO: Give user ability to choose renderer -->
           <div>
             <span id="formSavedIndicator" class="text-muted me-3">Last saved: {{ moment .Modified }}</span>
-            <button id="runExperimentBtn" hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean)}' hx-swap="none" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
+            <button id="runExperimentBtn" hx-put="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean)}' hx-swap="none" hx-params="not test_case_version_ids[]" type="submit" class="btn btn-primary" name="status" value="ready">Run Experiment</button>
           </div>
         </div>
       </div>
