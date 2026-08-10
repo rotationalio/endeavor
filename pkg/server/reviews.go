@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -129,9 +130,14 @@ func (s *Server) ListReviewers(ctx context.Context, c *gin.Context) (herr *error
 // InviteReviewers creates review assignments for the requested users.
 func (s *Server) InviteReviewers(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err error
-		in  *api.InviteReviewers
+		err    error
+		in     *api.InviteReviewers
+		userID ulid.ULID
 	)
+
+	if userID, herr = userFromClaims(c); herr != nil {
+		return herr
+	}
 
 	in = &api.InviteReviewers{}
 	if err = c.ShouldBindJSON(in); err != nil {
@@ -142,7 +148,8 @@ func (s *Server) InviteReviewers(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
-		if _, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
+		var experiment *models.Experiment
+		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
 			return err
 		}
 
@@ -161,6 +168,21 @@ func (s *Server) InviteReviewers(ctx context.Context, c *gin.Context) (herr *err
 				ExperimentID: in.ExperimentID,
 				UserID:       reviewerID,
 				Status:       enum.ReviewStatusInvited,
+			}); err != nil {
+				return err
+			}
+
+			if _, err = tx.CreateNotification(&models.Notification{
+				SenderID:    ulid.NullULID{ULID: userID, Valid: true},
+				RecipientID: reviewerID,
+				Type:        enum.NotificationTypeReviewRequest,
+				Title:       enum.NotificationTypeReviewRequest.TitleCase(),
+				Message:     fmt.Sprintf("You have been invited to review experiment %q.", experiment.Name),
+				ReferenceType: enum.NullNotificationReference{
+					NotificationReference: enum.NotificationReferenceExperiment,
+					Valid:                 true,
+				},
+				ReferenceID: ulid.NullULID{ULID: experiment.ID, Valid: true},
 			}); err != nil {
 				return err
 			}
