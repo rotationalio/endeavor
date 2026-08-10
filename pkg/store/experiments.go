@@ -54,6 +54,15 @@ func (tx *Txn) ListExperiments(filter filter.ListFilter) (tidal.Cursor[*models.E
 	return crud.Experiments.List(tx.Tx, filter)
 }
 
+func (tx *Txn) MaterializeExperiments(filter filter.ListFilter) (out []*models.Experiment, err error) {
+	var cursor tidal.Cursor[*models.Experiment]
+	if cursor, err = tx.ListExperiments(filter); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
+}
+
 // Returns a cursor of experiments that are not associated with any task version for
 // the specified task ID. This is a helper function that is specific to the user
 // interface and not to the core API or listing mechanism.
@@ -430,6 +439,15 @@ func (tx *Txn) ListExperimentTestCases(filter filter.ListFilter) (tidal.Cursor[*
 		return b.ListExperimentTestCases(filter)
 	}
 	return crud.ExperimentTestCases.List(tx.Tx, filter)
+}
+
+func (tx *Txn) MaterializeExperimentTestCases(filter filter.ListFilter) (out []*models.ExperimentTestCase, err error) {
+	var cursor tidal.Cursor[*models.ExperimentTestCase]
+	if cursor, err = tx.ListExperimentTestCases(filter); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
 }
 
 func (tx *Txn) CreateExperimentTestCase(row *models.ExperimentTestCase) (sql.Result, error) {
