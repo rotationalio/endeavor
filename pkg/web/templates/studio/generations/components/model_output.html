@@ -2,11 +2,9 @@
 <div class="mb-4">
   <div class="row">
     <div class="col-16 col-md-8 col-lg-9">
-      {{ if and .Error (not .OutputText) }}
-        {{ template "alert_message" dict "class" "alert-danger alert-outline" "icon" "fas fa-fw fa-exclamation-triangle" "msg" (printf "Generation failed: %s" .Error) }}
-      {{ else }}
-        <div class="card">
-          <div class="card-body">
+      <div class="card">
+        <div class="card-body">
+          {{ if .OutputText }}
             <div class="d-flex align-items-center justify-content-between">
               <h4>Model Output</h4>
               <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
@@ -15,8 +13,11 @@
               <div id="outputRich" class="llm-io">{{ autoformat .OutputText }}</div>
               <pre id="outputRaw" class="llm-io d-none">{{ .OutputText }}</pre>
             </div>
-          </div>
-      {{ end }}
+          {{ else }}
+            {{ template "alert_message" dict "class" "alert-danger alert-outline" "icon" "fas fa-fw fa-exclamation-triangle" "msg" (printf "Generation failed: %s" .Error) }}
+          {{ end }}
+        </div>
+      </div>
     </div>
     <div class="col-8 col-md-4 col-lg-3" hx-get="/v2/generations/{{ .ID }}/metrics" hx-trigger="load">
       <div class="spinner-border text-primary" role="status">
