@@ -1,3 +1,4 @@
+{{/*
 <div>
   <div class="card">
     <div class="card-body">
@@ -22,14 +23,15 @@
           {{ end }} <!--end ".Type.IsComputed"-->
         {{ end }} <!--end .Metrics-->
         {{ if not $hasSystemMetrics }}
-          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No system metrics are available for this generation." }}
+          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No generation metrics are available for this generation." }}
         {{ end }}
       {{ else }}
-        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No system metrics are available for this generation." }}
+        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No generation metrics are available for this generation." }}
       {{ end }} <!--end .MetricsList-->
     </div>
   </div>
 </div>
+*/}}
 <div>
   <div class="card">
     <div class="card-body">
