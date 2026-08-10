@@ -58,6 +58,15 @@ func (tx *Txn) ListTasks(filter filter.ListFilter) (tidal.Cursor[*models.Task], 
 	return crud.Tasks.List(tx.Tx, filter)
 }
 
+func (tx *Txn) MaterializeTasks(filter filter.ListFilter) (out []*models.Task, err error) {
+	var cursor tidal.Cursor[*models.Task]
+	if cursor, err = tx.ListTasks(filter); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
+}
+
 func (tx *Txn) CreateTask(task *models.Task) (sql.Result, error) {
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.CreateTask(task)

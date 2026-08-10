@@ -147,7 +147,6 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 		model       *models.Model
 		experiments []*models.Experiment
 		tasks       []*models.Task
-		taskIDs     map[ulid.ULID]*models.Task
 		out         *api.ModelUsage
 	)
 
@@ -162,40 +161,37 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 		}
 
 		// List experiments for the model
-		var cursor tidal.Cursor[*models.Experiment]
-		if cursor, err = tx.ListExperiments(filter.Where("model_id", filter.Eq, model.ID).And("usage_id", filter.IsNot, filter.Null)); err != nil {
+		var experiments []*models.Experiment
+		experimentFilter := filter.Where("model_id", filter.Eq, model.ID).And("usage_id", filter.IsNot, filter.Null)
+		if experiments, err = tx.MaterializeExperiments(experimentFilter); err != nil {
 			return err
 		}
-		defer cursor.CloseRows()
 
-		// Retrieve the experiments with usage
-		experiments = make([]*models.Experiment, 0)
-		taskIDs = make(map[ulid.ULID]*models.Task)
-		tasks = make([]*models.Task, 0)
-		for cursor.Next() {
-			var experiment *models.Experiment
-			if experiment, err = cursor.Model(); err != nil {
-				return err
-			}
-
+		// Retrieve the usage information for the experiments
+		for _, experiment := range experiments {
 			// Retrieve usage for the experiment
 			var usage *models.Usage
 			if usage, err = tx.RetrieveUsage(experiment.UsageID.ULID); err != nil {
 				return err
 			}
 			experiment.Usage = usage
+		}
 
-			// Retrieve task for the experiment
-			if _, ok := taskIDs[experiment.TaskID]; !ok {
-				var task *models.Task
-				if task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
-					return err
-				}
-				taskIDs[experiment.TaskID] = task
-				tasks = append(tasks, task)
-			}
+		// Retrieve the taskIDSet for the specified experiments.
+		taskIDSet := make(map[ulid.ULID]struct{})
+		for _, experiment := range experiments {
+			taskIDSet[experiment.TaskID] = struct{}{}
+		}
 
-			experiments = append(experiments, experiment)
+		// Convert the taskIDSet to a list of task IDs.
+		taskIDs := make([]ulid.ULID, 0, len(taskIDSet))
+		for taskID := range taskIDSet {
+			taskIDs = append(taskIDs, taskID)
+		}
+
+		taskFilter := filter.Where("id", filter.In, taskIDs)
+		if tasks, err = tx.MaterializeTasks(taskFilter); err != nil {
+			return err
 		}
 
 		// Sort experiments by usage
