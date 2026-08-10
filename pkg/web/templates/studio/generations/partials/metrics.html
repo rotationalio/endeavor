@@ -37,6 +37,11 @@
         <h4>Feedback</h4>
       </div>
       {{ with .MetricsList }}
+        {{ $hasFeedbackMetrics := false }}
+        {{ range .Metrics }}
+          {{ if not .System }}{{ $hasFeedbackMetrics = true }}{{ end }}
+        {{ end }}
+        {{ if $hasFeedbackMetrics }}
         <div id="success-message" class="alert alert-success d-none" role="status">
           <div class="alert-icon">
             <i class="fas fa-fw fa-check-circle"></i>
@@ -45,7 +50,7 @@
             <p class="mb-0">Your feedback has been saved.</p>
           </div>
         </div>
-        <form method="POST" hx-post="/v2/generations/{{ $.GenerationID }}/feedback" hx-ext="form-json">
+        <form hx-post="/v2/generations/{{ $.GenerationID }}/feedback" hx-ext="form-json">
           <!-- Iterate over the metrics and create an input for each -->
           {{ range .Metrics }}
             {{ if not .System }}
@@ -58,8 +63,11 @@
           {{ end }} <!--end ".Metrics"-->
           <button id="feedback-submit-btn" type="submit" class="btn btn-primary w-100">Submit</button>
         </form>
+        {{ else }}
+          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No user feedback metrics are available for this generation." }}
+        {{ end }} <!--end $hasFeedbackMetrics-->
       {{ else }}
-        {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Generation feedback is not available yet." }}
+        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No user feedback metrics are available for this generation." }}
       {{ end }} <!--end .MetricsList-->
     </div>
   </div>
