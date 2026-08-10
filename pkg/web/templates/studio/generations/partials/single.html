@@ -11,9 +11,6 @@
         <li class="nav-item">
           <a class="nav-link" href="#tab-prompt" data-bs-toggle="tab" role="tab">Prompt</a>
         </li>
-        <li class="nav-item">
-          <a class="nav-link" href="#tab-info" data-bs-toggle="tab" role="tab">Info</a>
-        </li>
       </ul>
 
       <div class="tab-content">
@@ -26,12 +23,6 @@
         <!-- Prompt Tab -->
         <div class="tab-pane" id="tab-prompt" role="tabpanel">
           {{ template "generation_rendered_prompt" . }}
-        </div>
-
-        <!-- Info Tab -->
-        {{/* TODO: Confirm if Info Tab will remain. */}}
-        <div class="tab-pane" id="tab-info" role="tabpanel">
-
         </div>
 
       </div><!-- end tab content -->
