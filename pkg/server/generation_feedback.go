@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -120,20 +119,19 @@ func (s *Server) ListGenerationMetrics(ctx context.Context, c *gin.Context) (her
 }
 
 // SubmitGenerationFeedback validates and transactionally upserts generation
-// scores for the authenticated review assignment.
+// scores, creating a reviewer assignment for the authenticated user when needed.
 func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err               error
-		generationID      ulid.ULID
-		generation        *models.Generation
-		experiment        *models.Experiment
-		review            *models.Review
-		metrics           []*models.Metric
-		in                *api.GenerationFeedback
-		scores            map[ulid.ULID]float64
-		userID            ulid.ULID
-		progress          store.ReviewProgress
-		missingAssignment bool
+		err          error
+		generationID ulid.ULID
+		generation   *models.Generation
+		experiment   *models.Experiment
+		review       *models.Review
+		metrics      []*models.Metric
+		in           *api.GenerationFeedback
+		scores       map[ulid.ULID]float64
+		userID       ulid.ULID
+		progress     store.ReviewProgress
 	)
 
 	if generationID, herr = ParseULID(c, "id"); herr != nil {
@@ -183,10 +181,17 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 			return err
 		}
 		if len(reviews) == 0 {
-			missingAssignment = true
-			return tidal.ErrNotFound
+			review = &models.Review{
+				ExperimentID: experiment.ID,
+				UserID:       userID,
+				Status:       enum.ReviewStatusInvited,
+			}
+			if _, err = tx.CreateReview(review); err != nil {
+				return err
+			}
+		} else {
+			review = reviews[0]
 		}
-		review = reviews[0]
 		if review.Status == enum.ReviewStatusArchived {
 			return errors.New("review assignment is archived")
 		}
@@ -233,9 +238,6 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 		progress, err = tx.UpdateReviewProgress(review)
 		return err
 	}); err != nil {
-		if missingAssignment {
-			return api.Error(http.StatusForbidden, err, "reviewer is not assigned to this experiment")
-		}
 		if errors.Is(err, errors.ErrGenerationParent) {
 			return api.Error(http.StatusUnprocessableEntity, err, "generation is not associated with an experiment")
 		}
