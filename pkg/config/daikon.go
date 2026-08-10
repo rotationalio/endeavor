@@ -1,13 +1,13 @@
 package config
 
 import (
-	"context"
-	"log/slog"
+	"fmt"
 	"time"
 
+	"go.rtnl.ai/confire"
+	hconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/radish/backoff"
-	"go.rtnl.ai/x/rlog"
 )
 
 // DaikonConfig embeds [radish.Config] for Endeavor's background task queue.
@@ -19,46 +19,54 @@ type DaikonConfig struct {
 	radish.Config
 }
 
-// TaskTimeoutMargin is the execution time reserved after the configured
-// inference timeout for worker-side finalization.
-const TaskTimeoutMargin = 5 * time.Second
+// Validate validates the embedded Radish configuration and Endeavor-specific
+// constraints that depend on other components.
+func (c DaikonConfig) Validate() error {
+	err := c.Config.Validate()
+	if timeoutErr := EnsureMinRadishTimeout(c.TaskTimeout, hconfig.DefaultTimeout); timeoutErr != nil {
+		err = confire.Join(err, confire.Invalid("radish", "task_timeout", timeoutErr.Error()))
+	}
+	return err
+}
 
-// EnsureMinTimeout returns the configured task timeout unless it is shorter
-// than the largest supplied timeout plus the execution margin.
-func EnsureMinTimeout(taskTimeout time.Duration, timeouts ...time.Duration) time.Duration {
-	var maximum time.Duration
+// EnsureMinRadishTimeout returns an error if the configured task timeout is too short
+// for any of the supplied operation timeouts.
+func EnsureMinRadishTimeout(taskTimeout time.Duration, timeouts ...time.Duration) error {
+	var minimum time.Duration
 	for _, timeout := range timeouts {
-		if timeout > maximum {
-			maximum = timeout
+		if timeout > minimum {
+			minimum = timeout
 		}
 	}
-
-	if maximum <= 0 {
-		return taskTimeout
+	if minimum <= 0 {
+		return nil
 	}
-
-	minimum := maximum + TaskTimeoutMargin
 	if taskTimeout < minimum {
-		rlog.DebugAttrs(context.Background(), "configured task timeout is too short; using calculated minimum task timeout", slog.Duration("taskTimeout", taskTimeout), slog.Duration("minimum", minimum))
-		return minimum
+		return fmt.Errorf("task timeout %s is too short; minimum is %s", taskTimeout, minimum)
 	}
-	return taskTimeout
+	return nil
 }
 
 // LoadDaikonConfig loads Radish settings from RADISH_* environment variables.
 func LoadDaikonConfig() (DaikonConfig, error) {
 	cfg, err := radish.LoadConfig()
-	return DaikonConfig{Config: cfg}, err
+	if err != nil {
+		return DaikonConfig{Config: cfg}, err
+	}
+
+	daikonCfg := DaikonConfig{Config: cfg}
+	return daikonCfg, daikonCfg.Validate()
 }
 
 // MockDaikonConfig returns an unmanaged [DaikonConfig] backed by an in-memory
 // sqlite broker for tests.
 func MockDaikonConfig() DaikonConfig {
 	return DaikonConfig{Config: radish.Config{
-		DatabaseURL:    "sqlite3:///:memory:?cache=shared",
-		NumWorkers:     1,
-		TaskRetries:    3,
-		TaskTimeout:    60 * time.Second,
+		DatabaseURL: "sqlite3:///:memory:?cache=shared",
+		NumWorkers:  1,
+		TaskRetries: 3,
+		// Horizon generation tasks require at least 128 seconds.
+		TaskTimeout:    128 * time.Second,
 		CleanupTimeout: 5 * time.Second,
 		PollInterval:   5 * time.Second,
 		PollJitter:     125 * time.Millisecond,

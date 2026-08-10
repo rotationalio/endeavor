@@ -77,7 +77,7 @@ var testEnv = contest.Env{
 	"RADISH_DATABASE_URL":                                            "postgres://radish:secret@localhost:5432/radish_tasks",
 	"RADISH_NUM_WORKERS":                                             "4",
 	"RADISH_TASK_RETRIES":                                            "5",
-	"RADISH_TASK_TIMEOUT":                                            "90s",
+	"RADISH_TASK_TIMEOUT":                                            "128s",
 	"RADISH_POLL_INTERVAL":                                           "7s",
 	"RADISH_POLL_JITTER":                                             "250ms",
 	"RADISH_RETENTION":                                               "36h",
@@ -185,7 +185,7 @@ var validConfig = config.Config{
 		DatabaseURL:    "postgres://radish:secret@localhost:5432/radish_tasks",
 		NumWorkers:     4,
 		TaskRetries:    5,
-		TaskTimeout:    90 * time.Second,
+		TaskTimeout:    128 * time.Second,
 		CleanupTimeout: 5 * time.Second,
 		PollInterval:   7 * time.Second,
 		PollJitter:     250 * time.Millisecond,
@@ -300,6 +300,7 @@ func TestDefaultConfig(t *testing.T) {
 	os.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Join(os.Getenv("GOPATH"), "src", "go.rtnl.ai", "endeavor", "pkg", "web", "static"))
 	os.Setenv("ENDEAVOR_COFFER_KEYS", ":"+conftest.TestCofferDefaultPEM)
 	os.Setenv("RADISH_DATABASE_URL", "mock:///")
+	os.Setenv("RADISH_TASK_TIMEOUT", "128s")
 
 	conf, err := config.New()
 	require.NoError(t, err, "could not process config from environment")
@@ -307,36 +308,76 @@ func TestDefaultConfig(t *testing.T) {
 }
 
 func TestEnsureMinTimeout(t *testing.T) {
-	t.Run("raises timeout below inference minimum", func(t *testing.T) {
-		require.Equal(
-			t,
-			128*time.Second+config.TaskTimeoutMargin,
-			config.EnsureMinTimeout(60*time.Second, 128*time.Second),
-		)
+	for _, tc := range []struct {
+		name        string
+		taskTimeout time.Duration
+		timeouts    []time.Duration
+		wantError   string
+	}{
+		{
+			name:        "no timeouts",
+			taskTimeout: 0,
+		},
+		{
+			name:        "configured timeout without minimum",
+			taskTimeout: 1 * time.Minute,
+		},
+		{
+			name:        "non-positive minimums are ignored",
+			taskTimeout: 1 * time.Minute,
+			timeouts:    []time.Duration{-1 * time.Minute, 0},
+		},
+		{
+			name:        "below minimum",
+			taskTimeout: 1 * time.Minute,
+			timeouts:    []time.Duration{2 * time.Minute},
+			wantError:   "task timeout 1m0s is too short; minimum is 2m0s",
+		},
+		{
+			name:        "negative timeout below minimum",
+			taskTimeout: -1 * time.Second,
+			timeouts:    []time.Duration{1 * time.Second},
+			wantError:   "task timeout -1s is too short; minimum is 1s",
+		},
+		{
+			name:        "equal to minimum",
+			taskTimeout: 2 * time.Minute,
+			timeouts:    []time.Duration{2 * time.Minute},
+		},
+		{
+			name:        "above minimum",
+			taskTimeout: 3 * time.Minute,
+			timeouts:    []time.Duration{2 * time.Minute},
+		},
+		{
+			name:        "uses largest minimum",
+			taskTimeout: 2 * time.Minute,
+			timeouts:    []time.Duration{1 * time.Minute, 3 * time.Minute, 2 * time.Minute},
+			wantError:   "task timeout 2m0s is too short; minimum is 3m0s",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := config.EnsureMinRadishTimeout(tc.taskTimeout, tc.timeouts...)
+			if tc.wantError == "" {
+				require.NoError(t, err)
+			} else {
+				require.EqualError(t, err, tc.wantError)
+			}
+		})
+	}
+}
+
+func TestDaikonConfigValidate(t *testing.T) {
+	t.Run("valid", func(t *testing.T) {
+		require.NoError(t, config.MockDaikonConfig().Validate())
 	})
 
-	t.Run("preserves larger configured timeout", func(t *testing.T) {
-		require.Equal(
-			t,
-			180*time.Second,
-			config.EnsureMinTimeout(180*time.Second, 128*time.Second),
-		)
-	})
+	t.Run("task timeout too short", func(t *testing.T) {
+		conf := config.MockDaikonConfig()
+		conf.TaskTimeout = 127 * time.Second
 
-	t.Run("uses largest timeout", func(t *testing.T) {
-		require.Equal(
-			t,
-			140*time.Second+config.TaskTimeoutMargin,
-			config.EnsureMinTimeout(60*time.Second, 90*time.Second, 140*time.Second, 120*time.Second),
-		)
-	})
-
-	t.Run("preserves timeout without minimums", func(t *testing.T) {
-		require.Equal(
-			t,
-			60*time.Second,
-			config.EnsureMinTimeout(60*time.Second),
-		)
+		err := conf.Validate()
+		require.ErrorContains(t, err, "task timeout 2m7s is too short; minimum is 2m8s")
 	})
 }
 
