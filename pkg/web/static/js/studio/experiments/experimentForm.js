@@ -6,6 +6,7 @@ import { initializeSelect2 } from "../../ui/select2.js";
 const PROMPT_PREVIEW_DEBOUNCE_MS = 1000;
 const EXPERIMENT_CREATED_ALERT_DISMISS_MS = 5000;
 const FORM_SAVED_INDICATOR_TIMEOUT_MS = 5000;
+const EXPERIMENT_FORMS = ["#overviewForm", "#modelForm", "#promptsForm"];
 let promptPreviewRefreshTimer;
 let formSavedIndicatorTimer;
 
@@ -108,14 +109,14 @@ $(document).on("change", ".allTools", function () {
 // HTMX Event Listeners
 // --------------------------------------------------------------------------------
 
-// The experiment form will be swapped, so it must be validated once the DOM is settled.
+// The experiment forms will be swapped, so they must be validated once the DOM is settled.
 $(document).on("htmx:afterSettle", function (event) {
-  const experimentForm = "#experimentForm";
-  const $experimentForm = $(experimentForm);
-  if ($experimentForm.length === 0 || !$.contains(event.detail.target, $experimentForm[0])) {
-    return;
-  }
-  formValidation(experimentForm);
+  EXPERIMENT_FORMS.forEach(formSelector => {
+    const $form = $(formSelector);
+    if ($form.length > 0 && $.contains(event.detail.target, $form[0])) {
+      formValidation(formSelector);
+    }
+  });
 });
 
 document.body.addEventListener("htmx:confirm", (e) => {
@@ -128,16 +129,22 @@ document.body.addEventListener("htmx:confirm", (e) => {
 
   e.preventDefault();
 
-  // Validate the form to ensure error messages appear in the form.
-  formValidation("#experimentForm");
-  if ($("#experimentForm").valid()) {
-    // Submit the request if the form is valid. htmx:confirm requires a manual trigger.
+  // Validate all experiment forms to ensure error messages appear.
+  EXPERIMENT_FORMS.forEach(formSelector => formValidation(formSelector));
+  
+  // Check if all forms are valid
+  const allValid = EXPERIMENT_FORMS.every(formSelector => $(formSelector).valid());
+  
+  if (allValid) {
+    // Submit the request if all forms are valid. htmx:confirm requires a manual trigger.
     e.detail.issueRequest();
   }
 });
 
-// Enable select2 validation recheck for experiment form
-enableSelect2Validation("#experimentForm");
+// Enable select2 validation recheck for experiment forms
+EXPERIMENT_FORMS.forEach(formSelector => {
+  enableSelect2Validation(formSelector);
+});
 
 $(document).on("htmx:configRequest", function (evt) {
   const elt = evt.detail?.elt;
