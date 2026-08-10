@@ -172,6 +172,15 @@ func (tx *Txn) ListExperimentPrompts(filter filter.ListFilter) (tidal.Cursor[*mo
 	return crud.ExperimentPrompts.List(tx.Tx, filter)
 }
 
+func (tx *Txn) MaterializeExperimentPrompts(filter filter.ListFilter) (out []*models.ExperimentPrompt, err error) {
+	var cursor tidal.Cursor[*models.ExperimentPrompt]
+	if cursor, err = tx.ListExperimentPrompts(filter); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
+}
+
 func (tx *Txn) CreateExperimentPrompt(row *models.ExperimentPrompt) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentPromptStore); ok {
 		return b.CreateExperimentPrompt(row)
@@ -243,6 +252,15 @@ func (tx *Txn) ListExperimentResources(filter filter.ListFilter) (tidal.Cursor[*
 	return crud.ExperimentResources.List(tx.Tx, filter)
 }
 
+func (tx *Txn) MaterializeExperimentResources(filter filter.ListFilter) (out []*models.ExperimentResource, err error) {
+	var cursor tidal.Cursor[*models.ExperimentResource]
+	if cursor, err = tx.ListExperimentResources(filter); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
+}
+
 func (tx *Txn) CreateExperimentResource(row *models.ExperimentResource) (sql.Result, error) {
 	if b, ok := tx.Tx.(ExperimentResourceStore); ok {
 		return b.CreateExperimentResource(row)
@@ -312,6 +330,15 @@ func (tx *Txn) ListExperimentTools(filter filter.ListFilter) (tidal.Cursor[*mode
 		return b.ListExperimentTools(filter)
 	}
 	return crud.ExperimentTools.List(tx.Tx, filter)
+}
+
+func (tx *Txn) MaterializeExperimentTools(filter filter.ListFilter) (out []*models.ExperimentTool, err error) {
+	var cursor tidal.Cursor[*models.ExperimentTool]
+	if cursor, err = tx.ListExperimentTools(filter); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+	return cursor.List()
 }
 
 func (tx *Txn) CreateExperimentTool(row *models.ExperimentTool) (sql.Result, error) {

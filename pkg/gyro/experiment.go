@@ -70,16 +70,9 @@ func (w *ExperimentEnqueuer) Do(ctx context.Context, info *radish.TaskInfo[*Enqu
 		// Materialize the rows before enqueueing or updating anything. Keeping
 		// the cursor open while reusing the transaction can invalidate the
 		// PostgreSQL connection.
-		var cursor tidal.Cursor[*models.ExperimentTestCase]
-		if cursor, terr = tx.ListExperimentTestCases(query); terr != nil {
-			return terr
-		}
+		// TODO: can this be made into a SQL query to avoid the extra round trips?
 		var testcases []*models.ExperimentTestCase
-		if testcases, terr = cursor.List(); terr != nil {
-			_ = cursor.CloseRows()
-			return terr
-		}
-		if terr = cursor.CloseRows(); terr != nil {
+		if testcases, terr = tx.MaterializeExperimentTestCases(query); terr != nil {
 			return terr
 		}
 

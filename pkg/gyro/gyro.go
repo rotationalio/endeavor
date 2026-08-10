@@ -216,7 +216,7 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 // Store and preprocess the context before rendering the prompts.
 func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err error) {
 	if r.generation != nil {
-		err = r.generation.Context.MarshalFrom(context)
+		err = r.generation.Prompt.MarshalFrom(context)
 	}
 	if err != nil {
 		return nil, err
@@ -228,7 +228,7 @@ func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err err
 func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (response *horizon.Response, err error) {
 	if r.generation != nil {
 		// Store the rendered prompt on the generation row.
-		if err = r.generation.Context.MarshalFrom(request.Input); err != nil {
+		if err = r.generation.Prompt.MarshalFrom(request.Input); err != nil {
 			return nil, err
 		}
 	}
