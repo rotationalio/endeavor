@@ -4,6 +4,25 @@
 
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 
+function toggleOutput() {
+  const richOutput = document.getElementById("outputRich");
+  const rawOutput = document.getElementById("outputRaw");
+  const toggleBtn = document.getElementById("toggleOutputBtn");
+
+  if (!richOutput || !rawOutput || !toggleBtn) return;
+
+  const showingRaw = !rawOutput.classList.contains("d-none");
+  richOutput.classList.toggle("d-none", !showingRaw);
+  rawOutput.classList.toggle("d-none", showingRaw);
+  toggleBtn.textContent = showingRaw ? "Show Raw" : "Show Rich";
+}
+
+document.body.addEventListener("click", (event) => {
+  if (event.target.closest("#toggleOutputBtn")) {
+    toggleOutput();
+  }
+});
+
 document.body.addEventListener("feedback-updated", () => {
   const successMessage = document.getElementById("success-message");
   const feedbackSubmitBtn = document.getElementById("feedback-submit-btn");
