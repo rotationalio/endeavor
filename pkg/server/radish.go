@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/radish/broker/cursor"
-	"go.rtnl.ai/radish/models"
 	radish "go.rtnl.ai/radish/models"
 )
 
@@ -47,7 +46,7 @@ func (s *Server) RadishTimeSeries(ctx context.Context, c *gin.Context) (herr *er
 	var (
 		in  *api.RadishSeriesQuery
 		err error
-		out models.Series
+		out radish.Series
 	)
 
 	in = &api.RadishSeriesQuery{}
@@ -71,7 +70,7 @@ func (s *Server) RadishTimeSeries(ctx context.Context, c *gin.Context) (herr *er
 func (s *Server) RadishList(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		out []*models.TaskMeta
+		out []*radish.TaskMeta
 	)
 
 	if out, err = daikon.List(ctx, cursor.Where()); err != nil {
@@ -91,7 +90,7 @@ func (s *Server) RadishDetail(ctx context.Context, c *gin.Context) (herr *errors
 	var (
 		id  int64
 		err error
-		out *models.TaskMeta
+		out *radish.TaskMeta
 	)
 
 	if id, err = strconv.ParseInt(c.Param("id"), 10, 64); err != nil {
