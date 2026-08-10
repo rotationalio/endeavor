@@ -120,13 +120,23 @@ func (s *Server) Dashboard(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/dashboard/index.html", ctx)
 }
 
-func (s *Server) CompassIndexPage(c *gin.Context) {
+func (s *Server) CompassIndexPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	_, _, spanEnd := newSpan(c, "ui.compassIndexPage")
 	defer func() { spanEnd("rendered compass index", nil) }()
 
-	ctx := scene.New(c).ForPage("compass")
-	ctx["Compass"] = web.GetCompassPageData(c.Request.URL.Path)
-	c.HTML(http.StatusOK, "workspace/compass/index.html", ctx)
+	// Ensure there is a default provider.
+	out := scene.New(c).ForPage("compass")
+	if _, err := s.store.RetrieveDefaultProvider(c.Request.Context()); err != nil {
+		if errors.Is(err, errors.ErrNoDefaultProvider) {
+			out["ProviderRequired"] = true
+		} else {
+			return s.ReplyStoreError(err, resource.Provider)
+		}
+	}
+
+	out["Compass"] = web.GetCompassPageData(c.Request.URL.Path)
+	c.HTML(http.StatusOK, "workspace/compass/index.html", out)
+	return nil
 }
 
 func (s *Server) CompassTasksPage(c *gin.Context) {

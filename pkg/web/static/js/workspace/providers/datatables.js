@@ -8,6 +8,7 @@ export function initializeModelCatalogTable(content) {
   let hideBlockedModels = false;
 
   const modelCatalogTableOptions = {
+    paging: true,
     searching: true,
     layout: {
       topStart: [
@@ -27,7 +28,10 @@ export function initializeModelCatalogTable(content) {
           return document.createElement('div');
         }
       ],
-      topEnd: null
+      topEnd: null,
+      bottomStart: "pageLength",
+      bottomEnd: "paging",
+      bottom2Start: "info",
     },
     order: [[0, "asc"]],
   };
