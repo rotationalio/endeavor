@@ -231,6 +231,9 @@ func (s *Server) setupRoutes() (err error) {
 
 		// Documentation pages are static UI content and are available to authenticated users.
 		docs.Routes(ui.Group("/docs"))
+
+		// Admin pages are used for debugging and application management.
+		ui.GET("/radish", s.RadishDashboardPage)
 	}
 
 	// Unauthenticated API Routes
@@ -574,6 +577,14 @@ func (s *Server) setupRoutes() (err error) {
 			// Webhooks for Quarterdeck to sync users
 			users.POST("/sync", Handler("api.v2.syncUser", s.SyncUpdateOrCreateUser))
 			users.DELETE("/sync/:id", Handler("api.v2.syncUserDelete", s.SyncDeleteUser))
+		}
+
+		radish := v2a.Group("/radish")
+		{
+			radish.GET("/info", Handler("api.v2.radishInfo", s.RadishInfo))
+			radish.GET("/series", Handler("api.v2.radishTimeSeries", s.RadishTimeSeries))
+			radish.GET("/tasks", Handler("api.v2.radishListTasks", s.RadishList))
+			radish.GET("/tasks/:id", Handler("api.v2.radishDetail", s.RadishDetail))
 		}
 	}
 
