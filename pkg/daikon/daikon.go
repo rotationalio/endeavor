@@ -86,12 +86,15 @@ package daikon
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/radish"
+	"go.rtnl.ai/radish/broker/cursor"
+	broker "go.rtnl.ai/radish/broker/errors"
+	"go.rtnl.ai/radish/models"
 )
 
 var (
@@ -238,4 +241,70 @@ func Cancel(ctx context.Context, id int64) error {
 		return ErrNotStarted
 	}
 	return instance.Cancel(ctx, id)
+}
+
+// List returns the list of tasks in the global Radish instance.
+func List(ctx context.Context, filter *cursor.Filter) (tasks []*models.TaskMeta, err error) {
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
+	if instance == nil {
+		return nil, ErrNotInitialized
+	}
+	if !started {
+		return nil, ErrNotStarted
+	}
+
+	var cursor *cursor.Cursor
+	if cursor, err = instance.List(ctx, filter); err != nil {
+		return nil, err
+	}
+	defer cursor.Close()
+	return cursor.List()
+}
+
+// Info returns the detailed information about the task with the specified ID.
+func Info(ctx context.Context, id int64) (meta *models.TaskMeta, err error) {
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
+	if instance == nil {
+		return nil, ErrNotInitialized
+	}
+	if !started {
+		return nil, ErrNotStarted
+	}
+
+	if meta, err = instance.Info(ctx, id); err != nil {
+		// Convert not found errors to an Endeavor not found error for easy 404 handling.
+		if errors.Is(err, broker.ErrNotFound) {
+			return nil, errors.ErrNotFound
+		}
+		return nil, err
+	}
+	return meta, nil
+}
+
+// QueueStatus returns the current status of the global Radish instance.
+func QueueStatus(ctx context.Context) (*models.QueueStatus, error) {
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
+	if instance == nil {
+		return nil, ErrNotInitialized
+	}
+	if !started {
+		return nil, ErrNotStarted
+	}
+	return instance.QueueStatus(ctx)
+}
+
+// TimeSeries returns the time series data for the global Radish instance.
+func TimeSeries(ctx context.Context, after, before time.Time, interval time.Duration) (models.Series, error) {
+	instanceMu.RLock()
+	defer instanceMu.RUnlock()
+	if instance == nil {
+		return nil, ErrNotInitialized
+	}
+	if !started {
+		return nil, ErrNotStarted
+	}
+	return instance.TimeSeries(ctx, after, before, interval)
 }

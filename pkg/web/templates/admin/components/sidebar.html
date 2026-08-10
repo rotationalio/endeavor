@@ -1,0 +1,34 @@
+{{ define "sidebar" }}
+<nav id="sidebar" class="sidebar">
+  <div class="sidebar-content js-simplebar" data-simplebar>
+    <a class="sidebar-brand" href="/">
+      <img src='{{ static "/img/white-logo.png" }}' alt="Logo" width="24" height="24" />
+      <span class="align-middle me-5">Endeavor</span>
+    </a>
+
+    <ul class="sidebar-nav">
+      <li class="sidebar-header">Administration</li>
+      <li class="sidebar-item">
+        <a href="/" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-long-arrow-alt-left"></i>
+          <span class="align-middle">Back to Workspace</span>
+        </a>
+      </li>
+      <li class='sidebar-item{{ if eq .Page "dashboard" }} active{{ end }}'>
+        <a href="/radish" class="sidebar-link">
+          <i class="align-middle fas fa-fw fa-dharmachakra"></i>
+          <span class="align-middle">Radish</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-cta mt-auto">
+      <div class="sidebar-cta-content">
+        <strong class="d-inline-block">Endeavor v{{ .ShortVersion }}</strong>
+        <div><small>Revision</small> <code>{{ .Revision }}</code></div>
+      </div>
+    </div>
+
+  </div><!-- end sidebar-content js-simplebar -->
+</nav><!-- end sidebar -->
+{{ end }}
