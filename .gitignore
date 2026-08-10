@@ -30,6 +30,7 @@ tmp/**
 
 # IDEs
 .vscode
+.zed
 
 # Python venvs
 venv/
