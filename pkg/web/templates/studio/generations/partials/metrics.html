@@ -39,6 +39,7 @@
         <h4>Feedback</h4>
       </div>
       {{ with .MetricsList }}
+        {{/* TODO: Use a backend-provided indicator when one is available instead of inferring feedback metrics here. */}}
         {{ $hasFeedbackMetrics := false }}
         {{ range .Metrics }}
           {{ if not .System }}{{ $hasFeedbackMetrics = true }}{{ end }}
