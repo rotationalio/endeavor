@@ -60,7 +60,7 @@ services:
       # we need to direct Quarterdeck inside this Docker network to the local machine where Endeavor is running by using
       # the 'host.docker.internal' address. This might only work on Docker Desktop on Mac and Windows, and for Linux this
       # may need to be adjuted by using another method such as the 'extra_hosts' config.
-      QD_APP_WEBHOOK_URI: "http://host.docker.internal:8000/v2/users/sync"
+      QD_APP_WEBHOOK_URI: "http://172.27.88.158:8000/v2/users/sync"
       QD_ORG_NAME: "Rotational Labs Testing"
       QD_ORG_STREET_ADDRESS: "123 Main Street, Testing Plaza"
       QD_ORG_HOMEPAGE_URI: "https://rotational.app"
