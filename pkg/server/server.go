@@ -26,6 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	hconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
@@ -123,8 +124,14 @@ func New() (s *Server, err error) {
 	}
 
 	// Initialize the background task queue. Production uses the store connection;
-	// tests fall back to the unmanaged config when the store has no SQLDB.
+	// tests fall back to the unmanaged config when the store has no SQLDB. The
+	// task timeout is set to the configured timeout unless it is too short to
+	// ensure our longest task(s) are completed.
 	daikonCfg := s.conf.Daikon
+	daikonCfg.TaskTimeout = config.EnsureMinTimeout(
+		daikonCfg.TaskTimeout,
+		hconfig.DefaultTimeout, // Ensure our task timeout is at least as long as the horizon generation task
+	)
 	if conn, sqlErr := s.store.SQLDB(); sqlErr == nil {
 		daikonCfg.ManagedDB = true
 		daikonCfg.Conn = conn

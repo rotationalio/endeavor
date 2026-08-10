@@ -186,6 +186,7 @@ var validConfig = config.Config{
 		NumWorkers:     4,
 		TaskRetries:    5,
 		TaskTimeout:    90 * time.Second,
+		CleanupTimeout: 5 * time.Second,
 		PollInterval:   7 * time.Second,
 		PollJitter:     250 * time.Millisecond,
 		Retention:      36 * time.Hour,
@@ -303,6 +304,40 @@ func TestDefaultConfig(t *testing.T) {
 	conf, err := config.New()
 	require.NoError(t, err, "could not process config from environment")
 	require.False(t, conf.IsZero(), "processed config should not be zero valued")
+}
+
+func TestEnsureMinTimeout(t *testing.T) {
+	t.Run("raises timeout below inference minimum", func(t *testing.T) {
+		require.Equal(
+			t,
+			128*time.Second+config.TaskTimeoutMargin,
+			config.EnsureMinTimeout(60*time.Second, 128*time.Second),
+		)
+	})
+
+	t.Run("preserves larger configured timeout", func(t *testing.T) {
+		require.Equal(
+			t,
+			180*time.Second,
+			config.EnsureMinTimeout(180*time.Second, 128*time.Second),
+		)
+	})
+
+	t.Run("uses largest timeout", func(t *testing.T) {
+		require.Equal(
+			t,
+			140*time.Second+config.TaskTimeoutMargin,
+			config.EnsureMinTimeout(60*time.Second, 90*time.Second, 140*time.Second, 120*time.Second),
+		)
+	})
+
+	t.Run("preserves timeout without minimums", func(t *testing.T) {
+		require.Equal(
+			t,
+			60*time.Second,
+			config.EnsureMinTimeout(60*time.Second),
+		)
+	})
 }
 
 func TestIsZero(t *testing.T) {
