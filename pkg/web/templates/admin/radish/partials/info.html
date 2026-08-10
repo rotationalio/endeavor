@@ -1,0 +1,155 @@
+{{ with .QueueStatus }}
+<div class="row">
+<div class="col-12">
+  <div class="card">
+    <div class="card-body">
+      <h3 class="card-title">Queue Status</h3>
+      <div class="row g-4">
+        <!-- Awaiting Count -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Enqueued</span>
+                <h3 class="h2 mb-0">{{ .Awaiting }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-haykal text-info"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Completed Count -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Completed</span>
+                <h3 class="h2 mb-0">{{ .Completed }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-check-square text-info"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Failed Percent -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Failed</span>
+                <h3 class="h2 mb-0">{{ .FailedPercent }}%</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-exclamation-triangle text-danger"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kinds Count -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Task Kinds</span>
+                <h3 class="h2 mb-0">{{ len .Kinds }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-list-alt text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="row">
+  <div class="col-12 col-lg-6">
+    <div class="card flex-fill w-100">
+      <div class="card-header">
+        <h3 class="card-title mb-0">Status Counts</h3>
+      </div>
+      <table class="table table-striped my-0">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th class="text-end">Tasks</th>
+            <th class="d-none d-sm-table-cell">Percentage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .StatusCounts }}
+          <tr>
+            <td>{{ .Label }}</td>
+            <td class="text-end">{{ .Count }}</td>
+            <td class="d-none d-sm-table-cell">
+              <div class="progress">
+                <div class="progress-bar bg-primary"
+                     {{ .Style }}
+                     aria-valuenow="{{ .Percent }}"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                  {{ .Percent }}%
+                <div>
+              </div>
+            </td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card flex-fill w-100">
+      <div class="card-header">
+        <h3 class="card-title mb-0">Task Kind Counts</h3>
+      </div>
+      <table class="table table-striped my-0">
+        <thead>
+          <tr>
+            <th>Kind</th>
+            <th class="text-end">Tasks</th>
+            <th class="d-none d-sm-table-cell">Percentage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{ range .KindCounts }}
+          <tr>
+            <td>{{ .Label }}</td>
+            <td class="text-end">{{ .Count }}</td>
+            <td class="d-none d-sm-table-cell">
+              <div class="progress">
+                <div class="progress-bar bg-primary"
+                  {{ .Style }}
+                  aria-valuenow="{{ .Percent }}"
+                  aria-valuemin="0"
+                  aria-valuemax="100">
+                  {{ .Percent }}%
+                <div>
+              </div>
+            </td>
+          </tr>
+          {{ end }}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{{ end }}
