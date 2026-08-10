@@ -445,13 +445,20 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentTestCases(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var testcase *models.ExperimentTestCase
-				if testcase, err = cursor.Model(); err != nil {
-					return err
-				}
+			// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+			// PostgreSQL connection. Materialize the rows before cloning the test cases.
+			// TODO: can this be made into a SQL query to avoid the extra round trips?
+			var testcases []*models.ExperimentTestCase
+			if testcases, err = cursor.List(); err != nil {
+				_ = cursor.CloseRows()
+				return err
+			}
 
+			if err = cursor.CloseRows(); err != nil {
+				return err
+			}
+
+			for _, testcase := range testcases {
 				if _, err = tx.CreateExperimentTestCase(testcase.Clone(clone.ID)); err != nil {
 					return err
 				}
@@ -462,13 +469,20 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentPrompts(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var prompt *models.ExperimentPrompt
-				if prompt, err = cursor.Model(); err != nil {
-					return err
-				}
+			// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+			// PostgreSQL connection. Materialize the rows before cloning the prompts.
+			// TODO: can this be made into a SQL query to avoid the extra round trips?
+			var prompts []*models.ExperimentPrompt
+			if prompts, err = cursor.List(); err != nil {
+				_ = cursor.CloseRows()
+				return err
+			}
 
+			if err = cursor.CloseRows(); err != nil {
+				return err
+			}
+
+			for _, prompt := range prompts {
 				if _, err = tx.CreateExperimentPrompt(prompt.Clone(clone.ID)); err != nil {
 					return err
 				}
@@ -479,13 +493,20 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentResources(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var resource *models.ExperimentResource
-				if resource, err = cursor.Model(); err != nil {
-					return err
-				}
+			// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+			// PostgreSQL connection. Materialize the rows before cloning the resources.
+			// TODO: can this be made into a SQL query to avoid the extra round trips?
+			var resources []*models.ExperimentResource
+			if resources, err = cursor.List(); err != nil {
+				_ = cursor.CloseRows()
+				return err
+			}
 
+			if err = cursor.CloseRows(); err != nil {
+				return err
+			}
+
+			for _, resource := range resources {
 				if _, err = tx.CreateExperimentResource(resource.Clone(clone.ID)); err != nil {
 					return err
 				}
@@ -496,13 +517,20 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		if cursor, err := tx.ListExperimentTools(listFilter); err != nil {
 			return err
 		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var tool *models.ExperimentTool
-				if tool, err = cursor.Model(); err != nil {
-					return err
-				}
+			// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+			// PostgreSQL connection. Materialize the rows before cloning the tools.
+			// TODO: can this be made into a SQL query to avoid the extra round trips?
+			var tools []*models.ExperimentTool
+			if tools, err = cursor.List(); err != nil {
+				_ = cursor.CloseRows()
+				return err
+			}
 
+			if err = cursor.CloseRows(); err != nil {
+				return err
+			}
+
+			for _, tool := range tools {
 				if _, err = tx.CreateExperimentTool(tool.Clone(clone.ID)); err != nil {
 					return err
 				}
