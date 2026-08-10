@@ -1,53 +1,48 @@
 {{ define "generation_rendered_prompt" }}
-<div class="mb-4">
-  <div class="row">
-    <div class="col-12">
-      <div class="card">
-        <div class="card-body">
-          <div class="">
-            <div class="d-flex align-items-center justify-content-between">
-              <div>
-                <h4>Prompt Template</h4>
-              </div>
-            </div>
-            <div class="mt-3" id="input-context">
-              {{ range .RenderedPrompt }}
-              <hr class="my-3" />
-              <div class="mb-3">
-                <div class="mb-2 d-flex justify-content-between align-items-start">
-                  <div class="d-flex align-items-center gap-2">
-                    <div class="mb-2 d-flex align-items-center gap-2">
-                      {{ if eq .Role.String "user" }}
-                      <div class="badge badge-subtle-secondary" style="padding: 6px;">
-                        <i class="align-middle fas fa-fw fa-user"></i>
-                      </div>
-                      {{ else if eq .Role.String "system" }}
-                      <div class="badge badge-subtle-secondary" style="padding: 6px;">
-                        <i class="outline-icon align-middle fas fa-fw fa-gear"></i>
-                      </div>
-                      {{ else if eq .Role.String "assistant" }}
-                      <div class="badge badge-subtle-secondary" style="padding: 6px;">
-                        <i class="align-middle fas fa-fw fa-robot"></i>
-                      </div>
-                      {{ else if eq .Role.String "tool" }}
-                      <div class="badge badge-subtle-secondary" style="padding: 6px;">
-                        <i class="align-middle fas fa-fw fa-toolbox"></i>
-                      </div>
-                      {{ end }}
-                      <span class="text-uppercase fs-6 text-muted">{{ .Role.String }}</span>
-                    </div>
-                  </div>
-                  <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button"
-                    title="Copy Prompt" data-bs-toggle="tooltip" data-bs-placement="bottom">
-                    <i class="copy-prompt-icon fas fa-fw fa-copy"></i>
-                  </button>
+<div id="prompts">
+  <div class="card">
+    <div class="card-body">
+      <div class="d-flex align-items-center justify-content-between">
+        <h3 class="card-title mb-4">PROMPTS</h3>
+        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#promptData">Collapse</button>
+      </div>
+      <div id="promptData" class="collapse mt-3 show">
+        {{ if .Prompt }}
+        <ul class="list-group list-group-flush">
+          {{ range $index, $prompt := .Prompt }}
+          <div class="mb-3">
+            <div class="mb-2 d-flex justify-content-between align-items-start">
+              <div class="d-flex align-items-center gap-2">
+                {{ if eq $prompt.Role.String "user" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="align-middle fas fa-fw fa-user"></i>
                 </div>
-                <div class="llm-io prompt" style="padding-left: 20px;">{{ highlight .Context }}</div>
+                {{ else if eq $prompt.Role.String "system" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="outline-icon align-middle fas fa-fw fa-gear"></i>
+                </div>
+                {{ else if eq $prompt.Role.String "assistant" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="align-middle fas fa-fw fa-robot"></i>
+                </div>
+                {{ else if eq $prompt.Role.String "tool" }}
+                <div class="badge badge-subtle-secondary" style="padding: 6px;">
+                  <i class="align-middle fas fa-fw fa-toolbox"></i>
+                </div>
+                {{ end }}
+                <span class="text-uppercase fs-5 fw-bold text-muted">{{ $prompt.Role }}</span>
               </div>
-              {{ end }}
+              <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button" title="Copy Prompt" data-bs-toggle="tooltip" data-bs-placement="bottom">
+                <i class="copy-prompt-icon fas fa-fw fa-copy"></i>
+              </button>
             </div>
+            <div class="llm-io prompt mb-0" style="padding-left: 38px;">{{ highlight $prompt.Content }}</div>
           </div>
-        </div>
+          {{ end }}
+        </ul>
+        {{ else }}
+        <p class="text-muted">No prompts added yet.</p>
+        {{ end }}
       </div>
     </div>
   </div>
