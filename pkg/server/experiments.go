@@ -420,96 +420,90 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Experiment, id))
 
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (terr error) {
 		// Retrieve the original experiment from the database
-		if original, err = tx.RetrieveExperiment(id); err != nil {
-			return err
+		if original, terr = tx.RetrieveExperiment(id); terr != nil {
+			return terr
 		}
 
 		// Create a new usage record for the cloned experiment.
 		usage := &models.Usage{}
-		if _, err = tx.CreateUsage(usage); err != nil {
-			return err
+		if _, terr = tx.CreateUsage(usage); terr != nil {
+			return terr
 		}
 
 		// Clone the original experiment, replacing fields as necessary.
 		clone = original.Clone()
 		clone.UsageID = ulid.NullULID{ULID: usage.ID}
-		_, err = tx.CreateExperiment(clone)
+
+		if _, terr = tx.CreateExperiment(clone); terr != nil {
+			return terr
+		}
 
 		// Handle experiment associations by cloning those as well.
-		listFilter := &filter.Filter{}
-		listFilter = listFilter.Where("experiment_id", filter.Eq, original.ID)
+		listFilter := filter.Where("experiment_id", filter.Eq, original.ID)
 
 		// Clone Test Cases (and remove associated generation)
-		if cursor, err := tx.ListExperimentTestCases(listFilter); err != nil {
-			return err
-		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var testcase *models.ExperimentTestCase
-				if testcase, err = cursor.Model(); err != nil {
-					return err
-				}
+		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+		// PostgreSQL connection. Materialize the rows before cloning the test cases.
+		// TODO: can this be made into a SQL query to avoid the extra round trips?
+		var testcases []*models.ExperimentTestCase
+		if testcases, terr = tx.MaterializeExperimentTestCases(listFilter); terr != nil {
+			return terr
+		}
 
-				if _, err = tx.CreateExperimentTestCase(testcase.Clone(clone.ID)); err != nil {
-					return err
-				}
+		for _, testcase := range testcases {
+			if _, terr = tx.CreateExperimentTestCase(testcase.Clone(clone.ID)); terr != nil {
+				return terr
 			}
 		}
 
 		// Clone MCP Prompts
-		if cursor, err := tx.ListExperimentPrompts(listFilter); err != nil {
-			return err
-		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var prompt *models.ExperimentPrompt
-				if prompt, err = cursor.Model(); err != nil {
-					return err
-				}
+		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+		// PostgreSQL connection. Materialize the rows before cloning the prompts.
+		// TODO: can this be made into a SQL query to avoid the extra round trips?
+		var prompts []*models.ExperimentPrompt
+		if prompts, terr = tx.MaterializeExperimentPrompts(listFilter); terr != nil {
+			return terr
+		}
 
-				if _, err = tx.CreateExperimentPrompt(prompt.Clone(clone.ID)); err != nil {
-					return err
-				}
+		for _, prompt := range prompts {
+			if _, terr = tx.CreateExperimentPrompt(prompt.Clone(clone.ID)); terr != nil {
+				return err
 			}
 		}
 
 		// Clone MCP Resources
-		if cursor, err := tx.ListExperimentResources(listFilter); err != nil {
-			return err
-		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var resource *models.ExperimentResource
-				if resource, err = cursor.Model(); err != nil {
-					return err
-				}
+		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+		// PostgreSQL connection. Materialize the rows before cloning the resources.
+		// TODO: can this be made into a SQL query to avoid the extra round trips?
+		var resources []*models.ExperimentResource
+		if resources, terr = tx.MaterializeExperimentResources(listFilter); terr != nil {
+			return terr
+		}
 
-				if _, err = tx.CreateExperimentResource(resource.Clone(clone.ID)); err != nil {
-					return err
-				}
+		for _, resource := range resources {
+			if _, terr = tx.CreateExperimentResource(resource.Clone(clone.ID)); terr != nil {
+				return terr
 			}
 		}
 
 		// Clone MCP Tools
-		if cursor, err := tx.ListExperimentTools(listFilter); err != nil {
-			return err
-		} else {
-			defer cursor.CloseRows()
-			for cursor.Next() {
-				var tool *models.ExperimentTool
-				if tool, err = cursor.Model(); err != nil {
-					return err
-				}
+		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
+		// PostgreSQL connection. Materialize the rows before cloning the tools.
+		// TODO: can this be made into a SQL query to avoid the extra round trips?
+		var tools []*models.ExperimentTool
+		if tools, terr = tx.MaterializeExperimentTools(listFilter); terr != nil {
+			return terr
+		}
 
-				if _, err = tx.CreateExperimentTool(tool.Clone(clone.ID)); err != nil {
-					return err
-				}
+		for _, tool := range tools {
+			if _, terr = tx.CreateExperimentTool(tool.Clone(clone.ID)); terr != nil {
+				return terr
 			}
 		}
 
-		return err
+		return nil
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
