@@ -2,12 +2,14 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -61,6 +63,25 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HT
 		} else {
 			if tasks, err = cursor.List(); err != nil {
 				return err
+			}
+		}
+
+		// A task's lifecycle status may lag behind its deployment associations.
+		// Reflect active deployments in the list status used by the Agent Detail page.
+		for _, task := range tasks {
+			var deployed bool
+			if err = tx.QueryRow(`
+				SELECT EXISTS (
+					SELECT 1
+					FROM task_versions tv
+					JOIN deployed_tasks dt ON dt.task_version_id = tv.id
+					WHERE tv.task_id = :task_id AND NOT dt.is_deprecated
+				)
+			`, sql.Named("task_id", task.ID)).Scan(&deployed); err != nil {
+				return err
+			}
+			if deployed {
+				task.Status = enum.TaskStateDeployed
 			}
 		}
 		return nil
@@ -477,6 +498,16 @@ func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 			if _, err = tx.CreateDeployedTask(assoc); err != nil {
 				return s.ReplyStoreError(err, resource.TaskVersion)
 			}
+		}
+
+		// A task with an active deployment moves into the deployed lifecycle state.
+		var task *models.Task
+		if task, err = tx.RetrieveTask(version.TaskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+		task.Status = enum.TaskStateDeployed
+		if err = tx.UpdateTask(task); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
 		}
 
 		return nil
