@@ -238,6 +238,7 @@ type Store struct {
 	OnCountMediaByChecksum func([]byte) (int64, error)
 	OnUpdateMedia          func(*models.Media) error
 	OnDeleteMedia          func(ulid.ULID) (sql.Result, error)
+	OnSearchMedia          func(string, filter.ListFilter) (tidal.Cursor[*models.Media], error)
 
 	// MetricStore callbacks
 	OnListMetrics              func(filter.ListFilter) (tidal.Cursor[*models.Metric], error)

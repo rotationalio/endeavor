@@ -67,6 +67,12 @@ type MediaListQuery struct {
 	CreatedBy   ulid.ULID  `json:"created_by,omitempty"`
 }
 
+// MediaSearchQuery extends a MediaListQuery with a text search query.
+type MediaSearchQuery struct {
+	MediaListQuery
+	Query string `json:"query,omitempty"`
+}
+
 //=============================================================================
 // Media Constructors
 //=============================================================================
