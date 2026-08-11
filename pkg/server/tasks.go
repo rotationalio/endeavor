@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -70,14 +69,7 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HT
 		// Reflect active deployments in the list status used by the Agent Detail page.
 		for _, task := range tasks {
 			var deployed bool
-			if err = tx.QueryRow(`
-				SELECT EXISTS (
-					SELECT 1
-					FROM task_versions tv
-					JOIN deployed_tasks dt ON dt.task_version_id = tv.id
-					WHERE tv.task_id = :task_id AND NOT dt.is_deprecated
-				)
-			`, sql.Named("task_id", task.ID)).Scan(&deployed); err != nil {
+			if deployed, err = tx.IsTaskDeployed(task.ID); err != nil {
 				return err
 			}
 			if deployed {
@@ -501,12 +493,7 @@ func (s *Server) CreateTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 		}
 
 		// A task with an active deployment moves into the deployed lifecycle state.
-		var task *models.Task
-		if task, err = tx.RetrieveTask(version.TaskID); err != nil {
-			return s.ReplyStoreError(err, resource.Task)
-		}
-		task.Status = enum.TaskStateDeployed
-		if err = tx.UpdateTask(task); err != nil {
+		if err = tx.UpdateTaskStatus(version.TaskID, enum.TaskStateDeployed); err != nil {
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
@@ -590,14 +577,7 @@ func (s *Server) DeleteTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 		// A task is deployed only while it has at least one active deployment.
 		// If this was its last version, restore its normal lifecycle state.
 		var deployed bool
-		if err = tx.QueryRow(`
-			SELECT EXISTS (
-				SELECT 1
-				FROM task_versions tv
-				JOIN deployed_tasks dt ON dt.task_version_id = tv.id
-				WHERE tv.task_id = :task_id AND NOT dt.is_deprecated
-			)
-		`, sql.Named("task_id", version.TaskID)).Scan(&deployed); err != nil {
+		if deployed, err = tx.IsTaskDeployed(version.TaskID); err != nil {
 			return err
 		}
 		if !deployed {

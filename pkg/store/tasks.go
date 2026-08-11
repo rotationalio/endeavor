@@ -36,6 +36,13 @@ const (
 	status
 	FROM tasks WHERE id = :task_id`
 
+	taskDeployedSQL = `SELECT EXISTS (
+		SELECT 1
+		FROM task_versions tv
+		JOIN deployed_tasks dt ON dt.task_version_id = tv.id
+		WHERE tv.task_id = :task_id AND NOT dt.is_deprecated
+	)`
+
 	updateTaskStatusSQL = "UPDATE tasks SET status = :status, modified = :modified WHERE id = :id"
 
 	nextExperimentNameSQL = `SELECT t.id, t.name, COUNT(e.id) AS experiment_count
@@ -92,6 +99,28 @@ func (tx *Txn) TaskExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 		return ulid.Zero, err
 	}
 	return uid, nil
+}
+
+// IsTaskDeployed reports whether a task has an active deployment.
+func (tx *Txn) IsTaskDeployed(taskID ulid.ULID) (deployed bool, err error) {
+	if taskID.IsZero() {
+		return false, errors.ErrMissingID
+	}
+	err = tx.QueryRow(taskDeployedSQL, sql.Named("task_id", taskID)).Scan(&deployed)
+	return deployed, err
+}
+
+// UpdateTaskStatus updates a task's lifecycle status.
+func (tx *Txn) UpdateTaskStatus(taskID ulid.ULID, status enum.TaskState) error {
+	if taskID.IsZero() {
+		return errors.ErrMissingID
+	}
+	_, err := tx.Exec(updateTaskStatusSQL,
+		sql.Named("status", status),
+		sql.Named("modified", fields.TimeNow()),
+		sql.Named("id", taskID),
+	)
+	return err
 }
 
 // RetrieveTask returns a task by ULID or slug.
