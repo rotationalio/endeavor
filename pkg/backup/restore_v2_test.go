@@ -35,6 +35,7 @@ func TestRestorerV2SQLite(t *testing.T) {
 	conftest.RequireOpenRouterAPIKey(t)
 	t.Setenv("ENDEAVOR_STATIC_ROOT", filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "web", "static")))
 	t.Setenv("RADISH_DATABASE_URL", "mock:///")
+	t.Setenv("RADISH_TASK_TIMEOUT", "128s")
 
 	conf, err := config.Get()
 	require.NoError(t, err)
