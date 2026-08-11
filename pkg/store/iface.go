@@ -323,6 +323,11 @@ type MediaStore interface {
 	CountMediaByChecksum([]byte) (int64, error)
 	UpdateMedia(*models.Media) error
 	DeleteMedia(ulid.ULID) (sql.Result, error)
+	MediaStoreBackend
+}
+
+type MediaStoreBackend interface {
+	SearchMedia(query string, filter filter.ListFilter) (tidal.Cursor[*models.Media], error)
 }
 
 type MetricStore interface {
