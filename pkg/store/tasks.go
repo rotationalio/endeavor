@@ -152,9 +152,10 @@ func (tx *Txn) DeleteTask(ulidOrSlug any) (sql.Result, error) {
 
 // VerifyAndUpdateTaskState checks the counts of experiments, test cases, and metrics
 // and updates the task state accordingly.
-// - If the task has no experiments, test cases, or metrics, it remains in draft.
-// - If the task has at least one experiment, test case, and metric, it is promoted to experimenting.
-// - If the task is in a state other than draft or experimenting, it remains in its current state.
+//   - If the task has no experiments, test cases, or metrics, it remains in draft.
+//   - If the task has at least one experiment, test case, and metric, it is promoted to experimenting.
+//   - If the task is deployed, it returns to draft or experimenting based on its
+//     related rows after its last deployment is removed.
 func (tx *Txn) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.VerifyAndUpdateTaskState(taskID)
@@ -185,6 +186,12 @@ func (tx *Txn) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 		}
 	case enum.TaskStateExperimenting:
 		if !hasAll {
+			next = enum.TaskStateDraft
+		}
+	case enum.TaskStateDeployed:
+		if hasAll {
+			next = enum.TaskStateExperimenting
+		} else {
 			next = enum.TaskStateDraft
 		}
 	default:

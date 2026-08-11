@@ -567,15 +567,44 @@ func (s *Server) UpdateTaskVersion(ctx context.Context, c *gin.Context) (herr *e
 // Deletes a task version by its ID. NOTE: the taskID is not used in this endpoint.
 func (s *Server) DeleteTaskVersion(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		id  ulid.ULID
-		err error
+		id      ulid.ULID
+		err     error
+		version *models.TaskVersion
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	if err = s.store.DeleteTaskVersion(ctx, id); err != nil {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		// Capture the owning task before deleting the version so its lifecycle
+		// state can be recalculated after its deployment associations cascade.
+		if version, err = tx.RetrieveTaskVersion(id); err != nil {
+			return err
+		}
+
+		if _, err = tx.DeleteTaskVersion(id); err != nil {
+			return err
+		}
+
+		// A task is deployed only while it has at least one active deployment.
+		// If this was its last version, restore its normal lifecycle state.
+		var deployed bool
+		if err = tx.QueryRow(`
+			SELECT EXISTS (
+				SELECT 1
+				FROM task_versions tv
+				JOIN deployed_tasks dt ON dt.task_version_id = tv.id
+				WHERE tv.task_id = :task_id AND NOT dt.is_deprecated
+			)
+		`, sql.Named("task_id", version.TaskID)).Scan(&deployed); err != nil {
+			return err
+		}
+		if !deployed {
+			return tx.VerifyAndUpdateTaskState(version.TaskID)
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.TaskVersion)
 	}
 

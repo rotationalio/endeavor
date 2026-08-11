@@ -22,8 +22,7 @@ const (
 		SELECT
 			COUNT(DISTINCT t.id) AS task_count,
 			COUNT(DISTINCT CASE
-				WHEN t.status = 'deployed'
-					OR (dt.task_version_id IS NOT NULL AND NOT dt.is_deprecated)
+				WHEN dt.task_version_id IS NOT NULL AND NOT dt.is_deprecated
 				THEN t.id
 			END) AS deployed_task_count
 		FROM tasks t

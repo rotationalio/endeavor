@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
@@ -159,7 +158,6 @@ func (s *storeSuite) TestAgentInfo() {
 
 	task = suite.NewTask()
 	task.AgentID = agent.ID
-	task.Status = enum.TaskStateDeployed
 	require.NoError(t, s.Store.CreateTask(ctx, task))
 
 	// Ensure agent fields are populated
@@ -171,7 +169,7 @@ func (s *storeSuite) TestAgentInfo() {
 
 	// AgentInfo should be populated
 	require.Equal(t, int64(2), retrieved.Info.TaskCount.Int64)
-	require.Equal(t, int64(1), retrieved.Info.DeployedTaskCount.Int64)
+	require.Equal(t, int64(0), retrieved.Info.DeployedTaskCount.Int64)
 	require.Equal(t, usage.TotalTokens.Total(), retrieved.Info.TokenCount.Int64)
 	require.Equal(t, usage.APICost.Total(), retrieved.Info.TotalCost.Float64)
 }

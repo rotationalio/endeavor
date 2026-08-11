@@ -158,7 +158,7 @@ func (s *storeSuite) TestTaskDeleteRestricted() {
 	require.ErrorIs(s.T(), s.Store.DeleteTask(s.Context(), suite.TaskID), errors.TidalErrDeleteRestricted)
 }
 
-// TestVerifyAndUpdate verifies VerifyAndUpdateTaskState only transitions draft and experimenting.
+// TestVerifyAndUpdate verifies VerifyAndUpdateTaskState transitions lifecycle states.
 func (s *storeSuite) TestVerifyAndUpdate() {
 	ctx := s.Context()
 	t := s.T()
@@ -192,9 +192,9 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 			want:   enum.TaskStateDraft,
 		},
 		{
-			name:   "deployed is unchanged even when all counts are present",
+			name:   "deployed returns to experimenting when all counts are present",
 			taskID: testdata.VerifyDeployedTaskID,
-			want:   enum.TaskStateDeployed,
+			want:   enum.TaskStateExperimenting,
 		},
 	}
 
