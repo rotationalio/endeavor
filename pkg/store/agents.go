@@ -18,7 +18,19 @@ import (
 const (
 	agentTable        = "agents"
 	agentExistsSQL    = "SELECT id FROM agents WHERE %s = :%s"
-	agentTaskCountSQL = "SELECT COUNT(*) AS task_count, COUNT(DISTINCT CASE WHEN status = 'deployed' THEN id END) AS deployed_task_count FROM tasks WHERE agent_id = :id"
+	agentTaskCountSQL = `
+		SELECT
+			COUNT(DISTINCT t.id) AS task_count,
+			COUNT(DISTINCT CASE
+				WHEN t.status = 'deployed'
+					OR (dt.task_version_id IS NOT NULL AND NOT dt.is_deprecated)
+				THEN t.id
+			END) AS deployed_task_count
+		FROM tasks t
+		LEFT JOIN task_versions tv ON tv.task_id = t.id
+		LEFT JOIN deployed_tasks dt ON dt.task_version_id = tv.id
+		WHERE t.agent_id = :id
+	`
 )
 
 //===========================================================================
