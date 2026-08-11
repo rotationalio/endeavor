@@ -272,6 +272,37 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	return nil
 }
 
+func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		in          *api.MediaSearchQuery
+		out         []*models.Media
+		queryFilter *filter.Filter
+	)
+
+	// Parse URL parameters from the input request.
+	in = &api.MediaSearchQuery{}
+	if err = c.ShouldBindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse media list query")
+	}
+
+	// Create a filter from the query parameters.
+	queryFilter = in.Filter(DefaultListOrder)
+	if in.ContentType != "" {
+		queryFilter.And("content_type", filter.Eq, in.ContentType)
+	}
+	if !in.CreatedBy.IsZero() {
+		queryFilter.And("created_by", filter.Eq, in.CreatedBy)
+	}
+
+	if out, err = s.store.SearchMedia(ctx, in.Query, queryFilter); err != nil {
+		return s.ReplyStoreError(err, resource.Media)
+	}
+
+	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery, s.URL()))
+	return nil
+}
+
 //=============================================================================
 // Media Helpers
 //=============================================================================

@@ -422,6 +422,7 @@ func (s *Server) setupRoutes() (err error) {
 			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
 			media.PATCH("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
 			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
+			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
 		}
 
 		// UI notifications routes (no JSON API documentation)

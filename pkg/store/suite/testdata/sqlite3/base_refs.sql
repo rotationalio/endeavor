@@ -69,9 +69,9 @@ INSERT INTO task_versions (id, task_id, version, horizon)
 VALUES
     (x'00000000000040008000000000000023', x'00000000000040008000000000000013', '1.0.0', '{}');
 
-INSERT INTO media (id, name, uri, content_type, file_size, checksum)
+INSERT INTO media (id, name, description, uri, content_type, file_size, checksum)
 VALUES
-    (x'00000000000040008000000000000025', 'fixture-media.bin', 's3://fixtures/fixture-media.bin', 'application/octet-stream', 8, 'fixture-media-checksum');
+    (x'00000000000040008000000000000025', 'fixture-media.bin', 'Media containing business data', 's3://fixtures/fixture-media.bin', 'application/octet-stream', 8, 'fixture-media-checksum');
 
 INSERT INTO coffer_keys (key_id, namespace, locker, shibboleth)
 VALUES
