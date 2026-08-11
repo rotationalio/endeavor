@@ -28,6 +28,8 @@ document.body.addEventListener("feedback-updated", () => {
   const feedbackSubmitBtn = document.getElementById("feedback-submit-btn");
   const feedbackForm = document.querySelector("form[hx-post*='/feedback']");
 
+  if (!successMessage || !feedbackSubmitBtn || !feedbackForm) return;
+
   successMessage.classList.remove("d-none");
   feedbackSubmitBtn.classList.remove("btn-primary");
   feedbackSubmitBtn.classList.add("btn-success");
