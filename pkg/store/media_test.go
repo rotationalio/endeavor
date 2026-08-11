@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/stretchr/testify/require"
@@ -145,4 +146,63 @@ func (s *storeSuite) TestMediaDeleteRestricted() {
 
 	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, suite.NewGenerationMedia()))
 	require.ErrorIs(s.T(), s.Store.DeleteMedia(ctx, suite.MediaID), terrors.ErrDeleteRestricted)
+}
+
+// TestMediaSearch verifies search returns media matching the query.
+func (s *storeSuite) TestMediaSearch() {
+	ctx := s.Context()
+
+	s.applyTestFixture("list_media_filters.sql")
+
+	// Search that returns no results
+	rows, err := s.Store.SearchMedia(ctx, "nonexistent", filter.New())
+	require.NoError(s.T(), err)
+	for _, row := range rows {
+		fmt.Println(row.Name)
+	}
+	require.Empty(s.T(), rows)
+
+	// Search that returns one result
+	rows, err = s.Store.SearchMedia(ctx, "architecture", filter.New())
+	require.NoError(s.T(), err)
+	require.Len(s.T(), rows, 1)
+	require.Equal(s.T(), testdata.ListFilterPDFMediaID, rows[0].ID)
+	require.Equal(s.T(), "list-filter.pdf", rows[0].Name)
+
+	// Search is case insensitive
+	rows, err = s.Store.SearchMedia(ctx, "ArCHiTEcTuRe", filter.New())
+	require.NoError(s.T(), err)
+	require.Len(s.T(), rows, 1)
+	require.Equal(s.T(), testdata.ListFilterPDFMediaID, rows[0].ID)
+	require.Equal(s.T(), "list-filter.pdf", rows[0].Name)
+
+	// Search that returns multiple results
+	rows, err = s.Store.SearchMedia(ctx, "image", filter.New())
+	require.NoError(s.T(), err)
+	require.Len(s.T(), rows, 2)
+	require.Equal(s.T(), testdata.ListFilterPNGMediaID, rows[0].ID)
+	require.Equal(s.T(), "list-filter.png", rows[0].Name)
+	require.Equal(s.T(), testdata.ListFilterUserPNGMediaID, rows[1].ID)
+	require.Equal(s.T(), "list-filter-user.png", rows[1].Name)
+
+	// Empty search returns all media
+	rows, err = s.Store.SearchMedia(ctx, "", filter.New())
+	require.NoError(s.T(), err)
+	require.Len(s.T(), rows, 4)
+
+	// Only return PNG media
+	rows, err = s.Store.SearchMedia(ctx, "", filter.Where("content_type", filter.Eq, "image/png"))
+	require.NoError(s.T(), err)
+	require.Len(s.T(), rows, 2)
+	require.Equal(s.T(), testdata.ListFilterPNGMediaID, rows[0].ID)
+	require.Equal(s.T(), "list-filter.png", rows[0].Name)
+	require.Equal(s.T(), testdata.ListFilterUserPNGMediaID, rows[1].ID)
+	require.Equal(s.T(), "list-filter-user.png", rows[1].Name)
+
+	// Return PNG media with the search query
+	rows, err = s.Store.SearchMedia(ctx, "user", filter.Where("content_type", filter.Eq, "image/png"))
+	require.NoError(s.T(), err)
+	require.Len(s.T(), rows, 1)
+	require.Equal(s.T(), testdata.ListFilterUserPNGMediaID, rows[0].ID)
+	require.Equal(s.T(), "list-filter-user.png", rows[0].Name)
 }
