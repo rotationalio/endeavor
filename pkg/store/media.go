@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -70,7 +71,8 @@ func (tx *Txn) SearchMedia(query string, filter filter.ListFilter) (tidal.Cursor
 	if b, ok := tx.Tx.(MediaStoreBackend); ok {
 		return b.SearchMedia(query, filter)
 	}
-	return crud.Media.List(tx.Tx, filter)
+	// NOTE: must be implemented by backend because text search is backend-specific.
+	return nil, errors.ErrNotImplemented
 }
 
 //===========================================================================

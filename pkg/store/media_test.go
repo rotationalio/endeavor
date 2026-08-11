@@ -1,7 +1,6 @@
 package store_test
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/stretchr/testify/require"
@@ -157,9 +156,6 @@ func (s *storeSuite) TestMediaSearch() {
 	// Search that returns no results
 	rows, err := s.Store.SearchMedia(ctx, "nonexistent", filter.New())
 	require.NoError(s.T(), err)
-	for _, row := range rows {
-		fmt.Println(row.Name)
-	}
 	require.Empty(s.T(), rows)
 
 	// Search that returns one result
