@@ -1,26 +1,13 @@
 {{ with .TaskDeployment }}
-
-{{ $liveCount := 0 }}
-{{ range .Environments }}
-    {{ if eq .Status "Live" }}{{ $liveCount = add $liveCount 1 }}{{ end }}
-{{ end }}
+{{ $live := .LiveEnvironments }}
 
 <div hx-swap-oob="innerHTML:#deploymentBanner">
-    {{ if gt $liveCount 0 }}
+    {{ if $live }}
     <div class="d-flex align-items-center gap-3">
         <i class="fas fa-fw fa-check-circle text-success fs-4 flex-shrink-0" aria-hidden="true"></i>
         <div>
-            <h3 class="card-title mb-1">This task is live in
-                {{ $last := sub $liveCount 1 }}
-                {{ $index := 0 }}
-                {{ range $environment := .Environments }}
-                    {{ if eq $environment.Status "Live" }}
-                        {{ if $index }}{{ if eq $index $last }}, and {{ else }}, {{ end }}{{ end }}<span class="badge badge-subtle-success">{{ $environment.Environment }}</span>
-                        {{ $index = add $index 1 }}
-                    {{ end }}
-                {{ end }}
-            </h3>
-            <p class="text-muted mb-0">The latest live release for each environment is shown below. Multiple versions can be live in the same environment.</p>
+            <h3 class="card-title mb-1">This task is live in <span class="badge bg-success text-white">{{ commalist $live }}</span></h3>
+            <p class="mb-0">The latest live release for each environment is shown below. Multiple versions can be live in the same environment.</p>
         </div>
     </div>
     {{ else }}
@@ -47,20 +34,13 @@
                         {{ range .Environments }}
                             <tr>
                                 <td>{{ if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
-                                <td>
-                                    {{ if and .Release .Release.IsDeployed }}
-                                        {{ .Release.Version }}{{ if .Release.Experiment }}/{{ .Release.Experiment.Name }}{{ end }}
-                                    {{ else }}
-                                        &mdash;
-                                    {{ end }}
-                                </td>
-                                <td>
-                                    {{ if and .Release (not .Release.DeployedOn.IsZero) }}
-                                        {{ .Release.DeployedOn.Local.Format "Jan 02, 2006" }}
-                                    {{ else }}
-                                        &mdash;
-                                    {{ end }}
-                                </td>
+                                {{ if and .Release .Release.IsDeployed }}
+                                    <td>{{ .Release.Version }}{{ if .Release.Experiment }}/{{ .Release.Experiment.Name }}{{ end }}</td>
+                                    <td>{{ .Release.DeployedOn.Local.Format "Jan 02, 2006" }}</td>
+                                {{ else }}
+                                    <td>&mdash;</td>
+                                    <td>&mdash;</td>
+                                {{ end }}
                                 <td>{{ if .Endpoint }}{{ .Endpoint }}{{ else }}&mdash;{{ end }}</td>
                             </tr>
                         {{ end }}

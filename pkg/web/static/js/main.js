@@ -3,7 +3,7 @@ import { initializeExperimentModalEvents } from "./events/experiments.js";
 import { initializeLLMModalEvents } from "./events/llms.js";
 import { initializeMetricModalEvents } from "./events/metrics.js";
 import { initializeReviewModalEvents } from "./events/reviews.js";
-import { initializeTaskModalEvents } from "./events/tasks.js";
+import { initializeTaskModalEvents } from "./studio/tasks/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
 import { initializeCatalogRuleEvents } from "./events/workspace/catalogRules.js";
