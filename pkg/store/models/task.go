@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/semver"
 )
 
 //=============================================================================
@@ -41,7 +40,7 @@ type Task struct {
 
 // TaskInfo represents high-level counts of the task's related entities.
 type TaskInfo struct {
-	VersionCount    sql.NullInt64 // The number of versions associated with the task.
+	ReleaseCount    sql.NullInt64 // The number of releases associated with the task.
 	ExperimentCount sql.NullInt64 // The number of experiments associated with the task.
 	TestCaseCount   sql.NullInt64 // The number of test cases associated with the task.
 	MetricCount     sql.NullInt64 // The number of metrics associated with the task.
@@ -168,189 +167,11 @@ func (t *Task) Validate(op tidal.Operation) (err error) {
 
 func (t *TaskInfo) Scan(scanner tidal.Scanner) error {
 	return scanner.Scan(
-		&t.VersionCount,
+		&t.ReleaseCount,
 		&t.ExperimentCount,
 		&t.TestCaseCount,
 		&t.MetricCount,
 	)
-}
-
-//=============================================================================
-// TaskVersion
-//=============================================================================
-
-// A TaskVersion is a deployed version of the task that has its state serialized into
-// the Horizon JSON format and cannot be modified in any way except to be replaced by
-// a later version or deleted entirely.
-type TaskVersion struct {
-	tidal.BaseModel
-	TaskID       ulid.ULID      // The ID of the task this version belongs to.
-	ExperimentID ulid.NullULID  // The ID of the experiment this version is associated with (if any).
-	UsageID      ulid.NullULID  // The ID of the persisted usage aggregate row for this version.
-	Version      semver.Version // The version of the task (immutable).
-	Horizon      fields.JSONB   // The serialized and immutable Horizon invocation state.
-
-	// Associations
-	Task         *Task           // The task this version belongs to.
-	Experiment   *Experiment     // The experiment this version is associated with (if any).
-	Environments []*DeployedTask // The environments this version is deployed to (if any).
-	Usage        *Usage          // The usage information for the task version.
-}
-
-var (
-	_ tidal.Model     = (*TaskVersion)(nil)
-	_ tidal.Validator = (*TaskVersion)(nil)
-)
-
-var taskVersionFields = [8]string{
-	"id",
-	"task_id",
-	"experiment_id",
-	"usage_id",
-	"version",
-	"horizon",
-	"created",
-	"modified",
-}
-
-func (t *TaskVersion) Status() string {
-	return ""
-}
-
-func (t *TaskVersion) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
-	return scanner.Scan(
-		&t.ID,
-		&t.TaskID,
-		&t.ExperimentID,
-		&t.UsageID,
-		&t.Version,
-		&t.Horizon,
-		&t.Created,
-		&t.Modified,
-	)
-}
-
-func (t *TaskVersion) Fields(_ tidal.Operation) []string {
-	return taskVersionFields[:]
-}
-
-func (t *TaskVersion) Params(op tidal.Operation) []sql.NamedArg {
-	switch op {
-	case tidal.Update:
-		return []sql.NamedArg{
-			{Name: "id", Value: t.ID},
-			{Name: "usage_id", Value: t.UsageID},
-			{Name: "modified", Value: t.Modified},
-		}
-	default:
-		return []sql.NamedArg{
-			{Name: "id", Value: t.ID},
-			{Name: "task_id", Value: t.TaskID},
-			{Name: "experiment_id", Value: t.ExperimentID},
-			{Name: "usage_id", Value: t.UsageID},
-			{Name: "version", Value: t.Version},
-			{Name: "horizon", Value: t.Horizon},
-			{Name: "created", Value: t.Created},
-			{Name: "modified", Value: t.Modified},
-		}
-	}
-}
-
-func (t *TaskVersion) Validate(_ tidal.Operation) (err error) {
-	return joinValidation(err,
-		requireNotZero(t.TaskID, errors.ErrMissingTaskID),
-		requireNotZero(t.Version, errors.ErrSemanticVersion),
-		requireNotNull(t.Horizon, errors.ErrNoHorizon),
-	)
-}
-
-//=============================================================================
-// DeployedTask
-//=============================================================================
-
-// DeployedTask is an association between a deployed task version and an environment.
-type DeployedTask struct {
-	TaskVersionID ulid.ULID        // The task version associated with this environment.
-	EnvironmentID ulid.ULID        // The environment associated with this task version.
-	ProviderID    ulid.NullULID    // Optional provider override for this task version in this environment.
-	IsDeprecated  bool             // Marks this deployment association as deprecated.
-	DeployedOn    sql.NullTime     // The time the task version was deployed to this environment.
-	Created       fields.Timestamp // The time the row was created.
-	Modified      fields.Timestamp // The time the row was modified.
-
-	// Associations
-	TaskVersion *TaskVersion // The task version this environment is associated with.
-	Environment *Environment // The environment this task version is deployed to.
-	Provider    *Provider    // The provider this task version is deployed to.
-}
-
-var (
-	_ tidal.Model    = (*DeployedTask)(nil)
-	_ tidal.Preparer = (*DeployedTask)(nil)
-)
-
-var DeployedTaskFields = [7]string{
-	"task_version_id",
-	"environment_id",
-	"provider_id",
-	"is_deprecated",
-	"deployed_on",
-	"created",
-	"modified",
-}
-
-func (t *DeployedTask) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
-	return scanner.Scan(
-		&t.TaskVersionID,
-		&t.EnvironmentID,
-		&t.ProviderID,
-		&t.IsDeprecated,
-		&t.DeployedOn,
-		&t.Created,
-		&t.Modified,
-	)
-}
-
-func (t *DeployedTask) Fields(_ tidal.Operation) []string {
-	return DeployedTaskFields[:]
-}
-
-func (t *DeployedTask) Params(op tidal.Operation) []sql.NamedArg {
-	switch op {
-	case tidal.Update:
-		return []sql.NamedArg{
-			{Name: "provider_id", Value: t.ProviderID},
-			{Name: "is_deprecated", Value: t.IsDeprecated},
-			{Name: "deployed_on", Value: t.DeployedOn},
-			{Name: "modified", Value: t.Modified},
-			{Name: "task_version_id", Value: t.TaskVersionID},
-			{Name: "environment_id", Value: t.EnvironmentID},
-		}
-	default:
-		return []sql.NamedArg{
-			{Name: "task_version_id", Value: t.TaskVersionID},
-			{Name: "environment_id", Value: t.EnvironmentID},
-			{Name: "provider_id", Value: t.ProviderID},
-			{Name: "is_deprecated", Value: t.IsDeprecated},
-			{Name: "deployed_on", Value: t.DeployedOn},
-			{Name: "created", Value: t.Created},
-			{Name: "modified", Value: t.Modified},
-		}
-	}
-}
-
-func (t *DeployedTask) Prepare(op tidal.Operation) {
-	switch op {
-	case tidal.Create:
-		if t.Created.IsZero() {
-			t.Created = fields.TimeNow()
-		}
-		if t.Modified.IsZero() {
-			t.Modified = t.Created
-		}
-	case tidal.Update:
-		t.Modified.Now()
-	}
 }
 
 //=============================================================================
@@ -402,54 +223,6 @@ func (t *TaskTestCase) Prepare(op tidal.Operation) {
 }
 
 //=============================================================================
-// TaskVersionIntegration
-//=============================================================================
-
-// TaskVersionIntegration is an association between a task version and an integration.
-type TaskVersionIntegration struct {
-	TaskVersionID ulid.ULID        // The task version associated with the integration.
-	IntegrationID ulid.ULID        // The integration associated with this task version.
-	Created       fields.Timestamp // The time the row was created.
-}
-
-var (
-	_ tidal.Model    = (*TaskVersionIntegration)(nil)
-	_ tidal.Preparer = (*TaskVersionIntegration)(nil)
-)
-
-var taskVersionIntegrationFields = [3]string{
-	"task_version_id",
-	"integration_id",
-	"created",
-}
-
-func (t *TaskVersionIntegration) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
-	return scanner.Scan(
-		&t.TaskVersionID,
-		&t.IntegrationID,
-		&t.Created,
-	)
-}
-
-func (t *TaskVersionIntegration) Fields(_ tidal.Operation) []string {
-	return taskVersionIntegrationFields[:]
-}
-
-func (t *TaskVersionIntegration) Params(_ tidal.Operation) []sql.NamedArg {
-	return []sql.NamedArg{
-		{Name: "task_version_id", Value: t.TaskVersionID},
-		{Name: "integration_id", Value: t.IntegrationID},
-		{Name: "created", Value: t.Created},
-	}
-}
-
-func (t *TaskVersionIntegration) Prepare(op tidal.Operation) {
-	if op == tidal.Create && t.Created.IsZero() {
-		t.Created = fields.TimeNow()
-	}
-}
-
-//=============================================================================
 // Equality and Comparison
 //=============================================================================
 
@@ -458,7 +231,7 @@ func (ti *TaskInfo) Equal(other *TaskInfo) bool {
 	if ti == nil || other == nil {
 		return ti == other
 	}
-	return ti.VersionCount == other.VersionCount &&
+	return ti.ReleaseCount == other.ReleaseCount &&
 		ti.ExperimentCount == other.ExperimentCount &&
 		ti.TestCaseCount == other.TestCaseCount &&
 		ti.MetricCount == other.MetricCount
@@ -518,95 +291,6 @@ func (t *Task) Equal(other *Task) bool {
 	return t.Compare(other) == 0
 }
 
-// Compare provides a stable total ordering over all persisted TaskVersion fields.
-func (t *TaskVersion) Compare(other *TaskVersion) int {
-	if t == nil || other == nil {
-		if t == other {
-			return 0
-		}
-		if t == nil {
-			return -1
-		}
-		return 1
-	}
-	if c := t.BaseModel.Compare(other.BaseModel); c != 0 {
-		return c
-	}
-	if c := t.TaskID.Compare(other.TaskID); c != 0 {
-		return c
-	}
-	if c := CompareNullULID(t.ExperimentID, other.ExperimentID); c != 0 {
-		return c
-	}
-	if c := CompareNullULID(t.UsageID, other.UsageID); c != 0 {
-		return c
-	}
-	if c := t.Version.Compare(other.Version); c != 0 {
-		return c
-	}
-	if c := CompareJSONB(t.Horizon, other.Horizon); c != 0 {
-		return c
-	}
-	if c := t.Created.Compare(other.Created); c != 0 {
-		return c
-	}
-	return t.Modified.Compare(other.Modified)
-}
-
-// Equal reports whether two TaskVersion values are field-for-field identical.
-func (t *TaskVersion) Equal(other *TaskVersion) bool {
-	if t == nil || other == nil {
-		return t == other
-	}
-	return t.BaseModel.Equal(other.BaseModel) &&
-		t.TaskID == other.TaskID &&
-		CompareNullULID(t.ExperimentID, other.ExperimentID) == 0 &&
-		CompareNullULID(t.UsageID, other.UsageID) == 0 &&
-		t.Version == other.Version &&
-		t.Horizon.Equal(other.Horizon)
-}
-
-// Compare provides a stable total ordering over all persisted DeployedTask fields.
-func (t *DeployedTask) Compare(other *DeployedTask) int {
-	if t == nil || other == nil {
-		if t == other {
-			return 0
-		}
-		if t == nil {
-			return -1
-		}
-		return 1
-	}
-
-	if c := t.TaskVersionID.Compare(other.TaskVersionID); c != 0 {
-		return c
-	}
-	if c := t.EnvironmentID.Compare(other.EnvironmentID); c != 0 {
-		return c
-	}
-	if c := CompareNullULID(t.ProviderID, other.ProviderID); c != 0 {
-		return c
-	}
-	switch {
-	case t.IsDeprecated && !other.IsDeprecated:
-		return 1
-	case !t.IsDeprecated && other.IsDeprecated:
-		return -1
-	}
-	if c := t.Created.Compare(other.Created); c != 0 {
-		return c
-	}
-	return t.Modified.Compare(other.Modified)
-}
-
-// Equal reports whether two DeployedTask values are field-for-field identical.
-func (t *DeployedTask) Equal(other *DeployedTask) bool {
-	if t == nil || other == nil {
-		return t == other
-	}
-	return t.Compare(other) == 0
-}
-
 // Compare provides a stable total ordering over all persisted TaskTestCase fields.
 func (t *TaskTestCase) Compare(other *TaskTestCase) int {
 	if t == nil || other == nil {
@@ -636,45 +320,12 @@ func (t *TaskTestCase) Equal(other *TaskTestCase) bool {
 	return t.Compare(other) == 0
 }
 
-// Compare provides a stable total ordering over all persisted TaskVersionIntegration fields.
-func (t *TaskVersionIntegration) Compare(other *TaskVersionIntegration) int {
-	if t == nil || other == nil {
-		if t == other {
-			return 0
-		}
-		if t == nil {
-			return -1
-		}
-		return 1
-	}
-
-	if c := t.TaskVersionID.Compare(other.TaskVersionID); c != 0 {
-		return c
-	}
-	if c := t.IntegrationID.Compare(other.IntegrationID); c != 0 {
-		return c
-	}
-	return t.Created.Compare(other.Created)
-}
-
-// Equal reports whether two TaskVersionIntegration values are field-for-field identical.
-func (t *TaskVersionIntegration) Equal(other *TaskVersionIntegration) bool {
-	if t == nil || other == nil {
-		return t == other
-	}
-	return t.Compare(other) == 0
-}
-
 //============================================================================
 // Resource and Identifiers
 //============================================================================
 
 func (t *Task) Resource() resource.Resource {
 	return resource.Task
-}
-
-func (t *TaskVersion) Resource() resource.Resource {
-	return resource.TaskVersion
 }
 
 func (t *Task) Identifiers() []sql.NamedArg {

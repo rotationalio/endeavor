@@ -14,7 +14,7 @@ import (
 func NewGeneration() *models.Generation {
 	started := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	return &models.Generation{
-		TaskVersionID:  ulid.NullULID{ULID: TaskVersionID, Valid: true},
+		ReleaseID:      ulid.NullULID{ULID: ReleaseID, Valid: true},
 		ExperimentID:   ulid.NullULID{},
 		Title:          sql.NullString{String: "Conformance Generation", Valid: true},
 		Error:          sql.NullString{String: "initial error", Valid: true},

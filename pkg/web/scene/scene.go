@@ -226,18 +226,18 @@ func (s Scene) TaskDetail() *api.Task {
 	return nil
 }
 
-func (s Scene) TaskVersionList() *api.TaskVersionList {
+func (s Scene) ReleaseList() *api.ReleaseList {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.TaskVersionList); ok {
+		if out, ok := data.(*api.ReleaseList); ok {
 			return out
 		}
 	}
 	return nil
 }
 
-func (s Scene) TaskVersionsOptions() *api.TaskVersionsOptions {
+func (s Scene) ReleasesOptions() *api.ReleasesOptions {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.TaskVersionsOptions); ok {
+		if out, ok := data.(*api.ReleasesOptions); ok {
 			return out
 		}
 	}

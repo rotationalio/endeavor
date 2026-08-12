@@ -65,9 +65,9 @@ INSERT INTO mcp_tools (id, integration_id, name, title)
 VALUES
     ('00000000-0000-4000-8000-000000000022', '00000000-0000-4000-8000-000000000017', 'Fixture Tool', 'Fixture Tool Title');
 
-INSERT INTO task_versions (id, task_id, version, horizon)
+INSERT INTO releases (id, task_id, environment_id, version, horizon)
 VALUES
-    ('00000000-0000-4000-8000-000000000023', '00000000-0000-4000-8000-000000000013', '1.0.0', '{}');
+    ('00000000-0000-4000-8000-000000000023', '00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-00000000001a', '1.0.0', '{}');
 
 INSERT INTO media (id, name, description, uri, content_type, file_size, checksum)
 VALUES

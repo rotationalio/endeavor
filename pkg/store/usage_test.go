@@ -92,8 +92,10 @@ func (s *storeSuite) TestRecordToolUsage() {
 	}
 }
 
-// TestRecordUsage verifies parent-tree usage recording for both fresh and
-// existing usage rows.
+// TestRecordUsage verifies usage aggregation for fresh and existing rows. It
+// confirms experiment generations aggregate through experiment, task, and
+// agent, while Release generations aggregate through Release, task, and agent
+// without updating the Release's originating Experiment.
 func (s *storeSuite) TestRecordUsage() {
 	ctx := s.Context()
 
@@ -102,8 +104,8 @@ func (s *storeSuite) TestRecordUsage() {
 		experiment bool
 		existing   bool
 	}{
-		{name: "task version fresh", existing: false},
-		{name: "task version existing", existing: true},
+		{name: "release fresh", existing: false},
+		{name: "release existing", existing: true},
 		{name: "experiment fresh", experiment: true, existing: false},
 		{name: "experiment existing", experiment: true, existing: true},
 	} {
@@ -149,6 +151,7 @@ func (s *storeSuite) TestRecordUsage() {
 			baselineUsages := []*models.Usage{
 				agentUsage, taskUsage, providerUsage, modelUsage, parentUsage,
 			}
+			experimentBaseline := &models.Usage{}
 			for i, baseline := range baselineUsages {
 				if baseline == nil {
 					baselineUsages[i] = &models.Usage{}
@@ -175,7 +178,7 @@ func (s *storeSuite) TestRecordUsage() {
 			}
 			require.NoError(t, s.Store.CreateModel(ctx, model))
 
-			// Create either an experiment-backed or task-version-backed generation
+			// Create either an experiment-backed or release-backed generation
 			// and record its usage through the public Store API.
 			generation := suite.NewGeneration()
 			if test.experiment {
@@ -188,7 +191,7 @@ func (s *storeSuite) TestRecordUsage() {
 					experiment.UsageID = ulid.NullULID{ULID: parentUsage.ID, Valid: true}
 				}
 				require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
-				generation.TaskVersionID = ulid.NullULID{}
+				generation.ReleaseID = ulid.NullULID{}
 				generation.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
 
 				require.NoError(t, s.Store.RecordUsage(ctx, generation, provider.ID.String(), model.ID.String()))
@@ -198,24 +201,45 @@ func (s *storeSuite) TestRecordUsage() {
 				require.True(t, recordedExperiment.UsageID.Valid)
 				parentUsage = mustRetrieveUsage(t, s, ctx, recordedExperiment.UsageID.ULID)
 			} else {
-				// The task-version path records task-version, task, agent,
-				// provider, model, and global usage.
-				version := suite.NewTaskVersion()
-				version.TaskID = task.ID
-				version.ExperimentID = ulid.NullULID{}
+				// The release path records release, task, agent,
+				// provider, model, and global usage, but not the
+				// experiment from which the release originated.
+				experiment := suite.NewExperiment()
+				experiment.TaskID = task.ID
+				experiment.ModelID = ulid.NullULID{ULID: model.ID, Valid: true}
 				if test.existing {
-					version.UsageID = ulid.NullULID{ULID: parentUsage.ID, Valid: true}
+					experimentUsage := suite.NewUsage()
+					require.NoError(t, s.Store.CreateUsage(ctx, experimentUsage))
+					experiment.UsageID = ulid.NullULID{ULID: experimentUsage.ID, Valid: true}
+					experimentBaseline = experimentUsage
 				}
-				require.NoError(t, s.Store.CreateTaskVersion(ctx, version))
-				generation.TaskVersionID = ulid.NullULID{ULID: version.ID, Valid: true}
+				require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+
+				release := suite.NewRelease()
+				release.TaskID = task.ID
+				release.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+				if test.existing {
+					release.UsageID = ulid.NullULID{ULID: parentUsage.ID, Valid: true}
+				}
+				require.NoError(t, s.Store.CreateRelease(ctx, release))
+				generation.ReleaseID = ulid.NullULID{ULID: release.ID, Valid: true}
 				generation.ExperimentID = ulid.NullULID{}
 
 				require.NoError(t, s.Store.RecordUsage(ctx, generation, provider.ID.String(), model.ID.String()))
 
-				recordedVersion, retrieveErr := s.Store.RetrieveTaskVersion(ctx, version.ID)
+				recordedRelease, retrieveErr := s.Store.RetrieveRelease(ctx, release.ID)
 				require.NoError(t, retrieveErr)
-				require.True(t, recordedVersion.UsageID.Valid)
-				parentUsage = mustRetrieveUsage(t, s, ctx, recordedVersion.UsageID.ULID)
+				require.True(t, recordedRelease.UsageID.Valid)
+				parentUsage = mustRetrieveUsage(t, s, ctx, recordedRelease.UsageID.ULID)
+
+				recordedExperiment, retrieveErr := s.Store.RetrieveExperiment(ctx, sql.Named("id", experiment.ID))
+				require.NoError(t, retrieveErr)
+				if test.existing {
+					require.True(t, recordedExperiment.UsageID.Valid)
+					require.True(t, experimentBaseline.Equal(mustRetrieveUsage(t, s, ctx, recordedExperiment.UsageID.ULID)))
+				} else {
+					require.False(t, recordedExperiment.UsageID.Valid)
+				}
 			}
 
 			// Retrieve every resource in the parent tree and its attached usage

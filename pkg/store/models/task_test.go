@@ -7,9 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
-	"go.rtnl.ai/x/semver"
 
 	"github.com/stretchr/testify/require"
 )
@@ -37,70 +35,6 @@ func TestTask_ValidateInvalid(t *testing.T) {
 }
 
 //=============================================================================
-// TaskVersion
-//=============================================================================
-
-// TestTaskVersionCRUDConformance verifies TaskVersion satisfies tidal CRUD shape expectations.
-func (s *modelSuite) TestTaskVersionCRUDConformance() {
-	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskVersion]{
-		Table:  "task_versions",
-		Create: suite.NewTaskVersion,
-		Update: suite.UpdateTaskVersion,
-	})
-}
-
-func TestTaskVersion_Validate(t *testing.T) {
-	t.Run("Valid", func(t *testing.T) {
-		taskVersion := &TaskVersion{
-			TaskID:  suite.MockULID,
-			Version: semver.MustParse("1.0.0"),
-			Horizon: fields.JSONB(`{"task":"valid"}`),
-		}
-		require.NoError(t, taskVersion.Validate(0))
-	})
-
-	t.Run("MissingTaskID", func(t *testing.T) {
-		taskVersion := &TaskVersion{
-			Version: semver.MustParse("1.0.0"),
-			Horizon: fields.JSONB(`{"task":"valid"}`),
-		}
-		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrMissingTaskID)
-	})
-
-	t.Run("MissingVersion", func(t *testing.T) {
-		taskVersion := &TaskVersion{
-			TaskID:  suite.MockULID,
-			Horizon: fields.JSONB(`{"task":"valid"}`),
-		}
-		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrSemanticVersion)
-	})
-
-	t.Run("MissingHorizon", func(t *testing.T) {
-		taskVersion := &TaskVersion{
-			TaskID:  suite.MockULID,
-			Version: semver.MustParse("1.0.0"),
-		}
-		require.ErrorIs(t, taskVersion.Validate(0), errors.ErrNoHorizon)
-	})
-}
-
-//=============================================================================
-// DeployedTask
-//=============================================================================
-
-// TestDeployedTaskCRUDConformance verifies DeployedTask satisfies tidal CRUD shape expectations.
-func (s *modelSuite) TestDeployedTaskCRUDConformance() {
-	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*DeployedTask]{
-		Table:  "deployed_tasks",
-		Create: suite.NewDeployedTask,
-		Update: suite.UpdateDeployedTask,
-		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
-		// table has no id column (primary key is task_version_id + environment_id).
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
-	})
-}
-
-//=============================================================================
 // TaskTestCase
 //=============================================================================
 
@@ -112,22 +46,6 @@ func (s *modelSuite) TestTaskTestCaseCRUDConformance() {
 		Update: func(_ *TaskTestCase) {},
 		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
 		// table has no id column (primary key is task_id + test_case_id).
-		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
-	})
-}
-
-//=============================================================================
-// TaskVersionIntegration
-//=============================================================================
-
-// TestTaskVersionIntegrationCRUDConformance verifies TaskVersionIntegration satisfies tidal CRUD shape expectations.
-func (s *modelSuite) TestTaskVersionIntegrationCRUDConformance() {
-	tsuite.ConformsCRUD(&s.DatabaseSuite, tsuite.CRUDConformance[*TaskVersionIntegration]{
-		Table:  "task_version_integrations",
-		Create: suite.NewTaskVersionIntegration,
-		Update: func(_ *TaskVersionIntegration) {},
-		// RoundTrip skipped: tidal retrieves and deletes with WHERE id = :id, but this
-		// table has no id column (primary key is task_version_id + integration_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }

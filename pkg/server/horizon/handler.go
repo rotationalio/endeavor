@@ -51,7 +51,7 @@ func Handlers(src horizon.Exporter) (handlers []Handler, err error) {
 	}
 
 	// Load the tasks and create handlers for each task.
-	// TODO: how do we handle task versions?
+	// TODO: how do we handle Releases?
 	handlers = make([]Handler, 0)
 	for task := range src.Tasks() {
 		if err := task.Validate(); err != nil {

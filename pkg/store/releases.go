@@ -1,0 +1,349 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/crud"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+// Retrieves deployed (and non-retired) releases.
+const deployedReleasesSQL = `
+	SELECT r.* FROM releases r
+	WHERE r.environment_id=:environment_id
+	  AND r.task_id=:task_id
+	  AND r.deployed_on IS NOT NULL
+	  AND r.retired_on IS NULL
+`
+
+// Copies experiment integrations to the release integrations table. Integrations
+// are determined by UNIONing the integration IDs from any MCP capability that
+// is associated with the experiment.
+const copyExperimentIntegrationsSQL = `INSERT INTO release_integrations (release_id, integration_id)
+	SELECT :release_id, integration_id FROM (
+		SELECT mp.integration_id
+		FROM experiment_prompts ep
+		JOIN mcp_prompts mp ON mp.id = ep.prompt_id
+		WHERE ep.experiment_id = :experiment_id
+		UNION
+		SELECT mr.integration_id
+		FROM experiment_resources er
+		JOIN mcp_resources mr ON mr.id = er.resource_id
+		WHERE er.experiment_id = :experiment_id
+		UNION
+		SELECT mt.integration_id
+		FROM experiment_tools et
+		JOIN mcp_tools mt ON mt.id = et.tool_id
+		WHERE et.experiment_id = :experiment_id
+	) integrations`
+
+// Copies experiment capabilities to a new release.
+const (
+	copyExperimentPromptsSQL = `INSERT INTO release_prompts (release_id, prompt_id)
+		SELECT :release_id, prompt_id FROM experiment_prompts WHERE experiment_id=:experiment_id`
+	copyExperimentResourcesSQL = `INSERT INTO release_resources (release_id, resource_id)
+		SELECT :release_id, resource_id FROM experiment_resources WHERE experiment_id=:experiment_id`
+	copyExperimentToolsSQL = `INSERT INTO release_tools (release_id, tool_id)
+		SELECT :release_id, tool_id FROM experiment_tools WHERE experiment_id=:experiment_id`
+)
+
+// Copies release integrations and capabilities to a new release.
+const (
+	copyReleaseIntegrationsSQL = `INSERT INTO release_integrations (release_id, integration_id)
+	SELECT :new_release_id, integration_id
+	FROM release_integrations
+	WHERE release_id = :source_release_id`
+	copyReleasePromptsSQL = `INSERT INTO release_prompts (release_id, prompt_id)
+		SELECT :new_release_id, prompt_id FROM release_prompts WHERE release_id=:source_release_id`
+	copyReleaseResourcesSQL = `INSERT INTO release_resources (release_id, resource_id)
+		SELECT :new_release_id, resource_id FROM release_resources WHERE release_id=:source_release_id`
+	copyReleaseToolsSQL = `INSERT INTO release_tools (release_id, tool_id)
+		SELECT :new_release_id, tool_id FROM release_tools WHERE release_id=:source_release_id`
+)
+
+//=============================================================================
+// Transaction Release Operations
+//=============================================================================
+
+// CreateRelease promotes a Release from its Experiment and
+// snapshots the Experiment's prompts, resources, tools, and derived
+// integrations.
+func (tx *Txn) CreateRelease(release *models.Release) error {
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.CreateRelease(release)
+	}
+
+	if !release.ExperimentID.Valid {
+		return errors.ErrMissingExperiment
+	}
+
+	var err error
+	if _, err = crud.Releases.Create(tx.Tx, release); err != nil {
+		return fmt.Errorf("create release: %w", err)
+	}
+
+	for _, query := range []string{copyExperimentPromptsSQL, copyExperimentResourcesSQL, copyExperimentToolsSQL} {
+		if _, err = tx.Exec(query,
+			sql.Named("release_id", release.ID),
+			sql.Named("experiment_id", release.ExperimentID.ULID),
+		); err != nil {
+			return fmt.Errorf("copy experiment capabilities: %w", err)
+		}
+	}
+
+	if _, err = tx.Exec(copyExperimentIntegrationsSQL,
+		sql.Named("release_id", release.ID),
+		sql.Named("experiment_id", release.ExperimentID.ULID),
+	); err != nil {
+		return fmt.Errorf("copy experiment integrations: %w", err)
+	}
+
+	return nil
+}
+
+// LatestRelease returns the highest semantic-versioned Release for the task
+// and environment that is deployed and not retired.
+func (tx *Txn) LatestRelease(taskULIDorSlug any, environmentID ulid.ULID) (*models.Release, error) {
+	var (
+		err    error
+		arg    sql.NamedArg
+		taskID ulid.ULID
+		rows   *sql.Rows
+		latest *models.Release
+	)
+
+	if arg, err = argumentFromID(taskULIDorSlug); err != nil {
+		return nil, err
+	}
+
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.LatestRelease(arg, environmentID)
+	}
+
+	if taskID, err = tx.TaskExists(arg); err != nil {
+		return nil, err
+	}
+
+	if rows, err = tx.Query(deployedReleasesSQL,
+		sql.Named("task_id", taskID),
+		sql.Named("environment_id", environmentID),
+	); err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		release := &models.Release{}
+		if err = release.Scan(tidal.Retrieve, rows); err != nil {
+			return nil, err
+		}
+
+		if latest == nil || release.Version.Compare(latest.Version) > 0 {
+			latest = release
+		}
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	if latest == nil {
+		return nil, tidal.ErrNotFound
+	}
+	return latest, nil
+}
+
+// CloneRelease creates a new Release in the destination environment identified
+// by environmentID. It copies the source Release metadata and immutable
+// capability and integration snapshots, while resetting the new Release's ID,
+// provider, usage, deployed, and retired state.
+func (tx *Txn) CloneRelease(source *models.Release, environmentID ulid.ULID) (_ *models.Release, err error) {
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.CloneRelease(source, environmentID)
+	}
+
+	clone := source.Clone(environmentID)
+	if _, err = crud.Releases.Create(tx.Tx, clone); err != nil {
+		return nil, err
+	}
+
+	for _, query := range []string{copyReleasePromptsSQL, copyReleaseResourcesSQL, copyReleaseToolsSQL} {
+		if _, err = tx.Exec(query,
+			sql.Named("new_release_id", clone.ID),
+			sql.Named("source_release_id", source.ID),
+		); err != nil {
+			return nil, err
+		}
+	}
+
+	if _, err = tx.Exec(copyReleaseIntegrationsSQL,
+		sql.Named("new_release_id", clone.ID),
+		sql.Named("source_release_id", source.ID),
+	); err != nil {
+		return nil, err
+	}
+
+	return clone, nil
+}
+
+//=============================================================================
+// Store Release Operations
+//=============================================================================
+
+// LatestRelease returns the highest semantic-versioned Release for the task
+// and environment that is deployed and not retired.
+func (s *Store) LatestRelease(ctx context.Context, taskID any, environmentID ulid.ULID) (*models.Release, error) {
+	var out *models.Release
+	err := s.WithReadOnly(ctx, func(tx *Txn) error {
+		var err error
+		out, err = tx.LatestRelease(taskID, environmentID)
+		return err
+	})
+	return out, err
+}
+
+// CloneRelease creates a new Release in the destination environment identified
+// by environmentID. It copies the source Release metadata and immutable
+// capability and integration snapshots, while resetting the new Release's ID,
+// provider, usage, deployed, and retired state.
+func (s *Store) CloneRelease(ctx context.Context, source *models.Release, environmentID ulid.ULID) (*models.Release, error) {
+	var out *models.Release
+	err := s.WithTx(ctx, nil, func(tx *Txn) error {
+		var err error
+		out, err = tx.CloneRelease(source, environmentID)
+		return err
+	})
+	return out, err
+}
+
+// CreateRelease promotes a Release from its Experiment and
+// snapshots the Experiment's prompts, resources, tools, and derived
+// integrations.
+func (s *Store) CreateRelease(ctx context.Context, release *models.Release) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.CreateRelease(release)
+	})
+}
+
+//=============================================================================
+// Release CRUD Operations
+//=============================================================================
+
+// ListReleases lists Releases matching the supplied filter within the transaction.
+func (tx *Txn) ListReleases(filter filter.ListFilter) (tidal.Cursor[*models.Release], error) {
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.ListReleases(filter)
+	}
+	return crud.Releases.List(tx.Tx, filter)
+}
+
+// ListReleasesForTask lists Releases associated with a task ID or slug.
+func (tx *Txn) ListReleasesForTask(taskIDorSlug any, filter *filter.Filter) (_ tidal.Cursor[*models.Release], err error) {
+	var (
+		arg    sql.NamedArg
+		taskID ulid.ULID
+	)
+
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		if arg, err = argumentFromID(taskIDorSlug); err != nil {
+			return nil, err
+		}
+		return b.ListReleasesForTask(arg, filter)
+	}
+	if arg, err = argumentFromID(taskIDorSlug); err != nil {
+		return nil, err
+	}
+
+	if taskID, err = tx.TaskExists(arg); err != nil {
+		return nil, err
+	}
+
+	return crud.Releases.List(tx.Tx, filter.And("task_id", tidal.Eq, taskID))
+}
+
+// RetrieveRelease retrieves a Release by ID within the transaction.
+func (tx *Txn) RetrieveRelease(id ulid.ULID) (*models.Release, error) {
+	// TODO: Load Release associations for detail retrieval.
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.RetrieveRelease(id)
+	}
+	return crud.Releases.Retrieve(tx.Tx, sql.Named("id", id))
+}
+
+// UpdateRelease updates a Release within the transaction.
+func (tx *Txn) UpdateRelease(release *models.Release) error {
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.UpdateRelease(release)
+	}
+	return crud.Releases.Update(tx.Tx, release)
+}
+
+// DeleteRelease deletes a Release by ID within the transaction.
+func (tx *Txn) DeleteRelease(id ulid.ULID) (sql.Result, error) {
+	if b, ok := tx.Tx.(ReleaseStore); ok {
+		return b.DeleteRelease(id)
+	}
+	return crud.Releases.Delete(tx.Tx, sql.Named("id", id))
+}
+
+//=============================================================================
+// Store Methods
+//=============================================================================
+
+// ListReleases lists Releases matching the supplied filter.
+func (s *Store) ListReleases(ctx context.Context, filter filter.ListFilter) (out []*models.Release, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, terr = tx.ListReleases(filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+// ListReleasesForTask lists Releases associated with a task ID or slug.
+func (s *Store) ListReleasesForTask(ctx context.Context, taskIDorSlug any, filter *filter.Filter) (out []*models.Release, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, terr = tx.ListReleasesForTask(taskIDorSlug, filter); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		out, terr = cursor.List()
+		return terr
+	})
+	return out, err
+}
+
+// RetrieveRelease retrieves a Release by ID.
+func (s *Store) RetrieveRelease(ctx context.Context, id ulid.ULID) (release *models.Release, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		release, terr = tx.RetrieveRelease(id)
+		return terr
+	})
+	return release, err
+}
+
+// UpdateRelease updates a Release.
+func (s *Store) UpdateRelease(ctx context.Context, release *models.Release) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.UpdateRelease(release)
+	})
+}
+
+// DeleteRelease deletes a Release by ID.
+func (s *Store) DeleteRelease(ctx context.Context, id ulid.ULID) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) (err error) {
+		_, err = tx.DeleteRelease(id)
+		return err
+	})
+}

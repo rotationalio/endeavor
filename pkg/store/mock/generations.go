@@ -15,12 +15,12 @@ import (
 //===========================================================================
 
 const (
-	ListGenerations        = "ListGenerations"
-	ListGenerationsForTask = "ListGenerationsForTask"
-	CreateGeneration       = "CreateGeneration"
-	RetrieveGeneration     = "RetrieveGeneration"
-	UpdateGeneration       = "UpdateGeneration"
-	DeleteGeneration       = "DeleteGeneration"
+	ListGenerations           = "ListGenerations"
+	ListGenerationsForRelease = "ListGenerationsForRelease"
+	CreateGeneration          = "CreateGeneration"
+	RetrieveGeneration        = "RetrieveGeneration"
+	UpdateGeneration          = "UpdateGeneration"
+	DeleteGeneration          = "DeleteGeneration"
 )
 
 func (s *Store) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
@@ -31,12 +31,12 @@ func (s *Store) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.
 	panic(errors.Fmt("%s callback is not mocked", ListGenerations))
 }
 
-func (s *Store) ListGenerationsForTask(taskID sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
-	if s.OnListGenerationsForTask != nil {
-		s.calls[ListGenerationsForTask]++
-		return s.OnListGenerationsForTask(taskID, filter)
+func (s *Store) ListGenerationsForRelease(releaseID ulid.ULID, f *filter.Filter) (tidal.Cursor[*models.Generation], error) {
+	if s.OnListGenerationsForRelease != nil {
+		s.calls[ListGenerationsForRelease]++
+		return s.OnListGenerationsForRelease(releaseID, f)
 	}
-	panic(errors.Fmt("%s callback is not mocked", ListGenerationsForTask))
+	panic(errors.Fmt("%s callback is not mocked", ListGenerationsForRelease))
 }
 
 func (s *Store) CreateGeneration(generation *models.Generation) (sql.Result, error) {

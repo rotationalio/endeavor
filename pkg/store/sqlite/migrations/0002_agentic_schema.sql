@@ -7,7 +7,7 @@
  */
 
 -- Usage is a statistical summary of the usage information for a task (aggregated
--- across all task versions) or a specific task version. See the go.rtnl.ai/x/stats
+-- across all releases) or a specific release. See the go.rtnl.ai/x/stats
 -- package for more information on how these summaries are stored in a database.
 CREATE TABLE IF NOT EXISTS usage (
     id              BLOB PRIMARY KEY,
@@ -222,7 +222,7 @@ CREATE TABLE IF NOT EXISTS agents (
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
--- Environments are used to group deployed task versions according to a specific
+-- Environments are used to group deployed releases according to a specific
 -- execution pattern (e.g. staging vs. production), a specific provider, a different
 -- region, or a different version set of the available tasks.
 CREATE TABLE IF NOT EXISTS environments (
@@ -324,46 +324,39 @@ CREATE TABLE IF NOT EXISTS experiments (
     FOREIGN KEY (output_schema_id) REFERENCES schemas(id) ON DELETE RESTRICT
 );
 
--- Task Versions are deployed versions of tasks that can be used via an API or a
--- workflow to execute generations.
-CREATE TABLE IF NOT EXISTS task_versions (
+-- Releases are immutable, environment-specific deployment snapshots of tasks.
+CREATE TABLE IF NOT EXISTS releases (
     id              BLOB PRIMARY KEY,
     task_id         BLOB NOT NULL,
     experiment_id   BLOB DEFAULT NULL,
+    environment_id  BLOB NOT NULL,
+    provider_id     BLOB DEFAULT NULL,
     usage_id        BLOB DEFAULT NULL,
     version         TEXT NOT NULL,
     horizon         BLOB NOT NULL,
+    deployed_on     DATETIME DEFAULT NULL,
+    retired_on      DATETIME DEFAULT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-
-    UNIQUE(task_id, version), -- ensures that a task can only have one version with a given version number.
-
-    -- If a task is deleted, all of its task versions are also deleted (cascade).
-    -- Experiments are nullable, so when an experiment is deleted it is set to null on the task version.
-    -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
+    -- A task can have one release for a given semantic version in each environment.
+    UNIQUE (task_id, environment_id, version),
+    -- Release ownership and deployment scope: task/environment deletion cascades,
+    -- while nullable source/provider/usage references are cleared.
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
+    FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
+    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
 
--- Deployed Tasks are a many-to-many association between task versions and environments.
-CREATE TABLE IF NOT EXISTS deployed_tasks (
-    task_version_id BLOB NOT NULL,
-    environment_id  BLOB NOT NULL,
-    provider_id     BLOB DEFAULT NULL,
-    is_deprecated   BOOLEAN DEFAULT FALSE,
-    deployed_on     DATETIME DEFAULT NULL,
-    created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    PRIMARY KEY (task_version_id, environment_id),
+-- Supports deployment-summary lookups by environment and task while excluding
+-- retired releases before selecting the highest active semantic version.
+CREATE INDEX IF NOT EXISTS idx_releases_environment_task_live
+    ON releases (environment_id, task_id, retired_on, deployed_on, created);
 
-    -- The provider on the task_environment overrides the default provider for the environment.
-    -- If the provider is deleted, the task_environment provider will be set to null so that
-    -- the default provider for the environment can be used.
-    FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
-    FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
-    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL
-);
+-- Supports usage, reporting, and release filtering by source experiment.
+CREATE INDEX IF NOT EXISTS idx_releases_experiment
+    ON releases (experiment_id);
 
 -- Users are an Endeavor-specific profile table that is used to store user-specific
 -- settings and reviewer information.
@@ -402,7 +395,7 @@ CREATE TABLE IF NOT EXISTS media (
 -- A generation is the output produced by an LLM or VLM.
 CREATE TABLE IF NOT EXISTS generations (
     id              BLOB PRIMARY KEY,
-    task_version_id BLOB DEFAULT NULL,
+    release_id      BLOB DEFAULT NULL,
     experiment_id   BLOB DEFAULT NULL,
     title           TEXT DEFAULT NULL,
     error           TEXT DEFAULT NULL,
@@ -424,14 +417,14 @@ CREATE TABLE IF NOT EXISTS generations (
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
-    -- Generations must belong to exactly one task version or experiment.
-    -- Task versions and experiments cannot be deleted so long as they have generations because
+    -- Generations must belong to exactly one release or experiment.
+    -- Releases and experiments cannot be deleted so long as they have generations because
     -- then we will lose the information about how the generations were created (restrict).
-    FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
+    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE RESTRICT,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
     CHECK (
-        (task_version_id IS NOT NULL AND experiment_id IS NULL) OR
-        (task_version_id IS NULL AND experiment_id IS NOT NULL)
+        (release_id IS NOT NULL AND experiment_id IS NULL) OR
+        (release_id IS NULL AND experiment_id IS NOT NULL)
     )
 );
 

@@ -4,6 +4,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
@@ -99,11 +100,24 @@ func (s *storeSuite) TestIntegrationMissingReference() {
 	})
 }
 
-// TestIntegrationDeleteRestricted verifies an integration referenced by task_version_integrations cannot be deleted.
+// TestIntegrationDeleteRestricted verifies promoting an Experiment with an
+// MCP prompt creates a Release integration snapshot and prevents deletion of
+// the referenced Integration.
 func (s *storeSuite) TestIntegrationDeleteRestricted() {
 	ctx := s.Context()
 
-	require.NoError(s.T(), s.Store.CreateTaskVersionIntegration(ctx, suite.NewTaskVersionIntegration()))
+	experiment := suite.NewExperiment()
+	experiment.TaskID = suite.TaskID
+	experiment.ModelID = ulid.NullULID{ULID: suite.ModelID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
+	require.NoError(s.T(), s.Store.CreateExperimentPrompt(ctx, &models.ExperimentPrompt{
+		ExperimentID: experiment.ID,
+		PromptID:     suite.MCPPromptID,
+	}))
+
+	release := suite.NewRelease()
+	release.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateRelease(ctx, release))
 	require.ErrorIs(s.T(), s.Store.DeleteIntegration(ctx, suite.IntegrationID), errors.TidalErrDeleteRestricted)
 }
 

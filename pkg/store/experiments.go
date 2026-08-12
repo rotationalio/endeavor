@@ -38,9 +38,9 @@ var (
 		FROM experiments e
 		WHERE e.task_id = :task_id
 		  AND e.id NOT IN (
-			SELECT tv.experiment_id
-			FROM task_versions tv
-			WHERE tv.task_id = e.task_id
+			SELECT r.experiment_id
+			FROM releases r
+			WHERE r.task_id = e.task_id
 		  )
 		ORDER BY e.name`
 )
@@ -63,9 +63,10 @@ func (tx *Txn) MaterializeExperiments(filter filter.ListFilter) (out []*models.E
 	return cursor.List()
 }
 
-// Returns a cursor of experiments that are not associated with any task version for
+// Returns a cursor of experiments that are not associated with any release for
 // the specified task ID. This is a helper function that is specific to the user
 // interface and not to the core API or listing mechanism.
+//
 // NOTE: because this is a helper function, it does not use the ExperimentStore interface.
 //
 // TODO: this method requires a tidal.NotIn operator in order to use the subselect
@@ -84,7 +85,7 @@ func (tx *Txn) NonDeployedExperiments(ulidOrSlug any) (out []*models.Experiment,
 
 	// TODO: this commented code requires a filter.NotIn operator to use the subselect.
 	// flt := filter.Where("task_id", filter.Eq, taskID).
-	// 	And("id", tidal.NotIn, "(SELECT experiment_id FROM task_versions WHERE task_id = :task_id)").
+	// 	And("id", tidal.NotIn, "(SELECT experiment_id FROM releases WHERE task_id = :task_id)").
 	// 	OrderBy("name")
 
 	// return crud.Experiments.List(tx.Tx, flt)
@@ -162,6 +163,7 @@ func (tx *Txn) ExperimentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 // RetrieveExperiment returns an experiment by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
 func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (*models.Experiment, error) {
+	// TODO: Load Experiment associations for detail retrieval.
 	arg, err := argumentFromID(ulidOrSlug)
 	if err != nil {
 		return nil, err

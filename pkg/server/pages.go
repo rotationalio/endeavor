@@ -578,7 +578,7 @@ func (s *Server) GenerationsPage(c *gin.Context) {
 	s.BindStudioSession(c, StudioListView())
 
 	out := scene.New(c).ForPage("generations")
-	out["TaskVersionID"] = c.Query("task_version_id")
+	out["ReleaseID"] = c.Query("release_id")
 	c.HTML(http.StatusOK, "studio/generations/index.html", out)
 }
 

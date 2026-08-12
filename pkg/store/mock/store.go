@@ -167,12 +167,12 @@ type Store struct {
 	OnDeleteExperimentTool   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// GenerationStore callbacks
-	OnListGenerations        func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
-	OnListGenerationsForTask func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.Generation], error)
-	OnCreateGeneration       func(*models.Generation) (sql.Result, error)
-	OnRetrieveGeneration     func(ulid.ULID) (*models.Generation, error)
-	OnUpdateGeneration       func(*models.Generation) error
-	OnDeleteGeneration       func(ulid.ULID) (sql.Result, error)
+	OnListGenerations           func(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	OnListGenerationsForRelease func(ulid.ULID, *filter.Filter) (tidal.Cursor[*models.Generation], error)
+	OnCreateGeneration          func(*models.Generation) (sql.Result, error)
+	OnRetrieveGeneration        func(ulid.ULID) (*models.Generation, error)
+	OnUpdateGeneration          func(*models.Generation) error
+	OnDeleteGeneration          func(ulid.ULID) (sql.Result, error)
 
 	// GenerationMediaStore callbacks
 	OnListGenerationMedia     func(filter.ListFilter) (tidal.Cursor[*models.GenerationMedia], error)
@@ -321,13 +321,15 @@ type Store struct {
 	OnUpdateScore   func(*models.Score) error
 	OnDeleteScore   func(ulid.ULID, ulid.ULID, ulid.ULID) (sql.Result, error)
 
-	// DeployedTaskStore callbacks
-	OnListDeployedTasks    func(filter.ListFilter) (tidal.Cursor[*models.DeployedTask], error)
-	OnCreateDeployedTask   func(*models.DeployedTask) (sql.Result, error)
-	OnLatestDeployedTask   func(sql.NamedArg, ulid.ULID) (*models.DeployedTask, error)
-	OnRetrieveDeployedTask func(ulid.ULID, ulid.ULID) (*models.DeployedTask, error)
-	OnUpdateDeployedTask   func(*models.DeployedTask) error
-	OnDeleteDeployedTask   func(ulid.ULID, ulid.ULID) (sql.Result, error)
+	// ReleaseStore callbacks
+	OnListReleases        func(filter.ListFilter) (tidal.Cursor[*models.Release], error)
+	OnListReleasesForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.Release], error)
+	OnCreateRelease       func(*models.Release) error
+	OnRetrieveRelease     func(ulid.ULID) (*models.Release, error)
+	OnUpdateRelease       func(*models.Release) error
+	OnDeleteRelease       func(ulid.ULID) (sql.Result, error)
+	OnLatestRelease       func(sql.NamedArg, ulid.ULID) (*models.Release, error)
+	OnCloneRelease        func(*models.Release, ulid.ULID) (*models.Release, error)
 
 	// TaskStore callbacks
 	OnListTasks                func(filter.ListFilter) (tidal.Cursor[*models.Task], error)
@@ -346,20 +348,6 @@ type Store struct {
 	OnCreateTaskTestCase   func(*models.TaskTestCase) (sql.Result, error)
 	OnRetrieveTaskTestCase func(ulid.ULID, ulid.ULID) (*models.TaskTestCase, error)
 	OnDeleteTaskTestCase   func(ulid.ULID, ulid.ULID) (sql.Result, error)
-
-	// TaskVersionIntegrationStore callbacks
-	OnListTaskVersionIntegrations    func(filter.ListFilter) (tidal.Cursor[*models.TaskVersionIntegration], error)
-	OnCreateTaskVersionIntegration   func(*models.TaskVersionIntegration) (sql.Result, error)
-	OnRetrieveTaskVersionIntegration func(ulid.ULID, ulid.ULID) (*models.TaskVersionIntegration, error)
-	OnDeleteTaskVersionIntegration   func(ulid.ULID, ulid.ULID) (sql.Result, error)
-
-	// TaskVersionStore callbacks
-	OnListTaskVersions    func(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
-	OnListVersionsForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.TaskVersion], error)
-	OnCreateTaskVersion   func(*models.TaskVersion) (sql.Result, error)
-	OnRetrieveTaskVersion func(ulid.ULID) (*models.TaskVersion, error)
-	OnUpdateTaskVersion   func(*models.TaskVersion) error
-	OnDeleteTaskVersion   func(ulid.ULID) (sql.Result, error)
 
 	// TestCaseAttachmentStore callbacks
 	OnListTestCaseAttachments    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseAttachment], error)

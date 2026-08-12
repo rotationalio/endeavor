@@ -961,7 +961,6 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 				Created:  fields.Time(row.Created),
 				Modified: fields.Time(row.Modified),
 			},
-			TaskVersionID:  ulid.NullULID{},
 			ExperimentID:   experimentID,
 			Title:          toNullString(row.Name),
 			Error:          row.Error,

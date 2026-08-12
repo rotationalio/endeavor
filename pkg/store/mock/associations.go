@@ -85,55 +85,6 @@ func (s *Store) DeleteTaskTestCase(taskID, testCaseID ulid.ULID) (sql.Result, er
 }
 
 //===========================================================================
-// TaskVersionIntegrationStore
-//===========================================================================
-
-const (
-	ListTaskVersionIntegrations    = "ListTaskVersionIntegrations"
-	CreateTaskVersionIntegration   = "CreateTaskVersionIntegration"
-	RetrieveTaskVersionIntegration = "RetrieveTaskVersionIntegration"
-	DeleteTaskVersionIntegration   = "DeleteTaskVersionIntegration"
-)
-
-func (s *Store) ListTaskVersionIntegrations(filter filter.ListFilter) (tidal.Cursor[*models.TaskVersionIntegration], error) {
-	if s.OnListTaskVersionIntegrations != nil {
-		s.calls[ListTaskVersionIntegrations]++
-		return s.OnListTaskVersionIntegrations(filter)
-	}
-	panic(errors.Fmt("%s callback is not mocked", ListTaskVersionIntegrations))
-}
-
-func (s *Store) CreateTaskVersionIntegration(taskVersionIntegration *models.TaskVersionIntegration) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnCreateTaskVersionIntegration != nil {
-		s.calls[CreateTaskVersionIntegration]++
-		return s.OnCreateTaskVersionIntegration(taskVersionIntegration)
-	}
-	panic(errors.Fmt("%s callback is not mocked", CreateTaskVersionIntegration))
-}
-
-func (s *Store) RetrieveTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (*models.TaskVersionIntegration, error) {
-	if s.OnRetrieveTaskVersionIntegration != nil {
-		s.calls[RetrieveTaskVersionIntegration]++
-		return s.OnRetrieveTaskVersionIntegration(taskVersionID, integrationID)
-	}
-	panic(errors.Fmt("%s callback is not mocked", RetrieveTaskVersionIntegration))
-}
-
-func (s *Store) DeleteTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (sql.Result, error) {
-	if err := s.assertWritable(); err != nil {
-		return nil, err
-	}
-	if s.OnDeleteTaskVersionIntegration != nil {
-		s.calls[DeleteTaskVersionIntegration]++
-		return s.OnDeleteTaskVersionIntegration(taskVersionID, integrationID)
-	}
-	panic(errors.Fmt("%s callback is not mocked", DeleteTaskVersionIntegration))
-}
-
-//===========================================================================
 // ExperimentPromptStore
 //===========================================================================
 

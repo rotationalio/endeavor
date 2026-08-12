@@ -45,7 +45,7 @@ type Experiment struct {
 	Prompts        fields.NullJSONB
 	Parameters     fields.NullJSONB
 
-	// Associations are fetched on detail retrieval and added to the model
+	// TODO: Load these associations on detail retrieval.
 	Usage        *Usage
 	Task         *Task
 	Model        *Model

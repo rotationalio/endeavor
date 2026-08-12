@@ -19,19 +19,18 @@ import (
 const (
 	existsGlobalUsageSQL         = `SELECT EXISTS(SELECT 1 FROM usage WHERE id = :id)`
 	selectExperimentUsageSQL     = `SELECT usage_id, task_id FROM experiments WHERE id = :id`
-	selectTaskVersionUsageSQL    = `SELECT usage_id, task_id, experiment_id FROM task_versions WHERE id = :id`
+	selectReleaseUsageSQL        = `SELECT usage_id, task_id FROM releases WHERE id = :id`
 	selectTaskUsageSQL           = `SELECT usage_id, agent_id FROM tasks WHERE id = :id`
 	selectAgentUsageSQL          = `SELECT usage_id FROM agents WHERE id = :id`
 	selectResourceUsageByIDSQL   = `SELECT id, usage_id FROM %s WHERE id = :id`
 	selectResourceUsageBySlugSQL = `SELECT id, usage_id FROM %s WHERE slug = :slug`
-	selectExperimentUsageOnlySQL = `SELECT usage_id FROM experiments WHERE id = :id`
 	updateResourceUsageSQL       = `UPDATE %s SET usage_id = :usage_id, modified = :modified WHERE id = :id`
 )
 
 // CollectUsageIDs returns the usage IDs for the given generation's parent tree,
 // creating fresh usage rows if necessary.
 func CollectUsageIDs(tx conn.Tx, in *models.Generation, provider, model string) ([]ulid.ULID, error) {
-	if in.TaskVersionID.Valid == in.ExperimentID.Valid {
+	if in.ReleaseID.Valid == in.ExperimentID.Valid {
 		return nil, errors.ErrGenerationParent
 	}
 
@@ -51,10 +50,9 @@ func CollectUsageIDs(tx conn.Tx, in *models.Generation, provider, model string) 
 	usageIDs = append(usageIDs, config.GlobalUsageMetricsID)
 
 	// Resolve the generation's direct parent. A generation has either an
-	// experiment parent or a task-version parent, never both. Record the direct
-	// parent's usage ID and retain the task/experiment IDs needed to walk upward.
+	// experiment parent or a release parent, never both. Record the direct
+	// parent's usage ID and retain the task ID needed to walk upward.
 	var taskID ulid.ULID
-	var experimentID ulid.NullULID
 	if in.ExperimentID.Valid {
 		var usageID ulid.NullULID
 		if err := tx.QueryRow(selectExperimentUsageSQL, sql.Named("id", in.ExperimentID.ULID)).Scan(&usageID, &taskID); err != nil {
@@ -65,34 +63,19 @@ func CollectUsageIDs(tx conn.Tx, in *models.Generation, provider, model string) 
 			return nil, err
 		}
 		usageIDs = append(usageIDs, collectedID)
-		experimentID = in.ExperimentID
-	} else if in.TaskVersionID.Valid {
+	} else if in.ReleaseID.Valid {
 		var usageID ulid.NullULID
-		if err := tx.QueryRow(selectTaskVersionUsageSQL, sql.Named("id", in.TaskVersionID.ULID)).Scan(&usageID, &taskID, &experimentID); err != nil {
+		if err := tx.QueryRow(selectReleaseUsageSQL, sql.Named("id", in.ReleaseID.ULID)).Scan(&usageID, &taskID); err != nil {
 			return nil, err
 		}
-		collectedID, err := Ensure(tx, usageID, "task_versions", in.TaskVersionID.ULID)
+		collectedID, err := Ensure(tx, usageID, "releases", in.ReleaseID.ULID)
 		if err != nil {
 			return nil, err
 		}
 		usageIDs = append(usageIDs, collectedID)
 	}
 
-	// A task version can itself belong to an experiment. Include that indirect
-	// experiment usage in addition to the task-version usage.
-	if experimentID.Valid && !in.ExperimentID.Valid {
-		var usageID ulid.NullULID
-		if err := tx.QueryRow(selectExperimentUsageOnlySQL, sql.Named("id", experimentID.ULID)).Scan(&usageID); err != nil {
-			return nil, err
-		}
-		collectedID, err := Ensure(tx, usageID, "experiments", experimentID.ULID)
-		if err != nil {
-			return nil, err
-		}
-		usageIDs = append(usageIDs, collectedID)
-	}
-
-	// Resolve the task above the experiment or task version, then ensure its
+	// Resolve the task above the direct parent, then ensure its
 	// usage row exists and add it to the aggregation set. Collect the agent ID
 	// for looking up the agent-level usage.
 	var agentID ulid.ULID
@@ -154,9 +137,8 @@ func CollectUsageIDs(tx conn.Tx, in *models.Generation, provider, model string) 
 		usageIDs = append(usageIDs, collectedID)
 	}
 
-	// The same usage row can be reached through multiple relationships (for
-	// example, a task version and its experiment), so remove duplicates before
-	// handing the IDs to the backend.
+	// The same usage row can be reached through multiple relationships, so
+	// remove duplicates before handing the IDs to the backend.
 	return utils.UniqueULIDs(usageIDs), nil
 }
 

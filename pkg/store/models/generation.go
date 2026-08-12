@@ -19,7 +19,7 @@ import (
 // Generation is a persisted generation row.
 type Generation struct {
 	tidal.BaseModel
-	TaskVersionID  ulid.NullULID
+	ReleaseID      ulid.NullULID
 	ExperimentID   ulid.NullULID
 	Title          sql.NullString
 	Error          sql.NullString
@@ -45,7 +45,7 @@ var _ tidal.Validator = (*Generation)(nil)
 
 var generationFields = [22]string{
 	"id",
-	"task_version_id",
+	"release_id",
 	"experiment_id",
 	"title",
 	"error",
@@ -71,7 +71,7 @@ var generationFields = [22]string{
 func (g *Generation) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&g.ID,
-		&g.TaskVersionID,
+		&g.ReleaseID,
 		&g.ExperimentID,
 		&g.Title,
 		&g.Error,
@@ -126,7 +126,7 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 	default:
 		return []sql.NamedArg{
 			{Name: "id", Value: g.ID},
-			{Name: "task_version_id", Value: g.TaskVersionID},
+			{Name: "release_id", Value: g.ReleaseID},
 			{Name: "experiment_id", Value: g.ExperimentID},
 			{Name: "title", Value: g.Title},
 			{Name: "error", Value: g.Error},
@@ -162,10 +162,10 @@ func (g *Generation) Validate(op tidal.Operation) (err error) {
 		return err
 	}
 
-	// Parent can be: TaskVersion OR Experiment, but not both (XOR).
-	hasTaskVersion := g.TaskVersionID.Valid && !g.TaskVersionID.ULID.IsZero()
+	// Parent can be: Release OR Experiment, but not both (XOR).
+	hasRelease := g.ReleaseID.Valid && !g.ReleaseID.ULID.IsZero()
 	hasExperiment := g.ExperimentID.Valid && !g.ExperimentID.ULID.IsZero()
-	if hasTaskVersion == hasExperiment {
+	if hasRelease == hasExperiment {
 		err = errors.Join(err, errors.ErrGenerationParent)
 	}
 
@@ -269,7 +269,7 @@ func (g *Generation) Compare(other *Generation) int {
 	if c := g.BaseModel.Compare(other.BaseModel); c != 0 {
 		return c
 	}
-	if c := CompareNullULID(g.TaskVersionID, other.TaskVersionID); c != 0 {
+	if c := CompareNullULID(g.ReleaseID, other.ReleaseID); c != 0 {
 		return c
 	}
 	if c := CompareNullULID(g.ExperimentID, other.ExperimentID); c != 0 {
@@ -335,7 +335,7 @@ func (g *Generation) Equal(other *Generation) bool {
 		return g == other
 	}
 	return g.BaseModel.Equal(other.BaseModel) &&
-		CompareNullULID(g.TaskVersionID, other.TaskVersionID) == 0 &&
+		CompareNullULID(g.ReleaseID, other.ReleaseID) == 0 &&
 		CompareNullULID(g.ExperimentID, other.ExperimentID) == 0 &&
 		g.Title == other.Title &&
 		g.Error == other.Error &&

@@ -104,7 +104,7 @@ func (s *Server) ReplyStoreError(err error, model resource.Resource) *errors.HTT
 			restricted = []resource.Resource{resource.Environment}
 		case resource.Agent:
 			restricted = []resource.Resource{resource.Task}
-		case resource.TaskVersion:
+		case resource.Release:
 			restricted = []resource.Resource{resource.Generation}
 		case resource.Experiment:
 			restricted = []resource.Resource{resource.Generation}

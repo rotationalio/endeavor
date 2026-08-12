@@ -1,0 +1,509 @@
+package server
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+const (
+	releaseDetailTemplate = "studio/tasks/partials/version.html"
+)
+
+// ListReleases returns Releases matching the requested filters.
+func (s *Server) ListReleases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err      error
+		query    *api.ReleaseListQuery
+		releases []*models.Release
+	)
+
+	query = &api.ReleaseListQuery{}
+	if err = c.BindQuery(query); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
+	}
+
+	releaseFilter := query.Filter(DefaultListOrder)
+	if !query.TaskID.IsZero() {
+		releaseFilter = releaseFilter.And("task_id", tidal.Eq, query.TaskID)
+	}
+	if !query.EnvironmentID.IsZero() {
+		releaseFilter = releaseFilter.And("environment_id", tidal.Eq, query.EnvironmentID)
+	}
+	if !query.ExperimentID.IsZero() {
+		releaseFilter = releaseFilter.And("experiment_id", tidal.Eq, query.ExperimentID)
+	}
+	if query.Version != "" {
+		releaseFilter = releaseFilter.And("version", tidal.Eq, query.Version)
+	}
+	if query.Deployed != nil {
+		if *query.Deployed {
+			releaseFilter = releaseFilter.And("deployed_on", tidal.IsNot, tidal.Null)
+		} else {
+			releaseFilter = releaseFilter.And("deployed_on", tidal.Is, tidal.Null)
+		}
+	}
+	if query.Retired != nil {
+		if *query.Retired {
+			releaseFilter = releaseFilter.And("retired_on", tidal.IsNot, tidal.Null)
+		} else {
+			releaseFilter = releaseFilter.And("retired_on", tidal.Is, tidal.Null)
+		}
+	}
+
+	if releases, err = s.store.ListReleases(ctx, releaseFilter); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	c.JSON(http.StatusOK, api.NewReleaseList(releases, &query.PageQuery))
+	return nil
+}
+
+// CreateRelease promotes an Experiment into one Release per requested environment.
+func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err                    error
+		taskIdentifier         any
+		experimentIdentifier   any
+		environmentIdentifiers []any
+		taskID                 ulid.ULID
+		experiment             *models.Experiment
+		horizon                []byte
+		releases               []*models.Release
+	)
+
+	form := &api.ReleaseCreateForm{}
+	if err = c.ShouldBindBodyWith(form, binding.JSON); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release data")
+	}
+	if err = form.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate release data")
+	}
+
+	if taskIdentifier, herr = form.TaskID(); herr != nil {
+		return herr
+	}
+	if experimentIdentifier, herr = form.ExperimentID(); herr != nil {
+		return herr
+	}
+	if environmentIdentifiers, herr = form.EnvironmentsIDs(); herr != nil {
+		return herr
+	}
+
+	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, taskIdentifier))
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		if taskID, err = tx.TaskExists(taskIdentifier); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		if experiment, err = tx.RetrieveExperiment(experimentIdentifier); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		for _, environmentIdentifier := range environmentIdentifiers {
+			var environmentID ulid.ULID
+			if environmentID, err = tx.EnvironmentExists(environmentIdentifier); err != nil {
+				return s.ReplyStoreError(err, resource.Environment)
+			}
+
+			release := form.Model(taskID, experiment.ID, environmentID)
+			release.Horizon = fields.JSONB(horizon)
+			release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+
+			if err = tx.CreateRelease(release); err != nil {
+				return err
+			}
+
+			releases = append(releases, release)
+		}
+		return nil
+	}); err != nil {
+		if herr, ok := err.(*errors.HTTPError); ok {
+			return herr
+		}
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	c.JSON(http.StatusCreated, api.NewReleaseList(releases, nil))
+	return nil
+}
+
+// ListReleaseGenerations returns generations associated with a Release.
+func (s *Server) ListReleaseGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		releaseID   ulid.ULID
+		generations []*models.Generation
+	)
+
+	if releaseID, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	query := &api.GenerationListQuery{}
+	if err = c.BindQuery(query); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
+	}
+	query.ReleaseID = releaseID
+
+	if generations, err = s.store.ListGenerationsForRelease(ctx, releaseID, query.Filter(DefaultListOrder)); err != nil {
+		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	c.JSON(http.StatusOK, api.NewGenerationList(generations, query))
+	return nil
+}
+
+// CloneRelease creates one Release per requested destination environment.
+func (s *Server) CloneRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err                    error
+		releaseID              ulid.ULID
+		environmentIdentifiers []any
+		source                 *models.Release
+		clones                 []*models.Release
+	)
+
+	if releaseID, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	form := &api.ReleaseCloneForm{}
+	if err = c.ShouldBindJSON(form); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release clone data")
+	}
+	if err = form.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate release clone data")
+	}
+
+	if environmentIdentifiers, herr = form.EnvironmentsIDs(); herr != nil {
+		return herr
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		if source, err = tx.RetrieveRelease(releaseID); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		for _, environmentIdentifier := range environmentIdentifiers {
+			var environmentID ulid.ULID
+			if environmentID, err = tx.EnvironmentExists(environmentIdentifier); err != nil {
+				return s.ReplyStoreError(err, resource.Environment)
+			}
+
+			var clone *models.Release
+			if clone, err = tx.CloneRelease(source, environmentID); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
+			}
+			clones = append(clones, clone)
+		}
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	c.JSON(http.StatusCreated, api.NewReleaseList(clones, nil))
+	return nil
+}
+
+// ListTaskReleases lists all Releases associated with the task in the URL.
+func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err      error
+		taskID   any
+		releases []*models.Release
+		out      *api.ReleaseList
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	in := &api.ReleaseListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
+	}
+
+	if releases, err = s.store.ListReleasesForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	out = api.NewReleaseList(releases, &in.PageQuery)
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/tasks/partials/versions.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
+// ListTaskReleasesOptions lists experiments and environments available for
+// creating a Release associated with the task in the URL.
+func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err    error
+		taskID any
+		envs   []*models.Environment
+		exps   []*models.Experiment
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	out := &api.ReleasesOptions{}
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
+			return s.ReplyStoreError(err, resource.Environment)
+		}
+
+		out.Environments = make([]*api.Environment, 0, len(envs))
+		for _, env := range envs {
+			out.Environments = append(out.Environments, api.NewEnvironment(env))
+		}
+
+		if exps, err = tx.NonDeployedExperiments(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		out.Experiments = make([]*api.Experiment, 0, len(exps))
+		for _, exp := range exps {
+			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	c.HTML(http.StatusOK, "studio/tasks/forms/deploy.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// CreateTaskRelease creates one environment-scoped Release for each requested
+// environment, promoting the selected Experiment for the task in the URL.
+func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err             error
+		taskID          any
+		experimentID    any
+		environmentsIDs []any
+		releases        []*models.Release
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, taskID))
+
+	in := &api.ReleaseCreateForm{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release data")
+	}
+	in.Task = c.Param("id")
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate release data")
+	}
+
+	if experimentID, herr = in.ExperimentID(); herr != nil {
+		return herr
+	}
+
+	if environmentsIDs, herr = in.EnvironmentsIDs(); herr != nil {
+		return herr
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		var taskULID ulid.ULID
+		if taskULID, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		var experiment *models.Experiment
+		if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		var horizon []byte
+		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		for _, environmentID := range environmentsIDs {
+			var envID ulid.ULID
+			if envID, err = tx.EnvironmentExists(environmentID); err != nil {
+				return s.ReplyStoreError(err, resource.Environment)
+			}
+
+			release := in.Model(taskULID, experiment.ID, envID)
+			release.Horizon = fields.JSONB(horizon)
+			release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+
+			if err = tx.CreateRelease(release); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
+			}
+			releases = append(releases, release)
+		}
+
+		return nil
+	}); err != nil {
+		return err.(*errors.HTTPError)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, resource.Release)
+		return nil
+	}
+
+	c.JSON(http.StatusCreated, api.NewReleaseList(releases, nil))
+	return nil
+}
+
+// RetrieveRelease returns a Release by ID and optionally renders the supplied
+// HTML template for negotiated HTML responses.
+func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err     error
+			id      ulid.ULID
+			release *models.Release
+		)
+
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		out := api.NewRelease(release)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(resource.Release, out.Version.String(), out.URL(true)).WithAPIData(out),
+		})
+
+		return nil
+	}
+}
+
+// UpdateRelease updates mutable Release deployment metadata.
+func (s *Server) UpdateRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	form := &api.ReleaseUpdateForm{}
+	if err = c.ShouldBindJSON(form); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release update data")
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if err = form.Update(release); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "invalid release update data")
+	}
+
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
+// PatchRelease partially updates mutable Release deployment metadata.
+func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	form := &api.ReleasePatchForm{}
+	if err = c.ShouldBindJSON(form); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release patch data")
+	}
+
+	if !form.HasChanges() {
+		return api.Error(http.StatusUnprocessableEntity, errors.MissingField("deployed_on, retired_on, or provider_id"), "release patch must include at least one mutable field")
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if err = form.Merge(release); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "invalid release patch data")
+	}
+
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
+// DeleteRelease deletes a Release by ID.
+func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.DeleteRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerDeleteEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+	return nil
+}

@@ -19,7 +19,7 @@ var (
 	VerifyEmptyTaskID               ulid.ULID
 	VerifyCompleteDraftTaskID       ulid.ULID
 	VerifyExperimentingTaskID       ulid.ULID
-	VerifyDeployedTaskID            ulid.ULID
+	VerifyDeployedReleaseTaskID     ulid.ULID
 	VerifyCompleteDraftExperimentID ulid.ULID
 	VerifyExperimentingExperimentID ulid.ULID
 	VerifyDeployedExperimentID      ulid.ULID
@@ -115,9 +115,9 @@ var (
 	GenerationCascadeID ulid.ULID
 )
 
-// task_version_delete_restricted.sql
+// release_delete_restricted.sql
 var (
-	TaskVersionDeleteRestrictedGenerationID ulid.ULID
+	ReleaseDeleteRestrictedGenerationID ulid.ULID
 )
 
 func init() {
@@ -133,7 +133,7 @@ func init() {
 	VerifyEmptyTaskID, _ = ulid.UUID("00000000-0000-4000-8000-000000000028")
 	VerifyCompleteDraftTaskID, _ = ulid.UUID("00000000-0000-4000-8000-000000000029")
 	VerifyExperimentingTaskID, _ = ulid.UUID("00000000-0000-4000-8000-00000000002a")
-	VerifyDeployedTaskID, _ = ulid.UUID("00000000-0000-4000-8000-00000000002b")
+	VerifyDeployedReleaseTaskID, _ = ulid.UUID("00000000-0000-4000-8000-00000000002b")
 	VerifyCompleteDraftExperimentID, _ = ulid.UUID("00000000-0000-4000-8000-00000000002c")
 	VerifyExperimentingExperimentID, _ = ulid.UUID("00000000-0000-4000-8000-00000000002d")
 	VerifyDeployedExperimentID, _ = ulid.UUID("00000000-0000-4000-8000-00000000002e")
@@ -200,6 +200,6 @@ func init() {
 	// generation_cascade_scores.sql
 	GenerationCascadeID, _ = ulid.UUID("00000000-0000-4000-8000-00000000005a")
 
-	// task_version_delete_restricted.sql
-	TaskVersionDeleteRestrictedGenerationID, _ = ulid.UUID("00000000-0000-4000-8000-00000000005b")
+	// release_delete_restricted.sql
+	ReleaseDeleteRestrictedGenerationID, _ = ulid.UUID("00000000-0000-4000-8000-00000000005b")
 }
