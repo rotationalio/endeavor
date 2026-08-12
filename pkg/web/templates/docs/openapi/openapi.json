@@ -35,7 +35,11 @@
     },
     {
       "name": "Generations",
-      "description": "Generation records linked to experiments or task versions"
+      "description": "Generation records linked to experiments or releases"
+    },
+    {
+      "name": "Releases",
+      "description": "Environment-scoped task deployment releases and lifecycle metadata"
     },
     {
       "name": "Environments",
@@ -580,14 +584,14 @@
           "Generations"
         ],
         "summary": "List generations",
-        "description": "Returns a paginated list of generations ordered by `-created` when `order_by` is omitted.\nOptionally filter by exactly one parent: `experiment_id` or `task_version_id`.\n",
+        "description": "Returns a paginated list of generations ordered by `-created` when `order_by` is omitted.\nOptionally filter by exactly one parent: `experiment_id` or `release_id`.\n",
         "operationId": "listV2Generations",
         "parameters": [
           {
             "$ref": "#/components/parameters/experimentId"
           },
           {
-            "$ref": "#/components/parameters/taskVersionId"
+            "$ref": "#/components/parameters/releaseId"
           },
           {
             "$ref": "#/components/parameters/pageSize"
@@ -626,7 +630,7 @@
           "Generations"
         ],
         "summary": "Create generation",
-        "description": "Creates a generation row. Exactly one of `experiment_id` or `task_version_id` is required.\nServer assigns `id`, `created`, and `modified`.\n",
+        "description": "Creates a generation row. Exactly one of `experiment_id` or `release_id` is required.\nServer assigns `id`, `created`, and `modified`.\n",
         "operationId": "createV2Generation",
         "requestBody": {
           "required": true,
@@ -4469,6 +4473,456 @@
           }
         }
       }
+    },
+    "/v2/releases": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "List releases",
+        "operationId": "listV2Releases",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "experiment_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deployed",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "retired",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated release list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Create a release",
+        "description": "Creates one environment-scoped release per requested environment by promoting an experiment.",
+        "operationId": "createV2Release",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Releases created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v2/releases/{id}": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Retrieve a release",
+        "operationId": "getV2Release",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Release",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Update release deployment metadata",
+        "description": "Replaces the supplied release deployment metadata. Fields omitted from the PUT body are cleared.",
+        "operationId": "updateV2Release",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Release updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Partially update release deployment metadata",
+        "description": "Updates only supplied deployed_on, retired_on, and provider_id fields.",
+        "operationId": "patchV2Release",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Release updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Delete a release",
+        "operationId": "deleteV2Release",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Release deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v2/releases/{id}/clone": {
+      "post": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Clone a release",
+        "operationId": "cloneV2Release",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseClone"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cloned releases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/v2/releases/{id}/generations": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "List generations for a release",
+        "operationId": "listV2ReleaseGenerations",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated generation list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v2/tasks/{id}/releases": {
+      "get": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "List releases for a task",
+        "operationId": "listV2TaskReleases",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "$ref": "#/components/parameters/offset"
+          },
+          {
+            "$ref": "#/components/parameters/orderBy"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated release list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Promote an experiment into task releases",
+        "operationId": "createV2TaskReleases",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/resourceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskReleaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Releases created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4541,10 +4995,10 @@
           "$ref": "#/components/schemas/ULID"
         }
       },
-      "taskVersionId": {
-        "name": "task_version_id",
+      "releaseId": {
+        "name": "release_id",
         "in": "query",
-        "description": "Filter generations to a single task version ULID",
+        "description": "Filter generations to a single Release ULID",
         "schema": {
           "$ref": "#/components/schemas/ULID"
         }
@@ -5474,7 +5928,7 @@
           "id": {
             "$ref": "#/components/schemas/ULID"
           },
-          "task_version_id": {
+          "release_id": {
             "$ref": "#/components/schemas/ULID"
           },
           "experiment_id": {
@@ -5555,7 +6009,7 @@
       "GenerationCreate": {
         "type": "object",
         "properties": {
-          "task_version_id": {
+          "release_id": {
             "$ref": "#/components/schemas/ULID"
           },
           "experiment_id": {
@@ -5654,7 +6108,7 @@
           "experiment_id": {
             "type": "string"
           },
-          "task_version_id": {
+          "release_id": {
             "type": "string"
           },
           "generations": {
@@ -7229,6 +7683,173 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/User"
+            }
+          }
+        }
+      },
+      "Release": {
+        "type": "object",
+        "required": [
+          "id",
+          "task_id",
+          "environment_id",
+          "version",
+          "status",
+          "is_deployed",
+          "is_retired",
+          "created",
+          "modified"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "task_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "experiment_id": {
+            "$ref": "#/components/schemas/ULID",
+            "nullable": true
+          },
+          "environment_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "provider_id": {
+            "$ref": "#/components/schemas/ULID",
+            "nullable": true
+          },
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "is_deployed": {
+            "type": "boolean"
+          },
+          "is_retired": {
+            "type": "boolean"
+          },
+          "deployed_on": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "retired_on": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "ReleaseCreate": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "experiment_id",
+          "environments",
+          "version"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "experiment_id": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseClone": {
+        "type": "object",
+        "required": [
+          "environments"
+        ],
+        "properties": {
+          "environments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TaskReleaseCreate": {
+        "type": "object",
+        "required": [
+          "experiment_id",
+          "environments",
+          "version"
+        ],
+        "properties": {
+          "experiment_id": {
+            "type": "string"
+          },
+          "environments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ReleaseUpdate": {
+        "type": "object",
+        "properties": {
+          "provider_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "deployed_on": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "retired_on": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ReleaseList": {
+        "type": "object",
+        "required": [
+          "page",
+          "releases"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Release"
             }
           }
         }

@@ -68,7 +68,7 @@ func (tx *Txn) DeleteUsage(id ulid.ULID) (sql.Result, error) {
 }
 
 // Records a generation's usage statistics for the generation's parent tree. This
-// includes: experiment usage, task usage, task version usage, agent usage, and
+// includes: experiment usage, task usage, release usage, agent usage, and
 // global usage. If the generation has no task or experiment associated with it,
 // then the usage will be recorded only as global usage. If the provider and/or
 // model IDs or slugs are given, then the associated usages will be updated as
@@ -160,7 +160,7 @@ func (s *Store) DeleteUsage(ctx context.Context, id ulid.ULID) error {
 }
 
 // Records a generation's usage statistics for the generation's parent tree. This
-// includes: experiment usage, task usage, task version usage, agent usage, and
+// includes: experiment usage, task usage, release usage, agent usage, and
 // global usage. If the generation has no task or experiment associated with it,
 // then the usage will be recorded only as global usage. If the provider and/or
 // model IDs or slugs are given, then the associated usages will be updated as

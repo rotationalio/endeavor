@@ -54,26 +54,6 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 			},
 		},
 		{
-			name: "TaskVersionIntegration",
-			create: func() error {
-				return s.Store.CreateTaskVersionIntegration(ctx, suite.NewTaskVersionIntegration())
-			},
-			list: func() (int, error) {
-				rows, err := s.Store.ListTaskVersionIntegrations(ctx, filter.Where("task_version_id", filter.Eq, suite.TaskVersionID))
-				return len(rows), err
-			},
-			retrieve: func() error {
-				_, err := s.Store.RetrieveTaskVersionIntegration(ctx, suite.TaskVersionID, suite.IntegrationID)
-				return err
-			},
-			delete: func() error {
-				return s.Store.DeleteTaskVersionIntegration(ctx, suite.TaskVersionID, suite.IntegrationID)
-			},
-			duplicate: func() error {
-				return s.Store.CreateTaskVersionIntegration(ctx, suite.NewTaskVersionIntegration())
-			},
-		},
-		{
 			name: "ExperimentPrompt",
 			create: func() error {
 				return s.Store.CreateExperimentPrompt(ctx, suite.NewExperimentPrompt())
@@ -251,34 +231,6 @@ func (s *storeSuite) TestMutableCompositeCRUDRoundTrips() {
 		duplicate func() error
 	}{
 		{
-			name: "DeployedTask",
-			create: func() error {
-				return s.Store.CreateDeployedTask(ctx, suite.NewDeployedTask())
-			},
-			list: func() (int, error) {
-				rows, err := s.Store.ListDeployedTasks(ctx, filter.Where("task_version_id", filter.Eq, suite.TaskVersionID))
-				return len(rows), err
-			},
-			retrieve: func() error {
-				_, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
-				return err
-			},
-			update: func() error {
-				row, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
-				if err != nil {
-					return err
-				}
-				suite.UpdateDeployedTask(row)
-				return s.Store.UpdateDeployedTask(ctx, row)
-			},
-			delete: func() error {
-				return s.Store.DeleteDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
-			},
-			duplicate: func() error {
-				return s.Store.CreateDeployedTask(ctx, suite.NewDeployedTask())
-			},
-		},
-		{
 			name: "ExperimentTestCase",
 			create: func() error {
 				return s.Store.CreateExperimentTestCase(ctx, suite.NewExperimentTestCase())
@@ -376,25 +328,4 @@ func (s *storeSuite) TestMutableCompositeRetrieveNotFound() {
 	_, err := s.Store.RetrieveScore(ctx, suite.UserAID, suite.GenerationID, missing)
 	require.Error(s.T(), err)
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
-}
-
-// TestDeployedTaskUpdatePreservesKeys verifies update changes mutable fields but leaves
-// the composite key columns unchanged.
-func (s *storeSuite) TestDeployedTaskUpdatePreservesKeys() {
-	ctx := s.Context()
-	t := s.T()
-
-	require.NoError(t, s.Store.CreateDeployedTask(ctx, suite.NewDeployedTask()))
-
-	row, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
-	require.NoError(t, err)
-
-	suite.UpdateDeployedTask(row)
-	require.NoError(t, s.Store.UpdateDeployedTask(ctx, row))
-
-	updated, err := s.Store.RetrieveDeployedTask(ctx, suite.TaskVersionID, suite.EnvironmentID)
-	require.NoError(t, err)
-	require.Equal(t, suite.TaskVersionID, updated.TaskVersionID)
-	require.Equal(t, suite.EnvironmentID, updated.EnvironmentID)
-	require.True(t, updated.IsDeprecated)
 }

@@ -28,9 +28,9 @@ func (s *modelSuite) TestGenerationCRUDConformance() {
 
 // TestGeneration_Validate verifies generation parent requirements on create.
 func TestGeneration_Validate(t *testing.T) {
-	t.Run("ValidTaskVersionParent", func(t *testing.T) {
+	t.Run("ValidReleaseParent", func(t *testing.T) {
 		gen := &Generation{
-			TaskVersionID: ulid.NullULID{ULID: suite.TaskVersionID, Valid: true},
+			ReleaseID: ulid.NullULID{ULID: suite.ReleaseID, Valid: true},
 		}
 		require.NoError(t, gen.Validate(tidal.Create))
 	})
@@ -49,8 +49,8 @@ func TestGeneration_Validate(t *testing.T) {
 
 	t.Run("BothParents", func(t *testing.T) {
 		gen := &Generation{
-			TaskVersionID: ulid.NullULID{ULID: suite.TaskVersionID, Valid: true},
-			ExperimentID:  ulid.NullULID{ULID: suite.ExperimentID, Valid: true},
+			ReleaseID:    ulid.NullULID{ULID: suite.ReleaseID, Valid: true},
+			ExperimentID: ulid.NullULID{ULID: suite.ExperimentID, Valid: true},
 		}
 		require.ErrorIs(t, gen.Validate(tidal.Create), errors.ErrGenerationParent)
 	})

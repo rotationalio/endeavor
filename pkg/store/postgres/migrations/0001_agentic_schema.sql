@@ -151,13 +151,13 @@ CREATE TABLE IF NOT EXISTS agents (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Environments are used to group deployed task versions according to a specific
+-- Environments are used to group deployed releases according to a specific
 -- execution pattern (e.g. staging vs. production), a specific provider, a different
 -- region, or a different version set of the available tasks. By default, all tasks are
 -- deployed into a global "production" environment. The environment specifies a single
 -- "default" provider that is used to execute tasks that themselves do not specify a
 -- provider in that environment. Environments can be associated with multiple providers
--- via the deployed_tasks table.
+-- via releases.
 CREATE TABLE IF NOT EXISTS environments (
     id              UUID PRIMARY KEY,
     name            VARCHAR(256) NOT NULL,
@@ -210,24 +210,36 @@ CREATE TABLE IF NOT EXISTS tasks (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Task Versions are deployed versions of tasks that can be used via an API or a
--- workflow to execute generations. Task Versions are immutable and can only be
--- replaced by a new version.
-CREATE TABLE IF NOT EXISTS task_versions (
+-- Releases are immutable, environment-specific deployment snapshots of a task.
+CREATE TABLE IF NOT EXISTS releases (
     id              UUID PRIMARY KEY,
     task_id         UUID NOT NULL,
     experiment_id   UUID DEFAULT NULL,
+    environment_id  UUID NOT NULL,
+    provider_id     UUID DEFAULT NULL,
     usage_id        UUID DEFAULT NULL,
     version         VARCHAR(64) NOT NULL,
     horizon         JSONB NOT NULL,
+    deployed_on     TIMESTAMPTZ DEFAULT NULL,
+    retired_on      TIMESTAMPTZ DEFAULT NULL,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
-    UNIQUE(task_id, version) -- ensures that a task can only have one version with a given version number.
+    -- A task can have one release for a given semantic version in each environment.
+    UNIQUE(task_id, environment_id, version)
 );
 
+-- Supports deployment-summary lookups by environment and task while excluding
+-- retired releases before selecting the highest active semantic version.
+CREATE INDEX IF NOT EXISTS idx_releases_environment_task_live
+    ON releases (environment_id, task_id, retired_on, deployed_on, created);
+
+-- Supports usage, reporting, and release filtering by source experiment.
+CREATE INDEX IF NOT EXISTS idx_releases_experiment
+    ON releases (experiment_id);
+
 -- Usage is a statistical summary of the usage information for a task (aggregated
--- across all task versions) or a specific task version. See the go.rtnl.ai/x/stats
+-- across all releases) or a specific release. See the go.rtnl.ai/x/stats
 -- package for more information on how these summaries are stored in a database.
 CREATE TABLE IF NOT EXISTS usage (
     id              UUID PRIMARY KEY,
@@ -243,26 +255,12 @@ CREATE TABLE IF NOT EXISTS usage (
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Deployed Tasks are a many-to-many association between tasks and environments.
--- Tasks are generally provider agnostic, but task environments can be configured with
--- specific providers or credentials
-CREATE TABLE IF NOT EXISTS deployed_tasks (
-    task_version_id UUID NOT NULL,
-    environment_id  UUID NOT NULL,
-    provider_id     UUID DEFAULT NULL,
-    is_deprecated   BOOLEAN DEFAULT FALSE,
-    deployed_on     TIMESTAMPTZ DEFAULT NULL,
-    created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    modified        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    PRIMARY KEY (task_version_id, environment_id)
-);
-
 -- A generation is the output produced by an LLM or VLM. Generations can be text,
 -- images, or other media types that an LLM can generate. A generation contains the
 -- full record of the generation process for auditing, explanation, and evaluation.
 CREATE TABLE IF NOT EXISTS generations (
     id              UUID PRIMARY KEY,
-    task_version_id UUID DEFAULT NULL,
+    release_id      UUID DEFAULT NULL,
     experiment_id   UUID DEFAULT NULL,
     title           VARCHAR(256) DEFAULT NULL,
     error           VARCHAR(512) DEFAULT NULL,
@@ -301,7 +299,7 @@ CREATE TABLE IF NOT EXISTS generation_media (
 -- An experiment is a fixed configuration of a task that is used to evaluate its
 -- performance. Experiments are associated with a single task and represent a single
 -- horizon configuration to execute AI model generations. Experiments can be "promoted"
--- into a production state by creating a task version record associated with the
+-- into a production state by creating a release record associated with the
 -- experiment.
 --
 -- NOTE: several required fields are currently nullable to support draft mode
@@ -548,32 +546,26 @@ ALTER TABLE tasks
     ADD CONSTRAINT fk_tasks_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_tasks_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
--- If a task is deleted, all of its task versions are also deleted (cascade).
--- Experiments are nullable, so when an experiment is deleted it is set to null on the task version.
--- Usage is a cached computation and when it is recomputed it is deleted and set to null.
-ALTER TABLE task_versions
-    ADD CONSTRAINT fk_task_versions_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_task_versions_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_task_versions_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
+-- Release ownership and deployment-scope foreign keys:
+-- * task deletion cascades to its releases;
+-- * deleted source experiments, providers, and cached usage are set to NULL;
+-- * deleting an environment cascades because releases are environment-scoped.
+ALTER TABLE releases
+    ADD CONSTRAINT fk_releases_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_releases_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_releases_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_releases_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
+    ADD CONSTRAINT fk_releases_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
--- Deployed tasks are a many-to-many association between task versions and environments.
--- The provider on the deployed task overrides the default provider for the environment.
--- If the provider is deleted, the deployed task provider will be set to null so that
--- the default provider for the environment can be used.
-ALTER TABLE deployed_tasks
-    ADD CONSTRAINT fk_deployed_tasks_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_deployed_tasks_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
-    ADD CONSTRAINT fk_deployed_tasks_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
-
--- Generations can only be associated with a task version or an experiment, but not both.
--- Task versions and experiments cannot be deleted so long as they have generations because
--- then we will lose the information about how the generations were created (restrict).
+-- Generation ownership is restricted so audit history cannot be orphaned:
+-- a generation belongs to exactly one release or experiment, and either parent
+-- cannot be deleted while generations still reference it.
 ALTER TABLE generations
-    ADD CONSTRAINT fk_generations_task_version FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_generations_release FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
-    ADD CONSTRAINT ck_generations_task_version_xor_experiment CHECK (
-        (task_version_id IS NOT NULL AND experiment_id IS NULL) OR
-        (task_version_id IS NULL AND experiment_id IS NOT NULL)
+    ADD CONSTRAINT ck_generations_release_xor_experiment CHECK (
+        (release_id IS NOT NULL AND experiment_id IS NULL) OR
+        (release_id IS NULL AND experiment_id IS NOT NULL)
     );
 
 -- If a generation is deleted, all of the media associated with that generation are also deleted (cascade).

@@ -126,18 +126,53 @@ CREATE TABLE IF NOT EXISTS experiment_tools (
     FOREIGN KEY (tool_id) REFERENCES mcp_tools(id) ON DELETE RESTRICT
 );
 
--- Task versions may be associated with specific integrations via their internal
--- capabilities. If they are, these integrations cannot be deleted.
-CREATE TABLE IF NOT EXISTS task_version_integrations (
-    task_version_id BLOB NOT NULL,
+-- Releases snapshot the integrations referenced by their source experiment.
+CREATE TABLE IF NOT EXISTS release_integrations (
+    release_id      BLOB NOT NULL,
     integration_id  BLOB NOT NULL,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    PRIMARY KEY (task_version_id, integration_id),
+    PRIMARY KEY (release_id, integration_id),
 
-    -- When a task version is deleted, all of its integration associations are also deleted (cascade).
-    -- However, if an integration is associated with a task version, it cannot be deleted (restrict).
-    FOREIGN KEY (task_version_id) REFERENCES task_versions(id) ON DELETE CASCADE,
+    -- Removing a release removes its immutable integration snapshot rows.
+    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE CASCADE,
+    -- Integrations cannot be removed while any release depends on them.
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE RESTRICT
+);
+
+-- Releases snapshot the exact MCP capabilities selected by their source experiment.
+-- These associations are release-scoped so later experiment edits do not change
+-- the capabilities used by an existing deployment.
+CREATE TABLE IF NOT EXISTS release_prompts (
+    release_id BLOB NOT NULL,
+    prompt_id  BLOB NOT NULL,
+    created    DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (release_id, prompt_id),
+    -- Removing a release removes only its immutable association snapshots.
+    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE CASCADE,
+    -- A prompt cannot be removed while a release still records it.
+    FOREIGN KEY (prompt_id) REFERENCES mcp_prompts(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS release_resources (
+    release_id  BLOB NOT NULL,
+    resource_id BLOB NOT NULL,
+    created     DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (release_id, resource_id),
+    -- Removing a release removes only its immutable association snapshots.
+    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE CASCADE,
+    -- A resource cannot be removed while a release still records it.
+    FOREIGN KEY (resource_id) REFERENCES mcp_resources(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS release_tools (
+    release_id BLOB NOT NULL,
+    tool_id    BLOB NOT NULL,
+    created    DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (release_id, tool_id),
+    -- Removing a release removes only its immutable association snapshots.
+    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE CASCADE,
+    -- A tool cannot be removed while a release still records it.
+    FOREIGN KEY (tool_id) REFERENCES mcp_tools(id) ON DELETE RESTRICT
 );
 
 -- Generic categories are used to group objects either by user specified relationships,

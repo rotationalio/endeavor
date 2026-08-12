@@ -40,6 +40,27 @@ func CompareNullULID(a, b ulid.NullULID) int {
 	return a.ULID.Compare(b.ULID)
 }
 
+// CompareNullTime returns -1, 0, or 1 for two NullTime values: invalid <
+// valid, then chronological order within valid values.
+func CompareNullTime(a, b sql.NullTime) int {
+	if a.Valid != b.Valid {
+		if a.Valid {
+			return 1
+		}
+		return -1
+	}
+	if !a.Valid {
+		return 0
+	}
+	if a.Time.Before(b.Time) {
+		return -1
+	}
+	if a.Time.After(b.Time) {
+		return 1
+	}
+	return 0
+}
+
 // CompareNullString returns -1, 0, or 1 for two NullString values: invalid <
 // valid, then lexicographic within valid values.
 func CompareNullString(a, b sql.NullString) int {

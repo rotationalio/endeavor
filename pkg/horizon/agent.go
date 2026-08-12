@@ -32,12 +32,12 @@ type Environment struct {
 	Name    string         `json:"name" yaml:"name" msg:"name"`                                    // production, staging, development, etc.
 	Version semver.Version `json:"version" yaml:"version" msg:"version"`                           // the current, global version of the environment
 	Region  region.Info    `json:"region,omitzero" yaml:"region,omitempty" msg:"region,omitempty"` // the region of the environment (only regionID and cluster need be specified)
-	Tasks   []TaskVersion  `json:"tasks" yaml:"tasks" msg:"tasks"`                                 // the tasks available in the environment and their versions
+	Tasks   []Release      `json:"tasks" yaml:"tasks" msg:"tasks"`                                 // the tasks available in the environment and their versions
 }
 
-// Versions a [Task].
-type TaskVersion struct {
-	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"` // the ID of the task version
-	Slug    string         `json:"slug" yaml:"slug" msg:"slug"`                         // the slug of the task version
+// Release describes a deployable [Task] release.
+type Release struct {
+	ID      ulid.ULID      `json:"id,omitempty" yaml:"id,omitempty" msg:"id,omitempty"` // the ID of the Release
+	Slug    string         `json:"slug" yaml:"slug" msg:"slug"`                         // the slug of the Release
 	Version semver.Version `json:"version" yaml:"version" msg:"version"`                // the specified version of the task
 }

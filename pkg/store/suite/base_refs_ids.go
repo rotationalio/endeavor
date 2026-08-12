@@ -22,7 +22,7 @@ var (
 	MCPPromptID        ulid.ULID
 	MCPResourceID      ulid.ULID
 	MCPToolID          ulid.ULID
-	TaskVersionID      ulid.ULID
+	ReleaseID          ulid.ULID
 	MediaID            ulid.ULID
 	CofferKeyID        ulid.ULID
 	CofferKeyIDRotated ulid.ULID
@@ -47,7 +47,7 @@ func init() {
 	MCPPromptID, _ = ulid.UUID("00000000-0000-4000-8000-000000000020")
 	MCPResourceID, _ = ulid.UUID("00000000-0000-4000-8000-000000000021")
 	MCPToolID, _ = ulid.UUID("00000000-0000-4000-8000-000000000022")
-	TaskVersionID, _ = ulid.UUID("00000000-0000-4000-8000-000000000023")
+	ReleaseID, _ = ulid.UUID("00000000-0000-4000-8000-000000000023")
 	MediaID, _ = ulid.UUID("00000000-0000-4000-8000-000000000025")
 	CofferKeyID, _ = ulid.UUID("00000000-0000-4000-8000-000000000026")
 	CofferKeyIDRotated, _ = ulid.UUID("00000000-0000-4000-8000-000000000027")

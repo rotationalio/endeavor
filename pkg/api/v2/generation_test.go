@@ -29,13 +29,13 @@ func TestGenerationListOmitsMissingParents(t *testing.T) {
 		var payload map[string]any
 		require.NoError(t, json.Unmarshal(raw, &payload))
 		require.Contains(t, payload, "experiment_id")
-		require.NotContains(t, payload, "task_version_id")
+		require.NotContains(t, payload, "release_id")
 	})
 
-	t.Run("TaskVersionParent", func(t *testing.T) {
+	t.Run("ReleaseParent", func(t *testing.T) {
 		out := api.NewGenerationList(nil, &api.GenerationListQuery{
-			PageQuery:     paging.PageQuery{PageSize: 25, Offset: 0},
-			TaskVersionID: ulid.MustParse("01KYMRNK1JNQNW8T9EFKJJV4BE"),
+			PageQuery: paging.PageQuery{PageSize: 25, Offset: 0},
+			ReleaseID: ulid.MustParse("01KYMRNK1JNQNW8T9EFKJJV4BE"),
 		})
 
 		raw, err := json.Marshal(out)
@@ -43,7 +43,7 @@ func TestGenerationListOmitsMissingParents(t *testing.T) {
 
 		var payload map[string]any
 		require.NoError(t, json.Unmarshal(raw, &payload))
-		require.Contains(t, payload, "task_version_id")
+		require.Contains(t, payload, "release_id")
 		require.NotContains(t, payload, "experiment_id")
 	})
 }

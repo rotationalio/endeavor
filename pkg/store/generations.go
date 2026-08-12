@@ -25,34 +25,12 @@ func (tx *Txn) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.G
 	return crud.Generations.List(tx.Tx, filter)
 }
 
-// Lists generations associated with the task (e.g. any task version)
-// TODO: this would be more performant with one query where the IN filter is embedded in
-// the query with a subselect. However, to use the CRUD model the way it is now, we're
-// doing two queries, first for the IDs and then for the generations.
-func (tx *Txn) ListGenerationsForTask(taskIDorSlug any, filter *filter.Filter) (_ tidal.Cursor[*models.Generation], err error) {
-	var arg sql.NamedArg
-	if arg, err = argumentFromID(taskIDorSlug); err != nil {
-		return nil, err
-	}
-
+// Lists generations associated with a release.
+func (tx *Txn) ListGenerationsForRelease(releaseID ulid.ULID, filter *filter.Filter) (tidal.Cursor[*models.Generation], error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
-		return b.ListGenerationsForTask(arg, filter)
+		return b.ListGenerationsForRelease(releaseID, filter)
 	}
-
-	// Get the task ID from the argument.
-	var taskID ulid.ULID
-	if taskID, err = tx.TaskExists(arg); err != nil {
-		return nil, err
-	}
-
-	// Execute a query to get the task version IDs for the task.
-	var taskVersionIDs []ulid.ULID
-	if taskVersionIDs, err = tx.listTaskVersionIDs(taskID); err != nil {
-		return nil, err
-	}
-
-	filter = filter.And("task_version_id", tidal.In, taskVersionIDs)
-	return crud.Generations.List(tx.Tx, filter)
+	return crud.Generations.List(tx.Tx, filter.And("release_id", tidal.Eq, releaseID))
 }
 
 func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, error) {
@@ -100,10 +78,10 @@ func (s *Store) ListGenerations(ctx context.Context, filter filter.ListFilter) (
 	return out, err
 }
 
-func (s *Store) ListGenerationsForTask(ctx context.Context, taskID any, filter *filter.Filter) (out []*models.Generation, err error) {
+func (s *Store) ListGenerationsForRelease(ctx context.Context, releaseID ulid.ULID, filter *filter.Filter) (out []*models.Generation, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.Generation]
-		if cursor, terr = tx.ListGenerationsForTask(taskID, filter); terr != nil {
+		if cursor, terr = tx.ListGenerationsForRelease(releaseID, filter); terr != nil {
 			return terr
 		}
 		defer cursor.CloseRows()

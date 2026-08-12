@@ -384,6 +384,19 @@ func (s *Server) setupRoutes() (err error) {
 			// Use parent-relation helpers similar to provider/models to avoid duplicated wiring.
 		}
 
+		releases := v2a.Group("/releases")
+		{
+			releases.GET("", Handler("api.v2.listReleases", s.ListReleases))
+			releases.POST("", Handler("api.v2.createRelease", s.CreateRelease))
+			releases.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteReleaseModal", s.RetrieveRelease(taskDeleteTemplate)))
+			releases.GET("/:id", Handler("api.v2.retrieveRelease", s.RetrieveRelease(releaseDetailTemplate)))
+			releases.PUT("/:id", Handler("api.v2.updateRelease", s.UpdateRelease))
+			releases.PATCH("/:id", Handler("api.v2.patchRelease", s.PatchRelease))
+			releases.DELETE("/:id", Handler("api.v2.deleteRelease", s.DeleteRelease))
+			releases.GET("/:id/generations", Handler("api.v2.listReleaseGenerations", s.ListReleaseGenerations))
+			releases.POST("/:id/clone", Handler("api.v2.cloneRelease", s.CloneRelease))
+		}
+
 		licenses := v2a.Group("/licenses")
 		{
 			licenses.GET("", Handler("api.v2.listLicenses", s.ListLicenses))
@@ -519,22 +532,11 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
 			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
 
-			tasks.GET("/:id/generations", Handler("api.v2.listTaskGenerations", s.ListTaskGenerations))
-
 			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
 			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
-			tasks.GET("/:id/versions", Handler("api.v2.listTaskVersions", s.ListTaskVersions))
-			tasks.POST("/:id/versions", Handler("api.v2.createTaskVersion", s.CreateTaskVersion))
-			tasks.GET("/:id/versions/options", htmx.Only, Handler("api.v2.listTaskVersionsOptions", s.ListTaskVersionsOptions))
-
-			// NOTE: these routes do not have the taskID but the task version ID in the path.
-			versions := tasks.Group("/versions")
-			{
-				versions.GET("/:id", Handler("api.v2.retrieveTaskVersion", s.RetrieveTaskVersion(taskVersionDetailTemplate)))
-				versions.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteTaskVersionModal", s.RetrieveTaskVersion(taskDeleteTemplate)))
-				versions.PUT("/:id", Handler("api.v2.updateTaskVersion", s.UpdateTaskVersion))
-				versions.DELETE("/:id", Handler("api.v2.deleteTaskVersion", s.DeleteTaskVersion))
-			}
+			tasks.GET("/:id/releases", Handler("api.v2.listTaskReleases", s.ListTaskReleases))
+			tasks.POST("/:id/releases", Handler("api.v2.createTaskRelease", s.CreateTaskRelease))
+			tasks.GET("/:id/releases/options", htmx.Only, Handler("api.v2.listTaskReleasesOptions", s.ListTaskReleasesOptions))
 		}
 
 		testcases := v2a.Group("/testcases")

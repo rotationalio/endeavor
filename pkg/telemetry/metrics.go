@@ -17,10 +17,10 @@ import (
 // ############################################################################
 
 var (
-	AgentsCounter        metric.Int64UpDownCounter
-	TasksCounter         metric.Int64UpDownCounter
-	TasksVersionsCounter metric.Int64UpDownCounter
-	ExperimentsCounter   metric.Int64UpDownCounter
+	AgentsCounter      metric.Int64UpDownCounter
+	TasksCounter       metric.Int64UpDownCounter
+	ReleasesCounter    metric.Int64UpDownCounter
+	ExperimentsCounter metric.Int64UpDownCounter
 )
 
 // Increase the system agents count by 1.
@@ -51,17 +51,17 @@ func DecrTasksCounter(ctx context.Context, attrs ...attribute.KeyValue) {
 	}
 }
 
-// Increase the system task versions count by 1.
-func IncrTasksVersionsCounter(ctx context.Context, attrs ...attribute.KeyValue) {
-	if TasksVersionsCounter != nil {
-		TasksVersionsCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(attrs...)))
+// Increase the system releases count by 1.
+func IncrReleasesCounter(ctx context.Context, attrs ...attribute.KeyValue) {
+	if ReleasesCounter != nil {
+		ReleasesCounter.Add(ctx, 1, metric.WithAttributeSet(attribute.NewSet(attrs...)))
 	}
 }
 
-// Decrease the system task versions count by 1.
-func DecrTasksVersionsCounter(ctx context.Context, attrs ...attribute.KeyValue) {
-	if TasksVersionsCounter != nil {
-		TasksVersionsCounter.Add(ctx, -1, metric.WithAttributeSet(attribute.NewSet(attrs...)))
+// Decrease the system releases count by 1.
+func DecrReleasesCounter(ctx context.Context, attrs ...attribute.KeyValue) {
+	if ReleasesCounter != nil {
+		ReleasesCounter.Add(ctx, -1, metric.WithAttributeSet(attribute.NewSet(attrs...)))
 	}
 }
 
@@ -100,11 +100,11 @@ func initializeIndividualMetrics(serviceName string) (err error) {
 		err = errors.Join(err, fmt.Errorf("failed to initialize the tasks counter: %w", jerr))
 	}
 
-	if TasksVersionsCounter, jerr = meter.Int64UpDownCounter(attrs.Namespace+"task_versions.count",
+	if ReleasesCounter, jerr = meter.Int64UpDownCounter(attrs.Namespace+"releases.count",
 		metric.WithDescription("The number of deployed Tasks versions currently active in all Endeavor services."),
-		metric.WithUnit("task_versions"),
+		metric.WithUnit("releases"),
 	); jerr != nil {
-		err = errors.Join(err, fmt.Errorf("failed to initialize the task versions counter: %w", jerr))
+		err = errors.Join(err, fmt.Errorf("failed to initialize the releases counter: %w", jerr))
 	}
 
 	if ExperimentsCounter, jerr = meter.Int64UpDownCounter(attrs.Namespace+"experiments.count",

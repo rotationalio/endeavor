@@ -193,7 +193,7 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 		},
 		{
 			name:   "deployed is unchanged even when all counts are present",
-			taskID: testdata.VerifyDeployedTaskID,
+			taskID: testdata.VerifyDeployedReleaseTaskID,
 			want:   enum.TaskStateDeployed,
 		},
 	}

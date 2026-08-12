@@ -45,43 +45,41 @@ type CompleteStore interface {
 	AgentTestCaseStore
 	BAOStore
 	CategoryStore
-	CommentStore
 	CofferKeyStore
 	CofferSecretStore
+	CommentStore
 	EnvironmentStore
-	ExperimentPromptStore
-	ExperimentResourceStore
 	ExperimentStore
-	ExperimentTestCaseStore
 	ExperimentToolStore
+	ExperimentPromptStore
+	ExperimentTestCaseStore
+	ExperimentResourceStore
 	GenerationStore
 	GenerationMediaStore
 	GrantStore
-	IntegrationCategoryStore
 	IntegrationStore
+	IntegrationCategoryStore
 	LicenseStore
+	MCPToolStore
 	MCPPromptStore
 	MCPResourceStore
-	MCPToolStore
 	MediaStore
 	MetricStore
 	ModelStore
-	ModelGovernancePolicyStore
 	ModelRestrictionsStore
+	ModelGovernancePolicyStore
 	NotificationStore
 	ProviderStore
 	ProviderCredentialStore
+	ReleaseStore
 	ReviewStore
 	SchemaStore
 	ScoreStore
-	DeployedTaskStore
 	TaskStore
 	TaskTestCaseStore
-	TaskVersionIntegrationStore
-	TaskVersionStore
-	TestCaseAttachmentStore
 	TestCaseStore
 	TestCaseVersionStore
+	TestCaseAttachmentStore
 	UsageStore
 	UserStore
 }
@@ -224,7 +222,7 @@ type ExperimentToolStore interface {
 
 type GenerationStore interface {
 	ListGenerations(filter.ListFilter) (tidal.Cursor[*models.Generation], error)
-	ListGenerationsForTask(taskID sql.NamedArg, filter filter.ListFilter) (tidal.Cursor[*models.Generation], error)
+	ListGenerationsForRelease(releaseID ulid.ULID, filter *filter.Filter) (tidal.Cursor[*models.Generation], error)
 	CreateGeneration(*models.Generation) (sql.Result, error)
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
 	UpdateGeneration(*models.Generation) error
@@ -424,13 +422,24 @@ type ScoreStore interface {
 	DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error)
 }
 
-type DeployedTaskStore interface {
-	ListDeployedTasks(filter.ListFilter) (tidal.Cursor[*models.DeployedTask], error)
-	CreateDeployedTask(*models.DeployedTask) (sql.Result, error)
-	LatestDeployedTask(taskULIDorSlug sql.NamedArg, environmentID ulid.ULID) (*models.DeployedTask, error)
-	RetrieveDeployedTask(taskVersionID, environmentID ulid.ULID) (*models.DeployedTask, error)
-	UpdateDeployedTask(*models.DeployedTask) error
-	DeleteDeployedTask(taskVersionID, environmentID ulid.ULID) (sql.Result, error)
+type ReleaseStore interface {
+	ListReleases(filter filter.ListFilter) (tidal.Cursor[*models.Release], error)
+	ListReleasesForTask(taskIDorSlug sql.NamedArg, filter *filter.Filter) (tidal.Cursor[*models.Release], error)
+	// CreateRelease promotes a Release from its Experiment and
+	// snapshots the Experiment's prompts, resources, tools, and derived
+	// integrations.
+	CreateRelease(release *models.Release) error
+	RetrieveRelease(id ulid.ULID) (*models.Release, error)
+	UpdateRelease(release *models.Release) error
+	DeleteRelease(id ulid.ULID) (sql.Result, error)
+	// LatestRelease returns the highest semantic-versioned Release for the
+	// task and environment that is deployed and not retired.
+	LatestRelease(taskULIDorSlug sql.NamedArg, environmentID ulid.ULID) (*models.Release, error)
+	// CloneRelease creates a new Release in the destination environment
+	// identified by environmentID. It copies the source Release metadata and
+	// immutable capability and integration snapshots, while resetting the new
+	// Release's ID, provider, usage, deployed, and retired state.
+	CloneRelease(source *models.Release, environmentID ulid.ULID) (*models.Release, error)
 }
 
 type TaskStore interface {
@@ -455,22 +464,6 @@ type TaskTestCaseStore interface {
 	CreateTaskTestCase(*models.TaskTestCase) (sql.Result, error)
 	RetrieveTaskTestCase(taskID, testCaseID ulid.ULID) (*models.TaskTestCase, error)
 	DeleteTaskTestCase(taskID, testCaseID ulid.ULID) (sql.Result, error)
-}
-
-type TaskVersionIntegrationStore interface {
-	ListTaskVersionIntegrations(filter.ListFilter) (tidal.Cursor[*models.TaskVersionIntegration], error)
-	CreateTaskVersionIntegration(*models.TaskVersionIntegration) (sql.Result, error)
-	RetrieveTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (*models.TaskVersionIntegration, error)
-	DeleteTaskVersionIntegration(taskVersionID, integrationID ulid.ULID) (sql.Result, error)
-}
-
-type TaskVersionStore interface {
-	ListTaskVersions(filter.ListFilter) (tidal.Cursor[*models.TaskVersion], error)
-	ListVersionsForTask(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.TaskVersion], error)
-	CreateTaskVersion(*models.TaskVersion) (sql.Result, error)
-	RetrieveTaskVersion(ulid.ULID) (*models.TaskVersion, error)
-	UpdateTaskVersion(*models.TaskVersion) error
-	DeleteTaskVersion(ulid.ULID) (sql.Result, error)
 }
 
 type TestCaseAttachmentStore interface {
@@ -517,7 +510,7 @@ type UsageStore interface {
 	UpsertUsage(*models.Usage) (sql.Result, error)
 	RetrieveUsage(ulid.ULID) (*models.Usage, error)
 	// Records a generation's usage statistics for the generation's parent tree. This
-	// includes: experiment usage, task usage, task version usage, agent usage, and
+	// includes: experiment usage, task usage, release usage, agent usage, and
 	// global usage. If the generation has no task or experiment associated with it,
 	// then the usage will be recorded only as global usage. If the provider and/or
 	// model IDs or slugs are given, then the associated usages will be updated as

@@ -96,7 +96,7 @@ var travelAgent = &horizon.Agent{
 			Slug:    "",
 			Name:    "Production",
 			Version: semver.MustParse("1.0.0"),
-			Tasks: []horizon.TaskVersion{
+			Tasks: []horizon.Release{
 				{
 					ID:      ulid.MustParse("01KN8FXANHMK4HAKKH0T4BKJP6"),
 					Slug:    "relevant-flights",
@@ -119,7 +119,7 @@ var travelAgent = &horizon.Agent{
 			Slug:    "dev",
 			Name:    "Development",
 			Version: semver.MustParse("1.1.0"),
-			Tasks: []horizon.TaskVersion{
+			Tasks: []horizon.Release{
 				{
 					ID:      ulid.MustParse("01KN8FXANHMK4HAKKH0T4BKJP6"),
 					Slug:    "relevant-flights",

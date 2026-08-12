@@ -1,6 +1,6 @@
 -- Generation cascade-delete scores fixtures (requires base_refs.sql).
 
-INSERT INTO generations (id, task_version_id)
+INSERT INTO generations (id, release_id)
 VALUES
     ('00000000-0000-4000-8000-00000000005a', '00000000-0000-4000-8000-000000000023');
 

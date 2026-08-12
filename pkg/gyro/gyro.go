@@ -157,19 +157,19 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 	return runner.generation, nil
 }
 
-// Execute the Endeavor task release against the input using the gyro runner.
-func (g *Gyro) ExecuteTask(ctx context.Context, input *horizon.Input, release *models.TaskVersion) (result *horizon.Result, err error) {
+// Execute the Endeavor [models.Release] against the input using the gyro runner.
+func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release *models.Release) (result *horizon.Result, err error) {
 	var task *horizon.Task
 	if err = release.Horizon.UnmarshalTo(&task); err != nil {
 		return nil, err
 	}
 
-	// Ensure that the generation row is created with the task version ID and the
+	// Ensure that the generation row is created with the release ID and the
 	// associated experiment ID (if available).
 	runner := &Runner{gyro: g}
 	runner.generation = &models.Generation{
-		TaskVersionID: ulid.NullULID{ULID: release.ID, Valid: !release.ID.IsZero()},
-		ExperimentID:  release.ExperimentID,
+		ReleaseID:    ulid.NullULID{ULID: release.ID, Valid: !release.ID.IsZero()},
+		ExperimentID: release.ExperimentID,
 	}
 
 	return horizon.Run(ctx, input, task, runner)
@@ -204,7 +204,7 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 		return err
 	}
 
-	// Only executions with an explicit task-version or experiment association
+	// Only executions with an explicit Release or experiment association
 	// persist generations.
 	if r.generation != nil {
 		r.generation.InputModality = modality.NullModality{Modality: task.Modalities.Input, Valid: !task.Modalities.Input.IsZero()}

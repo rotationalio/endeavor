@@ -9,8 +9,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/semver"
 )
 
 //============================================================================
@@ -31,7 +29,7 @@ type Task struct {
 }
 
 type TaskCounts struct {
-	VersionCount    int64 `json:"versions"`
+	ReleaseCount    int64 `json:"releases"`
 	ExperimentCount int64 `json:"experiments"`
 	TestCaseCount   int64 `json:"testcases"`
 	MetricCount     int64 `json:"metrics"`
@@ -64,7 +62,7 @@ func NewTask(t *models.Task) *Task {
 
 	if t.Info != nil {
 		out.Counts = &TaskCounts{
-			VersionCount:    t.Info.VersionCount.Int64,
+			ReleaseCount:    t.Info.ReleaseCount.Int64,
 			ExperimentCount: t.Info.ExperimentCount.Int64,
 			TestCaseCount:   t.Info.TestCaseCount.Int64,
 			MetricCount:     t.Info.MetricCount.Int64,
@@ -205,226 +203,50 @@ func (t *Task) Normalize() {
 // Task Deployments
 //============================================================================
 
-// Displays the "deployment configuration" for a task, namely the current version
+// Displays the "deployment configuration" for a task, namely the current Release
 // deployed for each environment defined for the system.
 type TaskEnvironments struct {
-	Environments []*TaskDeployment `json:"environments"`
+	Environments []*TaskDeploymentInfo `json:"environments"`
 }
 
-type TaskDeployment struct {
-	Environment string       `json:"environment"`
-	Endpoint    string       `json:"endpoint"`
-	Status      string       `json:"status"`
-	Version     *TaskVersion `json:"version,omitempty"`
+// TaskDeploymentInfo displays the "deployment configuration" for a task, namely the current Release
+// deployed for each environment defined for the system.
+type TaskDeploymentInfo struct {
+	Environment string   `json:"environment"`
+	Endpoint    string   `json:"endpoint"`
+	Status      string   `json:"status"`
+	Release     *Release `json:"release"`
 }
 
-func NewTaskDeployment(env *models.Environment, task *models.DeployedTask) *TaskDeployment {
-	out := &TaskDeployment{
+func NewTaskDeploymentInfo(env *models.Environment, release *models.Release) *TaskDeploymentInfo {
+	out := &TaskDeploymentInfo{
 		Environment: env.Name,
 	}
 
-	// If there is no deployed task, assume that the task is not deployed to this environment.
-	if task == nil {
+	if release == nil {
 		out.Status = "Not deployed"
+		out.Release = &Release{}
 		return out
 	}
 
-	// Determine if the status is deprecated or live.
-	if task.IsDeprecated {
-		out.Status = "Deprecated"
-	} else {
+	if release.IsRetired() {
+		out.Status = "Retired"
+	} else if release.IsDeployed() {
 		out.Status = "Live"
+	} else {
+		out.Status = "Not deployed"
 	}
 
-	// Set the version if it is available.
-	if task.TaskVersion != nil {
-		out.Version = NewTaskVersion(task.TaskVersion)
-
-		// TODO: Correctly handle the endpoint URL when SC-39725 is merged.
-	}
+	out.Release = NewRelease(release)
 
 	return out
 }
 
-//============================================================================
-// Task Versions
-//============================================================================
-
-// Used to display the usage of a task, augmented with additional information such as
-// the error rate, daily queries, and if there is any associated feedback.
+// TaskTraffic displays task usage augmented with additional information such
+// as the error rate, daily queries, and associated feedback.
 type TaskTraffic struct {
 	Usage
 	DailyInvocations int64 `json:"daily_invocations"`
 	PositiveFeedback int64 `json:"positive_feedback"`
 	NegativeFeedback int64 `json:"negative_feedback"`
-}
-
-// TaskVersion describes a deployed task.
-type TaskVersion struct {
-	DTO
-	Version      semver.Version    `json:"version"`
-	Status       string            `json:"status"`
-	Environments []*TaskDeployment `json:"environments,omitempty"`
-	Experiment   *Experiment       `json:"experiment,omitempty"`
-	Model        string            `json:"model"`
-}
-
-// TaskVersionList is the paginated list response for task versions.
-type TaskVersionList struct {
-	Page     *paging.Page   `json:"page"`
-	Versions []*TaskVersion `json:"versions"`
-}
-
-type TaskVersionListQuery struct {
-	paging.PageQuery
-}
-
-// Returns a list of experiments that are not associated with a task version along
-// with the available environments to assign the task version to.
-type TaskVersionsOptions struct {
-	TaskID       string         `json:"task_id"`
-	Experiments  []*Experiment  `json:"experiments"`
-	Environments []*Environment `json:"environments"`
-}
-
-func NewTaskVersion(v *models.TaskVersion) *TaskVersion {
-	if v == nil {
-		return nil
-	}
-
-	out := &TaskVersion{
-		DTO:          DTO{ID: v.ID, Created: v.Created.Time(), Modified: v.Modified.Time()},
-		Version:      v.Version,
-		Status:       v.Status(),
-		Environments: make([]*TaskDeployment, 0, len(v.Environments)),
-		Experiment:   NewExperiment(v.Experiment),
-	}
-
-	if v.Experiment != nil {
-		out.Model = v.Experiment.ModelName.String
-	}
-
-	for _, e := range v.Environments {
-		if e == nil || e.Environment == nil {
-			continue
-		}
-		out.Environments = append(out.Environments, &TaskDeployment{
-			Environment: e.Environment.Name,
-		})
-	}
-
-	return out
-}
-
-func (t *TaskVersion) URL(deleted bool) string {
-	switch {
-	case deleted && !t.ID.IsZero():
-		return "/v2/tasks/versions/" + t.ID.String()
-	case !t.ID.IsZero():
-		return "/v2/tasks/versions/" + t.ID.String()
-	default:
-		return "#undef"
-	}
-}
-
-func NewTaskVersionList(versions []*models.TaskVersion, query *paging.PageQuery) *TaskVersionList {
-	out := &TaskVersionList{
-		Page:     paging.NewPage(query),
-		Versions: make([]*TaskVersion, 0, len(versions)),
-	}
-	for _, v := range versions {
-		if v == nil {
-			continue
-		}
-		out.Versions = append(out.Versions, NewTaskVersion(v))
-	}
-	return out
-}
-
-//============================================================================
-// TaskVersionForm
-//============================================================================
-
-// TaskVersionForm allows the front end to create a new task version in the specified environment(s).
-type TaskVersionForm struct {
-	Experiment   string   `json:"experiment_id"` // The ULID or slug of the experiment to deploy.
-	Environments []string `json:"environments"`  // The ULIDs or slugs of the environments to deploy the task version to.
-	Version      string   `json:"version"`       // The semantic version of the task version to deploy.
-}
-
-func (f *TaskVersionForm) Normalize() {
-	f.Experiment = strings.TrimSpace(f.Experiment)
-	for i, env := range f.Environments {
-		f.Environments[i] = strings.TrimSpace(env)
-	}
-	f.Version = strings.TrimSpace(f.Version)
-}
-
-// All this does is parse the semantic version and add it to the task version model.
-func (f *TaskVersionForm) Model() *models.TaskVersion {
-	out := &models.TaskVersion{}
-	out.Version, _ = semver.Parse(f.Version)
-	return out
-}
-
-func (f *TaskVersionForm) Validate(method string) (err error) {
-	f.Normalize()
-
-	// Experiment is a required field on create but cannot be changed on update.
-	if method == http.MethodPost {
-		err = errors.ValidationError(err, ValidateIdentifier("experiment_id", f.Experiment))
-	} else {
-		if f.Experiment != "" {
-			err = errors.ValidationError(err, errors.ReadOnlyField("experiment_id"))
-		}
-	}
-
-	if len(f.Environments) == 0 {
-		err = errors.ValidationError(err, errors.MissingField("environments"))
-	} else {
-		for i, env := range f.Environments {
-			if ferr := ValidateIdentifier("environments", env); ferr != nil {
-				err = errors.ValidationError(err, ferr.SubfieldArray("environments", i))
-			}
-		}
-	}
-
-	if f.Version != "" {
-		if _, ferr := semver.Parse(f.Version); ferr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("version", "must be a valid semantic version"))
-		}
-	}
-
-	return err
-}
-
-func (f *TaskVersionForm) ExperimentID() (any, *errors.HTTPError) {
-	if uid, err := ulid.Parse(f.Experiment); err == nil {
-		return uid, nil
-	}
-
-	if err := slugify.Validate(f.Experiment); err == nil {
-		return f.Experiment, nil
-	}
-
-	return nil, Error(http.StatusNotFound, errors.ErrNotFound, "unknown identifier for experiment")
-}
-
-func (f *TaskVersionForm) EnvironmentsIDs() (out []any, herr *errors.HTTPError) {
-	out = make([]any, 0, len(f.Environments))
-	for _, env := range f.Environments {
-		if uid, err := ulid.Parse(env); err == nil {
-			out = append(out, uid)
-			continue
-		}
-
-		if err := slugify.Validate(env); err == nil {
-			out = append(out, env)
-			continue
-		}
-
-		return nil, Error(http.StatusNotFound, errors.ErrNotFound, "unknown identifier for environment")
-	}
-
-	return out, nil
 }

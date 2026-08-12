@@ -21,7 +21,7 @@ import (
 // Generation is the API representation of a storev2 generation.
 type Generation struct {
 	DTO
-	TaskVersionID  ulid.ULID         `json:"task_version_id,omitzero"`
+	ReleaseID      ulid.ULID         `json:"release_id,omitzero"`
 	ExperimentID   ulid.ULID         `json:"experiment_id,omitzero"`
 	Title          string            `json:"title,omitzero"`
 	Error          string            `json:"error,omitzero"`
@@ -43,18 +43,18 @@ type Generation struct {
 
 // GenerationList is the paginated list response for generations.
 type GenerationList struct {
-	Page          *paging.Page  `json:"page"`
-	ExperimentID  ulid.ULID     `json:"experiment_id,omitzero"`
-	TaskVersionID ulid.ULID     `json:"task_version_id,omitzero"`
-	Generations   []*Generation `json:"generations"`
+	Page         *paging.Page  `json:"page"`
+	ExperimentID ulid.ULID     `json:"experiment_id,omitzero"`
+	ReleaseID    ulid.ULID     `json:"release_id,omitzero"`
+	Generations  []*Generation `json:"generations"`
 }
 
 // GenerationListQuery binds list query parameters for generations. Only one of
-// experiment_id or task_version_id may be provided.
+// experiment_id or release_id may be provided.
 type GenerationListQuery struct {
 	paging.PageQuery
-	ExperimentID  ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id,parser=encoding.TextUnmarshaler"`
-	TaskVersionID ulid.ULID `json:"task_version_id,omitzero" form:"task_version_id,parser=encoding.TextUnmarshaler"`
+	ExperimentID ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id,parser=encoding.TextUnmarshaler"`
+	ReleaseID    ulid.ULID `json:"release_id,omitzero" form:"release_id,parser=encoding.TextUnmarshaler"`
 }
 
 // NewGeneration converts a store generation into an API generation.
@@ -65,7 +65,7 @@ func NewGeneration(g *models.Generation) *Generation {
 
 	out := &Generation{
 		DTO:            DTO{ID: g.ID, Created: g.Created.Time(), Modified: g.Modified.Time()},
-		TaskVersionID:  ulidValue(g.TaskVersionID),
+		ReleaseID:      ulidValue(g.ReleaseID),
 		ExperimentID:   ulidValue(g.ExperimentID),
 		Title:          stringValue(g.Title),
 		Error:          stringValue(g.Error),
@@ -92,10 +92,10 @@ func NewGeneration(g *models.Generation) *Generation {
 // NewGenerationList builds a paginated generation list response.
 func NewGenerationList(generations []*models.Generation, query *GenerationListQuery) *GenerationList {
 	out := &GenerationList{
-		Page:          paging.NewPage(&query.PageQuery),
-		ExperimentID:  query.ExperimentID,
-		TaskVersionID: query.TaskVersionID,
-		Generations:   make([]*Generation, 0, len(generations)),
+		Page:         paging.NewPage(&query.PageQuery),
+		ExperimentID: query.ExperimentID,
+		ReleaseID:    query.ReleaseID,
+		Generations:  make([]*Generation, 0, len(generations)),
 	}
 
 	for _, g := range generations {
@@ -111,8 +111,8 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 func (q *GenerationListQuery) Validate() (err error) {
 	err = q.PageQuery.Validate()
 
-	if !q.ExperimentID.IsZero() && !q.TaskVersionID.IsZero() {
-		err = errors.ValidationError(err, errors.OneOfTooMany("experiment_id", "task_version_id"))
+	if !q.ExperimentID.IsZero() && !q.ReleaseID.IsZero() {
+		err = errors.ValidationError(err, errors.OneOfTooMany("experiment_id", "release_id"))
 	}
 
 	return err
@@ -123,8 +123,8 @@ func (q *GenerationListQuery) Filter(order string) (filter *filter.Filter) {
 	switch {
 	case !q.ExperimentID.IsZero():
 		filter = filter.Where("experiment_id", tidal.Eq, q.ExperimentID)
-	case !q.TaskVersionID.IsZero():
-		filter = filter.Where("task_version_id", tidal.Eq, q.TaskVersionID)
+	case !q.ReleaseID.IsZero():
+		filter = filter.Where("release_id", tidal.Eq, q.ReleaseID)
 	}
 
 	return filter

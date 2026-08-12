@@ -54,49 +54,6 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	return nil
 }
 
-// ListTaskGenerations returns a paginated list of production generations for a task and
-// excludes any generations associated with the task that are related to an experiment.
-func (s *Server) ListTaskGenerations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err         error
-		in          *api.GenerationListQuery
-		taskID      any
-		generations []*models.Generation
-		out         *api.GenerationList
-	)
-
-	in = &api.GenerationListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
-	}
-
-	if err = in.Validate(); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
-	}
-
-	// No experiment ID filtering is supported for task generations.
-	if !in.ExperimentID.IsZero() {
-		return api.Error(http.StatusBadRequest, errors.ValidationError(nil, errors.IncorrectField("experiment_id", "cannot filter by experiment_id for task generations")), "experiment_id is not supported for task generations")
-	}
-
-	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return herr
-	}
-
-	if generations, err = s.store.ListGenerationsForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
-		return s.ReplyStoreError(err, resource.Generation)
-	}
-
-	out = api.NewGenerationList(generations, in)
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/tasks/partials/generations.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
-}
-
 // RetrieveGeneration returns a single generation by ID.
 func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (

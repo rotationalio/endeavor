@@ -12,7 +12,7 @@
 //
 // # Construction
 //
-// Use [New] with an optional [Environment], an optional task version, and one or more
+// Use [New] with an optional [Environment], an optional release version, and one or more
 // [PathComponent] values. Omit environment (pass nil) to exclude it from every URL.
 // Omit version (pass nil) to exclude the version path segment. Each component may set
 // Slug, ID, or both; [List] expands every routable combination but never mixes slugs
