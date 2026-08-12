@@ -508,6 +508,65 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 	return nil
 }
 
+// DeployRelease marks a Release as live using the server clock.
+func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	release.RetiredOn = sql.NullTime{}
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
+// RetireRelease marks a Release as retired using the server clock.
+func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
 // DeleteRelease deletes a Release by ID.
 func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (

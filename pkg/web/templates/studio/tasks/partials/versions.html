@@ -1,4 +1,3 @@
-{{ $taskID := .Session.TaskID }}
 {{ with .ReleaseList }}
 
 <div class="card mb-4">
@@ -62,18 +61,15 @@
                                             </a>
                                             {{ if .IsDeployed }}
                                             <button type="button" class="dropdown-item"
-                                                hx-patch="/v2/releases/{{ .ID }}"
-                                                hx-ext="form-json"
-                                                hx-vals='js:{retired_on: new Date().toISOString()}'
+                                                hx-post="/v2/releases/{{ .ID }}/retire"
                                                 hx-swap="none">
                                                 <i class="align-middle fas fa-fw fa-ban text-danger"></i>
                                                 <span class="align-middle">Retire</span>
                                             </button>
                                             {{ else }}
                                             <button type="button" class="dropdown-item"
-                                                data-bs-toggle="modal" data-bs-target="#deployTaskModal"
-                                                hx-get="/v2/tasks/{{ $taskID }}/releases/options"
-                                                hx-target="#deployTaskModalContent" hx-swap="innerHTML">
+                                                hx-post="/v2/releases/{{ .ID }}/deploy"
+                                                hx-swap="none">
                                                 <i class="align-middle fas fa-fw fa-rocket"></i>
                                                 <span class="align-middle">Deploy</span>
                                             </button>
