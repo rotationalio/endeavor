@@ -1,3 +1,4 @@
+{{/*
 <div>
   <div class="card">
     <div class="card-body">
@@ -5,26 +6,32 @@
         <h4>Text Stats</h4>
       </div>
       {{ with .MetricsList }}
-      {{ range .Metrics }}
-      {{ if .System }}
-      <div class="mb-3">
-        <div>
-          <strong>{{ .Name }}</strong>
-          {{ if .Description }}
-          <i class="align-middle far fa-fw fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top"
-            data-bs-title="{{ .Description }}"></i>
-          {{ end }}
-        </div>
-        <div>{{ roundDecimals .Value 2 }}</div>
-      </div>
-      {{ end }} <!--end ".Type.IsComputed"-->
-      {{ end }} <!--end .Metrics-->
+        {{ $hasSystemMetrics := false }}
+        {{ range .Metrics }}
+          {{ if .System }}
+            {{ $hasSystemMetrics = true }}
+            <div class="mb-3">
+              <div>
+                <strong>{{ .Name }}</strong>
+                {{ if .Description }}
+                  <i class="align-middle far fa-fw fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top"
+                    data-bs-title="{{ .Description }}"></i>
+                {{ end }}
+              </div>
+              <div>{{ roundDecimals .Value 2 }}</div>
+            </div>
+          {{ end }} <!--end ".Type.IsComputed"-->
+        {{ end }} <!--end .Metrics-->
+        {{ if not $hasSystemMetrics }}
+          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No generation metrics are available for this generation." }}
+        {{ end }}
       {{ else }}
-      {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Generation metrics are not available yet." }}
+        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No generation metrics are available for this generation." }}
       {{ end }} <!--end .MetricsList-->
     </div>
   </div>
 </div>
+*/}}
 <div>
   <div class="card">
     <div class="card-body">
@@ -32,29 +39,38 @@
         <h4>Feedback</h4>
       </div>
       {{ with .MetricsList }}
-      <div id="success-message" class="alert alert-success d-none" role="status">
-        <div class="alert-icon">
-          <i class="fas fa-fw fa-check-circle"></i>
-        </div>
-        <div class="alert-message">
-          <p class="mb-0">Your feedback has been saved.</p>
-        </div>
-      </div>
-      <form method="POST" hx-post="/v2/generations/{{ $.GenerationID }}/feedback" hx-ext="form-json">
-        <!-- Iterate over the metrics and create an input for each -->
+        {{/* TODO: Use a backend-provided indicator when one is available instead of inferring feedback metrics here. */}}
+        {{ $hasFeedbackMetrics := false }}
         {{ range .Metrics }}
-        {{ if not .System }}
-        <div class="mb-3">
-          <label for="metric-{{ .ID }}" class="form-label">{{ .Name }}</label>
-          {{ template "metric_input" . }}
-          {{ if .Description }}<div class="form-text text-muted">{{ .Description }}</div>{{ end }}
+          {{ if not .System }}{{ $hasFeedbackMetrics = true }}{{ end }}
+        {{ end }}
+        {{ if $hasFeedbackMetrics }}
+        <div id="success-message" class="alert alert-success d-none" role="status">
+          <div class="alert-icon">
+            <i class="fas fa-fw fa-check-circle"></i>
+          </div>
+          <div class="alert-message">
+            <p class="mb-0">Your feedback has been saved.</p>
+          </div>
         </div>
-        {{ end }} <!--end "not .Type.IsComputed"-->
-        {{ end }} <!--end ".Metrics"-->
-        <button id="feedback-submit-btn" type="submit" class="btn btn-primary w-100">Submit</button>
-      </form>
+        <form hx-post="/v2/generations/{{ $.GenerationID }}/feedback" hx-ext="form-json">
+          <!-- Iterate over the metrics and create an input for each -->
+          {{ range .Metrics }}
+            {{ if not .System }}
+              <div class="mb-3">
+                <label for="metric-{{ .ID }}" class="form-label">{{ .Name }}</label>
+                {{ template "metric_input" . }}
+                {{ if .Description }}<div class="form-text text-muted">{{ .Description }}</div>{{ end }}
+              </div>
+            {{ end }} <!--end "not .Type.IsComputed"-->
+          {{ end }} <!--end ".Metrics"-->
+          <button id="feedback-submit-btn" type="submit" class="btn btn-primary w-100">Submit</button>
+        </form>
+        {{ else }}
+          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No user feedback metrics are available for this generation." }}
+        {{ end }} <!--end $hasFeedbackMetrics-->
       {{ else }}
-      {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Generation feedback is not available yet." }}
+        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No user feedback metrics are available for this generation." }}
       {{ end }} <!--end .MetricsList-->
     </div>
   </div>

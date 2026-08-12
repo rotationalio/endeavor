@@ -2,6 +2,7 @@ package mock
 
 import (
 	"database/sql"
+
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -20,6 +21,7 @@ const (
 	CountMediaByChecksum = "CountMediaByChecksum"
 	UpdateMedia          = "UpdateMedia"
 	DeleteMedia          = "DeleteMedia"
+	SearchMedia          = "SearchMedia"
 )
 
 func (s *Store) ListMedia(filter filter.ListFilter) (tidal.Cursor[*models.Media], error) {
@@ -77,4 +79,12 @@ func (s *Store) DeleteMedia(id ulid.ULID) (sql.Result, error) {
 		return s.OnDeleteMedia(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", DeleteMedia))
+}
+
+func (s *Store) SearchMedia(query string, filter filter.ListFilter) (tidal.Cursor[*models.Media], error) {
+	if s.OnSearchMedia != nil {
+		s.calls[SearchMedia]++
+		return s.OnSearchMedia(query, filter)
+	}
+	panic(errors.Fmt("%s callback is not mocked", SearchMedia))
 }
