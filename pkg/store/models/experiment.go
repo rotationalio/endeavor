@@ -191,6 +191,7 @@ const (
 func (e *Experiment) Clone() *Experiment {
 	clone := &Experiment{
 		Name:           e.Name + " (Cloned on " + time.Now().Format(cloneTimeLayout) + ")",
+		Description:    sql.NullString{String: e.Description.String + " (Cloned on " + time.Now().Format(cloneTimeLayout) + ")", Valid: true},
 		Slug:           "",
 		Status:         enum.ExperimentStatusDraft,
 		TaskID:         e.TaskID,
