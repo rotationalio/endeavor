@@ -591,7 +591,7 @@
             "$ref": "#/components/parameters/experimentId"
           },
           {
-            "$ref": "#/components/parameters/taskVersionId"
+            "$ref": "#/components/parameters/releaseId"
           },
           {
             "$ref": "#/components/parameters/pageSize"
@@ -4635,6 +4635,7 @@
           "Releases"
         ],
         "summary": "Update release deployment metadata",
+        "description": "Replaces the supplied release deployment metadata. Fields omitted from the PUT body are cleared.",
         "operationId": "updateV2Release",
         "parameters": [
           {
@@ -4994,7 +4995,7 @@
           "$ref": "#/components/schemas/ULID"
         }
       },
-      "taskVersionId": {
+      "releaseId": {
         "name": "release_id",
         "in": "query",
         "description": "Filter generations to a single Release ULID",
@@ -7693,8 +7694,9 @@
           "task_id",
           "environment_id",
           "version",
-          "deployed_on",
-          "retired_on",
+          "status",
+          "is_deployed",
+          "is_retired",
           "created",
           "modified"
         ],
@@ -7721,6 +7723,12 @@
           },
           "status": {
             "type": "string"
+          },
+          "is_deployed": {
+            "type": "boolean"
+          },
+          "is_retired": {
+            "type": "boolean"
           },
           "deployed_on": {
             "type": "string",
@@ -7813,7 +7821,8 @@
         "type": "object",
         "properties": {
           "provider_id": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "deployed_on": {
             "type": "string",
