@@ -9,6 +9,8 @@
                 <tr>
                     <th scope="col">Version</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Experiment</th>
+                    <th scope="col">Model</th>
                     <th scope="col">Environment</th>
                     <th scope="col">Promoted Date</th>
                     <th scope="col">API Endpoint</th>
@@ -27,6 +29,24 @@
                                     <span class="badge badge-subtle-secondary">{{ .Status }}</span>
                                 {{ else }}
                                     <span class="badge badge-subtle-secondary">{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</span>
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if .Experiment }}
+                                    {{ if .Experiment.Slug }}
+                                        <a href="/experiments/{{ .Experiment.Slug }}" class="text-decoration-none">{{ .Experiment.Name }}</a>
+                                    {{ else }}
+                                        {{ .Experiment.Name }}
+                                    {{ end }}
+                                {{ else }}
+                                    &mdash;
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if and .Experiment .Experiment.ModelName }}
+                                    {{ .Experiment.ModelName }}
+                                {{ else }}
+                                    &mdash;
                                 {{ end }}
                             </td>
                             <td>
@@ -91,7 +111,7 @@
             {{ else }}
                 <tbody>
                     <tr>
-                        <td colspan="6" align="center">No releases have been deployed yet.</td>
+                        <td colspan="8" align="center">No releases have been deployed yet.</td>
                     </tr>
                 </tbody>
             {{ end }}

@@ -597,6 +597,12 @@ func attachReleaseAssociations(tx *store.Txn, release *models.Release) error {
 			if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
 				return err
 			}
+		} else if release.Experiment.ModelID.Valid && !release.Experiment.ModelID.ULID.IsZero() {
+			if release.Experiment.Model, err = tx.RetrieveModel(release.Experiment.ModelID.ULID); err != nil {
+				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+					return err
+				}
+			}
 		}
 	}
 	return nil

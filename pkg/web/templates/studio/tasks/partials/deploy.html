@@ -35,7 +35,15 @@
                             <tr>
                                 <td>{{ if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
                                 {{ if and .Release .Release.IsDeployed }}
-                                    <td>{{ .Release.Version }}{{ if .Release.Experiment }}/{{ .Release.Experiment.Name }}{{ end }}</td>
+                                    <td>
+                                        {{ .Release.Version }}{{ if .Release.Experiment }}/{{ end }}{{- if .Release.Experiment -}}
+                                            {{- if .Release.Experiment.Slug -}}
+                                                <a href="/experiments/{{ .Release.Experiment.Slug }}" class="text-decoration-none">{{ .Release.Experiment.Name }}</a>
+                                            {{- else -}}
+                                                {{ .Release.Experiment.Name }}
+                                            {{- end -}}
+                                        {{- end }}
+                                    </td>
                                     <td>{{ .Release.DeployedOn.Local.Format "Jan 02, 2006" }}</td>
                                 {{ else }}
                                     <td>&mdash;</td>
