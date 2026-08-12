@@ -55,6 +55,7 @@ type ReleasesOptions struct {
 	TaskID       string         `json:"task_id"`
 	Experiments  []*Experiment  `json:"experiments"`
 	Environments []*Environment `json:"environments"`
+	//TODO: add a NextVersion or just Version that has the next version suggested
 }
 
 // NewRelease converts a store Release model to its API representation.
