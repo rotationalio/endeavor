@@ -459,10 +459,6 @@ func (s *Server) UpdateRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	if htmx.TriggerUpdateEvent(c, resource.Release) {
-		return nil
-	}
-
 	c.JSON(http.StatusOK, api.NewRelease(release))
 	return nil
 }
@@ -498,10 +494,6 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
-	}
-
-	if htmx.TriggerUpdateEvent(c, resource.Release) {
-		return nil
 	}
 
 	c.JSON(http.StatusOK, api.NewRelease(release))
