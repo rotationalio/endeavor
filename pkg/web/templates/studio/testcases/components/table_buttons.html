@@ -4,10 +4,9 @@
     <i class="fas fa-fw fa-plus"></i>
     <span>Test Case</span>
   </button>
-  {{ if .ShowDownload }}
-  <form method="post" action="/v2/testcases/download" target="_blank"
-    onsubmit="this.task.value = document.querySelector('#testCasesList,#testCases,#testCasesButtons')?.dataset.taskId || document.querySelector('#testCasesList [data-task-id]')?.dataset.taskId || '';">
-    <input type="hidden" name="task">
+  {{ if and .ShowDownload .TaskID }}
+  <form method="post" action="/v2/testcases/download" target="_blank">
+    <input type="hidden" name="task" value="{{ .TaskID }}">
     <button type="submit" class="btn btn-secondary mb-0">
       <i class="fas fa-fw fa-file-export"></i>
       <span>Export</span>

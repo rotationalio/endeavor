@@ -7,7 +7,7 @@
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h3 class="card-title mb-0">Task Test Cases</h3>
-      {{ template "testcases_buttons" dict "ShowUpload" true "ShowDownload" $showDownloadButton }}
+      {{ template "testcases_buttons" dict "ShowUpload" true "ShowDownload" $showDownloadButton "TaskID" $taskID }}
     </div>
     <table id="testCases-table" class="table">
       <thead>
@@ -58,11 +58,11 @@
   </div>
 </div>
 {{ else }}
-<div class="card" data-task-id="{{ $taskID }}">
+<div class="card">
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h3 class="card-title mb-0">Task Test Cases</h3>
-    {{ template "testcases_buttons" dict "ShowUpload" true "ShowDownload" $showDownloadButton }}
+    {{ template "testcases_buttons" dict "ShowUpload" true "ShowDownload" $showDownloadButton "TaskID" $taskID }}
     </div>
     {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
   </div>
