@@ -44,7 +44,11 @@
                             </td>
                             <td>
                                 {{ if and .Experiment .Experiment.ModelName }}
-                                    {{ .Experiment.ModelName }}
+                                    {{ if not .Experiment.ModelID.IsZero }}
+                                        <a href="/registry/{{ .Experiment.ModelID }}" class="text-decoration-none">{{ .Experiment.ModelName }}</a>
+                                    {{ else }}
+                                        {{ .Experiment.ModelName }}
+                                    {{ end }}
                                 {{ else }}
                                     &mdash;
                                 {{ end }}
