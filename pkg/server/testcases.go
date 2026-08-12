@@ -49,10 +49,10 @@ func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *error
 
 // List test cases specifically for an agent (no other filters are allowed).
 func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-
+	agentID := c.Param("id")
 	// Set the agent parameter from the URL path parameters,
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
-		in.Agent = c.Param("id")
+		in.Agent = agentID
 		return in
 	}
 
@@ -62,11 +62,16 @@ func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *
 		return herr
 	}
 
+	// Pass the export filter to the template.
+	data := scene.New(c).WithAPIData(out)
+	data["ExportName"] = "agent"
+	data["ExportValue"] = agentID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }
@@ -74,8 +79,9 @@ func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *
 // List test cases specifically for a task (no other filters are allowed).
 func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
+	taskID := c.Param("id")
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
-		in.Task = c.Param("id")
+		in.Task = taskID
 		return in
 	}
 
@@ -85,11 +91,16 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 		return herr
 	}
 
+	// Pass the export filter to the template.
+	data := scene.New(c).WithAPIData(out)
+	data["ExportName"] = "task"
+	data["ExportValue"] = taskID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }
@@ -185,9 +196,10 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 
 // List test cases specifically for an experiment (no other filters are allowed).
 func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	experimentID := c.Param("id")
 	// Set the agent parameter from the URL path parameters,
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
-		in.Experiment = c.Param("id")
+		in.Experiment = experimentID
 		return in
 	}
 
@@ -197,11 +209,16 @@ func (s *Server) ListExperimentTestCases(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
+	// Pass the export filter to the template.
+	data := scene.New(c).WithAPIData(out)
+	data["ExportName"] = "experiment"
+	data["ExportValue"] = experimentID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }
