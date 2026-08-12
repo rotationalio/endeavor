@@ -70,6 +70,5 @@ document.body.addEventListener("htmx:confirm", (e) => {
     }
   }
 });
-
 // Enable select2 validation recheck for test case form
 enableSelect2Validation("#testCaseForm");

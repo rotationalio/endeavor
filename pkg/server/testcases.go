@@ -74,8 +74,9 @@ func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *
 // List test cases specifically for a task (no other filters are allowed).
 func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	// Set the agent parameter from the URL path parameters,
+	taskID := c.Param("id")
 	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
-		in.Task = c.Param("id")
+		in.Task = taskID
 		return in
 	}
 
@@ -85,11 +86,17 @@ func (s *Server) ListTaskTestCases(ctx context.Context, c *gin.Context) (herr *e
 		return herr
 	}
 
+	// Pass TaskID to template so it can be embedded in data attributes.
+	// This supports both the index view (where JS sets data-task-id on #testCasesList)
+	// and direct rendering (where the card itself needs the task ID for the download form).
+	data := scene.New(c).WithAPIData(out)
+	data["TaskID"] = taskID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }
