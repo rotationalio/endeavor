@@ -247,7 +247,22 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
 	}
 
-	if releases, err = s.store.ListReleasesForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, err = tx.ListReleasesForTask(taskID, in.Filter(DefaultListOrder)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+		if releases, err = cursor.List(); err != nil {
+			return err
+		}
+		for _, release := range releases {
+			if err = attachReleaseAssociations(tx, release); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
@@ -275,7 +290,7 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out := &api.ReleasesOptions{}
+	out := &api.ReleasesOptions{TaskID: c.Param("id")}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
 			return s.ReplyStoreError(err, resource.Environment)
@@ -444,6 +459,10 @@ func (s *Server) UpdateRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
 	c.JSON(http.StatusOK, api.NewRelease(release))
 	return nil
 }
@@ -481,6 +500,10 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
 	c.JSON(http.StatusOK, api.NewRelease(release))
 	return nil
 }
@@ -505,5 +528,25 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+// attachReleaseAssociations loads environment and experiment names for UI tables.
+func attachReleaseAssociations(tx *store.Txn, release *models.Release) error {
+	if release == nil {
+		return nil
+	}
+
+	var err error
+	if release.Environment, err = tx.RetrieveEnvironment(release.EnvironmentID); err != nil {
+		return err
+	}
+	if release.ExperimentID.Valid && !release.ExperimentID.ULID.IsZero() {
+		if release.Experiment, err = tx.RetrieveExperiment(release.ExperimentID.ULID); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+				return err
+			}
+		}
+	}
 	return nil
 }

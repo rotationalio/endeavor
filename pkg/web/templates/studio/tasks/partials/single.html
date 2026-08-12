@@ -1,6 +1,6 @@
 {{ with .TaskDetail }}
 {{ $taskID := .ID }}
-{{ $hasDeployedVersion := and .Counts (gt .Counts.VersionCount 0) }}
+{{ $hasReleases := and .Counts (gt .Counts.ReleaseCount 0) }}
 <!-- Task Details -->
 <section>
   <div class="card mb-4">
@@ -93,13 +93,13 @@
                 </div>
               </div>
 
-              <!-- Task Version Count -->
+              <!-- Task Release Count -->
               <div class="col-12 col-sm-6 col-xl">
                 <div class="border p-3 h-100">
                   <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
-                      <span class="text-muted">Version Count</span>
-                      <h3 class="h2 mb-0">{{ if .Counts.VersionCount }}{{ .Counts.VersionCount }}{{ else }} 0 {{ end }}</h3>
+                      <span class="text-muted">Release Count</span>
+                      <h3 class="h2 mb-0">{{ if .Counts.ReleaseCount }}{{ .Counts.ReleaseCount }}{{ else }} 0 {{ end }}</h3>
                     </div>
                     <div class="d-inline-block ms-3">
                       <div class="stat">
@@ -216,7 +216,7 @@
           </div>
 
           <!-- Deploy -->
-          <div class="card mb-4 {{ if $hasDeployedVersion }}bg-success-subtle border-success{{ end }}">
+          <div class="card mb-4 {{ if $hasReleases }}bg-success-subtle border-success{{ end }}">
             <div class="card-body d-flex align-items-center justify-content-between gap-3">
               {{ if eq .Counts.ExperimentCount 0 }}
                 <div>
@@ -229,17 +229,13 @@
                     <span>Start Experiment</span>
                   </button>
                 </div>
-              {{ else if $hasDeployedVersion }}
-                <div>
-                  <div id="deploymentBanner"></div>
-                </div>
               {{ else }}
-                <div>
+                <div id="deploymentBanner">
                   <h3 class="card-title">This task is not yet deployed</h3>
-                  <p class="text-muted">Click the Deploy button to configure deployment to staging or production environments.</p>
+                  <p class="text-muted mb-0">Click the Deploy button to configure deployment to staging or production environments.</p>
                 </div>
                 <div>
-                  <button type="button" class="btn btn-success" data-bs-toggle="modal" hx-get="/v2/tasks/{{ $taskID }}/versions/options" hx-target="#deployTaskModalContent" hx-swap="innerHTML"
+                  <button type="button" class="btn btn-success" data-bs-toggle="modal" hx-get="/v2/tasks/{{ $taskID }}/releases/options" hx-target="#deployTaskModalContent" hx-swap="innerHTML"
                     data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
                     <i class="fas fa-fw fa-rocket"></i> Deploy
                   </button>
@@ -254,13 +250,12 @@
             </div>
           </div>
 
-          <!-- Deployment Configuration -->
+          <!-- Latest Environment Deployments -->
           {{ if eq .Counts.ExperimentCount 0 }}
           <div class="card mb-4">
             <div class="card-body">
-              <!-- Deployment Configuration -->
-              <h3 class="card-title">Deployment Configuration</h3>
-              <p class="text-muted">Configure deployments per environment. Each environment can have a different experiment or version deployed to it.</p>
+              <h3 class="card-title">Latest Environment Deployments</h3>
+              <p class="text-muted">The latest live version deployed to each environment.</p>
               <div class="text-center text-muted">
                 <i class="fas fa-fw fa-rocket"></i>
                 <h4>No deployment configured</h4>
@@ -269,7 +264,7 @@
             </div>
           </div>
           {{ else }}
-            <div id="deploymentConfiguration" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, task_version-created from:body, task_version-deleted from:body, deployment-created from:body, deployment-deleted from:body, deployment-updated from:body">
+            <div id="latestEnvironmentDeployments" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-swap="innerHTML transition:true" hx-trigger="load, release-created from:body, release-deleted from:body, release-updated from:body">
               <div class="d-flex justify-content-center">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
@@ -278,8 +273,8 @@
             </div>
           {{ end }}
 
-          <!-- Version History -->
-          <div id="versionHistory" hx-get="/v2/tasks/{{ $taskID }}/versions" hx-swap="innerHTML transition:true" hx-trigger="load, task_version-created from:body, task_version-deleted from:body, task_version-updated from:body">
+          <!-- Release History -->
+          <div id="releaseHistory" hx-get="/v2/tasks/{{ $taskID }}/releases" hx-swap="innerHTML transition:true" hx-trigger="load, release-created from:body, release-deleted from:body, release-updated from:body">
             <div class="d-flex justify-content-center">
               <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Loading...</span>

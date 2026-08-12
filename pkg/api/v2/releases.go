@@ -31,6 +31,8 @@ type Release struct {
 	IsDeployed    bool           `json:"is_deployed"`
 	RetiredOn     time.Time      `json:"retired_on,omitzero"`
 	IsRetired     bool           `json:"is_retired"`
+	Experiment    *Experiment    `json:"experiment,omitempty"`
+	Environment   *Environment   `json:"environment,omitempty"`
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -74,6 +76,8 @@ func NewRelease(v *models.Release) *Release {
 		Status:        releaseStatus(v),
 		IsDeployed:    v.IsDeployed(),
 		IsRetired:     v.IsRetired(),
+		Experiment:    NewExperiment(v.Experiment),
+		Environment:   NewEnvironment(v.Environment),
 	}
 	if v.DeployedOn.Valid && !v.DeployedOn.Time.IsZero() {
 		out.DeployedOn = v.DeployedOn.Time

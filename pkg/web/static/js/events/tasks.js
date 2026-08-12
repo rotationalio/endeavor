@@ -30,21 +30,21 @@ export function initializeTaskModalEvents() {
     }
   });
 
-  document.body.addEventListener("task_version-deleted", (e) => {
+  document.body.addEventListener("release-deleted", (e) => {
     const elt = e.detail?.elt;
-    // Close the delete task version modal.
+    // Close the delete release modal.
     if (elt?.id === "deleteButton") {
       bootstrap.Modal.getInstance(document.getElementById("deleteModal"))?.hide();
     }
   });
 
-  document.body.addEventListener("task_version-created", (e) => {
+  document.body.addEventListener("release-created", (e) => {
     const elt = e.detail?.elt;
     if (elt?.id !== "deployTaskForm") {
       return;
     }
 
-    // Close the deploy modal after the version and deployments have been created.
+    // Close the deploy modal after the releases have been created.
     bootstrap.Modal.getInstance(document.getElementById("deployTaskModal"))?.hide();
     elt.reset();
     clearFormErrors(elt);

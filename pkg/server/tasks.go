@@ -299,6 +299,9 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
 					return s.ReplyStoreError(err, resource.Release)
 				}
+				release = nil
+			} else if err = attachReleaseAssociations(tx, release); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
 			}
 
 			info := api.NewTaskDeploymentInfo(env, release)
