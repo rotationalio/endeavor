@@ -43,23 +43,32 @@
 
       // Matches tag names in openapi.yaml; unlisted tags sort alphabetically after these.
       var tagOrder = [
-        'Status',
         'Authentication',
         // Agent workflow
         'Agents',
         'Tasks',
+        'Test Cases',
+        'Metrics',
         'Generations',
-        // Runtime and inference
+        'Experiments',
+        'Reviews',
+        // Deployment and execution
+        'Releases',
         'Environments',
+        'Task Execution',
+        // Runtime and inference
         'Providers',
         'Models',
+        'Governance',
         'Licenses',
         'Schemas',
         // Integrations and content
         'Integrations',
         'Media',
         // Platform
-        'Notifications',
+        'Status',
+        'Radish',
+        'Docs',
         'Users',
       ];
       var tagRank = {};

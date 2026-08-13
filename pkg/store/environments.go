@@ -7,10 +7,13 @@ import (
 	"database/sql"
 	"fmt"
 
+	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -18,7 +21,10 @@ import (
 const (
 	environmentTable     = "environments"
 	countEnvironmentsSQL = "SELECT COUNT(id) FROM environments"
+	countDefaultEnvsSQL  = "SELECT COUNT(id) FROM environments WHERE is_default = TRUE"
 	environmentExistsSQL = "SELECT id FROM environments WHERE %s = :%s"
+	clearDefaultEnvSQL   = "UPDATE environments SET is_default = FALSE, modified = :modified WHERE is_default = TRUE"
+	promoteDefaultEnvSQL = "UPDATE environments SET is_default = TRUE, modified = :modified WHERE "
 )
 
 //===========================================================================
@@ -27,13 +33,9 @@ const (
 
 // --- Txn Methods ---
 
-// EnsureEnvironment checks to make sure that at least one environment, the production
-// environment exists in the database. If it does not, then it is created. This check
-// is as follows: count the number of environments, if the count is zero, then create
-// the default production environment. Users can still delete or edit the production
-// environment, so long as there exists at least one environment, the database is not
-// modified. If users delete all of their environments, this method will recreate the
-// production environment.
+// EnsureEnvironment ensures that the store has an environment and exactly one
+// persisted default. An empty store receives the historical production environment;
+// legacy stores without a default promote production or their sole environment.
 func (tx *Txn) EnsureEnvironment() (err error) {
 	if b, ok := tx.Tx.(EnvironmentStore); ok {
 		return b.EnsureEnvironment()
@@ -49,6 +51,7 @@ func (tx *Txn) EnsureEnvironment() (err error) {
 		environment := &models.Environment{
 			Name:        "Production",
 			Slug:        "production",
+			IsDefault:   true,
 			Description: sql.NullString{String: "Live environment to integrate agents and tasks with end user systems and data.", Valid: true},
 			Version:     sql.NullString{String: "1.0.0", Valid: true},
 		}
@@ -56,9 +59,39 @@ func (tx *Txn) EnsureEnvironment() (err error) {
 		if _, err = tx.CreateEnvironment(environment); err != nil {
 			return err
 		}
+		return nil
 	}
 
-	return nil
+	var defaultCount int64
+	if err = tx.QueryRow(countDefaultEnvsSQL).Scan(&defaultCount); err != nil {
+		return err
+	}
+	switch defaultCount {
+	case 0:
+		// Preserve the historical production environment as the default when
+		// upgrading a database that predates the persisted default flag.
+		var environment *models.Environment
+		if environment, err = tx.RetrieveEnvironment("production"); err == nil {
+			return tx.SetDefaultEnvironment(environment.ID)
+		}
+
+		// If production was intentionally renamed or removed, a sole remaining
+		// environment is still an unambiguous default.
+		if count == 1 {
+			var environments []*models.Environment
+			if environments, err = tx.MaterializeEnvironments(filter.OrderBy("created")); err != nil {
+				return err
+			}
+			if len(environments) == 1 {
+				return tx.SetDefaultEnvironment(environments[0].ID)
+			}
+		}
+		return endeavorerrors.ErrNoDefaultEnvironment
+	case 1:
+		return nil
+	default:
+		return endeavorerrors.ErrMultipleDefaultEnvironments
+	}
 }
 
 // Returns a filtered cursor to the environments.
@@ -106,6 +139,62 @@ func (tx *Txn) EnvironmentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 		return ulid.Zero, err
 	}
 	return uid, nil
+}
+
+func (tx *Txn) SetDefaultEnvironment(ulidOrSlug any) error {
+	if b, ok := tx.Tx.(EnvironmentStore); ok {
+		arg, err := argumentFromID(ulidOrSlug)
+		if err != nil {
+			return err
+		}
+		return b.SetDefaultEnvironment(arg)
+	}
+
+	arg, err := argumentFromID(ulidOrSlug)
+	if err != nil {
+		return err
+	}
+	if _, err = tx.RetrieveEnvironment(ulidOrSlug); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(clearDefaultEnvSQL, sql.Named("modified", fields.TimeNow())); err != nil {
+		return err
+	}
+
+	query := promoteDefaultEnvSQL + arg.Name + "=:" + arg.Name
+	result, err := tx.Exec(query, sql.Named("modified", fields.TimeNow()), arg)
+	if err != nil {
+		return err
+	}
+	if nRows, _ := result.RowsAffected(); nRows == 0 {
+		return endeavorerrors.TidalErrNotFound
+	}
+	return nil
+}
+
+func (tx *Txn) RetrieveDefaultEnvironment() (*models.Environment, error) {
+	if b, ok := tx.Tx.(EnvironmentStore); ok {
+		return b.RetrieveDefaultEnvironment()
+	}
+
+	cursor, err := tx.ListEnvironments(filter.Where("is_default", filter.Eq, true))
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	environments, err := cursor.List()
+	if err != nil {
+		return nil, err
+	}
+	switch len(environments) {
+	case 0:
+		return nil, endeavorerrors.ErrNoDefaultEnvironment
+	case 1:
+		return environments[0], nil
+	default:
+		return nil, endeavorerrors.ErrMultipleDefaultEnvironments
+	}
 }
 
 func (tx *Txn) RetrieveEnvironment(ulidOrSlug any) (_ *models.Environment, err error) {
@@ -157,10 +246,34 @@ func (tx *Txn) DeleteEnvironment(ulidOrSlug any) (res sql.Result, err error) {
 // --- Store Methods ---
 
 // EnsureEnvironment ensures that at least one environment exists in the store.
-func (s *Store) EnsureEnvironment() error {
-	return s.WithTx(context.Background(), nil, func(tx *Txn) error {
-		return tx.EnsureEnvironment()
+func (s *Store) EnsureEnvironment() (err error) {
+	var defaultEnvironment *models.Environment
+	if err = s.WithTx(context.Background(), nil, func(tx *Txn) (terr error) {
+		if terr = tx.EnsureEnvironment(); terr != nil {
+			return terr
+		}
+		defaultEnvironment, terr = tx.RetrieveDefaultEnvironment()
+		return terr
+	}); err != nil {
+		return err
+	}
+
+	endpoints.SetDefaultHorizonEnv(defaultEnvironment.Slug)
+	return nil
+}
+
+func (s *Store) SetDefaultEnvironment(ctx context.Context, ulidOrSlug any) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.SetDefaultEnvironment(ulidOrSlug)
 	})
+}
+
+func (s *Store) RetrieveDefaultEnvironment(ctx context.Context) (environment *models.Environment, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		environment, terr = tx.RetrieveDefaultEnvironment()
+		return terr
+	})
+	return environment, err
 }
 
 // TODO: have the ListEnvironments method return a tidal.Page[*models.Environment] so that

@@ -102,12 +102,17 @@ var (
 	ErrProviderRequired             = errors.New("provider is required")
 	ErrStoreRequired                = errors.New("store is required")
 
+	// Environment errors
+	ErrNoDefaultEnvironment        = errors.New("no default environment")
+	ErrMultipleDefaultEnvironments = errors.New("multiple default environments")
+
 	// Computed metric errors
 	ErrUnknownComputedMetric = errors.New("unknown computed metric")
 
 	// Gyro errors
 	ErrGyroNotInitialized      = errors.New("gyro has not been initialized")
 	ErrCannotExecuteExperiment = errors.New("missing required resources to execute experiment")
+	ErrNoReleaseID             = errors.New("a non-zero release id is required")
 
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")

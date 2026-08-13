@@ -126,6 +126,7 @@ func (s *ServerTestSuite) TearDownSuite() {
 func (s *ServerTestSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
 	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
+	s.Require().NoError(s.DBStore.EnsureEnvironment())
 
 	s.usePrimaryStore()
 
