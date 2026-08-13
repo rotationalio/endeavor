@@ -2,7 +2,7 @@ import { initializeTestCasesTable } from "../../testCases/datatables.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 import { initializeExperimentsTable } from "../experiments/datatables.js";
 import { initializeMetricsTable } from "../../metrics/datatables.js";
-import { formValidation } from "../../main.js";
+import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeReleaseModalEvents } from "./release.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 
@@ -24,12 +24,12 @@ htmx.onLoad((content) => {
 
 document.body.addEventListener("htmx:afterSettle", () => {
   const editTaskForm = "#editTaskForm";
-  if (editTaskForm) {
+  if (document.querySelector(editTaskForm)) {
     formValidation(editTaskForm);
   }
 
   const addMetricForm = "#addMetricForm";
-  if (addMetricForm) {
+  if (document.querySelector(addMetricForm)) {
     formValidation(addMetricForm);
   }
 
@@ -48,3 +48,5 @@ document.body.addEventListener("htmx:afterSettle", () => {
     });
   });
 });
+
+enableSelect2Validation("#testCaseForm");
