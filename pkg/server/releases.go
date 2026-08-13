@@ -24,6 +24,7 @@ import (
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 const (
@@ -327,6 +328,12 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		for _, exp := range exps {
 			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
 		}
+
+		var nextVersion semver.Version
+		if nextVersion, err = tx.NextTaskReleaseVersion(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+		out.NextVersion = nextVersion.String()
 
 		if out.ExperimentID == "" {
 			return nil

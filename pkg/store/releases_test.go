@@ -272,3 +272,50 @@ func (s *storeSuite) TestExperimentDeployState() {
 	require.Equal(t, live.ID, state.LiveReleaseID)
 	require.True(t, state.RedeployReleaseID.IsZero())
 }
+
+func nextTaskReleaseVersion(s *storeSuite, taskID ulid.ULID) semver.Version {
+	s.T().Helper()
+	var version semver.Version
+	require.NoError(s.T(), s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) (err error) {
+		version, err = tx.NextTaskReleaseVersion(taskID)
+		return err
+	}))
+	return version
+}
+
+// TestNextTaskReleaseVersion verifies the deploy modal suggestion uses the
+// highest semantic version on the task regardless of live or retired state.
+func (s *storeSuite) TestNextTaskReleaseVersion() {
+	ctx := s.Context()
+	t := s.T()
+
+	task := suite.NewTask()
+	task.Name = "Next Version Task"
+	task.Slug = "next-version-task"
+	require.NoError(t, s.Store.CreateTask(ctx, task))
+
+	require.Equal(t, "1.0.0", nextTaskReleaseVersion(s, task.ID).String())
+
+	experiment := suite.NewExperiment()
+	experiment.TaskID = task.ID
+	experiment.Name = "Next Version Experiment"
+	experiment.Slug = "next-version-experiment"
+	require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+
+	retired := suite.NewRelease()
+	retired.TaskID = task.ID
+	retired.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	retired.Version = semver.MustParse("1.10.0")
+	retired.DeployedOn = sql.NullTime{Time: time.Now().Add(-time.Hour), Valid: true}
+	retired.RetiredOn = sql.NullTime{Time: time.Now().Add(-time.Minute), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, retired))
+
+	live := suite.NewRelease()
+	live.TaskID = task.ID
+	live.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	live.Version = semver.MustParse("1.9.0")
+	live.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, live))
+
+	require.Equal(t, "1.10.1", nextTaskReleaseVersion(s, task.ID).String())
+}

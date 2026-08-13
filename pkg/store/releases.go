@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 // Retrieves deployed (and non-retired) releases.
@@ -265,6 +266,39 @@ func (tx *Txn) ListReleasesForTask(taskIDorSlug any, filter *filter.Filter) (_ t
 	}
 
 	return crud.Releases.List(tx.Tx, filter.And("task_id", tidal.Eq, taskID))
+}
+
+// NextTaskReleaseVersion returns the next unused patch version for the task.
+// It uses the highest semantic version among all of the task's releases,
+// including retired ones, then increments the patch (e.g. 1.0.0 -> 1.0.1).
+// When the task has no releases, it returns 1.0.0.
+func (tx *Txn) NextTaskReleaseVersion(taskIDorSlug any) (semver.Version, error) {
+	cursor, err := tx.ListReleasesForTask(taskIDorSlug, &filter.Filter{})
+	if err != nil {
+		return semver.Version{}, err
+	}
+	defer cursor.CloseRows()
+
+	releases, err := cursor.List()
+	if err != nil {
+		return semver.Version{}, err
+	}
+
+	next := semver.Version{Major: 1}
+	if len(releases) == 0 {
+		return next, nil
+	}
+
+	var latest semver.Version
+	for i, release := range releases {
+		if i == 0 || release.Version.Compare(latest) > 0 {
+			latest = release.Version
+		}
+	}
+	latest.Patch++
+	latest.PreRelease = ""
+	latest.BuildMeta = ""
+	return latest, nil
 }
 
 // ExperimentDeployState describes how the experiment detail Deploy/Retire
