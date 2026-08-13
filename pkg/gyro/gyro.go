@@ -150,7 +150,10 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 
 	// Create the runner with the gyro reference.
 	runner := &Runner{gyro: g}
-	task := etc.Experiment.Horizon()
+	var task *horizon.Task
+	if task, err = etc.Experiment.Horizon(); err != nil {
+		return nil, err
+	}
 
 	// Ensure that the generation row is created with the experiment ID.
 	runner.generation = &models.Generation{

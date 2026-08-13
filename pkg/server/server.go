@@ -29,6 +29,7 @@ import (
 	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -168,6 +169,11 @@ func New() (s *Server, err error) {
 
 	// Initialize the mediaserve subsystem before routes are registered.
 	mediaserve.Init(s.conf.Origin, s.store, s.blobs)
+
+	// Horizon task URLs are built from the public origin plus the /api prefix.
+	if err = endpoints.SetBaseURL(s.conf.Origin + "/api"); err != nil {
+		return nil, fmt.Errorf("horizon endpoints: %w", err)
+	}
 
 	if err = s.setupRoutes(); err != nil {
 		return nil, err
