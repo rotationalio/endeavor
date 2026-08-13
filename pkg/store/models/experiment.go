@@ -211,6 +211,52 @@ func (e *Experiment) Clone() *Experiment {
 	return clone
 }
 
+// HorizonLoader retrieves the Task, Model, and schema associations used by
+// [Experiment.Horizon].
+type HorizonLoader interface {
+	RetrieveTask(ulidOrSlug any) (*Task, error)
+	RetrieveModel(ulidOrSlug any) (*Model, error)
+	RetrieveSchema(ulidOrSlug any) (*Schema, error)
+}
+
+// AttachHorizon loads the Task, Model, and schema associations used by
+// [Experiment.Horizon]. The experiment must have a model; otherwise
+// [errors.ErrMissingModel] is returned.
+func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
+	if e == nil {
+		return errors.ErrMissingModel
+	}
+
+	if e.Task == nil && !e.TaskID.IsZero() {
+		if e.Task, err = loader.RetrieveTask(e.TaskID); err != nil {
+			return err
+		}
+	}
+
+	if e.Model == nil {
+		if !e.ModelID.Valid || e.ModelID.ULID.IsZero() {
+			return errors.ErrMissingModel
+		}
+		if e.Model, err = loader.RetrieveModel(e.ModelID.ULID); err != nil {
+			return err
+		}
+	}
+
+	if e.InputSchema == nil && e.InputSchemaID.Valid && !e.InputSchemaID.ULID.IsZero() {
+		if e.InputSchema, err = loader.RetrieveSchema(e.InputSchemaID.ULID); err != nil {
+			return err
+		}
+	}
+
+	if e.OutputSchema == nil && e.OutputSchemaID.Valid && !e.OutputSchemaID.ULID.IsZero() {
+		if e.OutputSchema, err = loader.RetrieveSchema(e.OutputSchemaID.ULID); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // Horizon converts the experiment into a frozen Horizon task for execution and
 // release snapshots. The experiment's associated Model must be loaded so the
 // provider model slug is copied onto the task.

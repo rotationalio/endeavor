@@ -220,9 +220,9 @@ func (s *storeSuite) TestReleaseUpdatePreservesIdentity() {
 	require.True(t, updated.IsRetired())
 }
 
-func experimentDeployState(s *storeSuite, experimentID ulid.ULID) store.ExperimentDeployState {
+func experimentDeployState(s *storeSuite, experimentID ulid.ULID) models.ExperimentDeployState {
 	s.T().Helper()
-	var state store.ExperimentDeployState
+	var state models.ExperimentDeployState
 	require.NoError(s.T(), s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) (err error) {
 		state, err = tx.ExperimentDeployState(experimentID)
 		return err

@@ -301,19 +301,11 @@ func (tx *Txn) NextTaskReleaseVersion(taskIDorSlug any) (semver.Version, error) 
 	return latest, nil
 }
 
-// ExperimentDeployState describes how the experiment detail Deploy/Retire
-// button should behave.
-type ExperimentDeployState struct {
-	Live              bool      // True when the experiment has a live (deployed, not retired) release.
-	LiveReleaseID     ulid.ULID // Most recently deployed live release to retire.
-	RedeployReleaseID ulid.ULID // Most recently retired release to re-activate when not live.
-}
-
 // ExperimentDeployState reports whether the experiment is live and which
 // release to retire or re-deploy. A zero LiveReleaseID and RedeployReleaseID
 // means the experiment has never been deployed.
-func (tx *Txn) ExperimentDeployState(experimentID ulid.ULID) (ExperimentDeployState, error) {
-	var state ExperimentDeployState
+func (tx *Txn) ExperimentDeployState(experimentID ulid.ULID) (models.ExperimentDeployState, error) {
+	var state models.ExperimentDeployState
 	if experimentID.IsZero() {
 		return state, nil
 	}

@@ -174,44 +174,6 @@ func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (*models.Experiment, error) {
 	return crud.Experiments.Retrieve(tx.Tx, arg)
 }
 
-// AttachExperimentHorizon loads the Task, Model, and schema associations used by
-// [models.Experiment.Horizon]. The experiment must have a model; otherwise
-// [errors.ErrMissingModel] is returned.
-func (tx *Txn) AttachExperimentHorizon(experiment *models.Experiment) (err error) {
-	if experiment == nil {
-		return errors.ErrMissingModel
-	}
-
-	if experiment.Task == nil && !experiment.TaskID.IsZero() {
-		if experiment.Task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
-			return err
-		}
-	}
-
-	if experiment.Model == nil {
-		if !experiment.ModelID.Valid || experiment.ModelID.ULID.IsZero() {
-			return errors.ErrMissingModel
-		}
-		if experiment.Model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
-			return err
-		}
-	}
-
-	if experiment.InputSchema == nil && experiment.InputSchemaID.Valid && !experiment.InputSchemaID.ULID.IsZero() {
-		if experiment.InputSchema, err = tx.RetrieveSchema(experiment.InputSchemaID.ULID); err != nil {
-			return err
-		}
-	}
-
-	if experiment.OutputSchema == nil && experiment.OutputSchemaID.Valid && !experiment.OutputSchemaID.ULID.IsZero() {
-		if experiment.OutputSchema, err = tx.RetrieveSchema(experiment.OutputSchemaID.ULID); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 func (tx *Txn) UpdateExperiment(experiment *models.Experiment) error {
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.UpdateExperiment(experiment)

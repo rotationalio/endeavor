@@ -236,6 +236,8 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 	var (
 		err      error
 		taskID   any
+		task     *models.Task
+		agent    *models.Agent
 		releases []*models.Release
 		out      *api.ReleaseList
 	)
@@ -249,10 +251,6 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
 	}
 
-	var (
-		task  *models.Task
-		agent *models.Agent
-	)
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		if task, err = tx.RetrieveTask(taskID); err != nil {
 			return err
@@ -640,7 +638,7 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 // marshalReleaseHorizon loads experiment associations and serializes the
 // immutable Horizon snapshot stored on a Release.
 func marshalReleaseHorizon(tx *store.Txn, experiment *models.Experiment) ([]byte, error) {
-	if err := tx.AttachExperimentHorizon(experiment); err != nil {
+	if err := experiment.AttachHorizon(tx); err != nil {
 		return nil, err
 	}
 	task, err := experiment.Horizon()

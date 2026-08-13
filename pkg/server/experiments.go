@@ -217,7 +217,7 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 		data := scene.New(c).WithResource(resource.Experiment, out.Name, out.URL(true)).WithAPIData(out)
 
 		if htmlName == experimentDetailTemplate {
-			var deployState store.ExperimentDeployState
+			var deployState models.ExperimentDeployState
 			if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
 				deployState, terr = tx.ExperimentDeployState(experiment.ID)
 				return terr
