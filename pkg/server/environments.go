@@ -147,15 +147,54 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate environment data")
 	}
 
-	// Convert the API type to the environment database model.
-	// TODO: need to update the CRUD parameters to accept any type of identifier.
-	in.ID = id.(ulid.ULID)
 	if environment, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process environment data")
 	}
+	environment.SetIdentifier(id)
 
 	// Update the environment in the store and promote it when requested.
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if environment.IsDefault {
+			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
+				return err
+			}
+		}
+		return tx.UpdateEnvironment(environment)
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Environment)
+	}
+
+	c.JSON(http.StatusOK, api.NewEnvironment(environment))
+	return nil
+}
+
+// PatchEnvironment partially updates an existing environment.
+func (s *Server) PatchEnvironment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		id          any
+		in          *api.EnvironmentPatch
+		environment *models.Environment
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.EnvironmentPatch{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse environment patch")
+	}
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate environment patch")
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if environment, err = tx.RetrieveEnvironment(id); err != nil {
+			return err
+		}
+
+		in.Merge(environment)
 		if environment.IsDefault {
 			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
 				return err

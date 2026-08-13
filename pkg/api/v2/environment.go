@@ -27,6 +27,70 @@ type Environment struct {
 	IsDefault   bool      `json:"is_default"`
 }
 
+// EnvironmentPatch is the PATCH request body. All fields are optional.
+type EnvironmentPatch struct {
+	Provider    *Provider `json:"provider,omitempty"`
+	Name        *string   `json:"name,omitempty"`
+	Slug        *string   `json:"slug,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Version     *string   `json:"version,omitempty"`
+	Region      *int16    `json:"region,omitempty"`
+	IsDefault   *bool     `json:"is_default,omitempty"`
+}
+
+// Merge applies optional fields from the PATCH body onto the current environment.
+func (p *EnvironmentPatch) Merge(environment *models.Environment) {
+	if p == nil || environment == nil {
+		return
+	}
+
+	if p.Provider != nil {
+		environment.ProviderID = nullULID(p.Provider.ID)
+	}
+	if p.Name != nil {
+		environment.Name = strings.TrimSpace(*p.Name)
+	}
+	if p.Slug != nil {
+		environment.Slug = strings.TrimSpace(*p.Slug)
+	}
+	if p.Description != nil {
+		environment.Description = sql.NullString{String: strings.TrimSpace(*p.Description), Valid: strings.TrimSpace(*p.Description) != ""}
+	}
+	if p.Version != nil {
+		environment.Version = sql.NullString{String: strings.TrimSpace(*p.Version), Valid: strings.TrimSpace(*p.Version) != ""}
+	}
+	if p.Region != nil {
+		environment.Region = sql.NullInt16{Int16: *p.Region, Valid: *p.Region != 0}
+	}
+	if p.IsDefault != nil {
+		environment.IsDefault = *p.IsDefault
+	}
+}
+
+// Validate checks only fields present in the PATCH body.
+func (p *EnvironmentPatch) Validate() (err error) {
+	if p == nil {
+		return nil
+	}
+	if p.Provider == nil && p.Name == nil && p.Slug == nil && p.Description == nil &&
+		p.Version == nil && p.Region == nil && p.IsDefault == nil {
+		return errors.ValidationError(err, errors.MissingField("environment"))
+	}
+	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if p.Slug != nil && strings.TrimSpace(*p.Slug) == "" {
+		err = errors.ValidationError(err, errors.MissingField("slug"))
+	}
+	if p.Provider != nil && p.Provider.ID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("provider.id"))
+	}
+	if p.IsDefault != nil && !*p.IsDefault {
+		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+	}
+	return err
+}
+
 // EnvironmentList is the paginated list response for environments.
 type EnvironmentList struct {
 	Page         *paging.Page   `json:"page"`

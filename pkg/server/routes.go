@@ -318,6 +318,7 @@ func (s *Server) setupRoutes() (err error) {
 			environments.POST("", Handler("api.v2.createEnvironment", s.CreateEnvironment))
 			environments.GET("/:id", Handler("api.v2.retrieveEnvironment", s.RetrieveEnvironment))
 			environments.PUT("/:id", Handler("api.v2.updateEnvironment", s.UpdateEnvironment))
+			environments.PATCH("/:id", Handler("api.v2.patchEnvironment", s.PatchEnvironment))
 			environments.DELETE("/:id", Handler("api.v2.deleteEnvironment", s.DeleteEnvironment))
 		}
 
