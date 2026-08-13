@@ -104,7 +104,7 @@ func (tx *Txn) CreateRelease(release *models.Release) error {
 		return fmt.Errorf("copy experiment integrations: %w", err)
 	}
 
-	return nil
+	return tx.VerifyAndUpdateTaskState(release.TaskID)
 }
 
 // LatestRelease returns the highest semantic-versioned Release for the task
@@ -281,7 +281,10 @@ func (tx *Txn) UpdateRelease(release *models.Release) error {
 	if b, ok := tx.Tx.(ReleaseStore); ok {
 		return b.UpdateRelease(release)
 	}
-	return crud.Releases.Update(tx.Tx, release)
+	if err := crud.Releases.Update(tx.Tx, release); err != nil {
+		return err
+	}
+	return tx.VerifyAndUpdateTaskState(release.TaskID)
 }
 
 // DeleteRelease deletes a Release by ID within the transaction.
@@ -289,7 +292,20 @@ func (tx *Txn) DeleteRelease(id ulid.ULID) (sql.Result, error) {
 	if b, ok := tx.Tx.(ReleaseStore); ok {
 		return b.DeleteRelease(id)
 	}
-	return crud.Releases.Delete(tx.Tx, sql.Named("id", id))
+
+	release, err := tx.RetrieveRelease(id)
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := crud.Releases.Delete(tx.Tx, sql.Named("id", id))
+	if err != nil {
+		return result, err
+	}
+	if err = tx.VerifyAndUpdateTaskState(release.TaskID); err != nil {
+		return result, err
+	}
+	return result, nil
 }
 
 //=============================================================================

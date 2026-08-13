@@ -28,6 +28,7 @@ type Experiment struct {
 	OutputModality modality.Modality     `json:"output_modality"`
 	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
 	ModelID        ulid.ULID             `json:"model_id,omitzero"`
+	ModelName      string                `json:"model_name,omitzero"`
 	Renderer       render.Type           `json:"renderer"`
 	Prompts        []*Prompt             `json:"prompts"`
 	Parameters     NestedJSON            `json:"parameters"`
@@ -63,6 +64,12 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		Renderer:       e.Renderer,
 		Parameters:     jsonValue(e.Parameters),
 		Usage:          NewUsage(e.Usage),
+	}
+
+	if e.Model != nil {
+		out.ModelName = e.Model.Name
+	} else {
+		out.ModelName = stringValue(e.ModelName)
 	}
 
 	// Ensure the prompts are serialized as Horizon types for the Horizon runner.

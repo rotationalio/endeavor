@@ -1,6 +1,9 @@
 package store_test
 
 import (
+	"database/sql"
+	"time"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -158,7 +161,7 @@ func (s *storeSuite) TestTaskDeleteRestricted() {
 	require.ErrorIs(s.T(), s.Store.DeleteTask(s.Context(), suite.TaskID), errors.TidalErrDeleteRestricted)
 }
 
-// TestVerifyAndUpdate verifies VerifyAndUpdateTaskState only transitions draft and experimenting.
+// TestVerifyAndUpdate verifies VerifyAndUpdateTaskState transitions draft, experimenting, and deployed.
 func (s *storeSuite) TestVerifyAndUpdate() {
 	ctx := s.Context()
 	t := s.T()
@@ -192,7 +195,7 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 			want:   enum.TaskStateDraft,
 		},
 		{
-			name:   "deployed is unchanged even when all counts are present",
+			name:   "deployed stays deployed when a live release exists",
 			taskID: testdata.VerifyDeployedReleaseTaskID,
 			want:   enum.TaskStateDeployed,
 		},
@@ -209,6 +212,39 @@ func (s *storeSuite) TestVerifyAndUpdate() {
 			require.Equal(t, tc.want, task.Status)
 		})
 	}
+}
+
+// TestVerifyAndUpdateFromRelease promotes a task to deployed when a live release
+// exists and demotes it back to experimenting when that release is retired.
+func (s *storeSuite) TestVerifyAndUpdateFromRelease() {
+	ctx := s.Context()
+	t := s.T()
+
+	s.applyTestFixture("verify_task_state.sql")
+	require.NoError(t, s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		return tx.VerifyAndUpdateTaskState(testdata.VerifyCompleteDraftTaskID)
+	}))
+
+	task, err := s.Store.RetrieveTask(ctx, testdata.VerifyCompleteDraftTaskID)
+	require.NoError(t, err)
+	require.Equal(t, enum.TaskStateExperimenting, task.Status)
+
+	release := suite.NewRelease()
+	release.TaskID = testdata.VerifyCompleteDraftTaskID
+	release.ExperimentID = ulid.NullULID{ULID: testdata.VerifyCompleteDraftExperimentID, Valid: true}
+	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, release))
+
+	task, err = s.Store.RetrieveTask(ctx, testdata.VerifyCompleteDraftTaskID)
+	require.NoError(t, err)
+	require.Equal(t, enum.TaskStateDeployed, task.Status)
+
+	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
+	require.NoError(t, s.Store.UpdateRelease(ctx, release))
+
+	task, err = s.Store.RetrieveTask(ctx, testdata.VerifyCompleteDraftTaskID)
+	require.NoError(t, err)
+	require.Equal(t, enum.TaskStateExperimenting, task.Status)
 }
 
 func (s *storeSuite) TestCreateCompassAgentTasks() {

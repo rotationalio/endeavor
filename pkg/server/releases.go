@@ -247,7 +247,22 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
 	}
 
-	if releases, err = s.store.ListReleasesForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, err = tx.ListReleasesForTask(taskID, in.Filter(DefaultListOrder)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+		if releases, err = cursor.List(); err != nil {
+			return err
+		}
+		for _, release := range releases {
+			if err = attachReleaseAssociations(tx, release); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
@@ -275,7 +290,7 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out := &api.ReleasesOptions{}
+	out := &api.ReleasesOptions{TaskID: c.Param("id")}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
 			return s.ReplyStoreError(err, resource.Environment)
@@ -485,6 +500,65 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 	return nil
 }
 
+// DeployRelease marks a Release as live using the server clock.
+func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	release.RetiredOn = sql.NullTime{}
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
+// RetireRelease marks a Release as retired using the server clock.
+func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
 // DeleteRelease deletes a Release by ID.
 func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -505,5 +579,31 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+// attachReleaseAssociations loads environment and experiment names for UI tables.
+func attachReleaseAssociations(tx *store.Txn, release *models.Release) error {
+	if release == nil {
+		return nil
+	}
+
+	var err error
+	if release.Environment, err = tx.RetrieveEnvironment(release.EnvironmentID); err != nil {
+		return err
+	}
+	if release.ExperimentID.Valid && !release.ExperimentID.ULID.IsZero() {
+		if release.Experiment, err = tx.RetrieveExperiment(release.ExperimentID.ULID); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+				return err
+			}
+		} else if release.Experiment.ModelID.Valid && !release.Experiment.ModelID.ULID.IsZero() {
+			if release.Experiment.Model, err = tx.RetrieveModel(release.Experiment.ModelID.ULID); err != nil {
+				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+					return err
+				}
+			}
+		}
+	}
 	return nil
 }

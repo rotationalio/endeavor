@@ -1,84 +1,55 @@
-{{ $taskID := .Session.TaskID }}
 {{ with .TaskDeployment }}
+{{ $live := .LiveEnvironments }}
 
 <div hx-swap-oob="innerHTML:#deploymentBanner">
+    {{ if $live }}
     <div class="d-flex align-items-center gap-3">
         <i class="fas fa-fw fa-check-circle text-success fs-4 flex-shrink-0" aria-hidden="true"></i>
         <div>
-            <h3 class="card-title mb-1">This task is live in
-                {{ $last := sub (len .Environments) 1 }}
-                {{ range $index, $environment := .Environments }}
-                    <!-- We are doing all this because we want proper grammar in displaying the environment names. -->
-                    {{ if $index }}{{ if eq $index $last }}, and {{ else }}, {{ end }}{{ end }}<span class="badge badge-subtle-success">{{ $environment.Environment }}</span>
-                {{ end }}
-            </h3>
-            <p class="text-muted mb-0">Manage each environment individually in the Deployment Configuration below.</p>
+            <h3 class="card-title mb-1">This task is live in <span class="badge bg-success text-white">{{ commalist $live }}</span></h3>
+            <p class="mb-0">The latest live release for each environment is shown below. Multiple versions can be live in the same environment.</p>
         </div>
     </div>
+    {{ else }}
+        <h3 class="card-title">This task is not yet deployed</h3>
+        <p class="text-muted mb-0">Click the Deploy button to configure deployment to staging or production environments.</p>
+    {{ end }}
 </div>
 
 <div class="card mb-4">
     <div class="card-body">
-        <!-- Deployment Configuration -->
-        <h3 class="card-title">Deployment Configuration</h3>
-        <p class="text-muted">Configure deployments per environment. Each environment can have a different experiment or version deployed to it.</p>
+        <h3 class="card-title">Latest Environment Deployments</h3>
+        <p class="text-muted">The latest live version deployed to each environment.</p>
         {{ if .Environments }}
             <table class="table">
                     <thead>
                         <tr>
                             <th scope="col">Environment</th>
-                            <th scope="col">Status</th>
                             <th scope="col">Deployed Version/Experiment</th>
                             <th scope="col">Date Deployed</th>
                             <th scope="col">API Endpoint</th>
-                            <th scope="col">Deployment Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {{ range .Environments }}
                             <tr>
-                                <td>{{if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
-                                <td>{{if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
-                                <td>{{ if .Version }}{{ .Version.Version }} / {{ .Version.Experiment.Name }}{{ else }}&mdash;{{ end }}</td>
-                                <td>{{ if .Version }}{{ .Version.Created }}{{ else }}&mdash;{{ end }}</td>
+                                <td>{{ if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
+                                {{ if and .Release .Release.IsDeployed }}
+                                    <td>
+                                        {{ .Release.Version }}{{ if .Release.Experiment }}/{{ end }}{{- if .Release.Experiment -}}
+                                            {{- if .Release.Experiment.Slug -}}
+                                                <a href="/experiments/{{ .Release.Experiment.Slug }}" class="text-decoration-none">{{ .Release.Experiment.Name }}</a>
+                                            {{- else -}}
+                                                {{ .Release.Experiment.Name }}
+                                            {{- end -}}
+                                        {{- end }}
+                                    </td>
+                                    <td>{{ .Release.DeployedOn.Local.Format "Jan 02, 2006" }}</td>
+                                {{ else }}
+                                    <td>&mdash;</td>
+                                    <td>&mdash;</td>
+                                {{ end }}
                                 <td>{{ if .Endpoint }}{{ .Endpoint }}{{ else }}&mdash;{{ end }}</td>
-                                <td>
-                                    {{ $isLive := eq .Status "Live" }}
-                                    <div class="card-actions">
-                                        <div class="dropdown position-relative">
-                                            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
-                                                <span class="visually-hidden">View {{ .Environment }} Deployment Actions</span>
-                                                <i class="fas fa-fw fa-ellipsis-h"></i>
-                                            </a>
-                                            <div class="dropdown-menu dropdown-menu-end">
-                                                {{ if $isLive }}
-                                                <!-- TODO: Ask the backend to provide a similar endpoint that undeploys the experiment being changed. -->
-                                                    <button type="button" class="dropdown-item"
-                                                        data-bs-toggle="modal" data-bs-target="#deployTaskModal"
-                                                        hx-get="/v2/tasks/{{ $taskID }}/versions/options"
-                                                        hx-target="#deployTaskModalContent" hx-swap="innerHTML">
-                                                        <i class="align-middle far fa-fw fa-edit"></i>
-                                                        <span class="align-middle">Change</span>
-                                                    </button>
-                                                    <button type="button" class="dropdown-item"
-                                                        hx-delete="/v2/tasks/versions/{{ .Version.ID }}"
-                                                        hx-swap="none">
-                                                        <i class="align-middle fas fa-fw fa-ban text-danger"></i>
-                                                        <span class="align-middle">Undeploy</span>
-                                                    </button>
-                                                {{ else }}
-                                                    <button type="button" class="dropdown-item"
-                                                        data-bs-toggle="modal" data-bs-target="#deployTaskModal"
-                                                        hx-get="/v2/tasks/{{ $taskID }}/versions/options"
-                                                        hx-target="#deployTaskModalContent" hx-swap="innerHTML">
-                                                        <i class="align-middle fas fa-fw fa-play"></i>
-                                                        <span class="align-middle">Deploy</span>
-                                                    </button>
-                                                {{ end }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </td>
                             </tr>
                         {{ end }}
                     </tbody>
