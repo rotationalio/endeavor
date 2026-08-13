@@ -46,9 +46,230 @@ tags:
     description: User management
   - name: Reviews
     description: Experiment reviewer assignments and progress
+  - name: Task Execution
+    description: |
+      Authenticated deployed-release execution under `/api`. The environment and version
+      segments are independently optional: omit environment to use the configured default
+      environment, and omit version to execute the latest deployed release. Agent and task
+      identifiers must use the same form in a request—both URL-safe slugs or both ULIDs;
+      mixed slug/ULID paths are not supported.
 security:
   - bearerAuth: []
 paths:
+  /api/{agent}/{task}:
+    description: |
+      Executes the latest deployed release in the configured default environment.
+      The environment and version segments are omitted. Use either slugs for both
+      `agent` and `task`, or ULIDs for both; do not mix identifier forms.
+    parameters:
+      - $ref: "#/components/parameters/horizonAgent"
+      - $ref: "#/components/parameters/horizonTask"
+    get:
+      tags:
+        - Task Execution
+      summary: Execute the latest release in the default environment
+      description: Reads the JSON execution context from the optional `context` query parameter.
+      operationId: executeV2ReleaseDefaultEnvironmentLatest
+      parameters:
+        - $ref: "#/components/parameters/horizonContext"
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Task Execution
+      summary: Execute the latest release in the default environment
+      description: Reads the JSON execution context from the request body.
+      operationId: executeV2ReleaseDefaultEnvironmentLatestPost
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HorizonContext"
+            example:
+              ping: pong
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/{agent}/{task}/{version}:
+    description: |
+      Executes the specified deployed release in the configured default environment.
+      The environment segment is omitted and the version segment is present. Use either
+      slugs for both `agent` and `task`, or ULIDs for both; do not mix identifier forms.
+    parameters:
+      - $ref: "#/components/parameters/horizonAgent"
+      - $ref: "#/components/parameters/horizonTask"
+      - $ref: "#/components/parameters/horizonVersion"
+    get:
+      tags:
+        - Task Execution
+      summary: Execute a versioned release in the default environment
+      description: Reads the JSON execution context from the optional `context` query parameter.
+      operationId: executeV2ReleaseDefaultEnvironmentVersion
+      parameters:
+        - $ref: "#/components/parameters/horizonContext"
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Task Execution
+      summary: Execute a versioned release in the default environment
+      description: Reads the JSON execution context from the request body.
+      operationId: executeV2ReleaseDefaultEnvironmentVersionPost
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HorizonContext"
+            example:
+              ping: pong
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/{environment}/{agent}/{task}:
+    description: |
+      Executes the latest deployed release in the named environment. The version
+      segment is omitted. Use either slugs for both `agent` and `task`, or ULIDs for
+      both; do not mix identifier forms.
+    parameters:
+      - $ref: "#/components/parameters/horizonEnvironment"
+      - $ref: "#/components/parameters/horizonAgent"
+      - $ref: "#/components/parameters/horizonTask"
+    get:
+      tags:
+        - Task Execution
+      summary: Execute the latest release in an environment
+      description: Reads the JSON execution context from the optional `context` query parameter.
+      operationId: executeV2ReleaseEnvironmentLatest
+      parameters:
+        - $ref: "#/components/parameters/horizonContext"
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Task Execution
+      summary: Execute the latest release in an environment
+      description: Reads the JSON execution context from the request body.
+      operationId: executeV2ReleaseEnvironmentLatestPost
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HorizonContext"
+            example:
+              ping: pong
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/{environment}/{agent}/{task}/{version}:
+    description: |
+      Executes the specified deployed release in the named environment. This is the
+      fully specified form of the route; environment and version are independently
+      optional at the API surface, so use one of the shorter `/api` paths when either
+      segment is omitted. Use either slugs for both `agent` and `task`, or ULIDs for
+      both; do not mix identifier forms.
+    parameters:
+      - $ref: "#/components/parameters/horizonEnvironment"
+      - $ref: "#/components/parameters/horizonAgent"
+      - $ref: "#/components/parameters/horizonTask"
+      - $ref: "#/components/parameters/horizonVersion"
+    get:
+      tags:
+        - Task Execution
+      summary: Execute a versioned release in an environment
+      description: Reads the JSON execution context from the optional `context` query parameter.
+      operationId: executeV2ReleaseEnvironmentVersion
+      parameters:
+        - $ref: "#/components/parameters/horizonContext"
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Task Execution
+      summary: Execute a versioned release in an environment
+      description: Reads the JSON execution context from the request body.
+      operationId: executeV2ReleaseEnvironmentVersionPost
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HorizonContext"
+            example:
+              ping: pong
+      responses:
+        "200":
+          $ref: "#/components/responses/HorizonExecution"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v2/status:
     get:
       tags:
@@ -345,6 +566,43 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Environments
+      summary: Partially update environment
+      description: |
+        Merges the supplied environment fields; omitted fields are unchanged.
+        Set `is_default` to `true` to promote this environment and clear the
+        previous default. An empty patch is rejected.
+      operationId: patchV2Environment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnvironmentPatch"
+            example:
+              description: Updated runtime configuration
+              is_default: true
+      responses:
+        "200":
+          description: Environment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Environment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
     delete:
       tags:
         - Environments
@@ -392,37 +650,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalError"
-    post:
-      tags:
-        - Generations
-      summary: Create generation
-      description: |
-        Creates a generation row. Exactly one of `experiment_id` or `release_id` is required.
-        Server assigns `id`, `created`, and `modified`.
-      operationId: createV2Generation
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/GenerationCreate"
-      responses:
-        "201":
-          description: Generation created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Generation"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
   /v2/generations/{id}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -445,39 +672,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    put:
-      tags:
-        - Generations
-      summary: Update generation
-      description: |
-        Replaces mutable generation fields.
-        Body `id` must match the path ULID.
-      operationId: updateV2Generation
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/GenerationUpdate"
-      responses:
-        "200":
-          description: Generation updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Generation"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/InternalError"
     delete:
@@ -858,13 +1052,13 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
-    put:
+    patch:
       tags:
         - Media
       summary: Update media
       description: |
         Replaces mutable media fields.
-      operationId: updateV2Media
+      operationId: patchV2Media
       requestBody:
         required: true
         content:
@@ -1555,40 +1749,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalError"
-    post:
-      tags:
-        - Models
-      summary: Create model
-      description: |
-        Creates a model bound to an existing provider (`provider_id` required on create).
-        Server assigns `id`, `slug`, `created`, and `modified` when omitted.
-      operationId: createV2Model
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ModelCreate"
-            example:
-              name: gpt-4o
-              provider_id: 01J8X9Y2Z3A4B5C6D7E8F9G0H1
-      responses:
-        "201":
-          description: Model created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Model"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
   /v2/models/{id}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -1611,58 +1771,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    put:
-      tags:
-        - Models
-      summary: Update model
-      description: |
-        Replaces mutable model fields.
-        Body `id` must match the path ULID.
-      operationId: updateV2Model
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ModelUpdate"
-      responses:
-        "200":
-          description: Model updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Model"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    delete:
-      tags:
-        - Models
-      summary: Delete model
-      description: Deletes a model by ULID. Returns `409` when other records depend on this model.
-      operationId: deleteV2Model
-      responses:
-        "204":
-          description: Model deleted
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
   /v2/models/governance:
@@ -1834,41 +1942,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalError"
-    post:
-      tags:
-        - Licenses
-      summary: Create license
-      description: |
-        Creates a license definition. `name` is required.
-        Server may derive `slug` from `name` when omitted.
-      operationId: createV2License
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LicenseCreate"
-            example:
-              name: MIT License
-              category: permissive
-              license: Permission is hereby granted, free of charge, to any person obtaining a copy...
-      responses:
-        "201":
-          description: License created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/License"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
   /v2/licenses/{id}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -1891,212 +1964,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    put:
-      tags:
-        - Licenses
-      summary: Update license
-      description: Replaces mutable license fields. Body `id` must match the path ULID.
-      operationId: updateV2License
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/LicenseUpdate"
-      responses:
-        "200":
-          description: License updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/License"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    delete:
-      tags:
-        - Licenses
-      summary: Delete license
-      description: Deletes a license by ULID.
-      operationId: deleteV2License
-      responses:
-        "204":
-          description: License deleted
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/notifications:
-    get:
-      tags:
-        - Notifications
-      summary: List notifications
-      description: Returns a paginated list of notifications
-      operationId: listV2Notifications
-      parameters:
-        - $ref: "#/components/parameters/recipientId"
-        - $ref: "#/components/parameters/pageSize"
-        - $ref: "#/components/parameters/offset"
-        - $ref: "#/components/parameters/orderBy"
-      responses:
-        "200":
-          description: Paginated notification list
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/NotificationList"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    post:
-      tags:
-        - Notifications
-      summary: Create notification
-      description: Creates a notification.
-      operationId: createV2Notification
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NotificationCreate"
-      responses:
-        "201":
-          description: Notification created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Notification"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/notifications/{id}:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags:
-        - Notifications
-      summary: Retrieve notification
-      description: Returns a single notification by ULID.
-      operationId: retrieveV2Notification
-      responses:
-        "200":
-          description: Notification found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Notification"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    put:
-      tags:
-        - Notifications
-      summary: Update notification
-      description: Replaces mutable notification fields.
-      operationId: updateV2Notification
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NotificationUpdate"
-      responses:
-        "200":
-          description: Notification updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Notification"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "422":
-          $ref: "#/components/responses/ValidationError"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    delete:
-      tags:
-        - Notifications
-      summary: Delete notification
-      description: Deletes a notification by ULID.
-      operationId: deleteV2Notification
-      responses:
-        "204":
-          description: Notification deleted
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/notifications/{id}/read:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    patch:
-      tags:
-        - Notifications
-      summary: Update notification read status
-      description: Updates the read status of a notification.
-      operationId: updateV2NotificationRead
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NotificationReadRequest"
-      responses:
-        "200":
-          description: Notification read updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Notification"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "422":
-          $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/InternalError"
   /v2/schemas:
@@ -2231,63 +2098,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/tasks:
-    get:
-      tags:
-        - Tasks
-      summary: List tasks
-      description: Returns a paginated list of tasks.
-      operationId: listV2Tasks
-      parameters:
-        - $ref: "#/components/parameters/pageSize"
-        - $ref: "#/components/parameters/offset"
-        - $ref: "#/components/parameters/orderBy"
-      responses:
-        "200":
-          description: Paginated task list
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TaskList"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    post:
-      tags:
-        - Tasks
-      summary: Create task
-      description: Creates a task.
-      operationId: createV2Task
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TaskCreate"
-      responses:
-        "201":
-          description: Task created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Task"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationError"
         "500":
           $ref: "#/components/responses/InternalError"
   /v2/tasks/{id}:
@@ -2721,58 +2531,6 @@ paths:
       responses:
         "200":
           description: OK
-  /v2/auth-types/providers/{provider_type}:
-    get:
-      tags:
-        - Auth Types
-      summary: List auth types for provider type
-      description: HTMX partial that returns auth type select options for a provider type.
-      operationId: listV2AuthTypesUI
-      parameters:
-        - name: provider_type
-          in: path
-          required: true
-          schema:
-            $ref: "#/components/schemas/ProviderType"
-      responses:
-        "200":
-          description: OK
-  /v2/auth-types/{auth_type}:
-    get:
-      tags:
-        - Auth Types
-      summary: Auth type credential inputs
-      description: HTMX partial that returns credential input fields for an auth type.
-      operationId: retrieveV2AuthTypeCredentialUI
-      parameters:
-        - name: auth_type
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK
-  /v2/providers/types:
-    get:
-      tags:
-        - Providers
-      summary: List provider templates
-      description: HTMX partial that returns provider create templates for the web UI.
-      operationId: listV2ProviderTypesUI
-      responses:
-        "200":
-          description: OK
-  /v2/providers/types/{type}:
-    get:
-      tags:
-        - Providers
-      summary: Provider type defaults
-      description: HTMX partial that returns default field values for a provider type.
-      operationId: retrieveV2ProviderTypeDefaultsUI
-      responses:
-        "200":
-          description: OK
   /v2/providers/{id}/edit:
     get:
       tags:
@@ -2800,26 +2558,6 @@ paths:
       summary: Delete provider credential confirmation
       description: HTMX partial for the provider credential delete confirmation modal.
       operationId: deleteV2ProviderCredentialModalUI
-      responses:
-        "200":
-          description: OK
-  /v2/tasks/{id}/edit:
-    get:
-      tags:
-        - Tasks
-      summary: Edit task form
-      description: HTMX partial for the task edit modal.
-      operationId: editV2TaskUI
-      responses:
-        "200":
-          description: OK
-  /v2/tasks/{id}/delete:
-    get:
-      tags:
-        - Tasks
-      summary: Delete task confirmation
-      description: HTMX partial for the task delete confirmation modal.
-      operationId: deleteV2TaskModalUI
       responses:
         "200":
           description: OK
@@ -3160,6 +2898,610 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "422":
           $ref: "#/components/responses/ValidationError"
+  /v2/docs:
+    get:
+      tags:
+        - Authentication
+      summary: API documentation index
+      description: Returns the documentation page for HTML clients or the OpenAPI resource URLs for JSON clients.
+      operationId: getV2Docs
+      security: []
+      responses:
+        "200":
+          $ref: "#/components/responses/JSONOK"
+  /v2/docs/openapi.{ext}:
+    parameters:
+      - name: ext
+        in: path
+        required: true
+        description: OpenAPI document format
+        schema:
+          type: string
+          enum: [json, yaml]
+    get:
+      tags:
+        - Authentication
+      summary: Retrieve the OpenAPI document
+      operationId: getV2OpenAPI
+      security: []
+      responses:
+        "200":
+          description: OpenAPI document
+          content:
+            application/json:
+              schema: {}
+            application/yaml:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v2/dashboard/operations:
+    get:
+      tags: [Status]
+      summary: Retrieve operations metrics
+      operationId: getV2DashboardOperations
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/dashboard/usage:
+    get:
+      tags: [Status]
+      summary: Retrieve usage metrics
+      operationId: getV2DashboardUsage
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/dashboard/performance:
+    get:
+      tags: [Status]
+      summary: Retrieve performance metrics
+      operationId: getV2DashboardPerformance
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/agents/dashboard:
+    get:
+      tags: [Agents]
+      summary: List agents for the dashboard
+      operationId: listV2AgentDashboard
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/agents/{id}/delete:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Agents]
+      summary: Retrieve the agent delete view
+      operationId: deleteV2AgentModal
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/agents/{id}/tasks:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: List tasks for an agent
+      operationId: listV2AgentTasks
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Tasks]
+      summary: Create a task for an agent
+      operationId: createV2AgentTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /v2/agents/{id}/testcases:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Test Cases]
+      summary: List test cases for an agent
+      operationId: listV2AgentTestCases
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/experiments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Experiments]
+      summary: Retrieve an experiment
+      operationId: retrieveV2Experiment
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    put:
+      tags: [Experiments]
+      summary: Update an experiment
+      operationId: updateV2Experiment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    patch:
+      tags: [Experiments]
+      summary: Partially update an experiment
+      operationId: patchV2Experiment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    delete:
+      tags: [Experiments]
+      summary: Delete an experiment
+      operationId: deleteV2Experiment
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /v2/experiments/{id}/clone:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Experiments]
+      summary: Clone an experiment
+      operationId: cloneV2Experiment
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/experiments/{id}/scores:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Experiments]
+      summary: List experiment scores
+      operationId: listV2ExperimentScores
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/experiments/{id}/testcases:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Test Cases]
+      summary: List test cases for an experiment
+      operationId: listV2ExperimentTestCases
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Test Cases]
+      summary: Update experiment test cases
+      operationId: updateV2ExperimentTestCases
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/experiments/{id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Reviews]
+      summary: List experiment comments
+      operationId: listV2ExperimentComments
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Reviews]
+      summary: Create an experiment comment
+      operationId: createV2ExperimentComment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/experiments/{id}/comments/{commentID}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/commentId"
+    put:
+      tags: [Reviews]
+      summary: Update an experiment comment
+      operationId: updateV2ExperimentComment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    delete:
+      tags: [Reviews]
+      summary: Delete an experiment comment
+      operationId: deleteV2ExperimentComment
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /v2/generations/{id}/metrics:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Generations]
+      summary: List generation metrics
+      operationId: listV2GenerationMetrics
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/generations/{id}/feedback:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    post:
+      tags: [Generations]
+      summary: Submit generation feedback
+      operationId: submitV2GenerationFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/generations/{id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Reviews]
+      summary: List generation comments
+      operationId: listV2GenerationComments
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Reviews]
+      summary: Create a generation comment
+      operationId: createV2GenerationComment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/generations/{id}/comments/{commentID}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/commentId"
+    put:
+      tags: [Reviews]
+      summary: Update a generation comment
+      operationId: updateV2GenerationComment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    delete:
+      tags: [Reviews]
+      summary: Delete a generation comment
+      operationId: deleteV2GenerationComment
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /v2/media/{id}/download/{filename}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/filename"
+    get:
+      tags: [Media]
+      summary: Download media content
+      operationId: downloadV2Media
+      responses:
+        "200":
+          description: Media file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /v2/media/search:
+    get:
+      tags: [Media]
+      summary: Search media
+      operationId: searchV2Media
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/pageSize"
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/orderBy"
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/models/{id}/usage:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Models]
+      summary: Retrieve model usage
+      operationId: retrieveV2ModelUsage
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/tasks/{id}/experiments:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Experiments]
+      summary: List experiments for a task
+      operationId: listV2TaskExperiments
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Experiments]
+      summary: Create an experiment for a task
+      operationId: createV2TaskExperiment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/tasks/{id}/testcases:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Test Cases]
+      summary: List test cases for a task
+      operationId: listV2TaskTestCases
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/tasks/{id}/metrics:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: List task metrics
+      operationId: listV2TaskMetrics
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Tasks]
+      summary: Create a task metric
+      operationId: createV2TaskMetric
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/tasks/{id}/metrics/system:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: List available system metrics
+      operationId: listV2SystemMetrics
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Tasks]
+      summary: Add a system metric to a task
+      operationId: addV2SystemMetric
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/tasks/{id}/usage:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: Retrieve task usage
+      operationId: listV2TaskUsage
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/tasks/{id}/deployment:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: Retrieve task deployment
+      operationId: retrieveV2TaskDeployment
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/testcases:
+    get:
+      tags: [Test Cases]
+      summary: List test cases
+      operationId: listV2TestCases
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    post:
+      tags: [Test Cases]
+      summary: Create a test case
+      operationId: createV2TestCase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "201": { $ref: "#/components/responses/JSONCreated" }
+  /v2/testcases/{id}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Test Cases]
+      summary: Retrieve a test case
+      operationId: retrieveV2TestCase
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    put:
+      tags: [Test Cases]
+      summary: Update a test case
+      operationId: updateV2TestCase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    delete:
+      tags: [Test Cases]
+      summary: Delete a test case
+      operationId: deleteV2TestCase
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /v2/testcases/{id}/render:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    post:
+      tags: [Test Cases]
+      summary: Render a test case
+      operationId: renderV2TestCase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/testcases/{id}/edit:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Test Cases]
+      summary: Retrieve a test case edit view
+      operationId: editV2TestCase
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/testcases/{id}/delete:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Test Cases]
+      summary: Retrieve a test case delete view
+      operationId: deleteV2TestCaseModal
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/testcases/{id}/versions/{version}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/testCaseVersion"
+    get:
+      tags: [Test Cases]
+      summary: Retrieve a test case version
+      operationId: retrieveV2TestCaseVersion
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    delete:
+      tags: [Test Cases]
+      summary: Delete a test case version
+      operationId: deleteV2TestCaseVersion
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /v2/testcases/{id}/versions/{version}/edit:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/testCaseVersion"
+    get:
+      tags: [Test Cases]
+      summary: Retrieve a test case version edit view
+      operationId: editV2TestCaseVersion
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/testcases/{id}/versions/{version}/render:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+      - $ref: "#/components/parameters/testCaseVersion"
+    post:
+      tags: [Test Cases]
+      summary: Render a test case version
+      operationId: renderV2TestCaseVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/metrics/{id}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: Retrieve a metric
+      operationId: retrieveV2Metric
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    put:
+      tags: [Tasks]
+      summary: Update a metric
+      operationId: updateV2Metric
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {}
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+    delete:
+      tags: [Tasks]
+      summary: Delete a metric
+      operationId: deleteV2Metric
+      responses:
+        "204": { $ref: "#/components/responses/NoContent" }
+  /v2/metrics/{id}/edit:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: Retrieve the metric edit view
+      operationId: editV2Metric
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/metrics/{id}/delete:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Tasks]
+      summary: Retrieve the metric delete view
+      operationId: deleteV2MetricModal
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/radish/info:
+    get:
+      tags: [Status]
+      summary: Retrieve Radish information
+      operationId: getV2RadishInfo
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/radish/series:
+    get:
+      tags: [Status]
+      summary: Retrieve Radish time series
+      operationId: getV2RadishSeries
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/radish/tasks:
+    get:
+      tags: [Status]
+      summary: List Radish tasks
+      operationId: listV2RadishTasks
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/radish/tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Status]
+      summary: Retrieve a Radish task
+      operationId: retrieveV2RadishTask
+      responses:
+        "200": { $ref: "#/components/responses/JSONOK" }
 components:
   securitySchemes:
     bearerAuth:
@@ -3182,6 +3524,72 @@ components:
       description: Provider credential secret ULID
       schema:
         $ref: "#/components/schemas/ULID"
+    commentId:
+      name: commentID
+      in: path
+      required: true
+      description: Comment ULID
+      schema:
+        $ref: "#/components/schemas/ULID"
+    filename:
+      name: filename
+      in: path
+      required: true
+      description: Media filename
+      schema:
+        type: string
+    testCaseVersion:
+      name: version
+      in: path
+      required: true
+      description: Test case version number
+      schema:
+        type: integer
+        minimum: 1
+    horizonEnvironment:
+      name: environment
+      in: path
+      required: true
+      description: |
+        Environment slug. The environment segment is optional at the API surface;
+        this parameter is required only for path forms that include `{environment}`.
+      schema:
+        $ref: "#/components/schemas/HorizonSlug"
+    horizonAgent:
+      name: agent
+      in: path
+      required: true
+      description: |
+        Agent identifier as a URL-safe slug or ULID. Use the same identifier form
+        for `task`: both `agent` and `task` must be slugs or both must be ULIDs.
+      schema:
+        $ref: "#/components/schemas/HorizonIdentifier"
+    horizonTask:
+      name: task
+      in: path
+      required: true
+      description: |
+        Task identifier as a URL-safe slug or ULID. Use the same identifier form
+        for `agent`: both `agent` and `task` must be slugs or both must be ULIDs.
+      schema:
+        $ref: "#/components/schemas/HorizonIdentifier"
+    horizonVersion:
+      name: version
+      in: path
+      required: true
+      description: |
+        Semantic release version. The version segment is optional at the API
+        surface; omit the entire segment to execute the latest deployed release.
+      schema:
+        $ref: "#/components/schemas/HorizonVersion"
+    horizonContext:
+      name: context
+      in: query
+      required: false
+      description: URL-encoded JSON execution context. Defaults to an empty object when omitted.
+      schema:
+        type: string
+      example: '{"ping":"pong"}'
     pageSize:
       name: page_size
       in: query
@@ -3266,6 +3674,26 @@ components:
       style: form
       explode: true
   responses:
+    JSONOK:
+      description: Successful JSON response
+      content:
+        application/json:
+          schema: {}
+    JSONCreated:
+      description: Resource created
+      content:
+        application/json:
+          schema: {}
+    NoContent:
+      description: Operation completed successfully
+    HorizonExecution:
+      description: Deployed release executed successfully
+      content:
+        text/plain:
+          schema:
+            type: string
+        application/json:
+          schema: {}
     BadRequest:
       description: Malformed request (invalid JSON, query parse failure, or invalid ULID)
       content:
@@ -3332,6 +3760,25 @@ components:
       pattern: ^[0-9A-HJKMNP-TV-Z]{26}$
       description: 26-character Crockford base32 ULID
       example: 01J8X9Y2Z3A4B5C6D7E8F9G0H1
+    HorizonSlug:
+      type: string
+      pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+      description: URL-safe lowercase slug used in a Horizon task path
+      example: support-agent
+    HorizonIdentifier:
+      oneOf:
+        - $ref: "#/components/schemas/HorizonSlug"
+        - $ref: "#/components/schemas/ULID"
+      description: Horizon agent or task identifier represented as a slug or ULID
+    HorizonVersion:
+      type: string
+      pattern: ^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$
+      description: Semantic version of a deployed release
+      example: 1.2.3
+    HorizonContext:
+      type: object
+      additionalProperties: true
+      description: JSON object supplied as the task execution context
     StatusReply:
       type: object
       required:
@@ -3790,6 +4237,7 @@ components:
         - description
         - version
         - region
+        - is_default
       properties:
         id:
           $ref: "#/components/schemas/ULID"
@@ -3804,6 +4252,9 @@ components:
         region:
           type: integer
           format: int16
+        is_default:
+          type: boolean
+          description: Whether this is the default runtime environment
         provider:
           $ref: "#/components/schemas/Provider"
         created:
@@ -3833,6 +4284,9 @@ components:
         region:
           type: integer
           format: int16
+        is_default:
+          type: boolean
+          description: Promote this environment to the default environment when true
     EnvironmentUpdate:
       allOf:
         - $ref: "#/components/schemas/EnvironmentCreate"
@@ -3857,6 +4311,32 @@ components:
             region:
               type: integer
               format: int16
+            is_default:
+              type: boolean
+              description: Promote this environment to the default environment when true
+    EnvironmentPatch:
+      type: object
+      description: |
+        Partial environment update. All fields are optional, but at least one
+        field must be supplied. Set `is_default` to `true` to promote this
+        environment; setting it to `false` is not supported.
+      properties:
+        provider:
+          $ref: "#/components/schemas/Provider"
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        version:
+          type: string
+        region:
+          type: integer
+          format: int16
+        is_default:
+          type: boolean
+          description: Promote this environment to the default environment; only true is accepted
     EnvironmentList:
       type: object
       required:
