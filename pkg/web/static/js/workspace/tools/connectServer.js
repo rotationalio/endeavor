@@ -1,8 +1,8 @@
-import { formValidation } from "../../main";
+import { formValidation } from "../../main.js";
 
-document.addEventListener("DOMContentLoaded", () => {
+document.body.addEventListener("htmx:afterSettle", () => {
   const connectServerForm = "#connectServerForm";
-  if (connectServerForm) {
+  if (document.querySelector(connectServerForm)) {
     formValidation(connectServerForm);
   }
 });

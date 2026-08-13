@@ -1,6 +1,9 @@
-import { formValidation } from "../../main";
+import { formValidation } from "../../main.js";
 
 // Validate create agent form.
-document.addEventListener("DOMContentLoaded", () => {
-  formValidation("#createAgentForm");
+document.body.addEventListener("htmx:afterSettle", () => {
+  const createAgentForm = "#createAgentForm";
+  if (document.querySelector(createAgentForm)) {
+    formValidation(createAgentForm);
+  }
 });
