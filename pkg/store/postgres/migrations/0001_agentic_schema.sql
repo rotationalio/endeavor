@@ -166,9 +166,15 @@ CREATE TABLE IF NOT EXISTS environments (
     version         VARCHAR(64) DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
     provider_id     UUID DEFAULT NULL,
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- At most one environment may be the global default.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_environments_default
+    ON environments ((TRUE))
+    WHERE is_default = TRUE;
 
 -- Business Aligned Objectives (BAOs) are used to align the agent with non-technical
 -- goals and metrics. BAOs are used by users to determine if the agent is delivering

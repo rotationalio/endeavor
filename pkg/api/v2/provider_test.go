@@ -157,6 +157,12 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 		patch := &api.ProviderCredentialPatch{Name: &blank}
 		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "name")
 	})
+
+	t.Run("patch rejects clearing default", func(t *testing.T) {
+		clearDefault := false
+		patch := &api.ProviderCredentialPatch{IsDefault: &clearDefault}
+		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "is_default")
+	})
 }
 
 func TestProviderPatchMerge(t *testing.T) {
@@ -170,6 +176,12 @@ func TestProviderPatchMerge(t *testing.T) {
 	patch.Merge(current)
 	require.Equal(t, "Renamed", current.Name)
 	require.Equal(t, "https://api.openai.com", current.Endpoint)
+}
+
+func TestProviderPatchRejectsClearingDefault(t *testing.T) {
+	clearDefault := false
+	patch := &api.ProviderPatch{IsDefault: &clearDefault}
+	errtest.RequireValidationFields(t, patch.Validate(), "is_default")
 }
 
 func TestProviderCredentialPatchMerge(t *testing.T) {

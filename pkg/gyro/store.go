@@ -2,6 +2,7 @@ package gyro
 
 import (
 	"context"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
@@ -65,7 +66,7 @@ func (g *Gyro) ResolveProvider(ctx context.Context, conf *config.Provider) (err 
 	err = g.db.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
 		var provider *models.Provider
 		if provider, terr = tx.RetrieveProvider(conf.ID); terr != nil {
-			return terr
+			return fmt.Errorf("could not resolve provider %s: %w", conf.ID, terr)
 		}
 
 		conf.APIType = provider.APIType
@@ -76,7 +77,7 @@ func (g *Gyro) ResolveProvider(ctx context.Context, conf *config.Provider) (err 
 		// TODO: how do we retrieve specific credentials, e.g. for an environment?
 		var creds *models.ProviderCredential
 		if creds, terr = tx.RetrieveDefaultProviderCredential(provider.ID); terr != nil {
-			return terr
+			return fmt.Errorf("could not resolve credentials for provider %s: %w", provider.ID, terr)
 		}
 
 		if conf.Credentials, terr = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, creds.SecretID); err != nil {

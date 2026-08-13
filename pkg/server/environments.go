@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
@@ -76,8 +77,22 @@ func (s *Server) CreateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusInternalServerError, err, "could not process environment data")
 	}
 
-	// Create the environment in the store.
-	if err = s.store.CreateEnvironment(ctx, environment); err != nil {
+	// Create the environment in the store. Promote it after creation so the
+	// uniqueness invariant is enforced by the same transaction.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		isDefault := environment.IsDefault
+		environment.IsDefault = false
+		if _, err = tx.CreateEnvironment(environment); err != nil {
+			return err
+		}
+		if isDefault {
+			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
+				return err
+			}
+			environment.IsDefault = true
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Environment)
 	}
 
@@ -132,15 +147,61 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate environment data")
 	}
 
-	// Convert the API type to the environment database model.
-	// TODO: need to update the CRUD parameters to accept any type of identifier.
-	in.ID = id.(ulid.ULID)
 	if environment, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process environment data")
 	}
+	environment.SetIdentifier(id)
 
-	// Update the environment in the store.
-	if err = s.store.UpdateEnvironment(ctx, environment); err != nil {
+	// Update the environment in the store and promote it when requested.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if environment.IsDefault {
+			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
+				return err
+			}
+		}
+		return tx.UpdateEnvironment(environment)
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Environment)
+	}
+
+	c.JSON(http.StatusOK, api.NewEnvironment(environment))
+	return nil
+}
+
+// PatchEnvironment partially updates an existing environment.
+func (s *Server) PatchEnvironment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		id          any
+		in          *api.EnvironmentPatch
+		environment *models.Environment
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.EnvironmentPatch{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse environment patch")
+	}
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate environment patch")
+	}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if environment, err = tx.RetrieveEnvironment(id); err != nil {
+			return err
+		}
+
+		in.Merge(environment)
+		if environment.IsDefault {
+			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
+				return err
+			}
+		}
+		return tx.UpdateEnvironment(environment)
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Environment)
 	}
 

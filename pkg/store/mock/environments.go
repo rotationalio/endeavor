@@ -15,13 +15,15 @@ import (
 //===========================================================================
 
 const (
-	EnsureEnvironment   = "EnsureEnvironment"
-	ListEnvironments    = "ListEnvironments"
-	CreateEnvironment   = "CreateEnvironment"
-	EnvironmentExists   = "EnvironmentExists"
-	RetrieveEnvironment = "RetrieveEnvironment"
-	UpdateEnvironment   = "UpdateEnvironment"
-	DeleteEnvironment   = "DeleteEnvironment"
+	EnsureEnvironment          = "EnsureEnvironment"
+	ListEnvironments           = "ListEnvironments"
+	CreateEnvironment          = "CreateEnvironment"
+	EnvironmentExists          = "EnvironmentExists"
+	SetDefaultEnvironment      = "SetDefaultEnvironment"
+	RetrieveDefaultEnvironment = "RetrieveDefaultEnvironment"
+	RetrieveEnvironment        = "RetrieveEnvironment"
+	UpdateEnvironment          = "UpdateEnvironment"
+	DeleteEnvironment          = "DeleteEnvironment"
 )
 
 func (s *Store) EnsureEnvironment() error {
@@ -57,6 +59,25 @@ func (s *Store) EnvironmentExists(id sql.NamedArg) (ulid.ULID, error) {
 		return s.OnEnvironmentExists(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", EnvironmentExists))
+}
+
+func (s *Store) SetDefaultEnvironment(id sql.NamedArg) error {
+	if err := s.assertWritable(); err != nil {
+		return err
+	}
+	if s.OnSetDefaultEnvironment != nil {
+		s.calls[SetDefaultEnvironment]++
+		return s.OnSetDefaultEnvironment(id)
+	}
+	panic(errors.Fmt("%s callback is not mocked", SetDefaultEnvironment))
+}
+
+func (s *Store) RetrieveDefaultEnvironment() (*models.Environment, error) {
+	if s.OnRetrieveDefaultEnvironment != nil {
+		s.calls[RetrieveDefaultEnvironment]++
+		return s.OnRetrieveDefaultEnvironment()
+	}
+	return nil, errors.ErrNoDefaultEnvironment
 }
 
 func (s *Store) RetrieveEnvironment(id sql.NamedArg) (*models.Environment, error) {

@@ -47,6 +47,18 @@ type Provider struct {
 	catalog   Catalog
 }
 
+func (p *Provider) Config() config.Provider {
+	return p.conf
+}
+
+func (p *Provider) Inference() Inference {
+	return p.inference
+}
+
+func (p *Provider) Catalog() Catalog {
+	return p.catalog
+}
+
 //===============================================
 // Constructor
 //===============================================

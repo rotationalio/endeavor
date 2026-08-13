@@ -135,12 +135,13 @@ func TestParseHorizonURL_errors(t *testing.T) {
 	})
 }
 
-// TestSetDefaultHorizonEnvs verifies custom default environment names affect
+// TestSetDefaultHorizonEnv verifies the configured default environment affects
 // EnvironmentConfig and endpoint URL generation.
-func TestSetDefaultHorizonEnvs(t *testing.T) {
-	defer endpoints.SetDefaultHorizonEnvs("production", "prod", "live")
+func TestSetDefaultHorizonEnv(t *testing.T) {
+	defer endpoints.SetDefaultHorizonEnv("production")
 
-	endpoints.SetDefaultHorizonEnvs("qa")
+	endpoints.SetDefaultHorizonEnv("qa")
+	require.Equal(t, "qa", endpoints.DefaultHorizonEnv())
 	withTestBase(t, func() {
 		route := endpoints.HorizonRoute{
 			Environment: "qa",

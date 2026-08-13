@@ -233,6 +233,7 @@ CREATE TABLE IF NOT EXISTS environments (
     version         TEXT DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
     provider_id     BLOB DEFAULT NULL,
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
@@ -242,6 +243,11 @@ CREATE TABLE IF NOT EXISTS environments (
     -- If an environment has a default provider, the provider cannot be deleted (restrict).
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE RESTRICT
 );
+
+-- At most one environment may be the global default.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_environments_default
+    ON environments(is_default)
+    WHERE is_default = TRUE;
 
 -- Tasks are the core unit of work in Endeavor and represent a specific goal or problem
 -- to be solved using AI.
