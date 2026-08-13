@@ -16,8 +16,12 @@ tags:
     description: Task resources with JSON and selected HTMX/HTML responses
   - name: Test Cases
     description: Test case resources and portable crate export/import
+  - name: Metrics
+    description: Task metric definitions and configuration
   - name: Generations
     description: Generation records linked to experiments or releases
+  - name: Experiments
+    description: Experiment lifecycle, scoring, and test case assignments
   - name: Releases
     description: Environment-scoped task deployment releases and lifecycle metadata
   - name: Environments
@@ -36,6 +40,8 @@ tags:
     description: MCP server integrations and OAuth connection management
   - name: Media
     description: Media objects and metadata
+  - name: Docs
+    description: API documentation and OpenAPI resources
   - name: Status
     description: Service health and version (no authentication required)
   - name: Users
@@ -423,32 +429,6 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
-  /v2/agents/{id}/edit:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags:
-        - Agents
-      summary: Retrieve agent edit partial
-      description: |
-        Returns the same agent payload as `GET /v2/agents/{id}`.
-        When negotiated as HTML, renders the edit partial used by the web UI.
-      operationId: editV2Agent
-      responses:
-        "200":
-          description: Agent found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Agent"
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
   /v2/environments:
     get:
       tags:
@@ -773,36 +753,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalError"
-  /v2/integrations/card:
-    get:
-      tags:
-        - Integrations
-      summary: Render integration capability card
-      description: Returns the selected integration capability card for the experiment form.
-      operationId: getV2IntegrationCard
-      parameters:
-        - name: available_capabilities.integration
-          in: query
-          required: true
-          description: Integration ULID
-          schema:
-            $ref: "#/components/schemas/ULID"
-        - name: experiment_id
-          in: query
-          description: Draft experiment ULID used to restore selected tools
-          schema:
-            $ref: "#/components/schemas/ULID"
-      responses:
-        "200":
-          description: Integration capability card
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Integration"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
   /v2/integrations/{id}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -885,85 +835,6 @@ paths:
       responses:
         "200":
           description: Refresh queued
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/integrations/{id}/oauth/begin:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    post:
-      tags:
-        - Integrations
-      summary: Begin integration OAuth
-      description: Starts the browser OAuth connection flow for an integration.
-      operationId: beginV2IntegrationOAuth
-      responses:
-        "202":
-          description: OAuth flow started
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - started
-                properties:
-                  started:
-                    type: boolean
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/integrations/{id}/oauth/cancel:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    post:
-      tags:
-        - Integrations
-      summary: Cancel integration OAuth
-      description: Cancels an in-flight browser OAuth connection flow.
-      operationId: cancelV2IntegrationOAuth
-      responses:
-        "200":
-          description: OAuth flow cancellation result
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - cancelled
-                properties:
-                  cancelled:
-                    type: boolean
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/integrations/{id}/oauth/status:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags:
-        - Integrations
-      summary: Get integration OAuth status
-      description: Returns the current phase and authorization URL for an active OAuth flow.
-      operationId: getV2IntegrationOAuthStatus
-      responses:
-        "200":
-          description: OAuth flow status
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1667,6 +1538,7 @@ paths:
     get:
       tags:
         - Providers
+        - Models
       summary: List models for provider
       description: |
         Returns models whose `provider_id` matches the path provider.
@@ -1697,6 +1569,7 @@ paths:
       - $ref: "#/components/parameters/resourceId"
     get:
       tags:
+        - Providers
         - Governance
       summary: List governance policies for provider
       description: |
@@ -2508,60 +2381,10 @@ paths:
       responses:
         "200":
           description: OK
-  /v2/oauth/callback/mcp:
-    get:
-      tags:
-        - Integrations
-      summary: MCP OAuth callback
-      description: Browser OAuth redirect handler for MCP integrations. Does not require authentication.
-      operationId: mcpIntegrationOAuthCallbackV2
-      security: []
-      responses:
-        "200":
-          description: OK
-  /v2/media/secure/{filename}:
-    get:
-      tags:
-        - Media
-      summary: Download secure media
-      description: Temporary signed download link for a media file.
-      operationId: downloadSecureMediaV2
-      responses:
-        "200":
-          description: OK
-  /v2/providers/{id}/edit:
-    get:
-      tags:
-        - Providers
-      summary: Edit provider form
-      description: HTMX partial for the provider edit modal.
-      operationId: editV2ProviderUI
-      responses:
-        "200":
-          description: OK
-  /v2/providers/{id}/delete:
-    get:
-      tags:
-        - Providers
-      summary: Delete provider confirmation
-      description: HTMX partial for the provider delete confirmation modal.
-      operationId: deleteV2ProviderModalUI
-      responses:
-        "200":
-          description: OK
-  /v2/providers/{id}/credentials/{secret_id}/delete:
-    get:
-      tags:
-        - Providers
-      summary: Delete provider credential confirmation
-      description: HTMX partial for the provider credential delete confirmation modal.
-      operationId: deleteV2ProviderCredentialModalUI
-      responses:
-        "200":
-          description: OK
   /v2/experiments/{id}/reviews:
     get:
       tags:
+        - Experiments
         - Reviews
       summary: List experiment reviews
       description: Returns reviewer assignments and their read-only progress for an experiment.
@@ -2830,6 +2653,7 @@ paths:
     get:
       tags:
         - Releases
+        - Generations
       summary: List generations for a release
       operationId: listV2ReleaseGenerations
       parameters:
@@ -2851,6 +2675,7 @@ paths:
   /v2/tasks/{id}/releases:
     get:
       tags:
+        - Tasks
         - Releases
       summary: List releases for a task
       operationId: listV2TaskReleases
@@ -2872,6 +2697,7 @@ paths:
           $ref: "#/components/responses/NotFound"
     post:
       tags:
+        - Tasks
         - Releases
       summary: Promote an experiment into task releases
       operationId: createV2TaskReleases
@@ -2899,7 +2725,7 @@ paths:
   /v2/docs:
     get:
       tags:
-        - Authentication
+        - Docs
       summary: API documentation index
       description: Returns the documentation page for HTML clients or the OpenAPI resource URLs for JSON clients.
       operationId: getV2Docs
@@ -2918,7 +2744,7 @@ paths:
           enum: [json, yaml]
     get:
       tags:
-        - Authentication
+        - Docs
       summary: Retrieve the OpenAPI document
       operationId: getV2OpenAPI
       security: []
@@ -2961,26 +2787,17 @@ paths:
       operationId: listV2AgentDashboard
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
-  /v2/agents/{id}/delete:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags: [Agents]
-      summary: Retrieve the agent delete view
-      operationId: deleteV2AgentModal
-      responses:
-        "200": { $ref: "#/components/responses/JSONOK" }
   /v2/agents/{id}/tasks:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Tasks]
+      tags: [Agents, Tasks]
       summary: List tasks for an agent
       operationId: listV2AgentTasks
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Tasks]
+      tags: [Agents, Tasks]
       summary: Create a task for an agent
       operationId: createV2AgentTask
       requestBody:
@@ -2996,7 +2813,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Test Cases]
+      tags: [Agents, Test Cases]
       summary: List test cases for an agent
       operationId: listV2AgentTestCases
       responses:
@@ -3060,13 +2877,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Test Cases]
+      tags: [Experiments, Test Cases]
       summary: List test cases for an experiment
       operationId: listV2ExperimentTestCases
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Test Cases]
+      tags: [Experiments, Test Cases]
       summary: Update experiment test cases
       operationId: updateV2ExperimentTestCases
       requestBody:
@@ -3080,13 +2897,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Reviews]
+      tags: [Experiments, Reviews]
       summary: List experiment comments
       operationId: listV2ExperimentComments
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Reviews]
+      tags: [Experiments, Reviews]
       summary: Create an experiment comment
       operationId: createV2ExperimentComment
       requestBody:
@@ -3101,7 +2918,7 @@ paths:
       - $ref: "#/components/parameters/resourceId"
       - $ref: "#/components/parameters/commentId"
     put:
-      tags: [Reviews]
+      tags: [Experiments, Reviews]
       summary: Update an experiment comment
       operationId: updateV2ExperimentComment
       requestBody:
@@ -3112,7 +2929,7 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     delete:
-      tags: [Reviews]
+      tags: [Experiments, Reviews]
       summary: Delete an experiment comment
       operationId: deleteV2ExperimentComment
       responses:
@@ -3121,7 +2938,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Generations]
+      tags: [Generations, Metrics]
       summary: List generation metrics
       operationId: listV2GenerationMetrics
       responses:
@@ -3144,13 +2961,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Reviews]
+      tags: [Generations, Reviews]
       summary: List generation comments
       operationId: listV2GenerationComments
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Reviews]
+      tags: [Generations, Reviews]
       summary: Create a generation comment
       operationId: createV2GenerationComment
       requestBody:
@@ -3165,7 +2982,7 @@ paths:
       - $ref: "#/components/parameters/resourceId"
       - $ref: "#/components/parameters/commentId"
     put:
-      tags: [Reviews]
+      tags: [Generations, Reviews]
       summary: Update a generation comment
       operationId: updateV2GenerationComment
       requestBody:
@@ -3176,7 +2993,7 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     delete:
-      tags: [Reviews]
+      tags: [Generations, Reviews]
       summary: Delete a generation comment
       operationId: deleteV2GenerationComment
       responses:
@@ -3226,13 +3043,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Experiments]
+      tags: [Tasks, Experiments]
       summary: List experiments for a task
       operationId: listV2TaskExperiments
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Experiments]
+      tags: [Tasks, Experiments]
       summary: Create an experiment for a task
       operationId: createV2TaskExperiment
       requestBody:
@@ -3246,7 +3063,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Test Cases]
+      tags: [Tasks, Test Cases]
       summary: List test cases for a task
       operationId: listV2TaskTestCases
       responses:
@@ -3255,13 +3072,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Tasks]
+      tags: [Tasks, Metrics]
       summary: List task metrics
       operationId: listV2TaskMetrics
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Tasks]
+      tags: [Tasks, Metrics]
       summary: Create a task metric
       operationId: createV2TaskMetric
       requestBody:
@@ -3275,13 +3092,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Tasks]
+      tags: [Tasks, Metrics]
       summary: List available system metrics
       operationId: listV2SystemMetrics
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     post:
-      tags: [Tasks]
+      tags: [Tasks, Metrics]
       summary: Add a system metric to a task
       operationId: addV2SystemMetric
       requestBody:
@@ -3304,7 +3121,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Tasks]
+      tags: [Tasks, Releases]
       summary: Retrieve task deployment
       operationId: retrieveV2TaskDeployment
       responses:
@@ -3367,24 +3184,6 @@ paths:
             schema: {}
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
-  /v2/testcases/{id}/edit:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags: [Test Cases]
-      summary: Retrieve a test case edit view
-      operationId: editV2TestCase
-      responses:
-        "200": { $ref: "#/components/responses/JSONOK" }
-  /v2/testcases/{id}/delete:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags: [Test Cases]
-      summary: Retrieve a test case delete view
-      operationId: deleteV2TestCaseModal
-      responses:
-        "200": { $ref: "#/components/responses/JSONOK" }
   /v2/testcases/{id}/versions/{version}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -3401,16 +3200,6 @@ paths:
       operationId: deleteV2TestCaseVersion
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
-  /v2/testcases/{id}/versions/{version}/edit:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-      - $ref: "#/components/parameters/testCaseVersion"
-    get:
-      tags: [Test Cases]
-      summary: Retrieve a test case version edit view
-      operationId: editV2TestCaseVersion
-      responses:
-        "200": { $ref: "#/components/responses/JSONOK" }
   /v2/testcases/{id}/versions/{version}/render:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -3430,13 +3219,13 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Tasks]
+      tags: [Metrics]
       summary: Retrieve a metric
       operationId: retrieveV2Metric
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     put:
-      tags: [Tasks]
+      tags: [Metrics]
       summary: Update a metric
       operationId: updateV2Metric
       requestBody:
@@ -3447,29 +3236,11 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
     delete:
-      tags: [Tasks]
+      tags: [Metrics]
       summary: Delete a metric
       operationId: deleteV2Metric
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
-  /v2/metrics/{id}/edit:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags: [Tasks]
-      summary: Retrieve the metric edit view
-      operationId: editV2Metric
-      responses:
-        "200": { $ref: "#/components/responses/JSONOK" }
-  /v2/metrics/{id}/delete:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags: [Tasks]
-      summary: Retrieve the metric delete view
-      operationId: deleteV2MetricModal
-      responses:
-        "200": { $ref: "#/components/responses/JSONOK" }
   /v2/radish/info:
     get:
       tags: [Radish]

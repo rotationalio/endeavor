@@ -30,8 +30,16 @@
       "description": "Test case resources and portable crate export/import"
     },
     {
+      "name": "Metrics",
+      "description": "Task metric definitions and configuration"
+    },
+    {
       "name": "Generations",
       "description": "Generation records linked to experiments or releases"
+    },
+    {
+      "name": "Experiments",
+      "description": "Experiment lifecycle, scoring, and test case assignments"
     },
     {
       "name": "Releases",
@@ -68,6 +76,10 @@
     {
       "name": "Media",
       "description": "Media objects and metadata"
+    },
+    {
+      "name": "Docs",
+      "description": "API documentation and OpenAPI resources"
     },
     {
       "name": "Status",
@@ -658,45 +670,6 @@
         }
       }
     },
-    "/v2/agents/{id}/edit": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Agents"
-        ],
-        "summary": "Retrieve agent edit partial",
-        "description": "Returns the same agent payload as `GET /v2/agents/{id}`.\nWhen negotiated as HTML, renders the edit partial used by the web UI.\n",
-        "operationId": "editV2Agent",
-        "responses": {
-          "200": {
-            "description": "Agent found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Agent"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
     "/v2/environments": {
       "get": {
         "tags": [
@@ -1210,53 +1183,6 @@
         }
       }
     },
-    "/v2/integrations/card": {
-      "get": {
-        "tags": [
-          "Integrations"
-        ],
-        "summary": "Render integration capability card",
-        "description": "Returns the selected integration capability card for the experiment form.",
-        "operationId": "getV2IntegrationCard",
-        "parameters": [
-          {
-            "name": "available_capabilities.integration",
-            "in": "query",
-            "required": true,
-            "description": "Integration ULID",
-            "schema": {
-              "$ref": "#/components/schemas/ULID"
-            }
-          },
-          {
-            "name": "experiment_id",
-            "in": "query",
-            "description": "Draft experiment ULID used to restore selected tools",
-            "schema": {
-              "$ref": "#/components/schemas/ULID"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Integration capability card",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Integration"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          }
-        }
-      }
-    },
     "/v2/integrations/{id}": {
       "parameters": [
         {
@@ -1382,134 +1308,6 @@
         "responses": {
           "200": {
             "description": "Refresh queued"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
-    "/v2/integrations/{id}/oauth/begin": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "post": {
-        "tags": [
-          "Integrations"
-        ],
-        "summary": "Begin integration OAuth",
-        "description": "Starts the browser OAuth connection flow for an integration.",
-        "operationId": "beginV2IntegrationOAuth",
-        "responses": {
-          "202": {
-            "description": "OAuth flow started",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "started"
-                  ],
-                  "properties": {
-                    "started": {
-                      "type": "boolean"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
-    "/v2/integrations/{id}/oauth/cancel": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "post": {
-        "tags": [
-          "Integrations"
-        ],
-        "summary": "Cancel integration OAuth",
-        "description": "Cancels an in-flight browser OAuth connection flow.",
-        "operationId": "cancelV2IntegrationOAuth",
-        "responses": {
-          "200": {
-            "description": "OAuth flow cancellation result",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "cancelled"
-                  ],
-                  "properties": {
-                    "cancelled": {
-                      "type": "boolean"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
-          }
-        }
-      }
-    },
-    "/v2/integrations/{id}/oauth/status": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Integrations"
-        ],
-        "summary": "Get integration OAuth status",
-        "description": "Returns the current phase and authorization URL for an active OAuth flow.",
-        "operationId": "getV2IntegrationOAuthStatus",
-        "responses": {
-          "200": {
-            "description": "OAuth flow status",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -2574,7 +2372,8 @@
       ],
       "get": {
         "tags": [
-          "Providers"
+          "Providers",
+          "Models"
         ],
         "summary": "List models for provider",
         "description": "Returns models whose `provider_id` matches the path provider.\nReturns `404` when the provider does not exist.\nSupports the same pagination query parameters as `GET /v2/models`.\n",
@@ -2624,6 +2423,7 @@
       ],
       "get": {
         "tags": [
+          "Providers",
           "Governance"
         ],
         "summary": "List governance policies for provider",
@@ -3863,85 +3663,10 @@
         }
       }
     },
-    "/v2/oauth/callback/mcp": {
-      "get": {
-        "tags": [
-          "Integrations"
-        ],
-        "summary": "MCP OAuth callback",
-        "description": "Browser OAuth redirect handler for MCP integrations. Does not require authentication.",
-        "operationId": "mcpIntegrationOAuthCallbackV2",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/v2/media/secure/{filename}": {
-      "get": {
-        "tags": [
-          "Media"
-        ],
-        "summary": "Download secure media",
-        "description": "Temporary signed download link for a media file.",
-        "operationId": "downloadSecureMediaV2",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/v2/providers/{id}/edit": {
-      "get": {
-        "tags": [
-          "Providers"
-        ],
-        "summary": "Edit provider form",
-        "description": "HTMX partial for the provider edit modal.",
-        "operationId": "editV2ProviderUI",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/v2/providers/{id}/delete": {
-      "get": {
-        "tags": [
-          "Providers"
-        ],
-        "summary": "Delete provider confirmation",
-        "description": "HTMX partial for the provider delete confirmation modal.",
-        "operationId": "deleteV2ProviderModalUI",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/v2/providers/{id}/credentials/{secret_id}/delete": {
-      "get": {
-        "tags": [
-          "Providers"
-        ],
-        "summary": "Delete provider credential confirmation",
-        "description": "HTMX partial for the provider credential delete confirmation modal.",
-        "operationId": "deleteV2ProviderCredentialModalUI",
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
     "/v2/experiments/{id}/reviews": {
       "get": {
         "tags": [
+          "Experiments",
           "Reviews"
         ],
         "summary": "List experiment reviews",
@@ -4384,7 +4109,8 @@
     "/v2/releases/{id}/generations": {
       "get": {
         "tags": [
-          "Releases"
+          "Releases",
+          "Generations"
         ],
         "summary": "List generations for a release",
         "operationId": "listV2ReleaseGenerations",
@@ -4425,6 +4151,7 @@
     "/v2/tasks/{id}/releases": {
       "get": {
         "tags": [
+          "Tasks",
           "Releases"
         ],
         "summary": "List releases for a task",
@@ -4464,6 +4191,7 @@
       },
       "post": {
         "tags": [
+          "Tasks",
           "Releases"
         ],
         "summary": "Promote an experiment into task releases",
@@ -4509,7 +4237,7 @@
     "/v2/docs": {
       "get": {
         "tags": [
-          "Authentication"
+          "Docs"
         ],
         "summary": "API documentation index",
         "description": "Returns the documentation page for HTML clients or the OpenAPI resource URLs for JSON clients.",
@@ -4540,7 +4268,7 @@
       ],
       "get": {
         "tags": [
-          "Authentication"
+          "Docs"
         ],
         "summary": "Retrieve the OpenAPI document",
         "operationId": "getV2OpenAPI",
@@ -4621,25 +4349,6 @@
         }
       }
     },
-    "/v2/agents/{id}/delete": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Agents"
-        ],
-        "summary": "Retrieve the agent delete view",
-        "operationId": "deleteV2AgentModal",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/JSONOK"
-          }
-        }
-      }
-    },
     "/v2/agents/{id}/tasks": {
       "parameters": [
         {
@@ -4648,6 +4357,7 @@
       ],
       "get": {
         "tags": [
+          "Agents",
           "Tasks"
         ],
         "summary": "List tasks for an agent",
@@ -4660,6 +4370,7 @@
       },
       "post": {
         "tags": [
+          "Agents",
           "Tasks"
         ],
         "summary": "Create a task for an agent",
@@ -4693,6 +4404,7 @@
       ],
       "get": {
         "tags": [
+          "Agents",
           "Test Cases"
         ],
         "summary": "List test cases for an agent",
@@ -4821,6 +4533,7 @@
       ],
       "get": {
         "tags": [
+          "Experiments",
           "Test Cases"
         ],
         "summary": "List test cases for an experiment",
@@ -4833,6 +4546,7 @@
       },
       "post": {
         "tags": [
+          "Experiments",
           "Test Cases"
         ],
         "summary": "Update experiment test cases",
@@ -4860,6 +4574,7 @@
       ],
       "get": {
         "tags": [
+          "Experiments",
           "Reviews"
         ],
         "summary": "List experiment comments",
@@ -4872,6 +4587,7 @@
       },
       "post": {
         "tags": [
+          "Experiments",
           "Reviews"
         ],
         "summary": "Create an experiment comment",
@@ -4902,6 +4618,7 @@
       ],
       "put": {
         "tags": [
+          "Experiments",
           "Reviews"
         ],
         "summary": "Update an experiment comment",
@@ -4922,6 +4639,7 @@
       },
       "delete": {
         "tags": [
+          "Experiments",
           "Reviews"
         ],
         "summary": "Delete an experiment comment",
@@ -4941,7 +4659,8 @@
       ],
       "get": {
         "tags": [
-          "Generations"
+          "Generations",
+          "Metrics"
         ],
         "summary": "List generation metrics",
         "operationId": "listV2GenerationMetrics",
@@ -4987,6 +4706,7 @@
       ],
       "get": {
         "tags": [
+          "Generations",
           "Reviews"
         ],
         "summary": "List generation comments",
@@ -4999,6 +4719,7 @@
       },
       "post": {
         "tags": [
+          "Generations",
           "Reviews"
         ],
         "summary": "Create a generation comment",
@@ -5029,6 +4750,7 @@
       ],
       "put": {
         "tags": [
+          "Generations",
           "Reviews"
         ],
         "summary": "Update a generation comment",
@@ -5049,6 +4771,7 @@
       },
       "delete": {
         "tags": [
+          "Generations",
           "Reviews"
         ],
         "summary": "Delete a generation comment",
@@ -5150,6 +4873,7 @@
       ],
       "get": {
         "tags": [
+          "Tasks",
           "Experiments"
         ],
         "summary": "List experiments for a task",
@@ -5162,6 +4886,7 @@
       },
       "post": {
         "tags": [
+          "Tasks",
           "Experiments"
         ],
         "summary": "Create an experiment for a task",
@@ -5189,6 +4914,7 @@
       ],
       "get": {
         "tags": [
+          "Tasks",
           "Test Cases"
         ],
         "summary": "List test cases for a task",
@@ -5208,7 +4934,8 @@
       ],
       "get": {
         "tags": [
-          "Tasks"
+          "Tasks",
+          "Metrics"
         ],
         "summary": "List task metrics",
         "operationId": "listV2TaskMetrics",
@@ -5220,7 +4947,8 @@
       },
       "post": {
         "tags": [
-          "Tasks"
+          "Tasks",
+          "Metrics"
         ],
         "summary": "Create a task metric",
         "operationId": "createV2TaskMetric",
@@ -5247,7 +4975,8 @@
       ],
       "get": {
         "tags": [
-          "Tasks"
+          "Tasks",
+          "Metrics"
         ],
         "summary": "List available system metrics",
         "operationId": "listV2SystemMetrics",
@@ -5259,7 +4988,8 @@
       },
       "post": {
         "tags": [
-          "Tasks"
+          "Tasks",
+          "Metrics"
         ],
         "summary": "Add a system metric to a task",
         "operationId": "addV2SystemMetric",
@@ -5305,7 +5035,8 @@
       ],
       "get": {
         "tags": [
-          "Tasks"
+          "Tasks",
+          "Releases"
         ],
         "summary": "Retrieve task deployment",
         "operationId": "retrieveV2TaskDeployment",
@@ -5428,44 +5159,6 @@
         }
       }
     },
-    "/v2/testcases/{id}/edit": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Test Cases"
-        ],
-        "summary": "Retrieve a test case edit view",
-        "operationId": "editV2TestCase",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/JSONOK"
-          }
-        }
-      }
-    },
-    "/v2/testcases/{id}/delete": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Test Cases"
-        ],
-        "summary": "Retrieve a test case delete view",
-        "operationId": "deleteV2TestCaseModal",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/JSONOK"
-          }
-        }
-      }
-    },
     "/v2/testcases/{id}/versions/{version}": {
       "parameters": [
         {
@@ -5496,28 +5189,6 @@
         "responses": {
           "204": {
             "$ref": "#/components/responses/NoContent"
-          }
-        }
-      }
-    },
-    "/v2/testcases/{id}/versions/{version}/edit": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        },
-        {
-          "$ref": "#/components/parameters/testCaseVersion"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Test Cases"
-        ],
-        "summary": "Retrieve a test case version edit view",
-        "operationId": "editV2TestCaseVersion",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/JSONOK"
           }
         }
       }
@@ -5560,7 +5231,7 @@
       ],
       "get": {
         "tags": [
-          "Tasks"
+          "Metrics"
         ],
         "summary": "Retrieve a metric",
         "operationId": "retrieveV2Metric",
@@ -5572,7 +5243,7 @@
       },
       "put": {
         "tags": [
-          "Tasks"
+          "Metrics"
         ],
         "summary": "Update a metric",
         "operationId": "updateV2Metric",
@@ -5592,51 +5263,13 @@
       },
       "delete": {
         "tags": [
-          "Tasks"
+          "Metrics"
         ],
         "summary": "Delete a metric",
         "operationId": "deleteV2Metric",
         "responses": {
           "204": {
             "$ref": "#/components/responses/NoContent"
-          }
-        }
-      }
-    },
-    "/v2/metrics/{id}/edit": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Tasks"
-        ],
-        "summary": "Retrieve the metric edit view",
-        "operationId": "editV2Metric",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/JSONOK"
-          }
-        }
-      }
-    },
-    "/v2/metrics/{id}/delete": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/resourceId"
-        }
-      ],
-      "get": {
-        "tags": [
-          "Tasks"
-        ],
-        "summary": "Retrieve the metric delete view",
-        "operationId": "deleteV2MetricModal",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/JSONOK"
           }
         }
       }
