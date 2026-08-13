@@ -1,7 +1,7 @@
 {{ define "copyEndpoint" }}
   {{ if . }}
     <div class="d-flex align-items-center gap-1">
-      <code class="small text-break" title="{{ . }}">{{ truncate . 30 }}</code>
+      <span title="{{ . }}">{{ truncate . 30 }}</span>
       <button class="copy-endpoint-btn btn btn-outline-secondary border-0" type="button" title="Copy Endpoint"
         data-bs-toggle="tooltip" data-bs-placement="bottom">
         <i class="copy-endpoint-icon fas fa-fw fa-copy"></i>
