@@ -101,6 +101,10 @@ func UnmarshalCrate(r io.ReaderAt, size int64) (*TestCaseCrate, error) {
 			continue
 		}
 
+		if skipCrateZipEntry(file.Name) {
+			continue
+		}
+
 		dir, name := path.Split(file.Name)
 		dir = strings.Trim(dir, "/")
 		name = path.Base(name)
@@ -316,4 +320,25 @@ func readZipFile(file *zip.File) ([]byte, error) {
 	}
 	defer rc.Close()
 	return io.ReadAll(rc)
+}
+
+// skipCrateZipEntry reports whether a ZIP member should be ignored during import.
+// OS tools and archive utilities often add metadata files that are not part of the
+// test case crate layout.
+func skipCrateZipEntry(name string) bool {
+	dir, base := path.Split(name)
+	dir = strings.Trim(dir, "/")
+	base = path.Base(base)
+	if base == "" {
+		return true
+	}
+	if dir == "__MACOSX" || strings.HasPrefix(dir, "__MACOSX/") {
+		return true
+	}
+
+	switch base {
+	case ".DS_Store", "Thumbs.db", "desktop.ini", "README.md":
+		return true
+	}
+	return strings.HasPrefix(base, "._")
 }

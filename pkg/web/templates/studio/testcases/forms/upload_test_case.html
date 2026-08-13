@@ -1,26 +1,27 @@
 {{ define "uploadForm" }}
+{{ template "testCasesAlertMessage" (dict "UploadForm" true) }}
 <form
   id="testCaseUploadForm"
   hx-encoding="multipart/form-data"
   hx-post="/v2/testcases/upload"
-  hx-swap="none"
-  hx-vals="js:{task_id: '{{ .ID }}' || document.querySelector('.test-case-task.active')?.dataset.taskId || document.querySelector('#testCasesList')?.dataset.taskId}">
-  <label for="uploadTestCasesForm" class="form-label fw-semibold input-label">Upload Test Cases<span class="text-danger">*</span></label>
-  <div id="uploadTestCasesForm" class="mb-4">
-    <div class="input-group">
+  hx-swap="none">
+  <input type="hidden" name="task_id" value="{{ .ID }}">
+  <div class="mb-4">
+    <label for="tc_upload_file" class="form-label fw-semibold input-label">Upload Test Cases<span class="text-danger">*</span></label>
+    <div id="uploadTestCasesForm" class="input-group">
       <input
         type="file"
         class="form-control"
-        id="file"
+        id="tc_upload_file"
         name="file"
         accept=".zip,application/zip"
         placeholder="Upload a ZIP file with test cases"
-        required
       />
     </div>
+    <p class="error text-danger mt-1" data-error="file"></p>
   </div>
   <div class="d-flex justify-content-end">
-    <button type="submit" class="btn btn-primary">Upload Test Cases</button>
+    <button id="uploadTestCaseBtn" type="submit" class="btn btn-primary">Upload Test Cases</button>
   </div>
 </form>
 {{ end }}

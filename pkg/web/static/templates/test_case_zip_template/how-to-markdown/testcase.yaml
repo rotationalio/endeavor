@@ -1,0 +1,4 @@
+title: How To - Markdown
+description: Example test case with Markdown-formatted text input (text/markdown).
+context: '{"context": "Customer: Priya Nair (starter)\nSubject: How do I export test cases?\nChannel: chat\nProduct: Endeavor Docs\n\nMessage: Looking for steps to download multiple test cases as a ZIP for offline review. No outage — just need documentation."}'
+context_type: text/markdown

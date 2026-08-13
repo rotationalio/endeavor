@@ -2,6 +2,24 @@ import { formValidation, enableSelect2Validation } from "../main.js";
 import { initializeSelect2 } from "../ui/select2.js";
 import { initializeTestCasesTable } from "./datatables.js";
 
+function activeTestCaseTaskID() {
+  return (
+    document.querySelector(".test-case-task.active")?.dataset.taskId ||
+    document.getElementById("testCasesList")?.dataset.taskId ||
+    document.getElementById("testCases")?.dataset.taskId ||
+    ""
+  );
+}
+
+function syncTestCaseTaskID(taskID) {
+  const id = taskID || activeTestCaseTaskID();
+  if (!id) return;
+
+  document.querySelectorAll('#testCaseForm input[name="task_id"], #testCaseUploadForm input[name="task_id"]').forEach((input) => {
+    input.value = id;
+  });
+}
+
 document.addEventListener("htmx:beforeRequest", (event) => {
   const taskButton = event.detail.elt;
   if (!taskButton?.matches(".test-case-task")) return;
@@ -19,6 +37,8 @@ document.addEventListener("htmx:beforeRequest", (event) => {
   document.querySelectorAll(".test-case-task").forEach((button) => {
     button.classList.toggle("active", button === taskButton);
   });
+
+  syncTestCaseTaskID(taskID);
 });
 
 htmx.onLoad((content) => {
@@ -26,8 +46,9 @@ htmx.onLoad((content) => {
   initializeSelect2(content);
 });
 
-document.getElementById('createTestCaseModal')?.addEventListener('shown.bs.modal', function() {
+document.getElementById("createTestCaseModal")?.addEventListener("shown.bs.modal", function () {
   initializeSelect2(this);
+  syncTestCaseTaskID();
 });
 
 document.body.addEventListener("htmx:afterSettle", () => {
@@ -63,12 +84,11 @@ document.body.addEventListener("htmx:confirm", (e) => {
   const form = e.detail.elt.closest('form');
   if (form) {
     const formSelector = `#${form.id}`;
-    // Validate the form and manually trigger the request.
     formValidation(formSelector);
     if ($(formSelector).valid()) {
       e.detail.issueRequest();
     }
   }
 });
-// Enable select2 validation recheck for test case form
+
 enableSelect2Validation("#testCaseForm");

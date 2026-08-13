@@ -138,6 +138,31 @@ func TestRequisitionZipToCrateRoundTrip(t *testing.T) {
 	require.True(t, crateA.Equal(crateB))
 }
 
+// TestUnmarshalCrateSkipsOSMetadata verifies Finder-style ZIP metadata does not break import.
+func TestUnmarshalCrateSkipsOSMetadata(t *testing.T) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	write := func(name string, data []byte) {
+		w, err := zw.Create(name)
+		require.NoError(t, err)
+		_, err = w.Write(data)
+		require.NoError(t, err)
+	}
+
+	write("billing-text/testcase.yaml", []byte("title: Billing Text\ncontext: hello\ncontext_type: text/plain\n"))
+	write("bug-report-json/testcase.yaml", []byte("title: Bug Report\ncontext: {}\ncontext_type: application/json\n"))
+	write("__MACOSX/._billing-text", []byte("junk"))
+	write("__MACOSX/billing-text/._testcase.yaml", []byte("junk"))
+	write("billing-text/.DS_Store", []byte("junk"))
+	write("README.md", []byte("# instructions"))
+	require.NoError(t, zw.Close())
+
+	got, err := requisition.UnmarshalCrate(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	require.NoError(t, err)
+	require.Len(t, got.Cases, 2)
+	require.NotContains(t, got.Cases[0].Files, ".DS_Store")
+}
+
 //=============================================================================
 // Helpers
 //=============================================================================

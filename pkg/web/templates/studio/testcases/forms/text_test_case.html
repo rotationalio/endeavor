@@ -1,6 +1,7 @@
 {{ define "textForm"}}
-<form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none" hx-validate="true"
-hx-vals="js:{task_id: '{{ .ID }}' || document.querySelector('.test-case-task.active')?.dataset.taskId || document.querySelector('#testCasesList')?.dataset.taskId}">
+{{ template "testCasesAlertMessage" . }}
+<form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none">
+  <input type="hidden" name="task_id" value="{{ .ID }}">
   <div class="mb-4">
     <label for="title" class="form-label fw-semibold input-label">Name<span class="text-danger">*</span></label>
     <input type="text" required id="title" name="title" class="form-control input-box" placeholder="Test Case 1" />
@@ -22,7 +23,7 @@ hx-vals="js:{task_id: '{{ .ID }}' || document.querySelector('.test-case-task.act
   <textarea id="context" name="context" class="form-control input-box" rows="6" required
       placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"></textarea>
     <p id="input_help_text" class="form-text">Enter a valid JSON object</p>
-    <p class="error text-danger mt-1" data-error></p>
+    <p class="error text-danger mt-1" data-error="context"></p>
   </div>
   <!-- TODO: Display all context type selection options -->
    <div class="mb-4">
