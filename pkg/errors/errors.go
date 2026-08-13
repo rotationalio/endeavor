@@ -108,6 +108,7 @@ var (
 	// Gyro errors
 	ErrGyroNotInitialized      = errors.New("gyro has not been initialized")
 	ErrCannotExecuteExperiment = errors.New("missing required resources to execute experiment")
+	ErrNoReleaseID             = errors.New("a non-zero release id is required")
 
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
