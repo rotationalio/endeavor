@@ -1,6 +1,6 @@
 import { formValidation } from "../../main.js";
 
-document.body.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
   const connectServerForm = "#connectServerForm";
   if (document.querySelector(connectServerForm)) {
     formValidation(connectServerForm);
