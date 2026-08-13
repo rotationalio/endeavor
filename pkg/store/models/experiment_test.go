@@ -29,6 +29,51 @@ func (s *modelSuite) TestExperimentCRUDConformance() {
 	})
 }
 
+func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
+	experiment := suite.NewExperiment()
+	experiment.Model = &Model{Slug: "openrouter/model"}
+	task, err := experiment.Horizon()
+	require.NoError(t, err)
+	require.Equal(t, "openrouter/model", task.Model.Slug)
+}
+
+func TestExperiment_HorizonRequiresModel(t *testing.T) {
+	experiment := suite.NewExperiment()
+	_, err := experiment.Horizon()
+	require.ErrorIs(t, err, errors.ErrMissingModel)
+}
+
+type stubHorizonLoader struct {
+	task   *Task
+	model  *Model
+	schema *Schema
+}
+
+func (s stubHorizonLoader) RetrieveTask(any) (*Task, error) { return s.task, nil }
+func (s stubHorizonLoader) RetrieveModel(any) (*Model, error) {
+	return s.model, nil
+}
+func (s stubHorizonLoader) RetrieveSchema(any) (*Schema, error) { return s.schema, nil }
+
+func TestExperiment_AttachHorizonLoadsAssociations(t *testing.T) {
+	experiment := suite.NewExperiment()
+	experiment.ModelID = ulid.NullULID{ULID: suite.MockULID, Valid: true}
+	loader := stubHorizonLoader{
+		task:  &Task{Name: "Task", Slug: "task"},
+		model: &Model{Slug: "openrouter/model"},
+	}
+
+	require.NoError(t, experiment.AttachHorizon(loader))
+	require.Equal(t, loader.task, experiment.Task)
+	require.Equal(t, loader.model, experiment.Model)
+}
+
+func TestExperiment_AttachHorizonRequiresModel(t *testing.T) {
+	experiment := suite.NewExperiment()
+	experiment.ModelID = ulid.NullULID{}
+	require.ErrorIs(t, experiment.AttachHorizon(stubHorizonLoader{}), errors.ErrMissingModel)
+}
+
 func TestExperiment_ValidateInvalid(t *testing.T) {
 	t.Run("MissingName", func(t *testing.T) {
 		experiment := &Experiment{

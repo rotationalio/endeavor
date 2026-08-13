@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -12,6 +13,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -22,6 +24,7 @@ import (
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 const (
@@ -118,8 +121,7 @@ func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *error
 		if experiment, err = tx.RetrieveExperiment(experimentIdentifier); err != nil {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
-
-		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+		if horizon, err = marshalReleaseHorizon(tx, experiment); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
@@ -234,6 +236,8 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 	var (
 		err      error
 		taskID   any
+		task     *models.Task
+		agent    *models.Agent
 		releases []*models.Release
 		out      *api.ReleaseList
 	)
@@ -248,6 +252,13 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if task, err = tx.RetrieveTask(taskID); err != nil {
+			return err
+		}
+		if agent, err = tx.RetrieveAgent(task.AgentID); err != nil {
+			return err
+		}
+
 		var cursor tidal.Cursor[*models.Release]
 		if cursor, err = tx.ListReleasesForTask(taskID, in.Filter(DefaultListOrder)); err != nil {
 			return err
@@ -267,6 +278,9 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	out = api.NewReleaseList(releases, &in.PageQuery)
+	for _, release := range out.Releases {
+		setReleaseHorizonEndpoint(release, agent, task)
+	}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -290,7 +304,10 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out := &api.ReleasesOptions{TaskID: c.Param("id")}
+	out := &api.ReleasesOptions{
+		TaskID:       c.Param("id"),
+		ExperimentID: strings.TrimSpace(c.Query("experiment_id")),
+	}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
 			return s.ReplyStoreError(err, resource.Environment)
@@ -310,6 +327,42 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
 		}
 
+		var nextVersion semver.Version
+		if nextVersion, err = tx.NextTaskReleaseVersion(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+		out.NextVersion = nextVersion.String()
+
+		if out.ExperimentID == "" {
+			return nil
+		}
+
+		var selectedID any
+		if uid, perr := ulid.Parse(out.ExperimentID); perr == nil {
+			selectedID = uid
+		} else {
+			selectedID = out.ExperimentID
+		}
+
+		var selected *models.Experiment
+		if selected, err = tx.RetrieveExperiment(selectedID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		var taskULID ulid.ULID
+		if taskULID, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+		if selected.TaskID != taskULID {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "experiment does not belong to this task")
+		}
+
+		for _, exp := range out.Experiments {
+			if exp.ID == selected.ID {
+				return nil
+			}
+		}
+		out.Experiments = append([]*api.Experiment{api.NewExperiment(selected)}, out.Experiments...)
 		return nil
 	}); err != nil {
 		return err.(*errors.HTTPError)
@@ -366,7 +419,7 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 		}
 
 		var horizon []byte
-		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+		if horizon, err = marshalReleaseHorizon(tx, experiment); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
@@ -580,6 +633,41 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 
 	c.JSON(http.StatusNoContent, nil)
 	return nil
+}
+
+// marshalReleaseHorizon loads experiment associations and serializes the
+// immutable Horizon snapshot stored on a Release.
+func marshalReleaseHorizon(tx *store.Txn, experiment *models.Experiment) ([]byte, error) {
+	if err := experiment.AttachHorizon(tx); err != nil {
+		return nil, err
+	}
+	task, err := experiment.Horizon()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(task)
+}
+
+// setReleaseHorizonEndpoint fills the versioned Horizon API URL for a release.
+func setReleaseHorizonEndpoint(release *api.Release, agent *models.Agent, task *models.Task) {
+	if release == nil || agent == nil || task == nil {
+		return
+	}
+
+	route := endpoints.HorizonRoute{
+		AgentSlug: agent.Slug,
+		AgentID:   agent.ID,
+		TaskSlug:  task.Slug,
+		TaskID:    task.ID,
+	}
+	if !release.Version.IsZero() {
+		version := release.Version
+		route.Version = &version
+	}
+	if release.Environment != nil {
+		route.Environment = release.Environment.Slug
+	}
+	release.Endpoint = route.URL()
 }
 
 // attachReleaseAssociations loads environment and experiment names for UI tables.

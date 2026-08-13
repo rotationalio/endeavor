@@ -70,6 +70,16 @@ func (r HorizonRoute) EnvironmentConfig() *Environment {
 	return &Environment{Name: r.Environment, Default: isDefault}
 }
 
+// URL returns the canonical Horizon API URL for this route, or the empty string
+// if the endpoint cannot be constructed (for example when the base URL is unset).
+func (r HorizonRoute) URL() string {
+	ep, err := NewHorizon(r)
+	if err != nil {
+		return ""
+	}
+	return ep.String()
+}
+
 // NewHorizon builds an [Endpoint] from a [HorizonRoute] for Horizon task routes
 // (POST /api/:agent/:task and POST /api/:environment/:agent/:task). Default-environment
 // detection uses the name configured by [SetDefaultHorizonEnv].

@@ -147,6 +147,15 @@ func (r *Release) IsRetired() bool {
 	return r != nil && r.RetiredOn.Valid && !r.RetiredOn.Time.IsZero()
 }
 
+// ExperimentDeployState describes whether an experiment is live and which
+// release to retire or re-deploy. A zero LiveReleaseID and RedeployReleaseID
+// means the experiment has never been deployed.
+type ExperimentDeployState struct {
+	Live              bool      // True when the experiment has a live (deployed, not retired) release.
+	LiveReleaseID     ulid.ULID // Most recently deployed live release to retire.
+	RedeployReleaseID ulid.ULID // Most recently retired release to re-activate when not live.
+}
+
 // Compare provides a stable total ordering over all persisted Release fields.
 func (r *Release) Compare(other *Release) int {
 	if r == nil || other == nil {

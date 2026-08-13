@@ -166,6 +166,34 @@ func TestSetDefaultHorizonEnv(t *testing.T) {
 	})
 }
 
+// TestHorizonRouteURL verifies URL returns the canonical latest and versioned
+// Horizon paths for default and non-default environments.
+func TestHorizonRouteURL(t *testing.T) {
+	withTestBase(t, func() {
+		ver := semver.MustParse("1.2.3")
+
+		require.Equal(t,
+			"https://testing.example.com:9001/api/agent-slug/task-slug",
+			endpoints.HorizonRoute{
+				Environment: "production",
+				AgentSlug:   "agent-slug",
+				TaskSlug:    "task-slug",
+			}.URL(),
+		)
+		require.Equal(t,
+			"https://testing.example.com:9001/api/staging/agent-slug/task-slug/1.2.3",
+			endpoints.HorizonRoute{
+				Environment: "staging",
+				AgentSlug:   "agent-slug",
+				TaskSlug:    "task-slug",
+				Version:     &ver,
+			}.URL(),
+		)
+	})
+
+	require.Empty(t, endpoints.HorizonRoute{AgentSlug: "agent-slug", TaskSlug: "task-slug"}.URL())
+}
+
 // TestParseHorizonURL_roundTrip verifies ParseHorizonURL can rebuild an endpoint from
 // a URL produced by NewHorizon.
 func TestParseHorizonURL_roundTrip(t *testing.T) {

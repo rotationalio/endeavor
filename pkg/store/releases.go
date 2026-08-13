@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 // Retrieves deployed (and non-retired) releases.
@@ -265,6 +266,100 @@ func (tx *Txn) ListReleasesForTask(taskIDorSlug any, filter *filter.Filter) (_ t
 	}
 
 	return crud.Releases.List(tx.Tx, filter.And("task_id", tidal.Eq, taskID))
+}
+
+// NextTaskReleaseVersion returns the next unused minor version for the task.
+// It uses the highest semantic version among all of the task's releases,
+// including retired ones, then increments the minor (e.g. 1.0.0 -> 1.1.0).
+// When the task has no releases, it returns 1.0.0.
+func (tx *Txn) NextTaskReleaseVersion(taskIDorSlug any) (semver.Version, error) {
+	cursor, err := tx.ListReleasesForTask(taskIDorSlug, &filter.Filter{})
+	if err != nil {
+		return semver.Version{}, err
+	}
+	defer cursor.CloseRows()
+
+	releases, err := cursor.List()
+	if err != nil {
+		return semver.Version{}, err
+	}
+
+	next := semver.Version{Major: 1}
+	if len(releases) == 0 {
+		return next, nil
+	}
+
+	var latest semver.Version
+	for i, release := range releases {
+		if i == 0 || release.Version.Compare(latest) > 0 {
+			latest = release.Version
+		}
+	}
+	latest.Minor++
+	latest.Patch = 0
+	latest.PreRelease = ""
+	latest.BuildMeta = ""
+	return latest, nil
+}
+
+// ExperimentDeployState reports whether the experiment is live and which
+// release to retire or re-deploy. A zero LiveReleaseID and RedeployReleaseID
+// means the experiment has never been deployed.
+func (tx *Txn) ExperimentDeployState(experimentID ulid.ULID) (models.ExperimentDeployState, error) {
+	var state models.ExperimentDeployState
+	if experimentID.IsZero() {
+		return state, nil
+	}
+
+	cursor, err := tx.ListReleases(filter.Where("experiment_id", filter.Eq, experimentID))
+	if err != nil {
+		return state, err
+	}
+	defer cursor.CloseRows()
+
+	releases, err := cursor.List()
+	if err != nil {
+		return state, err
+	}
+
+	var latestLive, latestRetired *models.Release
+	for _, release := range releases {
+		if release.IsDeployed() {
+			if latestLive == nil || releaseTimestampIsNewer(release.DeployedOn, latestLive.DeployedOn, release, latestLive) {
+				latestLive = release
+			}
+			continue
+		}
+		if !release.IsRetired() {
+			continue
+		}
+		if latestRetired == nil || releaseTimestampIsNewer(release.RetiredOn, latestRetired.RetiredOn, release, latestRetired) {
+			latestRetired = release
+		}
+	}
+
+	if latestLive != nil {
+		state.Live = true
+		state.LiveReleaseID = latestLive.ID
+		return state, nil
+	}
+	if latestRetired != nil {
+		state.RedeployReleaseID = latestRetired.ID
+	}
+	return state, nil
+}
+
+func releaseTimestampIsNewer(candidateAt, currentAt sql.NullTime, candidate, current *models.Release) bool {
+	if candidateAt.Time.After(currentAt.Time) {
+		return true
+	}
+	if candidateAt.Time.Before(currentAt.Time) {
+		return false
+	}
+	if c := candidate.Created.Compare(current.Created); c != 0 {
+		return c > 0
+	}
+	return candidate.Version.Compare(current.Version) > 0
 }
 
 // RetrieveRelease retrieves a Release by ID within the transaction.

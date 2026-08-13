@@ -234,10 +234,19 @@
                   <p class="text-muted mb-0">Click the Deploy button to configure deployment to staging or production environments.</p>
                 </div>
                 <div>
-                  <button type="button" class="btn btn-success" data-bs-toggle="modal" hx-get="/v2/tasks/{{ $taskID }}/releases/options" hx-target="#deployTaskModalContent" hx-swap="innerHTML"
-                    data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
-                    <i class="fas fa-fw fa-rocket"></i> Deploy
-                  </button>
+                  {{ if $.HasDeployableExperiments }}
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" hx-get="/v2/tasks/{{ $taskID }}/releases/options" hx-target="#deployTaskModalContent" hx-swap="innerHTML"
+                      data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
+                      <i class="fas fa-fw fa-rocket"></i> Deploy
+                    </button>
+                  {{ else }}
+                    <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left"
+                      title="All experiments for this task have already been deployed">
+                      <button type="button" class="btn btn-success" disabled aria-disabled="true" style="pointer-events: none;">
+                        <i class="fas fa-fw fa-rocket"></i> Deploy
+                      </button>
+                    </span>
+                  {{ end }}
                 </div>
               {{ end }}
             </div>

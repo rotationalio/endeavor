@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -210,9 +211,56 @@ func (e *Experiment) Clone() *Experiment {
 	return clone
 }
 
-// Converts the experiment into a horizon task for execution by the Horizon runner and
-// configuration of a Task Release for deployment.
-func (e *Experiment) Horizon() *horizon.Task {
+// HorizonLoader retrieves the Task, Model, and schema associations used by
+// [Experiment.Horizon].
+type HorizonLoader interface {
+	RetrieveTask(ulidOrSlug any) (*Task, error)
+	RetrieveModel(ulidOrSlug any) (*Model, error)
+	RetrieveSchema(ulidOrSlug any) (*Schema, error)
+}
+
+// AttachHorizon loads the Task, Model, and schema associations used by
+// [Experiment.Horizon]. The experiment must have a model; otherwise
+// [errors.ErrMissingModel] is returned.
+func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
+	if e == nil {
+		return errors.ErrMissingModel
+	}
+
+	if e.Task == nil && !e.TaskID.IsZero() {
+		if e.Task, err = loader.RetrieveTask(e.TaskID); err != nil {
+			return err
+		}
+	}
+
+	if e.Model == nil {
+		if !e.ModelID.Valid || e.ModelID.ULID.IsZero() {
+			return errors.ErrMissingModel
+		}
+		if e.Model, err = loader.RetrieveModel(e.ModelID.ULID); err != nil {
+			return err
+		}
+	}
+
+	if e.InputSchema == nil && e.InputSchemaID.Valid && !e.InputSchemaID.ULID.IsZero() {
+		if e.InputSchema, err = loader.RetrieveSchema(e.InputSchemaID.ULID); err != nil {
+			return err
+		}
+	}
+
+	if e.OutputSchema == nil && e.OutputSchemaID.Valid && !e.OutputSchemaID.ULID.IsZero() {
+		if e.OutputSchema, err = loader.RetrieveSchema(e.OutputSchemaID.ULID); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// Horizon converts the experiment into a frozen Horizon task for execution and
+// release snapshots. The experiment's associated Model must be loaded so the
+// provider model slug is copied onto the task.
+func (e *Experiment) Horizon() (*horizon.Task, error) {
 	// Always use the experiment ID to populate the horizon task ID.
 	// Task Releases will get their own own IDs to link back to the database.
 	task := &horizon.Task{
@@ -256,14 +304,13 @@ func (e *Experiment) Horizon() *horizon.Task {
 		task.Output = e.OutputSchema.Horizon()
 	}
 
-	// NOTE: Model should never be nil otherwise horizon will not execute.
-	if e.Model != nil {
-		task.Model.Slug = e.Model.Slug
-
-		if e.Parameters.Valid {
-			task.Model.Params = make(map[string]any)
-			_ = e.Parameters.JSONB.UnmarshalTo(&task.Model.Params)
-		}
+	if e.Model == nil || strings.TrimSpace(e.Model.Slug) == "" {
+		return nil, errors.ErrMissingModel
+	}
+	task.Model.Slug = e.Model.Slug
+	if e.Parameters.Valid {
+		task.Model.Params = make(map[string]any)
+		_ = e.Parameters.JSONB.UnmarshalTo(&task.Model.Params)
 	}
 
 	// NOTE: Prompts should never be nil otherwise horizon will not execute.
@@ -275,7 +322,7 @@ func (e *Experiment) Horizon() *horizon.Task {
 	// TODO: the m2m join needs to be available for this method.
 	// TODO: implement capabilities on horizon.
 
-	return task
+	return task, nil
 }
 
 //=============================================================================
