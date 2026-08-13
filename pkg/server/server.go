@@ -67,6 +67,7 @@ type Server struct {
 	store             *store.Store // TODO: create a store.Get() like config.Get()
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
+	releaseExecutor   ReleaseExecutor
 	url               *url.URL
 }
 

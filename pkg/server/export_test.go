@@ -10,7 +10,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/server/horizon"
+	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	serverhorizon "go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 )
 
@@ -50,6 +52,39 @@ func (s *Server) Store() *store.Store {
 // HTTPHandler returns the root [http.Handler] (the [gin.Engine]) for in-process tests.
 func (s *Server) HTTPHandler() http.Handler {
 	return s.router
+}
+
+// NewHorizonRouteTestServer creates a minimal server for route registration tests.
+func NewHorizonRouteTestServer() *Server {
+	return &Server{
+		router:       gin.New(),
+		authenticate: func(c *gin.Context) { c.Next() },
+	}
+}
+
+// RegisterHorizonRoutes exposes Horizon route registration to external tests.
+func RegisterHorizonRoutes(s *Server) error {
+	return s.registerHorizonRoutes()
+}
+
+// NewHandlerTestServer creates a minimal server for release handler tests.
+func NewHandlerTestServer(st *store.Store) *Server {
+	return &Server{store: st}
+}
+
+// DecodeTaskInputForTest exposes task input decoding to external tests.
+func DecodeTaskInputForTest(c *gin.Context) (*horizon.Input, *endeavorerrors.HTTPError) {
+	return decodeTaskInput(c)
+}
+
+// WriteTaskResultForTest exposes task result writing to external tests.
+func WriteTaskResultForTest(c *gin.Context, result *horizon.Result) *endeavorerrors.HTTPError {
+	return writeTaskResult(c, result)
+}
+
+// SetReleaseExecutor replaces release execution for HTTP integration tests.
+func SetReleaseExecutor(s *Server, executor ReleaseExecutor) {
+	s.releaseExecutor = executor
 }
 
 // Routes returns the registered routes for server integration tests.
@@ -110,6 +145,6 @@ func SetTaskZIPPath(s *Server, path string) {
 }
 
 // TaskRouteDispatch returns the current task route dispatch map for tests.
-func TaskRouteDispatch(s *Server) map[string]horizon.Handler {
+func TaskRouteDispatch(s *Server) map[string]serverhorizon.Handler {
 	return s.taskRouteDispatch
 }

@@ -21,6 +21,11 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+// ReleaseExecutor executes a persisted release and returns its Horizon result.
+// The server uses Gyro by default; tests may replace it to isolate HTTP routing
+// and request/response handling from inference execution.
+type ReleaseExecutor func(context.Context, *horizon.Input, *models.Release) (*horizon.Result, error)
+
 // ExecuteRelease resolves a persisted release from a Horizon task path, executes it
 // with Gyro, and writes the task result to the response.
 func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *endeavorerrors.HTTPError) {
@@ -45,7 +50,11 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 	}
 
 	// TODO: Accept a webhook callback for asynchronous task execution
-	if result, err = gyro.ExecuteRelease(ctx, input, release); err != nil {
+	executor := s.releaseExecutor
+	if executor == nil {
+		executor = gyro.ExecuteRelease
+	}
+	if result, err = executor(ctx, input, release); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "task execution failed")
 	}
 
