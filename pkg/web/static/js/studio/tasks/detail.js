@@ -38,7 +38,4 @@ document.body.addEventListener("htmx:afterSettle", () => {
   }
 });
 
-// jQuery Validate only re-checks a field on native focus/blur/keyup/click events, none of
-// which Select2 surfaces on the underlying element. Without this, the context-type required
-// error can only be evaluated on submit and never clears after a valid selection.
 enableSelect2Validation("#testCaseForm");
