@@ -29,6 +29,20 @@ func (s *modelSuite) TestExperimentCRUDConformance() {
 	})
 }
 
+func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
+	experiment := suite.NewExperiment()
+	experiment.Model = &Model{Slug: "openrouter/model"}
+	task, err := experiment.Horizon()
+	require.NoError(t, err)
+	require.Equal(t, "openrouter/model", task.Model.Slug)
+}
+
+func TestExperiment_HorizonRequiresModel(t *testing.T) {
+	experiment := suite.NewExperiment()
+	_, err := experiment.Horizon()
+	require.ErrorIs(t, err, errors.ErrMissingModel)
+}
+
 func TestExperiment_ValidateInvalid(t *testing.T) {
 	t.Run("MissingName", func(t *testing.T) {
 		experiment := &Experiment{

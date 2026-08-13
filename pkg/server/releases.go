@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -118,8 +119,7 @@ func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *error
 		if experiment, err = tx.RetrieveExperiment(experimentIdentifier); err != nil {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
-
-		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+		if horizon, err = marshalReleaseHorizon(tx, experiment); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
@@ -247,7 +247,18 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
 	}
 
+	var (
+		task  *models.Task
+		agent *models.Agent
+	)
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if task, err = tx.RetrieveTask(taskID); err != nil {
+			return err
+		}
+		if agent, err = tx.RetrieveAgent(task.AgentID); err != nil {
+			return err
+		}
+
 		var cursor tidal.Cursor[*models.Release]
 		if cursor, err = tx.ListReleasesForTask(taskID, in.Filter(DefaultListOrder)); err != nil {
 			return err
@@ -267,6 +278,9 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 	}
 
 	out = api.NewReleaseList(releases, &in.PageQuery)
+	for _, release := range out.Releases {
+		setReleaseHorizonEndpoint(release, agent, task)
+	}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -366,7 +380,7 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 		}
 
 		var horizon []byte
-		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+		if horizon, err = marshalReleaseHorizon(tx, experiment); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
@@ -580,6 +594,41 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 
 	c.JSON(http.StatusNoContent, nil)
 	return nil
+}
+
+// marshalReleaseHorizon loads experiment associations and serializes the
+// immutable Horizon snapshot stored on a Release.
+func marshalReleaseHorizon(tx *store.Txn, experiment *models.Experiment) ([]byte, error) {
+	if err := tx.AttachExperimentHorizon(experiment); err != nil {
+		return nil, err
+	}
+	task, err := experiment.Horizon()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(task)
+}
+
+// setReleaseHorizonEndpoint fills the versioned Horizon API URL for a release.
+func setReleaseHorizonEndpoint(release *api.Release, agent *models.Agent, task *models.Task) {
+	if release == nil || agent == nil || task == nil {
+		return
+	}
+
+	route := endpoints.HorizonRoute{
+		AgentSlug: agent.Slug,
+		AgentID:   agent.ID,
+		TaskSlug:  task.Slug,
+		TaskID:    task.ID,
+	}
+	if !release.Version.IsZero() {
+		version := release.Version
+		route.Version = &version
+	}
+	if release.Environment != nil {
+		route.Environment = release.Environment.Slug
+	}
+	release.Endpoint = route.URL()
 }
 
 // attachReleaseAssociations loads environment and experiment names for UI tables.

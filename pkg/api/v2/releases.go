@@ -33,6 +33,7 @@ type Release struct {
 	IsRetired     bool           `json:"is_retired"`
 	Experiment    *Experiment    `json:"experiment,omitempty"`
 	Environment   *Environment   `json:"environment,omitempty"`
+	Endpoint      string         `json:"endpoint,omitempty"`
 }
 
 // ReleaseList is the paginated list response for releases.

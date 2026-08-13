@@ -49,7 +49,7 @@
                                     <td>&mdash;</td>
                                     <td>&mdash;</td>
                                 {{ end }}
-                                <td>{{ if .Endpoint }}{{ .Endpoint }}{{ else }}&mdash;{{ end }}</td>
+                                <td>{{ if .Endpoint }}<code class="small text-break user-select-all">{{ .Endpoint }}</code>{{ else }}&mdash;{{ end }}</td>
                             </tr>
                         {{ end }}
                     </tbody>
