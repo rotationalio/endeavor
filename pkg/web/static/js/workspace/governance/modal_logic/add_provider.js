@@ -1,3 +1,7 @@
+import { enableSelect2Validation, formValidation } from "../../../main.js";
+
+const addProviderForm = "#addProviderForm"; 
+
 // Show only the selected authentication fields and validate active inputs.
 const updateAuthFields = (authTypeSelect) => {
   document.querySelectorAll("[data-provider-auth-type]").forEach((container) => {
@@ -12,7 +16,7 @@ const updateAuthFields = (authTypeSelect) => {
 
 // Clear the last connectivity result whenever provider configuration changes.
 document.body.addEventListener("change", (event) => {
-  if (!event.target.closest("#addProviderForm")) return;
+  if (!event.target.closest(addProviderForm)) return;
 
   const testConnectionResult = document.getElementById("testConnectionResult");
   if (testConnectionResult) {
@@ -36,7 +40,7 @@ document.body.addEventListener("change", (event) => {
     updateAuthFields(event.target);
   }
   if (event.target.id !== "providerName") return;
-  if (!event.target.closest("#addProviderForm")) return;
+  if (!event.target.closest(addProviderForm)) return;
 
   const providerSelect = event.target;
   const inputContainer = document.getElementById("providerInputContainer");
@@ -58,18 +62,19 @@ document.body.addEventListener("change", (event) => {
   htmx.trigger(providerSelect, "provider-type-change");
 });
 
-// Bind password visibility controls after HTMX inserts the provider form.
-document.body.addEventListener("htmx:afterSettle", (event) => {
-  event.target.querySelectorAll(".toggleProviderPasswordButton").forEach((button) => {
-    if (button.dataset.passwordLogicBound === "true") return;
-    button.dataset.passwordLogicBound = "true";
-    button.addEventListener("click", toggleProviderPassword);
-  });
+
+document.body.addEventListener("htmx:afterSettle", () => {
+  // Validate add provider form.
+  if (document.querySelector(addProviderForm)) {
+    formValidation(addProviderForm);
+  }
 });
 
 // Toggle a password field between masked and visible text.
-function toggleProviderPassword(event) {
-  const button = event.currentTarget;
+document.body.addEventListener("click", (event) => {
+  const button = event.target.closest(".toggleProviderPasswordButton");
+  if (!button) return;
+
   const input = document.getElementById(button.dataset.passwordTarget);
   const icon = button.querySelector("i");
   if (!input || !icon) return;
@@ -78,4 +83,7 @@ function toggleProviderPassword(event) {
   input.type = isPasswordType ? "text" : "password";
   icon.classList.toggle("fa-eye", isPasswordType);
   icon.classList.toggle("fa-eye-slash", !isPasswordType);
-}
+});
+
+// Enable select2 validation recheck for add provider form.
+enableSelect2Validation("#addProviderForm");

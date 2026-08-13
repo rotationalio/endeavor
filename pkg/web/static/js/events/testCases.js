@@ -9,7 +9,6 @@ export function initializeTestCaseModalEvents() {
       const createTestCaseModal = bootstrap.Modal.getInstance(document.getElementById("createTestCaseModal"));
       createTestCaseModal.hide();
       elt.reset();
-      $(elt).find("select.select2").val(null).trigger("change");
       clearFormErrors(elt);
     }
   });
