@@ -209,6 +209,21 @@ type TaskEnvironments struct {
 	Environments []*TaskDeploymentInfo `json:"environments"`
 }
 
+// LiveEnvironments returns the names of environments with a live deployment.
+func (t *TaskEnvironments) LiveEnvironments() []string {
+	if t == nil {
+		return nil
+	}
+
+	names := make([]string, 0, len(t.Environments))
+	for _, env := range t.Environments {
+		if env != nil && env.Status == "Live" && env.Environment != "" {
+			names = append(names, env.Environment)
+		}
+	}
+	return names
+}
+
 // TaskDeploymentInfo displays the "deployment configuration" for a task, namely the current Release
 // deployed for each environment defined for the system.
 type TaskDeploymentInfo struct {

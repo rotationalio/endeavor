@@ -396,6 +396,8 @@ func (s *Server) setupRoutes() (err error) {
 			releases.DELETE("/:id", Handler("api.v2.deleteRelease", s.DeleteRelease))
 			releases.GET("/:id/generations", Handler("api.v2.listReleaseGenerations", s.ListReleaseGenerations))
 			releases.POST("/:id/clone", Handler("api.v2.cloneRelease", s.CloneRelease))
+			releases.POST("/:id/deploy", Handler("api.v2.deployRelease", s.DeployRelease))
+			releases.POST("/:id/retire", Handler("api.v2.retireRelease", s.RetireRelease))
 		}
 
 		licenses := v2a.Group("/licenses")

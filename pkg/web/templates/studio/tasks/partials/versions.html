@@ -1,40 +1,75 @@
-{{ with .TaskVersionList }}
+{{ with .ReleaseList }}
 
 <div class="card mb-4">
   <div class="card-body">
-    <h3 class="card-title">Version History</h3>
-    <p class="text-muted">All promoted versions of this task and the environments they are active in.</p>
+    <h3 class="card-title">Release History</h3>
+    <p class="text-muted">Every release of this task and the environment it is deployed to.</p>
     <table class="table">
             <thead>
                 <tr>
                     <th scope="col">Version</th>
-                    <th scope="col">Promoted From</th>
-                    <th scope="col">Model</th>
-                    <th scope="col">Promoted Date</th>
-                    <th scope="col">Environments</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Experiment</th>
+                    <th scope="col">Model</th>
+                    <th scope="col">Environment</th>
+                    <th scope="col">Promoted Date</th>
+                    <th scope="col">API Endpoint</th>
                     <th scope="col">Actions</th>
                 </tr>
             </thead>
-            {{ if .Versions }}
+            {{ if .Releases }}
                 <tbody>
-                    {{ range .Versions }}
+                    {{ range .Releases }}
                         <tr>
                             <td>{{ if .Version }}{{ .Version }}{{ else }}&mdash;{{ end }}</td>
-                            <td>{{ if .Experiment }}{{ .Experiment.Name }}{{ else }}&mdash;{{ end }}</td>
-                            <td>{{ if .Model }}{{ .Model }}{{ else }}&mdash;{{ end }}</td>
-                            <td>{{ if .Created }}{{ .Created }}{{ else }}&mdash;{{ end }}</td>
                             <td>
-                                {{ if .Environments }}
-                                    {{ range .Environments }}
-                                        <span class="badge badge-subtle-secondary">{{ .Environment }}</span>
+                                {{ if .IsDeployed }}
+                                    <span class="badge badge-subtle-success">{{ .Status }}</span>
+                                {{ else if .IsRetired }}
+                                    <span class="badge badge-subtle-secondary">{{ .Status }}</span>
+                                {{ else }}
+                                    <span class="badge badge-subtle-secondary">{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</span>
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if .Experiment }}
+                                    {{ if .Experiment.Slug }}
+                                        <a href="/experiments/{{ .Experiment.Slug }}" class="text-decoration-none">{{ .Experiment.Name }}</a>
+                                    {{ else }}
+                                        {{ .Experiment.Name }}
                                     {{ end }}
                                 {{ else }}
                                     &mdash;
                                 {{ end }}
                             </td>
-                            <!-- TODO: Style the task version status. -->
-                            <td>{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
+                            <td>
+                                {{ if and .Experiment .Experiment.ModelName }}
+                                    {{ if not .Experiment.ModelID.IsZero }}
+                                        <a href="/registry/{{ .Experiment.ModelID }}" class="text-decoration-none">{{ .Experiment.ModelName }}</a>
+                                    {{ else }}
+                                        {{ .Experiment.ModelName }}
+                                    {{ end }}
+                                {{ else }}
+                                    &mdash;
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if .Environment }}
+                                    {{ .Environment.Name }}
+                                {{ else if not .EnvironmentID.IsZero }}
+                                    {{ .EnvironmentID }}
+                                {{ else }}
+                                    &mdash;
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if not .DeployedOn.IsZero }}
+                                    {{ .DeployedOn.Local.Format "Jan 02, 2006" }}
+                                {{ else }}
+                                    &mdash;
+                                {{ end }}
+                            </td>
+                            <td>&mdash;</td>
                             <td>
                                 <div class="card-actions">
                                     <div class="dropdown position-relative">
@@ -43,27 +78,32 @@
                                             <i class="fas fa-fw fa-ellipsis-h"></i>
                                         </a>
                                         <div class="dropdown-menu dropdown-menu-end">
-                                            <!-- Commenting these out for now as these are not implemented yet.
-                                            <button type="button" class="dropdown-item">
-                                                <i class="align-middle fas fa-fw fa-check"></i>
-                                                <span class="align-middle">Set as Active Version</span>
-                                            </button>
-                                            <button type="button" class="dropdown-item">
-                                                <i class="align-middle fas fa-fw fa-arrow-up"></i>
-                                                <span class="align-middle">Promote to Environment...</span>
-                                            </button>
-                                            -->
                                             <a class="dropdown-item"
-                                                href="/generations?task_version_id={{ .ID }}&page_size=1000">
+                                                href="/generations?release_id={{ .ID }}">
                                                 <i class="align-middle fas fa-fw fa-list"></i>
                                                 <span class="align-middle">View Generations</span>
                                             </a>
+                                            {{ if .IsDeployed }}
                                             <button type="button" class="dropdown-item"
-                                                hx-get="/v2/tasks/versions/{{ .ID }}/delete"
-                                                data-bs-toggle="modal" data-bs-target="#deleteModal"
-                                                hx-target="#deleteModalContent">
+                                                hx-post="/v2/releases/{{ .ID }}/retire"
+                                                hx-swap="none">
                                                 <i class="align-middle fas fa-fw fa-ban text-danger"></i>
                                                 <span class="align-middle">Retire</span>
+                                            </button>
+                                            {{ else }}
+                                            <button type="button" class="dropdown-item"
+                                                hx-post="/v2/releases/{{ .ID }}/deploy"
+                                                hx-swap="none">
+                                                <i class="align-middle fas fa-fw fa-rocket"></i>
+                                                <span class="align-middle">Deploy</span>
+                                            </button>
+                                            {{ end }}
+                                            <button type="button" class="dropdown-item"
+                                                hx-get="/v2/releases/{{ .ID }}/delete"
+                                                data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                hx-target="#deleteModalContent">
+                                                <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                                <span class="align-middle">Delete</span>
                                             </button>
                                         </div>
                                     </div>
@@ -75,7 +115,7 @@
             {{ else }}
                 <tbody>
                     <tr>
-                        <td colspan="7" align="center">No versions have been deployed yet.</td>
+                        <td colspan="8" align="center">No releases have been deployed yet.</td>
                     </tr>
                 </tbody>
             {{ end }}
