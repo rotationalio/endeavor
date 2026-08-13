@@ -1,20 +1,14 @@
 {{ define "testCasesAlertMessage" }}
-<div class="alert alert-info alert-outline" role="alert">
+<div class="alert alert-info alert-outline mb-4" role="alert">
   <div class="alert-icon">
     <i class="fas fa-info-circle"></i>
   </div>
   <div class="alert-message">
-    <div class="d-flex align-items-center gap-1 mb-2">
-      <h5 class="mb-0 fw-semibold">What Are Test Cases?</h5>
-    </div>
-    <p>Test cases capture the kinds of input you expect the <span class="fw-bold">{{ .Session.Agent }}</span> agent to handle, such as specific questions or sample data. Adding a few test cases now will help you check whether the agent responds in ways that make sense for your use case.</p>
+    <p>A test case is a representative input your agent should handle, such as a question or sample data. When an experiment runs, each included test case produces a generation to review.</p>
     {{ if .UploadForm }}
-    <p>Only one file may be uploaded at a time. Each file should contain a single test case (not a batch, a nested dictionary, or a multi-row spreadsheet).</p>
-    <p class="mb-0">Accepted File Formats:</p>
-    <ul>
-      <li><span class="fw-bold">.csv</span>: Each row will represent one test case <a href='{{ static "/templates/test_case_csv_template.csv" }}' download="test_case_csv_template.csv" target="_blank">(Download CSV Template)</a></li>
-      <li><span class="fw-bold">.json</span>: An array of test case objects <a href='{{ static "/templates/test_case_json_template.json" }}' download="test_case_json_template.json" target="_blank">(Download JSON Template)</a></li>
-    </ul>
+    <p>Test cases must be uploaded in a <span class="fw-semibold">.zip</span> file. Each file may contain one or more test cases.</p>
+    <p>Each test case lives in its own folder with a <span class="fw-semibold">testcase.yaml</span> file. Supported input types include <span class="fw-semibold">application/json</span>, <span class="fw-semibold">text/plain</span>, and <span class="fw-semibold">text/markdown</span>.</p>
+    <p class="mb-0">Download the <a href='{{ static "/templates/test_case_zip_template.zip" }}' download="test_case_zip_template.zip">example ZIP template</a> to see the expected layout for all three context types. A README inside the archive explains how to prepare your own upload.</p>
     {{ end }}
   </div>
 </div>
