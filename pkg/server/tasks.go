@@ -167,11 +167,23 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 
 		// NOTE: the handling for the delete modal is handled the same way as edit.
 		out = api.NewTask(task)
+		data := scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out)
+		if htmlName == taskDetailTemplate {
+			var deployable []*models.Experiment
+			if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
+				deployable, terr = tx.NonDeployedExperiments(id)
+				return terr
+			}); err != nil {
+				return s.ReplyStoreError(err, resource.Experiment)
+			}
+			data["HasDeployableExperiments"] = len(deployable) > 0
+		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: data,
 		})
 		return nil
 	}
