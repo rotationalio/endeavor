@@ -56,6 +56,8 @@ type ReleaseListQuery struct {
 // ReleasesOptions contains experiments and environments available for Release creation.
 type ReleasesOptions struct {
 	TaskID       string         `json:"task_id"`
+	// Optional ExperimentID to allow an Experiment detail page to identify itself for deployment.
+	ExperimentID string         `json:"experiment_id,omitempty"`
 	Experiments  []*Experiment  `json:"experiments"`
 	Environments []*Environment `json:"environments"`
 	//TODO: add a NextVersion or just Version that has the next version suggested

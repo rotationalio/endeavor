@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -304,7 +305,10 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out := &api.ReleasesOptions{TaskID: c.Param("id")}
+	out := &api.ReleasesOptions{
+		TaskID:       c.Param("id"),
+		ExperimentID: strings.TrimSpace(c.Query("experiment_id")),
+	}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
 			return s.ReplyStoreError(err, resource.Environment)
@@ -324,6 +328,36 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
 		}
 
+		if out.ExperimentID == "" {
+			return nil
+		}
+
+		var selectedID any
+		if uid, perr := ulid.Parse(out.ExperimentID); perr == nil {
+			selectedID = uid
+		} else {
+			selectedID = out.ExperimentID
+		}
+
+		var selected *models.Experiment
+		if selected, err = tx.RetrieveExperiment(selectedID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		var taskULID ulid.ULID
+		if taskULID, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+		if selected.TaskID != taskULID {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "experiment does not belong to this task")
+		}
+
+		for _, exp := range out.Experiments {
+			if exp.ID == selected.ID {
+				return nil
+			}
+		}
+		out.Experiments = append([]*api.Experiment{api.NewExperiment(selected)}, out.Experiments...)
 		return nil
 	}); err != nil {
 		return err.(*errors.HTTPError)

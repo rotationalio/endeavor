@@ -3,7 +3,7 @@
 {{ define "content" }}
 
 <!-- Experiment Details -->
-<section id="experiment-details" hx-get="/v2/experiments/{{ .ID }}" hx-trigger="load, experiment-created: from:body, experiment-updated from:body, test_case-created from:body">
+<section id="experiment-details" hx-get="/v2/experiments/{{ .ID }}" hx-trigger="load, experiment-created from:body, experiment-updated from:body, test_case-created from:body, release-created from:body, release-updated from:body, release-deleted from:body">
   <div class="d-flex justify-content-center my-4">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>

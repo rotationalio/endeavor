@@ -267,6 +267,74 @@ func (tx *Txn) ListReleasesForTask(taskIDorSlug any, filter *filter.Filter) (_ t
 	return crud.Releases.List(tx.Tx, filter.And("task_id", tidal.Eq, taskID))
 }
 
+// ExperimentDeployState describes how the experiment detail Deploy/Retire
+// button should behave.
+type ExperimentDeployState struct {
+	Live              bool      // True when the experiment has a live (deployed, not retired) release.
+	LiveReleaseID     ulid.ULID // Most recently deployed live release to retire.
+	RedeployReleaseID ulid.ULID // Most recently retired release to re-activate when not live.
+}
+
+// ExperimentDeployState reports whether the experiment is live and which
+// release to retire or re-deploy. A zero LiveReleaseID and RedeployReleaseID
+// means the experiment has never been deployed.
+func (tx *Txn) ExperimentDeployState(experimentID ulid.ULID) (ExperimentDeployState, error) {
+	var state ExperimentDeployState
+	if experimentID.IsZero() {
+		return state, nil
+	}
+
+	cursor, err := tx.ListReleases(filter.Where("experiment_id", filter.Eq, experimentID))
+	if err != nil {
+		return state, err
+	}
+	defer cursor.CloseRows()
+
+	releases, err := cursor.List()
+	if err != nil {
+		return state, err
+	}
+
+	var latestLive, latestRetired *models.Release
+	for _, release := range releases {
+		if release.IsDeployed() {
+			if latestLive == nil || releaseTimestampIsNewer(release.DeployedOn, latestLive.DeployedOn, release, latestLive) {
+				latestLive = release
+			}
+			continue
+		}
+		if !release.IsRetired() {
+			continue
+		}
+		if latestRetired == nil || releaseTimestampIsNewer(release.RetiredOn, latestRetired.RetiredOn, release, latestRetired) {
+			latestRetired = release
+		}
+	}
+
+	if latestLive != nil {
+		state.Live = true
+		state.LiveReleaseID = latestLive.ID
+		return state, nil
+	}
+	if latestRetired != nil {
+		state.RedeployReleaseID = latestRetired.ID
+	}
+	return state, nil
+}
+
+func releaseTimestampIsNewer(candidateAt, currentAt sql.NullTime, candidate, current *models.Release) bool {
+	if candidateAt.Time.After(currentAt.Time) {
+		return true
+	}
+	if candidateAt.Time.Before(currentAt.Time) {
+		return false
+	}
+	if c := candidate.Created.Compare(current.Created); c != 0 {
+		return c > 0
+	}
+	return candidate.Version.Compare(current.Version) > 0
+}
+
 // RetrieveRelease retrieves a Release by ID within the transaction.
 func (tx *Txn) RetrieveRelease(id ulid.ULID) (*models.Release, error) {
 	// TODO: Load Release associations for detail retrieval.

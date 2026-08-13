@@ -219,3 +219,56 @@ func (s *storeSuite) TestReleaseUpdatePreservesIdentity() {
 	require.Equal(t, suite.EnvironmentID, updated.EnvironmentID)
 	require.True(t, updated.IsRetired())
 }
+
+func experimentDeployState(s *storeSuite, experimentID ulid.ULID) store.ExperimentDeployState {
+	s.T().Helper()
+	var state store.ExperimentDeployState
+	require.NoError(s.T(), s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) (err error) {
+		state, err = tx.ExperimentDeployState(experimentID)
+		return err
+	}))
+	return state
+}
+
+// TestExperimentDeployState verifies live releases take precedence, otherwise
+// the most recently retired release is selected for re-deployment.
+func (s *storeSuite) TestExperimentDeployState() {
+	ctx := s.Context()
+	t := s.T()
+
+	experiment := suite.NewExperiment()
+	experiment.Name = "Deploy State Experiment"
+	experiment.Slug = "deploy-state-experiment"
+	require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+
+	state := experimentDeployState(s, experiment.ID)
+	require.False(t, state.Live)
+	require.True(t, state.RedeployReleaseID.IsZero())
+
+	older := suite.NewRelease()
+	older.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	older.DeployedOn = sql.NullTime{Time: time.Now().Add(-2 * time.Hour), Valid: true}
+	older.RetiredOn = sql.NullTime{Time: time.Now().Add(-time.Hour), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, older))
+
+	newer := suite.NewRelease()
+	newer.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	newer.DeployedOn = sql.NullTime{Time: time.Now().Add(-30 * time.Minute), Valid: true}
+	newer.RetiredOn = sql.NullTime{Time: time.Now().Add(-time.Minute), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, newer))
+
+	state = experimentDeployState(s, experiment.ID)
+	require.False(t, state.Live)
+	require.True(t, state.LiveReleaseID.IsZero())
+	require.Equal(t, newer.ID, state.RedeployReleaseID)
+
+	live := suite.NewRelease()
+	live.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	live.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, live))
+
+	state = experimentDeployState(s, experiment.ID)
+	require.True(t, state.Live)
+	require.Equal(t, live.ID, state.LiveReleaseID)
+	require.True(t, state.RedeployReleaseID.IsZero())
+}
