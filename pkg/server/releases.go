@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -12,12 +14,14 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
@@ -400,6 +404,10 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
+const (
+	testReleaseTemplate = "studio/tasks/forms/test.html"
+)
+
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
 // HTML template for negotiated HTML responses.
 func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
@@ -428,6 +436,79 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 
 		return nil
 	}
+}
+
+// Test a deployed release with the provided context.
+func (s *Server) TestRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		rep     *http.Response
+		in      *api.ReleaseTestForm
+		release *models.Release
+		data    []byte
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.ReleaseTestForm{}
+	if err = c.ShouldBindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release test data")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate release test data")
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if !release.IsDeployed() {
+		return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
+	}
+
+	// Make the horizon request to the release endpoint.
+	endpoint := api.NewRelease(release).Endpoint()
+	if endpoint == "" {
+		return api.Error(http.StatusNotFound, errors.New("release endpoint not found"), "release endpoint not found")
+	}
+
+	// Ensure the request is authenticated with the request credentials.
+	if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+		if s, ok := tok.(string); ok && s != "" {
+			ctx = httpc.ContextWithBearer(ctx, s)
+		}
+	}
+
+	// Marshal the input as JSON.
+	if data, err = json.Marshal(in); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
+	}
+
+	if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not test release")
+	}
+	defer rep.Body.Close()
+
+	switch rep.StatusCode {
+	case http.StatusUnauthorized:
+		return api.Error(http.StatusUnauthorized, errors.New("unauthorized"), "could not authenticate with deployed endpoint, try logging out and logging in")
+	case http.StatusOK:
+		break
+	default:
+		return api.Error(http.StatusInternalServerError, fmt.Errorf("endpoint returned unexpected status: %s", rep.Status), "release test failed")
+	}
+
+	out := &api.ReleaseTestResponse{}
+	if err = json.NewDecoder(rep.Body).Decode(&out.Output); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
+	}
+
+	c.JSON(http.StatusOK, out)
+	return nil
 }
 
 // UpdateRelease updates mutable Release deployment metadata.

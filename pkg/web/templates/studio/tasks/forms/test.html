@@ -1,0 +1,19 @@
+{{ with .Release }}
+<div class="modal-header">
+    <h3 class="modal-title" id="testDeploymentModalLabel">Test Version {{ .Version }}</h3>
+</div>
+<div class="modal-body">
+    <p>Enter input context to test this deployment.</p>
+    <form id="testDeploymentForm" hx-post="/v2/releases/{{ .ID }}/test" hx-ext="form-json" hx-target="#testDeploymentResults" hx-swap="innerHTML">
+      <div class="mb-3">
+        <label for="input" class="form-label">Input Context<span class="text-danger">*</span></label>
+        <textarea class="form-control" id="input" name="input" rows="3" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Test</button>
+    </form>
+    <div id="testDeploymentResults"></div>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+</div>
+{{ end }}

@@ -2,12 +2,15 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -31,8 +34,11 @@ type Release struct {
 	IsDeployed    bool           `json:"is_deployed"`
 	RetiredOn     time.Time      `json:"retired_on,omitzero"`
 	IsRetired     bool           `json:"is_retired"`
-	Experiment    *Experiment    `json:"experiment,omitempty"`
-	Environment   *Environment   `json:"environment,omitempty"`
+
+	// Associated objects that may be available
+	Task        *Task        `json:"task,omitempty"`
+	Experiment  *Experiment  `json:"experiment,omitempty"`
+	Environment *Environment `json:"environment,omitempty"`
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -76,6 +82,7 @@ func NewRelease(v *models.Release) *Release {
 		Status:        releaseStatus(v),
 		IsDeployed:    v.IsDeployed(),
 		IsRetired:     v.IsRetired(),
+		Task:          NewTask(v.Task),
 		Experiment:    NewExperiment(v.Experiment),
 		Environment:   NewEnvironment(v.Environment),
 	}
@@ -113,6 +120,35 @@ func (t *Release) URL(deleted bool) string {
 	}
 }
 
+// Return the endpoint if this release is currently deployed.
+func (t *Release) Endpoint() string {
+	if !t.IsDeployed {
+		return ""
+	}
+
+	// Construct the horizon route from the release.
+	route := endpoints.HorizonRoute{
+		TaskID:  t.TaskID,
+		Version: &t.Version,
+	}
+
+	if t.Task != nil {
+		route.AgentID = t.Task.AgentID
+	}
+
+	if t.Environment != nil {
+		route.Environment = t.Environment.Slug
+	}
+
+	if endpoint, err := endpoints.NewHorizon(route); err == nil {
+		return endpoint.String()
+	} else {
+		fmt.Println(err)
+	}
+
+	return ""
+}
+
 // NewReleaseList converts store Release models to a paginated API response.
 func NewReleaseList(versions []*models.Release, query *paging.PageQuery) *ReleaseList {
 	if query == nil {
@@ -148,6 +184,37 @@ type ReleasePatchForm struct {
 	ProviderID *string    `json:"provider_id,omitempty"`
 	DeployedOn *time.Time `json:"deployed_on,omitempty"`
 	RetiredOn  *time.Time `json:"retired_on,omitempty"`
+}
+
+// ReleaseTestForm contains context for testing a deployed release.
+type ReleaseTestForm struct {
+	Input string `json:"input"`
+}
+
+type ReleaseTestResponse struct {
+	Output string `json:"output"`
+}
+
+func (f *ReleaseTestForm) Normalize() {
+	f.Input = strings.TrimSpace(f.Input)
+}
+
+func (f *ReleaseTestForm) Validate() (err error) {
+	f.Normalize()
+	if f.Input == "" {
+		return errors.MissingField("input")
+	}
+	return nil
+}
+
+func (f *ReleaseTestForm) MarshalJSON() ([]byte, error) {
+	raw := []byte(f.Input)
+	if json.Valid(raw) {
+		return raw, nil
+	}
+	return json.Marshal(map[string]string{
+		"context": f.Input,
+	})
 }
 
 // ReleaseUpdateForm is the PUT form for Release metadata.
