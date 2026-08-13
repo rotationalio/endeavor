@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -47,7 +46,7 @@ func (s *Server) LoginPage(c *gin.Context) {
 
 const (
 	ResetPasswordTokenCookie    = "reset_password_token"
-	ResetPasswordTokenCookieTTL = 900 * time.Second
+	ResetPasswordTokenCookieTTL = 900 * 60 // 15m; in seconds
 )
 
 type resetPasswordURLVerification struct {
@@ -92,7 +91,7 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 	// A cookie is more secure than using a hidden form because it cannot be accessed
 	// by XSS attacks (though it could be fetched by the window.location object).
 	// NOTE: no verification is performed here, just on reset-password.
-	c.SetCookie(ResetPasswordTokenCookie, in.Token, int(ResetPasswordTokenCookieTTL), "/", s.conf.CookieDomain(), false, false)
+	c.SetCookie(ResetPasswordTokenCookie, in.Token, ResetPasswordTokenCookieTTL, "/", s.conf.CookieDomain(), false, false)
 
 	// Render the verify and change page
 	c.HTML(http.StatusOK, "auth/reset/password.html", scene.New(c))
