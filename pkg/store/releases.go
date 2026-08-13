@@ -268,9 +268,9 @@ func (tx *Txn) ListReleasesForTask(taskIDorSlug any, filter *filter.Filter) (_ t
 	return crud.Releases.List(tx.Tx, filter.And("task_id", tidal.Eq, taskID))
 }
 
-// NextTaskReleaseVersion returns the next unused patch version for the task.
+// NextTaskReleaseVersion returns the next unused minor version for the task.
 // It uses the highest semantic version among all of the task's releases,
-// including retired ones, then increments the patch (e.g. 1.0.0 -> 1.0.1).
+// including retired ones, then increments the minor (e.g. 1.0.0 -> 1.1.0).
 // When the task has no releases, it returns 1.0.0.
 func (tx *Txn) NextTaskReleaseVersion(taskIDorSlug any) (semver.Version, error) {
 	cursor, err := tx.ListReleasesForTask(taskIDorSlug, &filter.Filter{})
@@ -295,7 +295,8 @@ func (tx *Txn) NextTaskReleaseVersion(taskIDorSlug any) (semver.Version, error) 
 			latest = release.Version
 		}
 	}
-	latest.Patch++
+	latest.Minor++
+	latest.Patch = 0
 	latest.PreRelease = ""
 	latest.BuildMeta = ""
 	return latest, nil

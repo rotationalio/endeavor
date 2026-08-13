@@ -61,7 +61,7 @@ type ReleasesOptions struct {
 	Experiments  []*Experiment  `json:"experiments"`
 	Environments []*Environment `json:"environments"`
 	// NextVersion is the suggested semantic version for a new release: one
-	// patch above the task's highest existing version (live or retired), or
+	// minor above the task's highest existing version (live or retired), or
 	// 1.0.0 when the task has never been deployed.
 	NextVersion string `json:"next_version,omitempty"`
 }

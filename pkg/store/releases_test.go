@@ -317,5 +317,5 @@ func (s *storeSuite) TestNextTaskReleaseVersion() {
 	live.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
 	require.NoError(t, s.Store.CreateRelease(ctx, live))
 
-	require.Equal(t, "1.10.1", nextTaskReleaseVersion(s, task.ID).String())
+	require.Equal(t, "1.11.0", nextTaskReleaseVersion(s, task.ID).String())
 }
