@@ -26,8 +26,6 @@ tags:
     description: Runtime environment configurations
   - name: Providers
     description: Inference provider registry (endpoints, catalogs, credentials references)
-  - name: Auth Types
-    description: Authentication type options and credential input partials for the web UI
   - name: Models
     description: LLM models linked to providers and optional licenses
   - name: Governance
@@ -40,8 +38,6 @@ tags:
     description: MCP server integrations and OAuth connection management
   - name: Media
     description: Media objects and metadata
-  - name: Notifications
-    description: User notification messages and read state
   - name: Users
     description: User management
   - name: Reviews
