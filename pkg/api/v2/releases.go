@@ -39,6 +39,7 @@ type Release struct {
 	Task        *Task        `json:"task,omitempty"`
 	Experiment  *Experiment  `json:"experiment,omitempty"`
 	Environment *Environment `json:"environment,omitempty"`
+	Endpoint    string       `json:"endpoint,omitempty"`
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -60,10 +61,15 @@ type ReleaseListQuery struct {
 
 // ReleasesOptions contains experiments and environments available for Release creation.
 type ReleasesOptions struct {
-	TaskID       string         `json:"task_id"`
+	TaskID string `json:"task_id"`
+	// Optional ExperimentID to allow an Experiment detail page to identify itself for deployment.
+	ExperimentID string         `json:"experiment_id,omitempty"`
 	Experiments  []*Experiment  `json:"experiments"`
 	Environments []*Environment `json:"environments"`
-	//TODO: add a NextVersion or just Version that has the next version suggested
+	// NextVersion is the suggested semantic version for a new release: one
+	// minor above the task's highest existing version (live or retired), or
+	// 1.0.0 when the task has never been deployed.
+	NextVersion string `json:"next_version,omitempty"`
 }
 
 // NewRelease converts a store Release model to its API representation.
@@ -121,7 +127,7 @@ func (t *Release) URL(deleted bool) string {
 }
 
 // Return the endpoint if this release is currently deployed.
-func (t *Release) Endpoint() string {
+func (t *Release) EndpointURL() string {
 	if !t.IsDeployed {
 		return ""
 	}

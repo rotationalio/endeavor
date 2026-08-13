@@ -20,6 +20,7 @@ type Environment struct {
 	Version     sql.NullString
 	Region      sql.NullInt16
 	ProviderID  ulid.NullULID
+	IsDefault   bool
 
 	// Associated resources
 	Provider *Provider
@@ -31,7 +32,7 @@ var (
 	_ tidal.Validator = (*Environment)(nil)
 )
 
-var environmentFields = [9]string{
+var environmentFields = [10]string{
 	"id",
 	"name",
 	"slug",
@@ -39,6 +40,7 @@ var environmentFields = [9]string{
 	"version",
 	"region",
 	"provider_id",
+	"is_default",
 	"created",
 	"modified",
 }
@@ -52,6 +54,7 @@ func (e *Environment) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&e.Version,
 		&e.Region,
 		&e.ProviderID,
+		&e.IsDefault,
 		&e.Created,
 		&e.Modified,
 	)
@@ -71,6 +74,7 @@ func (e *Environment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "version", Value: e.Version},
 			{Name: "region", Value: e.Region},
 			{Name: "provider_id", Value: e.ProviderID},
+			{Name: "is_default", Value: e.IsDefault},
 			{Name: "modified", Value: e.Modified},
 			{Name: "id", Value: e.ID},
 		}
@@ -83,6 +87,7 @@ func (e *Environment) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "version", Value: e.Version},
 			{Name: "region", Value: e.Region},
 			{Name: "provider_id", Value: e.ProviderID},
+			{Name: "is_default", Value: e.IsDefault},
 			{Name: "created", Value: e.Created},
 			{Name: "modified", Value: e.Modified},
 		}
@@ -152,6 +157,9 @@ func (e *Environment) Compare(other *Environment) int {
 		}
 	}
 	if c := CompareNullULID(e.ProviderID, other.ProviderID); c != 0 {
+		return c
+	}
+	if c := CompareBool(e.IsDefault, other.IsDefault); c != 0 {
 		return c
 	}
 	if c := e.Created.Compare(other.Created); c != 0 {
