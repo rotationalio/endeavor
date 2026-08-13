@@ -14,10 +14,6 @@
   ],
   "tags": [
     {
-      "name": "Status",
-      "description": "Service health and version (no authentication required)"
-    },
-    {
       "name": "Authentication",
       "description": "Login, password reset, and OAuth callback endpoints (no authentication required)"
     },
@@ -74,12 +70,20 @@
       "description": "Media objects and metadata"
     },
     {
+      "name": "Status",
+      "description": "Service health and version (no authentication required)"
+    },
+    {
       "name": "Users",
       "description": "User management"
     },
     {
       "name": "Reviews",
       "description": "Experiment reviewer assignments and progress"
+    },
+    {
+      "name": "Radish",
+      "description": "Radish task execution and metrics"
     },
     {
       "name": "Task Execution",
@@ -5640,7 +5644,7 @@
     "/v2/radish/info": {
       "get": {
         "tags": [
-          "Status"
+          "Radish"
         ],
         "summary": "Retrieve Radish information",
         "operationId": "getV2RadishInfo",
@@ -5654,7 +5658,7 @@
     "/v2/radish/series": {
       "get": {
         "tags": [
-          "Status"
+          "Radish"
         ],
         "summary": "Retrieve Radish time series",
         "operationId": "getV2RadishSeries",
@@ -5668,7 +5672,7 @@
     "/v2/radish/tasks": {
       "get": {
         "tags": [
-          "Status"
+          "Radish"
         ],
         "summary": "List Radish tasks",
         "operationId": "listV2RadishTasks",
@@ -5687,7 +5691,7 @@
       ],
       "get": {
         "tags": [
-          "Status"
+          "Radish"
         ],
         "summary": "Retrieve a Radish task",
         "operationId": "retrieveV2RadishTask",

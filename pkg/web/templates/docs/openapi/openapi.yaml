@@ -8,8 +8,6 @@ servers:
   - url: /
     description: Same origin as the Endeavor server
 tags:
-  - name: Status
-    description: Service health and version (no authentication required)
   - name: Authentication
     description: Login, password reset, and OAuth callback endpoints (no authentication required)
   - name: Agents
@@ -38,10 +36,14 @@ tags:
     description: MCP server integrations and OAuth connection management
   - name: Media
     description: Media objects and metadata
+  - name: Status
+    description: Service health and version (no authentication required)
   - name: Users
     description: User management
   - name: Reviews
     description: Experiment reviewer assignments and progress
+  - name: Radish
+    description: Radish task execution and metrics
   - name: Task Execution
     description: |
       Authenticated deployed-release execution under `/api`. The environment and version
@@ -3470,21 +3472,21 @@ paths:
         "200": { $ref: "#/components/responses/JSONOK" }
   /v2/radish/info:
     get:
-      tags: [Status]
+      tags: [Radish]
       summary: Retrieve Radish information
       operationId: getV2RadishInfo
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
   /v2/radish/series:
     get:
-      tags: [Status]
+      tags: [Radish]
       summary: Retrieve Radish time series
       operationId: getV2RadishSeries
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
   /v2/radish/tasks:
     get:
-      tags: [Status]
+      tags: [Radish]
       summary: List Radish tasks
       operationId: listV2RadishTasks
       responses:
@@ -3493,7 +3495,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/resourceId"
     get:
-      tags: [Status]
+      tags: [Radish]
       summary: Retrieve a Radish task
       operationId: retrieveV2RadishTask
       responses:
