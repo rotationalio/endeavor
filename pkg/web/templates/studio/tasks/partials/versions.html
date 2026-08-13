@@ -69,7 +69,7 @@
                                     &mdash;
                                 {{ end }}
                             </td>
-                            <td>{{ if .Endpoint }}<code class="small text-break user-select-all">{{ .Endpoint }}</code>{{ else }}&mdash;{{ end }}</td>
+                            <td>{{ template "copyEndpoint" .Endpoint }}</td>
                             <td>
                                 <div class="card-actions">
                                     <div class="dropdown position-relative">

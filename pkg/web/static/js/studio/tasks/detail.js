@@ -4,6 +4,7 @@ import { initializeExperimentsTable } from "../experiments/datatables.js";
 import { initializeMetricsTable } from "../../metrics/datatables.js";
 import { formValidation } from "../../main.js";
 import { initializeReleaseModalEvents } from "./release.js";
+import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 
 initializeReleaseModalEvents();
 
@@ -36,4 +37,14 @@ document.body.addEventListener("htmx:afterSettle", () => {
   if (addTestCaseForm) {
     formValidation(addTestCaseForm);
   }
+
+  const copyEndpointBtn = document.querySelectorAll(".copy-endpoint-btn");
+  copyEndpointBtn.forEach((btn) => {
+    const endpoint = btn.parentElement?.nextElementSibling;
+    const iconEl = btn.querySelector(".copy-endpoint-icon");
+    btn.addEventListener("click", () => {
+      copyToClipboard(endpoint);
+      toggleIcon(iconEl, "fa-copy", "fa-check");
+    });
+  });
 });
