@@ -43,40 +43,40 @@
   <div>
     <div class="card mb-3">
       <div class="card-body">
-        <div class="d-flex align-items-start justify-content-between gap-3">
-          <div>
+        <div>
             <span class="text-uppercase badge badge-subtle-{{ .Status.Color }}" data-bs-toggle="tooltip"
               data-bs-placement="top" title="Experiment Status">
               {{ .Status }}
             </span>
-            <h1 class="mt-1">{{ .Name }}</h1>
+            <div class="d-flex align-items-center gap-3 mt-1">
+              <h1 class="mb-0">{{ .Name }}</h1>
+              {{ if $taskID }}
+              <div class="flex-shrink-0">
+                {{ if $.ExperimentLiveReleaseID }}
+                <button type="button" class="btn btn-outline-danger"
+                  hx-post="/v2/releases/{{ $.ExperimentLiveReleaseID }}/retire"
+                  hx-swap="none" hx-disabled-elt="this">
+                  <i class="fas fa-fw fa-ban"></i> Retire
+                </button>
+                {{ else if $.ExperimentRedeployReleaseID }}
+                <button type="button" class="btn btn-success"
+                  hx-post="/v2/releases/{{ $.ExperimentRedeployReleaseID }}/deploy"
+                  hx-swap="none" hx-disabled-elt="this">
+                  <i class="fas fa-fw fa-rocket"></i> Deploy
+                </button>
+                {{ else }}
+                <button type="button" class="btn btn-success" data-bs-toggle="modal"
+                  hx-get="/v2/tasks/{{ $taskID }}/releases/options?experiment_id={{ .ID }}"
+                  hx-target="#deployTaskModalContent" hx-swap="innerHTML"
+                  data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
+                  <i class="fas fa-fw fa-rocket"></i> Deploy
+                </button>
+                {{ end }}
+              </div>
+              {{ end }}
+            </div>
             <p class="mb-0">{{ .Description }}</p>
           </div>
-          {{ if $taskID }}
-          <div class="flex-shrink-0">
-            {{ if $.ExperimentLiveReleaseID }}
-            <button type="button" class="btn btn-outline-danger"
-              hx-post="/v2/releases/{{ $.ExperimentLiveReleaseID }}/retire"
-              hx-swap="none" hx-disabled-elt="this">
-              <i class="fas fa-fw fa-ban"></i> Retire
-            </button>
-            {{ else if $.ExperimentRedeployReleaseID }}
-            <button type="button" class="btn btn-success"
-              hx-post="/v2/releases/{{ $.ExperimentRedeployReleaseID }}/deploy"
-              hx-swap="none" hx-disabled-elt="this">
-              <i class="fas fa-fw fa-rocket"></i> Deploy
-            </button>
-            {{ else }}
-            <button type="button" class="btn btn-success" data-bs-toggle="modal"
-              hx-get="/v2/tasks/{{ $taskID }}/releases/options?experiment_id={{ .ID }}"
-              hx-target="#deployTaskModalContent" hx-swap="innerHTML"
-              data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
-              <i class="fas fa-fw fa-rocket"></i> Deploy
-            </button>
-            {{ end }}
-          </div>
-          {{ end }}
-        </div>
       </div>
     </div>
 
