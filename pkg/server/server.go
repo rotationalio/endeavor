@@ -146,7 +146,7 @@ func New() (s *Server, err error) {
 	}
 
 	// Initialize Beacon
-	if err = beacon.Initialize(s.reloadTaskRoutes); err != nil {
+	if err = beacon.Initialize(s.reloadHorizonLoaderRoutes); err != nil {
 		return nil, fmt.Errorf("beacon init: %w", err)
 	}
 
@@ -172,7 +172,7 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Import Horizon task loader routes if enabled
+	// Ensure that the task archive for the Horizon task loader is available.
 	if s.conf.Tasks.EnableLoader {
 		// Ensure the task archive exists and is valid; if not, fetch it from Beacon.
 		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -181,11 +181,13 @@ func New() (s *Server, err error) {
 			return nil, errors.Join(err, horizonErrors.ErrTaskArchiveBootstrapFailed)
 		}
 		ecancel()
+	}
 
-		// Load the task routes from the archive.
-		if err = s.taskRoutes(); err != nil {
-			return nil, err
-		}
+	// Register the wildcard task routes. When the loader is enabled this also
+	// loads the Compass task archive; otherwise the persisted release executor
+	// remains available on the GET and POST wildcard routes.
+	if err = s.registerHorizonRoutes(); err != nil {
+		return nil, err
 	}
 
 	// Create the http server if enabled

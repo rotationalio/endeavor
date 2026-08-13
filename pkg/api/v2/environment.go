@@ -24,6 +24,7 @@ type Environment struct {
 	Description string    `json:"description,omitzero"`
 	Version     string    `json:"version,omitzero"`
 	Region      int16     `json:"region,omitzero"`
+	IsDefault   bool      `json:"is_default"`
 }
 
 // EnvironmentList is the paginated list response for environments.
@@ -56,6 +57,7 @@ func NewEnvironment(e *models.Environment) *Environment {
 		Description: e.Description.String,
 		Version:     e.Version.String,
 		Region:      e.Region.Int16,
+		IsDefault:   e.IsDefault,
 	}
 }
 
@@ -104,6 +106,7 @@ func (e *Environment) Model() (*models.Environment, error) {
 		Description: sql.NullString{String: e.Description, Valid: e.Description != ""},
 		Version:     sql.NullString{String: e.Version, Valid: e.Version != ""},
 		Region:      sql.NullInt16{Int16: e.Region, Valid: e.Region != 0},
+		IsDefault:   e.IsDefault,
 	}
 
 	if e.Provider != nil {
@@ -142,5 +145,5 @@ func (e *Environment) Validate(method string) (err error) {
 
 // IsZero returns true if the environment is zero-valued.
 func (e *Environment) IsZero() bool {
-	return e == nil || (e.ID.IsZero() && e.Provider == nil && e.Name == "" && e.Slug == "" && e.Description == "" && e.Version == "" && e.Region == 0 && e.Created.IsZero() && e.Modified.IsZero())
+	return e == nil || (e.ID.IsZero() && e.Provider == nil && e.Name == "" && e.Slug == "" && e.Description == "" && e.Version == "" && e.Region == 0 && !e.IsDefault && e.Created.IsZero() && e.Modified.IsZero())
 }

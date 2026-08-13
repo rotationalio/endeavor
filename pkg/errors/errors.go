@@ -102,6 +102,10 @@ var (
 	ErrProviderRequired             = errors.New("provider is required")
 	ErrStoreRequired                = errors.New("store is required")
 
+	// Environment errors
+	ErrNoDefaultEnvironment        = errors.New("no default environment")
+	ErrMultipleDefaultEnvironments = errors.New("multiple default environments")
+
 	// Computed metric errors
 	ErrUnknownComputedMetric = errors.New("unknown computed metric")
 

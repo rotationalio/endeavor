@@ -169,6 +169,8 @@ type EnvironmentStore interface {
 	CreateEnvironment(*models.Environment) (sql.Result, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	EnvironmentExists(sql.NamedArg) (ulid.ULID, error)
+	SetDefaultEnvironment(sql.NamedArg) error
+	RetrieveDefaultEnvironment() (*models.Environment, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	RetrieveEnvironment(sql.NamedArg) (*models.Environment, error)
 	UpdateEnvironment(*models.Environment) error

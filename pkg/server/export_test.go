@@ -101,7 +101,7 @@ func NewTaskRouteTestServer(conf config.Config) *Server {
 
 // ReloadTaskRoutes exposes task route reload behavior to external server tests.
 func ReloadTaskRoutes(s *Server) error {
-	return s.reloadTaskRoutes()
+	return s.reloadHorizonLoaderRoutes()
 }
 
 // SetTaskZIPPath updates the task fixture archive path for tests.

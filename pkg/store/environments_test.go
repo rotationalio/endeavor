@@ -44,6 +44,29 @@ func (s *storeSuite) TestEnvironmentCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
+// TestDefaultEnvironmentPromotion verifies that promoting one environment clears
+// the previous global default.
+func (s *storeSuite) TestDefaultEnvironmentPromotion() {
+	ctx := s.Context()
+
+	original, err := s.Store.RetrieveDefaultEnvironment(ctx)
+	require.NoError(s.T(), err)
+	require.True(s.T(), original.IsDefault)
+
+	promoted := suite.NewEnvironment()
+	require.NoError(s.T(), s.Store.CreateEnvironment(ctx, promoted))
+	require.NoError(s.T(), s.Store.SetDefaultEnvironment(ctx, promoted.ID))
+
+	updatedOriginal, err := s.Store.RetrieveEnvironment(ctx, original.ID)
+	require.NoError(s.T(), err)
+	require.False(s.T(), updatedOriginal.IsDefault)
+
+	updatedPromoted, err := s.Store.RetrieveDefaultEnvironment(ctx)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), promoted.ID, updatedPromoted.ID)
+	require.True(s.T(), updatedPromoted.IsDefault)
+}
+
 // TestEnvironmentMissingProvider verifies create rejects a missing provider reference.
 func (s *storeSuite) TestEnvironmentMissingProvider() {
 	env := suite.NewEnvironment()
@@ -113,4 +136,5 @@ func (s *storeSuite) requireDefaultProductionEnvironment(environments []*models.
 	require.True(s.T(), environments[0].Version.Valid)
 	require.Equal(s.T(), "1.0.0", environments[0].Version.String)
 	require.False(s.T(), environments[0].ProviderID.Valid)
+	require.True(s.T(), environments[0].IsDefault)
 }

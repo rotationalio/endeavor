@@ -89,6 +89,17 @@ func Execute(ctx context.Context, input *horizon.Input, task *horizon.Task) (*ho
 	return gyro.Execute(ctx, input, task)
 }
 
+// ExecuteRelease executes a persisted release with the initialized Gyro singleton.
+func ExecuteRelease(ctx context.Context, input *horizon.Input, release *models.Release) (*horizon.Result, error) {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+
+	if gyro == nil {
+		return nil, errors.ErrGyroNotInitialized
+	}
+	return gyro.ExecuteRelease(ctx, input, release)
+}
+
 //============================================================================
 // Gyro
 //============================================================================

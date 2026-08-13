@@ -621,18 +621,28 @@ func addNoCacheHeaders() gin.HandlerFunc {
 	}
 }
 
-// taskRoutes registers the wildcard API route and loads task routes from disk.
-func (s *Server) taskRoutes() (err error) {
+// registerHorizonRoutes registers the wildcard API routes and loads Compass
+// task routes from disk if the horizon loader is enabled.
+func (s *Server) registerHorizonRoutes() (err error) {
+	// Always register the routes so the default release executor is available
+	// even when the horizon loader is disabled.
+	horizonAPI := s.router.Group("/api", s.authenticate)
+	{
+		// Use the body to load context.
+		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)
+		// Use the "context" query param to load context.
+		horizonAPI.GET("/*horizonPath", Handler("api.v2.executeRelease", s.ExecuteRelease))
+	}
+
 	if !s.conf.Tasks.EnableLoader {
 		return nil
 	}
-	horizonAPI := s.router.Group("/api", s.authenticate)
-	horizonAPI.POST("/*horizonPath", s.dispatchTaskRoute)
-	return s.reloadTaskRoutes()
+	return s.reloadHorizonLoaderRoutes()
 }
 
-// reloadTaskRoutes rebuilds and atomically swaps the Horizon task route dispatch map.
-func (s *Server) reloadTaskRoutes() (err error) {
+// reloadHorizonLoaderRoutes rebuilds and atomically swaps the Horizon task route
+// dispatch map.
+func (s *Server) reloadHorizonLoaderRoutes() (err error) {
 	rlog.DebugAttrs(context.Background(), "task routes reload: starting")
 
 	// Attempt to load the task routes from the disk-based archive.
@@ -652,7 +662,7 @@ func (s *Server) reloadTaskRoutes() (err error) {
 	routes := make(map[string]horizon.Handler)
 	for _, handler := range handlers {
 		for route := range handler.Routes() {
-			routes[normalizeTaskRoute(route)] = handler
+			routes[normalizeHorizonRoute(route)] = handler
 		}
 	}
 
@@ -665,20 +675,28 @@ func (s *Server) reloadTaskRoutes() (err error) {
 	return nil
 }
 
-// dispatchTaskRoute dispatches wildcard /api task requests to the current Horizon handler.
-func (s *Server) dispatchTaskRoute(c *gin.Context) {
+// dispatchHorizonRoute dispatches wildcard /api task requests to the correct
+// handler, either the horizon loader handler or the default release executor.
+func (s *Server) dispatchHorizonRoute(c *gin.Context) {
 	// Normalize the task route path.
-	path := normalizeTaskRoute(c.Param("horizonPath"))
+	path := normalizeHorizonRoute(c.Param("horizonPath"))
 
 	// Read the handler for the normalized route.
 	s.taskRoutesMu.RLock()
 	handler, ok := s.taskRouteDispatch[path]
 	s.taskRoutesMu.RUnlock()
 
-	// Return a 404 if the handler is not found.
+	// If it's not a compass route, it might be a deployed release.
 	if !ok {
-		rlog.ErrorAttrs(context.Background(), "task route not found", slog.String("path", path))
-		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "task route not found"})
+		/* TODO: Unify Compass task execution with the Gyro engine. Until then,
+		piggyback on this dispatcher for persisted release execution when no
+		Compass task route claims the path. This does mean that compass routes
+		will override any similar routes for releases, but that is unavoidable
+		for now due to how gin routers work with the wildcard routes. */
+		if herr := s.ExecuteRelease(c.Request.Context(), c); herr != nil {
+			c.Error(herr)
+			c.JSON(herr.Status, herr.Reply)
+		}
 		return
 	}
 
@@ -686,7 +704,7 @@ func (s *Server) dispatchTaskRoute(c *gin.Context) {
 	handler.Handle(c)
 }
 
-// normalizeTaskRoute normalizes Horizon task routes for dispatch map lookups.
-func normalizeTaskRoute(path string) string {
+// normalizeHorizonRoute normalizes Horizon task routes for dispatch map lookups.
+func normalizeHorizonRoute(path string) string {
 	return strings.Trim(strings.TrimSpace(path), "/")
 }

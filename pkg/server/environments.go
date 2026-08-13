@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
@@ -76,8 +77,22 @@ func (s *Server) CreateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusInternalServerError, err, "could not process environment data")
 	}
 
-	// Create the environment in the store.
-	if err = s.store.CreateEnvironment(ctx, environment); err != nil {
+	// Create the environment in the store. Promote it after creation so the
+	// uniqueness invariant is enforced by the same transaction.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		isDefault := environment.IsDefault
+		environment.IsDefault = false
+		if _, err = tx.CreateEnvironment(environment); err != nil {
+			return err
+		}
+		if isDefault {
+			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
+				return err
+			}
+			environment.IsDefault = true
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Environment)
 	}
 
@@ -139,8 +154,15 @@ func (s *Server) UpdateEnvironment(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusInternalServerError, err, "could not process environment data")
 	}
 
-	// Update the environment in the store.
-	if err = s.store.UpdateEnvironment(ctx, environment); err != nil {
+	// Update the environment in the store and promote it when requested.
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if environment.IsDefault {
+			if err = tx.SetDefaultEnvironment(environment.ID); err != nil {
+				return err
+			}
+		}
+		return tx.UpdateEnvironment(environment)
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Environment)
 	}
 
