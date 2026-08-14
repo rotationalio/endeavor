@@ -391,7 +391,7 @@ func (s *Server) setupRoutes() (err error) {
 			releases.POST("", Handler("api.v2.createRelease", s.CreateRelease))
 			releases.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteReleaseModal", s.RetrieveRelease(taskDeleteTemplate)))
 			releases.GET("/:id/test", htmx.Only, Handler("api.v2.testReleaseModal", s.RetrieveRelease(testReleaseTemplate)))
-			releases.POST("/:id/test", Handler("api.v2.testRelease", s.TestRelease))
+			releases.POST("/:id/test", Handler("api.v2.testRelease", s.TestRelease(testReleaseOutput)))
 			releases.GET("/:id", Handler("api.v2.retrieveRelease", s.RetrieveRelease(releaseDetailTemplate)))
 			releases.PUT("/:id", Handler("api.v2.updateRelease", s.UpdateRelease))
 			releases.PATCH("/:id", Handler("api.v2.patchRelease", s.PatchRelease))

@@ -3,14 +3,12 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -126,35 +124,6 @@ func (t *Release) URL(deleted bool) string {
 	}
 }
 
-// Return the endpoint if this release is currently deployed.
-func (t *Release) EndpointURL() string {
-	if !t.IsDeployed {
-		return ""
-	}
-
-	// Construct the horizon route from the release.
-	route := endpoints.HorizonRoute{
-		TaskID:  t.TaskID,
-		Version: &t.Version,
-	}
-
-	if t.Task != nil {
-		route.AgentID = t.Task.AgentID
-	}
-
-	if t.Environment != nil {
-		route.Environment = t.Environment.Slug
-	}
-
-	if endpoint, err := endpoints.NewHorizon(route); err == nil {
-		return endpoint.String()
-	} else {
-		fmt.Println(err)
-	}
-
-	return ""
-}
-
 // NewReleaseList converts store Release models to a paginated API response.
 func NewReleaseList(versions []*models.Release, query *paging.PageQuery) *ReleaseList {
 	if query == nil {
@@ -198,7 +167,8 @@ type ReleaseTestForm struct {
 }
 
 type ReleaseTestResponse struct {
-	Output string `json:"output"`
+	OutputText string `json:"output_text,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 func (f *ReleaseTestForm) Normalize() {

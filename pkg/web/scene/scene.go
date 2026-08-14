@@ -235,6 +235,15 @@ func (s Scene) Release() *api.Release {
 	return nil
 }
 
+func (s Scene) ReleaseTestOutput() *api.ReleaseTestResponse {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ReleaseTestResponse); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) ReleaseList() *api.ReleaseList {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.ReleaseList); ok {
