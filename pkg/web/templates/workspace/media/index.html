@@ -1,0 +1,36 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
+{{ template "workspace.html" . }}
+{{ define "content" }}
+<div class="d-flex align-items-center justify-content-between">
+  <h1>Media</h1>
+  <button class="btn btn-primary">Add Media</button>
+</div>
+<p class="fs-4 text-muted">Upload and manage media used across your agents</p>
+<div class="row">
+  <div class="col-12">
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters">
+      <button type="button" class="btn btn-outline-secondary">All</button>
+      <button type="button" class="btn btn-outline-secondary">Code</button>
+      <button type="button" class="btn btn-outline-secondary">Spreadsheet</button>
+      <button type="button" class="btn btn-outline-secondary">Image</button>
+      <button type="button" class="btn btn-outline-secondary">Document</button>
+      <button type="button" class="btn btn-outline-secondary">Audio</button>
+      <button type="button" class="btn btn-outline-secondary">Video</button>
+      <button type="button" class="btn btn-outline-secondary">Archive</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <!-- TODO: Load this data from an HTML partial -->
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+
+{{ define "appcode" }}
+<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
+<script src='{{ static "/js/workspace/media/index.js" }}' type="module"></script>
+{{ end }}
