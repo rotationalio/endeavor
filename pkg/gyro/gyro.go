@@ -16,6 +16,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log/slog"
+	"strings"
 	"sync"
 
 	"go.opentelemetry.io/otel"
@@ -98,6 +99,24 @@ func ExecuteRelease(ctx context.Context, input *horizon.Input, release *models.R
 		return nil, errors.ErrGyroNotInitialized
 	}
 	return gyro.ExecuteRelease(ctx, input, release)
+}
+
+type generationTitleKey struct{}
+
+// WithGenerationTitle stores a generation title on the context. HTTP execution
+// uses this to pass the gimlet request ID so a release generation can be linked
+// back to logs and traces for the same API call.
+func WithGenerationTitle(ctx context.Context, title string) context.Context {
+	if title == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, generationTitleKey{}, title)
+}
+
+// GenerationTitle returns the generation title previously stored on ctx, if any.
+func GenerationTitle(ctx context.Context) string {
+	title, _ := ctx.Value(generationTitleKey{}).(string)
+	return title
 }
 
 //============================================================================
@@ -209,9 +228,15 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 	}
 
 	// Ensure that the generation row is created with the release ID.
+	generation := &models.Generation{ReleaseID: ulid.NullULID{ULID: release.ID, Valid: true}}
+	// Title is the HTTP request ID from gimlet logging so the generation can be
+	// linked back to logs and traces for the same API call.
+	if title := GenerationTitle(ctx); title != "" {
+		generation.Title = sql.NullString{String: title, Valid: true}
+	}
 	runner := &Runner{
 		gyro:       g,
-		generation: &models.Generation{ReleaseID: ulid.NullULID{ULID: release.ID, Valid: true}},
+		generation: generation,
 	}
 
 	return horizon.Run(ctx, input, task, runner)
@@ -222,9 +247,10 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 //============================================================================
 
 type Runner struct {
-	gyro       *Gyro              // Reference to parent to access the store
-	provider   *client.Provider   // The provider client to use for inference (should be a pointer to avoid copying)
-	generation *models.Generation // The generation row to save to the database
+	gyro         *Gyro              // Reference to parent to access the store
+	provider     *client.Provider   // The provider client to use for inference (should be a pointer to avoid copying)
+	generation   *models.Generation // The generation row to save to the database
+	inputContext horizon.Context    // The API/test-case context used to render prompts
 }
 
 var (
@@ -287,8 +313,9 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 
 // Store and preprocess the context before rendering the prompts.
 func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err error) {
+	r.inputContext = context
 	if r.generation != nil {
-		err = r.generation.Prompt.MarshalFrom(context)
+		err = r.generation.Context.MarshalFrom(context)
 	}
 	if err != nil {
 		return nil, err
@@ -307,6 +334,13 @@ func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (respon
 	))
 
 	defer func() { spanEnd("runner generation completed", err) }()
+
+	if r.generation != nil && r.generation.ReleaseID.Valid && request != nil {
+		// API callers send JSON that may not match the experiment's {{ .context }}
+		// template. Use the request payload as the user prompt so the generation
+		// page (and the model) see the caller's input.
+		request.Input = fillReleaseUserPrompt(request.Input, r.inputContext)
+	}
 
 	if r.generation != nil {
 		// Store the rendered prompt on the generation row.
@@ -422,6 +456,43 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 	err = r.gyro.db.RecordUsage(usageCtx, r.generation, r.provider.Config().ID.String(), result.LLM.Slug)
 	usageEnd("generation usage recorded", err)
 	return err
+}
+
+const missingTemplateValue = "<no value>"
+
+// fillReleaseUserPrompt uses the API request context as the user prompt when
+// rendering produced an empty or missing user message (common when callers send
+// JSON that does not include the experiment template's "context" key).
+func fillReleaseUserPrompt(messages []horizon.Message, ctx horizon.Context) []horizon.Message {
+	if len(ctx) == 0 {
+		return messages
+	}
+	text, err := ctx.String()
+	if err != nil || strings.TrimSpace(text) == "" {
+		return messages
+	}
+
+	out := make([]horizon.Message, len(messages))
+	copy(out, messages)
+	foundUser := false
+	for i := range out {
+		if out[i].Role != horizon.RoleUser {
+			continue
+		}
+		foundUser = true
+		if isBlankRenderedPrompt(out[i].Content) {
+			out[i].Content = text
+		}
+	}
+	if !foundUser {
+		out = append(out, horizon.Message{Role: horizon.RoleUser, Content: text})
+	}
+	return out
+}
+
+func isBlankRenderedPrompt(content string) bool {
+	s := strings.TrimSpace(content)
+	return s == "" || s == missingTemplateValue
 }
 
 // outputText converts a Horizon result into the text stored on a generation.

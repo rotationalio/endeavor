@@ -15,7 +15,7 @@
     </li>
     {{ end }}
 
-    {{ if or (and (eq .Page "experiments") .ID) (eq .Page "generations") }}
+    {{ if and (or (and (eq .Page "experiments") .ID) (eq .Page "generations")) .Session.Experiment }}
     <li class="breadcrumb-item{{ if and (eq .Page "experiments") .ID }} active{{ end }}">
       {{ if and (eq .Page "experiments") .ID }}
         {{ .Session.Experiment }}

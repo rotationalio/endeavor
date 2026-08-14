@@ -130,6 +130,17 @@ func (q *GenerationListQuery) Filter(order string) (filter *filter.Filter) {
 	return filter
 }
 
+func (g *Generation) URL(deleted bool) string {
+	switch {
+	case deleted && !g.ID.IsZero():
+		return "/v2/generations/" + g.ID.String()
+	case !g.ID.IsZero():
+		return "/v2/generations/" + g.ID.String()
+	default:
+		return "#undef"
+	}
+}
+
 //=============================================================================
 // Generation Media
 //=============================================================================

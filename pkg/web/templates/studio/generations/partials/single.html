@@ -34,7 +34,9 @@
   <div class="row">
     <div class="col-12">
       <!-- Comments -->
-      {{ template "generation_comments" . }}
+      {{ if not .ExperimentID.IsZero }}
+        {{ template "generation_comments" . }}
+      {{ end }}
 
       {{/* TODO: Uncomment after previous and next generation links are made available in the API. */}}
       <div class="d-flex align-items-center justify-content-between">

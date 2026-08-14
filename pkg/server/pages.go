@@ -574,11 +574,30 @@ func (s *Server) GenerationsPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.generationsPage")
 	defer func() { spanEnd("rendered generations page", nil) }()
 
-	s.BindStudioSession(c, StudioListView())
+	s.bindGenerationsListSession(c)
 
 	out := scene.New(c).ForPage("generations")
 	out["ReleaseID"] = c.Query("release_id")
+	out["Name"] = "Generations"
 	c.HTML(http.StatusOK, "studio/generations/index.html", out)
+}
+
+// bindGenerationsListSession scopes the studio session to the release or experiment
+// in the query string so breadcrumbs do not keep a leftover experiment.
+func (s *Server) bindGenerationsListSession(c *gin.Context) {
+	ctx := c.Request.Context()
+	if releaseID, err := ulid.Parse(c.Query("release_id")); err == nil && !releaseID.IsZero() {
+		release, rerr := s.store.RetrieveRelease(ctx, releaseID)
+		if rerr == nil && release != nil {
+			s.BindStudioSession(c, StudioViewTask(release.TaskID))
+			return
+		}
+	}
+	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
+		s.BindStudioSession(c, StudioViewExperiment(experimentID))
+		return
+	}
+	s.BindStudioSession(c, StudioListView())
 }
 
 func (s *Server) GenerationsDetailPage(c *gin.Context) {
@@ -598,8 +617,8 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	// the template still sees the pre-cookie state (breadcrumbs, sidebar, title).
 	// TODO: this would be better as a projection lookup
 	generation, genErr := s.store.RetrieveGeneration(ctx, genID)
-	if genErr == nil && generation != nil && generation.ExperimentID.Valid {
-		s.BindStudioSession(c, StudioViewExperiment(generation.ExperimentID.ULID))
+	if genErr == nil && generation != nil {
+		s.bindGenerationSession(c, generation)
 	}
 
 	out := scene.New(c).ForPage("generations")
@@ -611,6 +630,23 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	}
 
 	c.HTML(http.StatusOK, "studio/generations/detail.html", out)
+}
+
+// bindGenerationSession scopes the studio session to the generation's experiment
+// parent, or to the release's task when the generation is production traffic.
+func (s *Server) bindGenerationSession(c *gin.Context, generation *models.Generation) {
+	if generation.ExperimentID.Valid && !generation.ExperimentID.ULID.IsZero() {
+		s.BindStudioSession(c, StudioViewExperiment(generation.ExperimentID.ULID))
+		return
+	}
+	if generation.ReleaseID.Valid && !generation.ReleaseID.ULID.IsZero() {
+		release, err := s.store.RetrieveRelease(c.Request.Context(), generation.ReleaseID.ULID)
+		if err == nil && release != nil {
+			s.BindStudioSession(c, StudioViewTask(release.TaskID))
+			return
+		}
+	}
+	s.BindStudioSession(c, StudioListView())
 }
 
 func (s *Server) TasksDetailPage(c *gin.Context) {
