@@ -11,137 +11,19 @@
 <p class="fs-4 text-muted">Upload and manage media used across your agents</p>
 <div class="row">
   <div class="col-12">
-    <div class="tab">
-      <div class="nav nav-pills nav-fill mb-3 border rounded" role="tablist" aria-label="Media type filters">
-        <button type="button" class="nav-link active" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="true">All</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Code</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Spreadsheet</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Image</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Document</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Audio</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Video</button>
-        <button type="button" class="nav-link" style="font-size: 0.85rem;" data-bs-toggle="tab"
-        data-bs-target="#media-list" role="tab" aria-controls="media-list" aria-selected="false">Archive</button>
-      </div>
-      <div class="tab-content bg-transparent p-0 shadow-none">
-        <div class="tab-pane show active" id="media-list" role="tabpanel" tabindex="0">
-          <div class="card">
-            <div class="card-body">
-                <div class="row">
-                <div class="col-12">
-                    <!-- TODO: Load this data from an HTML partial -->
-                    <table id="media-table" class="table nowrap">
-                        <thead>
-                        <tr>
-                            <th>Name</th>
-                            <th>Description</th>
-                            <th>File Size</th>
-                            <th>Modified</th>
-                            <th>Actions</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td>
-                            <i class="fas fa-fw fa-file-code"></i>
-                            customer-support-transcripts.json
-                            </td>
-                            <td>
-                            <span class="truncate-text" data-truncate-text>
-                                <span class="truncate-text-preview text-break">Weekly transcripts from customer support conversations used to improve agent responses and identify recurring issues...</span>
-                                <span class="truncate-text-full d-none text-break">Weekly transcripts from customer support conversations used to improve agent responses and identify recurring issues, product gaps, and opportunities to improve the customer experience.</span>
-                                <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle"
-                                aria-expanded="false">Show more</button>
-                            </span>
-                            </td>
-                            <td><span class="text-muted">2.3 GB</span></td>
-                            <td><span class="text-muted">2 hours ago</span></td>
-                            <td>
-                            <div class="card-actions">
-                                <a href="#" aria-label="View Customer Support Transcripts"><i class="fas fa-fw fa-eye"></i></a>
-                                <a href="#" aria-label="Edit Customer Support Transcripts"><i class="fas fa-fw fa-edit"></i></a>
-                                <a href="#" aria-label="Delete Customer Support Transcripts"><i class="fas fa-fw fa-trash"></i></a>
-                            </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                            <i class="fas fa-fw fa-file-image"></i>
-                            product-images.png
-                            </td>
-                            <td>Product photography and visual assets for the product catalog.</td>
-                            <td><span class="text-muted">8.7 GB</span></td>
-                            <td><span class="text-muted">15 minutes ago</span></td>
-                            <td>
-                            <div class="card-actions">
-                                <a href="#" aria-label="View Product Images Database"><i class="fas fa-fw fa-eye"></i></a>
-                                <a href="#" aria-label="Edit Product Images Database"><i class="fas fa-fw fa-edit"></i></a>
-                                <a href="#" aria-label="Delete Product Images Database"><i class="fas fa-fw fa-trash"></i></a>
-                            </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                            <i class="fas fa-fw fa-file-video"></i>
-                            training-videos.mp4
-                            </td>
-                            <td>Onboarding and training videos for internal assistants.</td>
-                            <td><span class="text-muted">12.1 GB</span></td>
-                            <td><span class="text-muted">1 day ago</span></td>
-                            <td>
-                            <div class="card-actions">
-                                <a href="#" aria-label="View Training Videos"><i class="fas fa-fw fa-eye"></i></a>
-                                <a href="#" aria-label="Edit Training Videos"><i class="fas fa-fw fa-edit"></i></a>
-                                <a href="#" aria-label="Delete Training Videos"><i class="fas fa-fw fa-trash"></i></a>
-                            </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                            <i class="fas fa-fw fa-file-pdf"></i>
-                            company-knowledge-base.pdf
-                            </td>
-                            <td>Internal documentation, policies, and reference material.</td>
-                            <td><span class="text-muted">1.8 GB</span></td>
-                            <td><span class="text-muted">4 hours ago</span></td>
-                            <td>
-                            <div class="card-actions">
-                                <a href="#" aria-label="View Company Knowledge Base"><i class="fas fa-fw fa-eye"></i></a>
-                                <a href="#" aria-label="Edit Company Knowledge Base"><i class="fas fa-fw fa-edit"></i></a>
-                                <a href="#" aria-label="Delete Company Knowledge Base"><i class="fas fa-fw fa-trash"></i></a>
-                            </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                            <i class="fas fa-fw fa-file-csv"></i>
-                            legacy-system-export.csv
-                            </td>
-                            <td>Historical export retained for reference.</td>
-                            <td><span class="text-muted">456 MB</span></td>
-                            <td><span class="text-muted">1 week ago</span></td>
-                            <td>
-                            <div class="card-actions">
-                                <a href="#" aria-label="View Legacy System Export"><i class="fas fa-fw fa-eye"></i></a>
-                                <a href="#" aria-label="Edit Legacy System Export"><i class="fas fa-fw fa-edit"></i></a>
-                                <a href="#" aria-label="Delete Legacy System Export"><i class="fas fa-fw fa-trash"></i></a>
-                            </div>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                </div>
-            </div>
-          </div>
-        </div>
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters">
+      <button type="button" class="btn btn-outline-secondary">All</button>
+      <button type="button" class="btn btn-outline-secondary">Code</button>
+      <button type="button" class="btn btn-outline-secondary">Spreadsheet</button>
+      <button type="button" class="btn btn-outline-secondary">Image</button>
+      <button type="button" class="btn btn-outline-secondary">Document</button>
+      <button type="button" class="btn btn-outline-secondary">Audio</button>
+      <button type="button" class="btn btn-outline-secondary">Video</button>
+      <button type="button" class="btn btn-outline-secondary">Archive</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <!-- TODO: Load this data from an HTML partial -->
       </div>
     </div>
   </div>
