@@ -100,6 +100,7 @@ var (
 	ErrMultipleDefaultProviders     = errors.New("multiple default providers")
 	ErrNoDefaultProviderCredential  = errors.New("no default provider credential")
 	ErrProviderRequired             = errors.New("provider is required")
+	ErrProviderTypeAlreadyExists    = errors.New("provider type already has a configured provider")
 	ErrStoreRequired                = errors.New("store is required")
 
 	// Environment errors

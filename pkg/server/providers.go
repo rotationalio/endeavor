@@ -63,6 +63,28 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 	return nil
 }
 
+// ensureProviderTypeAvailable checks the endpoint-level cardinality rule
+// before credentials are stored, preventing rejected creates from leaving an
+// orphaned secret behind.
+func (s *Server) ensureProviderTypeAvailable(ctx context.Context, providerType types.ProviderType) *errors.HTTPError {
+	if !providerType.IsSingleInstance() {
+		return nil
+	}
+
+	providers, err := s.store.ListProviders(ctx, filter.Where("provider_type", filter.Eq, providerType))
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+	if len(providers) > 0 {
+		return api.Error(
+			http.StatusUnprocessableEntity,
+			errors.ErrProviderTypeAlreadyExists,
+			providerType.DisplayName()+" allows only one provider; add another credential to the existing provider instead",
+		)
+	}
+	return nil
+}
+
 // CreateProvider creates a new provider, including a credential.
 func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
@@ -86,11 +108,30 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
 
+	if herr := s.ensureProviderTypeAvailable(ctx, provider.ProviderType); herr != nil {
+		return herr
+	}
+
 	if secretID, err = credentials.Store(ctx, coffer.ProviderCredentialsNamespace, in.Credential.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		if provider.ProviderType.IsSingleInstance() {
+			cursor, cerr := tx.ListProviders(filter.Where("provider_type", filter.Eq, provider.ProviderType))
+			if cerr != nil {
+				return cerr
+			}
+			existing, cerr := cursor.List()
+			cursor.CloseRows()
+			if cerr != nil {
+				return cerr
+			}
+			if len(existing) > 0 {
+				return errors.ErrProviderTypeAlreadyExists
+			}
+		}
+
 		isDefault := provider.IsDefault
 		provider.IsDefault = false
 
@@ -116,6 +157,14 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 	}); err != nil {
 		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", provider.ID, secretID, derr)
+		}
+
+		if errors.Is(err, errors.ErrProviderTypeAlreadyExists) {
+			return api.Error(
+				http.StatusUnprocessableEntity,
+				errors.ErrProviderTypeAlreadyExists,
+				provider.ProviderType.DisplayName()+" allows only one provider; add another credential to the existing provider instead",
+			)
 		}
 
 		return s.ReplyStoreError(err, resource.Provider)

@@ -53,6 +53,26 @@ func TestProviderValidate(t *testing.T) {
 
 }
 
+// TestProviderTypeInstanceLimits tests the IsSingleInstance method of ProviderType.
+func TestProviderTypeInstanceLimits(t *testing.T) {
+	tc := []struct {
+		providerType types.ProviderType
+		expected     bool
+	}{
+		{types.ProviderTypeUnknown, false},
+		{types.ProviderTypeMock, false},
+		{types.ProviderTypeOpenAI, true},
+		{types.ProviderTypeOpenAICompatible, false},
+		{types.ProviderTypeOpenRouter, true},
+	}
+
+	for _, tc := range tc {
+		t.Run(tc.providerType.String(), func(t *testing.T) {
+			require.Equal(t, tc.expected, tc.providerType.IsSingleInstance())
+		})
+	}
+}
+
 //=============================================================================
 // Provider Conversions
 //=============================================================================
