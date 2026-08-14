@@ -297,3 +297,50 @@ func (e *Experiment) Normalize() {
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
 }
+
+//============================================================================
+// Form Status
+//============================================================================
+
+// FormStatus is a struct that represents the status of a form section.
+// It is used to display the status of a form section in the UI.
+type FormStatus struct {
+	ID      string
+	Icon    string
+	Tooltip string
+}
+
+const (
+	successIcon    = "fas fa-fw fa-check-circle text-success"
+	successTooltip = "This section is complete"
+	warningIcon    = "fas fa-fw fa-exclamation-triangle text-warning"
+	warningTooltip = "This section is missing required fields. Please complete all required fields to continue."
+)
+
+func ExperimentFormStatus(id string, complete bool) FormStatus {
+	if complete {
+		return FormStatus{
+			ID:      id,
+			Icon:    successIcon,
+			Tooltip: successTooltip,
+		}
+	}
+	return FormStatus{
+		ID:      id,
+		Icon:    warningIcon,
+		Tooltip: warningTooltip,
+	}
+}
+
+func (e *Experiment) FormSectionStatus(id string) FormStatus {
+	switch id {
+	case "model-selection":
+		complete := !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && e.ContextType != "" && len(e.OutputTypes) > 0
+		return ExperimentFormStatus(id, complete)
+	case "prompts":
+		complete := len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
+		return ExperimentFormStatus(id, complete)
+	default:
+		return ExperimentFormStatus(id, false)
+	}
+}

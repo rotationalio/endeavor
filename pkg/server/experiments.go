@@ -386,7 +386,14 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	c.JSON(http.StatusOK, api.NewExperiment(experiment))
+	out := api.NewExperiment(experiment)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/experiments/components/status.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

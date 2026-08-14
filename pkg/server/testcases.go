@@ -768,6 +768,13 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 		}
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		complete := len(in.TestCaseVersionIDs) > 0
+		status := api.ExperimentFormStatus("testcases", complete)
+		c.HTML(http.StatusOK, "studio/experiments/components/status.html", status)
+		return nil
+	}
+
 	c.Status(http.StatusNoContent)
 	return nil
 }
