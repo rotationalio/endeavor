@@ -19,6 +19,10 @@ type Usage struct {
 	EnergyCost   stats.Statistics[float64]       `json:"energy_cost,omitzero"`
 }
 
+func (u *Usage) AvgLatencyMS() float64 {
+	return u.Latency.Mean() / 1000000
+}
+
 //=============================================================================
 // Usage Constructors
 //=============================================================================
