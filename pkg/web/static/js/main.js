@@ -67,16 +67,15 @@ document.body.addEventListener('htmx:responseError', (e) => {
         if (target && inlineErrorMessageStatus) {
           const showClosestSelector = target.getAttribute?.('data-error-show-closest');
           const wrapper = showClosestSelector ? target.closest?.(showClosestSelector) : null;
+          if (wrapper) {
+            wrapper.classList.remove('d-none');
+          }
 
           // Check if the data-error-no-message attribute is present on the target element.
           // When this attribute is present, the server error message will not be displayed.
           // An error message inside the HTML template will be displayed instead.
           if (target.hasAttribute('data-error-no-message')) {
-            // Remove the d-none class from the wrapper element if it exists.
-            if (wrapper) {
-              wrapper.classList.remove('d-none');
-              return;
-            }
+            return;
           }
 
           // If the error_detail property is present, insert the first error message into the target element.
