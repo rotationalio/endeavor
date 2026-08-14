@@ -1,0 +1,99 @@
+{{ with .MediaList }}
+<table id="media-table" class="table nowrap">
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Description</th>
+      <th scope="col">File Size</th>
+      <th scope="col">Modified</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ range .Media }}
+    <tr>
+      <td>
+        {{ if eq .ContentType "application/pdf" }}
+            <i class="fas fa-fw fa-file-pdf"></i>
+        {{ else if eq .ContentType "application/json" }}
+            <i class="fas fa-fw fa-file-code"></i>
+        {{ else if eq .ContentType "text/csv" }}
+            <i class="fas fa-fw fa-file-csv"></i>
+        {{ else if eq .ContentType "text/css" }}
+            <i class="fas fa-fw fa-file-code"></i>
+        {{ else if eq .ContentType "text/html" }}
+            <i class="fas fa-fw fa-file-code"></i>
+        {{ else if eq .ContentType "text/javascript" }}
+            <i class="fas fa-fw fa-file-code"></i>
+        {{ else if eq .ContentType "text/plain" }}
+            <i class="fas fa-fw fa-file-alt"></i>
+        {{ else if eq .ContentType "image/jpeg" }}
+            <i class="fas fa-fw fa-file-image"></i>
+        {{ else if eq .ContentType "image/png" }}
+            <i class="fas fa-fw fa-file-image"></i>
+        {{ else if eq .ContentType "image/gif" }}
+            <i class="fas fa-fw fa-file-image"></i>
+        {{ else if eq .ContentType "video/mp4" }}
+            <i class="fas fa-fw fa-file-video"></i>
+        {{ else if eq .ContentType "video/mp3" }}
+            <i class="fas fa-fw fa-file-audio"></i>
+        {{ else if eq .ContentType "video/wav" }}
+            <i class="fas fa-fw fa-file-audio"></i>
+        {{ else if eq .ContentType "video/ogg" }}
+            <i class="fas fa-fw fa-file-audio"></i>
+        {{ else if eq .ContentType "video/webm" }}
+            <i class="fas fa-fw fa-file-audio"></i>
+        {{ else }}
+        <i class="fas fa-fw fa-file"></i>
+        {{ end }}
+        {{ .Name }}
+      </td>
+      {{ if gt (len .Description) 100 }}
+      <td>
+        <span class="truncate-text" data-truncate-text>
+          <span class="truncate-text-preview text-break">{{ truncate .Description 100 }}</span>
+          <span class="truncate-text-full d-none text-break">{{ .Description }}</span>
+          <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle"
+            aria-expanded="false">Show more</button>
+        </span>
+      </td>
+      {{ else }}
+      <td>{{ .Description }}</td>
+      {{ end }}
+      <td>
+        {{ if .FileSize }}
+        <span class="text-muted">{{ .FileSize }}</span>
+        {{ else }}
+        <span class="text-muted">--</span>
+        {{ end }}
+      </td>
+      <td>{{ moment .Modified }}</td>
+      <td>
+        <div class="card-actions">
+          <div class="dropdown position-relative">
+            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+              <span class="visually-hidden">View {{ .Name }} Actions</span>
+              <i class="fas fa-fw fa-ellipsis-h"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-end">
+              <a class="dropdown-item" href="#">
+                <i class="align-middle far fa-fw fa-eye"></i>
+                <span class="align-middle">View</span>
+              </a>
+              <button type="button" class="dropdown-item">
+                <i class="align-middle far fa-fw fa-edit"></i>
+                <span class="align-middle">Edit</span>
+              </button>
+              <button type="button" class="dropdown-item">
+                <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                <span class="align-middle">Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    {{ end }}
+  </tbody>
+</table>
+{{ end }}
