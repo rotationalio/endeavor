@@ -1,5 +1,4 @@
-{{ define "editMediaForm" }}
-<!-- TODO: Replace with Go templating when backend is ready -->
+{{ with .MediaDetail }}
 <div class="modal-header align-items-start">
     <div>
         <h3 class="modal-title" id="editMediaModalLabel">Edit Media</h3>
@@ -13,13 +12,13 @@
             <label for="edit-media-name" class="form-label fw-semibold">
                 Name
             </label>
-            <input type="text" class="form-control" id="edit-media-name" name="name" value="">
+            <input type="text" class="form-control" id="edit-media-name" name="name" value="{{ .Name }}">
         </div>
         <div class="mb-4">
             <label for="edit-media-description" class="form-label fw-semibold">
                 Description
             </label>
-            <textarea class="form-control" id="edit-media-description" name="description" rows="3"></textarea>
+            <textarea class="form-control" id="edit-media-description" name="description" rows="3">{{ .Description }}</textarea>
         </div>
         <div class="d-flex justify-content-end">
             <button type="button" class="btn btn-primary">Save</button>

@@ -436,13 +436,15 @@ func (s *Server) setupRoutes() (err error) {
 		}
 		media := v2a.Group("/media")
 		{
-			media.GET("", Handler("api.v2.listMedia", s.ListMedia))
+			media.GET("", Handler("api.v2.listMedia", s.ListMedia(mediaListTemplate)))
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
-			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia))
+			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
+			media.GET("/:id", Handler("api.v2.retrieveMedia", s.RetrieveMedia(mediaDetailTemplate)))
+			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate)))
+			media.GET("/:id/delete", Handler("api.v2.deleteMediaModal", s.RetrieveMedia(mediaDeleteTemplate)))
 			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
 			media.PATCH("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
 			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
-			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
 		}
 
 		// UI notifications routes (no JSON API documentation)
