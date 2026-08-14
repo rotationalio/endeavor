@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 //============================================================================
@@ -17,6 +18,7 @@ import (
 
 type Task struct {
 	DTO
+	AgentID     ulid.ULID      `json:"agent_id,omitzero"`      // readonly field
 	Name        string         `json:"name"`                   // required field
 	Slug        string         `json:"slug"`                   // optional field, computed from name if omitted
 	Agent       string         `json:"agent,omitzero"`         // readonly field
@@ -51,6 +53,7 @@ func NewTask(t *models.Task) *Task {
 
 	out := &Task{
 		DTO:         DTO{ID: t.ID, Created: t.Created.Time(), Modified: t.Modified.Time()},
+		AgentID:     t.AgentID,
 		Name:        t.Name,
 		Slug:        t.Slug,
 		Agent:       t.Agent,

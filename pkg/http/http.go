@@ -6,6 +6,7 @@ requests and responses for full observability.
 package http
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"time"
@@ -98,6 +99,23 @@ func Post(url string, body io.Reader) (_ *http.Response, err error) {
 	if req, err = http.NewRequest(http.MethodPost, url, body); err != nil {
 		return nil, err
 	}
+	return DefaultClient.Do(req)
+}
+
+func PostWithContext(ctx context.Context, url string, body io.Reader) (_ *http.Response, err error) {
+	var req *http.Request
+	if req, err = http.NewRequestWithContext(ctx, http.MethodPost, url, body); err != nil {
+		return nil, err
+	}
+
+	// Set request headeers
+	req.Header.Set("Content-Type", "application/json")
+
+	// Use bearer token from the context if available.
+	if tok, ok := bearerTokenFromContext(ctx); ok {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+
 	return DefaultClient.Do(req)
 }
 
