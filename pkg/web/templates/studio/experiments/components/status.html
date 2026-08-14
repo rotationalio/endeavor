@@ -1,5 +1,8 @@
+{{/* Define the markup and styling for the section status icon. */}}
 {{ define "experiment_status" }}
 <span id="{{ .ID }}-status" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Tooltip }}">
   <i class="{{ .Icon }}"></i>
 </span>
 {{ end }}
+{{/* Invoke the status template and pass the current context. */}}
+{{ template "experiment_status" . }}

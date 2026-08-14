@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -380,21 +381,33 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return nil
 		}
 
+		// Forms that target a section status indicator swap in the updated status. The
+		// update event is set as a header so the form saved indicator still fires.
+		if section, ok := experimentFormSection(c); ok {
+			htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
+			c.HTML(http.StatusOK, "studio/experiments/components/status.html", api.NewExperiment(experiment).FormSectionStatus(section))
+			return nil
+		}
+
 		// Otherwise trigger the update event on the experiment form.
 		if htmx.TriggerUpdateEvent(c, resource.Experiment) {
 			return nil
 		}
 	}
 
-	out := api.NewExperiment(experiment)
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/experiments/components/status.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.JSON(http.StatusOK, api.NewExperiment(experiment))
 	return nil
+}
+
+// experimentFormSection returns the draft form section identified by the target of an
+// HTMX request, e.g. a request targeting #model-selection-status updates the status of
+// the "model-selection" section. Returns false when the request does not target a
+// status indicator.
+func experimentFormSection(c *gin.Context) (string, bool) {
+	if section, ok := strings.CutSuffix(c.GetHeader(htmx.HXTarget), "-status"); ok && section != "" {
+		return section, true
+	}
+	return "", false
 }
 
 // shouldScheduleExperiment reports whether an update first makes an experiment ready

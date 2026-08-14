@@ -167,12 +167,13 @@
                         <option value="">Select output type</option>
                       </select>
                     </div>
-                    <!-- Set this as the hx-target to prevent element from inherting target from the form element. -->
+                    <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
                     <div class="mb-4"
                       id="model-options"
                       data-selected="{{ if not .ModelID.IsZero }}{{ .ModelID }}{{ end }}"
                       hx-get="/v2/models/options?page_size=1000"
                       hx-trigger="load"
+                      hx-swap="innerHTML"
                       hx-target="this"
                       hx-on::before-request="const sel = document.getElementById('model_id'); if (sel && sel.value) this.dataset.selected = sel.value"
                       hx-on::after-swap="const sel = this.querySelector('#model_id'); if (sel && this.dataset.selected) { sel.value = this.dataset.selected; $(sel).trigger('change.select2'); }">
@@ -226,7 +227,7 @@
                     </p>
                   </div>
 
-                  <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s" hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status">
+                  <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s" hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status" hx-params="not testcase_id">
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
                   {{ range .Prompts }}
