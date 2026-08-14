@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 )
@@ -82,6 +83,34 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 	return nil
 }
 
+const generationDeleteTemplate = "components/modals/delete.html"
+
+// DeleteGenerationModal renders the shared delete confirmation for a generation.
+func (s *Server) DeleteGenerationModal(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         ulid.ULID
+		generation *models.Generation
+		out        *api.Generation
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	out = api.NewGeneration(generation)
+	name := out.Title
+	if name == "" {
+		name = out.ID.String()
+	}
+	c.HTML(http.StatusOK, generationDeleteTemplate, scene.New(c).WithResource(resource.Generation, name, out.URL(true)).WithAPIData(out))
+	return nil
+}
+
 // DeleteGeneration deletes a generation by ID.
 func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -95,6 +124,10 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 
 	if err = s.store.DeleteGeneration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	if htmx.TriggerDeleteEvent(c, resource.Generation) {
+		return nil
 	}
 
 	c.Status(http.StatusNoContent)

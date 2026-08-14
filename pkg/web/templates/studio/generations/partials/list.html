@@ -5,8 +5,7 @@
       {{ if .Generations }}
         <h3 class="card-title mb-4">GENERATIONS</h3>
         {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Please refresh the page to view the updated generations status." }}
-        <div class="table-responsive">
-          <table class="table w-100" style="table-layout: fixed;">
+        <table class="table">
             <thead>
               <tr>
                 <th scope="col">Name</th>
@@ -16,21 +15,41 @@
               </tr>
             </thead>
             <tbody>
+              {{ $isRelease := not .ReleaseID.IsZero }}
               {{ range .Generations }}
               <tr>
                 <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
                 <td>{{ datetime .Created }}</td>
                 <td>{{ moment .Modified }}</td>
                 <td>
-                  <a class="btn btn-light" href="/generations/{{ .ID }}">
-                    View
-                  </a>
+                  <div class="card-actions">
+                    <div class="dropdown position-relative">
+                      <button type="button" class="btn btn-link p-0 text-reset border-0" data-bs-toggle="dropdown" data-bs-display="static">
+                        <span class="visually-hidden">View {{ if .Title }}{{ .Title }}{{ else }}{{ .ID }}{{ end }} Actions</span>
+                        <i class="fas fa-fw fa-ellipsis-h"></i>
+                      </button>
+                      <div class="dropdown-menu dropdown-menu-end">
+                        <a class="dropdown-item" href="/generations/{{ .ID }}">
+                          <i class="align-middle far fa-fw fa-eye"></i>
+                          <span class="align-middle">View</span>
+                        </a>
+                        {{ if $isRelease }}
+                          <button type="button" class="dropdown-item"
+                            hx-get="/v2/generations/{{ .ID }}/delete"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                            hx-target="#deleteModalContent">
+                            <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                            <span class="align-middle">Delete</span>
+                          </button>
+                        {{ end }}
+                      </div>
+                    </div>
+                  </div>
                 </td>
               </tr>
               {{ end }}
             </tbody>
-          </table>
-        </div>
+        </table>
       {{ else }}
         {{ $emptyMsg := "There are no generations for this experiment yet." }}
       {{ if not .ReleaseID.IsZero }}{{ $emptyMsg = "There are no generations for this release yet." }}{{ end }}

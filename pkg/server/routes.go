@@ -369,6 +369,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
 			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
+			generations.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteGenerationModal", s.DeleteGenerationModal))
 			generations.GET("/:id/metrics", Handler("api.v2.listGenerationMetrics", s.ListGenerationMetrics))
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))

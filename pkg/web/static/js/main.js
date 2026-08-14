@@ -1,5 +1,6 @@
 import { initializeAgentModalEvents } from "./events/agents.js";
 import { initializeExperimentModalEvents } from "./events/experiments.js";
+import { initializeGenerationModalEvents } from "./events/generations.js";
 import { initializeLLMModalEvents } from "./events/llms.js";
 import { initializeMetricModalEvents } from "./events/metrics.js";
 import { initializeReviewModalEvents } from "./events/reviews.js";
@@ -267,6 +268,7 @@ $(document).on('hidden.bs.modal', '.modal', function () {
 // Initialize modal events.
 initializeAgentModalEvents();
 initializeExperimentModalEvents();
+initializeGenerationModalEvents();
 initializeReviewModalEvents();
 initializeLLMModalEvents();
 initializeMetricModalEvents();
