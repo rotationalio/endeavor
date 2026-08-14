@@ -1,9 +1,12 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -13,6 +16,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -20,6 +25,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
@@ -453,6 +459,11 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
+const (
+	testReleaseTemplate = "studio/tasks/forms/test.html"
+	testReleaseOutput   = "studio/tasks/partials/test_output.html"
+)
+
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
 // HTML template for negotiated HTML responses.
 func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
@@ -479,6 +490,90 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 			HTMLData: scene.New(c).WithResource(resource.Release, out.Version.String(), out.URL(true)).WithAPIData(out),
 		})
 
+		return nil
+	}
+}
+
+// Test a deployed release with the provided context.
+func (s *Server) TestRelease(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err      error
+			id       ulid.ULID
+			rep      *http.Response
+			in       *api.ReleaseTestForm
+			release  *models.Release
+			endpoint string
+			data     []byte
+		)
+
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		in = &api.ReleaseTestForm{}
+		if err = c.ShouldBindJSON(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse release test data")
+		}
+
+		if err = in.Validate(); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "could not validate release test data")
+		}
+
+		if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		// Make the horizon request to the release endpoint.
+		if endpoint, err = release.Endpoint(); err != nil {
+			return api.Error(http.StatusNotFound, err, "could not get release endpoint")
+		}
+
+		if endpoint == "" {
+			return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
+		}
+
+		// Ensure the request is authenticated with the request credentials.
+		if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+			if s, ok := tok.(string); ok && s != "" {
+				ctx = httpc.ContextWithBearer(ctx, s)
+			}
+		}
+
+		// Marshal the input as JSON.
+		if data, err = json.Marshal(in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
+		}
+
+		if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not test release")
+		}
+		defer rep.Body.Close()
+
+		out := &api.ReleaseTestResponse{}
+		if rep.StatusCode != http.StatusOK {
+			out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
+		} else {
+			// Handle the response body.
+			switch rep.Header.Get("Content-Type") {
+			case media.ApplicationJSON.String():
+				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
+				}
+			default:
+				if data, err = io.ReadAll(rep.Body); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not read release test response")
+				}
+				out.OutputText = string(data)
+			}
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
 		return nil
 	}
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -31,9 +32,12 @@ type Release struct {
 	IsDeployed    bool           `json:"is_deployed"`
 	RetiredOn     time.Time      `json:"retired_on,omitzero"`
 	IsRetired     bool           `json:"is_retired"`
-	Experiment    *Experiment    `json:"experiment,omitempty"`
-	Environment   *Environment   `json:"environment,omitempty"`
-	Endpoint      string         `json:"endpoint,omitempty"`
+
+	// Associated objects that may be available
+	Task        *Task        `json:"task,omitempty"`
+	Experiment  *Experiment  `json:"experiment,omitempty"`
+	Environment *Environment `json:"environment,omitempty"`
+	Endpoint    string       `json:"endpoint,omitempty"`
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -82,6 +86,7 @@ func NewRelease(v *models.Release) *Release {
 		Status:        releaseStatus(v),
 		IsDeployed:    v.IsDeployed(),
 		IsRetired:     v.IsRetired(),
+		Task:          NewTask(v.Task),
 		Experiment:    NewExperiment(v.Experiment),
 		Environment:   NewEnvironment(v.Environment),
 	}
@@ -154,6 +159,38 @@ type ReleasePatchForm struct {
 	ProviderID *string    `json:"provider_id,omitempty"`
 	DeployedOn *time.Time `json:"deployed_on,omitempty"`
 	RetiredOn  *time.Time `json:"retired_on,omitempty"`
+}
+
+// ReleaseTestForm contains context for testing a deployed release.
+type ReleaseTestForm struct {
+	Input string `json:"input"`
+}
+
+type ReleaseTestResponse struct {
+	OutputText string `json:"output_text,omitempty"`
+	Error      string `json:"error,omitempty"`
+}
+
+func (f *ReleaseTestForm) Normalize() {
+	f.Input = strings.TrimSpace(f.Input)
+}
+
+func (f *ReleaseTestForm) Validate() (err error) {
+	f.Normalize()
+	if f.Input == "" {
+		return errors.MissingField("input")
+	}
+	return nil
+}
+
+func (f *ReleaseTestForm) MarshalJSON() ([]byte, error) {
+	raw := []byte(f.Input)
+	if json.Valid(raw) {
+		return raw, nil
+	}
+	return json.Marshal(map[string]string{
+		"context": f.Input,
+	})
 }
 
 // ReleaseUpdateForm is the PUT form for Release metadata.

@@ -28,6 +28,7 @@
                             <th scope="col">Deployed Version/Experiment</th>
                             <th scope="col">Date Deployed</th>
                             <th scope="col">API Endpoint</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -50,6 +51,22 @@
                                     <td>&mdash;</td>
                                 {{ end }}
                                 <td>{{ template "copyEndpoint" .Endpoint }}</td>
+                                <td>
+                                    <div class="card-actions">
+                                        <div class="dropdown position-relative">
+                                            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                                <span class="visually-hidden">Actions</span>
+                                                <i class="fas fa-fw fa-ellipsis-h"></i>
+                                            </a>
+                                            <div class="dropdown-menu dropdown-menu-end">
+                                                <button type="button" class="dropdown-item" hx-get="/v2/releases/{{ .Release.ID }}/test" data-bs-toggle="modal" data-bs-target="#testDeploymentModal" hx-target="#testDeploymentModalContent">
+                                                    <i class="align-middle fas fa-fw fa-list-ul"></i>
+                                                    <span class="align-middle">Test Deployment</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
                             </tr>
                         {{ end }}
                     </tbody>

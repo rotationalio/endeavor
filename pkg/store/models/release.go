@@ -4,6 +4,7 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -145,6 +146,34 @@ func (r *Release) IsDeployed() bool {
 // IsRetired reports whether the Release has a retirement timestamp.
 func (r *Release) IsRetired() bool {
 	return r != nil && r.RetiredOn.Valid && !r.RetiredOn.Time.IsZero()
+}
+
+// Endpoint returns the Horizon endpoint for the release if it is deployed.
+func (r *Release) Endpoint() (_ string, err error) {
+	if !r.IsDeployed() {
+		return "", nil
+	}
+
+	// Construct the horizon route from the release.
+	route := endpoints.HorizonRoute{
+		TaskID:  r.TaskID,
+		Version: &r.Version,
+	}
+
+	if r.Task != nil {
+		route.AgentID = r.Task.AgentID
+	}
+
+	if r.Environment != nil {
+		route.Environment = r.Environment.Slug
+	}
+
+	var endpoint *endpoints.Endpoint
+	if endpoint, err = endpoints.NewHorizon(route); err != nil {
+		return "", err
+	}
+
+	return endpoint.String(), nil
 }
 
 // ExperimentDeployState describes whether an experiment is live and which

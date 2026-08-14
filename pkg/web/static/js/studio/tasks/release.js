@@ -21,3 +21,24 @@ export function initializeReleaseModalEvents() {
     clearFormErrors(elt);
   });
 }
+
+function toggleOutput() {
+  const richOutput = document.getElementById("outputRich");
+  const rawOutput = document.getElementById("outputRaw");
+  const toggleBtn = document.getElementById("toggleOutputBtn");
+
+  console.log(richOutput, rawOutput, toggleBtn);
+
+  if (!richOutput || !rawOutput || !toggleBtn) return;
+
+  const showingRaw = !rawOutput.classList.contains("d-none");
+  richOutput.classList.toggle("d-none", !showingRaw);
+  rawOutput.classList.toggle("d-none", showingRaw);
+  toggleBtn.textContent = showingRaw ? "Show Raw" : "Show Rich";
+}
+
+document.body.addEventListener("click", (event) => {
+  if (event.target.closest("#toggleOutputBtn")) {
+    toggleOutput();
+  }
+});
