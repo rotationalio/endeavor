@@ -1,0 +1,4 @@
+title: Billing Text
+description: Example test case with plain text input (text/plain).
+context: '{"context": "Customer: Ava Chen (enterprise)\nSubject: Invoice charged twice for March\nChannel: email\nProduct: Endeavor Billing\n\nMessage: We were charged twice for our March invoice ($4,800 each). Need a refund on the duplicate charge today — finance audit closes Friday."}'
+context_type: text/plain
