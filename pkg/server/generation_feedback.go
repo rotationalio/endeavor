@@ -27,7 +27,7 @@ func (s *Server) ListGenerationMetrics(ctx context.Context, c *gin.Context) (her
 		err        error
 		id         ulid.ULID
 		generation *models.Generation
-		experiment *models.Experiment
+		taskID     ulid.ULID
 		metrics    []*models.Metric
 		scores     []*models.Score
 		userID     ulid.ULID
@@ -46,14 +46,11 @@ func (s *Server) ListGenerationMetrics(ctx context.Context, c *gin.Context) (her
 		if generation, err = tx.RetrieveGeneration(id); err != nil {
 			return err
 		}
-		if !generation.ExperimentID.Valid || generation.ExperimentID.ULID.IsZero() {
-			return errors.ErrGenerationParent
-		}
-		if experiment, err = tx.RetrieveExperiment(sql.Named("id", generation.ExperimentID.ULID)); err != nil {
+		if taskID, err = generationTaskID(tx, generation); err != nil {
 			return err
 		}
 
-		metricCursor, cursorErr := tx.ListMetricsForTask(experiment.TaskID, filter.New())
+		metricCursor, cursorErr := tx.ListMetricsForTask(taskID, filter.New())
 		if cursorErr != nil {
 			return cursorErr
 		}
@@ -73,7 +70,7 @@ func (s *Server) ListGenerationMetrics(ctx context.Context, c *gin.Context) (her
 		return err
 	}); err != nil {
 		if errors.Is(err, errors.ErrGenerationParent) {
-			return api.Error(http.StatusUnprocessableEntity, err, "generation is not associated with an experiment")
+			return api.Error(http.StatusUnprocessableEntity, err, err.Error())
 		}
 		return s.ReplyStoreError(err, resource.Generation)
 	}
@@ -274,4 +271,26 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 	}
 	c.JSON(http.StatusOK, response)
 	return nil
+}
+
+// generationTaskID returns the task that owns the generation's experiment or
+// release parent. Generations must have exactly one of those parents.
+func generationTaskID(tx *store.Txn, generation *models.Generation) (ulid.ULID, error) {
+	hasRelease := generation.ReleaseID.Valid && !generation.ReleaseID.ULID.IsZero()
+	hasExperiment := generation.ExperimentID.Valid && !generation.ExperimentID.ULID.IsZero()
+	if hasRelease == hasExperiment {
+		return ulid.ULID{}, errors.ErrGenerationParent
+	}
+	if hasExperiment {
+		experiment, err := tx.RetrieveExperiment(sql.Named("id", generation.ExperimentID.ULID))
+		if err != nil {
+			return ulid.ULID{}, err
+		}
+		return experiment.TaskID, nil
+	}
+	release, err := tx.RetrieveRelease(generation.ReleaseID.ULID)
+	if err != nil {
+		return ulid.ULID{}, err
+	}
+	return release.TaskID, nil
 }

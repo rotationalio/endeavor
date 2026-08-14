@@ -130,7 +130,9 @@ func (s *Server) bindSessionAgent(c *gin.Context, agentID ulid.ULID) {
 
 // applyTaskToSession sets task fields on the in-memory [scene.Session] and puts it in the Gin
 // context (without emitting a `Set-Cookie` yet) so [bindSessionAgent] sees the task, then binds
-// the parent agent. A single [scene.SetSession] from [bindSessionAgent] then writes the cookie.
+// the parent agent. Experiment fields are cleared so a leftover experiment does not stay in
+// the trail when the view is task- or release-scoped. [bindSessionExperiment] restores them.
+// A single [scene.SetSession] from [bindSessionAgent] then writes the cookie.
 func (s *Server) applyTaskToSession(c *gin.Context, task *models.Task) {
 	session := scene.GetSession(c)
 	if session == nil {
@@ -140,6 +142,9 @@ func (s *Server) applyTaskToSession(c *gin.Context, task *models.Task) {
 	session.TaskID = &task.ID
 	session.Task = task.Name
 	session.TaskSlug = task.Slug
+	session.ExperimentID = nil
+	session.Experiment = ""
+	session.ExperimentSlug = ""
 
 	// Expose the task in context for [bindSessionAgent] but do not call [scene.SetSession] yet: that
 	// would emit a `Set-Cookie` before the agent name is loaded, and the response could carry two

@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 //=============================================================================
@@ -151,6 +152,60 @@ func (s *ServerTestSuite) TestSessionNavigation_DetailPagesBindResourceChain() {
 	}
 }
 
+// TestSessionNavigation_ReleaseGenerationsStayOnTask ensures View Generations for a
+// release binds the task (not a leftover experiment) and that metrics load for a
+// production generation that has a release parent only.
+func (s *ServerTestSuite) TestSessionNavigation_ReleaseGenerationsStayOnTask() {
+	if testing.Short() {
+		s.T().Skip("skipping in -short")
+	}
+
+	c := s.seedSessionNavCase()
+	hc := s.NewCookieClient()
+
+	{
+		r := s.PageGet(hc, "/experiments/"+c.ExperimentID.String())
+		drainAndClose(s.T(), r)
+		s.Equal(http.StatusOK, r.StatusCode)
+		sn := readSession(s.T(), hc, r)
+		s.Equal(c.experimentName, sn.Experiment)
+	}
+
+	{
+		r := s.PageGet(hc, "/generations?release_id="+c.ReleaseID.String())
+		b, _ := io.ReadAll(r.Body)
+		_ = r.Body.Close()
+		s.Equal(http.StatusOK, r.StatusCode, string(b))
+		body := string(b)
+		s.Contains(body, c.taskName)
+		s.NotContains(body, c.experimentName)
+
+		sn := readSession(s.T(), hc, r)
+		s.NotNil(sn)
+		s.Equal(c.taskName, sn.Task)
+		s.Nil(sn.ExperimentID)
+		s.Empty(sn.Experiment)
+	}
+
+	{
+		r := s.PageGet(hc, "/generations/"+c.ReleaseGenerationID.String())
+		b, _ := io.ReadAll(r.Body)
+		_ = r.Body.Close()
+		s.Equal(http.StatusOK, r.StatusCode, string(b))
+		body := string(b)
+		s.Contains(body, c.taskName)
+		s.NotContains(body, c.experimentName)
+
+		sn := readSession(s.T(), hc, r)
+		s.NotNil(sn)
+		s.Equal(c.taskName, sn.Task)
+		s.Nil(sn.ExperimentID)
+	}
+
+	rec := s.Request(http.MethodGet, "/v2/generations/"+c.ReleaseGenerationID.String()+"/metrics", nil)
+	s.Equal(http.StatusOK, rec.Code, rec.Body.String())
+}
+
 // TestSessionNavigation_StudioShellPagesSendCacheControlHeaders is a smoke test that
 // key studio HTML routes return Cache-Control that discourages bfcache when the
 // no-store group is expected to be applied. Non-200s are logged only.
@@ -193,6 +248,7 @@ func (s *ServerTestSuite) TestSessionNavigation_StudioShellPagesSendCacheControl
 type sessionNavCase struct {
 	agentName, taskName, experimentName, generationName string
 	AgentID, TaskID, ExperimentID, GenerationID         ulid.ULID
+	ReleaseID, ReleaseGenerationID                      ulid.ULID
 }
 
 //=============================================================================
@@ -268,6 +324,31 @@ func (s *ServerTestSuite) seedSessionNavCase() sessionNavCase {
 			return err
 		}
 		c.GenerationID = generation.ID
+
+		env, err := tx.RetrieveDefaultEnvironment()
+		if err != nil {
+			return err
+		}
+		release := &models.Release{
+			TaskID:        c.TaskID,
+			ExperimentID:  ulid.NullULID{ULID: c.ExperimentID, Valid: true},
+			EnvironmentID: env.ID,
+			Version:       semver.MustParse("9.9.9"),
+			Horizon:       fields.JSONB(`{"slug":"session-nav-release","version":"9.9.9"}`),
+		}
+		if err = tx.CreateRelease(release); err != nil {
+			return err
+		}
+		c.ReleaseID = release.ID
+
+		releaseGeneration := &models.Generation{
+			ReleaseID: ulid.NullULID{ULID: c.ReleaseID, Valid: true},
+			Title:     sql.NullString{String: "Session Nav Release Generation", Valid: true},
+		}
+		if _, err = tx.CreateGeneration(releaseGeneration); err != nil {
+			return err
+		}
+		c.ReleaseGenerationID = releaseGeneration.ID
 		return nil
 	}))
 

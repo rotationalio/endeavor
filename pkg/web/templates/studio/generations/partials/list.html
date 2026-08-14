@@ -32,7 +32,9 @@
         </table>
       </div>
       {{ else }}
-      {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "There are no generations for this experiment yet." }}
+      {{ $emptyMsg := "There are no generations for this experiment yet." }}
+      {{ if not .ReleaseID.IsZero }}{{ $emptyMsg = "There are no generations for this release yet." }}{{ end }}
+      {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" $emptyMsg }}
       {{ end }}
     </div>
   </div>
