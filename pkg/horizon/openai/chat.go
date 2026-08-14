@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/openai/openai-go/v3"
@@ -62,6 +63,15 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 		},
 		Created: time.Unix(completion.Created, 0),
 		Meta:    make(map[string]any),
+	}
+
+	// Include API cost if provided
+	// TODO: The OpenAI Go SDK isn't properly reporting fields as valid, so we have to
+	// do the valid checking manually.
+	if cost, ok := completion.Usage.JSON.ExtraFields["cost"]; ok && cost.Raw() != "" {
+		if out.Usage.APICost, err = strconv.ParseFloat(cost.Raw(), 64); err != nil {
+			return nil, err
+		}
 	}
 
 	// Update the metdata data of the response.
