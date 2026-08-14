@@ -166,9 +166,15 @@ CREATE TABLE IF NOT EXISTS environments (
     version         VARCHAR(64) DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
     provider_id     UUID DEFAULT NULL,
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     created         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- At most one environment may be the global default.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_environments_default
+    ON environments ((TRUE))
+    WHERE is_default = TRUE;
 
 -- Business Aligned Objectives (BAOs) are used to align the agent with non-technical
 -- goals and metrics. BAOs are used by users to determine if the agent is delivering
@@ -523,10 +529,10 @@ ALTER TABLE agents
 
 -- The environment provider is the default provider. If an environment_task does not
 -- specify a provider, it will use the default provider and error if the default
--- provider does not provide the required model.
--- If an environment has a default provider, the provider cannot be deleted (restrict).
+-- provider does not provide the required model. If the provider is deleted, the
+-- environment remains but loses its default provider.
 ALTER TABLE environments
-    ADD CONSTRAINT fk_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE RESTRICT;
+    ADD CONSTRAINT fk_environments_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL;
 
 -- BAO Foreign Key Relationships (excluding workflows, which will be handled in the
 -- migration that the workflow feature is added to Endeavor). BAOs have cyclical
@@ -537,32 +543,30 @@ ALTER TABLE business_aligned_objectives
     ADD CONSTRAINT fk_bao_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_bao_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
--- Agents cannot be deleted if they have tasks associated with them (restrict) so to
--- delete an agent, all of its tasks must be deleted first.
+-- Agent deletion cascades to its tasks unless a task has a Release.
 -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
 -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
 ALTER TABLE tasks
-    ADD CONSTRAINT fk_tasks_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_tasks_agent FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_tasks_bao FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     ADD CONSTRAINT fk_tasks_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
 -- Release ownership and deployment-scope foreign keys:
--- * task deletion cascades to its releases;
+-- * task deletion is restricted while it has Releases;
 -- * deleted source experiments, providers, and cached usage are set to NULL;
--- * deleting an environment cascades because releases are environment-scoped.
+-- * deleting an environment is restricted while it has Releases.
 ALTER TABLE releases
-    ADD CONSTRAINT fk_releases_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_releases_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_releases_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
-    ADD CONSTRAINT fk_releases_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_releases_environment FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE RESTRICT,
     ADD CONSTRAINT fk_releases_provider FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     ADD CONSTRAINT fk_releases_usage FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL;
 
--- Generation ownership is restricted so audit history cannot be orphaned:
--- a generation belongs to exactly one release or experiment, and either parent
--- cannot be deleted while generations still reference it.
+-- Generations belong to exactly one release or experiment and are deleted with
+-- that owner.
 ALTER TABLE generations
-    ADD CONSTRAINT fk_generations_release FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE RESTRICT,
-    ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_generations_release FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_generations_experiment FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     ADD CONSTRAINT ck_generations_release_xor_experiment CHECK (
         (release_id IS NOT NULL AND experiment_id IS NULL) OR
         (release_id IS NULL AND experiment_id IS NOT NULL)

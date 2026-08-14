@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -31,6 +32,12 @@ type Release struct {
 	IsDeployed    bool           `json:"is_deployed"`
 	RetiredOn     time.Time      `json:"retired_on,omitzero"`
 	IsRetired     bool           `json:"is_retired"`
+
+	// Associated objects that may be available
+	Task        *Task        `json:"task,omitempty"`
+	Experiment  *Experiment  `json:"experiment,omitempty"`
+	Environment *Environment `json:"environment,omitempty"`
+	Endpoint    string       `json:"endpoint,omitempty"`
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -52,10 +59,15 @@ type ReleaseListQuery struct {
 
 // ReleasesOptions contains experiments and environments available for Release creation.
 type ReleasesOptions struct {
-	TaskID       string         `json:"task_id"`
+	TaskID string `json:"task_id"`
+	// Optional ExperimentID to allow an Experiment detail page to identify itself for deployment.
+	ExperimentID string         `json:"experiment_id,omitempty"`
 	Experiments  []*Experiment  `json:"experiments"`
 	Environments []*Environment `json:"environments"`
-	//TODO: add a NextVersion or just Version that has the next version suggested
+	// NextVersion is the suggested semantic version for a new release: one
+	// minor above the task's highest existing version (live or retired), or
+	// 1.0.0 when the task has never been deployed.
+	NextVersion string `json:"next_version,omitempty"`
 }
 
 // NewRelease converts a store Release model to its API representation.
@@ -74,6 +86,9 @@ func NewRelease(v *models.Release) *Release {
 		Status:        releaseStatus(v),
 		IsDeployed:    v.IsDeployed(),
 		IsRetired:     v.IsRetired(),
+		Task:          NewTask(v.Task),
+		Experiment:    NewExperiment(v.Experiment),
+		Environment:   NewEnvironment(v.Environment),
 	}
 	if v.DeployedOn.Valid && !v.DeployedOn.Time.IsZero() {
 		out.DeployedOn = v.DeployedOn.Time
@@ -144,6 +159,38 @@ type ReleasePatchForm struct {
 	ProviderID *string    `json:"provider_id,omitempty"`
 	DeployedOn *time.Time `json:"deployed_on,omitempty"`
 	RetiredOn  *time.Time `json:"retired_on,omitempty"`
+}
+
+// ReleaseTestForm contains context for testing a deployed release.
+type ReleaseTestForm struct {
+	Input string `json:"input"`
+}
+
+type ReleaseTestResponse struct {
+	OutputText string `json:"output_text,omitempty"`
+	Error      string `json:"error,omitempty"`
+}
+
+func (f *ReleaseTestForm) Normalize() {
+	f.Input = strings.TrimSpace(f.Input)
+}
+
+func (f *ReleaseTestForm) Validate() (err error) {
+	f.Normalize()
+	if f.Input == "" {
+		return errors.MissingField("input")
+	}
+	return nil
+}
+
+func (f *ReleaseTestForm) MarshalJSON() ([]byte, error) {
+	raw := []byte(f.Input)
+	if json.Valid(raw) {
+		return raw, nil
+	}
+	return json.Marshal(map[string]string{
+		"context": f.Input,
+	})
 }
 
 // ReleaseUpdateForm is the PUT form for Release metadata.

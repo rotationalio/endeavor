@@ -1,9 +1,10 @@
 import { initializeAgentModalEvents } from "./events/agents.js";
 import { initializeExperimentModalEvents } from "./events/experiments.js";
+import { initializeGenerationModalEvents } from "./events/generations.js";
 import { initializeLLMModalEvents } from "./events/llms.js";
 import { initializeMetricModalEvents } from "./events/metrics.js";
 import { initializeReviewModalEvents } from "./events/reviews.js";
-import { initializeTaskModalEvents } from "./events/tasks.js";
+import { initializeTaskModalEvents } from "./studio/tasks/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
 import { initializeCatalogRuleEvents } from "./events/workspace/catalogRules.js";
@@ -66,16 +67,15 @@ document.body.addEventListener('htmx:responseError', (e) => {
         if (target && inlineErrorMessageStatus) {
           const showClosestSelector = target.getAttribute?.('data-error-show-closest');
           const wrapper = showClosestSelector ? target.closest?.(showClosestSelector) : null;
+          if (wrapper) {
+            wrapper.classList.remove('d-none');
+          }
 
           // Check if the data-error-no-message attribute is present on the target element.
           // When this attribute is present, the server error message will not be displayed.
           // An error message inside the HTML template will be displayed instead.
           if (target.hasAttribute('data-error-no-message')) {
-            // Remove the d-none class from the wrapper element if it exists.
-            if (wrapper) {
-              wrapper.classList.remove('d-none');
-              return;
-            }
+            return;
           }
 
           // If the error_detail property is present, insert the first error message into the target element.
@@ -174,7 +174,14 @@ export function formValidation(formID) {
     },
     errorPlacement: function (error, element) {
       error.addClass("text-danger");
-      if (element.hasClass("select2")) {
+
+      // Place error for an input group after the whole group
+      // and not only after the input.
+      const inputGroup = element.closest(".input-group");
+
+      if (inputGroup.length) {
+        error.insertAfter(inputGroup);
+      } else if (element.hasClass("select2")) {
         error.insertAfter(element.next(".select2-container"));
       } else if (element.attr("type") === "radio") {
         error.insertAfter(element.closest("fieldset"));
@@ -233,6 +240,13 @@ $(document).on('hidden.bs.modal', '.modal', function () {
   if ($form.length > 0) {
     $form[0].reset();
 
+    // A native reset restores the underlying select value, but select2 renders from its
+    // own state and only re-reads the element on change. Dispatch an event before the validation
+    // reset below, since the change re-runs validation on the now empty field.
+    $form.find('select.select2').each(function () {
+      this.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
     // Clear jQuery Validation errors.
     const validator = $form.validate();
     if (validator) {
@@ -253,6 +267,7 @@ $(document).on('hidden.bs.modal', '.modal', function () {
 // Initialize modal events.
 initializeAgentModalEvents();
 initializeExperimentModalEvents();
+initializeGenerationModalEvents();
 initializeReviewModalEvents();
 initializeLLMModalEvents();
 initializeMetricModalEvents();

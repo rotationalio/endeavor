@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -57,12 +58,15 @@ func (s *storeSuite) TestReleaseMissingTask() {
 	require.ErrorIs(s.T(), s.Store.CreateRelease(s.Context(), release), errors.ErrMissingReference)
 }
 
-// TestReleaseDeleteRestricted verifies a release referenced by a generation cannot be deleted.
-func (s *storeSuite) TestReleaseDeleteRestricted() {
+// TestReleaseDeleteCascadesGenerations verifies deleting a release also deletes
+// generations owned by that release.
+func (s *storeSuite) TestReleaseDeleteCascadesGenerations() {
 	ctx := s.Context()
 
 	s.applyTestFixture("release_delete_restricted.sql")
-	require.ErrorIs(s.T(), s.Store.DeleteRelease(ctx, suite.ReleaseID), errors.ErrDeleteRestricted)
+	require.NoError(s.T(), s.Store.DeleteRelease(ctx, suite.ReleaseID))
+	_, err := s.Store.RetrieveGeneration(ctx, testdata.ReleaseDeleteRestrictedGenerationID)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
 // TestReleaseCloneChangesEnvironment verifies cloning creates a new Release in
@@ -218,4 +222,104 @@ func (s *storeSuite) TestReleaseUpdatePreservesIdentity() {
 	require.Equal(t, release.ID, updated.ID)
 	require.Equal(t, suite.EnvironmentID, updated.EnvironmentID)
 	require.True(t, updated.IsRetired())
+}
+
+func experimentDeployState(s *storeSuite, experimentID ulid.ULID) models.ExperimentDeployState {
+	s.T().Helper()
+	var state models.ExperimentDeployState
+	require.NoError(s.T(), s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) (err error) {
+		state, err = tx.ExperimentDeployState(experimentID)
+		return err
+	}))
+	return state
+}
+
+// TestExperimentDeployState verifies live releases take precedence, otherwise
+// the most recently retired release is selected for re-deployment.
+func (s *storeSuite) TestExperimentDeployState() {
+	ctx := s.Context()
+	t := s.T()
+
+	experiment := suite.NewExperiment()
+	experiment.Name = "Deploy State Experiment"
+	experiment.Slug = "deploy-state-experiment"
+	require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+
+	state := experimentDeployState(s, experiment.ID)
+	require.False(t, state.Live)
+	require.True(t, state.RedeployReleaseID.IsZero())
+
+	older := suite.NewRelease()
+	older.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	older.DeployedOn = sql.NullTime{Time: time.Now().Add(-2 * time.Hour), Valid: true}
+	older.RetiredOn = sql.NullTime{Time: time.Now().Add(-time.Hour), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, older))
+
+	newer := suite.NewRelease()
+	newer.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	newer.DeployedOn = sql.NullTime{Time: time.Now().Add(-30 * time.Minute), Valid: true}
+	newer.RetiredOn = sql.NullTime{Time: time.Now().Add(-time.Minute), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, newer))
+
+	state = experimentDeployState(s, experiment.ID)
+	require.False(t, state.Live)
+	require.True(t, state.LiveReleaseID.IsZero())
+	require.Equal(t, newer.ID, state.RedeployReleaseID)
+
+	live := suite.NewRelease()
+	live.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	live.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, live))
+
+	state = experimentDeployState(s, experiment.ID)
+	require.True(t, state.Live)
+	require.Equal(t, live.ID, state.LiveReleaseID)
+	require.True(t, state.RedeployReleaseID.IsZero())
+}
+
+func nextTaskReleaseVersion(s *storeSuite, taskID ulid.ULID) semver.Version {
+	s.T().Helper()
+	var version semver.Version
+	require.NoError(s.T(), s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) (err error) {
+		version, err = tx.NextTaskReleaseVersion(taskID)
+		return err
+	}))
+	return version
+}
+
+// TestNextTaskReleaseVersion verifies the deploy modal suggestion uses the
+// highest semantic version on the task regardless of live or retired state.
+func (s *storeSuite) TestNextTaskReleaseVersion() {
+	ctx := s.Context()
+	t := s.T()
+
+	task := suite.NewTask()
+	task.Name = "Next Version Task"
+	task.Slug = "next-version-task"
+	require.NoError(t, s.Store.CreateTask(ctx, task))
+
+	require.Equal(t, "1.0.0", nextTaskReleaseVersion(s, task.ID).String())
+
+	experiment := suite.NewExperiment()
+	experiment.TaskID = task.ID
+	experiment.Name = "Next Version Experiment"
+	experiment.Slug = "next-version-experiment"
+	require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+
+	retired := suite.NewRelease()
+	retired.TaskID = task.ID
+	retired.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	retired.Version = semver.MustParse("1.10.0")
+	retired.DeployedOn = sql.NullTime{Time: time.Now().Add(-time.Hour), Valid: true}
+	retired.RetiredOn = sql.NullTime{Time: time.Now().Add(-time.Minute), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, retired))
+
+	live := suite.NewRelease()
+	live.TaskID = task.ID
+	live.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	live.Version = semver.MustParse("1.9.0")
+	live.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	require.NoError(t, s.Store.CreateRelease(ctx, live))
+
+	require.Equal(t, "1.11.0", nextTaskReleaseVersion(s, task.ID).String())
 }

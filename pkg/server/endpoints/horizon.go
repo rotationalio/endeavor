@@ -11,41 +11,31 @@ import (
 )
 
 var (
-	defaultHorizonEnvsMu sync.RWMutex
-	defaultHorizonEnvs   = map[string]struct{}{
-		"production": {},
-		"prod":       {},
-		"live":       {},
-	}
+	defaultHorizonEnvMu sync.RWMutex
+	defaultHorizonEnv   = "production"
 )
 
-// SetDefaultHorizonEnvs replaces the environment names treated as default for Horizon
-// routes. Default environments omit the env segment from canonical URLs and include
-// both env-less and env-prefixed variants in [Endpoint.List]. Pass no names to clear
-// the default set.
-//
-// Example:
-//
-//	endpoints.SetDefaultHorizonEnvs("production", "prod", "live")
-func SetDefaultHorizonEnvs(envs ...string) {
-	defaultHorizonEnvsMu.Lock()
-	defer defaultHorizonEnvsMu.Unlock()
+// SetDefaultHorizonEnv sets the environment treated as default for Horizon routes.
+// The default environment omits the env segment from canonical URLs and includes both
+// env-less and env-prefixed variants in [Endpoint.List].
+func SetDefaultHorizonEnv(env string) {
+	defaultHorizonEnvMu.Lock()
+	defer defaultHorizonEnvMu.Unlock()
 
-	defaultHorizonEnvs = make(map[string]struct{}, len(envs))
-	for _, env := range envs {
-		env = strings.TrimSpace(env)
-		if env == "" {
-			continue
-		}
-		defaultHorizonEnvs[env] = struct{}{}
-	}
+	defaultHorizonEnv = strings.TrimSpace(env)
+}
+
+// DefaultHorizonEnv returns the environment currently treated as default for Horizon
+// routes.
+func DefaultHorizonEnv() string {
+	defaultHorizonEnvMu.RLock()
+	defer defaultHorizonEnvMu.RUnlock()
+
+	return defaultHorizonEnv
 }
 
 func isDefaultHorizonEnv(name string) bool {
-	defaultHorizonEnvsMu.RLock()
-	defer defaultHorizonEnvsMu.RUnlock()
-	_, ok := defaultHorizonEnvs[name]
-	return ok
+	return name != "" && name == DefaultHorizonEnv()
 }
 
 // HorizonRoute holds the parts of a Horizon task URL path: optional environment, agent,
@@ -80,9 +70,19 @@ func (r HorizonRoute) EnvironmentConfig() *Environment {
 	return &Environment{Name: r.Environment, Default: isDefault}
 }
 
+// URL returns the canonical Horizon API URL for this route, or the empty string
+// if the endpoint cannot be constructed (for example when the base URL is unset).
+func (r HorizonRoute) URL() string {
+	ep, err := NewHorizon(r)
+	if err != nil {
+		return ""
+	}
+	return ep.String()
+}
+
 // NewHorizon builds an [Endpoint] from a [HorizonRoute] for Horizon task routes
 // (POST /api/:agent/:task and POST /api/:environment/:agent/:task). Default-environment
-// detection uses names configured by [SetDefaultHorizonEnvs].
+// detection uses the name configured by [SetDefaultHorizonEnv].
 func NewHorizon(r HorizonRoute) (*Endpoint, error) {
 	var env *Environment
 	if r.Environment != "" {

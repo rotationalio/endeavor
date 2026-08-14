@@ -173,6 +173,46 @@ func TestEnvironmentModelRoundTripNullableFields(t *testing.T) {
 	})
 }
 
+// TestEnvironmentPatchMerge verifies that PATCH changes only fields included
+// in the request and can promote an environment to the default.
+func TestEnvironmentPatchMerge(t *testing.T) {
+	current := &models.Environment{
+		Name:        "Production",
+		Slug:        "production",
+		Description: sql.NullString{String: "Live", Valid: true},
+		Version:     sql.NullString{String: "1.0.0", Valid: true},
+		Region:      sql.NullInt16{Int16: 1, Valid: true},
+		IsDefault:   false,
+	}
+	newName := "Staging"
+	makeDefault := true
+	patch := &api.EnvironmentPatch{Name: &newName, IsDefault: &makeDefault}
+
+	patch.Merge(current)
+
+	require.Equal(t, "Staging", current.Name)
+	require.Equal(t, "production", current.Slug)
+	require.Equal(t, "Live", current.Description.String)
+	require.Equal(t, int16(1), current.Region.Int16)
+	require.True(t, current.IsDefault)
+}
+
+func TestEnvironmentPatchValidate(t *testing.T) {
+	t.Run("requires a field", func(t *testing.T) {
+		errtest.RequireValidationFields(t, (&api.EnvironmentPatch{}).Validate(), "environment")
+	})
+
+	t.Run("allows default-only patch", func(t *testing.T) {
+		makeDefault := true
+		require.NoError(t, (&api.EnvironmentPatch{IsDefault: &makeDefault}).Validate())
+	})
+
+	t.Run("rejects clearing default", func(t *testing.T) {
+		clearDefault := false
+		errtest.RequireValidationFields(t, (&api.EnvironmentPatch{IsDefault: &clearDefault}).Validate(), "is_default")
+	})
+}
+
 //=============================================================================
 // Environment List Wrappers
 //=============================================================================

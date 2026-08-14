@@ -1,6 +1,8 @@
 package server_test
 
-import "testing"
+import (
+	"testing"
+)
 
 // TestV2ProvidersEndpoints tests all provider endpoints.
 func (s *ServerTestSuite) TestV2ProvidersEndpoints() {

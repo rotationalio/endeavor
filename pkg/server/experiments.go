@@ -216,6 +216,22 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 		out = api.NewExperiment(experiment)
 		data := scene.New(c).WithResource(resource.Experiment, out.Name, out.URL(true)).WithAPIData(out)
 
+		if htmlName == experimentDetailTemplate {
+			var deployState models.ExperimentDeployState
+			if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
+				deployState, terr = tx.ExperimentDeployState(experiment.ID)
+				return terr
+			}); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
+			}
+			if deployState.Live && !deployState.LiveReleaseID.IsZero() {
+				data["ExperimentLiveReleaseID"] = deployState.LiveReleaseID.String()
+			}
+			if !deployState.Live && !deployState.RedeployReleaseID.IsZero() {
+				data["ExperimentRedeployReleaseID"] = deployState.RedeployReleaseID.String()
+			}
+		}
+
 		// Add the agent created date to the data to display in the experiment form.
 		if htmx.IsHTMXRequest(c) && htmlName == experimentEditTemplate {
 			if session := scene.GetSession(c); session != nil && session.AgentID != nil {

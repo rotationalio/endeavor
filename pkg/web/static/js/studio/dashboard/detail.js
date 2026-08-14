@@ -1,4 +1,4 @@
-import { formValidation } from "../../main";
+import { formValidation } from "../../main.js";
 import { initializeTasksTable } from "../tasks/datatables.js";
 
 htmx.onLoad((content) => {

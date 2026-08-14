@@ -1,5 +1,8 @@
 import { initializeSelect2 } from "../../ui/select2.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import { initializeReleaseModalEvents } from "../tasks/release.js";
+
+initializeReleaseModalEvents();
 
 // Initialize Select2
 htmx.onLoad((content) => {

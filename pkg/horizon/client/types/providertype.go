@@ -89,3 +89,18 @@ func (p ProviderType) SupportedAuthTypes() []auth.Type {
 		return []auth.Type{auth.TypeUnknown}
 	}
 }
+
+// IsSingleInstance reports whether only one provider of this type may be
+// configured. Additional credentials for a single-instance provider are still
+// allowed through the provider credential endpoints.
+func (p ProviderType) IsSingleInstance() bool {
+	switch p {
+	case ProviderTypeOpenAI, ProviderTypeOpenRouter:
+		return true
+	default:
+		// Provider types that are not explicitly listed are assumed to support
+		// multiple provider instances so that new custom provider types do not
+		// need to change this restriction.
+		return false
+	}
+}

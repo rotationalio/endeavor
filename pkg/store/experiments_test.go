@@ -228,9 +228,12 @@ func (s *storeSuite) TestExperimentCreateUpdatesTaskState() {
 	require.Equal(t, enum.TaskStateExperimenting, retrieved.Status)
 }
 
-// TestExperimentDeleteRestricted verifies an experiment referenced by a generation cannot be deleted.
-func (s *storeSuite) TestExperimentDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteExperiment(s.Context(), suite.ExperimentID), errors.TidalErrDeleteRestricted)
+// TestExperimentDeleteCascadesGenerations verifies deleting an experiment also
+// deletes generations owned by that experiment.
+func (s *storeSuite) TestExperimentDeleteCascadesGenerations() {
+	require.NoError(s.T(), s.Store.DeleteExperiment(s.Context(), suite.ExperimentID))
+	_, err := s.Store.RetrieveGeneration(s.Context(), suite.GenerationID)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
 func (s *storeSuite) TestCreateExperiments() {

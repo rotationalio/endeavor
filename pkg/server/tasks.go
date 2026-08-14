@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -166,11 +167,23 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 
 		// NOTE: the handling for the delete modal is handled the same way as edit.
 		out = api.NewTask(task)
+		data := scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out)
+		if htmlName == taskDetailTemplate {
+			var deployable []*models.Experiment
+			if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
+				deployable, terr = tx.NonDeployedExperiments(id)
+				return terr
+			}); err != nil {
+				return s.ReplyStoreError(err, resource.Experiment)
+			}
+			data["HasDeployableExperiments"] = len(deployable) > 0
+		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: data,
 		})
 		return nil
 	}
@@ -288,6 +301,17 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 
 	out = &api.TaskEnvironments{}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		var (
+			task  *models.Task
+			agent *models.Agent
+		)
+		if task, err = tx.RetrieveTask(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+		if agent, err = tx.RetrieveAgent(task.AgentID); err != nil {
+			return s.ReplyStoreError(err, resource.Agent)
+		}
+
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
 			return s.ReplyStoreError(err, resource.Environment)
 		}
@@ -299,9 +323,21 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
 					return s.ReplyStoreError(err, resource.Release)
 				}
+				release = nil
+			} else if err = attachReleaseAssociations(tx, release); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
 			}
 
 			info := api.NewTaskDeploymentInfo(env, release)
+			if release != nil {
+				info.Endpoint = endpoints.HorizonRoute{
+					Environment: env.Slug,
+					AgentSlug:   agent.Slug,
+					AgentID:     agent.ID,
+					TaskSlug:    task.Slug,
+					TaskID:      task.ID,
+				}.URL()
+			}
 			out.Environments = append(out.Environments, info)
 		}
 

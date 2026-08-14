@@ -33,6 +33,7 @@ const (
 	(SELECT COUNT(*) FROM experiments WHERE task_id = :task_id) AS experiment_count,
 	(SELECT COUNT(*) FROM task_test_cases WHERE task_id = :task_id) AS testcase_count,
 	(SELECT COUNT(*) FROM metrics WHERE task_id = :task_id) AS metric_count,
+	(SELECT COUNT(*) FROM releases WHERE task_id = :task_id AND deployed_on IS NOT NULL AND retired_on IS NULL) AS live_release_count,
 	status
 	FROM tasks WHERE id = :task_id`
 
@@ -148,11 +149,10 @@ func (tx *Txn) DeleteTask(ulidOrSlug any) (sql.Result, error) {
 	return crud.Tasks.Delete(tx.Tx, arg)
 }
 
-// VerifyAndUpdateTaskState checks the counts of experiments, test cases, and metrics
-// and updates the task state accordingly.
-// - If the task has no experiments, test cases, or metrics, it remains in draft.
-// - If the task has at least one experiment, test case, and metric, it is promoted to experimenting.
-// - If the task is in a state other than draft or experimenting, it remains in its current state.
+// VerifyAndUpdateTaskState checks related resource counts and updates the task state.
+// - If the task has at least one live (deployed, non-retired) release, it is deployed.
+// - Else if the task has at least one experiment, test case, and metric, it is experimenting.
+// - Otherwise the task is draft.
 func (tx *Txn) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 	if b, ok := tx.Tx.(TaskStore); ok {
 		return b.VerifyAndUpdateTaskState(taskID)
@@ -165,28 +165,22 @@ func (tx *Txn) VerifyAndUpdateTaskState(taskID ulid.ULID) error {
 	var (
 		experimentCount,
 		testcaseCount,
-		metricCount int64
+		metricCount,
+		liveReleaseCount int64
 		current enum.TaskState
 	)
 	if err := tx.QueryRow(verifyTaskStateSQL, sql.Named("task_id", taskID)).Scan(
-		&experimentCount, &testcaseCount, &metricCount, &current,
+		&experimentCount, &testcaseCount, &metricCount, &liveReleaseCount, &current,
 	); err != nil {
 		return err
 	}
 
-	next := current
-	hasAll := experimentCount > 0 && testcaseCount > 0 && metricCount > 0
-	switch current {
-	case enum.TaskStateDraft:
-		if hasAll {
-			next = enum.TaskStateExperimenting
-		}
-	case enum.TaskStateExperimenting:
-		if !hasAll {
-			next = enum.TaskStateDraft
-		}
-	default:
-		return nil
+	next := enum.TaskStateDraft
+	switch {
+	case liveReleaseCount > 0:
+		next = enum.TaskStateDeployed
+	case experimentCount > 0 && testcaseCount > 0 && metricCount > 0:
+		next = enum.TaskStateExperimenting
 	}
 
 	if current == next {

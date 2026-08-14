@@ -61,6 +61,7 @@ func (s *storeSuite) TearDownSuite() {
 func (s *storeSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
 	require.NoError(s.T(), suite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider))
+	require.NoError(s.T(), s.Store.EnsureEnvironment())
 }
 
 // applyTestFixture loads a scenario SQL file from suite/testdata for the current test.

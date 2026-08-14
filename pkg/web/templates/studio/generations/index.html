@@ -4,8 +4,8 @@
 
 {{ define "content" }}
 <section>
-  <div hx-get="/v2/generations?task_version_id={{ .TaskVersionID }}&page_size=1000"
-       hx-trigger="load" hx-swap="innerHTML">
+  <div hx-get="/v2/generations?release_id={{ .ReleaseID }}&page_size=1000"
+       hx-trigger="load, generation-deleted from:body" hx-swap="innerHTML">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

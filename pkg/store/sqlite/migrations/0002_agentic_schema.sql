@@ -233,15 +233,21 @@ CREATE TABLE IF NOT EXISTS environments (
     version         TEXT DEFAULT NULL,
     region          INTEGER DEFAULT NULL,
     provider_id     BLOB DEFAULT NULL,
+    is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- The environment provider is the default provider. If an environment_task does not
     -- specify a provider, it will use the default provider and error if the default
-    -- provider does not provide the required model.
-    -- If an environment has a default provider, the provider cannot be deleted (restrict).
-    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE RESTRICT
+    -- provider does not provide the required model. If the provider is deleted, the
+    -- environment remains but loses its default provider.
+    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL
 );
+
+-- At most one environment may be the global default.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_environments_default
+    ON environments(is_default)
+    WHERE is_default = TRUE;
 
 -- Tasks are the core unit of work in Endeavor and represent a specific goal or problem
 -- to be solved using AI.
@@ -257,11 +263,10 @@ CREATE TABLE IF NOT EXISTS tasks (
     created         DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
-    -- Agents cannot be deleted if they have tasks associated with them (restrict) so to
-    -- delete an agent, all of its tasks must be deleted first.
+    -- Agent deletion cascades to its tasks unless a task has a Release.
     -- BAOs are nullable, so when a BAO is deleted it is set to null on the agent.
     -- Usage is a cached computation and when it is recomputed it is deleted and set to null.
-    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE RESTRICT,
+    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
     FOREIGN KEY (bao_id) REFERENCES business_aligned_objectives(id) ON DELETE SET NULL DEFERRABLE INITIALLY IMMEDIATE,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
@@ -340,11 +345,11 @@ CREATE TABLE IF NOT EXISTS releases (
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     -- A task can have one release for a given semantic version in each environment.
     UNIQUE (task_id, environment_id, version),
-    -- Release ownership and deployment scope: task/environment deletion cascades,
+    -- Release ownership and deployment scope: task/environment deletion is restricted,
     -- while nullable source/provider/usage references are cleared.
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE RESTRICT,
     FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE SET NULL,
-    FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE CASCADE,
+    FOREIGN KEY (environment_id) REFERENCES environments(id) ON DELETE RESTRICT,
     FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE SET NULL,
     FOREIGN KEY (usage_id) REFERENCES usage(id) ON DELETE SET NULL
 );
@@ -418,10 +423,9 @@ CREATE TABLE IF NOT EXISTS generations (
     modified        DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 
     -- Generations must belong to exactly one release or experiment.
-    -- Releases and experiments cannot be deleted so long as they have generations because
-    -- then we will lose the information about how the generations were created (restrict).
-    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE RESTRICT,
-    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE RESTRICT,
+    -- Generations are deleted with their release or experiment owner.
+    FOREIGN KEY (release_id) REFERENCES releases(id) ON DELETE CASCADE,
+    FOREIGN KEY (experiment_id) REFERENCES experiments(id) ON DELETE CASCADE,
     CHECK (
         (release_id IS NOT NULL AND experiment_id IS NULL) OR
         (release_id IS NULL AND experiment_id IS NOT NULL)

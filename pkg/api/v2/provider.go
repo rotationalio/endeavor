@@ -210,6 +210,9 @@ func (p *ProviderPatch) Validate() (err error) {
 			err = errors.ValidationError(err, errors.IncorrectField("slug", serr.Error()))
 		}
 	}
+	if p.IsDefault != nil && !*p.IsDefault {
+		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+	}
 
 	return err
 }
@@ -526,6 +529,9 @@ func (p *ProviderCredentialPatch) Validate(method string) (err error) {
 
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if p.IsDefault != nil && !*p.IsDefault {
+		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
 	}
 
 	return err

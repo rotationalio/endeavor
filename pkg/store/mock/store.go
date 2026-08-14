@@ -121,13 +121,15 @@ type Store struct {
 	OnCompareAndSwapCofferSecret func(string, ulid.ULID, []byte, []byte, []byte) error
 
 	// EnvironmentStore callbacks
-	OnEnsureEnvironment   func() error
-	OnListEnvironments    func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
-	OnCreateEnvironment   func(*models.Environment) (sql.Result, error)
-	OnEnvironmentExists   func(sql.NamedArg) (ulid.ULID, error)
-	OnRetrieveEnvironment func(sql.NamedArg) (*models.Environment, error)
-	OnUpdateEnvironment   func(*models.Environment) error
-	OnDeleteEnvironment   func(sql.NamedArg) (sql.Result, error)
+	OnEnsureEnvironment          func() error
+	OnListEnvironments           func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	OnCreateEnvironment          func(*models.Environment) (sql.Result, error)
+	OnEnvironmentExists          func(sql.NamedArg) (ulid.ULID, error)
+	OnSetDefaultEnvironment      func(sql.NamedArg) error
+	OnRetrieveDefaultEnvironment func() (*models.Environment, error)
+	OnRetrieveEnvironment        func(sql.NamedArg) (*models.Environment, error)
+	OnUpdateEnvironment          func(*models.Environment) error
+	OnDeleteEnvironment          func(sql.NamedArg) (sql.Result, error)
 
 	// ExperimentPromptStore callbacks
 	OnListExperimentPrompts    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentPrompt], error)

@@ -1,0 +1,12 @@
+title: Bug Report
+description: Example test case with structured JSON input (application/json).
+context:
+  customer:
+    name: Marcus Webb
+    tier: pro
+  ticket:
+    body: After adding JSON test cases to Classify Support Tickets, the prompt preview dropdown remains disabled even though cases appear in the Test Cases tab.
+    channel: in-app
+    product: Endeavor Studio
+    subject: Experiment preview select stays disabled
+context_type: application/json

@@ -1,10 +1,14 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -12,16 +16,21 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	httpc "go.rtnl.ai/endeavor/pkg/http"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/semver"
 )
 
 const (
@@ -118,8 +127,7 @@ func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *error
 		if experiment, err = tx.RetrieveExperiment(experimentIdentifier); err != nil {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
-
-		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+		if horizon, err = marshalReleaseHorizon(tx, experiment); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
@@ -234,6 +242,8 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 	var (
 		err      error
 		taskID   any
+		task     *models.Task
+		agent    *models.Agent
 		releases []*models.Release
 		out      *api.ReleaseList
 	)
@@ -247,11 +257,36 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse release list query")
 	}
 
-	if releases, err = s.store.ListReleasesForTask(ctx, taskID, in.Filter(DefaultListOrder)); err != nil {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if task, err = tx.RetrieveTask(taskID); err != nil {
+			return err
+		}
+		if agent, err = tx.RetrieveAgent(task.AgentID); err != nil {
+			return err
+		}
+
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, err = tx.ListReleasesForTask(taskID, in.Filter(DefaultListOrder)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+		if releases, err = cursor.List(); err != nil {
+			return err
+		}
+		for _, release := range releases {
+			if err = attachReleaseAssociations(tx, release); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
 	out = api.NewReleaseList(releases, &in.PageQuery)
+	for _, release := range out.Releases {
+		setReleaseHorizonEndpoint(release, agent, task)
+	}
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
@@ -275,7 +310,10 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		return herr
 	}
 
-	out := &api.ReleasesOptions{}
+	out := &api.ReleasesOptions{
+		TaskID:       c.Param("id"),
+		ExperimentID: strings.TrimSpace(c.Query("experiment_id")),
+	}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		if envs, err = tx.MaterializeEnvironments(filter.OrderBy("name")); err != nil {
 			return s.ReplyStoreError(err, resource.Environment)
@@ -295,6 +333,42 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 			out.Experiments = append(out.Experiments, api.NewExperiment(exp))
 		}
 
+		var nextVersion semver.Version
+		if nextVersion, err = tx.NextTaskReleaseVersion(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+		out.NextVersion = nextVersion.String()
+
+		if out.ExperimentID == "" {
+			return nil
+		}
+
+		var selectedID any
+		if uid, perr := ulid.Parse(out.ExperimentID); perr == nil {
+			selectedID = uid
+		} else {
+			selectedID = out.ExperimentID
+		}
+
+		var selected *models.Experiment
+		if selected, err = tx.RetrieveExperiment(selectedID); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		var taskULID ulid.ULID
+		if taskULID, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+		if selected.TaskID != taskULID {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "experiment does not belong to this task")
+		}
+
+		for _, exp := range out.Experiments {
+			if exp.ID == selected.ID {
+				return nil
+			}
+		}
+		out.Experiments = append([]*api.Experiment{api.NewExperiment(selected)}, out.Experiments...)
 		return nil
 	}); err != nil {
 		return err.(*errors.HTTPError)
@@ -351,7 +425,7 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 		}
 
 		var horizon []byte
-		if horizon, err = json.Marshal(experiment.Horizon()); err != nil {
+		if horizon, err = marshalReleaseHorizon(tx, experiment); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
@@ -385,6 +459,11 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 	return nil
 }
 
+const (
+	testReleaseTemplate = "studio/tasks/forms/test.html"
+	testReleaseOutput   = "studio/tasks/partials/test_output.html"
+)
+
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
 // HTML template for negotiated HTML responses.
 func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
@@ -411,6 +490,90 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 			HTMLData: scene.New(c).WithResource(resource.Release, out.Version.String(), out.URL(true)).WithAPIData(out),
 		})
 
+		return nil
+	}
+}
+
+// Test a deployed release with the provided context.
+func (s *Server) TestRelease(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err      error
+			id       ulid.ULID
+			rep      *http.Response
+			in       *api.ReleaseTestForm
+			release  *models.Release
+			endpoint string
+			data     []byte
+		)
+
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		in = &api.ReleaseTestForm{}
+		if err = c.ShouldBindJSON(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse release test data")
+		}
+
+		if err = in.Validate(); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "could not validate release test data")
+		}
+
+		if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		// Make the horizon request to the release endpoint.
+		if endpoint, err = release.Endpoint(); err != nil {
+			return api.Error(http.StatusNotFound, err, "could not get release endpoint")
+		}
+
+		if endpoint == "" {
+			return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
+		}
+
+		// Ensure the request is authenticated with the request credentials.
+		if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+			if s, ok := tok.(string); ok && s != "" {
+				ctx = httpc.ContextWithBearer(ctx, s)
+			}
+		}
+
+		// Marshal the input as JSON.
+		if data, err = json.Marshal(in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
+		}
+
+		if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not test release")
+		}
+		defer rep.Body.Close()
+
+		out := &api.ReleaseTestResponse{}
+		if rep.StatusCode != http.StatusOK {
+			out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
+		} else {
+			// Handle the response body.
+			switch rep.Header.Get("Content-Type") {
+			case media.ApplicationJSON.String():
+				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
+				}
+			default:
+				if data, err = io.ReadAll(rep.Body); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not read release test response")
+				}
+				out.OutputText = string(data)
+			}
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
 		return nil
 	}
 }
@@ -485,6 +648,65 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 	return nil
 }
 
+// DeployRelease marks a Release as live using the server clock.
+func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
+	release.RetiredOn = sql.NullTime{}
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
+// RetireRelease marks a Release as retired using the server clock.
+func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		id      ulid.ULID
+		release *models.Release
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
+	if err = s.store.UpdateRelease(ctx, release); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if htmx.TriggerUpdateEvent(c, resource.Release) {
+		return nil
+	}
+
+	c.JSON(http.StatusOK, api.NewRelease(release))
+	return nil
+}
+
 // DeleteRelease deletes a Release by ID.
 func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -505,5 +727,66 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+// marshalReleaseHorizon loads experiment associations and serializes the
+// immutable Horizon snapshot stored on a Release.
+func marshalReleaseHorizon(tx *store.Txn, experiment *models.Experiment) ([]byte, error) {
+	if err := experiment.AttachHorizon(tx); err != nil {
+		return nil, err
+	}
+	task, err := experiment.Horizon()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(task)
+}
+
+// setReleaseHorizonEndpoint fills the versioned Horizon API URL for a release.
+func setReleaseHorizonEndpoint(release *api.Release, agent *models.Agent, task *models.Task) {
+	if release == nil || agent == nil || task == nil {
+		return
+	}
+
+	route := endpoints.HorizonRoute{
+		AgentSlug: agent.Slug,
+		AgentID:   agent.ID,
+		TaskSlug:  task.Slug,
+		TaskID:    task.ID,
+	}
+	if !release.Version.IsZero() {
+		version := release.Version
+		route.Version = &version
+	}
+	if release.Environment != nil {
+		route.Environment = release.Environment.Slug
+	}
+	release.Endpoint = route.URL()
+}
+
+// attachReleaseAssociations loads environment and experiment names for UI tables.
+func attachReleaseAssociations(tx *store.Txn, release *models.Release) error {
+	if release == nil {
+		return nil
+	}
+
+	var err error
+	if release.Environment, err = tx.RetrieveEnvironment(release.EnvironmentID); err != nil {
+		return err
+	}
+	if release.ExperimentID.Valid && !release.ExperimentID.ULID.IsZero() {
+		if release.Experiment, err = tx.RetrieveExperiment(release.ExperimentID.ULID); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+				return err
+			}
+		} else if release.Experiment.ModelID.Valid && !release.Experiment.ModelID.ULID.IsZero() {
+			if release.Experiment.Model, err = tx.RetrieveModel(release.Experiment.ModelID.ULID); err != nil {
+				if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, tidal.ErrNotFound) {
+					return err
+				}
+			}
+		}
+	}
 	return nil
 }

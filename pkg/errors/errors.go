@@ -100,7 +100,12 @@ var (
 	ErrMultipleDefaultProviders     = errors.New("multiple default providers")
 	ErrNoDefaultProviderCredential  = errors.New("no default provider credential")
 	ErrProviderRequired             = errors.New("provider is required")
+	ErrProviderTypeAlreadyExists    = errors.New("provider type already has a configured provider")
 	ErrStoreRequired                = errors.New("store is required")
+
+	// Environment errors
+	ErrNoDefaultEnvironment        = errors.New("no default environment")
+	ErrMultipleDefaultEnvironments = errors.New("multiple default environments")
 
 	// Computed metric errors
 	ErrUnknownComputedMetric = errors.New("unknown computed metric")
@@ -108,6 +113,7 @@ var (
 	// Gyro errors
 	ErrGyroNotInitialized      = errors.New("gyro has not been initialized")
 	ErrCannotExecuteExperiment = errors.New("missing required resources to execute experiment")
+	ErrNoReleaseID             = errors.New("a non-zero release id is required")
 
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
