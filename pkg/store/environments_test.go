@@ -87,9 +87,15 @@ func (s *storeSuite) TestEnvironmentDuplicateSlug() {
 	require.Regexp("^fixture-environment-[a-zA-Z]{4}$", dup.Slug)
 }
 
-// TestEnvironmentProviderDeleteRestricted verifies the fixture provider cannot be deleted while referenced.
-func (s *storeSuite) TestEnvironmentProviderDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteProvider(s.Context(), suite.ProviderID), terrors.ErrDeleteRestricted)
+// TestEnvironmentDeleteRestricted verifies an environment cannot be deleted
+// while a Release is deployed to it.
+func (s *storeSuite) TestEnvironmentDeleteRestricted() {
+	require.ErrorIs(s.T(), s.Store.DeleteEnvironment(s.Context(), suite.EnvironmentID), terrors.ErrDeleteRestricted)
+
+	_, err := s.Store.RetrieveEnvironment(s.Context(), suite.EnvironmentID)
+	require.NoError(s.T(), err)
+	_, err = s.Store.RetrieveRelease(s.Context(), suite.ReleaseID)
+	require.NoError(s.T(), err)
 }
 
 // TestEnsureEnvironmentOnOpen verifies the initialization path used by store.Open
@@ -110,6 +116,8 @@ func (s *storeSuite) TestEnsureEnvironmentOnOpen() {
 func (s *storeSuite) TestEnsureEnvironmentAfterDeleteLast() {
 	ctx := s.Context()
 
+	// Releases protect their environment from deletion.
+	require.NoError(s.T(), s.Store.DeleteRelease(ctx, suite.ReleaseID))
 	require.NoError(s.T(), s.Store.DeleteEnvironment(ctx, suite.EnvironmentID))
 
 	_, err := s.Store.RetrieveEnvironment(ctx, suite.EnvironmentID)
@@ -122,7 +130,9 @@ func (s *storeSuite) TestEnsureEnvironmentAfterDeleteLast() {
 
 func (s *storeSuite) deleteAllEnvironments() {
 	s.T().Helper()
-	_, err := s.DB.ExecContext(s.Context(), "DELETE FROM environments")
+	_, err := s.DB.ExecContext(s.Context(), "DELETE FROM releases")
+	require.NoError(s.T(), err)
+	_, err = s.DB.ExecContext(s.Context(), "DELETE FROM environments")
 	require.NoError(s.T(), err)
 }
 

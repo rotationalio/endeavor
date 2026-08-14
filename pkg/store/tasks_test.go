@@ -156,9 +156,15 @@ func (s *storeSuite) TestTaskUpdatePreservesAgentID() {
 	require.Equal(s.T(), suite.AgentID, updated.AgentID)
 }
 
-// TestTaskDeleteRestricted verifies a task referenced by experiments cannot be deleted.
+// TestTaskDeleteRestricted verifies a task cannot be deleted while it has a Release.
 func (s *storeSuite) TestTaskDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteTask(s.Context(), suite.TaskID), errors.TidalErrDeleteRestricted)
+	ctx := s.Context()
+	require.ErrorIs(s.T(), s.Store.DeleteTask(ctx, suite.TaskID), errors.TidalErrDeleteRestricted)
+
+	_, err := s.Store.RetrieveTask(ctx, suite.TaskID)
+	require.NoError(s.T(), err)
+	_, err = s.Store.RetrieveRelease(ctx, suite.ReleaseID)
+	require.NoError(s.T(), err)
 }
 
 // TestVerifyAndUpdate verifies VerifyAndUpdateTaskState transitions draft, experimenting, and deployed.

@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
@@ -57,12 +58,15 @@ func (s *storeSuite) TestReleaseMissingTask() {
 	require.ErrorIs(s.T(), s.Store.CreateRelease(s.Context(), release), errors.ErrMissingReference)
 }
 
-// TestReleaseDeleteRestricted verifies a release referenced by a generation cannot be deleted.
-func (s *storeSuite) TestReleaseDeleteRestricted() {
+// TestReleaseDeleteCascadesGenerations verifies deleting a release also deletes
+// generations owned by that release.
+func (s *storeSuite) TestReleaseDeleteCascadesGenerations() {
 	ctx := s.Context()
 
 	s.applyTestFixture("release_delete_restricted.sql")
-	require.ErrorIs(s.T(), s.Store.DeleteRelease(ctx, suite.ReleaseID), errors.ErrDeleteRestricted)
+	require.NoError(s.T(), s.Store.DeleteRelease(ctx, suite.ReleaseID))
+	_, err := s.Store.RetrieveGeneration(ctx, testdata.ReleaseDeleteRestrictedGenerationID)
+	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
 // TestReleaseCloneChangesEnvironment verifies cloning creates a new Release in

@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS mcp_prompts (
     arguments      JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    is_deprecated  BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- When an integration is deleted, all of its MCP prompts are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
@@ -58,6 +59,7 @@ CREATE TABLE IF NOT EXISTS mcp_resources (
     annotations    JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    is_deprecated  BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- When an integration is deleted, all of its MCP resources are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE
@@ -76,6 +78,7 @@ CREATE TABLE IF NOT EXISTS mcp_tools (
     annotations    JSONB DEFAULT NULL,
     created        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     modified       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    is_deprecated  BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- When an integration is deleted, all of its MCP tools are also deleted (cascade).
     FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE,
