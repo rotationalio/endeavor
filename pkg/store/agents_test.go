@@ -134,9 +134,16 @@ func (s *storeSuite) TestAgentSlugUniqueness() {
 	})
 }
 
-// TestAgentDeleteRestricted verifies an agent referenced by a task cannot be deleted.
+// TestAgentDeleteRestricted verifies an agent cannot be deleted when one of its
+// tasks is referenced by a Release.
 func (s *storeSuite) TestAgentDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteAgent(s.Context(), suite.AgentID), errors.TidalErrDeleteRestricted)
+	ctx := s.Context()
+	require.ErrorIs(s.T(), s.Store.DeleteAgent(ctx, suite.AgentID), errors.TidalErrDeleteRestricted)
+
+	_, err := s.Store.RetrieveTask(ctx, suite.TaskID)
+	require.NoError(s.T(), err)
+	_, err = s.Store.RetrieveRelease(ctx, suite.ReleaseID)
+	require.NoError(s.T(), err)
 }
 
 func (s *storeSuite) TestAgentInfo() {

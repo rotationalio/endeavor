@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
@@ -103,9 +102,15 @@ func (s *storeSuite) TestProviderDuplicateSlug() {
 	require.Regexp("^fixture-provider-[a-zA-Z]{4}$", dup.Slug)
 }
 
-// TestProviderDeleteRestricted verifies a provider referenced by an environment cannot be deleted.
-func (s *storeSuite) TestProviderDeleteRestricted() {
-	require.ErrorIs(s.T(), s.Store.DeleteProvider(s.Context(), suite.ProviderID), terrors.ErrDeleteRestricted)
+// TestProviderDeleteClearsEnvironmentProvider verifies deleting a provider
+// clears the environment's optional default provider reference.
+func (s *storeSuite) TestProviderDeleteClearsEnvironmentProvider() {
+	ctx := s.Context()
+	require.NoError(s.T(), s.Store.DeleteProvider(ctx, suite.ProviderID))
+
+	environment, err := s.Store.RetrieveEnvironment(ctx, suite.EnvironmentID)
+	require.NoError(s.T(), err)
+	require.False(s.T(), environment.ProviderID.Valid)
 }
 
 // TestProviderExists verifies existence checks for known and unknown provider IDs.

@@ -1,4 +1,4 @@
--- Release delete-restricted fixtures (requires base_refs.sql).
+-- Release generation cascade fixtures (requires base_refs.sql).
 
 INSERT INTO generations (id, release_id)
 VALUES
