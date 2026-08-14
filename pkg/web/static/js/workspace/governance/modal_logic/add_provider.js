@@ -22,6 +22,12 @@ document.body.addEventListener("change", (event) => {
   if (testConnectionResult) {
     testConnectionResult.replaceChildren();
   }
+
+  const providerFormError = document.getElementById("addProviderFormError");
+  if (providerFormError) {
+    providerFormError.classList.add("d-none");
+    providerFormError.querySelector("[data-error]")?.replaceChildren();
+  }
 });
 
 // Clear the connectivity result after the modal closes.
