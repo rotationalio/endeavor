@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -47,6 +48,12 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 
 	if input, herr = decodeTaskInput(c); herr != nil {
 		return herr
+	}
+
+	// Name the persisted generation with the gimlet request ID so it can be
+	// linked back to the logging and tracing system for this API call.
+	if requestID, ok := logger.RequestID(c); ok && requestID != "" {
+		ctx = gyro.WithGenerationTitle(ctx, requestID)
 	}
 
 	// TODO: Accept a webhook callback for asynchronous task execution

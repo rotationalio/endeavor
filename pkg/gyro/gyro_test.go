@@ -201,7 +201,7 @@ func (s *executeReleaseSuite) TestReleaseExecutionSuccess() {
 	// -------------------------------------------------------------------------
 	// Execute the release through Gyro and verify the returned result.
 	// -------------------------------------------------------------------------
-	result, err := (&Gyro{db: s.Store}).ExecuteRelease(s.Context(), &horizon.Input{
+	result, err := (&Gyro{db: s.Store}).ExecuteRelease(WithGenerationTitle(s.Context(), "01ARZ3NDEKTSV4RRFFQ69G5FAV"), &horizon.Input{
 		Context: horizon.Context{horizon.DefaultKey: "release input"},
 	}, release)
 	s.Require().NoError(err)
@@ -215,6 +215,7 @@ func (s *executeReleaseSuite) TestReleaseExecutionSuccess() {
 	s.Require().Len(generations, 1)
 	generation := generations[0]
 	s.Require().Equal(release.ID, generation.ReleaseID.ULID)
+	s.Require().Equal("01ARZ3NDEKTSV4RRFFQ69G5FAV", generation.Title.String)
 	s.Require().Equal("release output", generation.OutputText.String)
 	s.Require().JSONEq(`{"slug":"release-model","params":{"temperature":0.2}}`, string(generation.Model.JSONB))
 	s.Require().Equal(int64(3), generation.InputTokens.Int64)

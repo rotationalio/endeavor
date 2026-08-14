@@ -100,6 +100,24 @@ func ExecuteRelease(ctx context.Context, input *horizon.Input, release *models.R
 	return gyro.ExecuteRelease(ctx, input, release)
 }
 
+type generationTitleKey struct{}
+
+// WithGenerationTitle stores a generation title on the context. HTTP execution
+// uses this to pass the gimlet request ID so a release generation can be linked
+// back to logs and traces for the same API call.
+func WithGenerationTitle(ctx context.Context, title string) context.Context {
+	if title == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, generationTitleKey{}, title)
+}
+
+// GenerationTitle returns the generation title previously stored on ctx, if any.
+func GenerationTitle(ctx context.Context) string {
+	title, _ := ctx.Value(generationTitleKey{}).(string)
+	return title
+}
+
 //============================================================================
 // Gyro
 //============================================================================
@@ -209,9 +227,15 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 	}
 
 	// Ensure that the generation row is created with the release ID.
+	generation := &models.Generation{ReleaseID: ulid.NullULID{ULID: release.ID, Valid: true}}
+	// Title is the HTTP request ID from gimlet logging so the generation can be
+	// linked back to logs and traces for the same API call.
+	if title := GenerationTitle(ctx); title != "" {
+		generation.Title = sql.NullString{String: title, Valid: true}
+	}
 	runner := &Runner{
 		gyro:       g,
-		generation: &models.Generation{ReleaseID: ulid.NullULID{ULID: release.ID, Valid: true}},
+		generation: generation,
 	}
 
 	return horizon.Run(ctx, input, task, runner)

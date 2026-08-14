@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/server"
@@ -64,8 +65,9 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	// Replace Gyro only at the execution boundary. The existing Gyro tests cover
 	// inference and persistence; this test focuses on HTTP routing and payloads.
 	// -------------------------------------------------------------------------
-	server.SetReleaseExecutor(s.Srv, func(_ context.Context, input *horizon.Input, release *models.Release) (*horizon.Result, error) {
+	server.SetReleaseExecutor(s.Srv, func(ctx context.Context, input *horizon.Input, release *models.Release) (*horizon.Result, error) {
 		require.Equal(s.T(), "pong", input.Context["ping"])
+		require.NotEmpty(s.T(), gyro.GenerationTitle(ctx), "release generation title should be the request ID")
 		return &horizon.Result{
 			MimeType: media.ApplicationJSON,
 			Output: map[string]any{
