@@ -93,6 +93,47 @@ func TestOutputText(t *testing.T) {
 }
 
 //=======================
+// Release user prompt
+//=======================
+
+func TestFillReleaseUserPrompt(t *testing.T) {
+	payload := horizon.Context{"query": "hello from api"}
+	text, err := payload.String()
+	require.NoError(t, err)
+
+	t.Run("fills blank user message", func(t *testing.T) {
+		got := fillReleaseUserPrompt([]horizon.Message{
+			{Role: horizon.RoleSystem, Content: "You are a helper."},
+			{Role: horizon.RoleUser, Content: "<no value>"},
+		}, payload)
+		require.Equal(t, "You are a helper.", got[0].Content)
+		require.Equal(t, text, got[1].Content)
+	})
+
+	t.Run("keeps rendered user message", func(t *testing.T) {
+		got := fillReleaseUserPrompt([]horizon.Message{
+			{Role: horizon.RoleUser, Content: "Summarize: already rendered"},
+		}, payload)
+		require.Equal(t, "Summarize: already rendered", got[0].Content)
+	})
+
+	t.Run("appends user message when missing", func(t *testing.T) {
+		got := fillReleaseUserPrompt([]horizon.Message{
+			{Role: horizon.RoleSystem, Content: "You are a helper."},
+		}, payload)
+		require.Len(t, got, 2)
+		require.Equal(t, horizon.RoleUser, got[1].Role)
+		require.Equal(t, text, got[1].Content)
+	})
+
+	t.Run("empty context is a no-op", func(t *testing.T) {
+		in := []horizon.Message{{Role: horizon.RoleUser, Content: ""}}
+		got := fillReleaseUserPrompt(in, nil)
+		require.Equal(t, in, got)
+	})
+}
+
+//=======================
 // ExecuteRelease Testing
 //=======================
 
@@ -244,6 +285,39 @@ func (s *executeReleaseSuite) TestReleaseExecutionSuccess() {
 	recordedExperimentUsage, err := s.Store.RetrieveUsage(s.Context(), experimentUsage.ID)
 	s.Require().NoError(err)
 	s.Require().True(experimentUsage.Equal(recordedExperimentUsage), "experiment usage should not change")
+}
+
+// TestReleaseExecutionAPIContextUserPrompt verifies that an API JSON body that
+// does not include the experiment "context" template key is still stored as the
+// generation's user prompt.
+func (s *executeReleaseSuite) TestReleaseExecutionAPIContextUserPrompt() {
+	payload := horizon.Context{"query": "hello from api"}
+	expected, err := payload.String()
+	s.Require().NoError(err)
+
+	s.Inference.OnGenerate = func(_ context.Context, request *horizon.Request) (*horizon.Response, error) {
+		s.Require().GreaterOrEqual(len(request.Input), 1)
+		s.Require().Equal(horizon.RoleUser, request.Input[0].Role)
+		s.Require().Equal(expected, request.Input[0].Content)
+		return &horizon.Response{
+			Model:  "api-context-model",
+			Output: []horizon.Output{{Role: horizon.RoleAssistant, Content: "ok"}},
+		}, nil
+	}
+
+	release := s.newReleaseForTest("api-context-model")
+	_, err = (&Gyro{db: s.Store}).ExecuteRelease(s.Context(), &horizon.Input{Context: payload}, release)
+	s.Require().NoError(err)
+
+	generations, listErr := s.Store.ListGenerationsForRelease(s.Context(), release.ID, &filter.Filter{})
+	s.Require().NoError(listErr)
+	s.Require().Len(generations, 1)
+
+	var messages []horizon.Message
+	s.Require().NoError(generations[0].Prompt.UnmarshalTo(&messages))
+	s.Require().Len(messages, 1)
+	s.Require().Equal(horizon.RoleUser, messages[0].Role)
+	s.Require().Equal(expected, messages[0].Content)
 }
 
 // TestReleaseExecutionProviderError verifies that a provider failure persists
