@@ -3,38 +3,38 @@
   <div class="card">
     <div class="card-body">
       {{ if .Generations }}
-      <h3 class="card-title mb-4">GENERATIONS</h3>
-      {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Please refresh the page to view the updated generations status." }}
-      <div class="table-responsive">
-        <table class="table w-100" style="table-layout: fixed;">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Created</th>
-              <th scope="col">Modified</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {{ range .Generations }}
-            <tr>
-              <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
-              <td>{{ datetime .Created }}</td>
-              <td>{{ moment .Modified }}</td>
-              <td>
-                <a class="btn btn-light" href="/generations/{{ .ID }}">
-                  View
-                </a>
-              </td>
-            </tr>
-            {{ end }}
-          </tbody>
-        </table>
-      </div>
+        <h3 class="card-title mb-4">GENERATIONS</h3>
+        {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Please refresh the page to view the updated generations status." }}
+        <div class="table-responsive">
+          <table class="table w-100" style="table-layout: fixed;">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Created</th>
+                <th scope="col">Modified</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{ range .Generations }}
+              <tr>
+                <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
+                <td>{{ datetime .Created }}</td>
+                <td>{{ moment .Modified }}</td>
+                <td>
+                  <a class="btn btn-light" href="/generations/{{ .ID }}">
+                    View
+                  </a>
+                </td>
+              </tr>
+              {{ end }}
+            </tbody>
+          </table>
+        </div>
       {{ else }}
-      {{ $emptyMsg := "There are no generations for this experiment yet." }}
+        {{ $emptyMsg := "There are no generations for this experiment yet." }}
       {{ if not .ReleaseID.IsZero }}{{ $emptyMsg = "There are no generations for this release yet." }}{{ end }}
-      {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" $emptyMsg }}
+        {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" $emptyMsg }}
       {{ end }}
     </div>
   </div>
