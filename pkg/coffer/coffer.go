@@ -28,9 +28,9 @@
 //
 // Application code will usually prefer the helpers in [credentials]:
 //
-//	id, err := credentials.Store(ctx, namespace.ProviderCredentials,
+//	id, err := credentials.Store(ctx, ProviderCredentialsNamespace,
 //		credentials.APIKey(apiKey))
-//	loaded, err := credentials.Load(ctx, namespace.ProviderCredentials, id)
+//	loaded, err := credentials.Load(ctx, ProviderCredentialsNamespace, id)
 //
 // Use constants from [coffer/namespace] for namespaces because namespace names
 // are persisted identifiers. PostgreSQL stores encrypted values in
@@ -55,7 +55,7 @@
 //		return err
 //	}
 //
-//	id, err := secrets.Store(ctx, namespace.OAuthCredentials,
+//	id, err := secrets.Store(ctx, OAuthCredentialsNamespace,
 //		credentials.OAuth2Token(token))
 //	if err != nil {
 //		return err

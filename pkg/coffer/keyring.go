@@ -9,7 +9,6 @@ import (
 	"log/slog"
 
 	cofferconst "go.rtnl.ai/endeavor/pkg/coffer/const"
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -71,7 +70,7 @@ func OpenKeyring(ctx context.Context, st CofferStore, cfg config.CofferConfig) (
 			return nil, err
 		}
 
-		if ns == namespace.Default {
+		if ns == DefaultNamespace {
 			if err = mem.SetDefault(lck); err != nil {
 				return nil, fmt.Errorf("%w: set default: %w", ErrInit, err)
 			}

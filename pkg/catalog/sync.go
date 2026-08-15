@@ -10,8 +10,8 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
 	horizoncatalog "go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
@@ -136,7 +136,7 @@ func (s *providerSyncer) loadDefaultCredential(ctx context.Context, providerID u
 		return nil, nil, err
 	}
 
-	creds, err := credentials.Load(ctx, namespace.ProviderCredentials, providerCred.SecretID)
+	creds, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID)
 	if err != nil {
 		return nil, nil, err
 	}

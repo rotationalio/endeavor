@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	endeavorconfig "go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -70,7 +69,7 @@ func (s *catalogSuite) createMockProviderWithCredential() *models.Provider {
 	provider.CatalogURL = "https://mock.example/catalog"
 	s.Require().NoError(s.Store.CreateProvider(ctx, provider))
 
-	secretID, err := credentials.Store(ctx, namespace.ProviderCredentials, credentials.APIKey("test-key"))
+	secretID, err := credentials.Store(ctx, coffer.ProviderCredentialsNamespace, credentials.APIKey("test-key"))
 	s.Require().NoError(err)
 
 	row := &models.ProviderCredential{
@@ -91,7 +90,7 @@ func (s *catalogSuite) providerClientConfig(provider *models.Provider) clientcon
 	row, err := s.Store.RetrieveDefaultProviderCredential(ctx, provider.ID)
 	s.Require().NoError(err)
 
-	creds, err := credentials.Load(ctx, namespace.ProviderCredentials, row.SecretID)
+	creds, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, row.SecretID)
 	s.Require().NoError(err)
 
 	return clientconfig.Provider{

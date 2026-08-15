@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/cli"
 	"go.rtnl.ai/endeavor/pkg/coffer"
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
@@ -61,7 +60,7 @@ func TestRunProviderAdd(t *testing.T) {
 		require.Equal(t, auth.TypeAPIKey, rows[0].AuthType)
 		require.True(t, rows[0].IsDefault)
 
-		_, err = st.RetrieveCofferSecret(context.Background(), namespace.ProviderCredentials, rows[0].SecretID)
+		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, rows[0].SecretID)
 		require.NoError(t, err)
 	})
 }
@@ -109,9 +108,9 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 		require.Len(t, afterRows, 1)
 		require.NotEqual(t, beforeSecretID, afterRows[0].SecretID)
 
-		_, err := st.RetrieveCofferSecret(context.Background(), namespace.ProviderCredentials, afterRows[0].SecretID)
+		_, err := st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, afterRows[0].SecretID)
 		require.NoError(t, err)
-		_, err = st.RetrieveCofferSecret(context.Background(), namespace.ProviderCredentials, beforeSecretID)
+		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, beforeSecretID)
 		require.Error(t, err)
 	})
 
@@ -165,9 +164,9 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 		require.NotEqual(t, originalSecretID, newDefault.SecretID)
 		require.Equal(t, "default", newDefault.Name)
 
-		_, err := st.RetrieveCofferSecret(context.Background(), namespace.ProviderCredentials, originalSecretID)
+		_, err := st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, originalSecretID)
 		require.NoError(t, err, "non-default original secret should be preserved")
-		_, err = st.RetrieveCofferSecret(context.Background(), namespace.ProviderCredentials, newDefault.SecretID)
+		_, err = st.RetrieveCofferSecret(context.Background(), coffer.ProviderCredentialsNamespace, newDefault.SecretID)
 		require.NoError(t, err)
 	})
 }
@@ -224,7 +223,7 @@ func installCLIConfig(t *testing.T, dsn string, enableCoffer bool) config.Config
 	if enableCoffer {
 		conf.Coffer.Enabled = true
 		conf.Coffer.Keys = map[string]config.CofferKey{
-			namespace.Default: config.CofferKey(conftest.TestCofferDefaultPEM),
+			coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
 		}
 	}
 

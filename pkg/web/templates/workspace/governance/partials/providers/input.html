@@ -121,17 +121,6 @@
     </div>
 </div>
 
-<!-- OAuth2 Refresh -->
-<div class="mb-4{{ if ne ($defaultAuthType.String) "oauth2_refresh" }} d-none{{ end }}" data-provider-auth-type="oauth2_refresh" id="providerOAuth2RefreshContainer">
-    <label for="providerOAuth2RefreshToken" class="form-label fw-semibold">Refresh Token<span class="text-danger">*</span></label>
-    <div class="input-group">
-        <input id="providerOAuth2RefreshToken" type="password" name="credential.credentials.refresh_token" class="form-control" required placeholder="refresh_token"{{ if ne ($defaultAuthType.String) "oauth2_refresh" }} disabled{{ end }} />
-        <button type="button" class="btn btn-secondary toggleProviderPasswordButton" id="toggleProviderOAuth2RefreshButton" data-password-target="providerOAuth2RefreshToken">
-            <i class="fas fa-eye"></i>
-        </button>
-    </div>
-</div>
-
 <div class="form-check mb-4">
     <input class="form-check-input" type="checkbox" id="providerIsDefault" name="is_default" />
     <label class="form-check-label" for="providerIsDefault">Set as default provider</label>

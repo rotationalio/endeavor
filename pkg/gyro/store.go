@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -37,7 +37,7 @@ func (g *Gyro) RetrieveDefaultProviderConfig(ctx context.Context) (conf *config.
 			return terr
 		}
 
-		if conf.Credentials, terr = credentials.Load(ctx, namespace.ProviderCredentials, creds.SecretID); err != nil {
+		if conf.Credentials, terr = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, creds.SecretID); err != nil {
 			return terr
 		}
 
@@ -80,7 +80,7 @@ func (g *Gyro) ResolveProvider(ctx context.Context, conf *config.Provider) (err 
 			return fmt.Errorf("could not resolve credentials for provider %s: %w", provider.ID, terr)
 		}
 
-		if conf.Credentials, terr = credentials.Load(ctx, namespace.ProviderCredentials, creds.SecretID); err != nil {
+		if conf.Credentials, terr = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, creds.SecretID); err != nil {
 			return terr
 		}
 
