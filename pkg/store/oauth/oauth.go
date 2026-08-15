@@ -10,8 +10,8 @@
 //
 //   - reusable OIDC client registrations, identified by issuer, client ID, and
 //     registration mode;
-//   - owner-specific bindings, which associate a registration with an owner
-//     and protected resource and hold the token reference; and
+//   - owner-specific grants, which associate a registration with an owner and
+//     protected resource and hold the token reference; and
 //   - OAuth tokens, which are stored by encrypted-secret reference rather than
 //     as plaintext token values.
 //

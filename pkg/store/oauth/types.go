@@ -26,25 +26,29 @@ type GrantKey struct {
 // ClientRecord contains non-secret OIDC registration metadata and a reference
 // to the encrypted client secret.
 type ClientRecord struct {
-	ID                    ulid.ULID
-	Key                   ClientKey
-	ClientSecretRef       ulid.NullULID
-	AuthorizationEndpoint string
-	TokenEndpoint         string
-	RegistrationEndpoint  string
-	Scopes                []string
-	Modified              time.Time
+	ID                      ulid.ULID
+	Key                     ClientKey
+	ClientSecretRef         ulid.NullULID
+	AuthorizationEndpoint   string
+	TokenEndpoint           string
+	RegistrationEndpoint    string
+	TokenEndpointAuthMethod types.TokenEndpointAuthMethod
+	Scopes                  []string
+	Modified                time.Time
 }
 
 // GrantRecord contains owner-specific token-grant metadata.
 type GrantRecord struct {
-	ID           ulid.ULID
-	Key          GrantKey
-	OIDCClientID ulid.ULID
-	TokenRef     ulid.NullULID
-	Scopes       []string
-	TokenExpiry  time.Time
-	Modified     time.Time
+	ID                    ulid.ULID
+	Key                   GrantKey
+	OAuthClientID         ulid.ULID
+	GrantType             types.GrantType
+	TokenRef              ulid.NullULID
+	Scopes                []string
+	TokenExpiry           time.Time
+	RefreshLeaseID        ulid.NullULID
+	RefreshLeaseExpiresAt time.Time
+	Modified              time.Time
 }
 
 // RefreshLease identifies a grant refresh claim and its expiry.
@@ -60,45 +64,52 @@ type ClientSecretMaterial struct {
 
 // FlowRecord is the durable state for one browser authorization flow.
 type FlowRecord struct {
-	ID                     ulid.ULID
-	Owner                  GrantKey
-	OIDCClientID           ulid.ULID
-	StateHash              []byte
-	CodeVerifierCiphertext []byte
-	RedirectURL            string
-	Resource               string
-	AuthorizationURL       string
-	Status                 types.FlowStatus
-	Error                  string
-	ExpiresAt              time.Time
-	ClaimedAt              time.Time
-	ClaimExpiresAt         time.Time
+	ID                    ulid.ULID
+	Owner                 GrantKey
+	OAuthClientID         ulid.ULID
+	FlowKind              types.FlowKind
+	GrantType             types.GrantType
+	StateHash             []byte
+	CodeVerifierSecretRef ulid.NullULID
+	CodeVerifier          string
+	RedirectURL           string
+	Resource              string
+	AuthorizationURL      string
+	Status                types.FlowStatus
+	Error                 string
+	ExpiresAt             time.Time
+	ClaimedAt             time.Time
+	ClaimExpiresAt        time.Time
 }
 
-// Storage persists reusable client registrations, owner bindings, and tokens.
+// Storage persists reusable client registrations, owner grants, and tokens.
 type Storage interface {
 	LoadClient(context.Context, ClientKey) (*ClientRecord, error)
 	LoadClientByID(context.Context, ulid.ULID) (*ClientRecord, error)
 	SaveClient(context.Context, ClientRecord, ClientSecretMaterial) error
+	DeleteClient(context.Context, ClientKey) error
 	LoadClientSecret(context.Context, ulid.ULID) (string, error)
-	LoadBinding(context.Context, GrantKey) (*GrantRecord, error)
-	SaveBinding(context.Context, GrantRecord) error
-	SaveBindingToken(context.Context, GrantKey, *oauth2.Token) error
+
+	LoadGrant(context.Context, GrantKey) (*GrantRecord, error)
+	SaveGrant(context.Context, GrantRecord) error
+	DeleteGrant(context.Context, GrantKey) error
+	SaveGrantToken(context.Context, GrantKey, *oauth2.Token) error
 	ClaimGrantRefresh(context.Context, GrantKey, time.Time, time.Time) (*RefreshLease, error)
 	ReleaseGrantRefresh(context.Context, GrantKey, ulid.ULID) error
-	DeleteBinding(context.Context, GrantKey) error
+
 	LoadToken(context.Context, ulid.ULID) (*oauth2.Token, error)
 	SaveToken(context.Context, ulid.ULID, *oauth2.Token) error
-	DeleteClient(context.Context, ClientKey) error
 }
 
 // FlowStore coordinates short-lived OAuth browser flows across Endeavor
 // instances. ClaimFlow must atomically claim one unexpired awaiting flow.
 type FlowStore interface {
 	CreateFlow(context.Context, FlowRecord) error
+	LoadFlow(context.Context, GrantKey, ulid.ULID) (*FlowRecord, error)
+	LoadCodeVerifier(context.Context, ulid.ULID) (string, error)
+	DeleteCodeVerifier(context.Context, ulid.ULID) error
 	ClaimFlow(context.Context, []byte, time.Time) (*FlowRecord, error)
 	FinishFlow(context.Context, ulid.ULID, types.FlowStatus, string) error
-	LoadFlow(context.Context, GrantKey, ulid.ULID) (*FlowRecord, error)
 	CancelFlow(context.Context, GrantKey, ulid.ULID) error
 }
 

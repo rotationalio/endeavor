@@ -89,7 +89,8 @@ func Init(ctx context.Context, st CofferStore, cfg config.CofferConfig) error {
 	defaultStringPurser = sp
 	mu.Unlock()
 
-	credentials.SetDefaultJSON(DefaultJSON)
+	credentials.SetPurser(Default)
+	credentials.SetJSONPurser(DefaultJSON)
 
 	rlog.Debug("coffer: initialized")
 	return nil

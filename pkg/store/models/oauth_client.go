@@ -11,28 +11,29 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// OIDCClient stores reusable issuer and client-registration metadata. OAuth
-// token secrets and resource client scopes are stored separately (such as
-// in [IntegrationClient]). OAuth flows are stored as [OAuthFlow].
-type OIDCClient struct {
+// OAuthClient stores reusable issuer and client-registration metadata. OAuth
+// token secrets and resource grant scopes are stored separately in [OAuthGrant].
+// OAuth flows are stored as [OAuthFlow].
+type OAuthClient struct {
 	tidal.BaseModel
-	Issuer               string
-	ClientID             sql.NullString
-	ClientSecretID       ulid.NullULID
-	Registration         oauthtypes.RegistrationType
-	AuthEndpoint         sql.NullString
-	TokenEndpoint        sql.NullString
-	RegistrationEndpoint sql.NullString
-	Scopes               fields.NullStringArray
+	Issuer                  string
+	ClientID                sql.NullString
+	ClientSecretID          ulid.NullULID
+	Registration            oauthtypes.RegistrationType
+	AuthEndpoint            sql.NullString
+	TokenEndpoint           sql.NullString
+	RegistrationEndpoint    sql.NullString
+	TokenEndpointAuthMethod sql.NullString
+	Scopes                  fields.NullStringArray
 }
 
 var (
-	_ tidal.Model     = (*OIDCClient)(nil)
-	_ tidal.Preparer  = (*OIDCClient)(nil)
-	_ tidal.Validator = (*OIDCClient)(nil)
+	_ tidal.Model     = (*OAuthClient)(nil)
+	_ tidal.Preparer  = (*OAuthClient)(nil)
+	_ tidal.Validator = (*OAuthClient)(nil)
 )
 
-var oidcClientFields = [11]string{
+var oauthClientFields = [12]string{
 	"id",
 	"issuer",
 	"client_id",
@@ -41,12 +42,13 @@ var oidcClientFields = [11]string{
 	"auth_endpoint",
 	"token_endpoint",
 	"registration_endpoint",
+	"token_endpoint_auth_method",
 	"scopes",
 	"created",
 	"modified",
 }
 
-func (o *OIDCClient) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+func (o *OAuthClient) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
 		&o.ID,
 		&o.Issuer,
@@ -56,17 +58,18 @@ func (o *OIDCClient) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&o.AuthEndpoint,
 		&o.TokenEndpoint,
 		&o.RegistrationEndpoint,
+		&o.TokenEndpointAuthMethod,
 		&o.Scopes,
 		&o.Created,
 		&o.Modified,
 	)
 }
 
-func (o *OIDCClient) Fields(_ tidal.Operation) []string {
-	return oidcClientFields[:]
+func (o *OAuthClient) Fields(_ tidal.Operation) []string {
+	return oauthClientFields[:]
 }
 
-func (o *OIDCClient) Params(op tidal.Operation) []sql.NamedArg {
+func (o *OAuthClient) Params(op tidal.Operation) []sql.NamedArg {
 	if op == tidal.Update {
 		return []sql.NamedArg{
 			{Name: "issuer", Value: o.Issuer},
@@ -76,6 +79,7 @@ func (o *OIDCClient) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "auth_endpoint", Value: o.AuthEndpoint},
 			{Name: "token_endpoint", Value: o.TokenEndpoint},
 			{Name: "registration_endpoint", Value: o.RegistrationEndpoint},
+			{Name: "token_endpoint_auth_method", Value: o.TokenEndpointAuthMethod},
 			{Name: "scopes", Value: o.Scopes},
 			{Name: "modified", Value: o.Modified},
 			{Name: "id", Value: o.ID},
@@ -90,18 +94,19 @@ func (o *OIDCClient) Params(op tidal.Operation) []sql.NamedArg {
 		{Name: "auth_endpoint", Value: o.AuthEndpoint},
 		{Name: "token_endpoint", Value: o.TokenEndpoint},
 		{Name: "registration_endpoint", Value: o.RegistrationEndpoint},
+		{Name: "token_endpoint_auth_method", Value: o.TokenEndpointAuthMethod},
 		{Name: "scopes", Value: o.Scopes},
 		{Name: "created", Value: o.Created},
 		{Name: "modified", Value: o.Modified},
 	}
 }
 
-func (o *OIDCClient) Prepare(op tidal.Operation) {
+func (o *OAuthClient) Prepare(op tidal.Operation) {
 	o.BaseModel.Prepare(op)
 	o.Issuer = strings.TrimSpace(o.Issuer)
 }
 
-func (o *OIDCClient) Validate(op tidal.Operation) error {
+func (o *OAuthClient) Validate(op tidal.Operation) error {
 	err := o.BaseModel.Validate(op)
 	if err != nil {
 		return err
@@ -117,11 +122,12 @@ func (o *OIDCClient) Validate(op tidal.Operation) error {
 		requireNullStringMaxLength(o.AuthEndpoint, maxVarchar2000),
 		requireNullStringMaxLength(o.TokenEndpoint, maxVarchar2000),
 		requireNullStringMaxLength(o.RegistrationEndpoint, maxVarchar2000),
+		requireNullStringMaxLength(o.TokenEndpointAuthMethod, maxVarchar1024),
 		registrationErr,
 	)
 }
 
-func (o *OIDCClient) Compare(other *OIDCClient) int {
+func (o *OAuthClient) Compare(other *OAuthClient) int {
 	if o == nil || other == nil {
 		if o == other {
 			return 0
@@ -155,9 +161,12 @@ func (o *OIDCClient) Compare(other *OIDCClient) int {
 	if c := CompareNullString(o.RegistrationEndpoint, other.RegistrationEndpoint); c != 0 {
 		return c
 	}
+	if c := CompareNullString(o.TokenEndpointAuthMethod, other.TokenEndpointAuthMethod); c != 0 {
+		return c
+	}
 	return CompareNullStringArray(o.Scopes, other.Scopes)
 }
 
-func (o *OIDCClient) Equal(other *OIDCClient) bool {
+func (o *OAuthClient) Equal(other *OAuthClient) bool {
 	return o == nil && other == nil || o != nil && other != nil && o.Compare(other) == 0
 }

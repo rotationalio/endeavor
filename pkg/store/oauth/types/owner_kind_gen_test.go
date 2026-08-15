@@ -8,7 +8,7 @@ import (
 
 func TestOwnerKind(t *testing.T) {
 	suite := enumify.TestSuite[OwnerKind, []string]{
-		Values: []OwnerKind{OwnerKindUnknown, OwnerKindIntegration, OwnerKindUser},
+		Values: []OwnerKind{OwnerKindUnknown, OwnerKindIntegration},
 		Names:  ownerKindNames,
 		ICase:  true,
 		ISpace: true,

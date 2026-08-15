@@ -42,7 +42,7 @@
 // authorization server redirects back with a [Callback], call
 // [FlowManager.Complete]. It atomically claims the flow, validates state and
 // the optional RFC 9207 issuer response, exchanges the authorization code, and
-// persists the token on the owner's binding.
+// persists the token on the owner's grant.
 //
 // A complete flow can be used as follows:
 //
@@ -116,7 +116,7 @@
 //
 // An [Owner] identifies the entity that owns a grant. Its [Owner.Kind] is an
 // enumify-backed [OwnerKind], and [Owner.ID] is the stable identifier for that
-// owner. The owner is part of the binding key, so grants remain distinct even
+// owner. The owner is part of the grant key, so grants remain distinct even
 // when owners use the same issuer or resource.
 //
 // # Registration modes
