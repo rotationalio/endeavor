@@ -1,22 +1,25 @@
 package oauth
 
-import storeoauth "go.rtnl.ai/endeavor/pkg/store/oauth"
+import (
+	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
+	"go.rtnl.ai/ulid"
+)
 
 //=============================================================================
 // Types
 //=============================================================================
 
 // OwnerKind identifies the Endeavor entity that owns an OAuth grant.
-type OwnerKind = storeoauth.OwnerKind
+type OwnerKind = types.OwnerKind
 
 const (
-	OwnerKindUnknown     = storeoauth.OwnerKindUnknown
-	OwnerKindIntegration = storeoauth.OwnerKindIntegration
-	OwnerKindUser        = storeoauth.OwnerKindUser
+	OwnerKindUnknown     = types.OwnerKindUnknown
+	OwnerKindIntegration = types.OwnerKindIntegration
+	OwnerKindUser        = types.OwnerKindUser
 )
 
 // Owner identifies the Endeavor object that owns an OAuth grant.
 type Owner struct {
 	Kind OwnerKind
-	ID   string
+	ID   ulid.ULID
 }

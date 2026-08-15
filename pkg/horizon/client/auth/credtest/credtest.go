@@ -4,6 +4,7 @@ package credtest
 import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
+	"golang.org/x/oauth2"
 )
 
 var _ auth.Credential = (*TestCredential)(nil)
@@ -19,7 +20,7 @@ type TestCredential struct {
 	password     string
 	clientID     string
 	clientSecret string
-	refreshToken string
+	oauthToken   *oauth2.Token
 }
 
 // --- Constructors ---
@@ -44,9 +45,9 @@ func OAuth2Client(clientID, clientSecret string) *TestCredential {
 	return &TestCredential{typ: auth.TypeOAuth2Client, clientID: clientID, clientSecret: clientSecret}
 }
 
-// OAuth2Refresh returns test credentials for OAuth2 refresh token auth.
-func OAuth2Refresh(refreshToken string) *TestCredential {
-	return &TestCredential{typ: auth.TypeOAuth2Refresh, refreshToken: refreshToken}
+// OAuth2Token returns test credentials for a complete OAuth2 token.
+func OAuth2Token(token *oauth2.Token) *TestCredential {
+	return &TestCredential{typ: auth.TypeOAuth2Token, oauthToken: token}
 }
 
 // OpenAIOrganization returns test credentials for OpenAI organization/project auth.
@@ -113,11 +114,11 @@ func (c *TestCredential) OAuth2Client() (clientID, clientSecret string, err erro
 	return c.clientID, c.clientSecret, nil
 }
 
-func (c *TestCredential) OAuth2Refresh() (string, error) {
+func (c *TestCredential) OAuth2Token() (*oauth2.Token, error) {
 	if c == nil {
-		return "", nil
+		return nil, nil
 	}
-	return c.refreshToken, nil
+	return c.oauthToken, nil
 }
 
 func (c *TestCredential) OpenAIOrganization() (apiKey, organization, project string, err error) {

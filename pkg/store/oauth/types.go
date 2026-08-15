@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	"go.rtnl.ai/ulid"
 	"golang.org/x/oauth2"
 )
@@ -12,13 +13,13 @@ import (
 type ClientKey struct {
 	Issuer       string
 	ClientID     string
-	Registration RegistrationType
+	Registration types.RegistrationType
 }
 
 // GrantKey identifies an owner's OAuth grant for a protected resource.
 type GrantKey struct {
-	OwnerKind OwnerKind
-	OwnerID   string
+	OwnerKind types.OwnerKind
+	OwnerID   ulid.ULID
 	Resource  string
 }
 
@@ -67,20 +68,19 @@ type FlowRecord struct {
 	RedirectURL            string
 	Resource               string
 	AuthorizationURL       string
-	Status                 FlowStatus
+	Status                 types.FlowStatus
 	Error                  string
 	ExpiresAt              time.Time
 	ClaimedAt              time.Time
 	ClaimExpiresAt         time.Time
 }
 
-// TODO: implement Storage using the existing store transaction and CRUD
-// patterns.
-//
 // Storage persists reusable client registrations, owner bindings, and tokens.
 type Storage interface {
 	LoadClient(context.Context, ClientKey) (*ClientRecord, error)
+	LoadClientByID(context.Context, ulid.ULID) (*ClientRecord, error)
 	SaveClient(context.Context, ClientRecord, ClientSecretMaterial) error
+	LoadClientSecret(context.Context, ulid.ULID) (string, error)
 	LoadBinding(context.Context, GrantKey) (*GrantRecord, error)
 	SaveBinding(context.Context, GrantRecord) error
 	SaveBindingToken(context.Context, GrantKey, *oauth2.Token) error
@@ -92,14 +92,12 @@ type Storage interface {
 	DeleteClient(context.Context, ClientKey) error
 }
 
-// TODO: implement FlowStore against oauth_flows with atomic state claiming.
-//
 // FlowStore coordinates short-lived OAuth browser flows across Endeavor
 // instances. ClaimFlow must atomically claim one unexpired awaiting flow.
 type FlowStore interface {
 	CreateFlow(context.Context, FlowRecord) error
 	ClaimFlow(context.Context, []byte, time.Time) (*FlowRecord, error)
-	FinishFlow(context.Context, ulid.ULID, FlowStatus, string) error
+	FinishFlow(context.Context, ulid.ULID, types.FlowStatus, string) error
 	LoadFlow(context.Context, GrantKey, ulid.ULID) (*FlowRecord, error)
 	CancelFlow(context.Context, GrantKey, ulid.ULID) error
 }
@@ -109,7 +107,7 @@ type FlowStore interface {
 // SQLite implements them with the existing store key-lock mechanism.
 type FlowStoreBackend interface {
 	ClaimFlow([]byte, time.Time) (*FlowRecord, error)
-	FinishFlow(ulid.ULID, FlowStatus, string) error
+	FinishFlow(ulid.ULID, types.FlowStatus, string) error
 	CancelFlow(GrantKey, ulid.ULID) error
 }
 

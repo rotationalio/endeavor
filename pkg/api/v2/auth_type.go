@@ -28,7 +28,7 @@ var AvailableAuthTypes = [7]auth.Type{
 	auth.TypeToken,
 	auth.TypeBasic,
 	auth.TypeOAuth2Client,
-	auth.TypeOAuth2Refresh,
+	auth.TypeOAuth2Token,
 	auth.TypeOpenAIOrganization,
 	auth.TypeNone,
 }

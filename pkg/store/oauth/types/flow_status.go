@@ -1,12 +1,7 @@
-package oauth
-
-//=============================================================================
-// Flow Status
-//=============================================================================
+package types
 
 //go:generate enumify -names flowStatusNames
 
-// FlowStatus identifies the durable state of an OAuth browser flow.
 type FlowStatus uint8
 
 const (

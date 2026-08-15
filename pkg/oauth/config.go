@@ -1,18 +1,18 @@
 package oauth
 
-import storeoauth "go.rtnl.ai/endeavor/pkg/store/oauth"
+import "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 
 //=============================================================================
 // Types
 //=============================================================================
 
 // RegistrationType identifies how an OIDC client registration was obtained.
-type RegistrationType = storeoauth.RegistrationType
+type RegistrationType = types.RegistrationType
 
 const (
-	RegistrationTypeUnknown = storeoauth.RegistrationTypeUnknown
-	RegistrationTypeManual  = storeoauth.RegistrationTypeManual
-	RegistrationTypeDynamic = storeoauth.RegistrationTypeDynamic
+	RegistrationTypeUnknown = types.RegistrationTypeUnknown
+	RegistrationTypeManual  = types.RegistrationTypeManual
+	RegistrationTypeDynamic = types.RegistrationTypeDynamic
 )
 
 // ClientConfig configures an OIDC client registration.
@@ -21,12 +21,14 @@ type ClientConfig struct {
 	ClientID     string
 	ClientSecret string
 	RedirectURL  string
+	Resource     string
 	Scopes       []string
 	Registration RegistrationType
 }
 
 // AuthorizationOptions controls one authorization request.
 type AuthorizationOptions struct {
-	Resource string
-	Scopes   []string
+	Resource    string
+	RedirectURL string
+	Scopes      []string
 }

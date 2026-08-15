@@ -1,21 +1,21 @@
 package oauth
 
-import storeoauth "go.rtnl.ai/endeavor/pkg/store/oauth"
+import "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 
 //=============================================================================
 // Types
 //=============================================================================
 
 // FlowStatus describes the durable state of an authorization flow.
-type FlowStatus = storeoauth.FlowStatus
+type FlowStatus = types.FlowStatus
 
 const (
-	FlowStatusUnknown = storeoauth.FlowStatusUnknown
-	FlowAwaiting      = storeoauth.FlowAwaiting
-	FlowCompleting    = storeoauth.FlowCompleting
-	FlowSucceeded     = storeoauth.FlowSucceeded
-	FlowFailed        = storeoauth.FlowFailed
-	FlowCanceled      = storeoauth.FlowCanceled
+	FlowStatusUnknown = types.FlowStatusUnknown
+	FlowAwaiting      = types.FlowAwaiting
+	FlowCompleting    = types.FlowCompleting
+	FlowSucceeded     = types.FlowSucceeded
+	FlowFailed        = types.FlowFailed
+	FlowCanceled      = types.FlowCanceled
 )
 
 // Authorization is the result of beginning an authorization flow.

@@ -1,5 +1,7 @@
 package auth
 
+import "golang.org/x/oauth2"
+
 // Credential defines the common interface for all supported client credential
 // [Type]s.
 type Credential interface {
@@ -52,12 +54,12 @@ type OAuth2Client interface {
 	OAuth2Client() (clientID, clientSecret string, err error)
 }
 
-// OAuth2Refresh represents credentials that use an OAuth2 refresh token
-// ([TypeOAuth2Refresh]) to obtain access.
-type OAuth2Refresh interface {
+// OAuth2Token represents a complete OAuth2 token, including its access token,
+// optional refresh token, token type, and expiry.
+type OAuth2Token interface {
 	Credential
-	// OAuth2Refresh returns the OAuth2 refresh token.
-	OAuth2Refresh() (string, error)
+	// OAuth2Token returns the complete OAuth2 token.
+	OAuth2Token() (*oauth2.Token, error)
 }
 
 // OpenAIOrganization is for OpenAI Organization authentication

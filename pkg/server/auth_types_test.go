@@ -110,7 +110,7 @@ var authTypeCredentialExpectations = map[auth.Type][]string{
 	auth.TypeToken:              {`name="credential.credentials.token"`},
 	auth.TypeBasic:              {`name="credential.credentials.username"`, `name="credential.credentials.password"`},
 	auth.TypeOAuth2Client:       {`name="credential.credentials.client_id"`, `name="credential.credentials.client_secret"`},
-	auth.TypeOAuth2Refresh:      {`name="credential.credentials.refresh_token"`},
+	auth.TypeOAuth2Token:        {`name="credential.credentials.access_token"`},
 	auth.TypeOpenAIOrganization: {`name="credential.credentials.api_key"`, `name="credential.credentials.organization"`, `name="credential.credentials.project"`},
 	auth.TypeNone:               {"No Auth Required."},
 }

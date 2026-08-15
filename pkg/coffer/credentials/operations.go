@@ -66,6 +66,18 @@ func Load(ctx context.Context, namespace string, id ulid.ULID) (*Credentials, er
 	return creds, nil
 }
 
+// Update replaces credentials in an existing Coffer JSON secret.
+func Update(ctx context.Context, namespace string, id ulid.ULID, creds *Credentials) error {
+	if creds == nil {
+		return fmt.Errorf("credentials are required")
+	}
+	p, err := jsonPurser()
+	if err != nil {
+		return err
+	}
+	return p.Update(ctx, namespace, id.String(), creds)
+}
+
 // DeleteUnlessFK deletes credentials ignoring FK constraint errors.
 func DeleteUnlessFK(ctx context.Context, namespace string, id ulid.ULID) error {
 	p, err := jsonPurser()
