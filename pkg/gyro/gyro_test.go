@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	endeavorconfig "go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
@@ -535,7 +536,7 @@ func (s *executeReleaseSuite) SetupTest() {
 	s.Require().NoError(s.Store.CreateProvider(s.Context(), s.Provider))
 
 	// Store the provider credential through Coffer and associate it with the provider.
-	secretID, err := credentials.Store(s.Context(), coffer.ProviderCredentialsNamespace, credentials.APIKey("test-key"))
+	secretID, err := credentials.Store(s.Context(), namespace.ProviderCredentials, credentials.APIKey("test-key"))
 	s.Require().NoError(err)
 	s.Require().NoError(s.Store.CreateProviderCredential(s.Context(), &models.ProviderCredential{
 		ProviderID: s.Provider.ID,

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	endeavorconfig "go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -327,7 +328,7 @@ func (s *experimentGenerationSuite) createMockProvider(ctx context.Context) *mod
 	s.Require().NoError(s.Store.CreateProvider(ctx, provider))
 	s.Require().NoError(s.Store.SetDefaultProvider(ctx, provider.ID))
 
-	secretID, err := credentials.Store(ctx, coffer.ProviderCredentialsNamespace, credentials.APIKey("test-key"))
+	secretID, err := credentials.Store(ctx, namespace.ProviderCredentials, credentials.APIKey("test-key"))
 	s.Require().NoError(err)
 	s.Require().NoError(s.Store.CreateProviderCredential(ctx, &models.ProviderCredential{
 		ProviderID: provider.ID,
@@ -346,7 +347,7 @@ func (s *experimentGenerationSuite) createMockInference(provider *models.Provide
 	credential, err := s.Store.RetrieveDefaultProviderCredential(ctx, provider.ID)
 	s.Require().NoError(err)
 
-	secret, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, credential.SecretID)
+	secret, err := credentials.Load(ctx, namespace.ProviderCredentials, credential.SecretID)
 	s.Require().NoError(err)
 
 	// Gyro constructs this same configuration when it resolves the default provider;

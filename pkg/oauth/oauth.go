@@ -37,10 +37,10 @@
 //	    Scopes:   scopes,
 //	})
 //
-// [FlowManager.Begin] discovers the issuer, creates state and PKCE material,
+// [FlowManager.BeginAuthCode] discovers the issuer, creates state and PKCE material,
 // persists the flow record, and returns an authorization URL. After the
 // authorization server redirects back with a [Callback], call
-// [FlowManager.Complete]. It atomically claims the flow, validates state and
+// [FlowManager.CompleteAuthCode]. It atomically claims the flow, validates state and
 // the optional RFC 9207 issuer response, exchanges the authorization code, and
 // persists the token on the owner's grant.
 //

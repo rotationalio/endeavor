@@ -13,6 +13,7 @@ import (
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
@@ -102,13 +103,13 @@ func RunProviderAdd(ctx context.Context, opts ProviderAddOptions) (err error) {
 		IsDefault: false,
 	}
 	if err = st.CreateProviderCredential(ctx, row); err != nil {
-		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, credID); derr != nil {
 			return fmt.Errorf("create provider credential: %w (cleanup: %v)", err, derr)
 		}
 		return err
 	}
 	if err = st.SetDefaultProviderCredential(ctx, model.ID, credID); err != nil {
-		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, credID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, credID); derr != nil {
 			return fmt.Errorf("set default provider credential: %w (cleanup: %v)", err, derr)
 		}
 		return err
@@ -188,7 +189,7 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 		}
 		return tx.SetDefaultProviderCredential(id, newCredID)
 	}); err != nil {
-		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, newCredID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, newCredID); derr != nil {
 			return fmt.Errorf("rotate provider credentials: %w (cleanup: %v)", err, derr)
 		}
 		return err
@@ -197,7 +198,7 @@ func RunProviderUpdateCreds(ctx context.Context, opts ProviderUpdateCredsOptions
 	fmt.Printf("New Credentials ID: %s\n", newCredID.String())
 
 	if hasDefault && err == nil {
-		if err = credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, currentDefault.SecretID); err != nil {
+		if err = credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, currentDefault.SecretID); err != nil {
 			return err
 		}
 	}
@@ -325,7 +326,7 @@ func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferCon
 	if err := coffer.Init(ctx, st, cfg); err != nil {
 		return ulid.Zero, err
 	}
-	return credentials.Store(ctx, coffer.ProviderCredentialsNamespace, creds)
+	return credentials.Store(ctx, namespace.ProviderCredentials, creds)
 }
 
 // applyProviderTypeDefaults applies provider-specific and global defaults.

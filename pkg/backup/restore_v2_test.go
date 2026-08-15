@@ -10,7 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/backup"
-	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -42,7 +42,7 @@ func TestRestorerV2SQLite(t *testing.T) {
 	previousConfig := conf
 	conf.Coffer.Enabled = true
 	conf.Coffer.Keys = map[string]config.CofferKey{
-		coffer.DefaultNamespace: config.CofferKey(conftest.TestCofferDefaultPEM),
+		namespace.Default: config.CofferKey(conftest.TestCofferDefaultPEM),
 	}
 	require.NoError(t, config.Set(conf))
 	t.Cleanup(func() {

@@ -13,8 +13,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/catalog"
-	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
@@ -112,7 +112,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return herr
 	}
 
-	if secretID, err = credentials.Store(ctx, coffer.ProviderCredentialsNamespace, in.Credential.Credentials); err != nil {
+	if secretID, err = credentials.Store(ctx, namespace.ProviderCredentials, in.Credential.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
@@ -155,7 +155,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 
 		return nil
 	}); err != nil {
-		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, secretID); derr != nil {
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", provider.ID, secretID, derr)
 		}
 
@@ -437,7 +437,7 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
-	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
+	if creds, err = credentials.Load(ctx, namespace.ProviderCredentials, providerCred.SecretID); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
 	}
 
@@ -534,7 +534,7 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
-	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
+	if creds, err = credentials.Load(ctx, namespace.ProviderCredentials, providerCred.SecretID); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
 	}
 
@@ -779,7 +779,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider credential data")
 	}
 
-	if secretID, err = credentials.Store(ctx, coffer.ProviderCredentialsNamespace, in.Credentials); err != nil {
+	if secretID, err = credentials.Store(ctx, namespace.ProviderCredentials, in.Credentials); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not store provider credentials")
 	}
 
@@ -808,7 +808,7 @@ func (s *Server) CreateProviderCredential(ctx context.Context, c *gin.Context) (
 
 		return err
 	}); err != nil {
-		if derr := credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); derr != nil {
+		if derr := credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, secretID); derr != nil {
 			s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerID, secretID, derr)
 		}
 
@@ -1058,7 +1058,7 @@ func (s *Server) DeleteProviderCredential(ctx context.Context, c *gin.Context) (
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
-	if err = credentials.DeleteUnlessFK(ctx, coffer.ProviderCredentialsNamespace, secretID); err != nil {
+	if err = credentials.DeleteUnlessFK(ctx, namespace.ProviderCredentials, secretID); err != nil {
 		s.addCredCleanupEvent(ctx, "DeleteCredentialsUnlessFK", providerID, secretID, err)
 	}
 
