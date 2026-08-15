@@ -77,7 +77,6 @@ func (p ProviderType) SupportedAuthTypes() []auth.Type {
 			auth.TypeToken,
 			auth.TypeBasic,
 			auth.TypeOAuth2Client,
-			auth.TypeOAuth2Token,
 			auth.TypeOpenAIOrganization,
 			auth.TypeNone,
 		}

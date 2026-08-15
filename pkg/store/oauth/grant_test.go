@@ -68,7 +68,8 @@ func (s *oauthSuite) TestGrantTokenRotation() {
 		require.NoError(s.T(), err)
 		// Rotation must change the secret reference and keep the new expiry.
 		require.NotEqual(s.T(), oldSecret, grant.TokenRef)
-		require.Equal(s.T(), second.Expiry, grant.TokenExpiry)
+		require.True(s.T(), second.Expiry.Equal(grant.TokenExpiry),
+			"expected expiry %s, got %s", second.Expiry, grant.TokenExpiry)
 		_, err = credentials.Load(ctx, namespace.OAuthCredentials, oldSecret.ULID)
 		// The old secret must no longer be readable after rotation.
 		require.Error(s.T(), err)

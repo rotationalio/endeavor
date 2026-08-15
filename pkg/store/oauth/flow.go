@@ -6,8 +6,6 @@ import (
 	"log/slog"
 
 	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
-
-	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -26,7 +24,11 @@ import (
 func (r *Repository) CreateFlow(ctx context.Context, record FlowRecord) error {
 	secretID := record.CodeVerifierSecretRef
 	if record.CodeVerifier != "" {
-		id, err := credentials.StoreOpaque(ctx, namespace.OAuthCredentials, record.CodeVerifier)
+		secrets, err := r.transactionSecrets()
+		if err != nil {
+			return err
+		}
+		id, err := secrets.StoreOpaque(ctx, namespace.OAuthCredentials, record.CodeVerifier)
 		if err != nil {
 			return err
 		}
@@ -53,7 +55,7 @@ func (r *Repository) CreateFlow(ctx context.Context, record FlowRecord) error {
 	}
 	_, err := crud.OAuthFlows.Create(r.tx, flow)
 	if err != nil && record.CodeVerifier != "" {
-		deleteOAuthSecret(ctx, secretID.ULID)
+		_ = r.deleteOAuthSecret(ctx, secretID.ULID)
 	}
 	return err
 }
@@ -92,7 +94,11 @@ func (r *Repository) LoadFlow(_ context.Context, owner GrantKey, flowID ulid.ULI
 
 // LoadCodeVerifier retrieves a flow's encrypted PKCE verifier from Coffer.
 func (r *Repository) LoadCodeVerifier(ctx context.Context, secretID ulid.ULID) (string, error) {
-	return credentials.LoadOpaque(ctx, namespace.OAuthCredentials, secretID)
+	secrets, err := r.transactionSecrets()
+	if err != nil {
+		return "", err
+	}
+	return secrets.LoadOpaque(ctx, namespace.OAuthCredentials, secretID)
 }
 
 // DeleteCodeVerifier removes a flow's PKCE verifier after the flow no longer
@@ -101,7 +107,7 @@ func (r *Repository) DeleteCodeVerifier(ctx context.Context, id ulid.ULID) error
 	if id.IsZero() {
 		return nil
 	}
-	if err := credentials.DeleteUnlessFK(ctx, namespace.OAuthCredentials, id); err != nil {
+	if err := r.deleteOAuthSecret(ctx, id); err != nil {
 		rlog.WarnAttrs(ctx, "OAuth PKCE verifier cleanup failed",
 			slog.String("secret_id", id.String()),
 			slog.Any("error", err),

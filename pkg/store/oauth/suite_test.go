@@ -7,15 +7,13 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store"
 	storeoauth "go.rtnl.ai/endeavor/pkg/store/oauth"
-	"go.rtnl.ai/endeavor/pkg/store/postgres"
-	"go.rtnl.ai/endeavor/pkg/store/sqlite"
-	"go.rtnl.ai/endeavor/pkg/store/suite"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
@@ -33,12 +31,12 @@ const oauthSQLiteWorkerConnections = 8
 
 // The OAuth persistence tests run against SQLite's key-lock backend.
 func TestOAuthSQLite(t *testing.T) {
-	runOAuthSuite(t, dsn.SQLite3, configureOAuthSQLite)
+	runOAuthSuite(t, conftest.ProviderSQLite)
 }
 
 // The OAuth persistence tests run against PostgreSQL's row-locking backend.
 func TestOAuthPostgres(t *testing.T) {
-	runOAuthSuite(t, dsn.Postgres, configureOAuthPostgres)
+	runOAuthSuite(t, conftest.ProviderPostgres)
 }
 
 // SetupSuite opens the migrated production store and initializes Coffer for
@@ -64,12 +62,9 @@ func (s *oauthSuite) SetupSuite() {
 		db.SetMaxOpenConns(oauthSQLiteWorkerConnections)
 		db.SetMaxIdleConns(oauthSQLiteWorkerConnections)
 	}
-	require.NoError(s.T(), coffer.Init(context.Background(), s.store, config.CofferConfig{
-		Enabled: true,
-		Keys: map[string]config.CofferKey{
-			namespace.Default: config.CofferKey(conftest.TestCofferDefaultPEM),
-		},
-	}))
+	cfg := oauthCofferConfig()
+	conftest.SeedConfiguredCofferKeys(s.T(), s.store, cfg)
+	require.NoError(s.T(), coffer.Init(context.Background(), s.store, cfg))
 }
 
 // TearDownSuite closes the store before the database suite removes its data.
@@ -83,56 +78,31 @@ func (s *oauthSuite) TearDownSuite() {
 // SetupTest restores shared reference rows after each test's truncation.
 func (s *oauthSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
-	require.NoError(s.T(), suite.ApplyBaseRefs(s.Context(), s.DB, s.DSN().Provider))
+	conftest.ApplySuiteBaseRefs(s.T(), &s.DatabaseSuite)
 	require.NoError(s.T(), s.store.EnsureEnvironment())
-	require.NoError(s.T(), coffer.Init(context.Background(), s.store, config.CofferConfig{
+	cfg := oauthCofferConfig()
+	require.NoError(s.T(), coffer.Init(context.Background(), s.store, cfg))
+}
+
+func oauthCofferConfig() config.CofferConfig {
+	return config.CofferConfig{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
 			namespace.Default: config.CofferKey(conftest.TestCofferDefaultPEM),
 		},
-	}))
-}
-
-// configureOAuthSQLite selects SQLite migrations and teardown behavior.
-func configureOAuthSQLite(t *testing.T, s *oauthSuite, migrations tsuite.Migrations) {
-	t.Helper()
-	s.Provider = &tsuite.SQLiteProvider{}
-	s.Migrations = migrations
-	s.Teardown = tsuite.TeardownTruncate
-}
-
-// configureOAuthPostgres selects PostgreSQL migrations and resolves its test
-// database from the standard repository configuration.
-func configureOAuthPostgres(t *testing.T, s *oauthSuite, migrations tsuite.Migrations) {
-	t.Helper()
-	s.Provider = &tsuite.PostgresProvider{}
-	s.Migrations = migrations
-	s.Teardown = tsuite.TeardownTruncate
-	_, err := s.ResolveDSN("")
-	require.NoError(t, err)
-}
-
-// runOAuthSuite loads provider-specific migrations and executes the shared
-// behavioral suite.
-func runOAuthSuite(t *testing.T, provider string, configure func(*testing.T, *oauthSuite, tsuite.Migrations)) {
-	t.Helper()
-	var (
-		migrations tsuite.Migrations
-		err        error
-	)
-	switch provider {
-	case dsn.SQLite3:
-		migrations, err = sqlite.LoadMigrations()
-	case dsn.Postgres:
-		migrations, err = postgres.LoadMigrations()
-	default:
-		t.Fatalf("unhandled provider %q", provider)
 	}
-	require.NoError(t, err)
+}
 
-	s := &oauthSuite{}
-	configure(t, s, migrations)
-	tsuite.Run(t, s)
+// runOAuthSuite executes the shared behavioral suite through the repository's
+// standard SQLite/PostgreSQL test helpers.
+func runOAuthSuite(t *testing.T, provider string) {
+	t.Helper()
+	opts := conftest.TestSuiteOptions{Providers: []string{provider}}
+	conftest.RunSuites(t, opts, func(provider string) suite.TestingSuite {
+		s := &oauthSuite{}
+		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
+		return s
+	})
 }
 
 // mustLoadClientSecret keeps client secret assertions readable while still

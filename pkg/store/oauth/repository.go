@@ -2,14 +2,11 @@ package oauth
 
 import (
 	"context"
-	"log/slog"
-
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/rlog"
 )
 
 //=============================================================================
@@ -19,13 +16,16 @@ import (
 // Repository is the transaction-scoped implementation seam for OAuth
 // persistence.
 type Repository struct {
-	tx conn.Tx
+	tx        conn.Tx
+	secrets   *credentials.Transaction
+	secretErr error
 }
 
 // NewRepository constructs an OAuth repository over an existing store
 // transaction.
 func NewRepository(tx conn.Tx) *Repository {
-	return &Repository{tx: tx}
+	secrets, err := credentials.NewTransaction(tx)
+	return &Repository{tx: tx, secrets: secrets, secretErr: err}
 }
 
 var (
@@ -33,13 +33,17 @@ var (
 	_ FlowStore = (*Repository)(nil)
 )
 
-// deleteOAuthSecret removes an encrypted OAuth secret when no database row
-// still references it, logging cleanup failures for later administrative repair.
-func deleteOAuthSecret(ctx context.Context, id ulid.ULID) {
-	if err := credentials.DeleteUnlessFK(ctx, namespace.OAuthCredentials, id); err != nil {
-		rlog.WarnAttrs(ctx, "OAuth secret cleanup failed",
-			slog.String("secret_id", id.String()),
-			slog.Any("error", err),
-		)
+func (r *Repository) transactionSecrets() (*credentials.Transaction, error) {
+	if r.secretErr != nil {
+		return nil, r.secretErr
 	}
+	return r.secrets, nil
+}
+
+func (r *Repository) deleteOAuthSecret(ctx context.Context, id ulid.ULID) error {
+	secrets, err := r.transactionSecrets()
+	if err != nil {
+		return err
+	}
+	return secrets.DeleteUnlessFK(ctx, namespace.OAuthCredentials, id)
 }

@@ -4,9 +4,8 @@ import (
 	"context"
 	"database/sql"
 
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
-
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -73,15 +72,22 @@ func (r *Repository) SaveClient(ctx context.Context, client ClientRecord, secret
 	var oldSecret ulid.NullULID
 	var exists bool
 	if !client.ID.IsZero() {
-		if old, err := crud.OAuthClients.Retrieve(r.tx, sql.Named("id", client.ID)); err == nil {
+		old, err := crud.OAuthClients.Retrieve(r.tx, sql.Named("id", client.ID))
+		if err == nil {
 			exists = true
 			oldSecret = old.ClientSecretID
 			row.BaseModel.Created = old.Created
+		} else if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, errors.TidalErrNotFound) {
+			return err
 		}
 	}
 
 	if secret.ClientSecret != "" {
-		id, err := credentials.Store(ctx, namespace.OAuthCredentials,
+		secrets, err := r.transactionSecrets()
+		if err != nil {
+			return err
+		}
+		id, err := secrets.Store(ctx, namespace.OAuthCredentials,
 			credentials.OAuth2Client(client.Key.ClientID, secret.ClientSecret))
 		if err != nil {
 			return err
@@ -100,7 +106,9 @@ func (r *Repository) SaveClient(ctx context.Context, client ClientRecord, secret
 	}
 
 	if oldSecret.Valid && oldSecret.ULID != row.ClientSecretID.ULID {
-		deleteOAuthSecret(ctx, oldSecret.ULID)
+		if err := r.deleteOAuthSecret(ctx, oldSecret.ULID); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -116,14 +124,20 @@ func (r *Repository) DeleteClient(ctx context.Context, key ClientKey) error {
 		return err
 	}
 	if client.ClientSecretRef.Valid {
-		deleteOAuthSecret(ctx, client.ClientSecretRef.ULID)
+		if err := r.deleteOAuthSecret(ctx, client.ClientSecretRef.ULID); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
 // LoadClientSecret retrieves and decrypts a client secret by its Coffer ID.
 func (r *Repository) LoadClientSecret(ctx context.Context, secretID ulid.ULID) (string, error) {
-	creds, err := credentials.Load(ctx, namespace.OAuthCredentials, secretID)
+	secrets, err := r.transactionSecrets()
+	if err != nil {
+		return "", err
+	}
+	creds, err := secrets.Load(ctx, namespace.OAuthCredentials, secretID)
 	if err != nil {
 		return "", err
 	}

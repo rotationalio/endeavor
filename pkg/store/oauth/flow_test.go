@@ -27,16 +27,17 @@ func (s *oauthSuite) TestFlowSecretRoundTrip() {
 		Resource:  "mcp",
 	}
 	flow := storeoauth.FlowRecord{
-		ID:            ulid.MakeSecure(),
-		Owner:         owner,
-		OAuthClientID: clientID,
-		FlowKind:      types.FlowKindCode,
-		GrantType:     types.GrantTypeAuthorizationCode,
-		StateHash:     []byte("flow-state"),
-		CodeVerifier:  "pkce-verifier",
-		RedirectURL:   "https://endeavor.example/callback",
-		Status:        types.FlowAwaiting,
-		ExpiresAt:     time.Now().Add(10 * time.Minute),
+		ID:               ulid.MakeSecure(),
+		Owner:            owner,
+		OAuthClientID:    clientID,
+		FlowKind:         types.FlowKindCode,
+		GrantType:        types.GrantTypeAuthorizationCode,
+		StateHash:        []byte("flow-state"),
+		CodeVerifier:     "pkce-verifier",
+		RedirectURL:      "https://endeavor.example/callback",
+		AuthorizationURL: "https://endeavor.example/authorize",
+		Status:           types.FlowAwaiting,
+		ExpiresAt:        time.Now().Add(10 * time.Minute),
 	}
 
 	require.NoError(s.T(), s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
@@ -53,7 +54,9 @@ func (s *oauthSuite) TestFlowSecretRoundTrip() {
 		require.Equal(s.T(), "pkce-verifier",
 			mustLoadVerifier(s.T(), repository, ctx, loaded.CodeVerifierSecretRef.ULID))
 
-		// Explicit cleanup removes the short-lived verifier secret.
+		// Remove the flow reference before explicit cleanup.
+		_, err = crud.OAuthFlows.Delete(tx.Tx, sql.Named("id", loaded.ID))
+		require.NoError(s.T(), err)
 		require.NoError(s.T(), repository.DeleteCodeVerifier(ctx, loaded.CodeVerifierSecretRef.ULID))
 		_, err = repository.LoadCodeVerifier(ctx, loaded.CodeVerifierSecretRef.ULID)
 		require.Error(s.T(), err)

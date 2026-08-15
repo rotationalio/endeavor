@@ -1,6 +1,6 @@
 package coffer
 
-// SecretHold adapts [store.CofferStore] to [hold.Hold] for [purser.Purser].
+// SecretHold adapts a [CofferSecretStore] to [hold.Hold] for [purser.Purser].
 
 import (
 	"context"
@@ -25,9 +25,9 @@ import (
 // work with the [registry.ParseKeyID] resolver.
 type KeyResolver func(ciphertext []byte) (keyID []byte, err error)
 
-// SecretHold adapts [store.CofferStore] to [hold.Hold].
+// SecretHold adapts a secret store to [hold.Hold].
 type SecretHold struct {
-	Store       CofferStore
+	Store       CofferSecretStore
 	KeyResolver KeyResolver
 }
 
@@ -35,7 +35,7 @@ type SecretHold struct {
 var _ hold.Hold = (*SecretHold)(nil)
 
 // NewSecretHold wraps the store implementation. When resolve is nil, [keyIDFromCiphertext] is used.
-func NewSecretHold(s CofferStore, resolve KeyResolver) (*SecretHold, error) {
+func NewSecretHold(s CofferSecretStore, resolve KeyResolver) (*SecretHold, error) {
 	if s == nil {
 		return nil, perrors.ErrInvalidNewArgs
 	}

@@ -5,9 +5,8 @@ import (
 	"database/sql"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
-
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -69,7 +68,11 @@ func (r *Repository) SaveGrantToken(ctx context.Context, key GrantKey, token *oa
 		return err
 	}
 
-	newID, err := credentials.Store(ctx, namespace.OAuthCredentials, credentials.OAuth2Token(token))
+	secrets, err := r.transactionSecrets()
+	if err != nil {
+		return err
+	}
+	newID, err := secrets.Store(ctx, namespace.OAuthCredentials, credentials.OAuth2Token(token))
 	if err != nil {
 		return err
 	}
@@ -78,12 +81,14 @@ func (r *Repository) SaveGrantToken(ctx context.Context, key GrantKey, token *oa
 	grant.TokenRef = ulid.NullULID{ULID: newID, Valid: true}
 	grant.TokenExpiry = token.Expiry
 	if err = r.SaveGrant(ctx, *grant); err != nil {
-		deleteOAuthSecret(ctx, newID)
+		_ = r.deleteOAuthSecret(ctx, newID)
 		return err
 	}
 
 	if oldSecret.Valid && oldSecret.ULID != newID {
-		deleteOAuthSecret(ctx, oldSecret.ULID)
+		if err := r.deleteOAuthSecret(ctx, oldSecret.ULID); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -118,14 +123,20 @@ func (r *Repository) DeleteGrant(ctx context.Context, key GrantKey) error {
 		return err
 	}
 	if grant.TokenRef.Valid {
-		deleteOAuthSecret(ctx, grant.TokenRef.ULID)
+		if err := r.deleteOAuthSecret(ctx, grant.TokenRef.ULID); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
 // LoadToken retrieves and decrypts a token referenced by a grant.
 func (r *Repository) LoadToken(ctx context.Context, secretID ulid.ULID) (*oauth2.Token, error) {
-	creds, err := credentials.Load(ctx, namespace.OAuthCredentials, secretID)
+	secrets, err := r.transactionSecrets()
+	if err != nil {
+		return nil, err
+	}
+	creds, err := secrets.Load(ctx, namespace.OAuthCredentials, secretID)
 	if err != nil {
 		return nil, err
 	}
