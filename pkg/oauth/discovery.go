@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	endeavorhttp "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/oauth/internal"
 	"golang.org/x/oauth2"
@@ -55,16 +56,18 @@ func discoverProvider(ctx context.Context, issuer string) (ProviderMetadata, err
 	metadataURL := strings.TrimRight(issuer, "/") + "/.well-known/oauth-authorization-server"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, metadataURL, nil)
 	if err != nil {
-		return ProviderMetadata{}, err
+		return ProviderMetadata{}, fmt.Errorf("%w: %w", errors.ErrOAuthDiscovery, err)
 	}
 	resp, err := endeavorhttp.DefaultClient.Do(req)
 	if err != nil {
-		return ProviderMetadata{}, fmt.Errorf("OIDC discovery: %v; OAuth discovery: %w", oidcErr, err)
+		return ProviderMetadata{}, fmt.Errorf("%w: OIDC discovery: %v; OAuth discovery: %w",
+			errors.ErrOAuthDiscovery, oidcErr, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return ProviderMetadata{}, fmt.Errorf(
-			"OIDC discovery: %v; OAuth discovery returned %s",
+			"%w: OIDC discovery: %v; OAuth discovery returned %s",
+			errors.ErrOAuthDiscovery,
 			oidcErr,
 			resp.Status,
 		)
@@ -72,10 +75,13 @@ func discoverProvider(ctx context.Context, issuer string) (ProviderMetadata, err
 
 	var claims internal.OIDCDiscoveryClaims
 	if err = json.NewDecoder(resp.Body).Decode(&claims); err != nil {
-		return ProviderMetadata{}, err
+		return ProviderMetadata{}, fmt.Errorf("%w: %w", errors.ErrOAuthDiscovery, err)
 	}
 	if claims.AuthorizationEndpoint == "" || claims.TokenEndpoint == "" {
-		return ProviderMetadata{}, fmt.Errorf("OAuth metadata is missing authorization or token endpoint")
+		return ProviderMetadata{}, fmt.Errorf(
+			"%w: OAuth metadata is missing authorization or token endpoint",
+			errors.ErrOAuthDiscovery,
+		)
 	}
 	return ProviderMetadata{
 		Issuer:                            claims.Issuer,

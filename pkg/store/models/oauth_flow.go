@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	oauthtypes "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -40,7 +41,7 @@ var (
 	_ tidal.Validator = (*OAuthFlow)(nil)
 )
 
-var oauthFlowFields = [19]string{
+var oauthFlowFields = [18]string{
 	"id",
 	"owner_kind",
 	"owner_id",
@@ -133,7 +134,20 @@ func (o *OAuthFlow) Params(op tidal.Operation) []sql.NamedArg {
 }
 
 func (o *OAuthFlow) Prepare(op tidal.Operation) {
-	o.BaseModel.Prepare(op)
+	switch op {
+	case tidal.Create:
+		if o.ID.IsZero() {
+			o.ID = ulid.MakeSecure()
+		}
+		if o.Created.IsZero() {
+			o.Created = fields.TimeNow()
+		}
+		if o.Modified.IsZero() {
+			o.Modified = o.Created
+		}
+	case tidal.Update:
+		o.Modified.Now()
+	}
 	o.Resource = strings.TrimSpace(o.Resource)
 }
 

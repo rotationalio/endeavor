@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	endeavorhttp "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/oauth/internal"
 	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
@@ -24,7 +25,10 @@ func registerClient(
 	authMethod types.TokenEndpointAuthMethod,
 ) (internal.DynamicRegistrationResponse, error) {
 	if metadata.RegistrationEndpoint == "" {
-		return internal.DynamicRegistrationResponse{}, fmt.Errorf("OAuth provider does not advertise dynamic registration")
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf(
+			"%w: provider does not advertise dynamic registration",
+			errors.ErrOAuthDynamicRegistration,
+		)
 	}
 
 	if authMethod == "" {
@@ -38,7 +42,7 @@ func registerClient(
 		TokenEndpointAuthMethod: string(authMethod),
 	})
 	if err != nil {
-		return internal.DynamicRegistrationResponse{}, err
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf("%w: %w", errors.ErrOAuthDynamicRegistration, err)
 	}
 
 	req, err := http.NewRequestWithContext(
@@ -48,20 +52,21 @@ func registerClient(
 		bytes.NewReader(payload),
 	)
 	if err != nil {
-		return internal.DynamicRegistrationResponse{}, err
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf("%w: %w", errors.ErrOAuthDynamicRegistration, err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := endeavorhttp.DefaultClient.Do(req)
 	if err != nil {
-		return internal.DynamicRegistrationResponse{}, err
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf("%w: %w", errors.ErrOAuthDynamicRegistration, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return internal.DynamicRegistrationResponse{}, fmt.Errorf(
-			"OAuth dynamic registration failed with status %s: %s",
+			"%w: failed with status %s: %s",
+			errors.ErrOAuthDynamicRegistration,
 			resp.Status,
 			strings.TrimSpace(string(body)),
 		)
@@ -69,10 +74,10 @@ func registerClient(
 
 	var result internal.DynamicRegistrationResponse
 	if err = json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return internal.DynamicRegistrationResponse{}, err
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf("%w: %w", errors.ErrOAuthDynamicRegistration, err)
 	}
 	if result.ClientID == "" {
-		return internal.DynamicRegistrationResponse{}, fmt.Errorf("OAuth dynamic registration returned no client_id")
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf("%w: returned no client_id", errors.ErrOAuthDynamicRegistration)
 	}
 
 	return result, nil

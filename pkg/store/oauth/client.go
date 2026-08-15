@@ -71,8 +71,10 @@ func (r *Repository) SaveClient(ctx context.Context, client ClientRecord, secret
 	}
 
 	var oldSecret ulid.NullULID
+	var exists bool
 	if !client.ID.IsZero() {
 		if old, err := crud.OAuthClients.Retrieve(r.tx, sql.Named("id", client.ID)); err == nil {
+			exists = true
 			oldSecret = old.ClientSecretID
 			row.BaseModel.Created = old.Created
 		}
@@ -88,7 +90,7 @@ func (r *Repository) SaveClient(ctx context.Context, client ClientRecord, secret
 	}
 
 	var err error
-	if row.ID.IsZero() {
+	if row.ID.IsZero() || !exists {
 		_, err = crud.OAuthClients.Create(r.tx, row)
 	} else {
 		err = crud.OAuthClients.Update(r.tx, row)

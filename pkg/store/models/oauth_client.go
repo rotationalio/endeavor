@@ -102,7 +102,20 @@ func (o *OAuthClient) Params(op tidal.Operation) []sql.NamedArg {
 }
 
 func (o *OAuthClient) Prepare(op tidal.Operation) {
-	o.BaseModel.Prepare(op)
+	switch op {
+	case tidal.Create:
+		if o.ID.IsZero() {
+			o.ID = ulid.MakeSecure()
+		}
+		if o.Created.IsZero() {
+			o.Created = fields.TimeNow()
+		}
+		if o.Modified.IsZero() {
+			o.Modified = o.Created
+		}
+	case tidal.Update:
+		o.Modified.Now()
+	}
 	o.Issuer = strings.TrimSpace(o.Issuer)
 }
 

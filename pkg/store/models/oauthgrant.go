@@ -33,7 +33,7 @@ var (
 	_ tidal.Validator = (*OAuthGrant)(nil)
 )
 
-var oauthGrantFields = [14]string{
+var oauthGrantFields = [13]string{
 	"id",
 	"owner_kind",
 	"owner_id",
@@ -110,7 +110,20 @@ func (o *OAuthGrant) Params(op tidal.Operation) []sql.NamedArg {
 
 // Prepare normalizes the grant before it is persisted.
 func (o *OAuthGrant) Prepare(op tidal.Operation) {
-	o.BaseModel.Prepare(op)
+	switch op {
+	case tidal.Create:
+		if o.ID.IsZero() {
+			o.ID = ulid.MakeSecure()
+		}
+		if o.Created.IsZero() {
+			o.Created = fields.TimeNow()
+		}
+		if o.Modified.IsZero() {
+			o.Modified = o.Created
+		}
+	case tidal.Update:
+		o.Modified.Now()
+	}
 	o.Resource = strings.TrimSpace(o.Resource)
 }
 
