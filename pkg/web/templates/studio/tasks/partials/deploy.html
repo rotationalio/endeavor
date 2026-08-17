@@ -26,6 +26,7 @@
                         <tr>
                             <th scope="col">Environment</th>
                             <th scope="col">Deployed Version/Experiment</th>
+                            <th scope="col">Model</th>
                             <th scope="col">Date Deployed</th>
                             <th scope="col">API Endpoint</th>
                             <th scope="col">Actions</th>
@@ -45,8 +46,20 @@
                                             {{- end -}}
                                         {{- end }}
                                     </td>
+                                    <td>
+                                        {{ if and .Release.Experiment .Release.Experiment.ModelName }}
+                                            {{ if not .Release.Experiment.ModelID.IsZero }}
+                                                <a href="/registry/{{ .Release.Experiment.ModelID }}" class="text-decoration-none">{{ .Release.Experiment.ModelName }}</a>
+                                            {{ else }}
+                                                {{ .Release.Experiment.ModelName }}
+                                            {{ end }}
+                                        {{ else }}
+                                            &mdash;
+                                        {{ end }}
+                                    </td>
                                     <td>{{ .Release.DeployedOn.Local.Format "Jan 02, 2006" }}</td>
                                 {{ else }}
+                                    <td>&mdash;</td>
                                     <td>&mdash;</td>
                                     <td>&mdash;</td>
                                 {{ end }}
@@ -59,6 +72,10 @@
                                                 <i class="fas fa-fw fa-ellipsis-h"></i>
                                             </a>
                                             <div class="dropdown-menu dropdown-menu-end">
+                                                <a class="dropdown-item" href="/generations?release_id={{ .Release.ID }}">
+                                                    <i class="align-middle fas fa-fw fa-list"></i>
+                                                    <span class="align-middle">View Generations</span>
+                                                </a>
                                                 <button type="button" class="dropdown-item" hx-get="/v2/releases/{{ .Release.ID }}/test" data-bs-toggle="modal" data-bs-target="#testDeploymentModal" hx-target="#testDeploymentModalContent">
                                                     <i class="align-middle fas fa-fw fa-list-ul"></i>
                                                     <span class="align-middle">Test Deployment</span>
