@@ -52,10 +52,16 @@ func TestRetrieveAuthTypeCredentialRejectsInvalidAuthType(t *testing.T) {
 func TestRetrieveAuthTypeCredentialNotFoundForUnsupportedAuthType(t *testing.T) {
 	handler := newAuthTypesTestServer(t).RetrieveAuthTypeCredential()
 
-	req, params := authTypeRequest(auth.TypeUnknown)
-	_, herr := invokeHandler(t, handler, req, params)
-	require.NotNil(t, herr)
-	require.Equal(t, http.StatusNotFound, herr.Status)
+	// Don't allow unsupported auth types to be parsed; oauth2 tokens are opaque
+	// to the user so they shouldn't input it anywhere.
+	for _, authType := range []auth.Type{auth.TypeUnknown, auth.TypeOAuth2Token} {
+		t.Run(authType.String(), func(t *testing.T) {
+			req, params := authTypeRequest(authType)
+			_, herr := invokeHandler(t, handler, req, params)
+			require.NotNil(t, herr)
+			require.Equal(t, http.StatusNotFound, herr.Status)
+		})
+	}
 }
 
 // Verify ListAuthTypes returns select options for each provider type's supported auth types.
@@ -110,7 +116,6 @@ var authTypeCredentialExpectations = map[auth.Type][]string{
 	auth.TypeToken:              {`name="credential.credentials.token"`},
 	auth.TypeBasic:              {`name="credential.credentials.username"`, `name="credential.credentials.password"`},
 	auth.TypeOAuth2Client:       {`name="credential.credentials.client_id"`, `name="credential.credentials.client_secret"`},
-	auth.TypeOAuth2Refresh:      {`name="credential.credentials.refresh_token"`},
 	auth.TypeOpenAIOrganization: {`name="credential.credentials.api_key"`, `name="credential.credentials.organization"`, `name="credential.credentials.project"`},
 	auth.TypeNone:               {"No Auth Required."},
 }

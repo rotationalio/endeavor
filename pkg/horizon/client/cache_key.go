@@ -1,6 +1,8 @@
 package client
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -9,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/ulid"
+	"golang.org/x/oauth2"
 )
 
 // providerCacheKey identifies a cached provider client without comparing credential pointers.
@@ -47,58 +50,69 @@ func credentialFingerprint(c auth.Credential) (string, error) {
 		return "", errors.ErrInvalidCredentials
 	}
 
+	var (
+		value string
+		err   error
+	)
 	switch c.Type() {
 	case auth.TypeNone:
-		return "", nil
+		value = ""
 	case auth.TypeAPIKey:
 		key, ok := c.(auth.APIKey)
 		if !ok {
-			return "", errors.ErrInvalidCredentials
+			err = errors.ErrInvalidCredentials
+			break
 		}
-		return key.APIKey()
+		value, err = key.APIKey()
 	case auth.TypeToken:
 		token, ok := c.(auth.Token)
 		if !ok {
-			return "", errors.ErrInvalidCredentials
+			err = errors.ErrInvalidCredentials
+			break
 		}
-		return token.Token()
+		value, err = token.Token()
 	case auth.TypeBasic:
 		basic, ok := c.(auth.Basic)
 		if !ok {
-			return "", errors.ErrInvalidCredentials
+			err = errors.ErrInvalidCredentials
+			break
 		}
-		username, password, err := basic.Basic()
-		if err != nil {
-			return "", err
-		}
-		return strings.Join([]string{username, password}, "\x00"), nil
+		var username, password string
+		username, password, err = basic.Basic()
+		value = strings.Join([]string{username, password}, "\x00")
 	case auth.TypeOAuth2Client:
 		oauth, ok := c.(auth.OAuth2Client)
 		if !ok {
-			return "", errors.ErrInvalidCredentials
+			err = errors.ErrInvalidCredentials
+			break
 		}
-		clientID, clientSecret, err := oauth.OAuth2Client()
-		if err != nil {
-			return "", err
-		}
-		return strings.Join([]string{clientID, clientSecret}, "\x00"), nil
-	case auth.TypeOAuth2Refresh:
-		refresh, ok := c.(auth.OAuth2Refresh)
+		var clientID, clientSecret string
+		clientID, clientSecret, err = oauth.OAuth2Client()
+		value = strings.Join([]string{clientID, clientSecret}, "\x00")
+	case auth.TypeOAuth2Token:
+		token, ok := c.(auth.OAuth2Token)
 		if !ok {
-			return "", errors.ErrInvalidCredentials
+			err = errors.ErrInvalidCredentials
+			break
 		}
-		return refresh.OAuth2Refresh()
+		var tokenValue *oauth2.Token
+		tokenValue, err = token.OAuth2Token()
+		if tokenValue != nil {
+			value = strings.Join([]string{tokenValue.AccessToken, tokenValue.RefreshToken, tokenValue.TokenType, tokenValue.Expiry.String()}, "\x00")
+		}
 	case auth.TypeOpenAIOrganization:
 		org, ok := c.(auth.OpenAIOrganization)
 		if !ok {
-			return "", errors.ErrInvalidCredentials
+			err = errors.ErrInvalidCredentials
+			break
 		}
-		apiKey, organization, project, err := org.OpenAIOrganization()
-		if err != nil {
-			return "", err
-		}
-		return strings.Join([]string{apiKey, organization, project}, "\x00"), nil
+		var apiKey, organization, project string
+		apiKey, organization, project, err = org.OpenAIOrganization()
+		value = strings.Join([]string{apiKey, organization, project}, "\x00")
 	default:
-		return "", fmt.Errorf("%w: unsupported credential type %q", errors.ErrInvalidCredentials, c.Type())
+		err = fmt.Errorf("%w: unsupported credential type %q", errors.ErrInvalidCredentials, c.Type())
 	}
+
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:]), err
 }

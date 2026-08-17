@@ -1,6 +1,8 @@
 package credentials
 
 import (
+	"time"
+
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials/internal"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
@@ -8,16 +10,19 @@ import (
 
 // Config allows loading the credentials from an environment variable.
 type Config struct {
-	Type         string `desc:"the type of credentials being described in the environment variables"`
-	APIKey       string `split_words:"false" desc:"required for api key authentication"`
-	Organization string `desc:"required for openai organization authentication"`
-	Project      string `desc:"required for openai organization authentication"`
-	Token        string `desc:"required for token authentication"`
-	Username     string `desc:"required for basic authentication"`
-	Password     string `desc:"required for basic authentication"`
-	ClientID     string `split_words:"true" desc:"required for oauth2 client authentication"`
-	ClientSecret string `split_words:"true" desc:"required for oauth2 client authentication"`
-	RefreshToken string `split_words:"true" desc:"required for oauth2 refresh token authentication"`
+	Type         string    `desc:"the type of credentials being described in the environment variables"`
+	APIKey       string    `split_words:"false" desc:"required for api key authentication"`
+	Organization string    `desc:"required for openai organization authentication"`
+	Project      string    `desc:"required for openai organization authentication"`
+	Token        string    `desc:"required for token authentication"`
+	Username     string    `desc:"required for basic authentication"`
+	Password     string    `desc:"required for basic authentication"`
+	ClientID     string    `split_words:"true" desc:"required for oauth2 client authentication"`
+	ClientSecret string    `split_words:"true" desc:"required for oauth2 client authentication"`
+	AccessToken  string    `split_words:"true" desc:"required for oauth2 token authentication"`
+	RefreshToken string    `split_words:"true" desc:"optional for oauth2 token authentication"`
+	TokenType    string    `split_words:"true" desc:"optional for oauth2 token authentication"`
+	Expiry       time.Time `split_words:"true" desc:"optional for oauth2 token authentication"`
 }
 
 func (c *Config) Credentials() *Credentials {
@@ -33,7 +38,10 @@ func (c *Config) Credentials() *Credentials {
 			Password:     c.Password,
 			ClientID:     c.ClientID,
 			ClientSecret: c.ClientSecret,
+			AccessToken:  c.AccessToken,
 			RefreshToken: c.RefreshToken,
+			TokenType:    c.TokenType,
+			Expiry:       c.Expiry,
 		},
 	}
 	creds.Normalize()
@@ -79,9 +87,9 @@ func (c *Config) Validate(conf string) (err error) {
 		if c.ClientSecret == "" {
 			err = confire.Join(err, confire.Required(conf, "clientSecret"))
 		}
-	case auth.TypeOAuth2Refresh:
-		if c.RefreshToken == "" {
-			err = confire.Join(err, confire.Required(conf, "refreshToken"))
+	case auth.TypeOAuth2Token:
+		if c.AccessToken == "" {
+			err = confire.Join(err, confire.Required(conf, "accessToken"))
 		}
 	case auth.TypeOpenAIOrganization:
 		if c.Organization == "" {
@@ -108,5 +116,8 @@ func (c *Config) IsZero() bool {
 		c.Password == "" &&
 		c.ClientID == "" &&
 		c.ClientSecret == "" &&
-		c.RefreshToken == ""
+		c.AccessToken == "" &&
+		c.RefreshToken == "" &&
+		c.TokenType == "" &&
+		c.Expiry.IsZero()
 }

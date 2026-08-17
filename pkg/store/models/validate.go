@@ -9,6 +9,7 @@ import (
 
 const (
 	maxVarchar2000 = 2000
+	maxVarchar1024 = 1024
 	maxVarchar512  = 512
 	maxVarchar256  = 256
 	maxVarchar64   = 64

@@ -51,7 +51,7 @@ func (s *Server) ListNotifications(ctx context.Context, c *gin.Context) *errors.
 	}
 
 	// Filter by recipient ID.
-	query = in.Filter(DefaultListOrder).Where("recipient_id", filter.Eq, userID)
+	query = in.Filter(DefaultListOrder).And("recipient_id", filter.Eq, userID)
 	if out, err = s.store.ListNotifications(ctx, query); err != nil {
 		return s.ReplyStoreError(err, resource.Notification)
 	}

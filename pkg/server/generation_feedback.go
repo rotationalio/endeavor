@@ -61,7 +61,7 @@ func (s *Server) ListGenerationMetrics(ctx context.Context, c *gin.Context) (her
 		}
 
 		scoreCursor, cursorErr := tx.ListScores(filter.Where("reviewer_id", filter.Eq, userID).
-			Where("generation_id", filter.Eq, generation.ID))
+			And("generation_id", filter.Eq, generation.ID))
 		if cursorErr != nil {
 			return cursorErr
 		}
@@ -167,7 +167,7 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 			return errors.ValidationError(nil, errors.IncorrectField("generation_id", "does not match the path"))
 		}
 		reviewCursor, cursorErr := tx.ListReviews(filter.Where("experiment_id", filter.Eq, experiment.ID).
-			Where("user_id", filter.Eq, userID))
+			And("user_id", filter.Eq, userID))
 		if cursorErr != nil {
 			return cursorErr
 		}

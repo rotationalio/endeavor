@@ -6,23 +6,43 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/purser"
 	jsonpurser "go.rtnl.ai/x/purser/wrappers/json"
 )
 
-var defaultJSON func() (*jsonpurser.Purser, bool)
+var purserGetFn func() (*purser.Purser, bool)
+var jsonPurserGetFn func() (*jsonpurser.Purser, bool)
 
-// SetDefaultJSON registers the process-default coffer JSON purser used by
-// [Store], [DeleteUnlessFK], and [Replace]. [go.rtnl.ai/endeavor/pkg/coffer]
-// calls this from [coffer.Init].
-func SetDefaultJSON(fn func() (*jsonpurser.Purser, bool)) {
-	defaultJSON = fn
+// SetPurser registers the existing process-default Coffer purser for
+// unstructured secret operations. The parent coffer package supplies its
+// Default accessor; this package does not create another purser singleton.
+func SetPurser(fn func() (*purser.Purser, bool)) {
+	purserGetFn = fn
 }
 
-func jsonPurser() (*jsonpurser.Purser, error) {
-	if defaultJSON == nil {
+// SetJSONPurser registers the process-default coffer JSON purser used by
+// [Store], [DeleteUnlessFK], and [Replace]. [go.rtnl.ai/endeavor/pkg/coffer]
+// calls this from [coffer.Init].
+func SetJSONPurser(fn func() (*jsonpurser.Purser, bool)) {
+	jsonPurserGetFn = fn
+}
+
+func getPurser() (*purser.Purser, error) {
+	if purserGetFn == nil {
 		return nil, fmt.Errorf("coffer is not initialized")
 	}
-	p, ok := defaultJSON()
+	p, ok := purserGetFn()
+	if !ok {
+		return nil, fmt.Errorf("coffer is not initialized")
+	}
+	return p, nil
+}
+
+func getJSONPurser() (*jsonpurser.Purser, error) {
+	if jsonPurserGetFn == nil {
+		return nil, fmt.Errorf("coffer is not initialized")
+	}
+	p, ok := jsonPurserGetFn()
 	if !ok {
 		return nil, fmt.Errorf("coffer is not initialized")
 	}
@@ -35,7 +55,7 @@ func Store(ctx context.Context, namespace string, creds *Credentials) (ulid.ULID
 		return ulid.Zero, fmt.Errorf("credentials are required")
 	}
 
-	p, err := jsonPurser()
+	p, err := getJSONPurser()
 	if err != nil {
 		return ulid.Zero, err
 	}
@@ -55,7 +75,7 @@ func Store(ctx context.Context, namespace string, creds *Credentials) (ulid.ULID
 
 // Load loads credentials from a coffer JSON secret in namespace.
 func Load(ctx context.Context, namespace string, id ulid.ULID) (*Credentials, error) {
-	p, err := jsonPurser()
+	p, err := getJSONPurser()
 	if err != nil {
 		return nil, err
 	}
@@ -66,9 +86,21 @@ func Load(ctx context.Context, namespace string, id ulid.ULID) (*Credentials, er
 	return creds, nil
 }
 
+// Update replaces credentials in an existing Coffer JSON secret.
+func Update(ctx context.Context, namespace string, id ulid.ULID, creds *Credentials) error {
+	if creds == nil {
+		return fmt.Errorf("credentials are required")
+	}
+	p, err := getJSONPurser()
+	if err != nil {
+		return err
+	}
+	return p.Update(ctx, namespace, id.String(), creds)
+}
+
 // DeleteUnlessFK deletes credentials ignoring FK constraint errors.
 func DeleteUnlessFK(ctx context.Context, namespace string, id ulid.ULID) error {
-	p, err := jsonPurser()
+	p, err := getJSONPurser()
 	if err != nil {
 		return err
 	}

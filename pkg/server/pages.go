@@ -476,7 +476,7 @@ func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *err
 		in.PageSize = 1000
 
 		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-			filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, *session.AgentID)
+			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, *session.AgentID)
 			if cursor, err := tx.ListTasks(filter); err != nil {
 				return err
 			} else {
@@ -722,7 +722,7 @@ func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *error
 		in.PageSize = 1000
 
 		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-			filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, *session.AgentID)
+			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, *session.AgentID)
 			if cursor, err := tx.ListTasks(filter); err != nil {
 				return err
 			} else {
