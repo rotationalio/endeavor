@@ -35,7 +35,15 @@
     </div>
   </div>
 </div>
+<div class="modal fade" id="editMediaModal" tabindex="-1" aria-labelledby="editMediaModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      {{ template "editMediaForm" . }}
+    </div>
+  </div>
+</div>
 {{ end }}
+
 
 {{ define "appcode" }}
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
