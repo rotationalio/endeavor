@@ -130,6 +130,12 @@ func TestMediaModelRoundTrip(t *testing.T) {
 	out := api.NewMedia(store, testBaseURL)
 	require.Equal(t, store.ID, out.ID)
 	require.Contains(t, out.DownloadURL, "/v2/media/"+store.ID.String()+"/download/")
+	require.Equal(t, "/v2/media/"+store.ID.String(), out.URL())
+}
+
+func TestMediaURL(t *testing.T) {
+	require.Equal(t, "#undef", (*api.Media)(nil).URL())
+	require.Equal(t, "#undef", (&api.Media{}).URL())
 }
 
 func TestMediaModelRoundTripNullableFields(t *testing.T) {

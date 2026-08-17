@@ -82,11 +82,11 @@
                 <i class="align-middle far fa-fw fa-eye"></i>
                 <span class="align-middle">View</span>
               </a>
-              <button type="button" class="dropdown-item">
+              <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
                 <i class="align-middle far fa-fw fa-edit"></i>
                 <span class="align-middle">Edit</span>
               </button>
-              <button type="button" class="dropdown-item">
+              <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                 <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
                 <span class="align-middle">Delete</span>
               </button>

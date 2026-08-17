@@ -54,6 +54,13 @@ type Media struct {
 	DownloadURL string `json:"download_url,omitempty"`
 }
 
+func (m *Media) URL() string {
+	if m == nil || m.ID.IsZero() {
+		return "#undef"
+	}
+	return apiMediaPrefix + "/" + m.ID.String()
+}
+
 // MediaList is the paginated list response for media.
 type MediaList struct {
 	Page  *paging.Page `json:"page"`
