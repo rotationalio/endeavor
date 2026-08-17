@@ -2,15 +2,12 @@ import { initializeMediaTable } from "./datatables.js";
 
 htmx.onLoad((content) => {
   initializeMediaTable(content);
-  initializeMediaDropzone(content);
 });
 
-function initializeMediaDropzone(content) {
-  const fileInput = content.querySelector?.("#file");
-  const fileDropzone = content.querySelector?.("#dropzone");
-  if (!fileInput || !fileDropzone || fileDropzone.dataset.dropzoneBound) return;
-
-  fileDropzone.dataset.dropzoneBound = "true";
+function initializeMediaDropzone() {
+  const fileInput = document.querySelector("#file");
+  const fileDropzone = document.querySelector("#dropzone");
+  if (!fileInput || !fileDropzone) return;
 
   // Listen for when a user clicks to upload a file and display
   // the selected file name.
@@ -58,3 +55,5 @@ function showSelectedFile(file) {
   const filename = document.getElementById("dropzone-filename");
   if (filename) filename.textContent = file.name;
 }
+
+initializeMediaDropzone();
