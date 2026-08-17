@@ -1,0 +1,6 @@
+{{ with .MediaDetail }}
+<div>
+    <h3>{{ .Name }}</h3>
+    {{ if .Description }}<p>{{ .Description }}</p>{{ end }}
+</div>
+{{ end }}
