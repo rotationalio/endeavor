@@ -22,7 +22,8 @@
       <button type="button" class="btn btn-outline-secondary">Archive</button>
     </div>
     <div class="card">
-      <div class="card-body" hx-get="/v2/media" hx-trigger="load, media-created from:body, media-updated from:body, media-deleted from:body">
+      <div id="media-list" class="card-body" hx-get="/v2/media"
+        hx-trigger="load, media-created from:body, media-updated from:body, media-deleted from:body">
         <div class="d-flex justify-content-center">
           <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Loading...</span>
@@ -36,13 +37,6 @@
   <div class="modal-dialog">
     <div class="modal-content">
       {{ template "uploadMediaForm" . }}
-    </div>
-  </div>
-</div>
-<div class="modal fade" id="editMediaModal" tabindex="-1" aria-labelledby="editMediaModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      {{ template "editMediaForm" . }}
     </div>
   </div>
 </div>
