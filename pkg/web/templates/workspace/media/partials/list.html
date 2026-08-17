@@ -1,4 +1,14 @@
 {{ with .MediaList }}
+<div class="d-none d-flex gap-2 ms-2" id="media-table-actions">
+  <button type="button" class="btn btn-outline-secondary" id="refreshMediaButton"
+    hx-get="/v2/media"
+    hx-target="#media-list"
+    hx-swap="innerHTML"
+    hx-disabled-elt="this">
+    <i class="fas fa-refresh"></i>
+    <span>Refresh</span>
+  </button>
+</div>
 <table id="media-table" class="table">
   <thead>
     <tr>
