@@ -1,27 +1,29 @@
 {{ with .MediaDetail }}
 <div class="modal-header align-items-start">
     <div>
-        <h3 class="modal-title" id="editMediaModalLabel">Edit Media</h3>
+        <h3 class="modal-title" id="editModalLabel">Edit Media</h3>
         <p class="mb-0">Update the name and description for this media.</p>
     </div>
     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
-    <form id="editMediaForm">
+    <form id="editMediaForm" hx-patch="/v2/media/{{ .ID }}" hx-ext="form-json" hx-swap="none"
+        hx-validate="true" data-bs-backdrop="static">
+        <p class="error text-danger mt-1" data-error></p>
         <div class="mb-4">
             <label for="edit-media-name" class="form-label fw-semibold">
-                Name
+                Name<span class="text-danger">*</span>
             </label>
-            <input type="text" class="form-control" id="edit-media-name" name="name" value="{{ .Name }}">
+            <input type="text" class="form-control" id="edit-media-name" name="name" value="{{ .Name }}" required>
         </div>
         <div class="mb-4">
             <label for="edit-media-description" class="form-label fw-semibold">
                 Description
             </label>
-            <textarea class="form-control" id="edit-media-description" name="description" rows="3">{{ if .Description }} {{ .Description }} {{ end }}</textarea>
+            <textarea class="form-control" id="edit-media-description" name="description" rows="3">{{ if .Description }}{{ .Description }}{{ end }}</textarea>
         </div>
         <div class="d-flex justify-content-end">
-            <button type="button" class="btn btn-primary">Save</button>
+            <button type="submit" class="btn btn-primary">Save</button>
         </div>
     </form>
 </div>

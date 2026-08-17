@@ -1,5 +1,4 @@
 {{ define "uploadMediaForm" }}
-<!-- TODO: Replace with Go templating when backend is ready -->
 <div class="modal-header align-items-start">
     <div>
         <h3 class="modal-title" id="uploadMediaModalLabel">Upload Media</h3>
@@ -8,7 +7,8 @@
 </div>
 <div class="modal-body">
     <p class="mb-0">Select a file from your device to add it to your media.</p>
-    <form id="uploadMediaForm">
+    <form id="uploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
+        hx-disabled-elt="#uploadMediaButton">
         <div class="mb-4">
             <input type="file" id="file" name="file" class="d-none" required>
             <!-- Dropzone -->
@@ -30,7 +30,7 @@
             <textarea class="form-control" id="description" name="description" rows="3"></textarea>
         </div>
         <div class="d-flex justify-content-end">
-            <button type="button" class="btn btn-primary">Upload</button>
+            <button id="uploadMediaButton" type="submit" class="btn btn-primary">Upload</button>
         </div>
     </form>
 </div>

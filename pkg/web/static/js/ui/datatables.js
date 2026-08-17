@@ -14,7 +14,8 @@ const defaultDatatablesOptions = {
 
 export function initializeDatatables(content, tableSelector, options) {
   const mergedOptions = { ...defaultDatatablesOptions, ...options };
-  const table = content.querySelector(tableSelector);
+  const table =
+    content.matches?.(tableSelector) ? content : content.querySelector(tableSelector);
   if (!table) return;
 
   // Disable DataTables default error message display.
