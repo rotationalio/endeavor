@@ -124,9 +124,9 @@ func (q *GenerationListQuery) Filter(order string) (filter *filter.Filter) {
 	filter = q.PageQuery.Filter(order)
 	switch {
 	case !q.ExperimentID.IsZero():
-		filter = filter.Where("experiment_id", tidal.Eq, q.ExperimentID)
+		filter = filter.And("experiment_id", tidal.Eq, q.ExperimentID)
 	case !q.ReleaseID.IsZero():
-		filter = filter.Where("release_id", tidal.Eq, q.ReleaseID)
+		filter = filter.And("release_id", tidal.Eq, q.ReleaseID)
 	}
 
 	return filter

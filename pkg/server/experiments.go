@@ -55,7 +55,7 @@ func (s *Server) ListExperiments(ctx context.Context, c *gin.Context) (herr *err
 		}
 
 		// Fetch the list of experiments from the database.
-		filter := in.Filter(DefaultListOrder).Where("task_id", filter.Eq, taskULID)
+		filter := in.Filter(DefaultListOrder).And("task_id", filter.Eq, taskULID)
 		if cursor, err := tx.ListExperiments(filter); err != nil {
 			return err
 		} else {

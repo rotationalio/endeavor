@@ -8,6 +8,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"golang.org/x/oauth2"
 )
 
 func TestCredentialsValidate(t *testing.T) {
@@ -74,14 +75,14 @@ func TestCredentialsValidate(t *testing.T) {
 		errtest.RequireValidationFields(t, creds.Validate(), "client_id", "client_secret")
 	})
 
-	t.Run("OAuth2RefreshValid", func(t *testing.T) {
-		creds := credentials.OAuth2Refresh("refresh-token")
+	t.Run("OAuth2TokenValid", func(t *testing.T) {
+		creds := credentials.OAuth2Token(&oauth2.Token{AccessToken: "access-token", RefreshToken: "refresh-token"})
 		require.NoError(t, creds.Validate())
 	})
 
-	t.Run("OAuth2RefreshMissingRefreshToken", func(t *testing.T) {
-		creds := credentials.OAuth2Refresh("")
-		errtest.RequireValidationFields(t, creds.Validate(), "refresh_token")
+	t.Run("OAuth2TokenMissingAccessToken", func(t *testing.T) {
+		creds := credentials.OAuth2Token(&oauth2.Token{RefreshToken: "refresh-token"})
+		errtest.RequireValidationFields(t, creds.Validate(), "access_token")
 	})
 
 	t.Run("OpenAIOrganizationValid", func(t *testing.T) {
@@ -133,9 +134,9 @@ func TestCredentialsNormalize(t *testing.T) {
 			want: credentials.OAuth2Client("client-id", "client-secret"),
 		},
 		{
-			name: "OAuth2Refresh",
-			in:   credentials.OAuth2Refresh("  refresh-token  "),
-			want: credentials.OAuth2Refresh("refresh-token"),
+			name: "OAuth2Token",
+			in:   credentials.OAuth2Token(&oauth2.Token{AccessToken: "  access-token  ", RefreshToken: "  refresh-token  ", TokenType: "  Bearer  "}),
+			want: credentials.OAuth2Token(&oauth2.Token{AccessToken: "access-token", RefreshToken: "refresh-token", TokenType: "Bearer"}),
 		},
 		{
 			name: "OpenAIOrganization",
@@ -206,12 +207,12 @@ func assertCredentialFieldsEqual(t *testing.T, want, got *credentials.Credential
 		require.NoError(t, err)
 		require.Equal(t, wantID, gotID)
 		require.Equal(t, wantSecret, gotSecret)
-	case auth.TypeOAuth2Refresh:
-		wantRefresh, err := want.OAuth2Refresh()
+	case auth.TypeOAuth2Token:
+		wantToken, err := want.OAuth2Token()
 		require.NoError(t, err)
-		gotRefresh, err := got.OAuth2Refresh()
+		gotToken, err := got.OAuth2Token()
 		require.NoError(t, err)
-		require.Equal(t, wantRefresh, gotRefresh)
+		require.Equal(t, wantToken, gotToken)
 	case auth.TypeOpenAIOrganization:
 		wantKey, wantOrg, wantProject, err := want.OpenAIOrganization()
 		require.NoError(t, err)
