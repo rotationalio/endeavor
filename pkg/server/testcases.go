@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -254,7 +255,7 @@ func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api
 			return nil, s.ReplyStoreError(err, resource.TestCase)
 		}
 	} else if param, ok := in.TaskParam("task_"); ok {
-		if testcases, err = s.store.ListTestCasesForTask(ctx, param, query, in.ContextType); err != nil {
+		if testcases, err = s.store.ListTestCasesForTask(ctx, param, query, in.ContextType, in.InputModality); err != nil {
 			return nil, s.ReplyStoreError(err, resource.TestCase)
 		}
 	} else if param, ok := in.ExperimentParam("experiment_"); ok {
@@ -270,6 +271,45 @@ func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api
 	out = api.NewTestCaseList(testcases, &in.PageQuery)
 	return out, nil
 
+}
+
+// Validate the test case form against the media in the database. This method returns
+// api.Error if the attachments are not compatible with the input modality.
+func (s *Server) validateTestCaseAttachments(tx *store.Txn, in *api.TestCaseForm) (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
+	if tc, tv, err = in.Models(); err != nil {
+		return nil, nil, err
+	}
+
+	// Ensure the input modality is compatible with the attachments.
+	modalities := in.InputModality.Kinds()
+	checked := make(map[modality.Modality]struct{})
+	if !tv.ContextType.IsUnknown() {
+		modalities[tv.ContextType.Modality()] = struct{}{}
+	}
+
+	for _, attachment := range in.Attachments {
+		var media *models.Media
+		if media, err = tx.RetrieveMedia(attachment); err != nil {
+			return nil, nil, err
+		}
+
+		if _, ok := modalities[media.ContentType.Modality()]; !ok {
+			return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("attachment is not compatible with input modality: %s", in.InputModality.String()))
+		}
+		checked[media.ContentType.Modality()] = struct{}{}
+	}
+
+	if len(checked) != len(modalities) {
+		missing := make([]string, 0, len(modalities)-len(checked))
+		for modality := range modalities {
+			if _, ok := checked[modality]; !ok {
+				missing = append(missing, modality.String())
+			}
+		}
+		return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("no attachments provided for modalities: %s", strings.Join(missing, ", ")))
+	}
+
+	return tc, tv, nil
 }
 
 // Creates a new test case along with the first test case version using the supplied
@@ -293,7 +333,7 @@ func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if tc, tv, err = in.Models(); err != nil {
+		if tc, tv, err = s.validateTestCaseAttachments(tx, in); err != nil {
 			return err
 		}
 
@@ -474,7 +514,7 @@ func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if tc, tv, err = in.Models(); err != nil {
+		if tc, tv, err = s.validateTestCaseAttachments(tx, in); err != nil {
 			return err
 		}
 
