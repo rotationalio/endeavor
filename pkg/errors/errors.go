@@ -59,6 +59,7 @@ var (
 	ErrShibbolethRequired      = errors.New("shibboleth is required")
 	ErrSlugConstraint          = errors.New("could not create a unique slug for this object")
 	ErrInvalidChecksum         = errors.New("invalid checksum")
+	ErrAttachmentType          = errors.New("attachment type is not compatible with input modality")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")

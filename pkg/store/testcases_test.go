@@ -123,6 +123,7 @@ func (s *storeSuite) TestListTestCasesForTaskPreservesTaskIDFilter() {
 		sql.Named("task_id", task.ID),
 		q.Filter(),
 		media.Type(testCaseVersion.ContextType),
+		testCaseVersion.InputModality,
 	)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
@@ -133,6 +134,7 @@ func (s *storeSuite) TestListTestCasesForTaskPreservesTaskIDFilter() {
 		sql.Named("task_id", otherTask.ID),
 		q.Filter(),
 		media.Type(otherCaseVersion.ContextType),
+		otherCaseVersion.InputModality,
 	)
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
