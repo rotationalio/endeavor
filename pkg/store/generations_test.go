@@ -6,6 +6,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -40,6 +41,76 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 
 	_, err = s.Store.RetrieveGeneration(ctx, generation.ID)
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+}
+
+// Test retrieving previous and next generations
+func (s *storeSuite) TestGenerationRetrievePrevNext() {
+	ctx := s.Context()
+	t := s.T()
+
+	experiment := suite.NewExperiment()
+	require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+	require.False(t, experiment.ID.IsZero())
+
+	// Simple case: there is one generation in the experiment.
+	first := suite.NewGeneration()
+	first.ReleaseID = ulid.NullULID{}
+	first.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(t, s.Store.CreateGeneration(ctx, first))
+	require.False(t, first.ID.IsZero())
+
+	prev, next, err := s.Store.RetrievePrevNextGenerations(ctx, first)
+	require.NoError(t, err)
+	require.Nil(t, prev)
+	require.Nil(t, next)
+
+	// Retrieve next generation
+	second := suite.NewGeneration()
+	second.ReleaseID = ulid.NullULID{}
+	second.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(t, s.Store.CreateGeneration(ctx, second))
+	require.False(t, second.ID.IsZero())
+
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, first)
+	require.NoError(t, err)
+	require.Nil(t, prev)
+	require.NotNil(t, next)
+	require.True(t, next.ID.Equals(second.ID))
+
+	// Retrieve previous generation
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
+	require.NoError(t, err)
+	require.NotNil(t, prev)
+	require.True(t, prev.ID.Equals(first.ID))
+	require.Nil(t, next)
+
+	// Retrieve both previous and next generations
+	third := suite.NewGeneration()
+	third.ReleaseID = ulid.NullULID{}
+	third.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(t, s.Store.CreateGeneration(ctx, third))
+	require.False(t, third.ID.IsZero())
+
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
+	require.NoError(t, err)
+	require.NotNil(t, prev)
+	require.True(t, prev.ID.Equals(first.ID))
+	require.NotNil(t, next)
+	require.True(t, next.ID.Equals(third.ID))
+
+	// Ensure only neighbors are retrieved for more than three generations
+	fourth := suite.NewGeneration()
+	fourth.ReleaseID = ulid.NullULID{}
+	fourth.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(t, s.Store.CreateGeneration(ctx, fourth))
+	require.False(t, fourth.ID.IsZero())
+
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
+	require.NoError(t, err)
+	require.NotNil(t, prev)
+	require.True(t, prev.ID.Equals(first.ID))
+	require.NotNil(t, next)
+	require.True(t, next.ID.Equals(third.ID))
 }
 
 // TestGenerationDeleteCascadesScores verifies child score rows are removed when a
