@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 )
 
 var (
@@ -166,4 +168,21 @@ func Compare(a, b Type) int {
 // swapping in libmagic) can change in the future without touching call sites.
 func DetectType(data []byte) Type {
 	return Type(http.DetectContentType(data))
+}
+
+func (m Type) Modality() modality.Modality {
+	switch {
+	case m.IsUnknown():
+		return modality.ZeroModality
+	case m.IsText():
+		return modality.Text
+	case m.IsImage():
+		return modality.Image
+	case m.IsAudio():
+		return modality.Audio
+	case m.IsVideo():
+		return modality.Video
+	default:
+		return modality.Document
+	}
 }
