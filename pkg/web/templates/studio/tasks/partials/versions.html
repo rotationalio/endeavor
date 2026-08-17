@@ -83,6 +83,13 @@
                                                 <i class="align-middle fas fa-fw fa-list"></i>
                                                 <span class="align-middle">View Generations</span>
                                             </a>
+                                            <button type="button" class="dropdown-item"
+                                                hx-get="/v2/releases/{{ .ID }}/test"
+                                                data-bs-toggle="modal" data-bs-target="#testDeploymentModal"
+                                                hx-target="#testDeploymentModalContent">
+                                                <i class="align-middle fas fa-fw fa-list-ul"></i>
+                                                <span class="align-middle">Test Deployment</span>
+                                            </button>
                                             {{ if .IsDeployed }}
                                             <button type="button" class="dropdown-item"
                                                 hx-post="/v2/releases/{{ .ID }}/retire"
