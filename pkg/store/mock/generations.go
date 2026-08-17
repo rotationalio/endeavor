@@ -15,12 +15,13 @@ import (
 //===========================================================================
 
 const (
-	ListGenerations           = "ListGenerations"
-	ListGenerationsForRelease = "ListGenerationsForRelease"
-	CreateGeneration          = "CreateGeneration"
-	RetrieveGeneration        = "RetrieveGeneration"
-	UpdateGeneration          = "UpdateGeneration"
-	DeleteGeneration          = "DeleteGeneration"
+	ListGenerations             = "ListGenerations"
+	ListGenerationsForRelease   = "ListGenerationsForRelease"
+	CreateGeneration            = "CreateGeneration"
+	RetrieveGeneration          = "RetrieveGeneration"
+	RetrievePrevNextGenerations = "RetrievePrevNextGenerations"
+	UpdateGeneration            = "UpdateGeneration"
+	DeleteGeneration            = "DeleteGeneration"
 )
 
 func (s *Store) ListGenerations(filter filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
@@ -56,6 +57,14 @@ func (s *Store) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
 		return s.OnRetrieveGeneration(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveGeneration))
+}
+
+func (s *Store) RetrievePrevNextGenerations(generation *models.Generation) (prev *models.Generation, next *models.Generation, err error) {
+	if s.OnRetrievePrevNextGenerations != nil {
+		s.calls[RetrievePrevNextGenerations]++
+		return s.OnRetrievePrevNextGenerations(generation)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrievePrevNextGenerations))
 }
 
 func (s *Store) UpdateGeneration(generation *models.Generation) error {
