@@ -8,6 +8,7 @@ import { initializeTaskModalEvents } from "./studio/tasks/tasks.js";
 import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
 import { initializeCatalogRuleEvents } from "./events/workspace/catalogRules.js";
+import { initializeMediaModalEvents } from "./events/workspace/media.js";
 import { initializeProviderCredentialModalEvents, initializeProviderEvents } from "./events/workspace/providers.js";
 import { bindTruncateToggles } from "./utils/text.js";
 
@@ -275,5 +276,6 @@ initializeTaskModalEvents();
 initializeTestCaseModalEvents();
 initializeToolModalEvents();
 initializeCatalogRuleEvents();
+initializeMediaModalEvents();
 initializeProviderEvents();
 initializeProviderCredentialModalEvents();

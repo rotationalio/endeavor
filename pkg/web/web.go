@@ -175,7 +175,9 @@ func (r *Render) FuncMap() template.FuncMap {
 			"datetime":             datetime,
 			"dict":                 templateDict,
 			"formatCostPerMillion": formatCostPerMillion,
+			"formatFileSize":       formatFileSize,
 			"hasCost":              hasCost,
+			"hasSuffix":            strings.HasSuffix,
 			"highlight":            highlight,
 			"indentjson":           indentJSON,
 			"initials":             getinitials,
@@ -362,6 +364,34 @@ func add(a, b int) int {
 
 func sub(a, b int) int {
 	return a - b
+}
+
+// formatFileSize formats a byte count using familiar file-size labels.
+func formatFileSize(size *int64) string {
+	if size == nil {
+		return ""
+	}
+
+	const unit = float64(1024)
+	value := float64(*size)
+	// We love future-proofing.
+	// Units use 1024-based scaling: byte (B), kilobyte (KB), megabyte (MB),
+	// gigabyte (GB), terabyte (TB), petabyte (PB), exabyte (EB), zettabyte (ZB),
+	// yottabyte (YB), ronnabyte (RB), quettabyte (QB)
+	units := []string{
+		"B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB", "RB", "QB",
+	}
+	index := 0
+
+	for value >= unit && index < len(units)-1 {
+		value /= unit
+		index++
+	}
+
+	if index == 0 {
+		return fmt.Sprintf("%d %s", *size, units[index])
+	}
+	return fmt.Sprintf("%.1f %s", value, units[index])
 }
 
 // Rounds a floating point number (can be a string) to a specified number of

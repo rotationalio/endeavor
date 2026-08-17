@@ -161,6 +161,32 @@ func TestAdd(t *testing.T) {
 	}
 }
 
+func TestFormatFileSize(t *testing.T) {
+	zero := int64(0)
+	kib := int64(1024)
+	miB := int64(1024 * 1024)
+	maxInt64 := int64(^uint64(0) >> 1)
+	nilSize := (*int64)(nil)
+
+	tests := []struct {
+		name     string
+		size     *int64
+		expected string
+	}{
+		{name: "nil", size: nilSize, expected: ""},
+		{name: "bytes", size: &zero, expected: "0 B"},
+		{name: "kilobytes", size: &kib, expected: "1.0 KB"},
+		{name: "megabytes", size: &miB, expected: "1.0 MB"},
+		{name: "exabytes", size: &maxInt64, expected: "8.0 EB"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.expected, formatFileSize(tc.size))
+		})
+	}
+}
+
 func TestCompact(t *testing.T) {
 	intVal := 2498
 	int32Val := int32(1000)
