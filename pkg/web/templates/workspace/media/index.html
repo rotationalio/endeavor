@@ -6,7 +6,7 @@
 {{ define "content" }}
 <div class="d-flex align-items-center justify-content-between">
   <h1>Media</h1>
-  <button class="btn btn-primary">Add Media</button>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadMediaModal">Add Media</button>
 </div>
 <p class="fs-4 text-muted">Upload and manage media used across your agents</p>
 <div class="row">
@@ -25,6 +25,13 @@
       <div class="card-body">
         <!-- TODO: Load this data from an HTML partial -->
       </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="uploadMediaModal" tabindex="-1" aria-labelledby="uploadMediaModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      {{ template "uploadMediaForm" . }}
     </div>
   </div>
 </div>
