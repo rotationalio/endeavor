@@ -13,7 +13,8 @@
     {{ range .Media }}
     <tr>
       <td>
-        {{ template "mediaFileIcon" . }}
+        {{/* TODO: add a content-type icon helper when it is ready. */}}
+        <i class="far fa-fw fa-file"></i>
         {{ .Name }}
       </td>
       {{ if not .Description }}
@@ -31,11 +32,7 @@
         <td>{{ .Description }}</td>
       {{ end }}
       <td>
-        {{ if .FileSize }}
-        <span class="text-muted">{{ formatFileSize .FileSize }}</span>
-        {{ else }}
-          <span class="text-muted">&mdash;</span>
-        {{ end }}
+        <span class="text-muted">{{ if .FileSize }}{{ formatFileSize .FileSize }}{{ else }}&mdash;{{ end }}</span>
       </td>
       <td>{{ moment .Modified }}</td>
       <td>
@@ -47,7 +44,7 @@
             </a>
             <div class="dropdown-menu dropdown-menu-end">
               <a class="dropdown-item" href="/v2/media/{{ .ID }}/download/{{ .Name }}" download="{{ .Name }}">
-                <i class="align-middle fas fa-fw fa-download"></i>
+                <i class="align-middle fas fa-fw fa-file-download"></i>
                 <span class="align-middle">Download</span>
               </a>
               <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">

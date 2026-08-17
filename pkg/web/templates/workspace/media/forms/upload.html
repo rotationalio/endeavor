@@ -9,7 +9,6 @@
     <p class="mb-0">Select a file from your device to add it to your media.</p>
     <form id="uploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
         hx-disabled-elt="#uploadMediaButton">
-        <p class="error text-danger mt-1" data-error></p>
         <div class="mb-4">
             <input type="file" id="file" name="file" class="d-none" required>
             <!-- Dropzone -->
