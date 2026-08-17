@@ -68,7 +68,10 @@ func (s *oauthSuite) TestGrantTokenRotation() {
 		require.NoError(s.T(), err)
 		// Rotation must change the secret reference and keep the new expiry.
 		require.NotEqual(s.T(), oldSecret, grant.TokenRef)
-		require.True(s.T(), second.Expiry.Equal(grant.TokenExpiry),
+		// SQL timestamp columns intentionally have lower precision than Go's
+		// clock. Compare the persisted value within that storage precision
+		// instead of requiring the monotonic/nanosecond portions to match.
+		require.WithinDuration(s.T(), second.Expiry, grant.TokenExpiry, time.Millisecond,
 			"expected expiry %s, got %s", second.Expiry, grant.TokenExpiry)
 		_, err = credentials.Load(ctx, namespace.OAuthCredentials, oldSecret.ULID)
 		// The old secret must no longer be readable after rotation.
