@@ -12,11 +12,14 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -26,36 +29,52 @@ import (
 // Media Routes
 //=============================================================================
 
+const (
+	mediaListTemplate   = "workspace/media/partials/list.html"
+	mediaDetailTemplate = "workspace/media/partials/single.html"
+	mediaEditTemplate   = "workspace/media/forms/edit.html"
+	mediaDeleteTemplate = "components/modals/delete.html"
+)
+
 // ListMedia returns a paginated list of media.
-func (s *Server) ListMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err         error
-		in          *api.MediaListQuery
-		out         []*models.Media
-		queryFilter *filter.Filter
-	)
+func (s *Server) ListMedia(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err         error
+			in          *api.MediaListQuery
+			media       []*models.Media
+			out         *api.MediaList
+			queryFilter *filter.Filter
+		)
 
-	// Parse URL parameters from the input request.
-	in = &api.MediaListQuery{}
-	if err = c.ShouldBindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse media list query")
-	}
+		// Parse URL parameters from the input request.
+		in = &api.MediaListQuery{}
+		if err = c.ShouldBindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse media list query")
+		}
 
-	// Create a filter from the query parameters.
-	queryFilter = in.Filter(DefaultListOrder)
-	if in.ContentType != "" {
-		queryFilter.And("content_type", filter.Eq, in.ContentType)
-	}
-	if !in.CreatedBy.IsZero() {
-		queryFilter.And("created_by", filter.Eq, in.CreatedBy)
-	}
+		// Create a filter from the query parameters.
+		queryFilter = in.Filter(DefaultListOrder)
+		if in.ContentType != "" {
+			queryFilter.And("content_type", filter.Eq, in.ContentType)
+		}
+		if !in.CreatedBy.IsZero() {
+			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
+		}
 
-	if out, err = s.store.ListMedia(ctx, queryFilter); err != nil {
-		return s.ReplyStoreError(err, resource.Media)
-	}
+		if media, err = s.store.ListMedia(ctx, queryFilter); err != nil {
+			return s.ReplyStoreError(err, resource.Media)
+		}
 
-	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery, s.URL()))
-	return nil
+		out = api.NewMediaList(media, &in.PageQuery, s.URL())
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+		return nil
+	}
 }
 
 // CreateMedia creates a new media object for a user.
@@ -132,28 +151,41 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
+	if htmx.TriggerCreateEvent(c, resource.Media) {
+		return nil
+	}
+
 	c.JSON(http.StatusCreated, api.NewMedia(media, s.URL()))
 	return nil
 }
 
 // RetrieveMedia returns the metadata for a single media object by ID.
-func (s *Server) RetrieveMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err error
-		id  ulid.ULID
-		out *models.Media
-	)
+func (s *Server) RetrieveMedia(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err   error
+			id    ulid.ULID
+			media *models.Media
+			out   *api.Media
+		)
 
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
+		}
+
+		if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Media)
+		}
+
+		out = api.NewMedia(media, s.URL())
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithResource(resource.Media, out.Name, out.URL()).WithAPIData(out),
+		})
+		return nil
 	}
-
-	if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
-		return s.ReplyStoreError(err, resource.Media)
-	}
-
-	c.JSON(http.StatusOK, api.NewMedia(out, s.URL()))
-	return nil
 }
 
 // DownloadMedia retrieves a media file by ID and provides it as a download.
@@ -234,6 +266,10 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
+	if htmx.TriggerUpdateEvent(c, resource.Media) {
+		return nil
+	}
+
 	c.JSON(http.StatusOK, api.NewMedia(out, s.URL()))
 	return nil
 }
@@ -268,6 +304,10 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		}
 	}
 
+	if htmx.TriggerDeleteEvent(c, resource.Media) {
+		return nil
+	}
+
 	c.JSON(http.StatusNoContent, nil)
 	return nil
 }
@@ -276,7 +316,8 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	var (
 		err         error
 		in          *api.MediaSearchQuery
-		out         []*models.Media
+		media       []*models.Media
+		out         *api.MediaList
 		queryFilter *filter.Filter
 	)
 
@@ -295,11 +336,17 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		queryFilter.And("created_by", filter.Eq, in.CreatedBy)
 	}
 
-	if out, err = s.store.SearchMedia(ctx, in.Query, queryFilter); err != nil {
+	if media, err = s.store.SearchMedia(ctx, in.Query, queryFilter); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	c.JSON(http.StatusOK, api.NewMediaList(out, &in.PageQuery, s.URL()))
+	out = api.NewMediaList(media, &in.PageQuery, s.URL())
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: mediaListTemplate,
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

@@ -45,6 +45,10 @@ type PerformanceMetrics struct {
 	TotalLatency time.Duration `json:"total_latency,omitempty"`
 }
 
+func (p *PerformanceMetrics) AvgLatencyMS() float64 {
+	return p.AvgLatency / 1000000
+}
+
 func NewPerformanceMetrics(usage *models.Usage) *PerformanceMetrics {
 	return &PerformanceMetrics{
 		AvgLatency:   usage.Latency.Mean(),
