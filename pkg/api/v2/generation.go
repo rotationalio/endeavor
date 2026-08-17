@@ -23,6 +23,8 @@ type Generation struct {
 	DTO
 	ReleaseID      ulid.ULID         `json:"release_id,omitzero"`
 	ExperimentID   ulid.ULID         `json:"experiment_id,omitzero"`
+	PrevID         ulid.ULID         `json:"prev_id,omitzero"`
+	NextID         ulid.ULID         `json:"next_id,omitzero"`
 	Title          string            `json:"title,omitzero"`
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`

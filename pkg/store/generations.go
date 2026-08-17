@@ -47,6 +47,45 @@ func (tx *Txn) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
 	return crud.Generations.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
+func (tx *Txn) RetrievePrevNextGenerations(generation *models.Generation) (prev *models.Generation, next *models.Generation, err error) {
+	var prevCursor, nextCursor tidal.Cursor[*models.Generation]
+
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.RetrievePrevNextGenerations(generation)
+	}
+
+	if !generation.ExperimentID.Valid {
+		return nil, nil, nil
+	}
+
+	prevFilter := filter.New().Where("experiment_id", filter.Eq, generation.ExperimentID.ULID).And("id", filter.Lt, generation.ID).OrderBy("-id").Limit(1)
+	if prevCursor, err = tx.ListGenerations(prevFilter); err != nil {
+		return nil, nil, err
+	}
+
+	if prevCursor.Next() {
+		prev, err = prevCursor.Model()
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	prevCursor.CloseRows()
+
+	nextFilter := filter.New().Where("experiment_id", filter.Eq, generation.ExperimentID.ULID).And("id", filter.Gt, generation.ID).OrderBy("id").Limit(1)
+	if nextCursor, err = tx.ListGenerations(nextFilter); err != nil {
+		return nil, nil, err
+	}
+	defer nextCursor.CloseRows()
+
+	if nextCursor.Next() {
+		next, err = nextCursor.Model()
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return prev, next, nil
+}
+
 func (tx *Txn) UpdateGeneration(generation *models.Generation) error {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.UpdateGeneration(generation)
@@ -104,6 +143,14 @@ func (s *Store) RetrieveGeneration(ctx context.Context, id ulid.ULID) (generatio
 		return terr
 	})
 	return generation, err
+}
+
+func (s *Store) RetrievePrevNextGenerations(ctx context.Context, generation *models.Generation) (prev *models.Generation, next *models.Generation, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		prev, next, terr = tx.RetrievePrevNextGenerations(generation)
+		return terr
+	})
+	return prev, next, err
 }
 
 func (s *Store) UpdateGeneration(ctx context.Context, generation *models.Generation) error {
