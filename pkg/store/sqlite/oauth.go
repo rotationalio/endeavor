@@ -13,26 +13,20 @@ import (
 )
 
 const (
-	// claimFlowQuery finds the flow for this callback. The flow must still be
+	// claimFlowQuery claims the flow for this callback. The flow must still be
 	// within its overall lifetime, and it must either be awaiting its first
-	// callback or have a previous processing lease that has expired. The caller
-	// holds SQLite's key lock so two nodes cannot claim it at the same time.
+	// callback or have a previous processing lease that has expired. Keeping the
+	// availability check in the UPDATE avoids upgrading a stale SQLite read
+	// transaction after another worker has claimed the flow.
 	claimFlowQuery = `
-		SELECT id, owner_kind, owner_id, oauth_client_id, resource, flow_kind, grant_type, state_hash,
-			code_verifier_secret_id, redirect_url, authorization_url, status, error,
-			expires_at, claimed_at, claim_expires_at, created, modified
-		FROM oauth_flows
-		WHERE state_hash = :state_hash AND expires_at > :now
-			AND (status = 'awaiting' OR claim_expires_at <= :now)`
-
-	// claimFlowUpdateQuery marks the flow as being processed and gives the
-	// processing node a short lease. The WHERE clause makes sure the flow is
-	// still available before changing it.
-	claimFlowUpdateQuery = `
 		UPDATE oauth_flows
 		SET status = 'completing', claimed_at = :claimed_at,
 			claim_expires_at = :claim_expires_at, modified = :modified
-		WHERE id = :id AND (status = 'awaiting' OR claim_expires_at <= :now)`
+		WHERE state_hash = :state_hash AND expires_at > :now
+			AND (status = 'awaiting' OR claim_expires_at <= :now)
+		RETURNING id, owner_kind, owner_id, oauth_client_id, resource, flow_kind, grant_type, state_hash,
+			code_verifier_secret_id, redirect_url, authorization_url, status, error,
+			expires_at, claimed_at, claim_expires_at, created, modified`
 
 	// finishFlowQuery records the final result for a flow being processed. It
 	// also removes the processing lease and PKCE verifier reference.
@@ -51,20 +45,24 @@ const (
 		WHERE id = :id AND owner_kind = :owner_kind AND owner_id = :owner_id
 			AND status IN ('awaiting', 'completing')`
 
-	// claimGrantRefreshQuery finds the grant for this owner and resource while
-	// the caller holds its SQLite key lock. This makes nodes check the refresh
-	// lease one at a time.
-	claimGrantRefreshQuery = `
-		SELECT id, refresh_lease_id, refresh_lease_expires_at
-		FROM oauth_grants
-		WHERE owner_kind = :owner_kind AND owner_id = :owner_id AND resource = :resource`
-
 	// claimGrantRefreshUpdateQuery gives the grant to this refresher only when
-	// no other refresher owns it, or the previous lease has expired.
+	// no other refresher owns it, or the previous lease has expired. Keeping
+	// the availability check in the UPDATE is important: a SELECT followed by
+	// an UPDATE can leave SQLite trying to upgrade a stale read transaction
+	// after another worker has committed the lease.
 	claimGrantRefreshUpdateQuery = `
 		UPDATE oauth_grants
 		SET refresh_lease_id = :lease_id, refresh_lease_expires_at = :expires_at, modified = :modified
-		WHERE id = :id AND (refresh_lease_id IS NULL OR refresh_lease_expires_at <= :now)`
+		WHERE owner_kind = :owner_kind AND owner_id = :owner_id AND resource = :resource
+			AND (refresh_lease_id IS NULL OR refresh_lease_expires_at <= :now)`
+
+	// claimGrantRefreshExistsQuery preserves the not-found behavior when the
+	// conditional UPDATE affected no rows because the grant does not exist
+	// (rather than because another refresher currently owns its lease).
+	claimGrantRefreshExistsQuery = `
+		SELECT id
+		FROM oauth_grants
+		WHERE owner_kind = :owner_kind AND owner_id = :owner_id AND resource = :resource`
 
 	// releaseGrantRefreshQuery clears the lease only if it still belongs to
 	// this refresher. An older refresher cannot release a newer lease.
@@ -89,31 +87,21 @@ func (t *tx) ClaimFlow(stateHash []byte) (*storeoauth.FlowRecord, error) {
 	now := time.Now()
 	t.Lock(stateHash)
 	defer t.Unlock(stateHash)
+	claimExpires := now.Add(5 * time.Minute)
 	row := &models.OAuthFlow{}
 	err := row.Scan(tidal.Retrieve, t.QueryRow(claimFlowQuery,
-		sql.Named("state_hash", stateHash), sql.Named("now", now)))
+		sql.Named("claimed_at", now), sql.Named("claim_expires_at", claimExpires),
+		sql.Named("modified", now), sql.Named("state_hash", stateHash),
+		sql.Named("now", now)))
 	if err != nil {
-		if err == sql.ErrNoRows {
+		if errors.Is(err, sql.ErrNoRows) || errors.Is(err, tidal.ErrNotFound) {
 			return nil, errors.ErrNotFound
 		}
-		return nil, err
-	}
-	claimExpires := now.Add(5 * time.Minute)
-	result, err := t.Exec(claimFlowUpdateQuery,
-		sql.Named("claimed_at", now), sql.Named("claim_expires_at", claimExpires),
-		sql.Named("modified", now), sql.Named("id", row.ID), sql.Named("now", now))
-	if err != nil {
 		return nil, err
 	}
 
 	// Mark the row as completing with a bounded claim window. A later
 	// callback can reclaim the flow if the original node disappears.
-	if n, _ := result.RowsAffected(); n == 0 {
-		return nil, errors.ErrCASFailed
-	}
-	row.Status = oauthtypes.FlowCompleting
-	row.ClaimedAt = sql.NullTime{Time: now, Valid: true}
-	row.ClaimExpiresAt = sql.NullTime{Time: claimExpires, Valid: true}
 	return sqliteFlowRecord(row), nil
 }
 
@@ -160,29 +148,27 @@ func (t *tx) ClaimGrantRefresh(owner storeoauth.GrantKey, duration time.Duration
 	key := []byte(owner.OwnerKind.String() + "\x00" + owner.OwnerID.String() + "\x00" + owner.Resource)
 	t.Lock(key)
 	defer t.Unlock(key)
-	var id ulid.ULID
-	var leaseID ulid.NullULID
-	var leaseExpires sql.NullTime
-	err := t.QueryRow(claimGrantRefreshQuery,
-		sql.Named("owner_kind", owner.OwnerKind),
-		sql.Named("owner_id", owner.OwnerID),
-		sql.Named("resource", owner.Resource)).
-		Scan(&id, &leaseID, &leaseExpires)
-	if err != nil {
-		return nil, err
-	}
-	if leaseID.Valid && leaseExpires.Valid && leaseExpires.Time.After(now) {
-		return nil, nil
-	}
 
 	newLease := ulid.MakeSecure()
 	result, err := t.Exec(claimGrantRefreshUpdateQuery,
 		sql.Named("lease_id", newLease), sql.Named("expires_at", expiresAt),
-		sql.Named("modified", now), sql.Named("id", id), sql.Named("now", now))
+		sql.Named("modified", now), sql.Named("owner_kind", owner.OwnerKind),
+		sql.Named("owner_id", owner.OwnerID), sql.Named("resource", owner.Resource),
+		sql.Named("now", now))
 	if err != nil {
 		return nil, err
 	}
 	if n, _ := result.RowsAffected(); n == 0 {
+		// A zero-row conditional update is the normal result for an active
+		// lease. Check existence only to retain ErrNotFound for a missing
+		// grant; this query does not participate in the claim decision.
+		var id ulid.ULID
+		if err := t.QueryRow(claimGrantRefreshExistsQuery,
+			sql.Named("owner_kind", owner.OwnerKind),
+			sql.Named("owner_id", owner.OwnerID),
+			sql.Named("resource", owner.Resource)).Scan(&id); err != nil {
+			return nil, err
+		}
 		return nil, nil
 	}
 	return &storeoauth.RefreshLease{ID: newLease, ExpiresAt: expiresAt}, nil
