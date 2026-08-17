@@ -21,6 +21,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -114,7 +116,9 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 
 	switch subjectType {
 	case auth.SubjectUser:
-		media.CreatedBy = ulid.NullULID{ULID: subjectID, Valid: true}
+		if media.CreatedBy, herr = s.resolveMediaCreatedBy(ctx, claims, subjectID); herr != nil {
+			return herr
+		}
 	case auth.SubjectAPIKey:
 		// TODO: enable APIKey media uploads; need to get userid from Quarterdeck?
 		fallthrough
@@ -352,6 +356,40 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 //=============================================================================
 
 const mediaSniffLen = 512
+
+// resolveMediaCreatedBy returns the authenticated user as created_by when that user
+// exists in the local cache. Users are populated by Quarterdeck sync, which may not
+// have run yet; in that case we upsert from claims so the media FK is valid. If the
+// claims cannot produce a user row, created_by is left NULL (the column is optional).
+func (s *Server) resolveMediaCreatedBy(ctx context.Context, claims *auth.Claims, subjectID ulid.ULID) (ulid.NullULID, *errors.HTTPError) {
+	createdBy := ulid.NullULID{ULID: subjectID, Valid: true}
+
+	_, err := s.store.RetrieveUser(ctx, sql.Named("id", subjectID))
+	if err == nil {
+		return createdBy, nil
+	}
+	if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, errors.TidalErrNotFound) {
+		return ulid.NullULID{}, s.ReplyStoreError(err, resource.User)
+	}
+
+	if claims == nil || claims.Name == "" || claims.Email == "" {
+		return ulid.NullULID{}, nil
+	}
+
+	now := fields.TimeNow()
+	user := &models.User{
+		BaseModel: tidal.BaseModel{ID: subjectID, Created: now, Modified: now},
+		Name:      claims.Name,
+		Email:     claims.Email,
+		Avatar:    sql.NullString{String: claims.Gravatar, Valid: claims.Gravatar != ""},
+		Cached:    now,
+	}
+	if err = s.store.CreateUserAsIs(ctx, user); err != nil {
+		// Email uniqueness (or another constraint) can still fail; do not block upload.
+		return ulid.NullULID{}, nil
+	}
+	return createdBy, nil
+}
 
 // contentDispositionAttachment builds an attachment Content-Disposition value when a
 // filename is known. See RFC 2183: https://datatracker.ietf.org/doc/html/rfc2183

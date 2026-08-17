@@ -13,39 +13,7 @@
     {{ range .Media }}
     <tr>
       <td>
-        {{ if eq .ContentType "application/pdf" }}
-            <i class="far fa-fw fa-file-pdf"></i>
-        {{ else if eq .ContentType "application/json" }}
-            <i class="far fa-fw fa-file-code"></i>
-        {{ else if eq .ContentType "text/csv" }}
-            <i class="far fa-fw fa-file-csv"></i>
-        {{ else if eq .ContentType "text/css" }}
-            <i class="far fa-fw fa-file-code"></i>
-        {{ else if eq .ContentType "text/html" }}
-            <i class="far fa-fw fa-file-code"></i>
-        {{ else if eq .ContentType "text/javascript" }}
-            <i class="far fa-fw fa-file-code"></i>
-        {{ else if eq .ContentType "text/plain" }}
-            <i class="far fa-fw fa-file-alt"></i>
-        {{ else if eq .ContentType "image/jpeg" }}
-            <i class="far fa-fw fa-file-image"></i>
-        {{ else if eq .ContentType "image/png" }}
-            <i class="far fa-fw fa-file-image"></i>
-        {{ else if eq .ContentType "image/gif" }}
-            <i class="far fa-fw fa-file-image"></i>
-        {{ else if eq .ContentType "video/mp4" }}
-            <i class="far fa-fw fa-file-video"></i>
-        {{ else if eq .ContentType "video/mp3" }}
-            <i class="far fa-fw fa-file-audio"></i>
-        {{ else if eq .ContentType "video/wav" }}
-            <i class="far fa-fw fa-file-audio"></i>
-        {{ else if eq .ContentType "video/ogg" }}
-            <i class="far fa-fw fa-file-audio"></i>
-        {{ else if eq .ContentType "video/webm" }}
-            <i class="far fa-fw fa-file-audio"></i>
-        {{ else }}
-        <i class="far fa-fw fa-file"></i>
-        {{ end }}
+        {{ template "mediaFileIcon" . }}
         {{ .Name }}
       </td>
       {{ if not .Description }}
@@ -64,9 +32,9 @@
       {{ end }}
       <td>
         {{ if .FileSize }}
-        <span class="text-muted">{{ if .FileSize }}{{ .FileSize }}{{ else }}&mdash;{{ end }}</span>
+        <span class="text-muted">{{ formatFileSize .FileSize }}</span>
         {{ else }}
-        <span class="text-muted">--</span>
+          <span class="text-muted">&mdash;</span>
         {{ end }}
       </td>
       <td>{{ moment .Modified }}</td>
@@ -75,12 +43,12 @@
           <div class="dropdown position-relative">
             <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
               <span class="visually-hidden">View {{ .Name }} Actions</span>
-              <i class="far fa-fw fa-ellipsis-h"></i>
+              <i class="fas fa-fw fa-ellipsis-h"></i>
             </a>
             <div class="dropdown-menu dropdown-menu-end">
-              <a class="dropdown-item" href="#">
-                <i class="align-middle far fa-fw fa-eye"></i>
-                <span class="align-middle">View</span>
+              <a class="dropdown-item" href="/v2/media/{{ .ID }}/download/{{ .Name }}" download="{{ .Name }}">
+                <i class="align-middle fas fa-fw fa-download"></i>
+                <span class="align-middle">Download</span>
               </a>
               <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
                 <i class="align-middle far fa-fw fa-edit"></i>

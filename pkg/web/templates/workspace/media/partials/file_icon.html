@@ -1,0 +1,135 @@
+{{ define "mediaFileIcon" }}
+{{ $name := lowercase .Name }}
+{{ if or
+  (eq .ContentType "image/jpeg")
+  (eq .ContentType "image/png")
+  (eq .ContentType "image/gif")
+  (eq .ContentType "image/webp")
+  (hasSuffix $name ".avif")
+  (hasSuffix $name ".bmp")
+  (hasSuffix $name ".svg")
+  (hasSuffix $name ".tif")
+  (hasSuffix $name ".tiff")
+}}
+    <i class="far fa-fw fa-file-image"></i>
+{{ else if or
+  (eq .ContentType "video/mp4")
+  (eq .ContentType "video/webm")
+  (eq .ContentType "video/ogg")
+  (hasSuffix $name ".avi")
+  (hasSuffix $name ".mkv")
+  (hasSuffix $name ".mov")
+  (hasSuffix $name ".flv")
+}}
+    <i class="far fa-fw fa-file-video"></i>
+{{ else if or
+  (eq .ContentType "audio/mpeg")
+  (eq .ContentType "audio/mp3")
+  (eq .ContentType "audio/wav")
+  (eq .ContentType "audio/ogg")
+  (hasSuffix $name ".flac")
+  (hasSuffix $name ".aac")
+  (hasSuffix $name ".m4a")
+}}
+    <i class="far fa-fw fa-file-audio"></i>
+{{ else if or
+  (eq .ContentType "application/zip")
+  (eq .ContentType "application/x-7z-compressed")
+  (eq .ContentType "application/x-rar-compressed")
+  (hasSuffix $name ".zip")
+  (hasSuffix $name ".7z")
+  (hasSuffix $name ".rar")
+  (hasSuffix $name ".tar")
+  (hasSuffix $name ".gz")
+  (hasSuffix $name ".bz2")
+  (hasSuffix $name ".xz")
+  (hasSuffix $name ".iso")
+}}
+    <i class="far fa-fw fa-file-archive"></i>
+{{ else if or
+  (eq .ContentType "application/pdf")
+  (hasSuffix $name ".pdf")
+}}
+    <i class="far fa-fw fa-file-pdf"></i>
+{{ else if or
+  (eq .ContentType "application/msword")
+  (eq .ContentType "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+  (hasSuffix $name ".doc")
+  (hasSuffix $name ".docx")
+}}
+    <i class="far fa-fw fa-file-word"></i>
+{{ else if or
+  (eq .ContentType "application/vnd.ms-excel")
+  (eq .ContentType "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+  (hasSuffix $name ".xls")
+  (hasSuffix $name ".xlsx")
+  (hasSuffix $name ".csv")
+}}
+    <i class="far fa-fw fa-file-excel"></i>
+{{ else if or
+  (eq .ContentType "application/vnd.ms-powerpoint")
+  (eq .ContentType "application/vnd.openxmlformats-officedocument.presentationml.presentation")
+  (hasSuffix $name ".ppt")
+  (hasSuffix $name ".pptx")
+}}
+    <i class="far fa-fw fa-file-powerpoint"></i>
+{{ else if or
+  (eq .ContentType "application/x-sqlite3")
+  (eq .ContentType "application/vnd.sqlite3")
+  (hasSuffix $name ".db")
+  (hasSuffix $name ".sqlite")
+  (hasSuffix $name ".sqlite3")
+}}
+    <i class="fas fa-fw fa-database"></i>
+{{ else if or
+  (hasSuffix $name ".bin")
+  (hasSuffix $name ".img")
+  (hasSuffix $name ".dmg")
+  (hasSuffix $name ".deb")
+  (hasSuffix $name ".rpm")
+}}
+    <i class="fas fa-fw fa-compact-disc"></i>
+{{ else if or
+  (eq .ContentType "application/json")
+  (eq .ContentType "text/css")
+  (eq .ContentType "text/html")
+  (eq .ContentType "text/javascript")
+  (eq .ContentType "text/plain")
+  (hasSuffix $name ".json")
+  (hasSuffix $name ".css")
+  (hasSuffix $name ".html")
+  (hasSuffix $name ".htm")
+  (hasSuffix $name ".js")
+  (hasSuffix $name ".ts")
+  (hasSuffix $name ".jsx")
+  (hasSuffix $name ".tsx")
+  (hasSuffix $name ".py")
+  (hasSuffix $name ".c")
+  (hasSuffix $name ".h")
+  (hasSuffix $name ".cpp")
+  (hasSuffix $name ".cc")
+  (hasSuffix $name ".cxx")
+  (hasSuffix $name ".hpp")
+  (hasSuffix $name ".go")
+  (hasSuffix $name ".rs")
+  (hasSuffix $name ".java")
+  (hasSuffix $name ".kt")
+  (hasSuffix $name ".swift")
+  (hasSuffix $name ".rb")
+  (hasSuffix $name ".php")
+  (hasSuffix $name ".sh")
+  (hasSuffix $name ".bash")
+  (hasSuffix $name ".sql")
+  (hasSuffix $name ".xml")
+  (hasSuffix $name ".vue")
+  (hasSuffix $name ".svelte")
+  (hasSuffix $name ".txt")
+  (hasSuffix $name ".md")
+  (hasSuffix $name ".yaml")
+  (hasSuffix $name ".yml")
+}}
+    <i class="far fa-fw fa-file-code"></i>
+{{ else }}
+    <i class="far fa-fw fa-file"></i>
+{{ end }}
+{{ end }}
