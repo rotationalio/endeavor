@@ -33,7 +33,6 @@ import (
 
 const (
 	mediaListTemplate   = "workspace/media/partials/list.html"
-	mediaDetailTemplate = "workspace/media/partials/single.html"
 	mediaEditTemplate   = "workspace/media/forms/edit.html"
 	mediaDeleteTemplate = "components/modals/delete.html"
 )
