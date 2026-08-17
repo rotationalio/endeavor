@@ -41,7 +41,7 @@ func (s *Server) ListEnvironments(ctx context.Context, c *gin.Context) (herr *er
 	// Filter by provider ID.
 	queryFilter = in.Filter(DefaultListOrder)
 	if !providerID.IsZero() {
-		queryFilter = queryFilter.Where("provider_id", filter.Eq, providerID)
+		queryFilter = queryFilter.And("provider_id", filter.Eq, providerID)
 	}
 
 	// List environments.

@@ -12,7 +12,7 @@ const (
 	TypeToken                          // token
 	TypeBasic                          // basic authentication
 	TypeOAuth2Client                   // OAuth 2.0 client credentials
-	TypeOAuth2Refresh                  // OAuth 2.0 refresh token
+	TypeOAuth2Token                    // complete OAuth 2.0 token
 	TypeOpenAIOrganization             // OpenAI organization
 	TypeNone                           // no authentication required
 )
@@ -23,7 +23,7 @@ var typeNames = []string{
 	"token",
 	"basic",
 	"oauth2_client",
-	"oauth2_refresh",
+	"oauth2_token",
 	"oai_organization",
 	"none",
 }

@@ -5794,7 +5794,7 @@
           "token",
           "basic",
           "oauth2_client",
-          "oauth2_refresh",
+          "oauth2_token",
           "oai_organization"
         ]
       },

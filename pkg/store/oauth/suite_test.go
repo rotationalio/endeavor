@@ -1,0 +1,133 @@
+package oauth_test
+
+import (
+	"context"
+	"math/rand"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/suite"
+	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/coffer/namespace"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/store"
+	storeoauth "go.rtnl.ai/endeavor/pkg/store/oauth"
+	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/dsn"
+)
+
+// oauthSuite runs the OAuth repository and backend tests against a fully
+// migrated database. The same behavior is exercised against SQLite and
+// PostgreSQL so their locking implementations can be compared.
+type oauthSuite struct {
+	tsuite.DatabaseSuite
+	store *store.Store
+}
+
+const oauthSQLiteWorkerConnections = 8
+
+// The OAuth persistence tests run against SQLite's key-lock backend.
+func TestOAuthSQLite(t *testing.T) {
+	runOAuthSuite(t, conftest.ProviderSQLite)
+}
+
+// The OAuth persistence tests run against PostgreSQL's row-locking backend.
+func TestOAuthPostgres(t *testing.T) {
+	runOAuthSuite(t, conftest.ProviderPostgres)
+}
+
+// SetupSuite opens the migrated production store and initializes Coffer for
+// tests that exercise encrypted client, token, and PKCE secret material.
+func (s *oauthSuite) SetupSuite() {
+	s.DatabaseSuite.SetupSuite()
+	if s.DSN().Provider == dsn.SQLite3 {
+		// Keep the suite-admin connection pool single-connection for stable
+		// migration, truncation, and fixture setup behavior.
+		s.DB.SetMaxOpenConns(1)
+		s.DB.SetMaxIdleConns(1)
+	}
+
+	dsnCopy := s.DSN()
+	var err error
+	s.store, err = store.Open((&dsnCopy).String())
+	require.NoError(s.T(), err)
+	if s.DSN().Provider == dsn.SQLite3 {
+		db, err := s.store.SQLDB()
+		require.NoError(s.T(), err)
+		// The production store has its own pool; configure it as well so
+		// concurrent workers can obtain independent SQLite connections.
+		db.SetMaxOpenConns(oauthSQLiteWorkerConnections)
+		db.SetMaxIdleConns(oauthSQLiteWorkerConnections)
+	}
+	cfg := oauthCofferConfig()
+	conftest.SeedConfiguredCofferKeys(s.T(), s.store, cfg)
+	require.NoError(s.T(), coffer.Init(context.Background(), s.store, cfg))
+}
+
+// TearDownSuite closes the store before the database suite removes its data.
+func (s *oauthSuite) TearDownSuite() {
+	if s.store != nil {
+		require.NoError(s.T(), s.store.Close())
+	}
+	s.DatabaseSuite.TearDownSuite()
+}
+
+// SetupTest restores shared reference rows after each test's truncation.
+func (s *oauthSuite) SetupTest() {
+	s.DatabaseSuite.SetupTest()
+	conftest.ApplySuiteBaseRefs(s.T(), &s.DatabaseSuite)
+	require.NoError(s.T(), s.store.EnsureEnvironment())
+	cfg := oauthCofferConfig()
+	require.NoError(s.T(), coffer.Init(context.Background(), s.store, cfg))
+}
+
+func oauthCofferConfig() config.CofferConfig {
+	return config.CofferConfig{
+		Enabled: true,
+		Keys: map[string]config.CofferKey{
+			namespace.Default: config.CofferKey(conftest.TestCofferDefaultPEM),
+		},
+	}
+}
+
+// runOAuthSuite executes the shared behavioral suite through the repository's
+// standard SQLite/PostgreSQL test helpers.
+func runOAuthSuite(t *testing.T, provider string) {
+	t.Helper()
+	opts := conftest.TestSuiteOptions{Providers: []string{provider}}
+	conftest.RunSuites(t, opts, func(provider string) suite.TestingSuite {
+		s := &oauthSuite{}
+		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)
+		return s
+	})
+}
+
+// mustLoadClientSecret keeps client secret assertions readable while still
+// failing at the exact secret lookup that did not behave as expected.
+func mustLoadClientSecret(t *testing.T, repository *storeoauth.Repository, ctx context.Context, id ulid.ULID) string {
+	t.Helper()
+	secret, err := repository.LoadClientSecret(ctx, id)
+	require.NoError(t, err)
+	return secret
+}
+
+// mustLoadVerifier keeps PKCE assertions focused on the value and reports
+// verifier lookup failures at the helper call site.
+func mustLoadVerifier(t *testing.T, repository *storeoauth.Repository, ctx context.Context, id ulid.ULID) string {
+	t.Helper()
+	verifier, err := repository.LoadCodeVerifier(ctx, id)
+	require.NoError(t, err)
+	return verifier
+}
+
+// workerJitter gives each stress-test worker a small independent delay. The
+// delay changes which worker reaches the lock first without choosing a winner
+// in the test itself.
+func workerJitter(worker, iteration int) {
+	rng := rand.New(rand.NewSource(time.Now().UnixNano() +
+		int64(worker*1009+iteration*9176)))
+	time.Sleep(time.Duration(rng.Intn(25)) * time.Millisecond)
+}
