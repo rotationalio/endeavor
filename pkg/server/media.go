@@ -42,7 +42,8 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		var (
 			err         error
 			in          *api.MediaListQuery
-			out         []*models.Media
+			media       []*models.Media
+			out         *api.MediaList
 			queryFilter *filter.Filter
 		)
 
@@ -61,16 +62,16 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
 		}
 
-		if out, err = s.store.ListMedia(ctx, queryFilter); err != nil {
+		if media, err = s.store.ListMedia(ctx, queryFilter); err != nil {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		list := api.NewMediaList(out, &in.PageQuery, s.URL())
+		out = api.NewMediaList(media, &in.PageQuery, s.URL())
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     list,
+			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(list),
+			HTMLData: scene.New(c).WithAPIData(out),
 		})
 		return nil
 	}
@@ -162,25 +163,26 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 func (s *Server) RetrieveMedia(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err error
-			id  ulid.ULID
-			out *models.Media
+			err   error
+			id    ulid.ULID
+			media *models.Media
+			out   *api.Media
 		)
 
 		if id, herr = ParseULID(c, "id"); herr != nil {
 			return herr
 		}
 
-		if out, err = s.store.RetrieveMedia(ctx, id); err != nil {
+		if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		media := api.NewMedia(out, s.URL())
+		out = api.NewMedia(media, s.URL())
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     media,
+			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(resource.Media, media.Name, media.URL()).WithAPIData(media),
+			HTMLData: scene.New(c).WithResource(resource.Media, out.Name, out.URL()).WithAPIData(out),
 		})
 		return nil
 	}
@@ -314,7 +316,8 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	var (
 		err         error
 		in          *api.MediaSearchQuery
-		out         []*models.Media
+		media       []*models.Media
+		out         *api.MediaList
 		queryFilter *filter.Filter
 	)
 
@@ -333,16 +336,16 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		queryFilter.And("created_by", filter.Eq, in.CreatedBy)
 	}
 
-	if out, err = s.store.SearchMedia(ctx, in.Query, queryFilter); err != nil {
+	if media, err = s.store.SearchMedia(ctx, in.Query, queryFilter); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	list := api.NewMediaList(out, &in.PageQuery, s.URL())
+	out = api.NewMediaList(media, &in.PageQuery, s.URL())
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     list,
+		Data:     out,
 		HTMLName: mediaListTemplate,
-		HTMLData: scene.New(c).WithAPIData(list),
+		HTMLData: scene.New(c).WithAPIData(out),
 	})
 	return nil
 }
