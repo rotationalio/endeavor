@@ -306,13 +306,16 @@ func (e *Experiment) Normalize() {
 // It is used to display the status of a form section in the UI.
 type FormStatus struct {
 	ID      string
+	Class   string
 	Icon    string
 	Tooltip string
 }
 
 const (
+	successClass   = "complete"
 	successIcon    = "fas fa-fw fa-check-circle text-success"
 	successTooltip = "This section is complete"
+	warningClass   = "incomplete"
 	warningIcon    = "fas fa-fw fa-exclamation-triangle text-warning"
 	warningTooltip = "This section is missing required fields. Please complete all required fields to continue."
 )
@@ -321,12 +324,14 @@ func ExperimentFormStatus(id string, complete bool) FormStatus {
 	if complete {
 		return FormStatus{
 			ID:      id,
+			Class:   successClass,
 			Icon:    successIcon,
 			Tooltip: successTooltip,
 		}
 	}
 	return FormStatus{
 		ID:      id,
+		Class:   warningClass,
 		Icon:    warningIcon,
 		Tooltip: warningTooltip,
 	}
