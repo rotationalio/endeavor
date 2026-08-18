@@ -127,6 +127,12 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 		// TODO: Handle Audio if set
 		// TODO: Handle ToolCalls if set
 
+		var images []*horizon.Attachment
+		if images, err = chatCompletionImageAttachments(choice.Message); err != nil {
+			return nil, err
+		}
+		out.Attachments = append(out.Attachments, images...)
+
 		out.Output = append(out.Output, msg)
 	}
 
