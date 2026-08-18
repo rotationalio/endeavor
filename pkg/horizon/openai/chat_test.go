@@ -2,7 +2,10 @@ package openai_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +27,80 @@ import (
 // capabilities. Often this will not work consistently, so you'll need to find a new
 // available model that works and update the variable again.
 const openrouterFreeModel = "openai/gpt-oss-20b"
+
+func TestChatCompletionsMessagesAttachments(t *testing.T) {
+	pngBytes, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+	require.NoError(t, err)
+	wantDataURL := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pngBytes)
+
+	t.Run("NoAttachmentsKeepsStringContent", func(t *testing.T) {
+		out, err := openai.ChatCompletionsMessages([]horizon.Message{
+			{Role: horizon.RoleUser, Content: "hello"},
+		}, nil)
+		require.NoError(t, err)
+		require.Len(t, out, 1)
+		require.NotNil(t, out[0].OfUser)
+		require.Equal(t, "hello", out[0].OfUser.Content.OfString.Value)
+		require.Empty(t, out[0].OfUser.Content.OfArrayOfContentParts)
+	})
+
+	t.Run("LoadsFileURIAndEncodes", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "photo.png")
+		require.NoError(t, os.WriteFile(path, pngBytes, 0o644))
+
+		out, err := openai.ChatCompletionsMessages([]horizon.Message{
+			{Role: horizon.RoleSystem, Content: "You are a vision assistant."},
+			{Role: horizon.RoleUser, Content: "describe this"},
+		}, []*horizon.Attachment{{
+			MimeType: media.ImagePNG,
+			Filename: "photo.png",
+			URL:      "file://" + path,
+		}})
+		require.NoError(t, err)
+		require.Len(t, out, 3)
+		require.Equal(t, "describe this", out[1].OfUser.Content.OfString.Value)
+
+		parts := out[2].OfUser.Content.OfArrayOfContentParts
+		require.Len(t, parts, 1)
+		require.NotNil(t, parts[0].OfImageURL)
+		require.Equal(t, wantDataURL, parts[0].OfImageURL.ImageURL.URL)
+	})
+
+	t.Run("NonImageSkipped", func(t *testing.T) {
+		out, err := openai.ChatCompletionsMessages([]horizon.Message{
+			{Role: horizon.RoleUser, Content: "hello"},
+		}, []*horizon.Attachment{{
+			MimeType: media.ApplicationPDF,
+			Filename: "doc.pdf",
+			URL:      "file:///tmp/doc.pdf",
+		}})
+		require.NoError(t, err)
+		require.Len(t, out, 1)
+	})
+
+	t.Run("MissingLocation", func(t *testing.T) {
+		_, err := openai.ChatCompletionsMessages([]horizon.Message{
+			{Role: horizon.RoleUser, Content: "describe this"},
+		}, []*horizon.Attachment{{
+			MimeType: media.ImagePNG,
+			Filename: "photo.png",
+		}})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "missing a location")
+	})
+
+	t.Run("RejectsNonFileURI", func(t *testing.T) {
+		_, err := openai.ChatCompletionsMessages([]horizon.Message{
+			{Role: horizon.RoleUser, Content: "describe this"},
+		}, []*horizon.Attachment{{
+			MimeType: media.ImagePNG,
+			Filename: "photo.png",
+			URL:      "https://example.com/photo.png",
+		}})
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "file://")
+	})
+}
 
 func TestChatIntegration(t *testing.T) {
 	// This test uses an open router SDK key to test the chat completions API.

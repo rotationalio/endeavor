@@ -2,9 +2,13 @@ package openai
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/url"
+	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/openai/openai-go/v3"
@@ -159,7 +163,7 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 		N:     openai.Int(1), // In an Endeavor context, we only ever want a single generation.
 	}
 
-	if body.Messages, err = ChatCompletionsMessages(req.Input); err != nil {
+	if body.Messages, err = ChatCompletionsMessages(req.Input, req.Attachments); err != nil {
 		return body, err
 	}
 
@@ -244,13 +248,13 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 	return body, nil
 }
 
-// Creates a list of OpenAI chat completion message from a list of Horizon
-// messages.
+// Creates a list of OpenAI chat completion messages from a list of Horizon
+// messages. Image attachments are read from on-disk file:// URIs (Media.URI),
+// base64 encoded, and sent as an extra user message of image_url data URLs.
 //
 // NOTE: the `Name` field is not supported by Horizon.
-// TODO: handle the attachments in the arrays of the message params
-func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionMessageParamUnion, err error) {
-	out = make([]openai.ChatCompletionMessageParamUnion, 0, len(in))
+func ChatCompletionsMessages(in []horizon.Message, attachments []*horizon.Attachment) (out []openai.ChatCompletionMessageParamUnion, err error) {
+	out = make([]openai.ChatCompletionMessageParamUnion, 0, len(in)+1)
 	for _, msg := range in {
 		param := openai.ChatCompletionMessageParamUnion{}
 		switch msg.Role {
@@ -290,7 +294,85 @@ func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionM
 
 		out = append(out, param)
 	}
+
+	var parts []openai.ChatCompletionContentPartUnionParam
+	if parts, err = chatCompletionsImageParts(attachments); err != nil {
+		return nil, err
+	}
+	if len(parts) > 0 {
+		out = append(out, openai.ChatCompletionMessageParamUnion{
+			OfUser: &openai.ChatCompletionUserMessageParam{
+				Content: openai.ChatCompletionUserMessageParamContentUnion{
+					OfArrayOfContentParts: parts,
+				},
+			},
+		})
+	}
 	return out, nil
+}
+
+// chatCompletionsImageParts reads image attachments from on-disk file:// URIs
+// and converts the bytes into Chat Completions image_url data URLs.
+func chatCompletionsImageParts(attachments []*horizon.Attachment) (parts []openai.ChatCompletionContentPartUnionParam, err error) {
+	if len(attachments) == 0 {
+		return nil, nil
+	}
+
+	parts = make([]openai.ChatCompletionContentPartUnionParam, 0, len(attachments))
+	for _, attachment := range attachments {
+		if attachment == nil || !attachment.MimeType.IsImage() {
+			continue
+		}
+
+		var imageURL string
+		if imageURL, err = chatCompletionsImageDataURL(attachment); err != nil {
+			return nil, err
+		}
+		parts = append(parts, openai.ImageContentPart(openai.ChatCompletionContentPartImageImageURLParam{
+			URL: imageURL,
+		}))
+	}
+	return parts, nil
+}
+
+// chatCompletionsImageDataURL reads the attachment bytes from its file:// URI
+// and returns a data URL: data:{mime};base64,{data}
+func chatCompletionsImageDataURL(attachment *horizon.Attachment) (string, error) {
+	data, err := readAttachmentBytes(attachment.URL)
+	if err != nil {
+		return "", fmt.Errorf("could not load image attachment %q: %w", attachment.Filename, err)
+	}
+
+	mimeType := attachment.MimeType.String()
+	if mimeType == "" || attachment.MimeType.IsUnknown() {
+		mimeType = media.ImagePNG.String()
+	}
+	return fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data)), nil
+}
+
+// readAttachmentBytes loads image bytes from a file:// URI as stored on Media.URI.
+func readAttachmentBytes(location string) ([]byte, error) {
+	location = strings.TrimSpace(location)
+	if location == "" {
+		return nil, fmt.Errorf("image attachment is missing a location")
+	}
+
+	parsed, err := url.Parse(location)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.EqualFold(parsed.Scheme, "file") {
+		return nil, fmt.Errorf("image attachment must be a file:// URI")
+	}
+
+	path := parsed.Path
+	if parsed.Host != "" && parsed.Host != "localhost" {
+		path = parsed.Host + parsed.Path
+	}
+	if path == "" {
+		return nil, fmt.Errorf("image attachment is missing a file path")
+	}
+	return os.ReadFile(path)
 }
 
 // Creates an OpenAI chat completion response format from a Horizon schema. The
