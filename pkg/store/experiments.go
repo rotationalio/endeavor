@@ -163,6 +163,7 @@ func (tx *Txn) ExperimentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 // RetrieveExperiment returns an experiment by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
 func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (experiment *models.Experiment, err error) {
+	// TODO: Load Experiment associations for detail retrieval.
 	var arg sql.NamedArg
 	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return nil, err
