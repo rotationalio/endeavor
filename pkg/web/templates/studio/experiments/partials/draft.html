@@ -9,26 +9,18 @@
   <div class="mb-3">
       <span class="badge badge-subtle-info">DRAFT</span>
       <h1 class="mb-0">{{ .Name }}</h1>
-     <!--  <div class="mb-3">
+     <!--  <div>
     <a href="/docs/experiments" target="_blank" class="text-muted"><i
           class="me-1 fas fa-fw fa-arrow-up-right-from-square"></i>Learn more about experiments</a>
     </div> -->
   </div>
-  <input id="experiment_id" type="hidden" name="experiment" value="{{ .ID }}">
+  {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "An experiment is a configuration for evaluating a task. It includes an LLM, prompts, and optional parameters. Running an experiment produces a generation for each test case. Create multiple experiments to compare which setup works best." }}
   <!-- Experiment Overview -->
   <div class="card">
     <div class="card-body">
-      <div class="alert alert-info alert-outline mb-4" role="alert">
-        <div class="alert-icon">
-          <i class="fas fa-info-circle"></i>
-        </div>
-        <div class="alert-message">
-          <p class="mb-0">An experiment is a configuration for evaluating a task. It includes an LLM, prompts, and optional parameters.
-            Running an experiment produces a generation for each test case. Create multiple experiments to compare which setup works best.</p>
-        </div>
-      </div>
-      <div class="mb-4">
-        <h2 class="h4 mb-3">Experiment Overview</h2>
+      <div>
+        <h2 class="h4 mb-4">Experiment Overview</h2>
+        <input id="experiment_id" type="hidden" name="experiment" value="{{ .ID }}">
         <form id="overviewForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s" hx-ext="form-json" hx-swap="none">
           <div id="overview">
             <div class="mb-4">
@@ -53,7 +45,7 @@
           </div>
         </form>
 
-        <div class="border p-3">
+        <div class="border mb-4 p-3">
           <span class="text-muted">Target Task</span>
           <p class="fw-semibold mb-0">{{ $taskName }}</p>
           <p class="mb-0">Agent: {{ $agentName }} &bull; Created: {{ $agentCreated }}</p>
@@ -69,16 +61,27 @@
             <div class="tab ms-2">
               <ul class="nav nav-underline" role="tablist">
                 <li class="nav-item">
-                  <a class="nav-link active" href="#model" data-bs-toggle="tab" role="tab">Model Selection</a>
+                  <a class="nav-link active" href="#model" data-bs-toggle="tab" role="tab">
+                    1. Model Selection
+                    {{ template "statusIcon" (.FormSectionStatus "model-selection") }}
+                  </a>
                 </li>
                 <li class="nav-item">
-                  <a id="promptsTab" class="nav-link" href="#prompts" data-bs-toggle="tab" role="tab">Prompt Configuration</a>
+                  <a id="promptsTab" class="nav-link" href="#prompts" data-bs-toggle="tab" role="tab">
+                    2. Prompt Configuration
+                    {{ template "statusIcon" (.FormSectionStatus "prompts") }}
+                  </a>
                 </li>
                 <li class="nav-item">
-                  <a id="testcasesTab" class="nav-link" href="#testcases" data-bs-toggle="tab" role="tab">Test Cases</a>
+                  <a id="testcasesTab" class="nav-link" href="#testcases" data-bs-toggle="tab" role="tab">
+                    3. Test Cases
+                    {{ template "statusIcon" (.FormSectionStatus "testcases") }}
+                  </a>
                 </li>
                 <li class="nav-item">
-                  <a id="integrationsTab" class="nav-link" href="#integrations" data-bs-toggle="tab" role="tab">Integrations</a>
+                  <a id="integrationsTab" class="nav-link" href="#integrations" data-bs-toggle="tab" role="tab">
+                    4. Integrations (Optional)
+                  </a>
                 </li>
               </ul>
 
@@ -91,17 +94,17 @@
                     </p>
                   </div>
                   <!-- TODO: Replace w/ call to endpoint for MIME type options -->
-                  <form id="modelForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s" hx-ext="form-json" hx-swap="none">
+                  <form id="modelForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s" hx-ext="form-json" hx-swap="outerHTML" hx-target="#model-selection-status">
                   <div>
                     <div class="row">
                       <div class="col-6">
                         <div class="mb-4">
                           <div class="d-flex align-items-center gap-1">
-                            <label for="input_modality" class="form-label fw-semibold">Input Modality</label>
+                            <label for="input_modality" class="form-label fw-semibold">Input Modality<span class="text-danger">*</span></label>
                             <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                               title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
                           </div>
-                          <select id="input_modality" name="input_modality" class="model-selection form-select select2"
+                          <select id="input_modality" name="input_modality" class="model-selection form-select select2" required
                             multiple data-omit-empty data-toggle="select2" data-placeholder="Select input modality">
                             {{ template "modalities" .InputModality }}
                           </select>
@@ -110,11 +113,11 @@
                       <div class="col-6">
                         <div class="mb-4">
                           <div class="d-flex align-items-center gap-1">
-                            <label for="output_modality" class="form-label fw-semibold">Output Modality</label>
+                            <label for="output_modality" class="form-label fw-semibold">Output Modality<span class="text-danger">*</span></label>
                             <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                               title="Type of content the model will generate (e.g. text, image, audio). Ensures the model matches your output requirements."></i>
                           </div>
-                          <select id="output_modality" name="output_modality"
+                          <select id="output_modality" name="output_modality" required
                             class="model-selection form-select select2" multiple data-omit-empty data-toggle="select2"
                             data-placeholder="Select output modality">
                             {{ template "modalities" .OutputModality }}
@@ -163,11 +166,14 @@
                         <option value="">Select output type</option>
                       </select>
                     </div>
+                    <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
                     <div class="mb-4"
+                      id="model-options"
                       data-selected="{{ if not .ModelID.IsZero }}{{ .ModelID }}{{ end }}"
                       hx-get="/v2/models/options?page_size=1000"
                       hx-trigger="load"
-                      hx-swap="innerHTML transition:true"
+                      hx-swap="innerHTML"
+                      hx-target="this"
                       hx-on::before-request="const sel = document.getElementById('model_id'); if (sel && sel.value) this.dataset.selected = sel.value"
                       hx-on::after-swap="const sel = this.querySelector('#model_id'); if (sel && this.dataset.selected) { sel.value = this.dataset.selected; $(sel).trigger('change.select2'); }">
                     </div>
@@ -220,7 +226,7 @@
                     </p>
                   </div>
 
-                  <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s, change delay:1s" hx-ext="form-json" hx-swap="none">
+                  <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s" hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status" hx-params="not testcase_id">
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
                   {{ range .Prompts }}
@@ -280,7 +286,7 @@
                     <div>
                       <h2 class="h4 mb-0">Test Cases</h2>
                       <p class="card-text text-muted mb-0">
-                        Select test cases to use in your experiment.
+                        Select test cases to use in your experiment. Click the <span class="fw-semibold">Save Test Cases</span> button to save your changes.
                       </p>
                     </div>
                     <div id="testCasesButtons" data-task-id="{{ $taskID }}"></div>
@@ -314,11 +320,13 @@
         </div>
         <div class="d-flex justify-content-between">
           <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
-          <!-- TODO: Disable button until user selects model and test cases -->
           <!-- TODO: Give user ability to choose renderer -->
           <div>
             <span id="formSavedIndicator" class="text-muted me-3">Last saved: {{ moment .Modified }}</span>
-            <button id="runExperimentBtn" hx-put="/v2/experiments/{{ .ID }}" hx-include="#overviewForm, #modelForm, #promptsForm" hx-ext="form-json" hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean),status:"ready"}' hx-swap="none" class="btn btn-primary">Run Experiment</button>
+            <!-- The container is the target of the out of band swap that refreshes the button as sections are saved. -->
+            <span id="runExperimentBtnContainer">
+              {{ template "submitButton" dict "ID" .ID "Ready" .IsButtonReady }}
+            </span>
           </div>
         </div>
       </div>
