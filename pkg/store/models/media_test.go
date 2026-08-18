@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -31,6 +32,8 @@ func TestMedia_Prepare(t *testing.T) {
 				ContentType: media.ImagePNG,
 				FileSize:    42,
 				Checksum:    []byte{0x01, 0x02},
+				AIGenerated: true,
+				ModelName:   sql.NullString{String: "test-model", Valid: true},
 			}
 			row.Prepare(tidal.Create)
 			suite.AssertBaseModelPrepared(t, &row.BaseModel, tidal.Create)
@@ -38,6 +41,14 @@ func TestMedia_Prepare(t *testing.T) {
 			require.Equal(t, media.ImagePNG, row.ContentType)
 			require.Equal(t, int64(42), row.FileSize)
 			require.Equal(t, []byte{0x01, 0x02}, row.Checksum)
+			require.True(t, row.AIGenerated)
+			require.Equal(t, sql.NullString{String: "test-model", Valid: true}, row.ModelName)
+		})
+
+		t.Run("DefaultAIGenerated", func(t *testing.T) {
+			row := &Media{Name: "test.bin"}
+			row.Prepare(tidal.Create)
+			require.False(t, row.AIGenerated)
 		})
 
 		t.Run("EmptyNameUsesIDFallback", func(t *testing.T) {
