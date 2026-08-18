@@ -1,0 +1,76 @@
+{{ with .MediaList }}
+<div class="d-none d-flex gap-2 ms-2" id="media-table-actions">
+  <button type="button" class="btn btn-outline-secondary" id="refreshMediaButton"
+    hx-get="/v2/media"
+    hx-target="#media-list"
+    hx-swap="innerHTML"
+    hx-disabled-elt="this">
+    <i class="fas fa-refresh"></i>
+    <span>Refresh</span>
+  </button>
+</div>
+<table id="media-table" class="table">
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col">Description</th>
+      <th scope="col">File Size</th>
+      <th scope="col">Modified</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ range .Media }}
+    <tr>
+      <td>
+        {{/* TODO: add a content-type icon helper when it is ready. */}}
+        <i class="far fa-fw fa-file"></i>
+        {{ .Name }}
+      </td>
+      {{ if not .Description }}
+        <td>&mdash;</td>
+      {{ else if gt (len .Description) 100 }}
+        <td>
+            <span class="truncate-text" data-truncate-text>
+            <span class="truncate-text-preview text-break">{{ truncate .Description 100 }}</span>
+            <span class="truncate-text-full d-none text-break">{{ .Description }}</span>
+            <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle"
+                aria-expanded="false">Show more</button>
+            </span>
+        </td>
+      {{ else }}
+        <td>{{ .Description }}</td>
+      {{ end }}
+      <td>
+        <span class="text-muted">{{ if .FileSize }}{{ formatFileSize .FileSize }}{{ else }}&mdash;{{ end }}</span>
+      </td>
+      <td>{{ moment .Modified }}</td>
+      <td>
+        <div class="card-actions">
+          <div class="dropdown position-relative">
+            <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+              <span class="visually-hidden">View {{ .Name }} Actions</span>
+              <i class="fas fa-fw fa-ellipsis-h"></i>
+            </a>
+            <div class="dropdown-menu dropdown-menu-end">
+              <a class="dropdown-item" href="/v2/media/{{ .ID }}/download/{{ .Name }}" download="{{ .Name }}">
+                <i class="align-middle fas fa-fw fa-file-download"></i>
+                <span class="align-middle">Download</span>
+              </a>
+              <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/edit" data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
+                <i class="align-middle far fa-fw fa-edit"></i>
+                <span class="align-middle">Edit</span>
+              </button>
+              <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
+                <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                <span class="align-middle">Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    {{ end }}
+  </tbody>
+</table>
+{{ end }}

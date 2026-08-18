@@ -13,8 +13,11 @@ func ResetDefaultPurser() {
 	defaultPurser = nil
 	defaultJSONPurser = nil
 	defaultStringPurser = nil
+	defaultKeyring = nil
 	mu.Unlock()
-	credentials.SetDefaultJSON(nil)
+	credentials.SetPurser(nil)
+	credentials.SetJSONPurser(nil)
+	credentials.SetTransactionPurser(nil)
 }
 
 // SealShibbolethForTest seals the startup proof value (tests only).

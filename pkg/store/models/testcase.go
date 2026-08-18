@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -93,13 +94,14 @@ func (t *TestCase) Validate(_ tidal.Operation) error {
 
 // TestCaseVersion is one persisted test case version row.
 type TestCaseVersion struct {
-	ID           ulid.ULID
-	Version      int
-	TestCaseID   ulid.ULID
-	Context      fields.NullJSONB
-	ContextType  media.Type
-	GenerationID ulid.NullULID
-	Created      fields.Timestamp
+	ID            ulid.ULID
+	Version       int
+	TestCaseID    ulid.ULID
+	Context       fields.NullJSONB
+	ContextType   media.Type
+	InputModality modality.Modality
+	GenerationID  ulid.NullULID
+	Created       fields.Timestamp
 
 	// Associations may or may not be present, caller should check and verify.
 	Attachments []*Media
@@ -110,12 +112,13 @@ var (
 	_ tidal.Preparer = (*TestCaseVersion)(nil)
 )
 
-var testCaseVersionFields = [7]string{
+var testCaseVersionFields = [8]string{
 	"id",
 	"version",
 	"test_case_id",
 	"context",
 	"context_type",
+	"input_modality",
 	"generation_id",
 	"created",
 }
@@ -143,6 +146,7 @@ func (t *TestCaseVersion) Scan(op tidal.Operation, scanner tidal.Scanner) error 
 			&t.TestCaseID,
 			&t.Context,
 			&t.ContextType,
+			&t.InputModality,
 			&t.GenerationID,
 			&t.Created,
 		)
@@ -164,6 +168,7 @@ func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
 		return []sql.NamedArg{
 			{Name: "context", Value: t.Context},
 			{Name: "context_type", Value: t.ContextType},
+			{Name: "input_modality", Value: t.InputModality},
 			{Name: "generation_id", Value: t.GenerationID},
 			{Name: "id", Value: t.ID},
 		}
@@ -174,6 +179,7 @@ func (t *TestCaseVersion) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "test_case_id", Value: t.TestCaseID},
 			{Name: "context", Value: t.Context},
 			{Name: "context_type", Value: t.ContextType},
+			{Name: "input_modality", Value: t.InputModality},
 			{Name: "generation_id", Value: t.GenerationID},
 			{Name: "created", Value: t.Created},
 		}

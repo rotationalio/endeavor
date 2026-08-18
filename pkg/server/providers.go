@@ -723,7 +723,7 @@ func (s *Server) ListProviderCredentials(ctx context.Context, c *gin.Context) (h
 			return errors.ErrNotFound
 		}
 
-		cursor, cerr := tx.ListProviderCredentials(in.Filter(DefaultListOrder).Where("provider_id", filter.Eq, id))
+		cursor, cerr := tx.ListProviderCredentials(in.Filter(DefaultListOrder).And("provider_id", filter.Eq, id))
 		if cerr != nil {
 			listError = true
 			return cerr

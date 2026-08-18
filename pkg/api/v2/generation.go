@@ -23,6 +23,8 @@ type Generation struct {
 	DTO
 	ReleaseID      ulid.ULID         `json:"release_id,omitzero"`
 	ExperimentID   ulid.ULID         `json:"experiment_id,omitzero"`
+	PrevID         ulid.ULID         `json:"prev_id,omitzero"`
+	NextID         ulid.ULID         `json:"next_id,omitzero"`
 	Title          string            `json:"title,omitzero"`
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`
@@ -122,9 +124,9 @@ func (q *GenerationListQuery) Filter(order string) (filter *filter.Filter) {
 	filter = q.PageQuery.Filter(order)
 	switch {
 	case !q.ExperimentID.IsZero():
-		filter = filter.Where("experiment_id", tidal.Eq, q.ExperimentID)
+		filter = filter.And("experiment_id", tidal.Eq, q.ExperimentID)
 	case !q.ReleaseID.IsZero():
-		filter = filter.Where("release_id", tidal.Eq, q.ReleaseID)
+		filter = filter.And("release_id", tidal.Eq, q.ReleaseID)
 	}
 
 	return filter

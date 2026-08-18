@@ -55,7 +55,7 @@ func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HT
 			return err
 		}
 
-		filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, agentULID)
+		filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, agentULID)
 		if cursor, err := tx.ListTasks(filter); err != nil {
 			return err
 		} else {

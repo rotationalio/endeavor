@@ -64,7 +64,7 @@ func (w *ExperimentEnqueuer) Do(ctx context.Context, info *radish.TaskInfo[*Enqu
 
 		// If we're not enqueuing all the test cases, only include test cases that are pending.
 		if !info.Task.EnqueueAll {
-			query = query.Where("status", tidal.Eq, status.Pending)
+			query = query.And("status", tidal.Eq, status.Pending)
 		}
 
 		// Materialize the rows before enqueueing or updating anything. Keeping

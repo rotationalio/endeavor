@@ -10,6 +10,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -82,7 +83,7 @@ func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter
 	return store.Rows[*models.TestCase](tx.Tx, rows), nil
 }
 
-func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter, contextType media.Type) (cursor tidal.Cursor[*models.TestCase], err error) {
+func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter, contextType media.Type, inputModality modality.Modality) (cursor tidal.Cursor[*models.TestCase], err error) {
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.ListTestCasesForTask(idOrSlug, query)
 	}
@@ -99,6 +100,11 @@ func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter,
 	// Filter by context type if provided
 	if !contextType.IsUnknown() {
 		query = query.And("tcv.context_type", filter.Eq, contextType.String())
+	}
+
+	// Filter by modality if provided
+	if !inputModality.IsZero() {
+		query = query.And("tcv.input_modality", filter.Eq, inputModality)
 	}
 
 	// Execute the test case query joining the associated task test cases table.
@@ -247,10 +253,10 @@ func (s *Store) ListTestCasesForAgent(ctx context.Context, idOrSlug sql.NamedArg
 	return out, err
 }
 
-func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter, contextType media.Type) (out []*models.TestCase, err error) {
+func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter, contextType media.Type, inputModality modality.Modality) (out []*models.TestCase, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.TestCase]
-		if cursor, terr = tx.ListTestCasesForTask(idOrSlug, filter, contextType); terr != nil {
+		if cursor, terr = tx.ListTestCasesForTask(idOrSlug, filter, contextType, inputModality); terr != nil {
 			return terr
 		}
 		defer cursor.CloseRows()

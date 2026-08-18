@@ -312,7 +312,6 @@ func (s *Server) reviewViews(ctx context.Context, experimentID ulid.ULID) (out [
 				humanMetrics[metric.ID] = struct{}{}
 			}
 		}
-		total := int64(len(generations) * len(humanMetrics))
 
 		generationIDs := make(map[ulid.ULID]struct{}, len(generations))
 		for _, generation := range generations {
@@ -339,18 +338,29 @@ func (s *Server) reviewViews(ctx context.Context, experimentID ulid.ULID) (out [
 			}
 			scoCur.CloseRows()
 
-			completed := int64(0)
+			// Group the user scores by generation.
+			generationScores := make(map[ulid.ULID]map[ulid.ULID]struct{})
 			for _, score := range scores {
 				if score.ReviewID.Valid && score.ReviewID.ULID == review.ID {
 					if _, ok := generationIDs[score.GenerationID]; !ok {
 						continue
 					}
-					if _, ok := humanMetrics[score.MetricID]; ok {
-						completed++
+					if _, ok := generationScores[score.GenerationID]; !ok {
+						generationScores[score.GenerationID] = make(map[ulid.ULID]struct{})
 					}
+					generationScores[score.GenerationID][score.MetricID] = struct{}{}
 				}
 			}
-			out = append(out, api.NewReview(review, user, completed, total))
+
+			// Only count complete reviews.
+			var completed int64
+			for _, metrics := range generationScores {
+				if len(metrics) == len(humanMetrics) {
+					completed++
+				}
+			}
+
+			out = append(out, api.NewReview(review, user, completed, int64(len(generations))))
 		}
 		return nil
 	})

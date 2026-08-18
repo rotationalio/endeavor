@@ -22,13 +22,13 @@ type AuthTypeSelectList struct {
 
 // The auth types that are available for selection.
 // NOTE: update this list when new auth types become available!
-var AvailableAuthTypes = [7]auth.Type{
+var AvailableAuthTypes = [6]auth.Type{
 	// No unknown auth types here, only concrete auth types.
 	auth.TypeAPIKey,
 	auth.TypeToken,
 	auth.TypeBasic,
 	auth.TypeOAuth2Client,
-	auth.TypeOAuth2Refresh,
+	// TypeOAuth2Token is not available for user input; use the TypeOAuth2Client auth type instead.
 	auth.TypeOpenAIOrganization,
 	auth.TypeNone,
 }

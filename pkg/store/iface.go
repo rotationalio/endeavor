@@ -227,6 +227,7 @@ type GenerationStore interface {
 	ListGenerationsForRelease(releaseID ulid.ULID, filter *filter.Filter) (tidal.Cursor[*models.Generation], error)
 	CreateGeneration(*models.Generation) (sql.Result, error)
 	RetrieveGeneration(ulid.ULID) (*models.Generation, error)
+	RetrievePrevNextGenerations(generation *models.Generation) (prev *models.Generation, next *models.Generation, err error)
 	UpdateGeneration(*models.Generation) error
 	DeleteGeneration(ulid.ULID) (sql.Result, error)
 }

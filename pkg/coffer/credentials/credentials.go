@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials/internal"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"golang.org/x/oauth2"
 	"gopkg.in/yaml.v3"
 )
 
@@ -66,11 +67,17 @@ func OAuth2Client(clientID, clientSecret string) *Credentials {
 	}}
 }
 
-// OAuth2Refresh returns [Credentials] for OAuth2 refresh token auth.
-func OAuth2Refresh(refreshToken string) *Credentials {
+// OAuth2Token returns [Credentials] for a complete OAuth2 token.
+func OAuth2Token(token *oauth2.Token) *Credentials {
+	if token == nil {
+		return &Credentials{}
+	}
 	return &Credentials{wire: internal.CredentialsWire{
-		Type:         auth.TypeOAuth2Refresh,
-		RefreshToken: refreshToken,
+		Type:         auth.TypeOAuth2Token,
+		AccessToken:  token.AccessToken,
+		RefreshToken: token.RefreshToken,
+		TokenType:    token.TokenType,
+		Expiry:       token.Expiry,
 	}}
 }
 
@@ -140,6 +147,8 @@ func (c *Credentials) Normalize() {
 	w.ClientID = strings.TrimSpace(w.ClientID)
 	w.ClientSecret = strings.TrimSpace(w.ClientSecret)
 	w.RefreshToken = strings.TrimSpace(w.RefreshToken)
+	w.AccessToken = strings.TrimSpace(w.AccessToken)
+	w.TokenType = strings.TrimSpace(w.TokenType)
 }
 
 //=============================================================================
@@ -204,9 +213,9 @@ func (c *Credentials) ValidateFor(field string) (err error) {
 		if w.ClientSecret == "" {
 			err = apperrors.ValidationError(err, apperrors.MissingField("client_secret"))
 		}
-	case auth.TypeOAuth2Refresh:
-		if w.RefreshToken == "" {
-			err = apperrors.ValidationError(err, apperrors.MissingField("refresh_token"))
+	case auth.TypeOAuth2Token:
+		if w.AccessToken == "" {
+			err = apperrors.ValidationError(err, apperrors.MissingField("access_token"))
 		}
 	case auth.TypeOpenAIOrganization:
 		if w.Organization == "" {
@@ -247,7 +256,10 @@ func (c *Credentials) Zero() bool {
 		w.Password == "" &&
 		w.ClientID == "" &&
 		w.ClientSecret == "" &&
-		w.RefreshToken == ""
+		w.AccessToken == "" &&
+		w.RefreshToken == "" &&
+		w.TokenType == "" &&
+		w.Expiry.IsZero()
 }
 
 //=============================================================================
@@ -326,20 +338,25 @@ func (c *Credentials) OAuth2Client() (clientID, clientSecret string, err error) 
 	return w.ClientID, w.ClientSecret, nil
 }
 
-// OAuth2Refresh returns the refresh token if the [Credentials.Type] matches
-// [auth.TypeOAuth2Refresh], and the refresh token is not empty, or an error otherwise.
-func (c *Credentials) OAuth2Refresh() (string, error) {
+// OAuth2Token returns the complete OAuth2 token if the credential has
+// [auth.TypeOAuth2Token].
+func (c *Credentials) OAuth2Token() (*oauth2.Token, error) {
 	if c == nil {
-		return "", ErrNil
+		return nil, ErrNil
 	}
 	w := &c.wire
-	if w.Type != auth.TypeOAuth2Refresh {
-		return "", ErrWrongType
+	if w.Type != auth.TypeOAuth2Token {
+		return nil, ErrWrongType
 	}
-	if w.RefreshToken == "" {
-		return "", ErrMissingValue
+	if w.AccessToken == "" {
+		return nil, ErrMissingValue
 	}
-	return w.RefreshToken, nil
+	return &oauth2.Token{
+		AccessToken:  w.AccessToken,
+		RefreshToken: w.RefreshToken,
+		TokenType:    w.TokenType,
+		Expiry:       w.Expiry,
+	}, nil
 }
 
 // OpenAIOrganization returns the API key, organization, and project if the

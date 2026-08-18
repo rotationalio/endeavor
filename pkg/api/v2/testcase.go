@@ -41,11 +41,12 @@ type TestCaseVersionURLs struct {
 
 // Detail view of a version of a test case.
 type TestCaseVersion struct {
-	ID          ulid.ULID  `json:"id,omitzero,omitempty"`      // readonly field
-	Version     int        `json:"version"`                    // readonly field
-	Context     NestedJSON `json:"context"`                    // renders the prompt template, must be empty object
-	ContextType media.Type `json:"context_type"`               // must be a text media type
-	Created     time.Time  `json:"created,omitzero,omitempty"` // readonly field
+	ID            ulid.ULID         `json:"id,omitzero,omitempty"`      // readonly field
+	Version       int               `json:"version"`                    // readonly field
+	Context       NestedJSON        `json:"context,omitempty"`          // renders the prompt template, must be empty object
+	ContextType   media.Type        `json:"context_type,omitempty"`     // must be a text media type if present
+	InputModality modality.Modality `json:"input_modality"`             // support multiple modalities per test case
+	Created       time.Time         `json:"created,omitzero,omitempty"` // readonly field
 
 	Attachments []*TestCaseAttachment `json:"attachments,omitempty"`
 }
@@ -62,11 +63,12 @@ type TestCaseAttachment struct {
 
 // Used to create a new test case with the first version.
 type TestCaseForm struct {
-	Title       string     `json:"title"`                // required title of the test case
-	Description string     `json:"description,omitzero"` // optional description of the test case
-	Context     string     `json:"context"`              // renders the prompt template, must be empty object
-	ContextJSON NestedJSON `json:"context_json"`         // renders the prompt template as a JSON object
-	ContextType media.Type `json:"context_type"`         // must be a text media type
+	Title         string            `json:"title"`                  // required title of the test case
+	Description   string            `json:"description,omitzero"`   // optional description of the test case
+	Context       string            `json:"context,omitzero"`       // renders the prompt template, must be empty object
+	ContextJSON   NestedJSON        `json:"context_json,omitempty"` // renders the prompt template as a JSON object
+	ContextType   media.Type        `json:"context_type,omitempty"` // must be a text media type if present
+	InputModality modality.Modality `json:"input_modality"`         // must contain text modality if context type is present
 
 	// Attachments must be created using the media API and associated with the test case version.
 	Attachments []ulid.ULID `json:"attachments,omitempty"` // optional attachments to associate with the test case
@@ -252,7 +254,8 @@ func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion
 	}
 
 	tv = &models.TestCaseVersion{
-		ContextType: t.ContextType,
+		ContextType:   t.ContextType,
+		InputModality: t.InputModality,
 	}
 
 	var data json.RawMessage
@@ -301,13 +304,16 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("title"))
 	}
 
-	if t.Context == "" {
-		err = errors.ValidationError(err, errors.MissingField("context"))
+	// Either context type or input modality must be present.
+	if t.ContextType.IsUnknown() && t.InputModality.IsZero() {
+		err = errors.ValidationError(err, errors.OneOfMissing("context_type", "input_modality"))
 	}
 
-	if t.ContextType.IsUnknown() {
-		err = errors.ValidationError(err, errors.MissingField("context_type"))
-	} else {
+	if !t.ContextType.IsUnknown() {
+		if t.Context == "" {
+			err = errors.ValidationError(err, errors.MissingField("context"))
+		}
+
 		if merr := t.ContextType.Validate(); merr != nil {
 			err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
 		} else {
@@ -319,6 +325,11 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 
 		if _, cerr := t.encodeContext(); cerr != nil {
 			err = errors.ValidationError(err, errors.IncorrectField("context", cerr.Error()))
+		}
+
+		// Text modality must be present if context type is present.
+		if !t.InputModality.IsText() {
+			err = errors.ValidationError(err, errors.IncorrectField("input_modality", "input modality must contain text if context is present"))
 		}
 	}
 

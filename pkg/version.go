@@ -13,8 +13,8 @@ const (
 	VersionMajor         = 1
 	VersionMinor         = 0
 	VersionPatch         = 0
-	VersionReleaseLevel  = "rc"
-	VersionReleaseNumber = 15
+	VersionReleaseLevel  = "final"
+	VersionReleaseNumber = 0
 )
 
 // Set the GitVersion via -ldflags="-X 'go.rtnl.ai/endeavor/pkg.GitVersion=$(git rev-parse --short HEAD)'"

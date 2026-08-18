@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/ulid"
 )
 
@@ -69,24 +70,27 @@ func TestTestCaseForm(t *testing.T) {
 		t.Run("Valid", func(t *testing.T) {
 			testCases := []*api.TestCaseForm{
 				{
-					Title:       "Red Line Drawing",
-					Description: "This is a test description for a red line drawing",
-					Context:     `{"color": "red", "style": "line drawing"}`,
-					ContextType: media.ApplicationJSON,
+					Title:         "Red Line Drawing",
+					Description:   "This is a test description for a red line drawing",
+					Context:       `{"color": "red", "style": "line drawing"}`,
+					ContextType:   media.ApplicationJSON,
+					InputModality: modality.Text | modality.Image,
 					Attachments: []ulid.ULID{
 						ulid.MustParse("01KY7Q2SE0P71JDRHXVSN7XZ79"),
 					},
 				},
 				{
-					Title:       "Red Line Drawing",
-					Context:     `{"color": "red", "style": "line drawing"}`,
-					ContextType: media.ApplicationJSON,
+					Title:         "Red Line Drawing",
+					Context:       `{"color": "red", "style": "line drawing"}`,
+					ContextType:   media.ApplicationJSON,
+					InputModality: modality.Text,
 				},
 				{
-					Title:       "Red Line Drawing",
-					Description: "This is a test description for a red line drawing",
-					Context:     `{"context": "create a red line drawing"}`,
-					ContextType: media.TextPlain,
+					Title:         "Red Line Drawing",
+					Description:   "This is a test description for a red line drawing",
+					Context:       `{"context": "create a red line drawing"}`,
+					ContextType:   media.TextPlain,
+					InputModality: modality.Text,
 				},
 			}
 
@@ -100,24 +104,27 @@ func TestTestCaseForm(t *testing.T) {
 			t.Run("MethodPost", func(t *testing.T) {
 				additionTestCases := []*api.TestCaseForm{
 					{
-						Title:       "Red Line Drawing",
-						Description: "This is a test description for a red line drawing",
-						Context:     `{"context": "create a red line drawing"}`,
-						ContextType: media.TextPlain,
-						TaskID:      ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
+						Title:         "Red Line Drawing",
+						Description:   "This is a test description for a red line drawing",
+						Context:       `{"context": "create a red line drawing"}`,
+						ContextType:   media.TextPlain,
+						InputModality: modality.Text,
+						TaskID:        ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 					},
 					{
-						Title:        "Red Line Drawing",
-						Description:  "This is a test description for a red line drawing",
-						Context:      `{"context": "create a red line drawing"}`,
-						ContextType:  media.TextPlain,
-						ExperimentID: ulid.MustParse("01KY7Q34DV6SVNHRH538KAH2Q3"),
+						Title:         "Red Line Drawing",
+						Description:   "This is a test description for a red line drawing",
+						Context:       `{"context": "create a red line drawing"}`,
+						ContextType:   media.TextPlain,
+						InputModality: modality.Text,
+						ExperimentID:  ulid.MustParse("01KY7Q34DV6SVNHRH538KAH2Q3"),
 					},
 					{
-						Title:       "Red Line Drawing",
-						Description: "This is a test description for a red line drawing",
-						Context:     `{"color": "red", "style": "line drawing"}`,
-						ContextType: media.ApplicationJSON,
+						Title:         "Red Line Drawing",
+						Description:   "This is a test description for a red line drawing",
+						Context:       `{"color": "red", "style": "line drawing"}`,
+						ContextType:   media.ApplicationJSON,
+						InputModality: modality.Text | modality.Image,
 						Attachments: []ulid.ULID{
 							ulid.MustParse("01KY7Q2SE0P71JDRHXVSN7XZ79"),
 						},
@@ -163,7 +170,7 @@ func TestTestCaseForm(t *testing.T) {
 						Title:   "Red Line Drawing",
 						Context: `{"context": "create a red line drawing"}`,
 					},
-					err: errors.MissingField("context_type"),
+					err: errors.OneOfMissing("context_type", "input_modality"),
 				},
 				{
 					input: &api.TestCaseForm{
@@ -172,6 +179,20 @@ func TestTestCaseForm(t *testing.T) {
 						ContextType: media.ImagePNG,
 					},
 					err: errors.IncorrectField("context_type", "context type must be text or application"),
+				},
+				{
+					input: &api.TestCaseForm{
+						Title: "Red Line Drawing",
+					},
+					err: errors.OneOfMissing("context_type", "input_modality"),
+				},
+				{
+					input: &api.TestCaseForm{
+						Title:       "Red Line Drawing",
+						Context:     `{"color": "red", "style": "line drawing"}`,
+						ContextType: media.ApplicationJSON,
+					},
+					err: errors.IncorrectField("input_modality", "input modality must contain text if context is present"),
 				},
 			}
 
@@ -182,19 +203,21 @@ func TestTestCaseForm(t *testing.T) {
 				}{
 					{
 						input: &api.TestCaseForm{
-							Title:       "Minimal",
-							Context:     `{"color": "red", "style": "line drawing"}`,
-							ContextType: media.ApplicationJSON,
-							TaskID:      ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
+							Title:         "Minimal",
+							Context:       `{"color": "red", "style": "line drawing"}`,
+							ContextType:   media.ApplicationJSON,
+							InputModality: modality.Text,
+							TaskID:        ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 						},
 						err: errors.IncorrectField("task_id", "task associations are only allowed on create"),
 					},
 					{
 						input: &api.TestCaseForm{
-							Title:        "Minimal",
-							Context:      `{"color": "red", "style": "line drawing"}`,
-							ContextType:  media.ApplicationJSON,
-							ExperimentID: ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
+							Title:         "Minimal",
+							Context:       `{"color": "red", "style": "line drawing"}`,
+							ContextType:   media.ApplicationJSON,
+							InputModality: modality.Text,
+							ExperimentID:  ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 						},
 						err: errors.IncorrectField("experiment_id", "experiment associations are only allowed on create"),
 					},

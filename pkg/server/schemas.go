@@ -35,7 +35,7 @@ func (s *Server) ListSchemas(ctx context.Context, c *gin.Context) *errors.HTTPEr
 
 	f = in.Filter(DefaultListOrder)
 	if in.MimeType != "" {
-		f = f.Where("mime_type", filter.Eq, in.MimeType)
+		f = f.And("mime_type", filter.Eq, in.MimeType)
 	}
 
 	if out, err = s.store.ListSchemas(ctx, f); err != nil {

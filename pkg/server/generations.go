@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -61,6 +62,8 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 		err        error
 		id         ulid.ULID
 		generation *models.Generation
+		prev       *models.Generation
+		next       *models.Generation
 		out        *api.Generation
 	)
 
@@ -68,11 +71,26 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 		return herr
 	}
 
-	if generation, err = s.store.RetrieveGeneration(ctx, id); err != nil {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		if generation, err = tx.RetrieveGeneration(id); err != nil {
+			return err
+		}
+
+		if prev, next, err = tx.RetrievePrevNextGenerations(generation); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
 	out = api.NewGeneration(generation)
+	if prev != nil {
+		out.PrevID = prev.ID
+	}
+	if next != nil {
+		out.NextID = next.ID
+	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},

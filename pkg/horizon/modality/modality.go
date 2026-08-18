@@ -21,6 +21,8 @@ import (
 // storage to the uint16 type used in the codebase.
 type Modality uint16
 
+const ZeroModality = Modality(0)
+
 type NullModality struct {
 	Modality Modality
 	Valid    bool
@@ -198,6 +200,17 @@ func (m Modality) IsGenomic() bool {
 
 func (m Modality) IsZero() bool {
 	return m == 0
+}
+
+// Return the set of modalities for easier validation checking.
+func (m Modality) Kinds() map[Modality]struct{} {
+	set := make(map[Modality]struct{})
+	for _, mode := range modes {
+		if m&mode != 0 {
+			set[mode] = struct{}{}
+		}
+	}
+	return set
 }
 
 // --- Conversion Helpers ---

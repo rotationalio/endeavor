@@ -336,6 +336,16 @@ func (s *Server) GovernancePage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/governance/index.html", scene.New(c).ForPage("governance"))
 }
 
+func (s *Server) MediaPage(c *gin.Context) {
+	_, _, spanEnd := newSpan(c, "ui.mediaPage")
+	defer func() { spanEnd("rendered media page", nil) }()
+
+	// Clear the session
+	scene.ClearSession(c)
+
+	c.HTML(http.StatusOK, "workspace/media/index.html", scene.New(c).ForPage("media"))
+}
+
 func (s *Server) ProviderDetailPage(c *gin.Context) {
 	var (
 		err        error
@@ -466,7 +476,7 @@ func (s *Server) ExperimentsPage(ctx context.Context, c *gin.Context) (herr *err
 		in.PageSize = 1000
 
 		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-			filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, *session.AgentID)
+			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, *session.AgentID)
 			if cursor, err := tx.ListTasks(filter); err != nil {
 				return err
 			} else {
@@ -712,7 +722,7 @@ func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *error
 		in.PageSize = 1000
 
 		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-			filter := in.Filter(DefaultListOrder).Where("agent_id", filter.Eq, *session.AgentID)
+			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, *session.AgentID)
 			if cursor, err := tx.ListTasks(filter); err != nil {
 				return err
 			} else {

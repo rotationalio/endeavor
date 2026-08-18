@@ -38,6 +38,20 @@ var (
 	ErrHTMXOnly    = errors.New("this endpoint is only available to user interface requests")
 	ErrNoFormFiles = errors.New("no form files were uploaded")
 
+	// OAuth errors
+	ErrOAuthConfig                 = errors.New("invalid OAuth configuration")
+	ErrOAuthClientIDRequired       = errors.New("OAuth client ID is required for manual registration")
+	ErrOAuthDiscovery              = errors.New("OAuth OIDC discovery failed")
+	ErrOAuthDynamicRegistration    = errors.New("OAuth dynamic client registration failed")
+	ErrOAuthStateRequired          = errors.New("OAuth callback state is required")
+	ErrOAuthFlowNotFound           = errors.New("OAuth authorization flow not found")
+	ErrOAuthMultipleGrants         = errors.New("multiple OAuth grants found for owner and resource")
+	ErrOAuthAuthorizationDenied    = errors.New("OAuth authorization was denied")
+	ErrOAuthCallbackIssuerMismatch = errors.New("OAuth callback issuer does not match configured issuer")
+	ErrOAuthCodeExchange           = errors.New("OAuth authorization code exchange failed")
+	ErrOAuthRefreshInProgress      = errors.New("OAuth token refresh is already in progress")
+	ErrOAuthTokenRequired          = errors.New("OAuth token is required")
+
 	// Model errors
 	ErrBAOAgentReference       = errors.New("BAO does not reference this agent")
 	ErrBAOAssociation          = errors.New("associated BAO does not match the one assigned to the agent or task")
@@ -59,6 +73,7 @@ var (
 	ErrShibbolethRequired      = errors.New("shibboleth is required")
 	ErrSlugConstraint          = errors.New("could not create a unique slug for this object")
 	ErrInvalidChecksum         = errors.New("invalid checksum")
+	ErrAttachmentType          = errors.New("attachment type is not compatible with input modality")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")

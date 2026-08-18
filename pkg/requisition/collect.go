@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -286,7 +287,7 @@ func (s *Service) resolveTestCaseIDs(tx *store.Txn, req TestCaseRequisition) ([]
 		cursor, err = tx.ListTestCasesForAgent(param, &filter.Filter{})
 	case req.Task != "":
 		param, _ := req.taskParam()
-		cursor, err = tx.ListTestCasesForTask(param, &filter.Filter{}, media.UnknownMediaType)
+		cursor, err = tx.ListTestCasesForTask(param, &filter.Filter{}, media.UnknownMediaType, modality.ZeroModality)
 	case req.Experiment != "":
 		param, _ := req.experimentParam()
 		cursor, err = tx.ListTestCasesForExperiment(param, &filter.Filter{})
