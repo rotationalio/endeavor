@@ -33,6 +33,11 @@ type Experiment struct {
 	Prompts        []*Prompt             `json:"prompts"`
 	Parameters     NestedJSON            `json:"parameters"`
 	Usage          *Usage                `json:"usage,omitempty"`
+	Info           *ExperimentInfo       `json:"info,omitempty"`
+}
+
+type ExperimentInfo struct {
+	TestCaseCount int64 `json:"test_case_count"`
 }
 
 type ExperimentList struct {
@@ -64,6 +69,12 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		Renderer:       e.Renderer,
 		Parameters:     jsonValue(e.Parameters),
 		Usage:          NewUsage(e.Usage),
+	}
+
+	if e.Info != nil {
+		out.Info = &ExperimentInfo{
+			TestCaseCount: e.Info.TestCaseCount.Int64,
+		}
 	}
 
 	if e.Model != nil {
@@ -344,6 +355,9 @@ func (e *Experiment) FormSectionStatus(id string) FormStatus {
 		return ExperimentFormStatus(id, complete)
 	case "prompts":
 		complete := len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
+		return ExperimentFormStatus(id, complete)
+	case "testcases":
+		complete := e.Info != nil && e.Info.TestCaseCount > 0
 		return ExperimentFormStatus(id, complete)
 	default:
 		return ExperimentFormStatus(id, false)

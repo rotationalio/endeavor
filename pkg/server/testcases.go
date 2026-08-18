@@ -705,6 +705,7 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 	var (
 		err          error
 		experimentID ulid.ULID
+		experiment   *models.Experiment
 	)
 
 	// Parse the experiment from the URL path parameters.
@@ -768,10 +769,13 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 		}
 	}
 
+	if experiment, err = s.store.RetrieveExperiment(ctx, experimentID); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
 	if htmx.IsHTMXRequest(c) {
-		complete := len(in.TestCaseVersionIDs) > 0
-		status := api.ExperimentFormStatus("testcases", complete)
-		c.HTML(http.StatusOK, "studio/experiments/components/status.html", status)
+		htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
+		c.HTML(http.StatusOK, "studio/experiments/components/status.html", api.NewExperiment(experiment).FormSectionStatus("testcases"))
 		return nil
 	}
 

@@ -162,16 +162,25 @@ func (tx *Txn) ExperimentExists(ulidOrSlug any) (uid ulid.ULID, err error) {
 
 // RetrieveExperiment returns an experiment by ULID or slug.
 // ulidOrSlug must be a [ulid.ULID] or non-empty slug string.
-func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (*models.Experiment, error) {
-	// TODO: Load Experiment associations for detail retrieval.
-	arg, err := argumentFromID(ulidOrSlug)
-	if err != nil {
+func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (experiment *models.Experiment, err error) {
+	var arg sql.NamedArg
+	if arg, err = argumentFromID(ulidOrSlug); err != nil {
 		return nil, err
 	}
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.RetrieveExperiment(arg)
 	}
-	return crud.Experiments.Retrieve(tx.Tx, arg)
+
+	if experiment, err = crud.Experiments.Retrieve(tx.Tx, arg); err != nil {
+		return nil, err
+	}
+
+	experiment.Info = &models.ExperimentInfo{}
+	if err = experiment.Info.Scan(tx.QueryRow(countExperimentTestCasesSQL, sql.Named("experiment_id", experiment.ID))); err != nil {
+		return nil, err
+	}
+
+	return experiment, nil
 }
 
 func (tx *Txn) UpdateExperiment(experiment *models.Experiment) error {
@@ -348,13 +357,8 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 		}
 	}
 
-	// Count the test cases associated with the experiment.
-	var testcases int64
-	if err = tx.QueryRow(countExperimentTestCasesSQL, sql.Named("experiment_id", experimentID)).Scan(&testcases); err != nil {
-		return err
-	}
-
-	if testcases == 0 {
+	// Check that test cases are associated with the experiment.
+	if experiment.Info == nil || !experiment.Info.TestCaseCount.Valid || experiment.Info.TestCaseCount.Int64 == 0 {
 		return errors.ErrNoTestCases
 	}
 
