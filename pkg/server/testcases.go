@@ -775,7 +775,7 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 
 	if htmx.IsHTMXRequest(c) {
 		htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
-		c.HTML(http.StatusOK, "studio/experiments/components/status.html", api.NewExperiment(experiment).FormSectionStatus("testcases"))
+		c.HTML(http.StatusOK, experimentStatusTemplate, api.NewExperiment(experiment).FormStatusView(api.FormSectionTestCases))
 		return nil
 	}
 

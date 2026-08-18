@@ -310,56 +310,80 @@ func (e *Experiment) Normalize() {
 }
 
 //============================================================================
-// Form Status
+// Experiment Form Status
 //============================================================================
 
-// FormStatus is a struct that represents the status of a form section.
-// It is used to display the status of a form section in the UI.
+const (
+	FormSectionModel     = "model-selection"
+	FormSectionPrompts   = "prompts"
+	FormSectionTestCases = "testcases"
+	CompleteIcon         = "fas fa-fw fa-check-circle text-success"
+	CompleteTooltip      = "This section is complete"
+	IncompleteIcon       = "fas fa-fw fa-exclamation-triangle text-warning"
+	IncompleteTooltip    = "This section is missing required fields. Please complete all required fields to continue."
+)
+
 type FormStatus struct {
 	ID      string
-	Class   string
 	Icon    string
 	Tooltip string
 }
 
-const (
-	successClass   = "complete"
-	successIcon    = "fas fa-fw fa-check-circle text-success"
-	successTooltip = "This section is complete"
-	warningClass   = "incomplete"
-	warningIcon    = "fas fa-fw fa-exclamation-triangle text-warning"
-	warningTooltip = "This section is missing required fields. Please complete all required fields to continue."
-)
+// sectionComplete reports whether the given form section is complete.
+func (e *Experiment) sectionComplete(id string) bool {
+	switch id {
+	case FormSectionModel:
+		return !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && e.ContextType != "" && len(e.OutputTypes) > 0
+	case FormSectionPrompts:
+		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
+	case FormSectionTestCases:
+		return e.Info != nil && e.Info.TestCaseCount > 0
+	default:
+		return false
+	}
+}
 
+// ExperimentFormStatus builds the template data for a form section status icon.
 func ExperimentFormStatus(id string, complete bool) FormStatus {
 	if complete {
 		return FormStatus{
 			ID:      id,
-			Class:   successClass,
-			Icon:    successIcon,
-			Tooltip: successTooltip,
+			Icon:    CompleteIcon,
+			Tooltip: CompleteTooltip,
 		}
 	}
 	return FormStatus{
 		ID:      id,
-		Class:   warningClass,
-		Icon:    warningIcon,
-		Tooltip: warningTooltip,
+		Icon:    IncompleteIcon,
+		Tooltip: IncompleteTooltip,
 	}
 }
 
 func (e *Experiment) FormSectionStatus(id string) FormStatus {
-	switch id {
-	case "model-selection":
-		complete := !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && e.ContextType != "" && len(e.OutputTypes) > 0
-		return ExperimentFormStatus(id, complete)
-	case "prompts":
-		complete := len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
-		return ExperimentFormStatus(id, complete)
-	case "testcases":
-		complete := e.Info != nil && e.Info.TestCaseCount > 0
-		return ExperimentFormStatus(id, complete)
-	default:
-		return ExperimentFormStatus(id, false)
+	return ExperimentFormStatus(id, e.sectionComplete(id))
+}
+
+// IsButtonReady determines whether or not the Run Experiment button should be disabled.
+func (e *Experiment) IsButtonReady() bool {
+	return e.sectionComplete(FormSectionModel) &&
+		e.sectionComplete(FormSectionPrompts) &&
+		e.sectionComplete(FormSectionTestCases)
+}
+
+// FormStatusView is the template data for a draft form section save response. It
+// carries the section status icon plus the experiment ID and submit button state so
+// the response can refresh the submit button out of band.
+type FormStatusView struct {
+	SectionStatus FormStatus
+	ExperimentID  ulid.ULID
+	Ready         bool
+}
+
+// FormStatusView builds the template data for saving the given form section.
+func (e *Experiment) FormStatusView(section string) FormStatusView {
+	return FormStatusView{
+		SectionStatus: e.FormSectionStatus(section),
+		ExperimentID:  e.ID,
+		Ready:         e.IsButtonReady(),
 	}
 }

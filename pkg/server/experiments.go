@@ -193,6 +193,7 @@ const (
 	experimentDetailTemplate = "studio/experiments/partials/single.html"
 	experimentEditTemplate   = "studio/experiments/partials/draft.html"
 	experimentDeleteTemplate = "components/modals/delete.html"
+	experimentStatusTemplate = "studio/experiments/components/status_indicators.html"
 )
 
 func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
@@ -385,7 +386,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// update event is set as a header so the form saved indicator still fires.
 		if section, ok := experimentFormSection(c); ok {
 			htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
-			c.HTML(http.StatusOK, "studio/experiments/components/status.html", api.NewExperiment(experiment).FormSectionStatus(section))
+			c.HTML(http.StatusOK, experimentStatusTemplate, api.NewExperiment(experiment).FormStatusView(section))
 			return nil
 		}
 

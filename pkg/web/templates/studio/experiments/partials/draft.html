@@ -63,20 +63,19 @@
                 <li class="nav-item">
                   <a class="nav-link active" href="#model" data-bs-toggle="tab" role="tab">
                     1. Model Selection
-                    <!-- TODO: Replace with icon and add a tooltip if users hover the name -->
-                    {{ template "experiment_status" (.FormSectionStatus "model-selection") }}
+                    {{ template "statusIcon" (.FormSectionStatus "model-selection") }}
                   </a>
                 </li>
                 <li class="nav-item">
                   <a id="promptsTab" class="nav-link" href="#prompts" data-bs-toggle="tab" role="tab">
                     2. Prompt Configuration
-                    {{ template "experiment_status" (.FormSectionStatus "prompts") }}
+                    {{ template "statusIcon" (.FormSectionStatus "prompts") }}
                   </a>
                 </li>
                 <li class="nav-item">
                   <a id="testcasesTab" class="nav-link" href="#testcases" data-bs-toggle="tab" role="tab">
                     3. Test Cases
-                    {{ template "experiment_status" (.FormSectionStatus "testcases") }}
+                    {{ template "statusIcon" (.FormSectionStatus "testcases") }}
                   </a>
                 </li>
                 <li class="nav-item">
@@ -321,11 +320,13 @@
         </div>
         <div class="d-flex justify-content-between">
           <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
-          <!-- TODO: Disable button until user selects model and test cases -->
           <!-- TODO: Give user ability to choose renderer -->
           <div>
             <span id="formSavedIndicator" class="text-muted me-3">Last saved: {{ moment .Modified }}</span>
-            <button id="runExperimentBtn" disabled hx-put="/v2/experiments/{{ .ID }}" hx-include="#overviewForm, #modelForm, #promptsForm" hx-ext="form-json" hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean),status:"ready"}' hx-swap="none" class="btn btn-primary">Run Experiment</button>
+            <!-- The container is the target of the out of band swap that refreshes the button as sections are saved. -->
+            <span id="runExperimentBtnContainer">
+              {{ template "submitButton" dict "ID" .ID "Ready" .IsButtonReady }}
+            </span>
           </div>
         </div>
       </div>

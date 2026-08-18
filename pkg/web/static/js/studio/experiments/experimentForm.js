@@ -99,7 +99,7 @@ function dismissExperimentCreatedAlert() {
   }, EXPERIMENT_CREATED_ALERT_DISMISS_MS);
 }
 
-document.addEventListener.apply("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
   dismissExperimentCreatedAlert();
 });
 
