@@ -33,6 +33,11 @@ type Experiment struct {
 	Prompts        []*Prompt             `json:"prompts"`
 	Parameters     NestedJSON            `json:"parameters"`
 	Usage          *Usage                `json:"usage,omitempty"`
+	Info           *ExperimentInfo       `json:"info,omitempty"`
+}
+
+type ExperimentInfo struct {
+	TestCaseCount int64 `json:"test_case_count"`
 }
 
 type ExperimentList struct {
@@ -64,6 +69,12 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		Renderer:       e.Renderer,
 		Parameters:     jsonValue(e.Parameters),
 		Usage:          NewUsage(e.Usage),
+	}
+
+	if e.Info != nil {
+		out.Info = &ExperimentInfo{
+			TestCaseCount: e.Info.TestCaseCount.Int64,
+		}
 	}
 
 	if e.Model != nil {
@@ -296,4 +307,83 @@ func (e *Experiment) Normalize() {
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
+}
+
+//============================================================================
+// Experiment Form Status
+//============================================================================
+
+const (
+	FormSectionModel     = "model-selection"
+	FormSectionPrompts   = "prompts"
+	FormSectionTestCases = "testcases"
+	CompleteIcon         = "fas fa-fw fa-check-circle text-success"
+	CompleteTooltip      = "This section is complete"
+	IncompleteIcon       = "fas fa-fw fa-exclamation-triangle text-warning"
+	IncompleteTooltip    = "This section is missing required fields. Please complete all required fields to continue."
+)
+
+type FormStatus struct {
+	ID      string
+	Icon    string
+	Tooltip string
+}
+
+// sectionComplete reports whether the given form section is complete.
+func (e *Experiment) sectionComplete(id string) bool {
+	switch id {
+	case FormSectionModel:
+		return !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && e.ContextType != "" && len(e.OutputTypes) > 0
+	case FormSectionPrompts:
+		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
+	case FormSectionTestCases:
+		return e.Info != nil && e.Info.TestCaseCount > 0
+	default:
+		return false
+	}
+}
+
+// ExperimentFormStatus builds the template data for a form section status icon.
+func ExperimentFormStatus(id string, complete bool) FormStatus {
+	if complete {
+		return FormStatus{
+			ID:      id,
+			Icon:    CompleteIcon,
+			Tooltip: CompleteTooltip,
+		}
+	}
+	return FormStatus{
+		ID:      id,
+		Icon:    IncompleteIcon,
+		Tooltip: IncompleteTooltip,
+	}
+}
+
+func (e *Experiment) FormSectionStatus(id string) FormStatus {
+	return ExperimentFormStatus(id, e.sectionComplete(id))
+}
+
+// IsButtonReady determines whether or not the Run Experiment button should be disabled.
+func (e *Experiment) IsButtonReady() bool {
+	return e.sectionComplete(FormSectionModel) &&
+		e.sectionComplete(FormSectionPrompts) &&
+		e.sectionComplete(FormSectionTestCases)
+}
+
+// FormStatusView is the template data for a draft form section save response. It
+// carries the section status icon plus the experiment ID and submit button state so
+// the response can refresh the submit button out of band.
+type FormStatusView struct {
+	SectionStatus FormStatus
+	ExperimentID  ulid.ULID
+	Ready         bool
+}
+
+// FormStatusView builds the template data for saving the given form section.
+func (e *Experiment) FormStatusView(section string) FormStatusView {
+	return FormStatusView{
+		SectionStatus: e.FormSectionStatus(section),
+		ExperimentID:  e.ID,
+		Ready:         e.IsButtonReady(),
+	}
 }
