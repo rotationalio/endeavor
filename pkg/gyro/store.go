@@ -30,6 +30,7 @@ func (g *Gyro) RetrieveDefaultProviderConfig(ctx context.Context) (conf *config.
 			InferenceEndpoint: provider.Endpoint,
 			ProviderType:      provider.ProviderType,
 			CatalogEndpoint:   provider.CatalogURL,
+			ImagesEndpoint:    provider.ImagesURL,
 		}
 
 		var creds *models.ProviderCredential
@@ -73,6 +74,7 @@ func (g *Gyro) ResolveProvider(ctx context.Context, conf *config.Provider) (err 
 		conf.InferenceEndpoint = provider.Endpoint
 		conf.ProviderType = provider.ProviderType
 		conf.CatalogEndpoint = provider.CatalogURL
+		conf.ImagesEndpoint = provider.ImagesURL
 
 		// TODO: how do we retrieve specific credentials, e.g. for an environment?
 		var creds *models.ProviderCredential

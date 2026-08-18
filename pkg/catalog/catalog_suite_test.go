@@ -99,6 +99,7 @@ func (s *catalogSuite) providerClientConfig(provider *models.Provider) clientcon
 		InferenceEndpoint: provider.Endpoint,
 		ProviderType:      provider.ProviderType,
 		CatalogEndpoint:   provider.CatalogURL,
+		ImagesEndpoint:    provider.ImagesURL,
 		Credentials:       creds,
 	}
 }

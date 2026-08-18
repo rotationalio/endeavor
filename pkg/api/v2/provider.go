@@ -34,6 +34,7 @@ type Provider struct {
 	Endpoint      string             `json:"endpoint"`
 	APIType       types.APIType      `json:"api_type,omitzero"`
 	CatalogURL    string             `json:"catalog_url"`
+	ImagesURL     string             `json:"images_url"`
 	CatalogCached time.Time          `json:"catalog_cached,omitzero"`
 	AuthType      auth.Type          `json:"auth_type,omitzero"`
 	Extra         NestedJSON         `json:"extra,omitempty"`
@@ -58,6 +59,7 @@ func NewProvider(p *models.Provider) *Provider {
 		Endpoint:      p.Endpoint,
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
+		ImagesURL:     p.ImagesURL,
 		CatalogCached: p.CatalogCached.Time(),
 		Extra:         jsonValue(p.Extra),
 		Status:        p.Status,
@@ -79,6 +81,7 @@ func (p *Provider) Normalize() {
 	p.Description = strings.TrimSpace(p.Description)
 	p.Endpoint = strings.TrimSpace(p.Endpoint)
 	p.CatalogURL = strings.TrimSpace(p.CatalogURL)
+	p.ImagesURL = strings.TrimSpace(p.ImagesURL)
 }
 
 // Model converts the API provider payload into a store provider.
@@ -99,6 +102,7 @@ func (p *Provider) Model() (*models.Provider, error) {
 		Endpoint:      p.Endpoint,
 		APIType:       p.APIType,
 		CatalogURL:    p.CatalogURL,
+		ImagesURL:     p.ImagesURL,
 		CatalogCached: fields.Time(p.CatalogCached),
 		Extra:         nullJSON(p.Extra),
 		IsDefault:     p.IsDefault,
@@ -123,6 +127,9 @@ func (p *Provider) Validate(method string) (err error) {
 	if p.CatalogURL == "" {
 		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
 	}
+	if p.ImagesURL == "" {
+		err = errors.ValidationError(err, errors.MissingField("images_url"))
+	}
 	if p.Usage != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
 	}
@@ -142,6 +149,7 @@ type ProviderPatch struct {
 	Endpoint     *string             `json:"endpoint,omitempty"`
 	APIType      *types.APIType      `json:"api_type,omitempty"`
 	CatalogURL   *string             `json:"catalog_url,omitempty"`
+	ImagesURL    *string             `json:"images_url,omitempty"`
 	Extra        NestedJSON          `json:"extra,omitempty"`
 	IsDefault    *bool               `json:"is_default,omitempty"`
 }
@@ -176,6 +184,9 @@ func (p *ProviderPatch) Merge(provider *models.Provider) {
 	if p.CatalogURL != nil {
 		provider.CatalogURL = strings.TrimSpace(*p.CatalogURL)
 	}
+	if p.ImagesURL != nil {
+		provider.ImagesURL = strings.TrimSpace(*p.ImagesURL)
+	}
 	if !p.Extra.IsZero() {
 		provider.Extra = nullJSON(p.Extra)
 	}
@@ -192,7 +203,7 @@ func (p *ProviderPatch) Validate() (err error) {
 
 	if p.Name == nil && p.Slug == nil && p.Link == nil && p.Description == nil &&
 		p.ProviderType == nil && p.Endpoint == nil && p.APIType == nil &&
-		p.CatalogURL == nil && p.Extra.IsZero() && p.IsDefault == nil {
+		p.CatalogURL == nil && p.ImagesURL == nil && p.Extra.IsZero() && p.IsDefault == nil {
 		err = errors.ValidationError(err, errors.MissingField("provider"))
 	}
 
@@ -204,6 +215,9 @@ func (p *ProviderPatch) Validate() (err error) {
 	}
 	if p.CatalogURL != nil && strings.TrimSpace(*p.CatalogURL) == "" {
 		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+	}
+	if p.ImagesURL != nil && strings.TrimSpace(*p.ImagesURL) == "" {
+		err = errors.ValidationError(err, errors.MissingField("images_url"))
 	}
 	if p.Slug != nil {
 		if serr := slugify.Validate(strings.TrimSpace(*p.Slug)); serr != nil {
@@ -631,6 +645,7 @@ type ProviderDefaultOptions struct {
 	ProviderType types.ProviderType
 	Endpoint     string
 	CatalogURL   string
+	ImagesURL    string
 	APITypes     []types.APIType // first is the default
 	AuthTypes    []auth.Type     // first is the default
 }
@@ -654,6 +669,7 @@ func DefaultProviderOptions(providerType types.ProviderType) (o *ProviderDefault
 		ProviderType: providerType,
 		Endpoint:     providerType.Endpoint(),
 		CatalogURL:   providerType.CatalogURL(),
+		ImagesURL:    providerType.ImagesURL(),
 		APITypes:     providerType.SupportedAPITypes(),
 		AuthTypes:    providerType.SupportedAuthTypes(),
 	}
@@ -670,6 +686,7 @@ func (o *ProviderDefaultOptions) APIModel() *Provider {
 		Endpoint:     o.Endpoint,
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
+		ImagesURL:    o.ImagesURL,
 		AuthType:     o.AuthTypes[0],
 	}
 }
@@ -685,6 +702,7 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 		Endpoint:     o.Endpoint,
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
+		ImagesURL:    o.ImagesURL,
 	}
 }
 

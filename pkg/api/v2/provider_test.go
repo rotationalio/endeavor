@@ -33,6 +33,7 @@ func TestProviderValidate(t *testing.T) {
 			Name:       "OpenAI",
 			Endpoint:   "https://api.openai.com",
 			CatalogURL: "https://example.com/catalog",
+			ImagesURL:  "https://example.com/images",
 			Usage:      &api.Usage{},
 		}
 		err := p.Validate(http.MethodPost)
@@ -41,14 +42,14 @@ func TestProviderValidate(t *testing.T) {
 
 	t.Run("create requires core fields", func(t *testing.T) {
 		err := (&api.Provider{}).Validate(http.MethodPost)
-		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
+		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url", "images_url")
 	})
 
 	t.Run("update requires core fields only", func(t *testing.T) {
 		p := &api.Provider{
 			Endpoint: "https://api.openai.com",
 		}
-		errtest.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url")
+		errtest.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url", "images_url")
 	})
 
 }
@@ -89,6 +90,7 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Endpoint:      "https://api.openai.com",
 		APIType:       types.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
+		ImagesURL:     "https://example.com/images",
 		CatalogCached: fields.Time(cached),
 	}
 	store.ID = ulid.Make()
@@ -111,6 +113,7 @@ func TestProviderModelRoundTripNullableFields(t *testing.T) {
 			Name:       "OpenAI",
 			Endpoint:   "https://api.openai.com",
 			CatalogURL: "https://example.com/catalog",
+			ImagesURL:  "https://example.com/images",
 			Extra:      []byte(`{"region":"us"}`),
 		}
 
@@ -190,6 +193,7 @@ func TestProviderPatchMerge(t *testing.T) {
 		Name:       "OpenAI",
 		Endpoint:   "https://api.openai.com",
 		CatalogURL: "https://example.com/catalog",
+		ImagesURL:  "https://example.com/images",
 	}
 	newName := "Renamed"
 	patch := &api.ProviderPatch{Name: &newName}

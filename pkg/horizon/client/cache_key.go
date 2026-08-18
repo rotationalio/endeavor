@@ -21,6 +21,7 @@ type providerCacheKey struct {
 	ProviderType      types.ProviderType
 	InferenceEndpoint string
 	CatalogEndpoint   string
+	ImagesEndpoint    string
 	DefaultModel      string
 	CredentialType    auth.Type
 	Credential        string
@@ -38,6 +39,7 @@ func providerCacheKeyFrom(conf config.Provider) (providerCacheKey, error) {
 		ProviderType:      conf.ProviderType,
 		InferenceEndpoint: conf.InferenceEndpoint,
 		CatalogEndpoint:   conf.CatalogEndpoint,
+		ImagesEndpoint:    conf.ImagesEndpoint,
 		DefaultModel:      conf.DefaultModel,
 		CredentialType:    conf.Credentials.Type(),
 		Credential:        credValue,

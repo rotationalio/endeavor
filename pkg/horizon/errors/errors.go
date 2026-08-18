@@ -11,6 +11,7 @@ var (
 	ErrCatalogEndpointRequired = errors.New("catalog endpoint is required")
 	ErrCatalogRequired         = errors.New("catalog client is required")
 	ErrInvalidCatalogEndpoint  = errors.New("invalid catalog endpoint")
+	ErrInvalidImagesEndpoint   = errors.New("invalid images endpoint")
 	ErrModelSlugRequired       = errors.New("catalog model has no slug")
 	ErrNoCatalogModels         = errors.New("catalog returned no models")
 

@@ -97,6 +97,7 @@ func (s *providerSyncer) sync(ctx context.Context) (status types.Status, err err
 		InferenceEndpoint: provider.Endpoint,
 		ProviderType:      provider.ProviderType,
 		CatalogEndpoint:   provider.CatalogURL,
+		ImagesEndpoint:    provider.ImagesURL,
 		Credentials:       creds,
 	}
 

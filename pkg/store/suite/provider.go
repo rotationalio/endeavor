@@ -23,6 +23,7 @@ func NewProvider() *models.Provider {
 		Endpoint:      "https://example.com/api",
 		APIType:       types.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
+		ImagesURL:     "https://example.com/images",
 		CatalogCached: fields.Time(cached),
 		Extra:         fields.NullJSONB{JSONB: fields.JSONB(`{"region":"us"}`), Valid: true},
 		UsageID:       ulid.NullULID{},
@@ -40,6 +41,7 @@ func UpdateProvider(p *models.Provider) {
 	p.Endpoint = "https://example.com/api/v2"
 	p.APIType = types.APITypeOpenAIResponses
 	p.CatalogURL = "https://example.com/catalog/v2"
+	p.ImagesURL = "https://example.com/images/v2"
 	p.CatalogCached = fields.Time(cached)
 	p.Extra = fields.NullJSONB{JSONB: fields.JSONB(`{"region":"eu"}`), Valid: true}
 	p.UsageID = ulid.NullULID{}

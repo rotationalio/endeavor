@@ -357,6 +357,7 @@ func (s *experimentGenerationSuite) createMockInference(provider *models.Provide
 		InferenceEndpoint: provider.Endpoint,
 		ProviderType:      provider.ProviderType,
 		CatalogEndpoint:   provider.CatalogURL,
+		ImagesEndpoint:    provider.ImagesURL,
 		Credentials:       secret,
 	})
 	s.Require().NoError(err)

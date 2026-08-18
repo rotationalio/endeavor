@@ -27,6 +27,7 @@ type Provider struct {
 	Endpoint      string             // The endpoint URL for the provider API
 	APIType       types.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
 	CatalogURL    string             // The URL for the provider's model catalog
+	ImagesURL     string             // The URL for the provider's image generation API
 	CatalogCached fields.Timestamp   // When the model catalog was last cached (zero = never)
 	Extra         fields.NullJSONB   // Additional provider-specific configuration
 	UsageID       ulid.NullULID      // The ID of the cached usage aggregate for this provider
@@ -44,7 +45,7 @@ var (
 // Provider Model Methods
 //===========================================================================
 
-var providerFields = [16]string{
+var providerFields = [17]string{
 	"id",
 	"name",
 	"slug",
@@ -54,6 +55,7 @@ var providerFields = [16]string{
 	"endpoint",
 	"api_type",
 	"catalog_url",
+	"images_url",
 	"catalog_cached",
 	"extra",
 	"usage_id",
@@ -75,6 +77,7 @@ func (p *Provider) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&p.Endpoint,
 		&p.APIType,
 		&p.CatalogURL,
+		&p.ImagesURL,
 		&p.CatalogCached,
 		&p.Extra,
 		&p.UsageID,
@@ -104,6 +107,7 @@ func (p *Provider) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "endpoint", Value: p.Endpoint},
 			{Name: "api_type", Value: p.APIType},
 			{Name: "catalog_url", Value: p.CatalogURL},
+			{Name: "images_url", Value: p.ImagesURL},
 			{Name: "catalog_cached", Value: p.CatalogCached},
 			{Name: "extra", Value: p.Extra},
 			{Name: "usage_id", Value: p.UsageID},
@@ -122,6 +126,7 @@ func (p *Provider) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "endpoint", Value: p.Endpoint},
 			{Name: "api_type", Value: p.APIType},
 			{Name: "catalog_url", Value: p.CatalogURL},
+			{Name: "images_url", Value: p.ImagesURL},
 			{Name: "catalog_cached", Value: p.CatalogCached},
 			{Name: "extra", Value: p.Extra},
 			{Name: "usage_id", Value: p.UsageID},
@@ -154,10 +159,12 @@ func (p *Provider) Validate(op tidal.Operation) (err error) {
 		requireNonEmpty(p.Slug),
 		requireNonEmpty(p.Endpoint),
 		requireNonEmpty(p.CatalogURL),
+		requireNonEmpty(p.ImagesURL),
 		requireMaxLength(p.Name, maxVarchar256),
 		requireMaxLength(p.Slug, maxVarchar256),
 		requireMaxLength(p.Endpoint, maxVarchar2000),
 		requireMaxLength(p.CatalogURL, maxVarchar2000),
+		requireMaxLength(p.ImagesURL, maxVarchar2000),
 		requireNullStringMaxLength(p.Link, maxVarchar2000),
 	)
 }
@@ -201,6 +208,9 @@ func (p *Provider) Compare(other *Provider) int {
 	if c := strings.Compare(p.CatalogURL, other.CatalogURL); c != 0 {
 		return c
 	}
+	if c := strings.Compare(p.ImagesURL, other.ImagesURL); c != 0 {
+		return c
+	}
 	if c := p.CatalogCached.Compare(other.CatalogCached); c != 0 {
 		return c
 	}
@@ -236,6 +246,7 @@ func (p *Provider) Equal(other *Provider) bool {
 		p.Endpoint == other.Endpoint &&
 		p.APIType == other.APIType &&
 		p.CatalogURL == other.CatalogURL &&
+		p.ImagesURL == other.ImagesURL &&
 		p.CatalogCached.Equal(other.CatalogCached) &&
 		p.Extra.Equal(other.Extra) &&
 		p.Status == other.Status &&

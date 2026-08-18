@@ -15,6 +15,7 @@ const (
 	provIdxLink
 	provIdxEndpoint
 	provIdxCatalog
+	provIdxImages
 )
 
 // Returns a human-friendly provider type name.
@@ -47,6 +48,13 @@ func (p ProviderType) Endpoint() string {
 func (p ProviderType) CatalogURL() string {
 	// baseURL + endpoint + catalog
 	return providerTypeNames[provIdxBaseURL][p] + providerTypeNames[provIdxEndpoint][p] + providerTypeNames[provIdxCatalog][p]
+}
+
+// Returns the image generation URL for this provider type. If the provider type
+// does not have an images endpoint, returns the empty string.
+func (p ProviderType) ImagesURL() string {
+	// baseURL + endpoint + images
+	return providerTypeNames[provIdxBaseURL][p] + providerTypeNames[provIdxEndpoint][p] + providerTypeNames[provIdxImages][p]
 }
 
 // Returns a list of the supported [APIType] for this provider type.

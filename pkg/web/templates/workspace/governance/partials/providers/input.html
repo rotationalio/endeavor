@@ -57,6 +57,14 @@
     </div>
 </div>
 
+<!-- Images URL -->
+<div class="mb-4 d-none" id="providerImagesURLContainer">
+    <label for="providerImagesURL" class="form-label fw-semibold">Images URL<span class="text-danger">*</span></label>
+    <div class="input-group">
+        <input id="providerImagesURL" type="hidden" name="images_url" value="{{ .ImagesURL }}" />
+    </div>
+</div>
+
 <!-- API Key -->
 <div class="mb-4{{ if ne ($defaultAuthType.String) "api_key" }} d-none{{ end }}" data-provider-auth-type="api_key" id="providerAPIKeyContainer">
     <label for="providerAPIKey" class="form-label fw-semibold">API Key<span class="text-danger">*</span></label>

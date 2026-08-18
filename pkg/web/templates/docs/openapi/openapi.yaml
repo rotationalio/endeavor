@@ -1015,6 +1015,7 @@ paths:
               name: OpenRouter
               endpoint: https://openrouter.ai/api/v1
               catalog_url: https://openrouter.ai/api/v1/models
+              images_url: https://openrouter.ai/api/v1/images
               provider_type: openrouter
               api_type: oai_completions
               credential:
@@ -1080,6 +1081,7 @@ paths:
               name: OpenRouter
               endpoint: https://openrouter.ai/api/v1
               catalog_url: https://openrouter.ai/api/v1/models
+              images_url: https://openrouter.ai/api/v1/images
               provider_type: openrouter
               api_type: oai_completions
               credential:
@@ -4510,6 +4512,7 @@ components:
         - name
         - endpoint
         - catalog_url
+        - images_url
       properties:
         id:
           $ref: "#/components/schemas/ULID"
@@ -4538,6 +4541,10 @@ components:
           type: string
           format: uri
           description: URL used to fetch or reference the provider model catalog
+        images_url:
+          type: string
+          format: uri
+          description: URL used for provider image generation requests
         catalog_cached:
           type: string
           format: date-time
@@ -4595,6 +4602,9 @@ components:
         catalog_url:
           type: string
           format: uri
+        images_url:
+          type: string
+          format: uri
         extra:
           type: object
           additionalProperties: true
@@ -4606,6 +4616,7 @@ components:
         - name
         - endpoint
         - catalog_url
+        - images_url
         - credential
       properties:
         id:
@@ -4633,6 +4644,10 @@ components:
           type: string
           format: uri
           description: URL used to fetch or reference the provider model catalog
+        images_url:
+          type: string
+          format: uri
+          description: URL used for provider image generation requests
         catalog_cached:
           type: string
           format: date-time

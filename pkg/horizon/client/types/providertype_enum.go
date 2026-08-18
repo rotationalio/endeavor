@@ -64,4 +64,12 @@ var providerTypeNames = [][]string{
 		"models/", // openai_compat
 		"models/", // openrouter
 	},
+	{
+		// ImagesEndpoint (Endpoint + this)
+		"",        // unknown
+		"",        // mock
+		"images/", // openai
+		"images/", // openai_compat
+		"images/", // openrouter
+	},
 }

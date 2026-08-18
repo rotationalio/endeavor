@@ -33,6 +33,7 @@ type ProviderAddOptions struct {
 	Description      string
 	Endpoint         string
 	CatalogURL       string
+	ImagesURL        string
 	APIType          string
 	APIKey           string
 	OpenRouterAPIKey string // ignores other options if provided
@@ -242,12 +243,13 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *credent
 
 	endpoint := strings.TrimSpace(opts.Endpoint)
 	catalogURL := strings.TrimSpace(opts.CatalogURL)
+	imagesURL := strings.TrimSpace(opts.ImagesURL)
 	apiTypeRaw := strings.TrimSpace(opts.APIType)
-	endpoint, catalogURL, apiTypeRaw = applyProviderTypeDefaults(
-		providerType, endpoint, catalogURL, apiTypeRaw,
+	endpoint, catalogURL, imagesURL, apiTypeRaw = applyProviderTypeDefaults(
+		providerType, endpoint, catalogURL, imagesURL, apiTypeRaw,
 	)
-	if endpoint == "" || catalogURL == "" {
-		return nil, nil, fmt.Errorf("provider add requires --endpoint and --catalog-url")
+	if endpoint == "" || catalogURL == "" || imagesURL == "" {
+		return nil, nil, fmt.Errorf("provider add requires --endpoint, --catalog-url, and --images-url")
 	}
 
 	apiType, err := types.ParseAPIType(apiTypeRaw)
@@ -272,6 +274,7 @@ func providerCreateFromOptions(opts ProviderAddOptions) (*api.Provider, *credent
 		Endpoint:     endpoint,
 		APIType:      apiType,
 		CatalogURL:   catalogURL,
+		ImagesURL:    imagesURL,
 	}, creds, nil
 }
 
@@ -331,14 +334,17 @@ func storeCredentials(ctx context.Context, st *store.Store, cfg config.CofferCon
 // applyProviderTypeDefaults applies provider-specific and global defaults.
 func applyProviderTypeDefaults(
 	providerType types.ProviderType,
-	endpoint, catalogURL, apiTypeRaw string,
-) (string, string, string) {
+	endpoint, catalogURL, imagesURL, apiTypeRaw string,
+) (string, string, string, string) {
 	if defaults := api.DefaultProviderOptions(providerType); defaults != nil {
 		if endpoint == "" {
 			endpoint = defaults.Endpoint
 		}
 		if catalogURL == "" {
 			catalogURL = defaults.CatalogURL
+		}
+		if imagesURL == "" {
+			imagesURL = defaults.ImagesURL
 		}
 		if apiTypeRaw == "" && len(defaults.APITypes) > 0 && defaults.APITypes[0] != types.APITypeUnknown {
 			apiTypeRaw = defaults.APITypes[0].String()
@@ -350,7 +356,7 @@ func applyProviderTypeDefaults(
 		apiTypeRaw = types.APITypeOpenAIChatCompletions.String()
 	}
 
-	return endpoint, catalogURL, apiTypeRaw
+	return endpoint, catalogURL, imagesURL, apiTypeRaw
 }
 
 // resolveDefaultProviderCredentialForUpdate checks if a single default credential exists.

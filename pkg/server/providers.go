@@ -447,6 +447,7 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		InferenceEndpoint: provider.Endpoint,
 		ProviderType:      provider.ProviderType,
 		CatalogEndpoint:   provider.CatalogURL,
+		ImagesEndpoint:    provider.ImagesURL,
 		Credentials:       creds,
 	}
 
@@ -544,6 +545,7 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 		InferenceEndpoint: provider.Endpoint,
 		ProviderType:      provider.ProviderType,
 		CatalogEndpoint:   provider.CatalogURL,
+		ImagesEndpoint:    provider.ImagesURL,
 		Credentials:       creds,
 	}
 
@@ -592,6 +594,7 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 		InferenceEndpoint: provider.Endpoint,
 		ProviderType:      provider.ProviderType,
 		CatalogEndpoint:   provider.CatalogURL,
+		ImagesEndpoint:    provider.ImagesURL,
 		Credentials:       in.Credential.Credentials,
 	}
 

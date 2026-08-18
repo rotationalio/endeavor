@@ -17,6 +17,7 @@ type Provider struct {
 	InferenceEndpoint string             `json:"inference_endpoint" yaml:"inference_endpoint" msg:"inference_endpoint"`          // The inference endpoint URL of the provider
 	ProviderType      types.ProviderType `json:"provider_type" yaml:"provider_type" msg:"provider_type"`                         // The provider type of the provider
 	CatalogEndpoint   string             `json:"catalog_endpoint" yaml:"catalog_endpoint" msg:"catalog_endpoint"`                // The catalog endpoint URL of the provider
+	ImagesEndpoint    string             `json:"images_endpoint" yaml:"images_endpoint" msg:"images_endpoint"`                   // The image generation endpoint URL of the provider
 	DefaultModel      string             `json:"default_model" yaml:"default_model" msg:"default_model"`                         // The default model of the provider (used for connectivity checks, for example)
 	Credentials       auth.Credential    `json:"credentials,omitempty" yaml:"credentials,omitempty" msg:"credentials,omitempty"` // The optional credentials of the provider
 
@@ -24,6 +25,7 @@ type Provider struct {
 
 	inference *url.URL
 	catalog   *url.URL
+	images    *url.URL
 }
 
 // Checks that the provider configuration is valid.
@@ -47,6 +49,11 @@ func (p *Provider) Validate() error {
 	}
 	if _, err := url.Parse(p.CatalogEndpoint); err != nil {
 		return errors.Join(errors.ErrInvalidCatalogEndpoint, err)
+	}
+	if p.ImagesEndpoint != "" {
+		if _, err := url.Parse(p.ImagesEndpoint); err != nil {
+			return errors.Join(errors.ErrInvalidImagesEndpoint, err)
+		}
 	}
 
 	// Require a default model if the provider type is openai_compatible.
@@ -81,6 +88,17 @@ func (p *Provider) CatalogURL() *url.URL {
 	return p.catalog
 }
 
+// ImagesURL returns the image generation endpoint URL; if the URL is not valid or empty, returns nil.
+func (p *Provider) ImagesURL() *url.URL {
+	if p.ImagesEndpoint == "" {
+		return nil
+	}
+	if p.images == nil {
+		p.images, _ = url.Parse(p.ImagesEndpoint)
+	}
+	return p.images
+}
+
 // Compares two provider configurations for equality. Credentials secrets are
 // not compared, however their types must match and they must be valid.
 func (p *Provider) Equals(other *Provider) bool {
@@ -89,6 +107,7 @@ func (p *Provider) Equals(other *Provider) bool {
 		p.InferenceEndpoint == other.InferenceEndpoint &&
 		p.ProviderType == other.ProviderType &&
 		p.CatalogEndpoint == other.CatalogEndpoint &&
+		p.ImagesEndpoint == other.ImagesEndpoint &&
 		p.DefaultModel == other.DefaultModel &&
 		p.Credentials.Type() == other.Credentials.Type() &&
 		p.Credentials.Validate() == nil &&
@@ -102,6 +121,7 @@ func (p *Provider) IsZero() bool {
 		p.InferenceEndpoint == "" &&
 		p.ProviderType == types.ProviderTypeUnknown &&
 		p.CatalogEndpoint == "" &&
+		p.ImagesEndpoint == "" &&
 		p.DefaultModel == "" &&
 		p.Credentials == nil
 }

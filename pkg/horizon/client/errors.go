@@ -19,6 +19,7 @@ var safeSentinels = []error{
 	errors.ErrInferenceConnectivity,
 	errors.ErrInferenceRequired,
 	errors.ErrInvalidCatalogEndpoint,
+	errors.ErrInvalidImagesEndpoint,
 	errors.ErrInvalidCredentials,
 	errors.ErrInvalidDefaultModel,
 	errors.ErrInvalidID,

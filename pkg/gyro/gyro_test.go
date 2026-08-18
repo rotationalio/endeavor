@@ -553,6 +553,7 @@ func (s *executeReleaseSuite) SetupTest() {
 		ProviderType:      s.Provider.ProviderType,
 		InferenceEndpoint: s.Provider.Endpoint,
 		CatalogEndpoint:   s.Provider.CatalogURL,
+		ImagesEndpoint:    s.Provider.ImagesURL,
 		Credentials:       credentials.APIKey("test-key"),
 	})
 	s.Require().NoError(err)

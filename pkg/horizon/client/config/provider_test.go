@@ -47,6 +47,12 @@ func TestProviderValidate(t *testing.T) {
 		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidCatalogEndpoint)
 	})
 
+	t.Run("requires valid images endpoint when set", func(t *testing.T) {
+		conf := validProvider()
+		conf.ImagesEndpoint = "://bad"
+		require.ErrorIs(t, conf.Validate(), errors.ErrInvalidImagesEndpoint)
+	})
+
 	t.Run("requires credentials", func(t *testing.T) {
 		conf := validProvider()
 		conf.Credentials = nil

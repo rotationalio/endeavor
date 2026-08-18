@@ -31,6 +31,7 @@ func (s *storeSuite) TestProviderCRUDRoundTrip() {
 		Endpoint:     "https://example.com/api",
 		APIType:      types.APITypeOpenAIChatCompletions,
 		CatalogURL:   "https://example.com/catalog",
+		ImagesURL:    "https://example.com/images",
 		Extra:        fields.NullJSONB{JSONB: fields.JSONB(`{"region":"us"}`), Valid: true},
 	}
 
