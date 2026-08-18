@@ -29,9 +29,17 @@
           name="test_case_version_ids[]" id="testcase-{{ .Latest.ID }}" value="{{ .Latest.ID }}" {{ if .Selected }}checked{{ end }}>
         <span class="d-flex flex-column min-w-0">
           <span class="fw-semibold">{{ .Title }}</span>
-          <span class="text-muted">
-            {{ .Latest.ContextString }}
-          </span>
+          {{ if gt (len .Latest.ContextString) 180 }}
+          <div class="truncate-text" data-truncate-text>
+            <span class="truncate-text-preview text-break">{{ truncate .Latest.ContextString 180 }}</span>
+            <span class="truncate-text-full d-none text-break">{{ .Latest.ContextString }}</span>
+            <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">
+              Show more
+            </button>
+          </div>
+          {{ else }}
+          <span class="text-muted">{{ .Latest.ContextString }}</span>
+          {{ end }}
         </span>
       </label>
       {{ end }}
