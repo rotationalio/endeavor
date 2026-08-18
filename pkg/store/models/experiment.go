@@ -47,11 +47,16 @@ type Experiment struct {
 	Parameters     fields.NullJSONB
 
 	// TODO: Load these associations on detail retrieval.
+	Info         *ExperimentInfo
 	Usage        *Usage
 	Task         *Task
 	Model        *Model
 	InputSchema  *Schema
 	OutputSchema *Schema
+}
+
+type ExperimentInfo struct {
+	TestCaseCount sql.NullInt64
 }
 
 var (
@@ -323,6 +328,14 @@ func (e *Experiment) Horizon() (*horizon.Task, error) {
 	// TODO: implement capabilities on horizon.
 
 	return task, nil
+}
+
+//============================================================================
+// ExperimentInfo
+//============================================================================
+
+func (i *ExperimentInfo) Scan(scanner tidal.Scanner) error {
+	return scanner.Scan(&i.TestCaseCount)
 }
 
 //=============================================================================
@@ -676,6 +689,14 @@ func (e *Experiment) Equal(other *Experiment) bool {
 		e.Renderer == other.Renderer &&
 		e.Prompts.Equal(other.Prompts) &&
 		e.Parameters.Equal(other.Parameters)
+}
+
+// Equal reports whether two ExperimentInfo values have the same aggregated fields.
+func (ei *ExperimentInfo) Equal(other *ExperimentInfo) bool {
+	if ei == nil || other == nil {
+		return ei == other
+	}
+	return ei.TestCaseCount == other.TestCaseCount
 }
 
 // Compare provides a stable total ordering over all persisted ExperimentTestCase fields.

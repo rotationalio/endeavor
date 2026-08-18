@@ -1,0 +1,21 @@
+{{/* Define the markup and styling for the section status icon and submit button. */}}
+{{ define "statusIcon" }}
+<span id="{{ .ID }}-status" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Tooltip }}">
+  <i class="{{ .Icon }}"></i>
+</span>
+{{ end }}
+
+{{ define "submitButton" }}
+<button id="runExperimentBtn" {{ if not .Ready }}disabled{{ end }} hx-put="/v2/experiments/{{ .ID }}"
+  hx-include="#overviewForm, #modelForm, #promptsForm" hx-ext="form-json"
+  hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean),status:"ready"}'
+  hx-swap="none" class="btn btn-primary">Run Experiment</button>
+{{ end }}
+
+{{/* Swap in the status icon for the section that was saved. */}}
+{{ template "statusIcon" .SectionStatus }}
+
+{{/* Use an out of band swap to refresh the submit button when a section is saved. */}}
+<div hx-swap-oob="innerHTML:#runExperimentBtnContainer">
+  {{ template "submitButton" dict "ID" .ExperimentID "Ready" .Ready }}
+</div>
