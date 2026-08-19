@@ -57,9 +57,10 @@ func (p ProviderType) SupportedAPITypes() []APIType {
 		return []APIType{
 			APITypeOpenAIResponses,
 			APITypeOpenAIChatCompletions,
+			APITypeOpenAIImages,
 		}
 	case ProviderTypeOpenAI, ProviderTypeOpenAICompatible, ProviderTypeOpenRouter:
-		return []APIType{APITypeOpenAIResponses, APITypeOpenAIChatCompletions}
+		return []APIType{APITypeOpenAIResponses, APITypeOpenAIChatCompletions, APITypeOpenAIImages}
 	default:
 		return []APIType{APITypeUnknown}
 	}

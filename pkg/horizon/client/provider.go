@@ -146,6 +146,8 @@ func newInference(conf config.Provider) (Inference, error) {
 		return openai.NewResponses(conf)
 	case types.APITypeOpenAIChatCompletions:
 		return openai.NewChatCompletions(conf)
+	case types.APITypeOpenAIImages:
+		return openai.NewImages(conf)
 	default:
 		return nil, errors.ErrUnsupportedAPIType
 	}

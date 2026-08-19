@@ -34,6 +34,13 @@ const (
 	Include              = "include"
 	Truncation           = "truncation"
 	ReasoningSummary     = "reasoning_summary"
+	Size                 = "size"
+	Quality              = "quality"
+	Style                = "style"
+	Background           = "background"
+	OutputFormat         = "output_format"
+	Moderation           = "moderation"
+	OutputCompression    = "output_compression"
 )
 
 // Omitted parameters that are used directly by Endeavor or are purposefully not supported.
@@ -53,7 +60,6 @@ const (
 	ResponseFormat     = "response_format"
 	Tools              = "tools"
 	WebSearchOptions   = "web_search_options"
-	Background         = "background"
 	Instructions       = "instructions"
 	PreviousResponseID = "previous_response_id"
 	ContextManagement  = "context_management"
@@ -342,4 +348,45 @@ func (p *Params) Truncation() (string, bool) {
 // Any of "auto", "concise", "detailed".
 func (p *Params) ReasoningSummary() (string, bool) {
 	return p.String(ReasoningSummary)
+}
+
+// The size of the generated images. Provider-specific; commonly WIDTHxHEIGHT
+// strings such as `1024x1024`, or `auto` when the model supports automatic sizing.
+func (p *Params) Size() (string, bool) {
+	return p.String(Size)
+}
+
+// The quality of the generated image. Provider-specific; commonly `auto`, `low`,
+// `medium`, `high`, `standard`, or `hd`.
+func (p *Params) Quality() (string, bool) {
+	return p.String(Quality)
+}
+
+// The style of the generated images. This parameter is only supported for some
+// image models (for example `dall-e-3`). Commonly `vivid` or `natural`.
+func (p *Params) Style() (string, bool) {
+	return p.String(Style)
+}
+
+// The background of the generated image. Commonly `transparent`, `opaque`, or
+// `auto`.
+func (p *Params) Background() (string, bool) {
+	return p.String(Background)
+}
+
+// The format in which generated images are returned. Commonly `png`, `jpeg`, or
+// `webp`.
+func (p *Params) OutputFormat() (string, bool) {
+	return p.String(OutputFormat)
+}
+
+// The content-moderation level for generated images. Commonly `low` or `auto`.
+func (p *Params) Moderation() (string, bool) {
+	return p.String(Moderation)
+}
+
+// The compression level (0-100%) for generated images. This parameter is only
+// supported for some models and output formats.
+func (p *Params) OutputCompression() (int64, bool) {
+	return p.Int(OutputCompression)
 }

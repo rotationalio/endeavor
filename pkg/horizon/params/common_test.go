@@ -49,6 +49,7 @@ func TestCommon(t *testing.T) {
 			{key: params.TopLogProbs, val: 10, f: p.TopLogProbs},
 			{key: params.MaxOutputTokens, val: 569, f: p.MaxOutputTokens},
 			{key: params.MaxToolCalls, val: 3, f: p.MaxToolCalls},
+			{key: params.OutputCompression, val: 80, f: p.OutputCompression},
 		}
 
 		// Create the params dictionary.
@@ -81,6 +82,12 @@ func TestCommon(t *testing.T) {
 			{key: params.ToolChoice, val: "auto", f: p.ToolChoice},
 			{key: params.Truncation, val: "disabled", f: p.Truncation},
 			{key: params.ReasoningSummary, val: "concise", f: p.ReasoningSummary},
+			{key: params.Size, val: "1024x1024", f: p.Size},
+			{key: params.Quality, val: "low", f: p.Quality},
+			{key: params.Style, val: "natural", f: p.Style},
+			{key: params.Background, val: "opaque", f: p.Background},
+			{key: params.OutputFormat, val: "png", f: p.OutputFormat},
+			{key: params.Moderation, val: "auto", f: p.Moderation},
 		}
 
 		// Create the params dictionary.

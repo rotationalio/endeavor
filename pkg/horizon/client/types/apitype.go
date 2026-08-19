@@ -10,6 +10,7 @@ const (
 	APITypeMock
 	APITypeOpenAIResponses
 	APITypeOpenAIChatCompletions
+	APITypeOpenAIImages
 )
 
 var apiTypeNames = [][]string{
@@ -18,12 +19,14 @@ var apiTypeNames = [][]string{
 		"mock",
 		"oai_responses",
 		"oai_completions",
+		"oai_images",
 	},
 	{
 		"Unknown",
 		"Mock",
 		"OpenAI Responses",
 		"OpenAI Chat Completions",
+		"OpenAI Images",
 	},
 }
 
