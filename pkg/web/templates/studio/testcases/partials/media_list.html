@@ -3,18 +3,14 @@
 <ul class="row g-3 list-unstyled">
   {{ range .Media }}
   <li class="col-4">
-    <div class="media-item border rounded p-2">
-    <label for="media-{{ .ID }}" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
-      <input type="checkbox" name="attachments[]" value="{{ .ID }}" id="media-{{ .ID }}" class="form-check-input">
-      <div class="media-item-content">
-        <i class="fas fa-file-image"></i>
-        <span>{{ truncate .Name 20 }}</span>
-      </div>
-      <span class="media-item-checkbox" aria-hidden="true">
-        <i class="fas fa-fw fa-check text-primary"></i>
-      </span>  
-      </label>
-    </div>
+    <input type="checkbox" name="attachments[]" value="{{ .ID }}" id="media-{{ .ID }}" class="btn-check">
+    <label for="media-{{ .ID }}"
+      class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
+      data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
+      <i class="fas fa-fw fa-file-image"></i>
+      <span class="d-block">{{ truncate .Name 20 }}</span>
+      <span class="check-badge">&#10003;</span>
+    </label>
   </li>
   {{ end }}
 </ul>
