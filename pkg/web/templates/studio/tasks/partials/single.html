@@ -272,7 +272,7 @@
             </div>
           </div>
           {{ else }}
-            <div id="latestEnvironmentDeployments" hx-get="/v2/tasks/{{ $taskID }}/deployment" hx-trigger="shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
+            <div id="latestEnvironmentDeployments" hx-get="/v2/tasks/{{ $taskID }}/deployment?page_size=1000" hx-trigger="shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
               <div class="d-flex justify-content-center">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
@@ -282,7 +282,7 @@
           {{ end }}
 
           <!-- Release History -->
-          <div id="releaseHistory" hx-get="/v2/tasks/{{ $taskID }}/releases" hx-trigger="shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
+          <div id="releaseHistory" hx-get="/v2/tasks/{{ $taskID }}/releases?page_size=1000" hx-trigger="shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
             <div class="d-flex justify-content-center">
               <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Loading...</span>

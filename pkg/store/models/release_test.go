@@ -78,3 +78,47 @@ func TestReleaseLifecycleHelpers(t *testing.T) {
 	require.True(t, release.IsRetired())
 	require.False(t, release.IsDeployed())
 }
+
+// TestSortReleasesByLiveVersion verifies live releases appear before retired
+// ones, with semantic versions descending within each group.
+func TestSortReleasesByLiveVersion(t *testing.T) {
+	now := time.Now()
+	live := func(version string) *Release {
+		return &Release{
+			Version:    semver.MustParse(version),
+			DeployedOn: sql.NullTime{Time: now, Valid: true},
+		}
+	}
+	retired := func(version string) *Release {
+		return &Release{
+			Version:    semver.MustParse(version),
+			DeployedOn: sql.NullTime{Time: now, Valid: true},
+			RetiredOn:  sql.NullTime{Time: now, Valid: true},
+		}
+	}
+
+	releases := []*Release{
+		retired("1.10.0"),
+		live("1.1.0"),
+		retired("1.2.0"),
+		live("1.10.0"),
+		live("1.2.0"),
+		retired("1.1.0"),
+	}
+	SortReleasesByLiveVersion(releases)
+
+	require.Equal(t, []string{"1.10.0", "1.2.0", "1.1.0", "1.10.0", "1.2.0", "1.1.0"}, []string{
+		releases[0].Version.String(),
+		releases[1].Version.String(),
+		releases[2].Version.String(),
+		releases[3].Version.String(),
+		releases[4].Version.String(),
+		releases[5].Version.String(),
+	})
+	require.True(t, releases[0].IsDeployed())
+	require.True(t, releases[1].IsDeployed())
+	require.True(t, releases[2].IsDeployed())
+	require.True(t, releases[3].IsRetired())
+	require.True(t, releases[4].IsRetired())
+	require.True(t, releases[5].IsRetired())
+}

@@ -273,6 +273,9 @@ func (s *Server) ListTaskReleases(ctx context.Context, c *gin.Context) (herr *er
 		if releases, err = cursor.List(); err != nil {
 			return err
 		}
+		if len(in.OrderBy) == 0 {
+			models.SortReleasesByLiveVersion(releases)
+		}
 		for _, release := range releases {
 			if err = attachReleaseAssociations(tx, release); err != nil {
 				return err

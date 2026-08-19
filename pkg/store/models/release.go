@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"slices"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
@@ -146,6 +147,35 @@ func (r *Release) IsDeployed() bool {
 // IsRetired reports whether the Release has a retirement timestamp.
 func (r *Release) IsRetired() bool {
 	return r != nil && r.RetiredOn.Valid && !r.RetiredOn.Time.IsZero()
+}
+
+// SortReleasesByLiveVersion orders live releases first, then retired (or
+// undeployed) releases, with semantic versions descending within each group.
+func SortReleasesByLiveVersion(releases []*Release) {
+	slices.SortStableFunc(releases, compareReleasesByLiveVersion)
+}
+
+func compareReleasesByLiveVersion(a, b *Release) int {
+	if a == nil || b == nil {
+		switch {
+		case a == b:
+			return 0
+		case a == nil:
+			return 1
+		default:
+			return -1
+		}
+	}
+	if aLive, bLive := a.IsDeployed(), b.IsDeployed(); aLive != bLive {
+		if aLive {
+			return -1
+		}
+		return 1
+	}
+	if c := a.Version.Compare(b.Version); c != 0 {
+		return -c
+	}
+	return 0
 }
 
 // Endpoint returns the Horizon endpoint for the release if it is deployed.
