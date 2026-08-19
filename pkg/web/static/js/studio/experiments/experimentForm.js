@@ -99,6 +99,10 @@ function dismissExperimentCreatedAlert() {
   }, EXPERIMENT_CREATED_ALERT_DISMISS_MS);
 }
 
+document.addEventListener("DOMContentLoaded", () => {
+  dismissExperimentCreatedAlert();
+});
+
 // Handle user selecting/deselecting the "all tools" checkbox in the draft form.
 $(document).on("change", ".allTools", function () {
   const isChecked = this.checked;

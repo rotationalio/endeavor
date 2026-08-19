@@ -736,6 +736,7 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 	var (
 		err          error
 		experimentID ulid.ULID
+		experiment   *models.Experiment
 	)
 
 	// Parse the experiment from the URL path parameters.
@@ -797,6 +798,16 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 		default:
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
+	}
+
+	if experiment, err = s.store.RetrieveExperiment(ctx, experimentID); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
+		c.HTML(http.StatusOK, experimentStatusTemplate, api.NewExperiment(experiment).FormStatusView(api.FormSectionTestCases))
+		return nil
 	}
 
 	c.Status(http.StatusNoContent)
