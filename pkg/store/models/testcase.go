@@ -213,18 +213,6 @@ func (t *TestCaseVersion) Horizon() (out *horizon.Input, err error) {
 		}
 	}
 
-	// TODO: we need to create media grants to send attachments to horizon.
-	if len(t.Attachments) > 0 {
-		out.Attachments = make([]*horizon.Attachment, 0, len(t.Attachments))
-		for _, attachment := range t.Attachments {
-			out.Attachments = append(out.Attachments, &horizon.Attachment{
-				MimeType: attachment.ContentType,
-				Filename: attachment.Name,
-				URL:      attachment.URI,
-			})
-		}
-	}
-
 	return out, nil
 }
 

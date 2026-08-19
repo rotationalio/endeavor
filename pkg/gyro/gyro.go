@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"time"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
@@ -26,6 +27,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -187,6 +189,28 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 	var input *horizon.Input
 	if input, err = etc.TestCaseVersion.Horizon(); err != nil {
 		return runner.generation, err
+	}
+
+	if len(etc.TestCaseVersion.Attachments) > 0 {
+		input.Attachments = make([]*horizon.Attachment, 0, len(etc.TestCaseVersion.Attachments))
+		for _, media := range etc.TestCaseVersion.Attachments {
+			attachment := &horizon.Attachment{
+				MimeType: media.ContentType,
+				Filename: media.Name,
+			}
+
+			// Create the grant URL for the media attachment.
+			// TODO: Should this be configurable?
+			req := mediaserve.IssueRequest{
+				MediaID: media.ID,
+				TTL:     time.Minute * 2,
+				MaxUses: 1,
+			}
+			if attachment.URL, err = mediaserve.Issue(ctx, req); err != nil {
+				return nil, err
+			}
+			input.Attachments = append(input.Attachments, attachment)
+		}
 	}
 
 	// The ExperimentGenerator does not need the result of the horizon run since the
