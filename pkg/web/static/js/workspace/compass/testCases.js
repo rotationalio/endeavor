@@ -20,7 +20,7 @@ function reindexTestCaseItems(pane) {
 
     // Update the element ID, name, and associated label for attribute 
     // to point to the correct test case.
-    ["compass-tc-name-", "compass-tc-context-"].forEach((prefix) => {
+    ["compass-tc-name-", "compass-tc-modality-", "compass-tc-context-"].forEach((prefix) => {
       const el = testCasePane.querySelector(`[id^="${prefix}"]`);
       if (!el) return;
 

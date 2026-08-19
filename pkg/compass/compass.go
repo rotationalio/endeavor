@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/ulid"
 )
 
@@ -112,6 +114,7 @@ type CompassTestCasesResponse struct {
 
 type TestCase struct {
 	Name     string `json:"name"`
+	Modality string `json:"modality,omitempty"`
 	TestCase string `json:"testCase"`
 }
 
@@ -181,6 +184,10 @@ type DeleteMetricResponse struct {
 	Metric int `json:"metric"`
 }
 
+func (tc *TestCase) IsImage() bool {
+	return strings.EqualFold(strings.TrimSpace(tc.Modality), "image")
+}
+
 func (tc *TestCase) Validate() error {
 	if tc.Name == "" {
 		return errors.New("name is required")
@@ -201,7 +208,11 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 	}
 
 	form := &api.TestCaseForm{
-		Title: tc.Name,
+		Title:         tc.Name,
+		InputModality: modality.Text,
+	}
+	if tc.IsImage() {
+		form.InputModality = modality.Text | modality.Image
 	}
 
 	// Infer if this is a JSON object or a plain text string.
