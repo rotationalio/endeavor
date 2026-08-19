@@ -1,0 +1,11 @@
+{{ if mod4 .Count }}
+<section id="loadPoll">
+  <h2>Load Polling</h2>
+  <p class="text-muted">Polling stopped.</p>
+</section>
+{{ else }}
+<section id="loadPoll" hx-get="/poll/load" hx-trigger="load delay:2s" hx-swap="outerHTML">
+  <h2>Load Polling</h2>
+  <p>The count is currently <strong>{{ .Count }}</strong>.</p>
+</section>
+{{ end }}

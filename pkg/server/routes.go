@@ -604,6 +604,14 @@ func (s *Server) setupRoutes() (err error) {
 	s.router.Any("/v1", s.disabledV1Handler)
 	s.router.Any("/v1/*path", s.disabledV1Handler)
 
+	// TODO: this should not have been merged in.
+	dbug := s.router.Group("", authenticate)
+	{
+		dbug.GET("/poll", Poll)
+		dbug.GET("/poll/htmx", Handler("ui.debug.htmxPoll", HTMXPoll()))
+		dbug.GET("/poll/load", Handler("ui.debug.loadPoll", HTMXLoadPoll()))
+	}
+
 	return nil
 }
 

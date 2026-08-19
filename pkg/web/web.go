@@ -193,6 +193,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"titlecase":            titlecase,
 			"truncate":             truncate,
 			"uppercase":            uppercase,
+			"mod4":                 mod4,
 		}
 	}
 	return r.funcs
@@ -699,4 +700,9 @@ func highlight(s string) template.HTML {
 		return template.HTML(html.EscapeString(s))
 	}
 	return template.HTML(buf.String())
+}
+
+// mod4 returns true if the number is divisible by 4.
+func mod4(n uint64) bool {
+	return n%4 == 0
 }

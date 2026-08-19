@@ -1,0 +1,26 @@
+{{ template "admin.html" . }}
+{{ define "content" }}
+<div class="row mb-3">
+  <div class="col-12 col-xl-auto order-1 order-xl-1">
+    <h1>HTMX Polling</h1>
+    <p class="fs-4 text-muted">Demonstrates HTMX polling with 286 cancellation and load polling.</p>
+  </div>
+</div>
+
+<!-- HTMX Poll -->
+<section id="htmxPoll" hx-get="/poll/htmx" hx-trigger="load, every 2s" hw-swap="innerHTML">
+  <div class="d-flex justify-content-center">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+</section>
+
+<!-- Load Poll -->
+<section id="loadPoll" hx-get="/poll/load" hx-trigger="load delay:2s" hx-swap="outerHTML">
+  <h2>Load Polling</h2>
+  <p>The count is currently <strong>unknown</strong>.</p>
+</section>
+
+
+{{ end }}
