@@ -98,6 +98,9 @@ type GenerateTestCasesRequest struct {
 }
 
 type CreateCompassTestCasesRequest struct {
+	Domain          string                             `json:"domain"`
+	Document        string                             `json:"document"`
+	Task0           BusinessCase                       `json:"task0"`
 	TestCasesGroups []*CreateCompassTestCasesTaskGroup `json:"test_cases"` // A list of test cases per task.
 }
 
@@ -121,6 +124,16 @@ type TestCase struct {
 type GenerateTestCasesResponse struct {
 	TestCases []TestCase `json:"test_cases"`
 	Pane      int        `json:"pane"`
+}
+
+// GenerateImageRequest is the context for the Compass image-generation task.
+type GenerateImageRequest struct {
+	Domain   string       `json:"domain"`
+	Document string       `json:"document"`
+	Task0    BusinessCase `json:"task0"`
+	Task1    Task         `json:"task1"`
+	Name     string       `json:"name"`
+	Prompt   string       `json:"prompt"`
 }
 
 type GenerateExperimentsRequest struct {
@@ -186,6 +199,25 @@ type DeleteMetricResponse struct {
 
 func (tc *TestCase) IsImage() bool {
 	return strings.EqualFold(strings.TrimSpace(tc.Modality), "image")
+}
+
+// HorizonContext maps the image-generation request onto the Compass task's
+// prompt template variables (domain, document, task0, task1, name, prompt).
+func (in *GenerateImageRequest) HorizonContext() (map[string]any, error) {
+	if in == nil {
+		return nil, errors.New("image generation request is required")
+	}
+
+	data, err := json.Marshal(in)
+	if err != nil {
+		return nil, err
+	}
+
+	var ctx map[string]any
+	if err = json.Unmarshal(data, &ctx); err != nil {
+		return nil, err
+	}
+	return ctx, nil
 }
 
 func (tc *TestCase) Validate() error {

@@ -126,9 +126,12 @@ var (
 	ErrUnknownComputedMetric = errors.New("unknown computed metric")
 
 	// Gyro errors
-	ErrGyroNotInitialized      = errors.New("gyro has not been initialized")
-	ErrCannotExecuteExperiment = errors.New("missing required resources to execute experiment")
-	ErrNoReleaseID             = errors.New("a non-zero release id is required")
+	ErrGyroNotInitialized        = errors.New("gyro has not been initialized")
+	ErrCannotExecuteExperiment   = errors.New("missing required resources to execute experiment")
+	ErrCompassImageTaskNotLoaded = errors.New("compass image generation task is not loaded")
+	ErrCompassImageBlobStore     = errors.New("blob store is required to persist generated images")
+	ErrNoGeneratedImage          = errors.New("image generation returned no image")
+	ErrNoReleaseID               = errors.New("a non-zero release id is required")
 
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")

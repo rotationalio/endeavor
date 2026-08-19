@@ -35,6 +35,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
@@ -669,6 +670,10 @@ func (s *Server) reloadHorizonLoaderRoutes() (err error) {
 	// Build a dispatch map of normalized routes to their corresponding handlers.
 	routes := make(map[string]horizon.Handler)
 	for _, handler := range handlers {
+		task := handler.Task()
+		if task.Slug == "image-generation" {
+			gyro.SetImageGenerationTask(&task)
+		}
 		for route := range handler.Routes() {
 			routes[normalizeHorizonRoute(route)] = handler
 		}

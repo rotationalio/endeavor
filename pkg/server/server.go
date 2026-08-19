@@ -156,6 +156,7 @@ func New() (s *Server, err error) {
 	if err = gyro.Init(s.store); err != nil {
 		return nil, fmt.Errorf("gyro init: %w", err)
 	}
+	gyro.SetBlobStore(s.blobs)
 
 	// Configure the gin router if enabled
 	gin.SetMode(s.conf.Mode)

@@ -206,20 +206,33 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 	// TODO: Action log for explainability and traceability including all requests and responses.
 	// TODO: Handle attachments and mime type better.
 	// TODO: Identify the params that were actually used by the LLM and add them to the result.
-	if len(response.Output) == 0 {
+	result.Attachments = response.Attachments
+	if len(response.Output) == 0 && len(response.Attachments) == 0 {
 		return nil, errors.ErrNoModelOutput
 	}
 
 	// TODO: Handle multiple outputs better.
 	// TODO: Better type handling and JSON handling for output content.
-	output := response.Output[0]
-	if task.Output.MimeType == media.ApplicationJSON || task.Output.MimeType == media.ApplicationSchemaJSON {
-		// TODO: Handle output strings that have markdown backticks e.g. ```json
-		result.MimeType = media.ApplicationJSON
-		result.Output = json.RawMessage(output.Content)
+	if task.Output != nil && task.Output.MimeType.IsImage() {
+		result.MimeType = task.Output.MimeType
+		if len(response.Attachments) > 0 && !response.Attachments[0].MimeType.IsUnknown() {
+			result.MimeType = response.Attachments[0].MimeType
+		}
+		if len(response.Output) > 0 {
+			result.Output = response.Output[0].Content
+		}
+	} else if len(response.Output) == 0 {
+		return nil, errors.ErrNoModelOutput
 	} else {
-		result.MimeType = media.TextPlain
-		result.Output = output.Content
+		output := response.Output[0]
+		if task.Output != nil && (task.Output.MimeType == media.ApplicationJSON || task.Output.MimeType == media.ApplicationSchemaJSON) {
+			// TODO: Handle output strings that have markdown backticks e.g. ```json
+			result.MimeType = media.ApplicationJSON
+			result.Output = json.RawMessage(output.Content)
+		} else {
+			result.MimeType = media.TextPlain
+			result.Output = output.Content
+		}
 	}
 
 	result.Usage = response.Usage

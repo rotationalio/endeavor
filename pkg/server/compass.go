@@ -24,6 +24,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 const (
@@ -411,6 +412,11 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 		}
 
 		distinctTasks := make([]*models.Task, 0, len(in.TestCasesGroups))
+		imageJobs := make([]*gyro.CompassImageGeneration, 0)
+		var createdBy ulid.NullULID
+		if userID, uerr := userFromClaims(c); uerr == nil {
+			createdBy = ulid.NullULID{ULID: userID, Valid: true}
+		}
 
 		// Create test cases in the database
 		if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
@@ -434,13 +440,28 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 					}
 
 					var tv *models.TestCaseVersion
-					var tc *models.TestCase
-					if tc, tv, err = form.Models(); err != nil {
+					var model *models.TestCase
+					if model, tv, err = form.Models(); err != nil {
 						return api.Error(http.StatusInternalServerError, err, "could not convert test case data")
 					}
 
-					if err = tx.CreateCompassTestCase(g.TaskID, tc, tv); err != nil {
+					if err = tx.CreateCompassTestCase(g.TaskID, model, tv); err != nil {
 						return err
+					}
+
+					if tc.IsImage() {
+						imageJobs = append(imageJobs, &gyro.CompassImageGeneration{
+							TestCaseVersionID: tv.ID,
+							CreatedBy:         createdBy,
+							Request: compass.GenerateImageRequest{
+								Domain:   in.Domain,
+								Document: in.Document,
+								Task0:    in.Task0,
+								Task1:    compassTaskFromModel(dbTask),
+								Name:     tc.Name,
+								Prompt:   tc.TestCase,
+							},
+						})
 					}
 				}
 			}
@@ -452,6 +473,16 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 			default:
 				return s.ReplyStoreError(err, resource.TestCase)
 			}
+		}
+
+		if gyro.ImageGenerationReady() {
+			for _, job := range imageJobs {
+				if err = gyro.EnqueueCompassImage(ctx, job); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not schedule test case image generation")
+				}
+			}
+		} else if len(imageJobs) > 0 {
+			rlog.Warn("skipping compass image generation; image task or blob store is not ready")
 		}
 
 		// Build the task list for the experiments partial. Metrics are loaded per task so
@@ -762,5 +793,30 @@ func cloneMetricPtrs(src []*api.Metric) []*api.Metric {
 	}
 	out := make([]*api.Metric, len(src))
 	copy(out, src)
+	return out
+}
+
+func compassTaskFromModel(task *models.Task) compass.Task {
+	if task == nil {
+		return compass.Task{}
+	}
+	out := compass.Task{
+		Task:            task.Name,
+		TaskDescription: task.Description.String,
+	}
+	if len(task.Metrics) == 0 {
+		return out
+	}
+	out.Metrics = make([]compass.Metric, 0, len(task.Metrics))
+	for _, metric := range task.Metrics {
+		if metric == nil {
+			continue
+		}
+		out.Metrics = append(out.Metrics, compass.Metric{
+			Name:        metric.Name,
+			Description: metric.Description.String,
+			Scoring:     metric.Scoring.String(),
+		})
+	}
 	return out
 }

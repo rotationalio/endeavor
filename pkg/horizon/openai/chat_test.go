@@ -218,3 +218,25 @@ func TestChatIntegration(t *testing.T) {
 		require.NoError(t, err)
 	})
 }
+
+func TestChatCompletionsBodyImageOutput(t *testing.T) {
+	body, err := openai.ChatCompletionsBody(&horizon.Request{
+		Model: "google/gemini-2.5-flash-image",
+		Input: []horizon.Message{{Role: horizon.RoleUser, Content: "draw a cat"}},
+		OutputSchema: &horizon.Schema{
+			Name:     "image-generation",
+			MimeType: media.ImagePNG,
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{"image", "text"}, body.Modalities)
+	require.Nil(t, body.ResponseFormat.OfText)
+
+	encoded, err := json.Marshal(body)
+	require.NoError(t, err)
+	var payload map[string]any
+	require.NoError(t, json.Unmarshal(encoded, &payload))
+	_, hasResponseFormat := payload["response_format"]
+	require.False(t, hasResponseFormat)
+	require.Equal(t, []any{"image", "text"}, payload["modalities"])
+}

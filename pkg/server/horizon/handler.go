@@ -185,10 +185,18 @@ func (h Handler) Handle(c *gin.Context) {
 
 	// Return the output based on the MIME type
 	// TODO: handle other mime types and better mime handling
-	switch result.MimeType {
-	case media.TextPlain:
+	switch {
+	case result.MimeType.IsImage():
+		out := gin.H{}
+		if len(result.Attachments) > 0 && result.Attachments[0] != nil {
+			out["url"] = result.Attachments[0].URL
+			out["filename"] = result.Attachments[0].Filename
+			out["media_type"] = result.Attachments[0].MimeType.String()
+		}
+		c.JSON(http.StatusOK, out)
+	case result.MimeType == media.TextPlain:
 		c.String(http.StatusOK, result.Output.(string))
-	case media.ApplicationJSON:
+	case result.MimeType == media.ApplicationJSON:
 		c.JSON(http.StatusOK, result.Output)
 	default:
 		c.JSON(http.StatusInternalServerError, api.Reply{Success: false, Error: "unsupported output mime type"})
@@ -211,4 +219,9 @@ func joinURI(parts ...string) string {
 		}
 	}
 	return sb.String()
+}
+
+// Task returns a copy of the handler's Horizon task definition.
+func (h Handler) Task() horizon.Task {
+	return h.task
 }

@@ -173,7 +173,12 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 		return body, err
 	}
 
-	if body.ResponseFormat, err = ChatCompletionsResponseFormat(req.OutputSchema); err != nil {
+	// Image-output models (for example OpenRouter Gemini image) need the
+	// modalities field so the provider returns generated images. Do not send
+	// response_format; image models typically reject type=text.
+	if req.OutputSchema != nil && req.OutputSchema.MimeType.IsImage() {
+		body.Modalities = []string{"image", "text"}
+	} else if body.ResponseFormat, err = ChatCompletionsResponseFormat(req.OutputSchema); err != nil {
 		return body, err
 	}
 
@@ -386,7 +391,12 @@ func readAttachmentBytes(location string) ([]byte, error) {
 // application/schema+json. A schema is only added to the request if the mime
 // type is application/schema+json.
 func ChatCompletionsResponseFormat(schema *horizon.Schema) (format openai.ChatCompletionNewParamsResponseFormatUnion, err error) {
-	// If the schema is nil, or plain text is requested, return text output format by default.
+	// Image output uses chat completions attachments, not a response_format.
+	// If the schema is nil or plain text, return text output format by default.
+	if schema != nil && schema.MimeType.IsImage() {
+		return format, nil
+	}
+
 	if schema == nil || schema.MimeType.IsUnknown() || schema.MimeType == media.TextPlain {
 		return openai.ChatCompletionNewParamsResponseFormatUnion{
 			OfText: &shared.ResponseFormatTextParam{},

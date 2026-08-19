@@ -51,15 +51,38 @@ func ParseImageList(data []byte) ([]*horizon.Attachment, error) {
 }
 
 func chatCompletionImageAttachments(msg openai.ChatCompletionMessage) ([]*horizon.Attachment, error) {
-	field, ok := msg.JSON.ExtraFields["images"]
-	if !ok {
-		return nil, nil
+	if field, ok := msg.JSON.ExtraFields["images"]; ok {
+		raw := strings.TrimSpace(field.Raw())
+		if raw != "" && raw != "null" {
+			images, err := ParseImageList([]byte(raw))
+			if err != nil {
+				return nil, err
+			}
+			if len(images) > 0 {
+				return images, nil
+			}
+		}
 	}
-	raw := strings.TrimSpace(field.Raw())
-	if raw == "" || raw == "null" {
-		return nil, nil
+
+	if raw := strings.TrimSpace(msg.RawJSON()); raw != "" {
+		var envelope struct {
+			Images json.RawMessage `json:"images"`
+		}
+		if err := json.Unmarshal([]byte(raw), &envelope); err == nil && len(envelope.Images) > 0 && string(envelope.Images) != "null" {
+			images, err := ParseImageList(envelope.Images)
+			if err != nil {
+				return nil, err
+			}
+			if len(images) > 0 {
+				return images, nil
+			}
+		}
 	}
-	return ParseImageList([]byte(raw))
+
+	if att := attachmentFromEmbeddedDataURL(msg.Content); att != nil {
+		return []*horizon.Attachment{att}, nil
+	}
+	return nil, nil
 }
 
 func imageOutputAttachment(item imageOutput, index int) (*horizon.Attachment, error) {
@@ -78,6 +101,22 @@ func imageOutputAttachment(item imageOutput, index int) (*horizon.Attachment, er
 	default:
 		return nil, nil
 	}
+}
+
+func attachmentFromEmbeddedDataURL(content string) *horizon.Attachment {
+	idx := strings.Index(content, "data:image/")
+	if idx < 0 {
+		return nil
+	}
+	raw := content[idx:]
+	if end := strings.IndexAny(raw, " \t\n\r\"')>`"); end > 0 {
+		raw = raw[:end]
+	}
+	att, err := attachmentFromDataURL(raw, "", 0)
+	if err != nil {
+		return nil
+	}
+	return att
 }
 
 func attachmentFromDataURL(raw, mediaType string, index int) (*horizon.Attachment, error) {

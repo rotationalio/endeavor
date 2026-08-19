@@ -15,6 +15,7 @@ type Result struct {
 	Usage        Usage
 	LLM          Model
 	Output       any
+	Attachments  []*Attachment
 	MimeType     media.Type
 	Capabilities Capabilities
 	Actions      Actions

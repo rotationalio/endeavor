@@ -3,11 +3,14 @@ package gyro_test
 import (
 	"context"
 	stderrors "errors"
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
+	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/compass"
 	endeavorconfig "go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -18,12 +21,16 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clientconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
 )
@@ -132,6 +139,73 @@ func (s *experimentGenerationSuite) TestDuplicateGenerationTaskIsIgnored() {
 	s.Require().NoError(err)
 	s.Require().Equal(int64(101), association.RadishID.Int64)
 	s.Require().Equal(generationID, association.GenerationID.ULID)
+	inference.AssertCalled(s.T(), mock.Generate, 1)
+}
+
+func (s *experimentGenerationSuite) TestCompassImageGenerationPersistsMedia() {
+	ctx := s.Context()
+	provider := s.createMockProvider(ctx)
+	inference := s.createMockInference(provider)
+
+	const dataURL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+	inference.OnGenerate = func(_ context.Context, request *horizon.Request) (*horizon.Response, error) {
+		s.Require().Equal("fixture-model", request.Model)
+		s.Require().Contains(request.Input[len(request.Input)-1].Content, "a warehouse aisle")
+		return &horizon.Response{
+			Model: "fixture-model",
+			Attachments: []*horizon.Attachment{{
+				MimeType: hmedia.ImagePNG,
+				Filename: "image-0.png",
+				URL:      dataURL,
+			}},
+		}, nil
+	}
+
+	blobStore := blobmock.New()
+	blobStore.OnPut = func(_ context.Context, src io.Reader) (string, error) {
+		data, err := io.ReadAll(src)
+		s.Require().NoError(err)
+		s.Require().NotEmpty(data)
+		return "file://compass-image.png", nil
+	}
+
+	imageTask := &horizon.Task{
+		Slug: "image-generation",
+		Modalities: &horizon.Modalities{
+			Input:   modality.Text,
+			Output:  modality.Image,
+			Context: hmedia.ApplicationJSON,
+		},
+		Output: &horizon.Schema{Name: "image-generation", MimeType: hmedia.ImagePNG},
+		Model:  horizon.Model{Slug: "fixture-model"},
+		Prompts: horizon.Prompts{{
+			Index:    0,
+			Role:     horizon.RoleUser,
+			Renderer: render.Go,
+			Template: "{{ .prompt }}",
+		}},
+	}
+
+	err := gyro.RunImageGeneratorForTest(ctx, s.Store, blobStore, imageTask, 1, 1, gyro.CompassImageGeneration{
+		TestCaseVersionID: storesuite.TestCaseVersionID,
+		Request: compass.GenerateImageRequest{
+			Domain: "logistics",
+			Name:   "Warehouse photo",
+			Prompt: "a warehouse aisle",
+		},
+	})
+	s.Require().NoError(err)
+
+	attachments, err := s.Store.ListTestCaseAttachments(ctx, filter.Where("test_case_version_id", filter.Eq, storesuite.TestCaseVersionID))
+	s.Require().NoError(err)
+	s.Require().Len(attachments, 1)
+
+	mediaRow, err := s.Store.RetrieveMedia(ctx, attachments[0].MediaID)
+	s.Require().NoError(err)
+	s.Require().Equal("image-0.png", mediaRow.Name)
+	s.Require().Equal("file://compass-image.png", mediaRow.URI)
+	s.Require().Equal(hmedia.ImagePNG, mediaRow.ContentType)
+	s.Require().Equal("fixture-model", mediaRow.GeneratedBy.String)
 	inference.AssertCalled(s.T(), mock.Generate, 1)
 }
 

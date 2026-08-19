@@ -18,6 +18,7 @@
 <div id="compass-content" data-step-index="3">
   <form id="compass-testcases-form" class="compass-testcases-form"
     hx-post="/v2/compass/testcases/batch"
+    hx-include="#compass-shared-context"
     hx-ext="form-json"
     hx-disabled-elt="#compass-testcases-submit" hx-target="#compass-content" hx-swap="outerHTML">
     <section class="mb-4 text-center">

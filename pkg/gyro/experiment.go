@@ -242,5 +242,13 @@ func registerWorkers() {
 				slog.Any("err", err),
 			)
 		}
+
+		if err := daikon.Register(&ImageGenerator{}); err != nil {
+			rlog.FatalAttrs(
+				context.Background(),
+				"failed to register compass image generation worker",
+				slog.Any("err", err),
+			)
+		}
 	})
 }

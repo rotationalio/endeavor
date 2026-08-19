@@ -21,6 +21,7 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
@@ -60,6 +61,38 @@ func Init(db *store.Store) error {
 	// Register the gyro task workers (note this will happen the first call using sync.Once)
 	registerWorkers()
 	return nil
+}
+
+// SetBlobStore attaches the blob store used to persist generated images.
+func SetBlobStore(store blobs.Store) {
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
+	if gyro != nil {
+		gyro.blobs = store
+	}
+}
+
+// SetImageGenerationTask stores the Compass image-generation Horizon task used
+// by background test-case image jobs.
+func SetImageGenerationTask(task *horizon.Task) {
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
+	if gyro == nil {
+		return
+	}
+	if task == nil {
+		gyro.imageTask = nil
+		return
+	}
+	copy := *task
+	gyro.imageTask = &copy
+}
+
+// ImageGenerationReady reports whether Compass image generation can be queued.
+func ImageGenerationReady() bool {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+	return gyro != nil && gyro.imageTask != nil && gyro.blobs != nil
 }
 
 // Shutdown clears the gyro singleton and resets its task worker registration so a
@@ -127,7 +160,9 @@ func GenerationTitle(ctx context.Context) string {
 // handling functionality. It can be tested directory or used through the gyro package
 // level variables if initialized correctly.
 type Gyro struct {
-	db *store.Store
+	db        *store.Store
+	blobs     blobs.Store
+	imageTask *horizon.Task
 }
 
 // Execute the Horizon task against the input using the gyro runner.
