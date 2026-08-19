@@ -55,13 +55,11 @@ func (p ProviderType) SupportedAPITypes() []APIType {
 	case ProviderTypeMock:
 		// Mock provider supports all API types, even if not all are implemented.
 		return []APIType{
-			APITypeOpenAIChatCompletions,
 			APITypeOpenAIResponses,
+			APITypeOpenAIChatCompletions,
 		}
-	case ProviderTypeOpenAI, ProviderTypeOpenAICompatible:
-		return []APIType{APITypeOpenAIChatCompletions}
-	case ProviderTypeOpenRouter:
-		return []APIType{APITypeOpenAIChatCompletions}
+	case ProviderTypeOpenAI, ProviderTypeOpenAICompatible, ProviderTypeOpenRouter:
+		return []APIType{APITypeOpenAIResponses, APITypeOpenAIChatCompletions}
 	default:
 		return []APIType{APITypeUnknown}
 	}

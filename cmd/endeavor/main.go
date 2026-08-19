@@ -231,7 +231,7 @@ func main() {
 							&cli.StringFlag{Name: "description", Usage: "provider description"},
 							&cli.StringFlag{Name: "endpoint", Usage: "provider API endpoint URL"},
 							&cli.StringFlag{Name: "catalog-url", Aliases: []string{"catalog_url"}, Usage: "provider catalog URL"},
-							&cli.StringFlag{Name: "api-type", Aliases: []string{"api_type"}, Usage: "provider API type (e.g. oai_completions)"},
+							&cli.StringFlag{Name: "api-type", Aliases: []string{"api_type"}, Usage: "provider API type (e.g. oai_responses)"},
 							&cli.StringFlag{Name: "api-key", Aliases: []string{"api_key"}, Usage: "the provider API key (auth type inferred as api_key)"},
 							&cli.StringFlag{Name: "openrouter", Aliases: []string{"or"}, Usage: "creates an OpenRouter provider row using this API key (ignores other options and uses OpenRouter defaults for all other fields"},
 						},

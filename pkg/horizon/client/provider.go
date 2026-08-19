@@ -142,9 +142,9 @@ func newInference(conf config.Provider) (Inference, error) {
 	switch conf.APIType {
 	case types.APITypeMock:
 		return mock.NewInference(), nil
-	case types.APITypeOpenAIChatCompletions:
-		return openai.NewChatCompletions(conf)
-	case types.APITypeOpenAIResponses:
+	case types.APITypeOpenAIResponses, types.APITypeOpenAIChatCompletions:
+		// Chat Completions is retained as a stored API type for compatibility, but
+		// inference uses the Responses API.
 		return openai.NewResponses(conf)
 	default:
 		return nil, errors.ErrUnsupportedAPIType
