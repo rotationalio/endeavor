@@ -356,6 +356,25 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
 		}
 
+		var mediaRows []*models.Media
+		if mediaRows, err = s.store.ListMedia(ctx, filter.New()); err != nil {
+			return s.ReplyStoreError(err, resource.Media)
+		}
+		in.Media = make([]compass.MediaOption, 0, len(mediaRows))
+		for _, m := range mediaRows {
+			if m == nil {
+				continue
+			}
+			opt := compass.MediaOption{Name: m.Name}
+			if m.Description.Valid {
+				opt.Description = m.Description.String
+			}
+			if ct := m.ContentType.String(); ct != "" {
+				opt.ContentType = ct
+			}
+			in.Media = append(in.Media, opt)
+		}
+
 		if out, err = s.compass.GenerateTestCases(compassRequestContext(c), in); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
 		}

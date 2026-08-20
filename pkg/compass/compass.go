@@ -89,10 +89,18 @@ type CompassTasksAndMetricsResponse struct {
 }
 
 type GenerateTestCasesRequest struct {
-	Domain   string       `json:"domain"`
-	Document string       `json:"document"`
-	Task0    BusinessCase `json:"task0"`
-	Task1    Task         `json:"task1"`
+	Domain   string        `json:"domain"`
+	Document string        `json:"document"`
+	Task0    BusinessCase  `json:"task0"`
+	Task1    Task          `json:"task1"`
+	Media    []MediaOption `json:"media"`
+}
+
+// MediaOption is a selectable media artifact for test-case generation.
+type MediaOption struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitzero"`
+	ContentType string `json:"content_type,omitzero"`
 }
 
 type CreateCompassTestCasesRequest struct {
@@ -111,8 +119,10 @@ type CompassTestCasesResponse struct {
 }
 
 type TestCase struct {
-	Name     string `json:"name"`
-	TestCase string `json:"testCase"`
+	Name       string   `json:"name"`
+	TestCase   string   `json:"testCase"`
+	Modalities []string `json:"modalities"`
+	Media      []string `json:"media"`
 }
 
 type GenerateTestCasesResponse struct {
