@@ -347,7 +347,7 @@ func applyProviderTypeDefaults(
 
 	// Fallback defaults that currently apply to all provider types.
 	if apiTypeRaw == "" {
-		apiTypeRaw = types.APITypeOpenAIResponses.String()
+		apiTypeRaw = types.APITypeOpenAIChatCompletions.String()
 	}
 
 	return endpoint, catalogURL, apiTypeRaw
