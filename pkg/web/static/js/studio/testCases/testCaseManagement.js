@@ -1,5 +1,5 @@
-import { formValidation, enableSelect2Validation } from "../main.js";
-import { initializeSelect2 } from "../ui/select2.js";
+import { formValidation, enableSelect2Validation } from "../../main.js";
+import { initializeSelect2 } from "../../ui/select2.js";
 import { initializeTestCasesTable } from "./datatables.js";
 
 function activeTestCaseTaskID() {
@@ -43,11 +43,11 @@ document.addEventListener("htmx:beforeRequest", (event) => {
 
 htmx.onLoad((content) => {
   initializeTestCasesTable(content);
-  initializeSelect2(content);
+  initializeSelect2(content, { allowClear: true });
 });
 
 document.getElementById("createTestCaseModal")?.addEventListener("shown.bs.modal", function () {
-  initializeSelect2(this);
+  initializeSelect2(this, { allowClear: true });
   syncTestCaseTaskID();
 });
 

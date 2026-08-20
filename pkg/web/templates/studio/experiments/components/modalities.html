@@ -1,9 +1,10 @@
 {{ define "modalities" }}
 <option value="text" {{ if .IsText }}selected{{ end }}>Text</option>
-{{/* <option value="image" {{ if .IsImage }}selected{{ end }}>Image</option>
-<option value="audio" {{ if .IsAudio }}selected{{ end }}>Audio</option>
-<option value="video" {{ if .IsVideo }}selected{{ end }}>Video</option>
+<option value="image" {{ if .IsImage }}selected{{ end }}>Image</option>
 <option value="document" {{ if .IsDocument }}selected{{ end }}>Document</option>
+<option value="audio" {{ if .IsAudio }}selected{{ end }}>Audio</option>
+{{/*
+<option value="video" {{ if .IsVideo }}selected{{ end }}>Video</option>
 <option value="spatial" {{ if .IsSpatial }}selected{{ end }}>Spatial</option>
 <option value="timeseries" {{ if .IsTimeSeries }}selected{{ end }}>Time Series</option>
 <option value="robotic" {{ if .IsRobotic }}selected{{ end }}>Robotic</option>

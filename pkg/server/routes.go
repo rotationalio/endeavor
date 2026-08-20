@@ -439,6 +439,7 @@ func (s *Server) setupRoutes() (err error) {
 		media := v2a.Group("/media")
 		{
 			media.GET("", Handler("api.v2.listMedia", s.ListMedia(mediaListTemplate)))
+			media.GET("/testcases", htmx.Only, Handler("api.v2.listMediaTestCases", s.ListMedia(mediaTestCasesTemplate)))
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
 			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
 			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate)))
