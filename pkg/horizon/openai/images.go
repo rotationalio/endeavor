@@ -56,7 +56,7 @@ func (ic *ImagesClient) Generate(ctx context.Context, req *horizon.Request) (out
 
 	// TODO: Better handling of the Usage data, just collecting simple info right now.
 	out = &horizon.Response{
-		Model: req.Model,
+		Model: req.Model, // Images responses do not include a model field.
 		Usage: horizon.Usage{
 			InputTokens:  resp.Usage.InputTokens,
 			OutputTokens: resp.Usage.OutputTokens,
@@ -75,6 +75,7 @@ func (ic *ImagesClient) Generate(ctx context.Context, req *horizon.Request) (out
 		}
 	}
 
+	// Update the metadata of the response.
 	out.Meta.PutString("background", resp.Background)
 	out.Meta.PutString("output_format", resp.OutputFormat)
 	out.Meta.PutString("quality", resp.Quality)
@@ -99,7 +100,7 @@ func (ic *ImagesClient) Generate(ctx context.Context, req *horizon.Request) (out
 		out.Attachments = append(out.Attachments, attachment)
 
 		msg := horizon.Output{
-			Role:    horizon.RoleAssistant,
+			Role:    horizon.RoleAssistant, // Always assistant role for image generations.
 			Type:    horizon.OutputImageGeneration,
 			Content: image.RevisedPrompt,
 			Meta:    make(horizon.Meta),
@@ -112,7 +113,7 @@ func (ic *ImagesClient) Generate(ctx context.Context, req *horizon.Request) (out
 	return out, nil
 }
 
-// Create an openai.ImageGenerateParams body from a horizon.Request.
+// Create a openai.ImageGenerateParams body from a horizon.Request.
 //
 // Handling notes follow.
 //
@@ -125,20 +126,14 @@ func (ic *ImagesClient) Generate(ctx context.Context, req *horizon.Request) (out
 //
 // NOTE: we have to keep this function up to date with any OpenAI API changes.
 func ImagesBody(req *horizon.Request) (body openai.ImageGenerateParams, err error) {
-	if len(req.Attachments) > 0 {
-		return body, ErrImageAttachments
-	}
-
-	var prompt string
-	if prompt, err = ImagesPrompt(req.Input); err != nil {
-		return body, err
-	}
-
 	body = openai.ImageGenerateParams{
 		Model:          openai.ImageModel(req.Model),
-		Prompt:         prompt,
 		N:              openai.Int(1), // In an Endeavor context, we only ever want a single generation.
 		ResponseFormat: openai.ImageGenerateParamsResponseFormatB64JSON,
+	}
+
+	if body.Prompt, err = ImagesMessages(req.Input, req.Attachments); err != nil {
+		return body, err
 	}
 
 	// If there are no parameters on the request, return the body as is.
@@ -146,6 +141,7 @@ func ImagesBody(req *horizon.Request) (body openai.ImageGenerateParams, err erro
 		return body, nil
 	}
 
+	// Handle all of the parameters on the request.
 	if size, ok := req.Params.Size(); ok {
 		body.Size = openai.ImageGenerateParamsSize(size)
 	}
@@ -177,10 +173,14 @@ func ImagesBody(req *horizon.Request) (body openai.ImageGenerateParams, err erro
 	return body, nil
 }
 
-// Creates a single Images API prompt from a list of Horizon messages.
-// System, developer, and user contents are concatenated in order. Tool and
-// function roles are not supported for dedicated image generation.
-func ImagesPrompt(in []horizon.Message) (prompt string, err error) {
+// Creates an OpenAI Images prompt from a list of Horizon messages.
+//
+// NOTE: tool and function roles are not supported for dedicated image generation.
+func ImagesMessages(in []horizon.Message, attachments []*horizon.Attachment) (prompt string, err error) {
+	if err = ImagesAttachments(attachments); err != nil {
+		return "", err
+	}
+
 	parts := make([]string, 0, len(in))
 	for _, msg := range in {
 		switch msg.Role {
@@ -201,6 +201,15 @@ func ImagesPrompt(in []horizon.Message) (prompt string, err error) {
 		return "", ErrEmptyImagePrompt
 	}
 	return prompt, nil
+}
+
+// Convert Horizon attachments to OpenAI Images request inputs.
+// Image-to-image edits use a separate API and are not yet supported.
+func ImagesAttachments(attachments []*horizon.Attachment) error {
+	if len(attachments) > 0 {
+		return ErrImageAttachments
+	}
+	return nil
 }
 
 // Converts an Images API output format to a Horizon media type.

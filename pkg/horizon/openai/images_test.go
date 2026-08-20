@@ -18,10 +18,10 @@ import (
 )
 
 // Set this variable to an available image model that will allow the tests to pass.
-const openrouterImageModel = "black-forest-labs/flux.2-flex"
+const openrouterImageModel = "google/gemini-3.1-flash-image"
 
 func TestImagesBody(t *testing.T) {
-	t.Run("PromptAndParams", func(t *testing.T) {
+	t.Run("MessagesAndParams", func(t *testing.T) {
 		req := &horizon.Request{
 			Model: "gpt-image-2",
 			Input: []horizon.Message{
@@ -93,14 +93,32 @@ func TestImagesBody(t *testing.T) {
 	})
 }
 
-func TestImagesPrompt(t *testing.T) {
-	prompt, err := openai.ImagesPrompt([]horizon.Message{
+func TestImagesMessages(t *testing.T) {
+	prompt, err := openai.ImagesMessages([]horizon.Message{
 		{Role: horizon.RoleSystem, Content: "You are an illustrator."},
 		{Role: horizon.RoleAssistant, Content: "What should I draw?"},
 		{Role: horizon.RoleUser, Content: "A red panda astronaut."},
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.Equal(t, "You are an illustrator.\n\nA red panda astronaut.", prompt)
+}
+
+func TestImagesAttachments(t *testing.T) {
+	t.Run("None", func(t *testing.T) {
+		require.NoError(t, openai.ImagesAttachments(nil))
+		require.NoError(t, openai.ImagesAttachments([]*horizon.Attachment{}))
+	})
+
+	t.Run("Unsupported", func(t *testing.T) {
+		err := openai.ImagesAttachments([]*horizon.Attachment{
+			{
+				MimeType: media.ImagePNG,
+				Filename: "ref.png",
+				URL:      "https://example.com/ref.png",
+			},
+		})
+		require.ErrorIs(t, err, openai.ErrImageAttachments)
+	})
 }
 
 func TestImagesIntegration(t *testing.T) {
