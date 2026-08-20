@@ -16,6 +16,7 @@ import (
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
@@ -57,39 +58,41 @@ type V1ArchiveData struct {
 
 // V2TranslatedData is the translated v2 data bundle ready for insertion.
 type V2TranslatedData struct {
-	Agents              []*v2models.Agent
-	BAOs                []*v2models.BAO
-	CofferKeys          []*v2models.CofferKey
-	CofferSecrets       []*v2models.CofferSecret
-	Comments            []*v2models.Comment
-	ExperimentPrompts   []*v2models.ExperimentPrompt
-	ExperimentResources []*v2models.ExperimentResource
-	Experiments         []*v2models.Experiment
-	ExperimentTestCases []*v2models.ExperimentTestCase
-	ExperimentTools     []*v2models.ExperimentTool
-	GenerationMedia     []*v2models.GenerationMedia
-	Generations         []*v2models.Generation
-	Integrations        []*v2models.Integration
-	Licenses            []*v2models.License
-	MCPResources        []*v2models.MCPResource
-	MCPTools            []*v2models.MCPTool
-	MCPPrompts          []*v2models.MCPPrompt
-	Media               []*v2models.Media
-	Metrics             []*v2models.Metric
-	Models              []*v2models.Model
-	Notifications       []*v2models.Notification
-	Credentials         []*credentials.Credentials
-	ProviderCredentials []*v2models.ProviderCredential
-	Providers           []*v2models.Provider
-	Reviews             []*v2models.Review
-	Schemas             []*v2models.Schema
-	Scores              []*v2models.Score
-	TaskTestCases       []*v2models.TaskTestCase
-	Tasks               []*v2models.Task
-	TestCases           []*v2models.TestCase
-	TestCaseVersions    []*v2models.TestCaseVersion
-	Usages              []*v2models.Usage
-	Users               []*v2models.User
+	Agents                []*v2models.Agent
+	BAOs                  []*v2models.BAO
+	CofferKeys            []*v2models.CofferKey
+	CofferSecrets         []*v2models.CofferSecret
+	Comments              []*v2models.Comment
+	Categories            []*v2models.Category
+	ExperimentPrompts     []*v2models.ExperimentPrompt
+	ExperimentResources   []*v2models.ExperimentResource
+	Experiments           []*v2models.Experiment
+	ExperimentTestCases   []*v2models.ExperimentTestCase
+	ExperimentTools       []*v2models.ExperimentTool
+	GenerationMedia       []*v2models.GenerationMedia
+	Generations           []*v2models.Generation
+	Integrations          []*v2models.Integration
+	Licenses              []*v2models.License
+	MCPResources          []*v2models.MCPResource
+	MCPTools              []*v2models.MCPTool
+	MCPPrompts            []*v2models.MCPPrompt
+	Media                 []*v2models.Media
+	Metrics               []*v2models.Metric
+	Models                []*v2models.Model
+	Notifications         []*v2models.Notification
+	Credentials           []*credentials.Credentials
+	ProviderCredentials   []*v2models.ProviderCredential
+	Providers             []*v2models.Provider
+	IntegrationCategories []*v2models.IntegrationCategory
+	Reviews               []*v2models.Review
+	Schemas               []*v2models.Schema
+	Scores                []*v2models.Score
+	TaskTestCases         []*v2models.TaskTestCase
+	Tasks                 []*v2models.Task
+	TestCases             []*v2models.TestCase
+	TestCaseVersions      []*v2models.TestCaseVersion
+	Usages                []*v2models.Usage
+	Users                 []*v2models.User
 }
 
 // TranslatorV1V2 translates v1 store rows into v2 store rows.
@@ -122,9 +125,18 @@ type TranslatorV1V2 struct {
 	runRowsByID              map[ulid.ULID]*v1models.Run
 	usageRowsByExperiment    map[ulid.ULID]*v2models.Usage
 	usageRowsByTask          map[ulid.ULID]*v2models.Usage
+	categoryBySlug           map[string]*v2models.Category
 	usages                   []*v2models.Usage
 	schemas                  []*v2models.Schema
 	experimentTestCases      []*v2models.ExperimentTestCase
+	categories               []*v2models.Category
+	integrationCategories    []*v2models.IntegrationCategory
+	taskTypesByID            map[ulid.ULID]taskTypes
+}
+
+type taskTypes struct {
+	inputType  media.Type
+	outputType media.Type
 }
 
 var missingLLMSentinelModel = v2models.Model{
@@ -189,6 +201,8 @@ func (t *TranslatorV1V2) Translate(src *V1ArchiveData) (out *V2TranslatedData, e
 	if out.Integrations, err = t.TranslateIntegrations(src.Integrations); err != nil {
 		return nil, err
 	}
+	out.Categories = append(out.Categories, t.categories...)
+	out.IntegrationCategories = append(out.IntegrationCategories, t.integrationCategories...)
 	if out.MCPPrompts, err = t.TranslateMCPPrompts(src.MCPPrompts); err != nil {
 		return nil, err
 	}
@@ -267,6 +281,7 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		return nil, nil, nil, fmt.Errorf("%w: default openrouter provider missing", ErrTranslationNotImplemented)
 	}
 	provider := defaults.Model()
+	provider.IsDefault = true
 	provider.Prepare(tidal.Create)
 	t.provider[types.ProviderTypeOpenRouter] = provider.ID
 
@@ -279,6 +294,7 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		IsDefault: true,
 		Created:   provider.Created,
 		Modified:  provider.Modified,
+		Status:    types.StatusInitializing,
 	}
 
 	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
@@ -353,6 +369,10 @@ func (t *TranslatorV1V2) TranslateTasks(rows []*v1models.Task) ([]*v2models.Task
 		}
 		out = append(out, task)
 		t.tasksByID[task.ID] = task
+		t.taskTypesByID[task.ID] = taskTypes{
+			inputType:  normalizeMIME(string(row.InputType), defaultTextMIME),
+			outputType: normalizeMIME(string(row.OutputType), defaultTextMIME),
+		}
 	}
 	return out, nil
 }
@@ -500,6 +520,7 @@ func (t *TranslatorV1V2) TranslateIntegrations(rows []*v1models.Integration) ([]
 	out := make([]*v2models.Integration, 0, len(rows))
 	for _, row := range rows {
 		t.integrationsByID[row.ID] = struct{}{}
+		t.translateIntegrationCategory(row)
 		out = append(out, &v2models.Integration{
 			BaseModel:       v2Base(row.BaseModel),
 			Meta:            toNullJSONB(row.Meta),
@@ -517,6 +538,39 @@ func (t *TranslatorV1V2) TranslateIntegrations(rows []*v1models.Integration) ([]
 		})
 	}
 	return out, nil
+}
+
+// translateIntegrationCategory maps the legacy single category string into
+// the current category and integration-category association models.
+func (t *TranslatorV1V2) translateIntegrationCategory(row *v1models.Integration) {
+	name := strings.TrimSpace(row.Category)
+	if name == "" {
+		return
+	}
+
+	slug := slugify.Slugify(name)
+	if slug == "" {
+		return
+	}
+
+	category, ok := t.categoryBySlug[slug]
+	if !ok {
+		base := v2Base(row.BaseModel)
+		base.ID = ulid.Make()
+		category = &v2models.Category{
+			BaseModel: base,
+			Name:      name,
+			Slug:      slug,
+		}
+		t.categoryBySlug[slug] = category
+		t.categories = append(t.categories, category)
+	}
+
+	t.integrationCategories = append(t.integrationCategories, &v2models.IntegrationCategory{
+		IntegrationID: row.ID,
+		CategoryID:    category.ID,
+		Created:       fields.Time(row.Created),
+	})
 }
 
 // TranslateMCPPrompts maps v1 MCP prompts directly to v2 MCP prompts.
@@ -717,7 +771,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 
 	providerID, ok := t.provider[types.ProviderTypeOpenRouter]
 	if !ok || providerID.IsZero() {
-		return nil, nil, fmt.Errorf("%w: llms_v1 -> models requires synthesized provider", ErrTranslationNotImplemented)
+		return nil, nil, fmt.Errorf("%w: llms_v1 -> models requires synthesized OpenRouter provider; set ENDEAVOR_OPENROUTER_API_KEY", ErrTranslationNotImplemented)
 	}
 
 	models := make([]*v2models.Model, 0, len(rows))
@@ -844,6 +898,15 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			t.llmToModel[row.LLMID] = modelID
 		}
 
+		inputType := media.Type(defaultTextMIME)
+		outputType := media.Type(defaultTextMIME)
+		if types, ok := t.taskTypesByID[row.TaskID]; ok {
+			inputType = types.inputType
+			outputType = types.outputType
+		}
+		inputModality := mediaTypeToModality(inputType)
+		outputModality := mediaTypeToModality(outputType)
+
 		experiment := &v2models.Experiment{
 			BaseModel: tidal.BaseModel{
 				ID:       row.ID,
@@ -855,10 +918,11 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			Status:         row.Status,
 			TaskID:         row.TaskID,
 			ModelID:        ulid.NullULID{ULID: modelID, Valid: true},
-			ContextType:    sql.NullString{String: defaultTextMIME, Valid: true},
-			InputModality:  modality.Text,
-			OutputTypes:    fields.NullStringArray{StringArray: []string{defaultTextMIME}, Valid: true},
-			OutputModality: modality.Text,
+			ContextType:    sql.NullString{String: string(inputType), Valid: true},
+			InputTypes:     fields.NullStringArray{StringArray: []string{string(inputType)}, Valid: true},
+			InputModality:  inputModality,
+			OutputTypes:    fields.NullStringArray{StringArray: []string{string(outputType)}, Valid: true},
+			OutputModality: outputModality,
 			Renderer:       render.Go,
 			Prompts:        marshalNullJSONB(row.Prompts),
 			Parameters:     marshalNullJSONB(row.ModelParams),
@@ -965,6 +1029,7 @@ func (t *TranslatorV1V2) TranslateGenerations(rows []*v1models.Generation) ([]*v
 			Title:          toNullString(row.Name),
 			Error:          row.Error,
 			Context:        marshalNullJSONB(context),
+			Model:          generationModel(row),
 			InputModality:  modality.Text.NullModality(),
 			OutputModality: mediaTypeToNullModality(row.OutputType),
 			OutputText:     toNullString(row.Output),
@@ -1006,6 +1071,9 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 	taskLinks := make([]*v2models.TaskTestCase, 0, len(rows))
 
 	for _, row := range rows {
+		inputType := normalizeMIME(string(row.InputType), defaultTextMIME)
+		inputModality := mediaTypeToModality(inputType)
+
 		testCase := &v2models.TestCase{
 			BaseModel: tidal.BaseModel{
 				ID:       row.ID,
@@ -1016,13 +1084,14 @@ func (t *TranslatorV1V2) TranslateTestCases(rows []*v1models.TestCase) ([]*v2mod
 		}
 		versionID := ulid.Make()
 		version := &v2models.TestCaseVersion{
-			ID:           versionID,
-			Version:      1,
-			TestCaseID:   row.ID,
-			Context:      testcaseInputData(row),
-			ContextType:  normalizeMIME(string(row.InputType), defaultTextMIME),
-			GenerationID: ulid.NullULID{},
-			Created:      fields.Time(row.Created),
+			ID:            versionID,
+			Version:       1,
+			TestCaseID:    row.ID,
+			Context:       testcaseInputData(row),
+			ContextType:   inputType,
+			InputModality: inputModality,
+			GenerationID:  ulid.NullULID{},
+			Created:       fields.Time(row.Created),
 		}
 		var taskLink *v2models.TaskTestCase
 		if _, ok := t.tasksByID[row.TaskID]; ok {
@@ -1079,12 +1148,15 @@ func (t *TranslatorV1V2) TranslateExperimentRunTasks(rows []*v1models.RunTask) e
 			assoc = &v2models.ExperimentTestCase{
 				ExperimentID:      experimentID,
 				TestCaseVersionID: versionID,
-				Status:            status.Pending,
+				Status:            translateRunTaskStatus(row.Status),
 				Created:           fields.Time(row.Created),
-				Modified:          fields.Time(row.Created),
+				Modified:          fields.Time(row.Modified),
 			}
 			t.experimentTestCasesByKey[key] = assoc
 			t.experimentTestCases = append(t.experimentTestCases, assoc)
+		} else if row.Modified.After(assoc.Modified.Time()) {
+			assoc.Status = translateRunTaskStatus(row.Status)
+			assoc.Modified = fields.Time(row.Modified)
 		}
 
 		if row.GenerationID.Valid && !row.GenerationID.ULID.IsZero() {
@@ -1255,15 +1327,19 @@ func (t *TranslatorV1V2) resetState() {
 	t.usageByTask = make(map[ulid.ULID]ulid.ULID)
 	t.experimentsByID = make(map[ulid.ULID]*v2models.Experiment)
 	t.tasksByID = make(map[ulid.ULID]*v2models.Task)
+	t.taskTypesByID = make(map[ulid.ULID]taskTypes)
 	t.generationsByID = make(map[ulid.ULID]*v2models.Generation)
 	t.experimentTestCasesByKey = make(map[string]*v2models.ExperimentTestCase)
 	t.schemaByDigest = make(map[string]ulid.ULID)
 	t.runRowsByID = make(map[ulid.ULID]*v1models.Run)
 	t.usageRowsByExperiment = make(map[ulid.ULID]*v2models.Usage)
 	t.usageRowsByTask = make(map[ulid.ULID]*v2models.Usage)
+	t.categoryBySlug = make(map[string]*v2models.Category)
 	t.usages = nil
 	t.schemas = nil
 	t.experimentTestCases = nil
+	t.categories = nil
+	t.integrationCategories = nil
 }
 
 // applyUsageIDs attaches translated usage IDs to tasks/experiments after usage aggregation.
@@ -1312,7 +1388,7 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 		runTaskRows := grouped[runID]
 		invocations := uint64(len(runTaskRows))
 		if invocations == 0 {
-			invocations = uint64(run.Completed + run.Failed + run.Canceled)
+			invocations = nonNegativeUint64(run.Completed) + nonNegativeUint64(run.Failed) + nonNegativeUint64(run.Canceled)
 		}
 		if invocations == 0 && (run.InputTokens != 0 || run.OutputTokens != 0 || run.TotalCost != 0 || run.EnergyCost != 0 || run.InferenceLatency != 0) {
 			invocations = 1
@@ -1324,13 +1400,14 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 
 		// Prefer generation-level counters whenever run_task has valid generation links.
 		var (
-			totalInput   int64
-			totalOutput  int64
-			totalTokens  int64
-			totalCost    float64
-			totalEnergy  float64
-			totalLatency time.Duration
-			hasGenData   bool
+			totalInput       int64
+			totalOutput      int64
+			totalTokens      int64
+			totalCost        float64
+			totalEnergy      float64
+			totalLatency     time.Duration
+			generationErrors uint64
+			hasGenData       bool
 		)
 		for _, runTask := range runTaskRows {
 			if !runTask.GenerationID.Valid || runTask.GenerationID.ULID.IsZero() {
@@ -1342,6 +1419,9 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 			}
 			usedGeneration[generation.ID] = struct{}{}
 			hasGenData = true
+			if hasLegacyError(generation.Error) {
+				generationErrors++
+			}
 			if generation.InputTokens.Valid {
 				totalInput += generation.InputTokens.Int64
 			}
@@ -1360,6 +1440,18 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 			if generation.Latency.Valid {
 				totalLatency += time.Duration(generation.Latency.Int64)
 			}
+		}
+
+		errors := countRunTaskErrors(runTaskRows)
+		if failed := nonNegativeUint64(run.Failed); failed > errors {
+			errors = failed
+		}
+		if generationErrors > errors {
+			errors = generationErrors
+		}
+		if errors > 0 {
+			experimentUsage.Errors += errors
+			taskUsage.Errors += errors
 		}
 
 		if hasGenData {
@@ -1422,6 +1514,9 @@ func (t *TranslatorV1V2) aggregateUsage(runTasks []*v1models.RunTask) {
 
 // applyGenerationUsage merges one generation's nullable counters/costs into usage stats.
 func applyGenerationUsage(usage *v2models.Usage, generation *v2models.Generation) {
+	if hasLegacyError(generation.Error) {
+		usage.Errors++
+	}
 	if generation.Latency.Valid {
 		usage.Latency.Update(time.Duration(generation.Latency.Int64))
 	}
@@ -1710,18 +1805,81 @@ func convertToolAnnotations(src *v1models.ToolAnnotations) *v2models.ToolAnnotat
 // Primitive Mapping & Conversion Helpers
 //=============================================================================
 
+// mediaTypeToModality maps a MIME value to a v2 modality, using text as the
+// compatibility fallback for missing or unrecognized legacy values.
+func mediaTypeToModality(m media.Type) modality.Modality {
+	mode := m.Modality()
+	if mode.IsZero() {
+		mode = modality.Text
+	}
+	return mode
+}
+
 // mediaTypeToNullModality maps media MIME classes to the closest v2 modality.
 func mediaTypeToNullModality(m media.Type) modality.NullModality {
-	switch {
-	case m.IsImage():
-		return modality.Image.NullModality()
-	case m.IsAudio():
-		return modality.Audio.NullModality()
-	case m.IsVideo():
-		return modality.Video.NullModality()
-	default:
-		return modality.Text.NullModality()
+	return mediaTypeToModality(m).NullModality()
+}
+
+// generationModel preserves the v1 model selection and parameters in the v2
+// generation model payload used by current Horizon integrations.
+func generationModel(row *v1models.Generation) fields.NullJSONB {
+	data := make(map[string]any, 2)
+	if slug := strings.TrimSpace(row.LLMSlug); slug != "" {
+		data["slug"] = slug
 	}
+	if len(row.ModelParams) > 0 {
+		data["params"] = row.ModelParams
+	}
+	if len(data) == 0 {
+		return fields.NullJSONB{}
+	}
+	return marshalNullJSONB(data)
+}
+
+// translateRunTaskStatus maps the v1 execution status enum to the v2
+// experiment-test-case status enum.
+func translateRunTaskStatus(src enum.TaskStatus) status.Status {
+	switch src {
+	case enum.TaskStatusCreated:
+		return status.Pending
+	case enum.TaskStatusRunning:
+		return status.Running
+	case enum.TaskStatusCompleted:
+		return status.Succeeded
+	case enum.TaskStatusFailed:
+		return status.Failed
+	case enum.TaskStatusCanceled:
+		return status.Cancelled
+	default:
+		return status.Pending
+	}
+}
+
+// countRunTaskErrors counts failed v1 execution rows without treating
+// operator cancellation as an execution error.
+func countRunTaskErrors(rows []*v1models.RunTask) uint64 {
+	var count uint64
+	for _, row := range rows {
+		if row.Status == enum.TaskStatusFailed || (row.Status == enum.TaskStatusUnknown && hasLegacyError(row.Error)) {
+			count++
+		}
+	}
+	return count
+}
+
+// hasLegacyError ignores legacy nullable text fields that are marked valid but
+// contain an empty string.
+func hasLegacyError(value sql.NullString) bool {
+	return value.Valid && strings.TrimSpace(value.String) != ""
+}
+
+// nonNegativeUint64 converts legacy signed counters without allowing malformed
+// negative values to wrap into very large v2 usage counts.
+func nonNegativeUint64(value int64) uint64 {
+	if value < 0 {
+		return 0
+	}
+	return uint64(value)
 }
 
 // normalizeMIME trims a MIME value and falls back when missing.
