@@ -54,11 +54,16 @@ func (tx *Txn) RetrievePrevNextGenerations(generation *models.Generation) (prev 
 		return b.RetrievePrevNextGenerations(generation)
 	}
 
-	if !generation.ExperimentID.Valid {
+	// Neighbors share the generation's parent: experiment reviews or release
+	// (API/production) traffic. Generations are XOR-parented, so only one applies.
+	parentCol, parentID, ok := generationParent(generation)
+	if !ok {
 		return nil, nil, nil
 	}
 
-	prevFilter := filter.New().Where("experiment_id", filter.Eq, generation.ExperimentID.ULID).And("id", filter.Lt, generation.ID).OrderBy("-id").Limit(1)
+	// Neighbors follow the default generation list order (-created / newer first):
+	// Previous is the next-newer sibling, Next is the next-older sibling.
+	prevFilter := filter.New().Where(parentCol, filter.Eq, parentID).And("id", filter.Gt, generation.ID).OrderBy("id").Limit(1)
 	if prevCursor, err = tx.ListGenerations(prevFilter); err != nil {
 		return nil, nil, err
 	}
@@ -71,7 +76,7 @@ func (tx *Txn) RetrievePrevNextGenerations(generation *models.Generation) (prev 
 	}
 	prevCursor.CloseRows()
 
-	nextFilter := filter.New().Where("experiment_id", filter.Eq, generation.ExperimentID.ULID).And("id", filter.Gt, generation.ID).OrderBy("id").Limit(1)
+	nextFilter := filter.New().Where(parentCol, filter.Eq, parentID).And("id", filter.Lt, generation.ID).OrderBy("-id").Limit(1)
 	if nextCursor, err = tx.ListGenerations(nextFilter); err != nil {
 		return nil, nil, err
 	}
@@ -84,6 +89,16 @@ func (tx *Txn) RetrievePrevNextGenerations(generation *models.Generation) (prev 
 		}
 	}
 	return prev, next, nil
+}
+
+func generationParent(generation *models.Generation) (col string, id ulid.ULID, ok bool) {
+	if generation.ExperimentID.Valid && !generation.ExperimentID.ULID.IsZero() {
+		return "experiment_id", generation.ExperimentID.ULID, true
+	}
+	if generation.ReleaseID.Valid && !generation.ReleaseID.ULID.IsZero() {
+		return "release_id", generation.ReleaseID.ULID, true
+	}
+	return "", ulid.ULID{}, false
 }
 
 func (tx *Txn) UpdateGeneration(generation *models.Generation) error {
