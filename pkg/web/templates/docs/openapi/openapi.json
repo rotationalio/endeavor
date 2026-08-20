@@ -1046,6 +1046,257 @@
         }
       }
     },
+    "/v2/oauth/begin": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Begin an OAuth authorization flow",
+        "description": "Starts a durable OAuth flow for an integration. When resource is omitted, the integration endpoint is used.",
+        "operationId": "beginV2OAuth",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OAuthBeginInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorization flow started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthBeginOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v2/oauth/cancel": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Cancel an OAuth authorization flow",
+        "description": "Cancels one durable OAuth flow owned by an integration.",
+        "operationId": "cancelV2OAuth",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauthOwnerKind"
+          },
+          {
+            "$ref": "#/components/parameters/oauthOwnerID"
+          },
+          {
+            "$ref": "#/components/parameters/oauthFlowID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorization flow canceled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "cancelled",
+                    "flowId"
+                  ],
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "flowId": {
+                      "type": "string",
+                      "description": "Durable OAuth flow identifier that was canceled."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v2/oauth/status": {
+      "get": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get OAuth authorization status",
+        "description": "Returns the public state of one durable OAuth flow owned by an integration.",
+        "operationId": "statusV2OAuth",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauthOwnerKind"
+          },
+          {
+            "$ref": "#/components/parameters/oauthOwnerID"
+          },
+          {
+            "$ref": "#/components/parameters/oauthFlowID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public authorization flow status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStatusOutput"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v2/oauth/callback": {
+      "get": {
+        "security": [],
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Complete an OAuth authorization flow",
+        "description": "Browser callback for a durable authorization-code flow.",
+        "operationId": "callbackV2OAuth",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "return_target",
+            "in": "query",
+            "description": "Local path to use after authorization completes.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirects to the validated return target."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "501": {
+            "description": "The owner type or flow type is not supported."
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/v2/integrations": {
       "get": {
         "tags": [
@@ -5346,6 +5597,37 @@
       }
     },
     "parameters": {
+      "oauthOwnerKind": {
+        "name": "owner_kind",
+        "in": "query",
+        "required": true,
+        "description": "Type of object that owns the OAuth flow.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "integration"
+          ],
+          "example": "integration"
+        }
+      },
+      "oauthOwnerID": {
+        "name": "owner_id",
+        "in": "query",
+        "required": true,
+        "description": "ULID of the object that owns the OAuth flow.",
+        "schema": {
+          "$ref": "#/components/schemas/ULID"
+        }
+      },
+      "oauthFlowID": {
+        "name": "flow_id",
+        "in": "query",
+        "required": true,
+        "description": "Durable OAuth flow identifier.",
+        "schema": {
+          "type": "string"
+        }
+      },
       "resourceId": {
         "name": "id",
         "in": "path",
@@ -5661,9 +5943,103 @@
             }
           }
         }
+      },
+      "ServiceUnavailable": {
+        "description": "Required OAuth service is unavailable"
       }
     },
     "schemas": {
+      "OAuthOwner": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Type of object that owns the OAuth flow.",
+            "enum": [
+              "integration"
+            ],
+            "example": "integration"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ULID"
+          }
+        }
+      },
+      "OAuthBeginInput": {
+        "type": "object",
+        "required": [
+          "owner"
+        ],
+        "properties": {
+          "owner": {
+            "$ref": "#/components/schemas/OAuthOwner"
+          },
+          "resource": {
+            "type": "string",
+            "format": "uri",
+            "description": "OAuth resource URL. The integration endpoint is used when omitted."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "returnTarget": {
+            "type": "string",
+            "description": "Local path to use after authorization completes."
+          }
+        }
+      },
+      "OAuthBeginOutput": {
+        "type": "object",
+        "required": [
+          "flowId",
+          "authorizationUrl"
+        ],
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "authorizationUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "OAuthStatusOutput": {
+        "type": "object",
+        "required": [
+          "flowId",
+          "status"
+        ],
+        "properties": {
+          "flowId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "Public durable OAuth flow status."
+          },
+          "authorizationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "error": {
+            "type": "string",
+            "description": "Safe public error category, if the flow failed."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Time at which the flow expires, when provided."
+          }
+        }
+      },
       "ULID": {
         "type": "string",
         "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",

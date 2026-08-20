@@ -280,31 +280,7 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/tools/detail.html", out)
 }
 
-// ToolOAuthPage is a minimal flow page that drives browser OAuth and returns the user to the integration.
-func (s *Server) ToolOAuthPage(c *gin.Context) {
-	var (
-		err           error
-		integrationID ulid.ULID
-	)
-	ctx, span, spanEnd := newSpan(c, "ui.toolOAuthPage")
-	defer func() { spanEnd("rendered tool oauth flow", err) }()
-
-	if integrationID, err = ulid.Parse(c.Param("id")); err != nil {
-		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "integration id is required"})
-		return
-	}
-	span.SetAttributes(attrs.ULID(resource.Integration, integrationID))
-
-	// Ensures the integration exists.
-	if _, err = s.store.RetrieveIntegration(ctx, integrationID); err != nil {
-		c.JSON(http.StatusNotFound, api.Reply{Success: false, Error: "integration not found"})
-		return
-	}
-
-	out := scene.New(c).ForPage("tools")
-	out["ID"] = integrationID
-	c.HTML(http.StatusOK, "workspace/tools/oauth.html", out)
-}
+// TODO: add an oauth "auth required" page and a "registration required" pages
 
 func (s *Server) TeamPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.teamPage")
