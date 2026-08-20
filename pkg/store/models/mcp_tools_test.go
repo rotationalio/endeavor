@@ -45,7 +45,7 @@ func TestMCPTool_Prepare(t *testing.T) {
 }
 
 // TestMCPToolAssociationsAreNotPersisted verifies association pointers do not
-// affect MCPTool persistence comparisons or hashes.
+// affect MCPTool persistence comparisons.
 func TestMCPToolAssociationsAreNotPersisted(t *testing.T) {
 	left := &MCPTool{Name: "Tool"}
 	right := left.DeepCopy()
@@ -54,6 +54,5 @@ func TestMCPToolAssociationsAreNotPersisted(t *testing.T) {
 	left.Integration = &Integration{Name: "Integration"}
 
 	require.True(t, left.Equal(right))
-	require.Equal(t, left.HashDataBytes(), right.HashDataBytes())
 	require.Equal(t, right.Fields(tidal.Create), left.Fields(tidal.Create))
 }

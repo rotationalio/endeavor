@@ -32,7 +32,7 @@ textarea {
 /* Make the search dropdown full width */
 .select2-container--bootstrap-5 .select2-search--dropdown,
 .select2-container--bootstrap-5 .select2-search--dropdown .select2-search__field {
-  width: 100% !important;
+    width: 100% !important;
 }
 
 .select2-container--bootstrap-5 .select2-selection--multiple {
@@ -446,9 +446,61 @@ textarea {
 /* Inactive tabs: use Bootstrap's secondary/muted color */
 .nav-underline .nav-link:not(.active) {
     color: var(--bs-secondary-color) !important;
-  }
-  
-  /* Active tab: use Bootstrap's primary color */
-  .nav-underline .nav-link.active {
+}
+
+/* Active tab: use Bootstrap's primary color */
+.nav-underline .nav-link.active {
     color: var(--bs-primary) !important;
-  }
+}
+
+.btn-check {
+    position: absolute;
+    clip: rect(0, 0, 0, 0);
+    pointer-events: none;
+}
+
+.btn-selectable {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    min-width: 0;
+    transition: border-color .15s ease-in-out, background-color .15s ease-in-out;
+}
+
+.btn-selectable:hover {
+    background-color: var(--bs-secondary-bg-subtle);
+}
+
+.btn-check:checked+.btn-selectable {
+    border-color: var(--bs-primary) !important;
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary);
+}
+
+.btn-check:focus-visible+.btn-selectable {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+}
+
+.check-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--bs-primary);
+    color: var(--bs-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .6rem;
+    opacity: 0;
+    transform: scale(0);
+    transition: opacity .15s ease-in-out, transform .15s ease-in-out;
+}
+
+.btn-check:checked+.btn-selectable .check-badge {
+    opacity: 1;
+    transform: scale(1);
+}

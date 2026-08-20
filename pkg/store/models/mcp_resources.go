@@ -1,13 +1,8 @@
 package models
 
 import (
-	"bytes"
-	"crypto/sha256"
 	"database/sql"
 	"database/sql/driver"
-	"encoding/binary"
-	"encoding/json"
-	"hash"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -28,6 +23,7 @@ type MCPResource struct {
 	Size          int64
 	URI           string
 	Annotations   *ResourceAnnotations
+	IsDeprecated  bool
 
 	// Associations
 	Integration *Integration // The integration the resource belongs to
@@ -52,7 +48,7 @@ var (
 // Database Methods
 //===========================================================================
 
-var mcpResourceFields = [12]string{
+var mcpResourceFields = [13]string{
 	"id",
 	"integration_id",
 	"meta",
@@ -65,6 +61,7 @@ var mcpResourceFields = [12]string{
 	"annotations",
 	"created",
 	"modified",
+	"is_deprecated",
 }
 
 func (r *MCPResource) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
@@ -81,6 +78,7 @@ func (r *MCPResource) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&r.Annotations,
 		&r.Created,
 		&r.Modified,
+		&r.IsDeprecated,
 	)
 }
 
@@ -101,6 +99,7 @@ func (r *MCPResource) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "uri", Value: r.URI},
 			{Name: "annotations", Value: r.Annotations},
 			{Name: "modified", Value: r.Modified},
+			{Name: "is_deprecated", Value: r.IsDeprecated},
 			{Name: "id", Value: r.ID},
 		}
 	default:
@@ -117,6 +116,7 @@ func (r *MCPResource) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "annotations", Value: r.Annotations},
 			{Name: "created", Value: r.Created},
 			{Name: "modified", Value: r.Modified},
+			{Name: "is_deprecated", Value: r.IsDeprecated},
 		}
 	}
 }
@@ -155,44 +155,6 @@ func (r *MCPResource) Validate(_ tidal.Operation) (err error) {
 }
 
 //===========================================================================
-// Hashing
-//===========================================================================
-
-// Returns an SHA256 hash for the [MCPResource] suitable for comparing two
-// instances' data.
-func (r *MCPResource) Hash() hash.Hash {
-	h := sha256.New()
-	h.Write(r.HashDataBytes())
-	return h
-}
-
-// Returns a byte slice of the relevant data for hashing this [MCPResource].
-func (r *MCPResource) HashDataBytes() []byte {
-	// We need to prepare the [MCPResource.Size] field
-	sizeBytes := make([]byte, 8)
-	sizeBytes = binary.LittleEndian.AppendUint64(sizeBytes, uint64(r.Size))
-
-	// Not including the BaseModel or IntegrationID fields
-	var buf bytes.Buffer
-	if r.Meta.Valid {
-		buf.Write(r.Meta.JSONB.Normalize())
-	}
-	if r.Description.Valid {
-		buf.WriteString(r.Description.String)
-	}
-	buf.WriteString(r.Name)
-	buf.WriteString(r.Title)
-	buf.WriteString(string(r.MimeType))
-	buf.Write(sizeBytes)
-	buf.WriteString(r.URI)
-	if annotations, err := json.Marshal(r.Annotations); err == nil {
-		buf.Write(annotations)
-	}
-
-	return buf.Bytes()
-}
-
-//===========================================================================
 // Copies
 //===========================================================================
 
@@ -208,6 +170,7 @@ func (r *MCPResource) DeepCopy() *MCPResource {
 		Size:          r.Size,
 		Title:         r.Title,
 		URI:           r.URI,
+		IsDeprecated:  r.IsDeprecated,
 	}
 
 	if r.Meta.Valid {
@@ -363,6 +326,9 @@ func (r *MCPResource) Compare(other *MCPResource) int {
 	if c := r.Annotations.Compare(other.Annotations); c != 0 {
 		return c
 	}
+	if c := CompareBool(r.IsDeprecated, other.IsDeprecated); c != 0 {
+		return c
+	}
 	if c := r.Created.Compare(other.Created); c != 0 {
 		return c
 	}
@@ -384,5 +350,6 @@ func (r *MCPResource) Equal(other *MCPResource) bool {
 		r.Size == other.Size &&
 		r.URI == other.URI &&
 		r.Meta.Equal(other.Meta) &&
-		r.Annotations.Equal(other.Annotations)
+		r.Annotations.Equal(other.Annotations) &&
+		r.IsDeprecated == other.IsDeprecated
 }

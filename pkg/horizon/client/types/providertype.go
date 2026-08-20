@@ -50,6 +50,7 @@ func (p ProviderType) CatalogURL() string {
 }
 
 // Returns a list of the supported [APIType] for this provider type.
+// The first entry is the default API type for the provider.
 func (p ProviderType) SupportedAPITypes() []APIType {
 	switch p {
 	case ProviderTypeMock:
@@ -58,8 +59,12 @@ func (p ProviderType) SupportedAPITypes() []APIType {
 			APITypeOpenAIResponses,
 			APITypeOpenAIChatCompletions,
 		}
-	case ProviderTypeOpenAI, ProviderTypeOpenAICompatible, ProviderTypeOpenRouter:
+	case ProviderTypeOpenAI:
 		return []APIType{APITypeOpenAIResponses, APITypeOpenAIChatCompletions}
+	case ProviderTypeOpenAICompatible:
+		return []APIType{APITypeOpenAIChatCompletions, APITypeOpenAIResponses}
+	case ProviderTypeOpenRouter:
+		return []APIType{APITypeOpenAIChatCompletions, APITypeOpenAIResponses}
 	default:
 		return []APIType{APITypeUnknown}
 	}
