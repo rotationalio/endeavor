@@ -1016,7 +1016,7 @@ paths:
               endpoint: https://openrouter.ai/api/v1
               catalog_url: https://openrouter.ai/api/v1/models
               provider_type: openrouter
-              api_type: oai_completions
+              api_type: oai_responses
               credential:
                 name: Primary
                 is_default: true
@@ -1081,7 +1081,7 @@ paths:
               endpoint: https://openrouter.ai/api/v1
               catalog_url: https://openrouter.ai/api/v1/models
               provider_type: openrouter
-              api_type: oai_completions
+              api_type: oai_responses
               credential:
                 name: Primary
                 is_default: true
