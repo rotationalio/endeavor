@@ -1,12 +1,8 @@
 package models
 
 import (
-	"bytes"
-	"crypto/sha256"
 	"database/sql"
 	"database/sql/driver"
-	"encoding/json"
-	"hash"
 	"strings"
 
 	"go.rtnl.ai/tidal"
@@ -24,6 +20,7 @@ type MCPTool struct {
 	InputSchemaID  ulid.NullULID
 	OutputSchemaID ulid.NullULID
 	Annotations    *ToolAnnotations
+	IsDeprecated   bool
 
 	// Associations
 	Integration  *Integration // The integration the tool belongs to
@@ -47,7 +44,7 @@ var _ tidal.Model = (*MCPTool)(nil)
 // Database Methods
 //===========================================================================
 
-var mcpToolFields = [11]string{
+var mcpToolFields = [12]string{
 	"id",
 	"integration_id",
 	"meta",
@@ -59,6 +56,7 @@ var mcpToolFields = [11]string{
 	"annotations",
 	"created",
 	"modified",
+	"is_deprecated",
 }
 
 func (t *MCPTool) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
@@ -74,6 +72,7 @@ func (t *MCPTool) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&t.Annotations,
 		&t.Created,
 		&t.Modified,
+		&t.IsDeprecated,
 	)
 }
 
@@ -93,6 +92,7 @@ func (t *MCPTool) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "output_schema", Value: t.OutputSchemaID},
 			{Name: "annotations", Value: t.Annotations},
 			{Name: "modified", Value: t.Modified},
+			{Name: "is_deprecated", Value: t.IsDeprecated},
 			{Name: "id", Value: t.ID},
 		}
 	default:
@@ -108,6 +108,7 @@ func (t *MCPTool) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "annotations", Value: t.Annotations},
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
+			{Name: "is_deprecated", Value: t.IsDeprecated},
 		}
 	}
 }
@@ -129,36 +130,6 @@ func (a ToolAnnotations) Value() (driver.Value, error) {
 }
 
 //===========================================================================
-// Hashing
-//===========================================================================
-
-// Returns an SHA256 hash for the [MCPTool] suitable for comparing two
-// instances' data.
-func (t *MCPTool) Hash() hash.Hash {
-	h := sha256.New()
-	h.Write(t.HashDataBytes())
-	return h
-}
-
-// Returns a byte slice of the relevant data for hashing this [MCPTool].
-func (t *MCPTool) HashDataBytes() []byte {
-	var buf bytes.Buffer
-	if t.Meta.Valid {
-		buf.Write(t.Meta.JSONB.Normalize())
-	}
-	if t.Description.Valid {
-		buf.WriteString(t.Description.String)
-	}
-	buf.WriteString(t.Name)
-	buf.WriteString(t.Title)
-	if annotations, err := json.Marshal(t.Annotations); err == nil {
-		buf.Write(annotations)
-	}
-
-	return buf.Bytes()
-}
-
-//===========================================================================
 // Copies
 //===========================================================================
 
@@ -172,6 +143,7 @@ func (t *MCPTool) DeepCopy() *MCPTool {
 		Title:          t.Title,
 		InputSchemaID:  t.InputSchemaID,
 		OutputSchemaID: t.OutputSchemaID,
+		IsDeprecated:   t.IsDeprecated,
 	}
 
 	if t.Meta.Valid {
@@ -312,6 +284,9 @@ func (t *MCPTool) Compare(other *MCPTool) int {
 	if c := t.Annotations.Compare(other.Annotations); c != 0 {
 		return c
 	}
+	if c := CompareBool(t.IsDeprecated, other.IsDeprecated); c != 0 {
+		return c
+	}
 	if c := t.Created.Compare(other.Created); c != 0 {
 		return c
 	}
@@ -332,5 +307,6 @@ func (t *MCPTool) Equal(other *MCPTool) bool {
 		CompareNullULID(t.InputSchemaID, other.InputSchemaID) == 0 &&
 		CompareNullULID(t.OutputSchemaID, other.OutputSchemaID) == 0 &&
 		t.Meta.Equal(other.Meta) &&
-		t.Annotations.Equal(other.Annotations)
+		t.Annotations.Equal(other.Annotations) &&
+		t.IsDeprecated == other.IsDeprecated
 }

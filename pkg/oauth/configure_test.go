@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/store/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
+	"go.rtnl.ai/ulid"
 )
 
 // Manual registration uses the supplied credentials and creates both the
@@ -129,6 +132,62 @@ func TestConfigure_dynamicRegistrationPersistsReturnedClient(t *testing.T) {
 	require.Equal(t, "dynamic-client", storage.savedClients[0].Key.ClientID)
 	require.Len(t, storage.savedGrants, 1)
 	require.Equal(t, storage.savedClients[0].ID, storage.savedGrants[0].OAuthClientID)
+}
+
+// Ensures dynamic registration discovers the provider, creates a client, and
+// saves that client with the owner's grant.
+func TestFlowManager_dynamicRegistrationAuthorizationAndRefresh(t *testing.T) {
+	server := newOAuthLifecycleServer(t)
+	owner := testOwner()
+	resource := server.URL + "/resource"
+	redirectURL := "https://endeavor.example/oauth/callback"
+	storage := newFakeStorage()
+	flows := newFakeFlowStore()
+	manager := NewFlowManager(storage, flows)
+
+	require.NoError(t, manager.Configure(context.Background(), owner, ClientConfig{
+		Issuer:       server.URL,
+		RedirectURL:  redirectURL,
+		Resource:     resource,
+		Scopes:       []string{"resource.read"},
+		Registration: RegistrationTypeDynamic,
+	}))
+	require.Equal(t, 1, server.stats().RegistrationCalls)
+	require.Equal(t, []string{redirectURL}, server.stats().RedirectURIs)
+
+	authorization, err := manager.BeginAuthCode(context.Background(), owner, AuthorizationOptions{
+		Resource:    resource,
+		RedirectURL: redirectURL,
+	})
+	require.NoError(t, err)
+	authorizationURL, err := url.Parse(authorization.URL)
+	require.NoError(t, err)
+	state := authorizationURL.Query().Get("state")
+	require.NotEmpty(t, state)
+	require.Equal(t, resource, authorizationURL.Query().Get("resource"))
+
+	completedOwner, err := manager.CompleteAuthCode(context.Background(), Callback{
+		State:  state,
+		Code:   "authorization-code",
+		Issuer: server.URL,
+	})
+	require.NoError(t, err)
+	require.Equal(t, owner, completedOwner)
+	require.Equal(t, 1, server.stats().TokenCalls)
+
+	storage.refreshLease = &store.RefreshLease{
+		ID:        ulid.MakeSecure(),
+		ExpiresAt: time.Now().Add(time.Minute),
+	}
+	client, err := manager.HTTPClient(context.Background(), owner, resource)
+	require.NoError(t, err)
+	response, err := client.Get(resource)
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	require.Equal(t, http.StatusNoContent, response.StatusCode)
+	require.Equal(t, 2, server.stats().TokenCalls)
+	require.Equal(t, 1, storage.refreshClaims)
+	require.Len(t, storage.releases, 1)
 }
 
 // Validation happens before discovery or persistence for incomplete manual

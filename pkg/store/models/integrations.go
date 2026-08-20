@@ -6,10 +6,10 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"hash"
 	"strings"
 
-	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/slugify"
@@ -204,74 +204,91 @@ func (i *Integration) Copy() *Integration {
 	return out
 }
 
-// Returns a copy of the [Integration] updated with [mcpsdk.InitializeResult]
-// values.
-func (i *Integration) CopyFromInit(init *mcpsdk.InitializeResult) (copy *Integration, err error) {
+// MCPDiscovery is the protocol metadata acquired during one server discovery.
+// It intentionally uses ordinary Go values so persistence is independent of
+// the MCP SDK's transport and compatibility result types.
+type MCPDiscovery struct {
+	ProtocolVersion string
+	Metadata        map[string]any
+	ServerInfo      map[string]any
+	Capabilities    *MCPServerCapabilities
+	Instructions    string
+}
+
+// MCPServerCapabilities describes the server features Endeavor persists from
+// an MCP discovery response.
+type MCPServerCapabilities struct {
+	Completions  bool
+	Experimental bool
+	Prompts      *PromptCapability
+	Resources    *ResourceCapability
+	Tools        *ToolCapability
+}
+
+// CopyFromDiscovery returns a copy of the integration updated from a protocol
+// discovery snapshot.
+func (i *Integration) CopyFromDiscovery(discovery *MCPDiscovery) (copy *Integration, err error) {
 	copy = i.Copy()
-	if err = copy.UpdateFromInit(init); err != nil {
+	if err = copy.UpdateFromDiscovery(discovery); err != nil {
 		return nil, err
 	}
 	return copy, nil
 }
 
-// Updates the [Integration] with [mcpsdk.InitializeResult] values in-place.
-func (i *Integration) UpdateFromInit(init *mcpsdk.InitializeResult) (err error) {
+// UpdateFromDiscovery updates the integration from an authoritative protocol
+// discovery snapshot.
+func (i *Integration) UpdateFromDiscovery(discovery *MCPDiscovery) (err error) {
+	if discovery == nil {
+		return errors.New("MCP discovery result is required")
+	}
 	i.LastRefresh = fields.TimeNow()
 
-	if init.GetMeta() != nil {
-		if err = i.Meta.MarshalFrom(init.GetMeta()); err != nil {
+	// Discovery is an authoritative snapshot. Clear optional protocol fields
+	// before populating them so a server that removes a capability or metadata
+	// value does not leave stale data in the integration record.
+	i.Meta = fields.NullJSONB{}
+	i.Capabilities = nil
+	i.ServerInfo = fields.NullJSONB{}
+
+	if discovery.Metadata != nil {
+		if err = i.Meta.MarshalFrom(discovery.Metadata); err != nil {
 			return err
 		}
 	}
 
-	if init.Capabilities != nil {
+	if discovery.Capabilities != nil {
 		i.Capabilities = &Capabilities{}
 
-		if init.Capabilities.Completions != nil {
+		if discovery.Capabilities.Completions {
 			i.Capabilities.Completions = fields.NullJSONB{
 				Valid: true,
 				JSONB: fields.JSONB(`{}`),
 			}
 		}
 
-		if init.Capabilities.Experimental != nil {
+		if discovery.Capabilities.Experimental {
 			i.Capabilities.Experimental = fields.NullJSONB{
 				Valid: true,
 				JSONB: fields.JSONB(`{}`),
 			}
 		}
 
-		//lint:ignore SA1019 Keep logging support during MCP deprecation window
-		if init.Capabilities.Logging != nil {
-			i.Capabilities.Logging = fields.NullJSONB{
-				Valid: true,
-				JSONB: fields.JSONB(`{}`),
-			}
+		if discovery.Capabilities.Prompts != nil {
+			i.Capabilities.Prompts = discovery.Capabilities.Prompts
 		}
-
-		if init.Capabilities.Prompts != nil {
-			i.Capabilities.Prompts = &PromptCapability{
-				ListChanged: init.Capabilities.Prompts.ListChanged,
-			}
+		if discovery.Capabilities.Resources != nil {
+			i.Capabilities.Resources = discovery.Capabilities.Resources
 		}
-		if init.Capabilities.Resources != nil {
-			i.Capabilities.Resources = &ResourceCapability{
-				ListChanged: init.Capabilities.Resources.ListChanged,
-				Subscribe:   init.Capabilities.Resources.Subscribe,
-			}
-		}
-		if init.Capabilities.Tools != nil {
-			i.Capabilities.Tools = &ToolCapability{
-				ListChanged: init.Capabilities.Tools.ListChanged,
-			}
+		if discovery.Capabilities.Tools != nil {
+			i.Capabilities.Tools = discovery.Capabilities.Tools
 		}
 	}
 
-	i.Instructions = sql.NullString{Valid: true, String: init.Instructions}
-	i.ProtocolVersion = sql.NullString{Valid: true, String: init.ProtocolVersion}
+	i.Instructions = sql.NullString{Valid: true, String: discovery.Instructions}
+	i.ProtocolVersion = sql.NullString{Valid: true, String: discovery.ProtocolVersion}
 
-	if init.ServerInfo != nil {
-		if err = i.ServerInfo.MarshalFrom(init.ServerInfo); err != nil {
+	if discovery.ServerInfo != nil {
+		if err = i.ServerInfo.MarshalFrom(discovery.ServerInfo); err != nil {
 			return err
 		}
 	}

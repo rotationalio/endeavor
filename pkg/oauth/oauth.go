@@ -7,9 +7,13 @@
 // main entry point and receives persistence through the interfaces in
 // [go.rtnl.ai/endeavor/pkg/store/oauth].
 //
-// Construct a manager with a durable client/token store and flow store:
+// Initialize the package with durable client/token and flow stores:
 //
-//	manager := oauth.NewFlowManager(clientStore, flowStore)
+//	err := oauth.Initialize(persistence)
+//	manager, err := oauth.Must()
+//
+// Applications that need an isolated manager can use
+// [NewFlowManager] directly.
 //
 // Configure an owner and its OIDC client registration:
 //

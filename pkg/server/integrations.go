@@ -11,7 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -126,7 +126,7 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 
 	if _, err = daikon.Enqueue(
 		teltrace.DetachContextForAsync(ctx),
-		&mcp.IntegrationRefreshTask{IntegrationID: integration.ID},
+		&refresh.IntegrationRefreshTask{IntegrationID: integration.ID},
 	); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task after creating the integration",
 			slog.Any("err", err),
@@ -400,7 +400,7 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 		return herr
 	}
 
-	if _, err := daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &mcp.IntegrationRefreshTask{
+	if _, err := daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &refresh.IntegrationRefreshTask{
 		IntegrationID: id,
 	}); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task manually",
