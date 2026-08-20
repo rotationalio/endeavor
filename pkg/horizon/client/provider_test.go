@@ -124,7 +124,7 @@ func TestCheckConnectivity_OpenRouter(t *testing.T) {
 
 	conf := config.Provider{
 		ID:                ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FE4"),
-		APIType:           types.APITypeOpenAIResponses,
+		APIType:           types.APITypeOpenAIChatCompletions,
 		ProviderType:      types.ProviderTypeOpenRouter,
 		InferenceEndpoint: endpoint,
 		CatalogEndpoint:   "https://openrouter.ai/api/v1/models",
