@@ -23,8 +23,8 @@ import (
 // "openrouter/free" in order to use an available free model that meets the required
 // capabilities. Often this will not work consistently, so you'll need to find a new
 // available model that works and update the variable again.
-const openrouterFreeModel = "openai/gpt-oss-20b"
-const openrouterMultimodalModel = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+const openrouterFreeModel = "openrouter/free"
+const openrouterMultimodalModel = "openrouter/free"
 
 func TestChatIntegration(t *testing.T) {
 	// This test uses an open router SDK key to test the chat completions API.
