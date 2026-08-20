@@ -7,16 +7,13 @@
         <i class="{{ .Status.Icon }}"></i>
         <span>{{ .Status.Label }}</span>
       </div>
-      {{ if and (eq .Status.String "auth_required") (not $.OAuthComplete) }}
-      <a class="btn btn-sm btn-warning ms-2" href="/tools/{{ .ID }}/oauth">
-        <i class="fas fa-key fa-fw"></i> Sign-in with provider
-      </a>
-      {{ end }}
     </div>
     {{ if and (eq .Status.String "auth_required") (not $.OAuthComplete) }}
+    <!--TODO: handle auth required by the user -->
     <p class="text-muted small mb-0">OAuth is required before tools and resources can load.</p>
     {{ end }}
     {{ if eq .Status.String "reg_required" }}
+    <!--TODO: handle registration required by the user -->
     <p class="text-muted small mb-0">Client pre-registration is required by this tool, but is not yet supported.</p>
     {{ end }}
   </div>

@@ -71,7 +71,7 @@ func (s *ServerTestSuite) TestV2Auth() {
 		"/v2/reauthenticate":         true,
 		"/v2/forgot-password":        true,
 		"/v2/reset-password":         true,
-		"/v2/oauth/callback/mcp":     true,
+		"/v2/oauth/callback":         true,
 		"/v2/media/secure/:filename": true,
 	}
 
