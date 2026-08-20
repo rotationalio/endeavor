@@ -118,6 +118,14 @@ func TriggerHTMXEvent(c *gin.Context, htmxName string, event HTMXEvent) bool {
 	return Trigger(c, strings.ToLower(strings.Join([]string{htmxName, event.String()}, "-")))
 }
 
+// SetTriggerEvent sets the HX-Trigger response header without writing a response so
+// that handlers can notify listeners and still return content for HTMX to swap.
+func SetTriggerEvent(c *gin.Context, resource resource.Resource, event HTMXEvent) {
+	if IsHTMXRequest(c) {
+		c.Header(HXTrigger, strings.ToLower(strings.Join([]string{resource.String(), event.String()}, "-")))
+	}
+}
+
 func TriggerCreateRedirect(c *gin.Context, htmxName string, location string) bool {
 	if TriggerHTMXEvent(c, htmxName, HTMXEventCreated) {
 		Redirect(c, http.StatusSeeOther, location)

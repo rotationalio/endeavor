@@ -3,7 +3,8 @@
 {{/* <div hx-swap-oob="innerHTML:#testCasesButtons">
   {{ template "testcases_buttons" . }}
 </div> */}}
-<form id="testCasesForm" hx-post="/v2/experiments/{{ $experimentID }}/testcases" hx-ext="form-json" hx-swap="none"
+<form id="testCasesForm" hx-post="/v2/experiments/{{ $experimentID }}/testcases" hx-ext="form-json"
+  hx-target="#testcases-status" hx-swap="outerHTML"
   hx-on::after-request="
     if (event.detail.successful) {
       const root = document.getElementById('testCasesSelect');
