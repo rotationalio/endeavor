@@ -22,8 +22,8 @@
 //	daikonCfg.ManagedDB = true
 //	daikonCfg.Conn, err = store.SQLDB()
 //	if err := daikon.Init(daikonCfg); err != nil { ... }
-//	mcp.Initialize(store) // registers worker
-//	beacon.Initialize(reloadRoutes) // registers worker
+//	mcp.Initialize(...)
+//	beacon.Initialize(...) // registers worker
 //	// later in Serve:
 //	if err := daikon.Start(); err != nil { ... } // no more workers can be registered
 //	// later in Shutdown:

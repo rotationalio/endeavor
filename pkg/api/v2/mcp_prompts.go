@@ -24,6 +24,7 @@ type MCPPrompt struct {
 	Title         string            `json:"title,omitempty"`
 	Description   string            `json:"description,omitempty"`
 	Arguments     []*PromptArgument `json:"arguments,omitempty"`
+	IsDeprecated  bool              `json:"isDeprecated"`
 }
 
 type PromptArgument struct {
@@ -53,6 +54,7 @@ func NewPrompt(p *models.MCPPrompt) (out *MCPPrompt, err error) {
 		Name:          p.Name,
 		Title:         p.Title,
 		Description:   p.Description.String,
+		IsDeprecated:  p.IsDeprecated,
 	}
 
 	if p.Meta.Valid {
@@ -111,6 +113,7 @@ func (p *MCPPrompt) Model() (model *models.MCPPrompt, err error) {
 		Name:          p.Name,
 		Title:         p.Title,
 		Description:   sql.NullString{String: p.Description, Valid: p.Description != ""},
+		IsDeprecated:  p.IsDeprecated,
 	}
 
 	if p.Meta != nil {

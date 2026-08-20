@@ -170,7 +170,9 @@ func (s *Server) setupRoutes() (err error) {
 			tools.GET("/new", s.ToolCreatePage)
 			tools.GET("/new/server", s.ToolCreateServerPage)
 			tools.GET("/:id", s.ToolDetailPage)
-			tools.GET("/:id/oauth", s.ToolOAuthPage)
+
+			// TODO: add the "auth required" and the "reg required" oauth pages; if possible
+			// put them into a `/oauth` section, but if they have to be tool-specific put them here
 		}
 
 		compass := ui.Group("/compass")
@@ -260,8 +262,8 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.Any("/forgot-password", Handler("api.v2.forgotPassword", s.QuarterdeckProxyHandler()))
 		v2o.Any("/reset-password", Handler("api.v2.resetPassword", s.QuarterdeckProxyHandler()))
 
-		// MCP integration OAuth redirect (browser; unauthenticated — validated via OAuth state server-side)
-		v2o.GET(strings.TrimPrefix(mcp.IntegrationOAuthCallbackPath, "/v2"), s.MCPIntegrationOAuthCallback)
+		// OAuth callback (browser; unauthenticated — validated via OAuth state server-side)
+		v2o.GET(strings.TrimPrefix(mcp.OAuthCallbackPath, "/v2"), s.OAuthCallback)
 
 		// Temporary signed download links for Media rows
 		v2o.GET("/media/secure/:filename", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
@@ -507,9 +509,13 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))
 			integrations.GET("/:id/refresh", Handler("api.v2.refreshIntegration", s.RefreshIntegration))
 
-			integrations.POST("/:id/oauth/begin", Handler("api.v2.integrationOAuthBegin", s.PostIntegrationOAuthBegin))
-			integrations.POST("/:id/oauth/cancel", Handler("api.v2.integrationOAuthCancel", s.PostIntegrationOAuthCancel))
-			integrations.GET("/:id/oauth/status", Handler("api.v2.integrationOAuthStatus", s.GetIntegrationOAuthStatus))
+		}
+
+		oauth := v2a.Group("/oauth")
+		{
+			oauth.POST("/begin", Handler("api.v2.oauthBegin", s.OAuthBegin))
+			oauth.POST("/cancel", Handler("api.v2.oauthCancel", s.OAuthCancel))
+			oauth.GET("/status", Handler("api.v2.oauthStatus", s.OAuthStatus))
 		}
 
 		schemas := v2a.Group("/schemas")

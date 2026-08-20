@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/o11y"
 
@@ -22,7 +23,7 @@ import (
 )
 
 const (
-	DefaultServiceName = "endeavor"
+	DefaultServiceName = pkg.Name
 )
 
 type shutdownFn struct {
