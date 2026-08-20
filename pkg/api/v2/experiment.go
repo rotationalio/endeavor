@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -11,33 +12,31 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/ulid"
 )
 
 type Experiment struct {
 	DTO
-	Name           string                `json:"name"`
-	Slug           string                `json:"slug"`
-	Description    string                `json:"description"`
-	Status         enum.ExperimentStatus `json:"status"`
-	ContextType    string                `json:"context_type"`
-	InputTypes     []string              `json:"input_types"`
-	InputModality  modality.Modality     `json:"input_modality"`
-	OutputTypes    []string              `json:"output_types"`
-	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
-	OutputModality modality.Modality     `json:"output_modality"`
-	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
-	ModelID        ulid.ULID             `json:"model_id,omitzero"`
-	ModelName      string                `json:"model_name,omitzero"`
-	Renderer       render.Type           `json:"renderer"`
-	Prompts        []*Prompt             `json:"prompts"`
-	Parameters     NestedJSON            `json:"parameters"`
-	Usage          *Usage                `json:"usage,omitempty"`
-	Info           *ExperimentInfo       `json:"info,omitempty"`
-}
-
-type ExperimentInfo struct {
-	TestCaseCount int64 `json:"test_case_count"`
+	Name           string                 `json:"name"`
+	Slug           string                 `json:"slug"`
+	Description    string                 `json:"description"`
+	Status         enum.ExperimentStatus  `json:"status"`
+	ContextType    string                 `json:"context_type"`
+	InputTypes     []string               `json:"input_types"`
+	InputModality  modality.Modality      `json:"input_modality"`
+	OutputTypes    []string               `json:"output_types"`
+	InputSchema    *Schema                `json:"input_schema,omitzero,omitempty"`
+	OutputModality modality.Modality      `json:"output_modality"`
+	OutputSchema   *Schema                `json:"output_schema,omitzero,omitempty"`
+	ModelID        ulid.ULID              `json:"model_id,omitzero"`
+	ModelName      string                 `json:"model_name,omitzero"`
+	Renderer       render.Type            `json:"renderer"`
+	Prompts        []*Prompt              `json:"prompts"`
+	Parameters     NestedJSON             `json:"parameters"`
+	Usage          *Usage                 `json:"usage,omitempty"`
+	Info           *ExperimentInfo        `json:"info,omitempty"`
+	Capabilities   ExperimentCapabilities `json:"capabilities,omitempty"`
 }
 
 type ExperimentList struct {
@@ -47,6 +46,19 @@ type ExperimentList struct {
 
 type ExperimentListQuery struct {
 	paging.PageQuery
+}
+
+type ExperimentInfo struct {
+	TestCaseCount int64 `json:"test_case_count"`
+}
+
+// ExperimentCapabilities is just a list of the IDs of the related capabilities.
+type ExperimentCapabilities []*ExperimentCapability
+
+// An Experiment Capability is a reference to some capability provided by an integration.
+type ExperimentCapability struct {
+	Type resource.Resource `json:"type"`
+	ID   ulid.ULID         `json:"id"`
 }
 
 func NewExperiment(e *models.Experiment) *Experiment {
@@ -256,6 +268,10 @@ func (e *Experiment) Validate(method string) (err error) {
 	if e.Usage != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
 	}
+	// All capabilities must be valid.
+	for i, c := range e.Capabilities {
+		err = errors.ValidationError(err, c.Validate(i, method))
+	}
 
 	return err
 }
@@ -294,6 +310,9 @@ func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStat
 		if !e.Parameters.IsZero() {
 			err = errors.ReadOnlyField("parameters")
 		}
+		if len(e.Capabilities) > 0 {
+			err = errors.ReadOnlyField("capabilities")
+		}
 	}
 
 	return err
@@ -307,6 +326,36 @@ func (e *Experiment) Normalize() {
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
+
+	if len(e.Capabilities) > 0 {
+		e.Capabilities = slices.DeleteFunc(e.Capabilities, func(c *ExperimentCapability) bool {
+			return c.IsZero()
+		})
+
+		if len(e.Capabilities) == 0 {
+			e.Capabilities = nil
+		}
+	}
+}
+
+//============================================================================
+// Experiment Capability
+//============================================================================
+
+func (e *ExperimentCapability) Validate(index int, method string) (err *errors.FieldError) {
+	if e.Type != resource.IntegrationPrompt && e.Type != resource.IntegrationResource && e.Type != resource.IntegrationTool {
+		return errors.IncorrectField("type", "invalid capability type").SubfieldArray("capabilities", index)
+	}
+
+	if e.ID.IsZero() {
+		return errors.MissingField("id").SubfieldArray("capabilities", index)
+	}
+
+	return nil
+}
+
+func (e *ExperimentCapability) IsZero() bool {
+	return e == nil || e.Type == resource.Unknown || e.ID.IsZero()
 }
 
 //============================================================================
