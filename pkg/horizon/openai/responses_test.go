@@ -297,7 +297,7 @@ func TestResponsesIntegration(t *testing.T) {
 	})
 
 	t.Run("TextAttachment", func(t *testing.T) {
-		t.Skip("skipping test due to slow responses")
+		t.Skip("skipping live multimodal test due to rate limits (429s)")
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -354,7 +354,7 @@ func TestResponsesIntegration(t *testing.T) {
 	})
 
 	t.Run("ImageAttachment", func(t *testing.T) {
-		t.Skip("skipping test due to slow responses")
+		t.Skip("skipping live multimodal test due to rate limits (429s)")
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -411,7 +411,7 @@ func TestResponsesIntegration(t *testing.T) {
 	})
 
 	t.Run("AudioAttachment", func(t *testing.T) {
-		t.Skip("skipping test due to slow responses")
+		t.Skip("skipping live multimodal test due to rate limits (429s)")
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -468,6 +468,8 @@ func TestResponsesIntegration(t *testing.T) {
 	})
 
 	t.Run("FileAttachment", func(t *testing.T) {
+		t.Skip("skipping live multimodal test due to rate limits (429s)")
+
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
