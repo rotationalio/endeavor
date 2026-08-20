@@ -28,6 +28,7 @@ type MCPResource struct {
 	Title         string         `json:"title,omitempty"`
 	URI           string         `json:"uri,omitempty"`
 	Annotations   *Annotations   `json:"annotations,omitempty"`
+	IsDeprecated  bool           `json:"isDeprecated"`
 }
 
 type Annotations struct {
@@ -61,6 +62,7 @@ func NewResource(m *models.MCPResource) (out *MCPResource, err error) {
 		Size:          m.Size,
 		Title:         m.Title,
 		URI:           m.URI,
+		IsDeprecated:  m.IsDeprecated,
 	}
 
 	if m.Meta.Valid {
@@ -118,6 +120,7 @@ func (r *MCPResource) Model() (model *models.MCPResource, err error) {
 		Size:          r.Size,
 		Title:         r.Title,
 		URI:           r.URI,
+		IsDeprecated:  r.IsDeprecated,
 	}
 
 	if r.Meta != nil {

@@ -2,9 +2,14 @@ package oauth
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"sync"
+	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	store "go.rtnl.ai/endeavor/pkg/store/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
@@ -12,8 +17,121 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// fakeStorage is an in-memory Storage implementation that records calls and
-// allows each OAuth manager test to control persistence outcomes independently.
+//=============================================================================
+// OAuth Test Server
+//=============================================================================
+
+// Serves discovery, registration, token, and protected-resource endpoints for
+// complete OAuth manager tests.
+type oauthLifecycleServer struct {
+	*httptest.Server
+	mu                sync.Mutex
+	registrationCalls int
+	tokenCalls        int
+	redirectURIs      []string
+}
+
+type oauthLifecycleStats struct {
+	RegistrationCalls int
+	TokenCalls        int
+	RedirectURIs      []string
+}
+
+func newOAuthLifecycleServer(t *testing.T) *oauthLifecycleServer {
+	t.Helper()
+	server := &oauthLifecycleServer{}
+	server.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/.well-known/openid-configuration":
+			http.NotFound(w, r)
+		case "/.well-known/oauth-authorization-server":
+			writeOAuthTestJSON(t, w, map[string]any{
+				"issuer":                                server.URL,
+				"authorization_endpoint":                server.URL + "/authorize",
+				"token_endpoint":                        server.URL + "/token",
+				"registration_endpoint":                 server.URL + "/register",
+				"grant_types_supported":                 []string{"authorization_code"},
+				"token_endpoint_auth_methods_supported": []string{"client_secret_basic"},
+			})
+		case "/register":
+			var request struct {
+				RedirectURIs []string `json:"redirect_uris"`
+			}
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&request))
+			server.mu.Lock()
+			server.registrationCalls++
+			server.redirectURIs = append([]string(nil), request.RedirectURIs...)
+			server.mu.Unlock()
+			writeOAuthTestJSON(t, w, map[string]string{
+				"client_id":                  "dynamic-client",
+				"client_secret":              "dynamic-secret",
+				"token_endpoint_auth_method": "client_secret_basic",
+			})
+		case "/token":
+			require.NoError(t, r.ParseForm())
+			clientID, clientSecret, ok := r.BasicAuth()
+			require.True(t, ok)
+			require.Equal(t, "dynamic-client", clientID)
+			require.Equal(t, "dynamic-secret", clientSecret)
+			server.mu.Lock()
+			server.tokenCalls++
+			tokenCall := server.tokenCalls
+			server.mu.Unlock()
+			switch r.Form.Get("grant_type") {
+			case "authorization_code":
+				require.Equal(t, 1, tokenCall)
+				require.Equal(t, "authorization-code", r.Form.Get("code"))
+				require.NotEmpty(t, r.Form.Get("code_verifier"))
+				writeOAuthTestJSON(t, w, map[string]any{
+					"access_token":  "expired-access-token",
+					"refresh_token": "refresh-token",
+					"token_type":    "Bearer",
+					"expires_in":    -1,
+				})
+			case "refresh_token":
+				require.Equal(t, 2, tokenCall)
+				require.Equal(t, "refresh-token", r.Form.Get("refresh_token"))
+				writeOAuthTestJSON(t, w, map[string]any{
+					"access_token":  "access-token",
+					"refresh_token": "refresh-token",
+					"token_type":    "Bearer",
+					"expires_in":    3600,
+				})
+			default:
+				http.Error(w, "unsupported grant", http.StatusBadRequest)
+			}
+		case "/resource":
+			require.Equal(t, "Bearer access-token", r.Header.Get("Authorization"))
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func (s *oauthLifecycleServer) stats() oauthLifecycleStats {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return oauthLifecycleStats{
+		RegistrationCalls: s.registrationCalls,
+		TokenCalls:        s.tokenCalls,
+		RedirectURIs:      append([]string(nil), s.redirectURIs...),
+	}
+}
+
+func writeOAuthTestJSON(t *testing.T, w http.ResponseWriter, value any) {
+	t.Helper()
+	w.Header().Set("Content-Type", "application/json")
+	require.NoError(t, json.NewEncoder(w).Encode(value))
+}
+
+//=============================================================================
+// OAuth Storage Fake
+//=============================================================================
+
+// fakeStorage is an in-memory store.Storage implementation.
 type fakeStorage struct {
 	mu sync.Mutex
 
@@ -39,8 +157,6 @@ type fakeStorage struct {
 	releaseRefreshErr error
 }
 
-// newFakeStorage creates an empty storage fake with all persistence buckets
-// initialized.
 func newFakeStorage() *fakeStorage {
 	return &fakeStorage{
 		clients:       make(map[ulid.ULID]*store.ClientRecord),
@@ -50,8 +166,12 @@ func newFakeStorage() *fakeStorage {
 	}
 }
 
-// LoadClient supports both exact lookup and the issuer/registration lookup
-// used when Configure reuses a dynamic registration.
+//=============================================================================
+// Client Registrations
+//=============================================================================
+
+// Dynamic registration reuse accepts an empty client ID; manual lookup still
+// supports exact client keys.
 func (f *fakeStorage) LoadClient(_ context.Context, key store.ClientKey) (*store.ClientRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -69,7 +189,6 @@ func (f *fakeStorage) LoadClient(_ context.Context, key store.ClientKey) (*store
 	return nil, errors.ErrNotFound
 }
 
-// LoadClientByID returns a copy of the client associated with a persisted ID.
 func (f *fakeStorage) LoadClientByID(_ context.Context, id ulid.ULID) (*store.ClientRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -84,21 +203,23 @@ func (f *fakeStorage) LoadClientByID(_ context.Context, id ulid.ULID) (*store.Cl
 	return &copy, nil
 }
 
-// SaveClient records the client identity so tests can compare the saved ID
-// with a pre-existing registration and supports later fake lookups.
-func (f *fakeStorage) SaveClient(_ context.Context, client store.ClientRecord, _ store.ClientSecretMaterial) error {
+func (f *fakeStorage) SaveClient(_ context.Context, client store.ClientRecord, secret store.ClientSecretMaterial) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.saveClientErr != nil {
 		return f.saveClientErr
 	}
 	copy := client
+	if secret.ClientSecret != "" {
+		secretID := ulid.MakeSecure()
+		copy.ClientSecretRef = ulid.NullULID{ULID: secretID, Valid: true}
+		f.clientSecrets[secretID] = secret.ClientSecret
+	}
 	f.clients[client.ID] = &copy
-	f.savedClients = append(f.savedClients, client)
+	f.savedClients = append(f.savedClients, copy)
 	return nil
 }
 
-// DeleteClient records the requested key for deletion-path assertions.
 func (f *fakeStorage) DeleteClient(_ context.Context, key store.ClientKey) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -106,8 +227,7 @@ func (f *fakeStorage) DeleteClient(_ context.Context, key store.ClientKey) error
 	return nil
 }
 
-// LoadClientSecret returns the configured secret material for client-auth
-// tests; the fake stores the value separately from client metadata.
+// Secrets are stored separately from client records, matching production.
 func (f *fakeStorage) LoadClientSecret(_ context.Context, id ulid.ULID) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -118,8 +238,10 @@ func (f *fakeStorage) LoadClientSecret(_ context.Context, id ulid.ULID) (string,
 	return secret, nil
 }
 
-// LoadGrant returns a copy of the owner/resource grant without exposing the
-// fake's mutable record to the caller.
+//=============================================================================
+// Grants and Tokens
+//=============================================================================
+
 func (f *fakeStorage) LoadGrant(_ context.Context, key store.GrantKey) (*store.GrantRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -134,7 +256,6 @@ func (f *fakeStorage) LoadGrant(_ context.Context, key store.GrantKey) (*store.G
 	return &copy, nil
 }
 
-// SaveGrant records the grant write and updates the fake lookup table.
 func (f *fakeStorage) SaveGrant(_ context.Context, grant store.GrantRecord) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -147,7 +268,6 @@ func (f *fakeStorage) SaveGrant(_ context.Context, grant store.GrantRecord) erro
 	return nil
 }
 
-// DeleteGrant removes the grant from subsequent fake lookups.
 func (f *fakeStorage) DeleteGrant(_ context.Context, key store.GrantKey) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -155,8 +275,8 @@ func (f *fakeStorage) DeleteGrant(_ context.Context, key store.GrantKey) error {
 	return nil
 }
 
-// SaveGrantToken records token persistence and updates the grant's expiry,
-// which is the state observed by refresh-related tests.
+// Token persistence updates both the encrypted-token lookup and the grant
+// reference, as the production repository does.
 func (f *fakeStorage) SaveGrantToken(_ context.Context, key store.GrantKey, token *oauth2.Token) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -167,13 +287,18 @@ func (f *fakeStorage) SaveGrantToken(_ context.Context, key store.GrantKey, toke
 	f.savedGrantTokens = append(f.savedGrantTokens, &copy)
 	grant, ok := f.grants[key]
 	if ok {
+		tokenID := ulid.MakeSecure()
+		f.tokens[tokenID] = &copy
+		grant.TokenRef = ulid.NullULID{ULID: tokenID, Valid: true}
 		grant.TokenExpiry = token.Expiry
 	}
 	return nil
 }
 
-// ClaimGrantRefresh returns the configured lease or error and counts claims so
-// tests can verify whether the refresh path was entered.
+//=============================================================================
+// Refresh Leases
+//=============================================================================
+
 func (f *fakeStorage) ClaimGrantRefresh(_ context.Context, _ store.GrantKey, _ time.Duration) (*store.RefreshLease, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -184,8 +309,6 @@ func (f *fakeStorage) ClaimGrantRefresh(_ context.Context, _ store.GrantKey, _ t
 	return f.refreshLease, nil
 }
 
-// ReleaseGrantRefresh records successful lease cleanup and can inject a
-// release error for cleanup-path tests.
 func (f *fakeStorage) ReleaseGrantRefresh(_ context.Context, _ store.GrantKey, id ulid.ULID) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -196,7 +319,6 @@ func (f *fakeStorage) ReleaseGrantRefresh(_ context.Context, _ store.GrantKey, i
 	return nil
 }
 
-// LoadToken returns a copy of the token associated with a grant reference.
 func (f *fakeStorage) LoadToken(_ context.Context, id ulid.ULID) (*oauth2.Token, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -208,17 +330,22 @@ func (f *fakeStorage) LoadToken(_ context.Context, id ulid.ULID) (*oauth2.Token,
 	return &copy, nil
 }
 
-// fakeFlowStore models durable flow storage while exposing the lifecycle
-// transitions that tests need to assert.
+//=============================================================================
+// OAuth Flow Store Fake
+//=============================================================================
+
+// fakeFlowStore is an in-memory store.FlowStore implementation.
 type fakeFlowStore struct {
 	mu sync.Mutex
 
-	flows       map[ulid.ULID]*store.FlowRecord
-	byState     map[string]ulid.ULID
-	verifiers   map[ulid.ULID]string
-	finished    []flowFinish
-	canceled    []ulid.ULID
-	deleted     []ulid.ULID
+	flows     map[ulid.ULID]*store.FlowRecord
+	byState   map[string]ulid.ULID
+	verifiers map[ulid.ULID]string
+
+	finished []flowFinish
+	canceled []ulid.ULID
+	deleted  []ulid.ULID
+
 	createErr   error
 	claimErr    error
 	finishErr   error
@@ -233,7 +360,6 @@ type flowFinish struct {
 	message string
 }
 
-// newFakeFlowStore creates an empty flow fake with verifier and state indexes.
 func newFakeFlowStore() *fakeFlowStore {
 	return &fakeFlowStore{
 		flows:     make(map[ulid.ULID]*store.FlowRecord),
@@ -242,8 +368,12 @@ func newFakeFlowStore() *fakeFlowStore {
 	}
 }
 
-// CreateFlow keeps verifier material separate from the flow record, matching
-// production behavior where SQL stores only the Coffer secret reference.
+//=============================================================================
+// Flow Records
+//=============================================================================
+
+// Verifier material stays separate from the flow record, matching production
+// behavior where SQL stores only the Coffer secret reference.
 func (f *fakeFlowStore) CreateFlow(_ context.Context, flow store.FlowRecord) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -261,7 +391,6 @@ func (f *fakeFlowStore) CreateFlow(_ context.Context, flow store.FlowRecord) err
 	return nil
 }
 
-// LoadFlow enforces the owner scope that production flow lookup requires.
 func (f *fakeFlowStore) LoadFlow(_ context.Context, owner store.GrantKey, id ulid.ULID) (*store.FlowRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -275,7 +404,6 @@ func (f *fakeFlowStore) LoadFlow(_ context.Context, owner store.GrantKey, id uli
 	return &copy, nil
 }
 
-// LoadCodeVerifier retrieves verifier material from the fake Coffer boundary.
 func (f *fakeFlowStore) LoadCodeVerifier(_ context.Context, id ulid.ULID) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -289,7 +417,6 @@ func (f *fakeFlowStore) LoadCodeVerifier(_ context.Context, id ulid.ULID) (strin
 	return value, nil
 }
 
-// DeleteCodeVerifier records and removes verifier cleanup.
 func (f *fakeFlowStore) DeleteCodeVerifier(_ context.Context, id ulid.ULID) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -298,7 +425,10 @@ func (f *fakeFlowStore) DeleteCodeVerifier(_ context.Context, id ulid.ULID) erro
 	return nil
 }
 
-// ClaimFlow resolves a callback state to its durable flow record.
+//=============================================================================
+// Flow Lifecycle
+//=============================================================================
+
 func (f *fakeFlowStore) ClaimFlow(_ context.Context, stateHash []byte) (*store.FlowRecord, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -314,8 +444,6 @@ func (f *fakeFlowStore) ClaimFlow(_ context.Context, stateHash []byte) (*store.F
 	return &copy, nil
 }
 
-// FinishFlow records the terminal status and error message supplied by the
-// manager.
 func (f *fakeFlowStore) FinishFlow(_ context.Context, id ulid.ULID, status types.FlowStatus, message string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -326,7 +454,6 @@ func (f *fakeFlowStore) FinishFlow(_ context.Context, id ulid.ULID, status types
 	return nil
 }
 
-// CancelFlow records owner-scoped cancellation.
 func (f *fakeFlowStore) CancelFlow(_ context.Context, _ store.GrantKey, id ulid.ULID) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -27,6 +27,7 @@ type MCPTool struct {
 	InputSchema   map[string]any   `json:"inputSchema"`
 	OutputSchema  map[string]any   `json:"outputSchema,omitempty"`
 	Annotations   *ToolAnnotations `json:"annotations,omitempty"`
+	IsDeprecated  bool             `json:"isDeprecated"`
 }
 
 type ToolAnnotations struct {
@@ -57,6 +58,7 @@ func NewTool(m *models.MCPTool) (out *MCPTool, err error) {
 		Description:   m.Description.String,
 		Name:          m.Name,
 		Title:         m.Title,
+		IsDeprecated:  m.IsDeprecated,
 	}
 	if m.Meta.Valid {
 		out.Meta = make(map[string]any)
@@ -125,6 +127,7 @@ func (t *MCPTool) Model() (model *models.MCPTool, err error) {
 		Description:   sql.NullString{String: t.Description, Valid: t.Description != ""},
 		Name:          t.Name,
 		Title:         t.Title,
+		IsDeprecated:  t.IsDeprecated,
 	}
 
 	if t.Meta != nil {

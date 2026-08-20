@@ -1,18 +1,62 @@
 package mcp
 
-import "errors"
+import (
+	"context"
+	"net"
+	"net/url"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/oauth"
+)
 
 var (
-	ErrGetPromptFailed       = errors.New("mcp get prompt failed")
-	ErrHandlerNotImplemented = errors.New("mcp handler not implemented")
-	ErrIntegrationNotFound   = errors.New("integration not found")
-	ErrMCPShutdown           = errors.New("mcp gateway is already shutdown")
-	ErrNoClientSession       = errors.New("mcp client has no active session")
-	ErrOAuthConnectBusy      = errors.New("an oauth sign-in flow is already in progress for this integration")
-	ErrReadResourceFailed    = errors.New("mcp read resource failed")
-	ErrServerHasNoPrompts    = errors.New("server has no prompts")
-	ErrServerHasNoResources  = errors.New("server has no resources")
-	ErrServerHasNoTools      = errors.New("server has no tools")
-	ErrServerNotCapable      = errors.New("mcp server does not have this capability")
-	ErrToolCallFailed        = errors.New("mcp tool call failed")
+	ErrIntegrationNotFound  = errors.New("mcp: integration not found")
+	ErrMCPShutdown          = errors.New("mcp: runtime is unavailable")
+	ErrOAuthRequired        = errors.New("mcp: authorization is required")
+	ErrOAuthUnavailable     = errors.New("mcp: OAuth flow manager is unavailable")
+	ErrRegistrationRequired = errors.New("mcp: client registration is required")
+	ErrToolCallFailed       = errors.New("mcp: tool call failed")
+	ErrToolNotSelected      = errors.New("mcp: tool is not selected")
 )
+
+// mapOAuthError turns OAuth setup failures into the small set of actionable
+// MCP errors exposed to callers.
+func mapOAuthError(err error) error {
+	if err == nil {
+		return nil
+	}
+	switch oauth.ActionFor(err) {
+	case oauth.ActionRegistration:
+		return ErrRegistrationRequired
+	case oauth.ActionAuthorization:
+		return ErrOAuthRequired
+	default:
+		if errors.Is(err, errors.ErrNotFound) {
+			return ErrOAuthRequired
+		}
+		return err
+	}
+}
+
+// integrationStatus maps a refresh result to the status shown for the
+// integration. It never includes the underlying error in the status value.
+func integrationStatus(err error) types.Status {
+	if err == nil {
+		return types.StatusConnected
+	}
+	mapped := mapOAuthError(err)
+	switch {
+	case errors.Is(mapped, ErrOAuthRequired):
+		return types.StatusAuthRequired
+	case errors.Is(mapped, ErrRegistrationRequired):
+		return types.StatusRegRequired
+	case errors.Is(mapped, context.Canceled),
+		errors.Is(mapped, context.DeadlineExceeded),
+		errors.As(mapped, new(net.Error)),
+		errors.As(mapped, new(*url.Error)):
+		return types.StatusDisconnected
+	default:
+		return types.StatusError
+	}
+}
