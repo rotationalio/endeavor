@@ -6,28 +6,73 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
-// HTMX only endpoint to display evaluation feedback for each reviewer.
-// TODO: implement based on the v1 handler using the new v2 reviews/scores system.
+// ListEvaluations is an HTMX endpoint designed to display evaluation feedback
+// for each reviewer. The data will also include reviewer comments and metric details.
 func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// TODO: this is just a stub handler with an empty list returned.
-	out := &api.EvaluationList{
-		Page: &paging.Page{
-			PageSize: 50,
-			Offset:   0,
-		},
-		Metrics:     []*api.Metric{},
-		Generations: []*api.Generation{},
+	var (
+		err          error
+		in           *api.EvaluationListQuery
+		out          *api.EvaluationList
+		metrics      []*models.Metric
+		metricScores map[ulid.ULID][]*models.Score
+	)
+
+	in = &api.EvaluationListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse evaluation list query")
 	}
 
-	c.HTML(
-		http.StatusOK,
-		"studio/evaluations/partials/management.html",
-		scene.New(c).WithAPIData(out),
-	)
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation list query")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		// Retrieve the experiment
+		var experiment *models.Experiment
+		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
+			return err
+		}
+
+		// Retrieve metrics for the experiment
+		var metricCursor tidal.Cursor[*models.Metric]
+		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("system", filter.Eq, false)
+		if metricCursor, err = tx.ListMetrics(metricFilter); err != nil {
+			return err
+		}
+		defer metricCursor.CloseRows()
+
+		if metrics, err = metricCursor.List(); err != nil {
+			return err
+		}
+
+		// Retrieve scores for each metric
+		metricScores = make(map[ulid.ULID][]*models.Score)
+		for _, metric := range metrics {
+			var scores []*models.Score
+			scoreFilter := filter.New().Where("metric_id", filter.Eq, metric.ID)
+			if scores, err = tx.ListUserFeedback(scoreFilter); err != nil {
+				return err
+			}
+			metricScores[metric.ID] = scores
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	out = api.NewEvaluationList(metrics, metricScores)
+
+	c.HTML(http.StatusOK, "studio/evaluations/partials/list.html", scene.New(c).WithAPIData(out))
 	return nil
 }
