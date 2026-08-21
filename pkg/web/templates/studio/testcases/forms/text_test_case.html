@@ -41,11 +41,11 @@
   </div>
   <div class="mb-4">
     <div class="mb-2 d-flex align-items-center gap-1">
-      <label for="input_modality" class="mb-0 form-label fw-semibold input-label">Input Modality</label>
+      <label for="tc_input_modality" class="mb-0 form-label fw-semibold input-label">Input Modality</label>
       <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top"
         title="Select the modality of the input context you expect the agent to handle. For example, if you want the agent to handle an image, select image. Input modality is set to text if a context type is selected. If no context type is selected, an input modality will be required."></i>
     </div>
-    <select id="input_modality" name="input_modality" class="form-select select2" multiple
+    <select id="tc_input_modality" name="input_modality" class="form-select select2" multiple
       data-placeholder="Select one or more input modalities">
       <option></option>
       {{ template "modalities" . }}

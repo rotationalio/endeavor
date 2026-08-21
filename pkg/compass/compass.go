@@ -7,6 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/ulid"
 )
 
@@ -89,10 +90,18 @@ type CompassTasksAndMetricsResponse struct {
 }
 
 type GenerateTestCasesRequest struct {
-	Domain   string       `json:"domain"`
-	Document string       `json:"document"`
-	Task0    BusinessCase `json:"task0"`
-	Task1    Task         `json:"task1"`
+	Domain   string        `json:"domain"`
+	Document string        `json:"document"`
+	Task0    BusinessCase  `json:"task0"`
+	Task1    Task          `json:"task1"`
+	Media    []MediaOption `json:"media"`
+}
+
+// MediaOption is a selectable media artifact for test-case generation.
+type MediaOption struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitzero"`
+	ContentType string `json:"content_type,omitzero"`
 }
 
 type CreateCompassTestCasesRequest struct {
@@ -111,13 +120,17 @@ type CompassTestCasesResponse struct {
 }
 
 type TestCase struct {
-	Name     string `json:"name"`
-	TestCase string `json:"testCase"`
+	Name          string            `json:"name"`
+	TestCase      string            `json:"testCase"`
+	InputModality modality.Modality `json:"input_modality"`
+	Media         []string          `json:"media,omitempty"`
+	Attachments   []ulid.ULID       `json:"attachments,omitempty"`
 }
 
 type GenerateTestCasesResponse struct {
-	TestCases []TestCase `json:"test_cases"`
-	Pane      int        `json:"pane"`
+	TestCases      []TestCase   `json:"test_cases"`
+	Pane           int          `json:"pane"`
+	AvailableMedia []*api.Media `json:"available_media,omitempty"`
 }
 
 type GenerateExperimentsRequest struct {
@@ -193,6 +206,38 @@ func (tc *TestCase) Validate() error {
 	return nil
 }
 
+// HasAttachment reports whether the given media ID was selected for this test case.
+func (tc TestCase) HasAttachment(id ulid.ULID) bool {
+	for _, attachment := range tc.Attachments {
+		if attachment == id {
+			return true
+		}
+	}
+	return false
+}
+
+// UnmarshalJSON accepts Compass generation payloads that use `modalities` as well as
+// studio-style forms that submit `input_modality`.
+func (tc *TestCase) UnmarshalJSON(data []byte) error {
+	type testCaseAlias TestCase
+	aux := &struct {
+		*testCaseAlias
+		Modalities json.RawMessage `json:"modalities"`
+	}{
+		testCaseAlias: (*testCaseAlias)(tc),
+	}
+
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+
+	if len(aux.Modalities) == 0 || string(aux.Modalities) == "null" {
+		return nil
+	}
+
+	return json.Unmarshal(aux.Modalities, &tc.InputModality)
+}
+
 // Convert a compass test case into a test case form.
 // TODO: Compass should be returning this, but for now a type conversion is used.
 func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
@@ -201,7 +246,13 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 	}
 
 	form := &api.TestCaseForm{
-		Title: tc.Name,
+		Title:         tc.Name,
+		InputModality: tc.InputModality,
+		Attachments:   tc.Attachments,
+	}
+
+	if form.InputModality.IsZero() {
+		form.InputModality = modality.Text
 	}
 
 	// Infer if this is a JSON object or a plain text string.
@@ -211,6 +262,14 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 	} else {
 		form.ContextType = media.TextPlain
 	}
+
+	// Only text modality is supported for now.
+	form.InputModality = modality.Text
+	/* TODO: uncomment when Compass URL multimodality is ready.
+	if form.Context != "" && !form.InputModality.IsText() {
+		form.InputModality |= modality.Text
+	}
+	*/
 
 	return form
 }

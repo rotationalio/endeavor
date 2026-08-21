@@ -3,7 +3,7 @@
 <div hx-swap-oob="innerHTML:#promptPreviewSelectMount">
   <div>
     <select id="promptPreviewSelect" class="form-select select2 py-0" name="testcase_id" disabled
-      hx-post="/v2/testcases/placeholder/render" hx-ext="form-json" hx-include="#experimentForm"
+      hx-post="/v2/testcases/placeholder/render" hx-ext="form-json"
       hx-vals='{"renderer":"go","prompts.0.index":0,"prompts.1.index":1}'
       hx-params="renderer,prompts.0.index,prompts.0.template,prompts.0.role,prompts.1.index,prompts.1.template,prompts.1.role"
       hx-target="#previewContent" hx-swap="innerHTML" hx-trigger="change, promptPreviewRefresh"

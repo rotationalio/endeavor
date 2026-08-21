@@ -73,16 +73,16 @@ func (s *storeSuite) TestGenerationRetrievePrevNext() {
 
 	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, first)
 	require.NoError(t, err)
-	require.Nil(t, prev)
-	require.NotNil(t, next)
-	require.True(t, next.ID.Equals(second.ID))
+	require.NotNil(t, prev)
+	require.True(t, prev.ID.Equals(second.ID))
+	require.Nil(t, next)
 
 	// Retrieve previous generation
 	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
 	require.NoError(t, err)
-	require.NotNil(t, prev)
-	require.True(t, prev.ID.Equals(first.ID))
-	require.Nil(t, next)
+	require.Nil(t, prev)
+	require.NotNil(t, next)
+	require.True(t, next.ID.Equals(first.ID))
 
 	// Retrieve both previous and next generations
 	third := suite.NewGeneration()
@@ -94,9 +94,9 @@ func (s *storeSuite) TestGenerationRetrievePrevNext() {
 	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
 	require.NoError(t, err)
 	require.NotNil(t, prev)
-	require.True(t, prev.ID.Equals(first.ID))
+	require.True(t, prev.ID.Equals(third.ID))
 	require.NotNil(t, next)
-	require.True(t, next.ID.Equals(third.ID))
+	require.True(t, next.ID.Equals(first.ID))
 
 	// Ensure only neighbors are retrieved for more than three generations
 	fourth := suite.NewGeneration()
@@ -108,9 +108,58 @@ func (s *storeSuite) TestGenerationRetrievePrevNext() {
 	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
 	require.NoError(t, err)
 	require.NotNil(t, prev)
-	require.True(t, prev.ID.Equals(first.ID))
+	require.True(t, prev.ID.Equals(third.ID))
 	require.NotNil(t, next)
-	require.True(t, next.ID.Equals(third.ID))
+	require.True(t, next.ID.Equals(first.ID))
+}
+
+// Test retrieving previous and next generations for release-parented (API) traffic.
+func (s *storeSuite) TestGenerationRetrievePrevNextForRelease() {
+	ctx := s.Context()
+	t := s.T()
+
+	release := suite.NewRelease()
+	require.NoError(t, s.Store.CreateRelease(ctx, release))
+	require.False(t, release.ID.IsZero())
+
+	first := suite.NewGeneration()
+	first.ReleaseID = ulid.NullULID{ULID: release.ID, Valid: true}
+	first.ExperimentID = ulid.NullULID{}
+	require.NoError(t, s.Store.CreateGeneration(ctx, first))
+
+	prev, next, err := s.Store.RetrievePrevNextGenerations(ctx, first)
+	require.NoError(t, err)
+	require.Nil(t, prev)
+	require.Nil(t, next)
+
+	second := suite.NewGeneration()
+	second.ReleaseID = ulid.NullULID{ULID: release.ID, Valid: true}
+	second.ExperimentID = ulid.NullULID{}
+	require.NoError(t, s.Store.CreateGeneration(ctx, second))
+
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, first)
+	require.NoError(t, err)
+	require.NotNil(t, prev)
+	require.True(t, prev.ID.Equals(second.ID))
+	require.Nil(t, next)
+
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
+	require.NoError(t, err)
+	require.Nil(t, prev)
+	require.NotNil(t, next)
+	require.True(t, next.ID.Equals(first.ID))
+
+	third := suite.NewGeneration()
+	third.ReleaseID = ulid.NullULID{ULID: release.ID, Valid: true}
+	third.ExperimentID = ulid.NullULID{}
+	require.NoError(t, s.Store.CreateGeneration(ctx, third))
+
+	prev, next, err = s.Store.RetrievePrevNextGenerations(ctx, second)
+	require.NoError(t, err)
+	require.NotNil(t, prev)
+	require.True(t, prev.ID.Equals(third.ID))
+	require.NotNil(t, next)
+	require.True(t, next.ID.Equals(first.ID))
 }
 
 // TestGenerationDeleteCascadesScores verifies child score rows are removed when a

@@ -173,6 +173,10 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
 
+		if len(experimentTestCases) == 0 {
+			data["DefaultSelectAll"] = true
+		}
+
 		selected := make(map[ulid.ULID]bool)
 		for _, tc := range experimentTestCases {
 			selected[tc.ID] = true
