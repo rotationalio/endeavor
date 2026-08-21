@@ -46,12 +46,15 @@
             data-placeholder="Select one or more input modalities">
             <option></option>
             <option value="text" {{ if $tc.InputModality.IsText }}selected{{ end }}>Text</option>
+            {{/* TODO: uncomment when Compass URL multimodality is ready.
             <option value="image" {{ if $tc.InputModality.IsImage }}selected{{ end }}>Image</option>
             <option value="document" {{ if $tc.InputModality.IsDocument }}selected{{ end }}>Document</option>
             <option value="audio" {{ if $tc.InputModality.IsAudio }}selected{{ end }}>Audio</option>
+            */}}
           </select>
         </div>
       </li>
+      {{/* TODO: uncomment when Compass URL multimodality is ready.
       <li class="row align-items-start mb-0">
         <div class="col-12 col-sm-3">
           <h6 class="fw-semibold mb-0 col-form-label">Media Files (optional)</h6>
@@ -69,13 +72,13 @@
                 class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
                 data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
                 {{ if .ContentType.IsImage }}
-                <i class="fas fa-fw fa-file-image"></i>
+                  <i class="fas fa-fw fa-file-image"></i>
                 {{ else if .ContentType.IsAudio }}
-                <i class="fas fa-fw fa-file-audio"></i>
+                  <i class="fas fa-fw fa-file-audio"></i>
                 {{ else if .ContentType.IsText }}
-                <i class="fas fa-fw fa-file-lines"></i>
+                  <i class="fas fa-fw fa-file-lines"></i>
                 {{ else }}
-                <i class="fas fa-fw fa-file"></i>
+                  <i class="fas fa-fw fa-file"></i>
                 {{ end }}
                 <span class="d-block">{{ truncate .Name 20 }}</span>
                 <span class="check-badge">&#10003;</span>
@@ -88,6 +91,7 @@
           {{ end }}
         </div>
       </li>
+      */}}
     </ul>
   </div>
   {{ end }}

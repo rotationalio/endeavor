@@ -377,6 +377,9 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			in.Media = append(in.Media, opt)
 		}
 
+		// TODO: remove this once Compass URL multimodality is ready; pass the filled media catalog to the agent.
+		in.Media = []compass.MediaOption{}
+
 		if out, err = s.compass.GenerateTestCases(compassRequestContext(c), in); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
 		}
