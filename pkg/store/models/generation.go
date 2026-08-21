@@ -19,25 +19,32 @@ import (
 // Generation is a persisted generation row.
 type Generation struct {
 	tidal.BaseModel
-	ReleaseID      ulid.NullULID
-	ExperimentID   ulid.NullULID
-	Title          sql.NullString
-	Error          sql.NullString
-	Context        fields.NullJSONB
-	Prompt         fields.NullJSONB
-	Model          fields.NullJSONB
-	InputModality  modality.NullModality
-	OutputModality modality.NullModality
-	OutputText     sql.NullString
-	Started        fields.Timestamp
-	Latency        sql.NullInt64
-	InputTokens    sql.NullInt64
-	OutputTokens   sql.NullInt64
-	TotalTokens    sql.NullInt64
-	TokenUsage     fields.NullJSONB
-	APICost        sql.NullFloat64
-	EnergyCost     sql.NullFloat64
-	EnergyUsage    fields.NullJSONB
+	ReleaseID        ulid.NullULID
+	ExperimentID     ulid.NullULID
+	Title            sql.NullString
+	Error            sql.NullString
+	Invocations      sql.NullInt64
+	InvocationErrors sql.NullInt64
+	ToolCalls        sql.NullInt64
+	ToolErrors       sql.NullInt64
+	Context          fields.NullJSONB
+	Prompt           fields.NullJSONB
+	Model            fields.NullJSONB
+	InputModality    modality.NullModality
+	OutputModality   modality.NullModality
+	OutputText       sql.NullString
+	Started          fields.Timestamp
+	Latency          sql.NullInt64
+	InputTokens      sql.NullInt64
+	OutputTokens     sql.NullInt64
+	TotalTokens      sql.NullInt64
+	TokenUsage       fields.NullJSONB
+	APICost          sql.NullFloat64
+	EnergyCost       sql.NullFloat64
+	EnergyUsage      fields.NullJSONB
+
+	// TODO: Include the usage counters in persistence fields and SQL migrations
+	// during the implementation checkpoint.
 }
 
 var _ tidal.Model = (*Generation)(nil)
@@ -174,6 +181,8 @@ func (g *Generation) Validate(op tidal.Operation) (err error) {
 
 // Usage returns the usage delta represented by the generation.
 func (g *Generation) Usage() (out Usage) {
+	// TODO: Include the persisted inference and tool usage counters during the
+	// implementation checkpoint.
 	out.Invocations = 1
 	if g.Error.Valid {
 		out.Errors = 1

@@ -24,9 +24,11 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -129,7 +131,8 @@ func GenerationTitle(ctx context.Context) string {
 // handling functionality. It can be tested directory or used through the gyro package
 // level variables if initialized correctly.
 type Gyro struct {
-	db *store.Store
+	db              *store.Store
+	providerFactory mcp.ProviderFactory
 }
 
 // Execute the Horizon task against the input using the gyro runner.
@@ -271,10 +274,11 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 //============================================================================
 
 type Runner struct {
-	gyro         *Gyro              // Reference to parent to access the store
-	provider     *client.Provider   // The provider client to use for inference (should be a pointer to avoid copying)
-	generation   *models.Generation // The generation row to save to the database
-	inputContext horizon.Context    // The API/test-case context used to render prompts
+	gyro               *Gyro                 // Reference to parent to access the store
+	provider           *client.Provider      // The provider client to use for inference.
+	capabilityProvider capabilities.Provider // The request-scoped capability provider.
+	generation         *models.Generation    // The generation row to save to the database
+	inputContext       horizon.Context       // The API/test-case context used to render prompts
 }
 
 var (
@@ -323,6 +327,11 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 
 	// Add the provider to the runner to perform inference tasks.
 	if r.provider, err = client.NewProvider(*task.Provider); err != nil {
+		return err
+	}
+
+	// Prepare the request-scoped capability provider.
+	if err = r.prepareCapabilities(ctx); err != nil {
 		return err
 	}
 

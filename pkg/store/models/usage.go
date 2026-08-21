@@ -14,12 +14,16 @@ type Usage struct {
 	tidal.BaseModel
 	Invocations  uint64                          // Total number of invocations including errors.
 	Errors       uint64                          // Total number of errors.
+	ToolCalls    uint64                          // Total number of validated tool calls.
 	Latency      stats.Statistics[time.Duration] // Aggregate latency statistics.
 	InputTokens  stats.Statistics[int64]         // Aggregate input token statistics.
 	OutputTokens stats.Statistics[int64]         // Aggregate output token statistics.
 	TotalTokens  stats.Statistics[int64]         // Aggregate total token statistics.
 	APICost      stats.Statistics[float64]       // Aggregate API cost statistics.
 	EnergyCost   stats.Statistics[float64]       // Aggregate energy cost statistics.
+
+	// TODO: Include ToolCalls in the persisted usage field list and schema during
+	// the implementation checkpoint.
 }
 
 var _ tidal.Model = (*Usage)(nil)
@@ -162,6 +166,7 @@ func (u *Usage) Equal(other *Usage) bool {
 func (u *Usage) Merge(other Usage) {
 	u.Invocations += other.Invocations
 	u.Errors += other.Errors
+	// TODO: Merge ToolCalls after the usage schema is updated.
 	u.Latency.Append(&other.Latency)
 	u.InputTokens.Append(&other.InputTokens)
 	u.OutputTokens.Append(&other.OutputTokens)

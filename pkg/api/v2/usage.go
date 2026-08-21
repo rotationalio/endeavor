@@ -11,6 +11,7 @@ type Usage struct {
 	DTO
 	Invocations  uint64                          `json:"invocations"`
 	Errors       uint64                          `json:"errors"`
+	ToolCalls    uint64                          `json:"tool_calls"`
 	Latency      stats.Statistics[time.Duration] `json:"latency"`
 	InputTokens  stats.Statistics[int64]         `json:"input_tokens"`
 	OutputTokens stats.Statistics[int64]         `json:"output_tokens"`
@@ -36,6 +37,7 @@ func NewUsage(u *models.Usage) *Usage {
 		DTO:          DTO{ID: u.ID, Created: u.Created.Time(), Modified: u.Modified.Time()},
 		Invocations:  u.Invocations,
 		Errors:       u.Errors,
+		ToolCalls:    u.ToolCalls,
 		Latency:      u.Latency,
 		InputTokens:  u.InputTokens,
 		OutputTokens: u.OutputTokens,

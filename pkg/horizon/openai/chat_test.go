@@ -374,3 +374,9 @@ func TestChatIntegration(t *testing.T) {
 		require.NotEmpty(t, topic["topic"])
 	})
 }
+
+// Ensures Chat Completions tool definitions, calls, call identifiers, and
+// tool results have a complete provider mapping.
+func TestChatToolContract(t *testing.T) {
+	t.Skip("TODO: verify Chat Completions tool mapping")
+}

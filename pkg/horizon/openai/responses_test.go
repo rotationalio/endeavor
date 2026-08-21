@@ -526,3 +526,9 @@ func TestResponsesIntegration(t *testing.T) {
 		require.Contains(t, topic["topic"], "Bitcoin")
 	})
 }
+
+// Ensures Responses API tool definitions, calls, call identifiers, and tool
+// results have a complete provider mapping.
+func TestResponsesToolContract(t *testing.T) {
+	t.Skip("TODO: verify Responses API tool mapping")
+}

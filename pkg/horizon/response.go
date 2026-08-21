@@ -3,6 +3,8 @@ package horizon
 import (
 	"reflect"
 	"time"
+
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 )
 
 // Standardizes the allowed response type for all LLM clients and providers.
@@ -14,6 +16,7 @@ type Response struct {
 	Model       string
 	Usage       Usage
 	Meta        Meta
+	ToolCalls   []capabilities.ToolCall
 }
 
 // Represents the Model output that is returned to the user.

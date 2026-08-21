@@ -650,3 +650,21 @@ func (s *executeReleaseSuite) newReleaseForTest(model string) *models.Release {
 	s.Require().NoError(s.Store.CreateRelease(s.Context(), release))
 	return release
 }
+
+// Ensures experiment and release generations have the correct capability
+// provider scope during runner preparation.
+func TestCapabilityProviderScopeContract(t *testing.T) {
+	t.Skip("TODO: verify experiment and release capability scope resolution")
+}
+
+// Ensures executions without a persisted experiment or release remain valid
+// without a capability provider.
+func TestCapabilityProviderOptionalContract(t *testing.T) {
+	t.Skip("TODO: verify no-scope executions remain ordinary inference")
+}
+
+// Ensures integration capability usage is recorded without model token or cost
+// attribution.
+func TestCapabilityUsageRecorderContract(t *testing.T) {
+	t.Skip("TODO: verify capability usage translation and persistence")
+}

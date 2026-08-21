@@ -71,3 +71,15 @@ func (s *modelSuite) TestGenerationMediaCRUDConformance() {
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
 }
+
+// Ensures generation counters remain nullable and survive generation
+// persistence round trips.
+func TestGenerationUsageCounterContract(t *testing.T) {
+	t.Skip("TODO: verify generation counter persistence and nullable values")
+}
+
+// Ensures generation usage converts inference and tool counters into the
+// aggregate usage delta used by parent records.
+func TestGenerationUsageDeltaContract(t *testing.T) {
+	t.Skip("TODO: verify generation usage delta conversion")
+}

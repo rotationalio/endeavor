@@ -200,3 +200,82 @@ func TestRender(t *testing.T) {
 		}, messages)
 	})
 }
+
+// Ensures a runner can expose a request-scoped provider without changing the
+// required Horizon runner interface.
+func TestCapabilityRunnerContract(t *testing.T) {
+	t.Skip("TODO: verify the optional capability runner contract")
+}
+
+// Ensures model usage represents every inference attempt and its failures.
+func TestInferenceUsageAccountingContract(t *testing.T) {
+	t.Skip("TODO: verify per-turn inference usage counters")
+}
+
+// Ensures tool calls and tool failures are counted independently of inference
+// attempts.
+func TestToolUsageAccountingContract(t *testing.T) {
+	t.Skip("TODO: verify tool-call and tool-error counters")
+}
+
+// Ensures assistant tool calls and tool results retain their call identifiers
+// across the provider-neutral transcript.
+func TestToolTranscriptContract(t *testing.T) {
+	t.Skip("TODO: verify provider-neutral tool transcript fields")
+}
+
+// Ensures only the final response without tool calls becomes generation output.
+func TestFinalToolLoopOutputContract(t *testing.T) {
+	t.Skip("TODO: verify final output selection and intermediate tracing")
+}
+
+// Ensures runners without capabilities preserve the existing single-pass
+// execution behavior.
+func TestOrdinaryRunnerSinglePass(t *testing.T) {
+	t.Skip("TODO: verify ordinary runners remain single-pass")
+}
+
+// Ensures the provider's selected tool definitions are advertised once before
+// model inference begins.
+func TestToolDefinitionsAdvertisedOnce(t *testing.T) {
+	t.Skip("TODO: verify tool advertisement and discovery count")
+}
+
+// Ensures multiple model and tool turns preserve accumulated usage and output.
+func TestMultipleToolTurns(t *testing.T) {
+	t.Skip("TODO: verify bounded multi-turn execution")
+}
+
+// Ensures integration and tool identifiers come from advertised definitions
+// instead of model-supplied metadata.
+func TestToolCallMetadataEnrichment(t *testing.T) {
+	t.Skip("TODO: verify tool call metadata enrichment")
+}
+
+// Ensures malformed, missing, and unadvertised calls are rejected before any
+// remote capability invocation.
+func TestInvalidToolCallRejection(t *testing.T) {
+	t.Skip("TODO: verify tool call validation")
+}
+
+// Ensures remote tool errors are returned to the model as observable results.
+func TestToolErrorContinuation(t *testing.T) {
+	t.Skip("TODO: verify recoverable tool errors continue the loop")
+}
+
+// Ensures context cancellation stops both inference and capability execution.
+func TestToolLoopCancellation(t *testing.T) {
+	t.Skip("TODO: verify cancellation propagation")
+}
+
+// Ensures a model that never reaches a final response is stopped at the
+// configured maximum turn count.
+func TestToolTurnLimit(t *testing.T) {
+	t.Skip("TODO: verify maximum tool-turn enforcement")
+}
+
+// Ensures a failure to record integration usage does not fail a valid model
+// and capability exchange.
+func TestCapabilityUsageRecorderFailure(t *testing.T) {
+	t.Skip("TODO: verify recorder failures are non-fatal")
+}

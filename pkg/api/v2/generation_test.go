@@ -47,3 +47,9 @@ func TestGenerationListOmitsMissingParents(t *testing.T) {
 		require.NotContains(t, payload, "experiment_id")
 	})
 }
+
+// Ensures generation usage counters are exposed in API responses while
+// remaining absent from generation write inputs.
+func TestGenerationUsageOutputContract(t *testing.T) {
+	t.Skip("TODO: verify read-only generation usage counter fields")
+}
