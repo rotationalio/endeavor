@@ -184,11 +184,12 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 	}
 
 	out := &TestCaseVersion{
-		ID:          tv.ID,
-		Version:     tv.Version,
-		Context:     NestedJSON(tv.Context.JSONB),
-		ContextType: media.Type(tv.ContextType),
-		Created:     tv.Created.Time(),
+		ID:            tv.ID,
+		Version:       tv.Version,
+		Context:       NestedJSON(tv.Context.JSONB),
+		ContextType:   media.Type(tv.ContextType),
+		InputModality: modality.Modality(tv.InputModality),
+		Created:       tv.Created.Time(),
 	}
 
 	// Add the attachments to the test case version if any

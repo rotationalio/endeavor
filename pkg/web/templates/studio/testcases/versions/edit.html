@@ -13,4 +13,25 @@
     <option value="">Select a context type</option>
   </select>
 </div>
+<div class="mb-4">
+  <div class="d-flex align-items-center gap-1">
+    <label for="input_modality" class="form-label fw-semibold">Input Modality<span class="text-danger">*</span></label>
+    <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+      title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
+  </div>
+  <select id="input_modality" name="input_modality" class="model-selection form-select select2" required
+    multiple data-omit-empty data-toggle="select2" data-placeholder="Select input modality">
+    {{ template "modalities" .InputModality }}
+  </select>
+</div>
+{{ with .Latest.Attachments }}
+{{ range . }}
+<div class="mb-4">
+  <div class="border rounded p-2" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
+    <i class="{{ .ContentType.Icon }}"></i>
+    <span class="d-block">{{ truncate .Name 20 }}</span>
+  </div>
+</div>
+{{ end }}
+{{ end }}
 {{ end }}
