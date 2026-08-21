@@ -59,7 +59,7 @@ func TestTestCaseForm(t *testing.T) {
 	require.Equal(t, media.ApplicationJSON, form.ContextType)
 	require.True(t, form.InputModality.IsText(), "context requires text modality")
 	require.False(t, form.InputModality.IsImage())
-	require.Empty(t, form.Attachments)
+	require.Equal(t, []ulid.ULID{id}, form.Attachments)
 }
 
 func TestHasAttachment(t *testing.T) {

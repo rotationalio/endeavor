@@ -265,7 +265,6 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 
 	// Only text modality is supported for now.
 	form.InputModality = modality.Text
-	form.Attachments = nil
 	/* TODO: uncomment when Compass URL multimodality is ready.
 	if form.Context != "" && !form.InputModality.IsText() {
 		form.InputModality |= modality.Text

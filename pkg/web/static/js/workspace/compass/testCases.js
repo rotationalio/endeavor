@@ -1,9 +1,3 @@
-import { initializeSelect2 } from "../../ui/select2.js";
-
-htmx.onLoad((content) => {
-  initializeSelect2(content, { allowClear: true });
-});
-
 function reindexTestCaseItems(pane) {
   const paneIndex = pane.id.replace("compass-testcase-pane-", "");
   const testCasePanes = pane.querySelectorAll(`[id^="compass-testcase-pane-${paneIndex}"]`);
@@ -26,7 +20,7 @@ function reindexTestCaseItems(pane) {
 
     // Update the element ID, name, and associated label for attribute
     // to point to the correct test case.
-    ["compass-tc-name-", "compass-tc-context-", "compass-tc-modality-"].forEach((prefix) => {
+    ["compass-tc-name-", "compass-tc-context-"].forEach((prefix) => {
       const el = testCasePane.querySelector(`[id^="${prefix}"]`);
       if (!el) return;
 
@@ -36,6 +30,15 @@ function reindexTestCaseItems(pane) {
       el.name = el.name.replace(/\.test_cases\[\d+\]\./, `.test_cases[${i}].`);
       if (label) label.setAttribute("for", newId);
     });
+
+    // Hidden text-only modality still needs its name index updated after delete.
+    // TODO: delete when Compass URL multimodality is ready.
+    // Include "compass-tc-modality-" in the prefix list above when the select is restored.
+    const modality = testCasePane.querySelector(`[id^="compass-tc-modality-"]`);
+    if (modality) {
+      modality.id = `compass-tc-modality-${paneIndex}-${i}`;
+      modality.name = modality.name.replace(/\.test_cases\[\d+\]\./, `.test_cases[${i}].`);
+    }
 
     // TODO: uncomment when Compass URL multimodality is ready.
     /*

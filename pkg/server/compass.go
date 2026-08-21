@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -378,7 +377,6 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			in.Media = append(in.Media, opt)
 		}
 		*/
-		in.Media = []compass.MediaOption{}
 
 		if out, err = s.compass.GenerateTestCases(compassRequestContext(c), in); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
@@ -389,8 +387,6 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 		*/
 		for i := range out.TestCases {
 			out.TestCases[i].InputModality = modality.Text
-			out.TestCases[i].Media = nil
-			out.TestCases[i].Attachments = nil
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -467,8 +463,13 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 
 					var tv *models.TestCaseVersion
 					var tc *models.TestCase
+					/* TODO: uncomment when Compass URL multimodality is ready.
 					if tc, tv, err = s.validateTestCaseAttachments(tx, form); err != nil {
 						return err
+					}
+					*/
+					if tc, tv, err = form.Models(); err != nil {
+						return api.Error(http.StatusInternalServerError, err, "could not convert test case data")
 					}
 
 					if err = tx.CreateCompassTestCase(g.TaskID, tc, tv); err != nil {
@@ -811,6 +812,7 @@ func cloneMetricPtrs(src []*api.Metric) []*api.Metric {
 // bindCompassTestCaseMedia attaches the media catalog to the generation response and
 // resolves Compass-selected file names to media IDs for the studio-style picker.
 // TODO: uncomment when Compass URL multimodality is ready.
+/*
 func bindCompassTestCaseMedia(out *compass.GenerateTestCasesResponse, mediaRows []*models.Media, baseURL *url.URL) {
 	if out == nil {
 		return
@@ -855,3 +857,4 @@ func bindCompassTestCaseMedia(out *compass.GenerateTestCasesResponse, mediaRows 
 		}
 	}
 }
+*/
