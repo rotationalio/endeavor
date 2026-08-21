@@ -30,6 +30,7 @@
   <p class="text-muted">The media files associated with this test case version.</p>
   <ul class="row g-3 list-unstyled">
     {{ range . }}
+    <input type="hidden" name="attachments[]" value="{{ .ID }}">
     <li class="col-4">
       <div
         class="d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
