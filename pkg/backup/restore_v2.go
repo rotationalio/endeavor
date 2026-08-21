@@ -310,6 +310,8 @@ var v2RestoreGuardTables = []string{
 	"scores",
 	"reviews",
 	"integrations",
+	"categories",
+	"integration_categories",
 	"mcp_prompts",
 	"mcp_resources",
 	"mcp_tools",
@@ -429,6 +431,34 @@ func insertTranslatedV2(ctx context.Context, tx *store.Txn, store *store.Store, 
 			run: func() error {
 				for _, row := range rows.Integrations {
 					if _, err := tx.InsertIntegration(row); err != nil {
+						return err
+					}
+				}
+				return nil
+			},
+		},
+		{
+			table: "categories",
+			run: func() error {
+				for _, row := range rows.Categories {
+					translatedID := row.ID
+					if _, err := tx.CreateCategory(row); err != nil {
+						return err
+					}
+					for _, association := range rows.IntegrationCategories {
+						if association.CategoryID == translatedID {
+							association.CategoryID = row.ID
+						}
+					}
+				}
+				return nil
+			},
+		},
+		{
+			table: "integration_categories",
+			run: func() error {
+				for _, row := range rows.IntegrationCategories {
+					if _, err := tx.CreateIntegrationCategory(row); err != nil {
 						return err
 					}
 				}
