@@ -74,11 +74,14 @@ func (s *Server) ListModelOptions(ctx context.Context, c *gin.Context) *errors.H
 		return herr
 	}
 
+	data := scene.New(c).WithAPIData(out)
+	data["SelectedModelID"] = query.SelectedModelID
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
+		Data:     data,
 		HTMLName: studioModelOptionsTemplate,
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }
