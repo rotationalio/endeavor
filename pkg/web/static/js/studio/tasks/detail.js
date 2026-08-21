@@ -5,6 +5,7 @@ import { initializeMetricsTable } from "../../metrics/datatables.js";
 import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeReleaseModalEvents } from "./release.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import { initializeMediaDropzone } from "../../workspace/media/index.js";
 
 initializeReleaseModalEvents();
 
@@ -50,3 +51,4 @@ document.body.addEventListener("htmx:afterSettle", () => {
 });
 
 enableSelect2Validation("#testCaseForm");
+initializeMediaDropzone();
