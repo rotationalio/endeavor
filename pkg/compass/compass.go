@@ -7,6 +7,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/ulid"
 )
 
@@ -211,6 +212,9 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 	} else {
 		form.ContextType = media.TextPlain
 	}
+
+	// Only text modality is supported for now.
+	form.InputModality = modality.Text
 
 	return form
 }
