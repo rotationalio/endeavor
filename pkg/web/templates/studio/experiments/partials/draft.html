@@ -174,8 +174,13 @@
                     </div>
                     <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
                     <div class="mb-4" id="model-options"
-                      hx-get="/v2/models/options?page_size=1000{{ if not .ModelID.IsZero }}&selected_model_id={{ .ModelID }}{{ end }}"
-                      hx-trigger="load" hx-swap="innerHTML" hx-target="this">
+                      hx-get="/v2/models/options?page_size=1000"
+                      hx-vals='js:{
+                        input_modality:($("#input_modality").val()||[]).join("|"),
+                        output_modality:($("#output_modality").val()||[]).join("|"),
+                        selected_model_id: $("#model_id").val() || "{{ .ModelID }}"
+                      }'
+                      hx-trigger="load, change from:#input_modality, change from:#output_modality" hx-swap="innerHTML" hx-target="this">
                     </div>
                     {{/* <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>
