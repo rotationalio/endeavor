@@ -135,13 +135,13 @@
                     <div class="mb-4">
                       <div class="d-flex align-items-center gap-1">
                         <label for="context_type" class="form-label fw-semibold">
-                          Input Context Type<span class="text-danger">*</span></label>
+                          Input Context Type</label>
                         <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                           title="MIME type of data sent to the model. Will help determine which test cases are available and may filter compatible models."></i>
                       </div>
                       <select id="context_type" name="context_type" class="form-select select2" data-toggle="select2"
-                        data-placeholder="Select input context type" required>
-                        <option value="">Select input context type</option>
+                        data-placeholder="Select input context type">
+                        <option value="" {{ if eq .ContextType "" }}selected{{ end }}>Select input context type</option>
                         <option value="application/json" {{ if eq .ContextType "application/json" }}selected{{ end }}>
                           application/json
                         </option>
@@ -174,7 +174,7 @@
                     </div>
                     <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
                     <div class="mb-4" id="model-options"
-                      hx-get="/v2/models/options?page_size=1000{{ if not .ModelID.IsZero }}&model_id={{ .ModelID }}{{ end }}"
+                      hx-get="/v2/models/options?page_size=1000{{ if not .ModelID.IsZero }}&selected_model_id={{ .ModelID }}{{ end }}"
                       hx-trigger="load" hx-swap="innerHTML" hx-target="this">
                     </div>
                     {{/* <div class="row">
