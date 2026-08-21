@@ -1,3 +1,9 @@
+import { initializeSelect2 } from "../../ui/select2.js";
+
+htmx.onLoad((content) => {
+  initializeSelect2(content, { allowClear: true });
+});
+
 function reindexTestCaseItems(pane) {
   const paneIndex = pane.id.replace("compass-testcase-pane-", "");
   const testCasePanes = pane.querySelectorAll(`[id^="compass-testcase-pane-${paneIndex}"]`);
@@ -18,9 +24,9 @@ function reindexTestCaseItems(pane) {
       htmx.process(deleteBtn);
     }
 
-    // Update the element ID, name, and associated label for attribute 
+    // Update the element ID, name, and associated label for attribute
     // to point to the correct test case.
-    ["compass-tc-name-", "compass-tc-context-"].forEach((prefix) => {
+    ["compass-tc-name-", "compass-tc-context-", "compass-tc-modality-"].forEach((prefix) => {
       const el = testCasePane.querySelector(`[id^="${prefix}"]`);
       if (!el) return;
 
@@ -28,6 +34,14 @@ function reindexTestCaseItems(pane) {
       const label = testCasePane.querySelector(`label[for="${el.id}"]`);
       el.id = newId;
       el.name = el.name.replace(/\.test_cases\[\d+\]\./, `.test_cases[${i}].`);
+      if (label) label.setAttribute("for", newId);
+    });
+
+    testCasePane.querySelectorAll('input[type="checkbox"][name*="attachments"]').forEach((el) => {
+      const newId = `compass-tc-media-${paneIndex}-${i}-${el.value}`;
+      const label = testCasePane.querySelector(`label[for="${el.id}"]`);
+      el.id = newId;
+      el.name = `test_cases[${paneIndex}].test_cases[${i}].attachments[]`;
       if (label) label.setAttribute("for", newId);
     });
   });

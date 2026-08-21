@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -14,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -379,6 +381,7 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
 		}
 		out.Pane = pane
+		bindCompassTestCaseMedia(out, mediaRows, s.URL())
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -445,21 +448,30 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 				}
 				distinctTasks = append(distinctTasks, dbTask)
 
-				for _, tc := range g.TestCases {
+				for _, generated := range g.TestCases {
 					// Build the test case form from the request data.
-					form := tc.TestCaseForm()
+					form := generated.TestCaseForm()
 					if err = form.Validate(http.MethodPost); err != nil {
 						return api.Error(http.StatusUnprocessableEntity, err, "invalid test case")
 					}
 
 					var tv *models.TestCaseVersion
 					var tc *models.TestCase
-					if tc, tv, err = form.Models(); err != nil {
-						return api.Error(http.StatusInternalServerError, err, "could not convert test case data")
+					if tc, tv, err = s.validateTestCaseAttachments(tx, form); err != nil {
+						return err
 					}
 
 					if err = tx.CreateCompassTestCase(g.TaskID, tc, tv); err != nil {
 						return err
+					}
+
+					for _, attachment := range form.Attachments {
+						if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
+							TestCaseVersionID: tv.ID,
+							MediaID:           attachment,
+						}); err != nil {
+							return err
+						}
 					}
 				}
 			}
@@ -782,4 +794,51 @@ func cloneMetricPtrs(src []*api.Metric) []*api.Metric {
 	out := make([]*api.Metric, len(src))
 	copy(out, src)
 	return out
+}
+
+// bindCompassTestCaseMedia attaches the media catalog to the generation response and
+// resolves Compass-selected file names to media IDs for the studio-style picker.
+func bindCompassTestCaseMedia(out *compass.GenerateTestCasesResponse, mediaRows []*models.Media, baseURL *url.URL) {
+	if out == nil {
+		return
+	}
+
+	byName := make(map[string]ulid.ULID, len(mediaRows))
+	catalog := make([]*api.Media, 0, len(mediaRows))
+	for _, m := range mediaRows {
+		if m == nil {
+			continue
+		}
+		if m.Name != "" {
+			byName[m.Name] = m.ID
+		}
+		if item := api.NewMedia(m, baseURL); item != nil {
+			catalog = append(catalog, item)
+		}
+	}
+	out.AvailableMedia = catalog
+
+	for i := range out.TestCases {
+		tc := &out.TestCases[i]
+		if tc.InputModality.IsZero() {
+			tc.InputModality = modality.Text
+		}
+
+		if len(tc.Media) == 0 {
+			continue
+		}
+
+		seen := make(map[ulid.ULID]struct{}, len(tc.Media))
+		for _, name := range tc.Media {
+			id, ok := byName[name]
+			if !ok {
+				continue
+			}
+			if _, dup := seen[id]; dup {
+				continue
+			}
+			seen[id] = struct{}{}
+			tc.Attachments = append(tc.Attachments, id)
+		}
+	}
 }
