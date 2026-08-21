@@ -202,7 +202,7 @@ func ResponsesBody(req *horizon.Request) (body responses.ResponseNewParams, err 
 		Model:      req.Model,
 	}
 
-	if body.Input, err = ResponsesMessages(req.Input); err != nil {
+	if body.Input, err = ResponsesMessages(req.Input, req.Attachments); err != nil {
 		return body, err
 	}
 
@@ -283,8 +283,13 @@ func ResponsesBody(req *horizon.Request) (body responses.ResponseNewParams, err 
 //
 // NOTE: the `Name` field is not supported by Horizon.
 // NOTE: tool and function roles are not yet supported for text-to-text generation.
-// TODO: handle the attachments in the arrays of the message params
-func ResponsesMessages(in []horizon.Message) (out responses.ResponseNewParamsInputUnion, err error) {
+func ResponsesMessages(in []horizon.Message, attachments []*horizon.Attachment) (out responses.ResponseNewParamsInputUnion, err error) {
+	// Handle the attachment parts
+	var parts responses.ResponseInputMessageContentListParam
+	if parts, err = ResponsesAttachments(attachments); err != nil {
+		return out, err
+	}
+
 	items := make(responses.ResponseInputParam, 0, len(in))
 	for _, msg := range in {
 		var role responses.EasyInputMessageRole
@@ -301,7 +306,15 @@ func ResponsesMessages(in []horizon.Message) (out responses.ResponseNewParamsInp
 			return out, fmt.Errorf("unsupported message role: %s", msg.Role)
 		}
 
-		item := responses.ResponseInputItemParamOfMessage(msg.Content, role)
+		var item responses.ResponseInputItemUnionParam
+		if role == responses.EasyInputMessageRoleUser {
+			userParts := append(responses.ResponseInputMessageContentListParam{
+				responses.ResponseInputContentParamOfInputText(msg.Content),
+			}, parts...)
+			item = responses.ResponseInputItemParamOfMessage(userParts, role)
+		} else {
+			item = responses.ResponseInputItemParamOfMessage(msg.Content, role)
+		}
 		if msg.Phase != "" {
 			item.OfMessage.Phase = responses.EasyInputMessagePhase(msg.Phase)
 		}
@@ -375,6 +388,53 @@ func ResponseStatusType(status responses.ResponseStatus, incompleteReason string
 	default:
 		return horizon.OutputUnknown
 	}
+}
+
+// Convert Horizon attachments to OpenAI Responses content parts.
+func ResponsesAttachments(attachments []*horizon.Attachment) (parts responses.ResponseInputMessageContentListParam, err error) {
+	var uri string
+	for _, attachment := range attachments {
+		switch attachment.MimeType.Top() {
+		case "text":
+			var text string
+			if text, err = attachment.Text(); err != nil {
+				return nil, err
+			}
+			parts = append(parts, responses.ResponseInputContentParamOfInputText(text))
+		case "image":
+			parts = append(parts, responses.ResponseInputContentUnionParam{
+				OfInputImage: &responses.ResponseInputImageParam{
+					Detail:   responses.ResponseInputImageDetailAuto,
+					ImageURL: openai.String(attachment.URL),
+				},
+			})
+		case "audio":
+			// TODO: Needs further testing since there are some inconsistencies with
+			// how audio files are handled across different model providers.
+			// Responses message content is still input_text, input_image, and
+			// input_file only (no input_audio). Audio is sent as an input_file.
+			if uri, err = attachment.Base64URI(); err != nil {
+				return nil, err
+			}
+			parts = append(parts, responses.ResponseInputContentUnionParam{
+				OfInputFile: &responses.ResponseInputFileParam{
+					FileData: openai.String(uri),
+					Filename: openai.String(attachment.Filename),
+				},
+			})
+		default:
+			if uri, err = attachment.Base64URI(); err != nil {
+				return nil, err
+			}
+			parts = append(parts, responses.ResponseInputContentUnionParam{
+				OfInputFile: &responses.ResponseInputFileParam{
+					FileData: openai.String(uri),
+					Filename: openai.String(attachment.Filename),
+				},
+			})
+		}
+	}
+	return parts, nil
 }
 
 // Converts a Horizon schema into a JSON Schema object map for the Responses API.
