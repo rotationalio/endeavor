@@ -119,7 +119,7 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 		f = f.And("published", filter.Lte, q.PublishedBefore)
 	}
 
-	// TODO: Support bitwise operators properly in tidal
+	// TODO: Support (a & b) = c inside AND groups in tidal
 	if q.InputModality != 0 {
 		f = f.And(fmt.Sprintf("input_modality %s %d", filter.BitAnd, q.InputModality), filter.Eq, q.InputModality)
 	}
@@ -163,8 +163,6 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	if q.AuthType != 0 {
 		f = f.And("auth_type", filter.Eq, q.AuthType)
 	}
-
-	fmt.Println(f.Clause())
 
 	return f
 }
