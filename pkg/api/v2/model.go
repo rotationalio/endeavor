@@ -3,6 +3,7 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
+	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -117,12 +118,13 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 		f = f.And("published", filter.Lte, q.PublishedBefore)
 	}
 
+	// TODO: Support bitwise operators properly in tidal
 	if q.InputModality != 0 {
-		f = f.And("input_modality", filter.Eq, q.InputModality)
+		f = f.And(fmt.Sprintf("input_modality %s %d", filter.BitAnd, q.InputModality), filter.Eq, q.InputModality)
 	}
 
 	if q.OutputModality != 0 {
-		f = f.And("output_modality", filter.Eq, q.OutputModality)
+		f = f.And(fmt.Sprintf("output_modality %s %d", filter.BitAnd, q.OutputModality), filter.Eq, q.OutputModality)
 	}
 
 	if q.ContextSizeAbove != 0 {
@@ -160,6 +162,8 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	if q.AuthType != 0 {
 		f = f.And("auth_type", filter.Eq, q.AuthType)
 	}
+
+	fmt.Println(f.Clause())
 
 	return f
 }

@@ -174,8 +174,8 @@
                     </div>
                     <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
                     <div class="mb-4" id="model-options"
-                      hx-get="/v2/models/options?page_size=1000{{ if not .ModelID.IsZero }}&model_id={{ .ModelID }}{{ end }}"
-                      hx-trigger="load" hx-swap="innerHTML" hx-target="this">
+                      hx-get="/v2/models/options?page_size=1000{{ if not .ModelID.IsZero }}&model_id={{ .ModelID }}{{ end }}&input_modality={{ .InputModality }}&output_modality={{ .OutputModality }}"
+                      hx-trigger="load, change from:#input_modality, change from:#output_modality" hx-swap="innerHTML" hx-target="this">
                     </div>
                     {{/* <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>
