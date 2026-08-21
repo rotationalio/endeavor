@@ -296,12 +296,12 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 		return errors.ErrMissingModel
 	}
 
-	if !experiment.ContextType.Valid || experiment.ContextType.String == "" {
-		return errors.ErrMissingContextType
-	}
-
 	if experiment.InputModality.IsZero() {
 		return errors.ErrMissingInputModality
+	}
+
+	if experiment.InputModality.IsText() && experiment.ContextType.String == "" {
+		return errors.ErrMissingContextType
 	}
 
 	if experiment.OutputModality.IsZero() {
