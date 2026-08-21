@@ -209,7 +209,7 @@ func (tx *Txn) CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase
 		return err
 	}
 
-	// TODO: Handle attachments on the version.
+	// Attachments are associated by the caller after the version ID is assigned.
 
 	// Handle associations
 	if !taskID.IsZero() {
