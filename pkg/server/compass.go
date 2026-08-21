@@ -358,6 +358,7 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
 		}
 
+		/* TODO: uncomment when Compass URL multimodality is ready.
 		var mediaRows []*models.Media
 		if mediaRows, err = s.store.ListMedia(ctx, filter.New()); err != nil {
 			return s.ReplyStoreError(err, resource.Media)
@@ -376,15 +377,21 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			}
 			in.Media = append(in.Media, opt)
 		}
-
-		// TODO: remove this once Compass URL multimodality is ready; pass the filled media catalog to the agent.
+		*/
 		in.Media = []compass.MediaOption{}
 
 		if out, err = s.compass.GenerateTestCases(compassRequestContext(c), in); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
 		}
 		out.Pane = pane
+		/* TODO: uncomment when Compass URL multimodality is ready.
 		bindCompassTestCaseMedia(out, mediaRows, s.URL())
+		*/
+		for i := range out.TestCases {
+			out.TestCases[i].InputModality = modality.Text
+			out.TestCases[i].Media = nil
+			out.TestCases[i].Attachments = nil
+		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -468,6 +475,7 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 						return err
 					}
 
+					/* TODO: uncomment when Compass URL multimodality is ready.
 					for _, attachment := range form.Attachments {
 						if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
 							TestCaseVersionID: tv.ID,
@@ -476,6 +484,7 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 							return err
 						}
 					}
+					*/
 				}
 			}
 			return nil
@@ -801,6 +810,7 @@ func cloneMetricPtrs(src []*api.Metric) []*api.Metric {
 
 // bindCompassTestCaseMedia attaches the media catalog to the generation response and
 // resolves Compass-selected file names to media IDs for the studio-style picker.
+// TODO: uncomment when Compass URL multimodality is ready.
 func bindCompassTestCaseMedia(out *compass.GenerateTestCasesResponse, mediaRows []*models.Media, baseURL *url.URL) {
 	if out == nil {
 		return

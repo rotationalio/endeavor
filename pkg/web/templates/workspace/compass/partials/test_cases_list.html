@@ -1,6 +1,8 @@
 {{ $pane := .CompassTestCasesList.Pane }}
 {{ with .CompassTestCasesList }}
+{{/* TODO: uncomment when Compass URL multimodality is ready.
 {{ $media := .AvailableMedia }}
+*/}}
 {{ if .TestCases }}
 
 <div class="compass-testcases-list">
@@ -31,6 +33,7 @@
             name="test_cases[{{ $pane }}].test_cases[{{ $i }}].testCase" rows="5" required>{{ $tc.TestCase }}</textarea>
         </div>
       </li>
+      {{/* TODO: uncomment when Compass URL multimodality is ready.
       <li class="row align-items-start mb-3">
         <div class="col-12 col-sm-3">
           <div class="d-flex align-items-center gap-1">
@@ -46,14 +49,15 @@
             data-placeholder="Select one or more input modalities">
             <option></option>
             <option value="text" {{ if $tc.InputModality.IsText }}selected{{ end }}>Text</option>
-            {{/* TODO: uncomment when Compass URL multimodality is ready.
             <option value="image" {{ if $tc.InputModality.IsImage }}selected{{ end }}>Image</option>
             <option value="document" {{ if $tc.InputModality.IsDocument }}selected{{ end }}>Document</option>
             <option value="audio" {{ if $tc.InputModality.IsAudio }}selected{{ end }}>Audio</option>
-            */}}
           </select>
         </div>
       </li>
+      */}}
+      <input type="hidden" id="compass-tc-modality-{{ $pane }}-{{ $i }}"
+        name="test_cases[{{ $pane }}].test_cases[{{ $i }}].input_modality" value="text">
       {{/* TODO: uncomment when Compass URL multimodality is ready.
       <li class="row align-items-start mb-0">
         <div class="col-12 col-sm-3">

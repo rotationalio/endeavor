@@ -37,6 +37,8 @@ function reindexTestCaseItems(pane) {
       if (label) label.setAttribute("for", newId);
     });
 
+    // TODO: uncomment when Compass URL multimodality is ready.
+    /*
     testCasePane.querySelectorAll('input[type="checkbox"][name*="attachments"]').forEach((el) => {
       const newId = `compass-tc-media-${paneIndex}-${i}-${el.value}`;
       const label = testCasePane.querySelector(`label[for="${el.id}"]`);
@@ -44,6 +46,7 @@ function reindexTestCaseItems(pane) {
       el.name = `test_cases[${paneIndex}].test_cases[${i}].attachments[]`;
       if (label) label.setAttribute("for", newId);
     });
+    */
   });
 
   // Update the test case count badge.
