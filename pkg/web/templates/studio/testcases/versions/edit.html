@@ -1,37 +1,45 @@
 {{ with .TestCaseVersionDetail }}
 <div class="mb-4">
-  <label for="context" class="form-label fw-semibold">Input Context<span class="text-danger ms-1">*</span></label>
-  <textarea class="form-control" id="context" name="context" rows="6" required>{{ .ContextString }}</textarea>
+  <label for="context" class="form-label fw-semibold">Input Context</label>
+  <textarea class="form-control" id="context" name="context" rows="3">{{ .ContextString }}</textarea>
   <p class="error text-danger mt-1" data-error></p>
 </div>
 <div class="mb-4">
-  <label for="context_type" class="form-label fw-semibold input-label">Input Context Type<span class="text-danger">*</span></label>
-  <select id="context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type" required
-    hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none"
-    hx-target="this" data-selected="{{ .ContextType }}" data-toggle="select2"
+  <label for="context_type" class="form-label fw-semibold input-label">Input Context Type</label>
+  <select id="context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type"
+    hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none" hx-target="this"
+    data-selected="{{ .ContextType }}" data-toggle="select2"
     hx-on::after-swap="if(this.dataset.selected) { this.value = this.dataset.selected; $(this).trigger('change.select2'); }">
     <option value="">Select a context type</option>
   </select>
 </div>
 <div class="mb-4">
   <div class="d-flex align-items-center gap-1">
-    <label for="input_modality" class="form-label fw-semibold">Input Modality<span class="text-danger">*</span></label>
+    <label for="input_modality" class="form-label fw-semibold">Input Modality</label>
     <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
       title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
   </div>
-  <select id="input_modality" name="input_modality" class="model-selection form-select select2" required
-    multiple data-omit-empty data-toggle="select2" data-placeholder="Select input modality">
+  <select id="input_modality" name="input_modality" class="model-selection form-select select2" multiple
+    data-omit-empty data-toggle="select2" data-placeholder="Select input modality">
     {{ template "modalities" .InputModality }}
   </select>
 </div>
-{{ with .Latest.Attachments }}
-{{ range . }}
+{{ with .Attachments }}
 <div class="mb-4">
-  <div class="border rounded p-2" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
-    <i class="{{ .ContentType.Icon }}"></i>
-    <span class="d-block">{{ truncate .Name 20 }}</span>
-  </div>
+  <h6 class="fw-semibold mb-2">Media Attachments</h6>
+  <p class="text-muted">The media files associated with this test case version.</p>
+  <ul class="row g-3 list-unstyled">
+    {{ range . }}
+    <li class="col-4">
+      <div
+        class="d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
+        data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
+        <i class="{{ .ContentType.Icon }}"></i>
+        <span class="d-block">{{ truncate .Name 20 }}</span>
+      </div>
+    </li>
+    {{ end }}
+  </ul>
 </div>
-{{ end }}
 {{ end }}
 {{ end }}
