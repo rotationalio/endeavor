@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	openaigo "github.com/openai/openai-go/v3"
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
@@ -32,26 +33,35 @@ var safeSentinels = []error{
 	errors.ErrUnsupportedProviderType,
 }
 
-// safeError returns a client-safe version of err for API responses and persisted status.
+// safeScopedError returns a client-safe version of err for API responses and persisted status.
 // HTTP status codes are preserved; opaque errors are replaced with fallback.
-func safeError(ctx context.Context, err, fallback error) error {
+func safeScopedError(ctx context.Context, err, fallback error, scope string) error {
 	if err == nil {
 		return nil
 	}
+
 	if isSafeSentinel(err) {
-		return err
+		return scopedError(scope, err)
 	}
 
 	var safe error
 	if code, ok := httpStatusCode(err); ok {
-		safe = fmt.Errorf("%d %s", code, http.StatusText(code))
+		safe = scopedError(scope, fmt.Errorf("%d %s", code, http.StatusText(code)))
 		logSanitizedError(ctx, err, safe)
 		return safe
 	}
 
-	safe = fallback
+	safe = scopedError(scope, fallback)
 	logSanitizedError(ctx, err, safe)
 	return safe
+}
+
+// Returns an error with the scope prepended.
+func scopedError(scope string, err error) error {
+	if scope == "" {
+		return err
+	}
+	return fmt.Errorf("%s: %w", scope, err)
 }
 
 // logSanitizedError records the original and substituted errors on the current span.
@@ -89,8 +99,10 @@ func httpStatusCode(err error) (int, bool) {
 	}
 
 	var code int
-	if n, _ := fmt.Sscanf(errorDetail(err), "%d", &code); n == 1 && code >= 100 && code < 600 {
-		return code, true
+	for _, line := range strings.Split(errorDetail(err), "\n") {
+		if n, _ := fmt.Sscanf(line, "%d", &code); n == 1 && code >= 100 && code < 600 {
+			return code, true
+		}
 	}
 	return 0, false
 }
