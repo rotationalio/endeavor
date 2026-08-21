@@ -263,9 +263,13 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 		form.ContextType = media.TextPlain
 	}
 
+	// Only text modality is supported for now.
+	form.InputModality = modality.Text
+	/* TODO: Uncomment when Compass URL multimodality is ready.
 	if form.Context != "" && !form.InputModality.IsText() {
 		form.InputModality |= modality.Text
 	}
+	*/
 
 	return form
 }
