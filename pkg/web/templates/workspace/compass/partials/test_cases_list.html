@@ -61,33 +61,33 @@
         </div>
         <div class="col-12 col-sm">
           {{ if $media }}
-          <p class="text-muted fs-5 mb-2">Select files to add to the test case.</p>
-          <ul class="row g-3 list-unstyled mb-0">
-            {{ range $media }}
-            <li class="col-6 col-xl-4">
-              <input type="checkbox" name="test_cases[{{ $pane }}].test_cases[{{ $i }}].attachments[]"
-                value="{{ .ID }}" id="compass-tc-media-{{ $pane }}-{{ $i }}-{{ .ID }}" class="btn-check"
-                {{ if $tc.HasAttachment .ID }}checked{{ end }}>
-              <label for="compass-tc-media-{{ $pane }}-{{ $i }}-{{ .ID }}"
-                class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
-                data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
-                {{ if .ContentType.IsImage }}
-                  <i class="fas fa-fw fa-file-image"></i>
-                {{ else if .ContentType.IsAudio }}
-                  <i class="fas fa-fw fa-file-audio"></i>
-                {{ else if .ContentType.IsText }}
-                  <i class="fas fa-fw fa-file-lines"></i>
-                {{ else }}
-                  <i class="fas fa-fw fa-file"></i>
-                {{ end }}
-                <span class="d-block">{{ truncate .Name 20 }}</span>
-                <span class="check-badge">&#10003;</span>
-              </label>
-            </li>
-            {{ end }}
-          </ul>
+            <p class="text-muted fs-5 mb-2">Select files to add to the test case.</p>
+            <ul class="row g-3 list-unstyled mb-0">
+              {{ range $media }}
+                <li class="col-6 col-xl-4">
+                  <input type="checkbox" name="test_cases[{{ $pane }}].test_cases[{{ $i }}].attachments[]"
+                    value="{{ .ID }}" id="compass-tc-media-{{ $pane }}-{{ $i }}-{{ .ID }}" class="btn-check"
+                    {{ if $tc.HasAttachment .ID }}checked{{ end }}>
+                  <label for="compass-tc-media-{{ $pane }}-{{ $i }}-{{ .ID }}"
+                    class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
+                    data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
+                    {{ if .ContentType.IsImage }}
+                      <i class="fas fa-fw fa-file-image"></i>
+                    {{ else if .ContentType.IsAudio }}
+                      <i class="fas fa-fw fa-file-audio"></i>
+                    {{ else if .ContentType.IsText }}
+                      <i class="fas fa-fw fa-file-lines"></i>
+                    {{ else }}
+                      <i class="fas fa-fw fa-file"></i>
+                    {{ end }}
+                    <span class="d-block">{{ truncate .Name 20 }}</span>
+                    <span class="check-badge">&#10003;</span>
+                  </label>
+                </li>
+              {{ end }}
+            </ul>
           {{ else }}
-          <p class="text-muted mb-0">No media files are available to attach.</p>
+            <p class="text-muted mb-0">No media files are available to attach.</p>
           {{ end }}
         </div>
       </li>
