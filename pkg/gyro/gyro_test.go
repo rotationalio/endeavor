@@ -527,7 +527,7 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 	require.Error(t, err)
 	require.NotNil(t, persisted)
 	require.True(t, persisted.Error.Valid)
-	require.Equal(t, "inference connectivity check failed", persisted.Error.String)
+	require.Equal(t, "provider generate: inference connectivity check failed", persisted.Error.String)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
 }

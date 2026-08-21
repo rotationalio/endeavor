@@ -2,6 +2,7 @@ package backup_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -11,8 +12,219 @@ import (
 	"go.rtnl.ai/endeavor/pkg/backup"
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	v2models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/radish/status"
 )
+
+// Verifies that a supplied API key creates one default OpenRouter provider and
+// credential and associates migrated models with that provider.
+func TestTranslatorV1V2_OpenRouterProvider(t *testing.T) {
+	t.Setenv("ENDEAVOR_OPENROUTER_API_KEY", "test-openrouter-key")
+	created := time.Date(2026, 7, 7, 10, 0, 0, 0, time.UTC)
+	llmID := ulid.Make()
+
+	out, err := backup.NewTranslatorV1V2().Translate(&backup.V1ArchiveData{
+		LLMs: []*v1models.LLM{
+			{
+				BaseModel: v1models.BaseModel{
+					ID:       llmID,
+					Created:  created,
+					Modified: created,
+				},
+				Name: "Test model",
+				Slug: "test-model",
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, out.Providers, 1)
+	require.Len(t, out.ProviderCredentials, 1)
+	require.Len(t, out.Credentials, 1)
+	require.Len(t, out.Models, 1)
+	apiKey, err := out.Credentials[0].APIKey()
+	require.NoError(t, err)
+	require.Equal(t, "test-openrouter-key", apiKey)
+
+	provider := out.Providers[0]
+	require.Equal(t, types.ProviderTypeOpenRouter, provider.ProviderType)
+	require.Equal(t, "https://openrouter.ai/api/v1/", provider.Endpoint)
+	require.True(t, provider.IsDefault)
+	require.Equal(t, provider.ID, out.Models[0].ProviderID.ULID)
+	require.True(t, out.Models[0].ProviderID.Valid)
+	require.True(t, out.ProviderCredentials[0].IsDefault)
+	require.Equal(t, provider.ID, out.ProviderCredentials[0].ProviderID)
+}
+
+// Verifies that translating LLM rows fails with an actionable error when the
+// OpenRouter API key is absent.
+func TestTranslatorV1V2_RequiresOpenRouterAPIKey(t *testing.T) {
+	t.Setenv("ENDEAVOR_OPENROUTER_API_KEY", "")
+
+	_, err := backup.NewTranslatorV1V2().Translate(&backup.V1ArchiveData{
+		LLMs: []*v1models.LLM{{Slug: "test-model"}},
+	})
+	require.ErrorContains(t, err, "ENDEAVOR_OPENROUTER_API_KEY")
+}
+
+// Verifies that a legacy integration category becomes a v2 category association.
+func TestTranslatorV1V2_IntegrationCategory(t *testing.T) {
+	created := time.Date(2026, 7, 7, 10, 0, 0, 0, time.UTC)
+	integrationID := ulid.Make()
+
+	out, err := backup.NewTranslatorV1V2().Translate(&backup.V1ArchiveData{
+		Integrations: []*v1models.Integration{
+			{
+				BaseModel: v1models.BaseModel{
+					ID:       integrationID,
+					Created:  created,
+					Modified: created,
+				},
+				Name:     "MCP server",
+				Category: "Data",
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, out.Categories, 1)
+	require.Len(t, out.IntegrationCategories, 1)
+	require.Equal(t, "Data", out.Categories[0].Name)
+	require.Equal(t, "data", out.Categories[0].Slug)
+	require.Equal(t, integrationID, out.IntegrationCategories[0].IntegrationID)
+	require.Equal(t, out.Categories[0].ID, out.IntegrationCategories[0].CategoryID)
+}
+
+// Verifies that generation model metadata and legacy MIME types populate the
+// corresponding v2 model and modality fields.
+func TestTranslatorV1V2_CurrentGenerationAndTestCaseFields(t *testing.T) {
+	created := time.Date(2026, 7, 7, 10, 0, 0, 0, time.UTC)
+	experimentID := ulid.Make()
+	generationID := ulid.Make()
+	testCaseID := ulid.Make()
+
+	translator := backup.NewTranslatorV1V2()
+	generations, _, err := translator.TranslateGenerations([]*v1models.Generation{
+		{
+			BaseModel: v1models.BaseModel{
+				ID:       generationID,
+				Created:  created,
+				Modified: created,
+			},
+			ExperimentID: experimentID,
+			LLMSlug:      "openrouter/test-model",
+			ModelParams:  v1models.ModelParameters{"temperature": 0.2},
+			OutputType:   media.Type("application/json"),
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, generations, 1)
+	require.True(t, generations[0].Model.Valid)
+
+	var generationModel map[string]any
+	require.NoError(t, json.Unmarshal(generations[0].Model.JSONB, &generationModel))
+	require.Equal(t, "openrouter/test-model", generationModel["slug"])
+	require.Equal(t, map[string]any{"temperature": 0.2}, generationModel["params"])
+	require.Equal(t, modality.Document, generations[0].OutputModality.Modality)
+
+	_, versions, _, err := translator.TranslateTestCases([]*v1models.TestCase{
+		{
+			BaseModel: v1models.BaseModel{
+				ID:       testCaseID,
+				Created:  created,
+				Modified: created,
+			},
+			InputType: media.Type("image/png"),
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, versions, 1)
+	require.Equal(t, modality.Image, versions[0].InputModality)
+}
+
+// Verifies that failed run-task data preserves v2 status and timestamps and
+// contributes to usage error counts.
+func TestTranslatorV1V2_RunTaskStatusAndUsageErrors(t *testing.T) {
+	created := time.Date(2026, 7, 7, 10, 0, 0, 0, time.UTC)
+	modified := created.Add(time.Minute)
+	agentID := ulid.Make()
+	taskID := ulid.Make()
+	experimentID := ulid.Make()
+	testCaseID := ulid.Make()
+	generationID := ulid.Make()
+	runID := ulid.Make()
+
+	out, err := backup.NewTranslatorV1V2().Translate(&backup.V1ArchiveData{
+		Agents: []*v1models.Agent{
+			{
+				BaseModel: v1models.BaseModel{ID: agentID, Created: created, Modified: created},
+				Name:      "Agent",
+				Slug:      "agent",
+			},
+		},
+		Tasks: []*v1models.Task{
+			{
+				BaseModel: v1models.BaseModel{ID: taskID, Created: created, Modified: created},
+				AgentID:   agentID,
+				Name:      "Task",
+				Slug:      "task",
+				State:     enum.TaskStateDraft,
+			},
+		},
+		TestCases: []*v1models.TestCase{
+			{
+				BaseModel: v1models.BaseModel{ID: testCaseID, Created: created, Modified: created},
+				TaskID:    taskID,
+				Name:      "Case",
+				InputType: media.Type("text/plain"),
+			},
+		},
+		Experiments: []*v1models.Experiment{
+			{
+				BaseModel: v1models.BaseModel{ID: experimentID, Created: created, Modified: created},
+				Name:      "Experiment",
+				Slug:      "experiment",
+				Status:    enum.ExperimentStatusReady,
+				TaskID:    taskID,
+			},
+		},
+		ExperimentRuns: []*v1models.Run{
+			{
+				BaseModel:    v1models.BaseModel{ID: runID, Created: created, Modified: modified},
+				ExperimentID: experimentID,
+				Failed:       1,
+			},
+		},
+		Generations: []*v1models.Generation{
+			{
+				BaseModel:    v1models.BaseModel{ID: generationID, Created: created, Modified: modified},
+				ExperimentID: experimentID,
+				Error:        sql.NullString{String: "failed", Valid: true},
+			},
+		},
+		ExperimentRunTasks: []*v1models.RunTask{
+			{
+				RunID:        runID,
+				TestCaseID:   testCaseID,
+				GenerationID: ulid.NullULID{ULID: generationID, Valid: true},
+				Status:       enum.TaskStatusFailed,
+				Error:        sql.NullString{String: "failed", Valid: true},
+				Created:      created,
+				Modified:     modified,
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, out.ExperimentTestCases, 1)
+	require.Equal(t, status.Failed, out.ExperimentTestCases[0].Status)
+	require.Equal(t, modified, out.ExperimentTestCases[0].Modified.Time())
+
+	require.Len(t, out.Usages, 2)
+	for _, usage := range out.Usages {
+		require.Equal(t, uint64(1), usage.Errors)
+	}
+}
 
 // TestTranslatorV1V2_MissingLLMUsesSingleSentinelModel ensures orphaned llm_id
 // references all map to one synthesized v2 model row.
