@@ -20,8 +20,8 @@ func TestSafeErrorPreservesHTTPStatus(t *testing.T) {
 	t.Parallel()
 
 	apiErr := &openaigo.Error{StatusCode: http.StatusUnauthorized, Message: "Unauthorized"}
-	got := safeError(context.Background(), apiErr, horizonerrors.ErrCatalogConnectivity)
-	require.EqualError(t, got, "401 Unauthorized")
+	got := safeScopedError(context.Background(), apiErr, horizonerrors.ErrCatalogConnectivity, "catalog")
+	require.EqualError(t, got, "catalog: 401 Unauthorized")
 }
 
 // TestSafeErrorReturnsFallbackForOpaqueErrors verifies that errors without an
@@ -30,14 +30,15 @@ func TestSafeErrorReturnsFallbackForOpaqueErrors(t *testing.T) {
 	t.Parallel()
 
 	inner := errors.New("dial tcp: connection refused")
-	got := safeError(context.Background(), inner, horizonerrors.ErrCatalogConnectivity)
+	got := safeScopedError(context.Background(), inner, horizonerrors.ErrCatalogConnectivity, "catalog")
 	require.ErrorIs(t, got, horizonerrors.ErrCatalogConnectivity)
+	require.EqualError(t, got, "catalog: catalog connectivity check failed")
 }
 
 // TestSafeErrorPassThroughNil verifies that a nil input error stays nil.
 func TestSafeErrorPassThroughNil(t *testing.T) {
 	t.Parallel()
-	require.NoError(t, safeError(context.Background(), nil, horizonerrors.ErrCatalogConnectivity))
+	require.NoError(t, safeScopedError(context.Background(), nil, horizonerrors.ErrCatalogConnectivity, "catalog"))
 }
 
 // TestSafeErrorRecordsSpanEventOnSanitize verifies that substituting a fallback
@@ -51,7 +52,7 @@ func TestSafeErrorRecordsSpanEventOnSanitize(t *testing.T) {
 	ctx, span := tr.Start(context.Background(), "test")
 
 	inner := errors.New("secret response body")
-	got := safeError(ctx, inner, horizonerrors.ErrCatalogConnectivity)
+	got := safeScopedError(ctx, inner, horizonerrors.ErrCatalogConnectivity, "catalog")
 	require.ErrorIs(t, got, horizonerrors.ErrCatalogConnectivity)
 	span.End()
 
@@ -68,6 +69,6 @@ func TestStatusFromErrorAuthRequired(t *testing.T) {
 	t.Parallel()
 
 	apiErr := &openaigo.Error{StatusCode: http.StatusUnauthorized, Message: "Unauthorized"}
-	err := safeError(context.Background(), apiErr, horizonerrors.ErrCatalogConnectivity)
+	err := safeScopedError(context.Background(), apiErr, horizonerrors.ErrCatalogConnectivity, "catalog")
 	require.Equal(t, types.StatusAuthRequired, StatusFromError(err))
 }

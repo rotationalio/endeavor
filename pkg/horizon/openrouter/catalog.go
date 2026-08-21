@@ -21,7 +21,10 @@ import (
 //=============================================================================
 
 // ConnectivityModel is the model used for provider connectivity checks.
-const ConnectivityModel = "openrouter/free"
+// TODO: use openrouter/free with openrouter/auto (cheap) as fallback once we
+// can add provider-specific request extensions; gemini below is a cheap model
+// we can use in the interim
+const ConnectivityModel = "google/gemini-2.5-flash-lite"
 
 // CatalogClient fetches model metadata from the OpenRouter models API.
 // See https://openrouter.ai/docs/api/api-reference/models/get-models

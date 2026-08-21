@@ -97,6 +97,8 @@ func (s *restorerV2Suite) TestRestoreArchive() {
 		"scores":                      0,
 		"reviews":                     0,
 		"integrations":                3,
+		"categories":                  3,
+		"integration_categories":      3,
 		"mcp_prompts":                 3,
 		"mcp_resources":               3,
 		"mcp_tools":                   3,
@@ -170,6 +172,8 @@ var v2RestoreTables = []string{
 	"scores",
 	"reviews",
 	"integrations",
+	"categories",
+	"integration_categories",
 	"mcp_prompts",
 	"mcp_resources",
 	"mcp_tools",
@@ -209,6 +213,66 @@ func (s *restorerV2Suite) tableCount(table string) int64 {
 func (s *restorerV2Suite) requireRestoreInvariants() {
 	s.T().Helper()
 
+	// The v1 model rows are associated with one synthesized default OpenRouter
+	// provider and its default credential.
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM providers WHERE provider_type = 'openrouter' AND is_default = TRUE",
+		1,
+		"providers.default_openrouter",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM provider_credentials WHERE is_default = TRUE",
+		1,
+		"provider_credentials.default",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM models WHERE provider_id IS NOT NULL",
+		3,
+		"models.provider_id",
+	)
+
+	// Current v2 fields populated from v1 execution and media metadata.
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM test_case_versions WHERE input_modality <> 0",
+		3,
+		"test_case_versions.input_modality",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM test_case_versions WHERE input_modality = 16",
+		1,
+		"test_case_versions.document_input_modality",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM experiments WHERE output_modality = 16",
+		2,
+		"experiments.document_output_modality",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM generations WHERE model IS NOT NULL",
+		3,
+		"generations.model",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM experiment_test_cases WHERE status = 'succeeded'",
+		1,
+		"experiment_test_cases.succeeded",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM experiment_test_cases WHERE status = 'failed'",
+		1,
+		"experiment_test_cases.failed",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM experiment_test_cases WHERE status = 'cancelled'",
+		1,
+		"experiment_test_cases.cancelled",
+	)
+	s.requireQueryCount(
+		"SELECT COUNT(*) FROM usage WHERE errors = 1",
+		2,
+		"usage.errors",
+	)
+
 	// These fields deliberately are not backfilled from v1 execution history.
 	s.requireQueryCount(
 		"SELECT COUNT(*) FROM test_cases WHERE golden_example IS NOT NULL",
@@ -240,10 +304,13 @@ func (s *restorerV2Suite) requireRestoreInvariants() {
 		{"metrics", "task_id", "tasks", "id"},
 		{"experiments", "task_id", "tasks", "id"},
 		{"experiments", "model_id", "models", "id"},
+		{"models", "provider_id", "providers", "id"},
 		{"provider_credentials", "provider_id", "providers", "id"},
 		{"provider_credentials", "secret_id", "coffer_secrets", "id"},
 		{"task_test_cases", "task_id", "tasks", "id"},
 		{"task_test_cases", "test_case_id", "test_cases", "id"},
+		{"integration_categories", "integration_id", "integrations", "id"},
+		{"integration_categories", "category_id", "categories", "id"},
 		{"mcp_prompts", "integration_id", "integrations", "id"},
 		{"mcp_resources", "integration_id", "integrations", "id"},
 		{"mcp_tools", "integration_id", "integrations", "id"},
