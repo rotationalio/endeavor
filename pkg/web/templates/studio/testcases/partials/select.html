@@ -4,54 +4,82 @@
   {{ template "testcases_buttons" . }}
 </div> */}}
 <form id="testCasesForm" hx-post="/v2/experiments/{{ $experimentID }}/testcases" hx-ext="form-json"
-  hx-target="#testcases-status" hx-swap="outerHTML"
+  hx-trigger="submit" hx-target="#testcases-status" hx-swap="outerHTML"
   hx-on::after-request="
     if (event.detail.successful) {
       const root = document.getElementById('testCasesSelect');
+      delete root.dataset.pendingSave;
       root.dataset.initial = [...root.querySelectorAll('input[name=\'test_case_version_ids[]\']:checked')]
         .map(el => el.value).sort().join(',');
       document.getElementById('saveTestCasesButton').disabled = true;
     }
   ">
-<section>
+  <section>
     {{ if .TestCases }}
-    <div id="testCasesSelect" class="d-flex flex-column gap-2"
-         hx-on:change="
-          const root = document.getElementById('testCasesSelect');
-          const btn = document.getElementById('saveTestCasesButton');
-          const current = [...root.querySelectorAll('input[name=\'test_case_version_ids[]\']:checked')]
-            .map(el => el.value).sort().join(',');
-          btn.disabled = current === root.dataset.initial;
-         ">
+    <div id="testCasesSelect" class="d-flex flex-column gap-2" {{ if $.DefaultSelectAll }}data-pending-save="true"{{ end }}
+      hx-on:change="syncSaveTestCasesButton(true)">
       {{ range .TestCases }}
       <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-{{ .Latest.ID }}">
-        <input class="form-check-input mt-1 flex-shrink-0" type="checkbox"
-          name="test_case_version_ids[]" id="testcase-{{ .Latest.ID }}" value="{{ .Latest.ID }}" {{ if .Selected }}checked{{ end }}>
+        <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" name="test_case_version_ids[]"
+          id="testcase-{{ .Latest.ID }}" value="{{ .Latest.ID }}" {{ if or .Selected $.DefaultSelectAll }}checked{{ end }}>
         <span class="d-flex flex-column min-w-0">
           <span class="fw-semibold">{{ .Title }}</span>
-          <span class="text-muted">
-            {{ .Latest.ContextString }}
-          </span>
+          {{ if gt (len .Latest.ContextString) 180 }}
+          <div class="truncate-text" data-truncate-text>
+            <span class="truncate-text-preview text-break">{{ truncate .Latest.ContextString 180 }}</span>
+            <span class="truncate-text-full d-none text-break">{{ .Latest.ContextString }}</span>
+            <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">
+              Show more
+            </button>
+          </div>
+          {{ else }}
+          <span class="text-muted">{{ .Latest.ContextString }}</span>
+          {{ end }}
         </span>
       </label>
       {{ end }}
     </div>
     <div class="d-flex justify-content-end mt-3">
-      <button id="saveTestCasesButton" disabled type="submit" class="btn btn-secondary">
+      <button id="saveTestCasesButton" type="submit" class="btn btn-secondary">
         Save Test Cases
       </button>
     </div>
     <script>
+      function syncSaveTestCasesButton(fromChange) {
+        const root = document.getElementById('testCasesSelect');
+        const btn = document.getElementById('saveTestCasesButton');
+        if (!root || !btn) return;
+
+        const current = [...root.querySelectorAll("input[name='test_case_version_ids[]']:checked")]
+          .map(el => el.value).sort().join(',');
+
+        if (!current) {
+          btn.disabled = true;
+          return;
+        }
+
+        if (root.dataset.pendingSave === 'true') {
+          btn.disabled = false;
+          return;
+        }
+
+        if (fromChange) {
+          btn.disabled = current === root.dataset.initial;
+        }
+      }
+
       (() => {
         const root = document.getElementById('testCasesSelect');
-        if (!root) return;
+        if (!root || root.dataset.pendingSave === 'true') return;
         root.dataset.initial = [...root.querySelectorAll("input[name='test_case_version_ids[]']:checked")]
           .map(el => el.value).sort().join(',');
-     })(); 
+      })();
+
+      syncSaveTestCasesButton(false);
     </script>
     {{ else }}
     {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
     {{ end }}
-</section>
+  </section>
 </form>
 {{ end }}
