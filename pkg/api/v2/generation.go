@@ -21,30 +21,28 @@ import (
 // Generation is the API representation of a storev2 generation.
 type Generation struct {
 	DTO
-	ReleaseID        ulid.ULID         `json:"release_id,omitzero"`
-	ExperimentID     ulid.ULID         `json:"experiment_id,omitzero"`
-	PrevID           ulid.ULID         `json:"prev_id,omitzero"`
-	NextID           ulid.ULID         `json:"next_id,omitzero"`
-	Title            string            `json:"title,omitzero"`
-	Error            string            `json:"error,omitzero"`
-	Context          NestedJSON        `json:"context,omitempty"`
-	Prompt           []*Message        `json:"prompt,omitzero"`
-	InputModality    modality.Modality `json:"input_modality,omitzero"`
-	OutputModality   modality.Modality `json:"output_modality,omitzero"`
-	OutputText       string            `json:"output_text,omitzero"`
-	Started          time.Time         `json:"started,omitzero"`
-	Latency          *int64            `json:"latency,omitempty"`
-	Invocations      *int64            `json:"invocations,omitempty"`
-	InvocationErrors *int64            `json:"invocation_errors,omitempty"`
-	ToolCalls        *int64            `json:"tool_calls,omitempty"`
-	ToolErrors       *int64            `json:"tool_errors,omitempty"`
-	InputTokens      *int64            `json:"input_tokens,omitempty"`
-	OutputTokens     *int64            `json:"output_tokens,omitempty"`
-	TotalTokens      *int64            `json:"total_tokens,omitempty"`
-	TokenUsage       NestedJSON        `json:"token_usage,omitempty"`
-	APICost          *float64          `json:"api_cost,omitempty"`
-	EnergyCost       *float64          `json:"energy_cost,omitempty"`
-	EnergyUsage      NestedJSON        `json:"energy_usage,omitempty"`
+	ReleaseID      ulid.ULID         `json:"release_id,omitzero"`
+	ExperimentID   ulid.ULID         `json:"experiment_id,omitzero"`
+	PrevID         ulid.ULID         `json:"prev_id,omitzero"`
+	NextID         ulid.ULID         `json:"next_id,omitzero"`
+	Title          string            `json:"title,omitzero"`
+	Error          string            `json:"error,omitzero"`
+	Context        NestedJSON        `json:"context,omitempty"`
+	Prompt         []*Message        `json:"prompt,omitzero"`
+	InputModality  modality.Modality `json:"input_modality,omitzero"`
+	OutputModality modality.Modality `json:"output_modality,omitzero"`
+	OutputText     string            `json:"output_text,omitzero"`
+	Started        time.Time         `json:"started,omitzero"`
+	Latency        *int64            `json:"latency,omitempty"`
+	Invocations    *int64            `json:"invocations,omitempty"` // Number of inference calls.
+	ToolCalls      *int64            `json:"tool_calls,omitempty"`  // Number of capability tool calls.
+	InputTokens    *int64            `json:"input_tokens,omitempty"`
+	OutputTokens   *int64            `json:"output_tokens,omitempty"`
+	TotalTokens    *int64            `json:"total_tokens,omitempty"`
+	TokenUsage     NestedJSON        `json:"token_usage,omitempty"`
+	APICost        *float64          `json:"api_cost,omitempty"`
+	EnergyCost     *float64          `json:"energy_cost,omitempty"`
+	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 }
 
 // GenerationList is the paginated list response for generations.
@@ -70,28 +68,26 @@ func NewGeneration(g *models.Generation) *Generation {
 	}
 
 	out := &Generation{
-		DTO:              DTO{ID: g.ID, Created: g.Created.Time(), Modified: g.Modified.Time()},
-		ReleaseID:        ulidValue(g.ReleaseID),
-		ExperimentID:     ulidValue(g.ExperimentID),
-		Title:            stringValue(g.Title),
-		Error:            stringValue(g.Error),
-		Context:          jsonValue(g.Context),
-		InputModality:    modalityValue(g.InputModality),
-		OutputModality:   modalityValue(g.OutputModality),
-		OutputText:       stringValue(g.OutputText),
-		Started:          g.Started.Time(),
-		Latency:          int64Ptr(g.Latency),
-		Invocations:      int64Ptr(g.Invocations),
-		InvocationErrors: int64Ptr(g.InvocationErrors),
-		ToolCalls:        int64Ptr(g.ToolCalls),
-		ToolErrors:       int64Ptr(g.ToolErrors),
-		InputTokens:      int64Ptr(g.InputTokens),
-		OutputTokens:     int64Ptr(g.OutputTokens),
-		TotalTokens:      int64Ptr(g.TotalTokens),
-		TokenUsage:       jsonValue(g.TokenUsage),
-		APICost:          float64Ptr(g.APICost),
-		EnergyCost:       float64Ptr(g.EnergyCost),
-		EnergyUsage:      jsonValue(g.EnergyUsage),
+		DTO:            DTO{ID: g.ID, Created: g.Created.Time(), Modified: g.Modified.Time()},
+		ReleaseID:      ulidValue(g.ReleaseID),
+		ExperimentID:   ulidValue(g.ExperimentID),
+		Title:          stringValue(g.Title),
+		Error:          stringValue(g.Error),
+		Context:        jsonValue(g.Context),
+		InputModality:  modalityValue(g.InputModality),
+		OutputModality: modalityValue(g.OutputModality),
+		OutputText:     stringValue(g.OutputText),
+		Started:        g.Started.Time(),
+		Latency:        int64Ptr(g.Latency),
+		Invocations:    int64Ptr(g.Invocations),
+		ToolCalls:      int64Ptr(g.ToolCalls),
+		InputTokens:    int64Ptr(g.InputTokens),
+		OutputTokens:   int64Ptr(g.OutputTokens),
+		TotalTokens:    int64Ptr(g.TotalTokens),
+		TokenUsage:     jsonValue(g.TokenUsage),
+		APICost:        float64Ptr(g.APICost),
+		EnergyCost:     float64Ptr(g.EnergyCost),
+		EnergyUsage:    jsonValue(g.EnergyUsage),
 	}
 
 	out.Prompt, _ = UnmarshalMessages(g.Prompt)

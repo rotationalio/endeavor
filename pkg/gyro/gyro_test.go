@@ -7,6 +7,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
@@ -17,12 +18,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/client"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clientconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	horizonerrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	storemock "go.rtnl.ai/endeavor/pkg/store/mock"
@@ -98,6 +101,8 @@ func TestOutputText(t *testing.T) {
 // Release user prompt
 //=======================
 
+// Verifies API context fills the user prompt only when the rendered release
+// prompt did not already provide one.
 func TestFillReleaseUserPrompt(t *testing.T) {
 	payload := horizon.Context{"query": "hello from api"}
 	text, err := payload.String()
@@ -468,7 +473,7 @@ func TestRunnerFinalizePersistsGenerationWhenUsageFails(t *testing.T) {
 
 	runner := &Runner{
 		gyro:       &Gyro{db: st},
-		provider:   provider,
+		inference:  provider,
 		generation: &models.Generation{ReleaseID: ulid.NullULID{ULID: ulid.Make(), Valid: true}},
 	}
 	err = runner.Finalize(context.Background(), &horizon.Result{
@@ -520,7 +525,7 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 
 	runner := &Runner{
 		gyro:       &Gyro{db: st},
-		provider:   provider,
+		inference:  provider,
 		generation: &models.Generation{ReleaseID: ulid.NullULID{ULID: ulid.Make(), Valid: true}},
 	}
 	_, err = runner.Generate(context.Background(), &horizon.Request{Model: "model"})
@@ -528,6 +533,78 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 	require.NotNil(t, persisted)
 	require.True(t, persisted.Error.Valid)
 	require.Equal(t, "provider generate: inference connectivity check failed", persisted.Error.String)
+	backend.AssertCalls(t, storemock.CreateGeneration, 1)
+	backend.AssertCalls(t, storemock.RecordUsage, 1)
+}
+
+// Verifies that a terminal inference failure after an earlier turn persists
+// the complete Horizon usage.
+func TestRunnerGenerationFailureRetainsAccumulatedUsage(t *testing.T) {
+	expectedErr := stderrors.New("mock provider failed")
+
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	var persisted *models.Generation
+	backend.OnCreateGeneration = func(generation *models.Generation) (sql.Result, error) {
+		persisted = generation
+		return nil, nil
+	}
+	backend.OnRecordUsage = func(*models.Generation, string, string) error {
+		return nil
+	}
+
+	provider, err := client.NewProvider(clientconfig.Provider{
+		ID:                ulid.Make(),
+		APIType:           types.APITypeMock,
+		ProviderType:      types.ProviderTypeMock,
+		InferenceEndpoint: "https://mock.example/inference",
+		CatalogEndpoint:   "https://mock.example/catalog",
+		Credentials:       credentials.APIKey("test-key"),
+		NoCache:           true,
+	})
+	require.NoError(t, err)
+
+	inference := client.MockInferenceForTest(t, provider)
+	var attempts int
+	inference.OnGenerate = func(context.Context, *horizon.Request) (*horizon.Response, error) {
+		attempts++
+		if attempts == 1 {
+			return &horizon.Response{Usage: horizon.Usage{
+				InputTokens:  2,
+				OutputTokens: 3,
+				TotalTokens:  5,
+			}}, nil
+		}
+		return nil, expectedErr
+	}
+
+	runner := &Runner{
+		gyro:       &Gyro{db: st},
+		inference:  provider,
+		generation: &models.Generation{ReleaseID: ulid.NullULID{ULID: ulid.Make(), Valid: true}},
+	}
+
+	// Make 2 calls to the runner, then verify that the error is returned on the second call.
+	_, err = runner.Generate(context.Background(), &horizon.Request{Model: "model"})
+	require.NoError(t, err)
+	_, err = runner.Generate(context.Background(), &horizon.Request{Model: "model"})
+	require.Error(t, err)
+
+	// Record the generation failure, then verify that the error is persisted.
+	err = runner.RecordGenerationFailure(context.Background(), &horizon.Request{Model: "model"}, horizon.Usage{
+		Invocations:  2,
+		ToolCalls:    1,
+		InputTokens:  7,
+		OutputTokens: 9,
+		TotalTokens:  16,
+	}, err)
+	require.NoError(t, err)
+
+	require.Same(t, runner.generation, persisted)
+	require.Equal(t, int64(2), persisted.Invocations.Int64)
+	require.Equal(t, int64(1), persisted.ToolCalls.Int64)
+	require.Equal(t, int64(7), persisted.InputTokens.Int64)
+	require.Equal(t, int64(9), persisted.OutputTokens.Int64)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
 }
@@ -651,20 +728,154 @@ func (s *executeReleaseSuite) newReleaseForTest(model string) *models.Release {
 	return release
 }
 
-// Ensures experiment and release generations have the correct capability
-// provider scope during runner preparation.
-func TestCapabilityProviderScopeContract(t *testing.T) {
-	t.Skip("TODO: verify experiment and release capability scope resolution")
+// Verifies experiment, release, and task capability scope precedence when
+// preparing a runner.
+func TestCapabilityProviderScopeResolution(t *testing.T) {
+	// Set up identifiers for each possible source and a factory that captures
+	// the scope requested by the runner.
+	experimentID := ulid.Make()
+	releaseID := ulid.Make()
+	taskToolID := ulid.Make()
+	factory := &scopeFactory{}
+
+	tests := []struct {
+		name       string
+		generation *models.Generation
+		task       *horizon.Task
+		assert     func(t *testing.T, scope mcp.ProviderScope)
+	}{
+		{
+			name:       "experiment takes precedence",
+			generation: &models.Generation{ExperimentID: ulid.NullULID{ULID: experimentID, Valid: true}},
+			task:       &horizon.Task{Capabilities: &horizon.Capabilities{Tools: []string{taskToolID.String()}}},
+			assert: func(t *testing.T, scope mcp.ProviderScope) {
+				require.Equal(t, experimentID, scope.ExperimentID.ULID)
+				require.False(t, scope.ReleaseID.Valid)
+				require.Nil(t, scope.Capabilities)
+			},
+		},
+		{
+			name:       "release takes precedence",
+			generation: &models.Generation{ReleaseID: ulid.NullULID{ULID: releaseID, Valid: true}},
+			task:       &horizon.Task{Capabilities: &horizon.Capabilities{Tools: []string{taskToolID.String()}}},
+			assert: func(t *testing.T, scope mcp.ProviderScope) {
+				require.Equal(t, releaseID, scope.ReleaseID.ULID)
+				require.False(t, scope.ExperimentID.Valid)
+				require.Nil(t, scope.Capabilities)
+			},
+		},
+		{
+			name: "task capabilities are explicit fallback",
+			task: &horizon.Task{Capabilities: &horizon.Capabilities{
+				Tools:     []string{taskToolID.String()},
+				Resources: []string{ulid.Make().String()},
+				Prompts:   []string{ulid.Make().String()},
+			}},
+			assert: func(t *testing.T, scope mcp.ProviderScope) {
+				require.NotNil(t, scope.Capabilities)
+				require.Equal(t, taskToolID, scope.Capabilities.Tools[0])
+				require.Len(t, scope.Capabilities.Resources, 1)
+				require.Len(t, scope.Capabilities.Prompts, 1)
+			},
+		},
+	}
+
+	// Run each precedence case through the runner's capability resolver and inspect
+	// the exact scope handed to the provider factory.
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			factory.scope = mcp.ProviderScope{}
+			runner := &Runner{gyro: &Gyro{capabilities: factory}, generation: test.generation}
+			require.NoError(t, runner.resolveCapabilities(context.Background(), test.task))
+			test.assert(t, factory.scope)
+		})
+	}
 }
 
-// Ensures executions without a persisted experiment or release remain valid
-// without a capability provider.
-func TestCapabilityProviderOptionalContract(t *testing.T) {
-	t.Skip("TODO: verify no-scope executions remain ordinary inference")
+// Verifies tasks without capability scope do not resolve a provider and remain
+// valid ordinary runners.
+func TestCapabilityProviderOptional(t *testing.T) {
+	factory := &scopeFactory{}
+	runner := &Runner{gyro: &Gyro{capabilities: factory}}
+
+	require.NoError(t, runner.resolveCapabilities(context.Background(), &horizon.Task{}))
+	require.Equal(t, 0, factory.calls)
+	require.Nil(t, runner.Capabilities())
 }
 
-// Ensures integration capability usage is recorded without model token or cost
-// attribution.
-func TestCapabilityUsageRecorderContract(t *testing.T) {
-	t.Skip("TODO: verify capability usage translation and persistence")
+// Task capability IDs should reach the provider during preparation.
+func TestRunnerPrepareWiresTaskCapabilities(t *testing.T) {
+	provider := mcp.NewToolProvider(nil, nil)
+	factory := &scopeFactory{provider: provider}
+	runner := &Runner{gyro: &Gyro{capabilities: factory}}
+	toolID := ulid.Make()
+
+	task := &horizon.Task{
+		Modalities: &horizon.Modalities{},
+		Model:      horizon.Model{Slug: "test-model"},
+		Provider: &clientconfig.Provider{
+			ID:                ulid.Make(),
+			APIType:           types.APITypeMock,
+			ProviderType:      types.ProviderTypeMock,
+			InferenceEndpoint: "https://mock.example/inference",
+			CatalogEndpoint:   "https://mock.example/catalog",
+			Credentials:       credentials.APIKey("test-key"),
+			NoCache:           true,
+		},
+		Capabilities: &horizon.Capabilities{Tools: []string{toolID.String()}},
+	}
+
+	require.NoError(t, runner.Prepare(context.Background(), task))
+	require.Same(t, provider, runner.Capabilities())
+	require.Equal(t, 1, factory.calls)
+	require.Equal(t, toolID, factory.scope.Capabilities.Tools[0])
+	require.False(t, factory.scope.ExperimentID.Valid)
+	require.False(t, factory.scope.ReleaseID.Valid)
+}
+
+// Verifies batched capability metrics are translated into integration usage and
+// persisted once.
+func TestRunnerRecordsCapabilityUsage(t *testing.T) {
+	// Set up a mock store callback that checks the translated counters and
+	// latency samples.
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+
+	integrationID := ulid.Make()
+	backend.OnRecordToolUsage = func(gotID ulid.ULID, usage *models.Usage) error {
+		require.Equal(t, integrationID, gotID)
+		require.Equal(t, uint64(2), usage.Invocations)
+		require.Equal(t, uint64(1), usage.Errors)
+		require.Equal(t, int64(2), usage.Latency.N())
+		require.Equal(t, time.Duration(1*time.Millisecond), usage.Latency.Minimum())
+		require.Equal(t, time.Duration(2*time.Millisecond), usage.Latency.Maximum())
+		require.Equal(t, int64(0), usage.TotalTokens.N())
+		require.Equal(t, float64(0), usage.APICost.Mean())
+		return nil
+	}
+
+	// Record one batch and assert the store receives exactly one update.
+	runner := &Runner{gyro: &Gyro{db: st}}
+	err = runner.RecordToolUsage(context.Background(), integrationID, horizon.ToolUsage{
+		Invocations: 2,
+		Errors:      1,
+		Latencies:   []time.Duration{time.Millisecond, 2 * time.Millisecond},
+	})
+
+	require.NoError(t, err)
+	backend.AssertCalls(t, storemock.RecordToolUsage, 1)
+}
+
+// scopeFactory captures provider-scope resolution requests for assertions.
+type scopeFactory struct {
+	scope    mcp.ProviderScope
+	calls    int
+	provider capabilities.Provider
+}
+
+// ResolveProvider records the requested scope without returning a provider.
+func (f *scopeFactory) ResolveProvider(_ context.Context, scope mcp.ProviderScope) (capabilities.Provider, error) {
+	f.scope = scope
+	f.calls++
+	return f.provider, nil
 }

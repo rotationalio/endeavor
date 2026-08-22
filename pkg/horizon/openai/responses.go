@@ -10,9 +10,11 @@ import (
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
+	"github.com/openai/openai-go/v3/packages/param"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 )
@@ -149,14 +151,21 @@ func (rc *ResponsesClient) Generate(ctx context.Context, req *horizon.Request) (
 			}
 
 			out.Output = append(out.Output, msg)
+		case responses.ResponseFunctionToolCall:
+			// Convert chat completion tool calls to Horizon tool calls.
+			out.ToolCalls = append(out.ToolCalls, capabilities.ToolCall{
+				CallID:    variant.CallID,
+				Name:      variant.Name,
+				Arguments: json.RawMessage(variant.Arguments),
+			})
 		default:
-			// TODO: Handle other output item types (reasoning, tool calls, etc.)
+			// TODO: Handle other output item types (reasoning, etc.)
 		}
 	}
 
 	// Fall back to aggregated text if the response had output items but none were
 	// mapped as messages (for example, providers that only populate output_text).
-	if len(out.Output) == 0 {
+	if len(out.Output) == 0 && len(out.ToolCalls) == 0 {
 		if text := resp.OutputText(); text != "" {
 			out.Output = append(out.Output, horizon.Output{
 				Role:    horizon.RoleAssistant,
@@ -179,7 +188,7 @@ func (rc *ResponsesClient) Generate(ctx context.Context, req *horizon.Request) (
 // - Background: always false for Endeavor
 // - Store: always false for Endeavor
 // - Instructions: currently unused in Endeavor
-// - ParallelToolCalls: currently unused in Endeavor (Endeavor performs tool calls directly)
+// - ParallelToolCalls: enabled when tools are advertised; Horizon performs calls directly
 // - PreviousResponseID: currently unused in Endeavor
 // - User: deprecated, and so unused in Endeavor
 // - ContextManagement: currently unused in Endeavor
@@ -194,12 +203,20 @@ func (rc *ResponsesClient) Generate(ctx context.Context, req *horizon.Request) (
 //
 // NOTE: we have to keep this function up to date with any OpenAI API changes.
 func ResponsesBody(req *horizon.Request) (body responses.ResponseNewParams, err error) {
-	// TODO: handle ToolChoice
-	// TODO: handle Tools
 	body = responses.ResponseNewParams{
 		Background: openai.Bool(false),
 		Store:      openai.Bool(false),
 		Model:      req.Model,
+	}
+
+	if body.Tools, err = ResponsesTools(req.Tools); err != nil {
+		return body, err
+	}
+	if len(req.Tools) > 0 {
+		body.ToolChoice = responses.ResponseNewParamsToolChoiceUnion{
+			OfToolChoiceMode: param.NewOpt(responses.ToolChoiceOptionsAuto),
+		}
+		body.ParallelToolCalls = openai.Bool(true)
 	}
 
 	if body.Input, err = ResponsesMessages(req.Input, req.Attachments); err != nil {
@@ -282,7 +299,6 @@ func ResponsesBody(req *horizon.Request) (body responses.ResponseNewParams, err 
 // messages.
 //
 // NOTE: the `Name` field is not supported by Horizon.
-// NOTE: tool and function roles are not yet supported for text-to-text generation.
 func ResponsesMessages(in []horizon.Message, attachments []*horizon.Attachment) (out responses.ResponseNewParamsInputUnion, err error) {
 	// Handle the attachment parts
 	var parts responses.ResponseInputMessageContentListParam
@@ -292,6 +308,35 @@ func ResponsesMessages(in []horizon.Message, attachments []*horizon.Attachment) 
 
 	items := make(responses.ResponseInputParam, 0, len(in))
 	for _, msg := range in {
+		if msg.Role == horizon.RoleTool {
+			for _, result := range msg.ToolResults {
+				items = append(items, responses.ResponseInputItemParamOfFunctionCallOutput(
+					result.CallID,
+					toolResultText(result),
+				))
+			}
+			if len(msg.ToolResults) > 0 {
+				continue
+			}
+		}
+
+		if msg.Role == horizon.RoleAssistant && len(msg.ToolCalls) > 0 {
+			if msg.Content != "" {
+				items = append(items, responses.ResponseInputItemParamOfMessage(
+					msg.Content,
+					responses.EasyInputMessageRoleAssistant,
+				))
+			}
+			for _, call := range msg.ToolCalls {
+				items = append(items, responses.ResponseInputItemParamOfFunctionCall(
+					string(call.Arguments),
+					call.CallID,
+					call.Name,
+				))
+			}
+			continue
+		}
+
 		var role responses.EasyInputMessageRole
 		switch msg.Role {
 		case horizon.RoleUser:
@@ -323,6 +368,31 @@ func ResponsesMessages(in []horizon.Message, attachments []*horizon.Attachment) 
 
 	out.OfInputItemList = items
 	return out, nil
+}
+
+// ResponsesTools maps provider-neutral tool definitions to Responses function
+// tools.
+func ResponsesTools(definitions []capabilities.ToolDefinition) ([]responses.ToolUnionParam, error) {
+	if len(definitions) == 0 {
+		return nil, nil
+	}
+	
+	tools := make([]responses.ToolUnionParam, 0, len(definitions))
+	for _, definition := range definitions {
+		parameters, err := toolParameters(definition.InputSchema)
+		if err != nil {
+			return nil, fmt.Errorf("tool %q input schema: %w", definition.Name, err)
+		}
+		tool := responses.ToolParamOfFunction(definition.Name, parameters, false)
+		tool.OfFunction.Description = openai.String(definition.Description)
+		if outputSchema, err := toolSchema(definition.OutputSchema); err != nil {
+			return nil, fmt.Errorf("tool %q output schema: %w", definition.Name, err)
+		} else {
+			tool.OfFunction.OutputSchema = outputSchema
+		}
+		tools = append(tools, tool)
+	}
+	return tools, nil
 }
 
 // Creates an OpenAI Responses response format from a Horizon schema. The

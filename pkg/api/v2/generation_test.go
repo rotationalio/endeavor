@@ -1,12 +1,14 @@
 package api_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
 
@@ -48,8 +50,29 @@ func TestGenerationListOmitsMissingParents(t *testing.T) {
 	})
 }
 
-// Ensures generation usage counters are exposed in API responses while
-// remaining absent from generation write inputs.
-func TestGenerationUsageOutputContract(t *testing.T) {
-	t.Skip("TODO: verify read-only generation usage counter fields")
+// Verifies generation invocation and tool-call counters are exposed as
+// read-only response fields and preserve nullability.
+func TestGenerationUsageOutput(t *testing.T) {
+	// Set up a persisted generation with both counters populated.
+	generation := &models.Generation{
+		Invocations: sql.NullInt64{Int64: 3, Valid: true},
+		ToolCalls:   sql.NullInt64{Int64: 2, Valid: true},
+	}
+
+	// Convert and serialize the generation to verify response output.
+	out := api.NewGeneration(generation)
+
+	require.Equal(t, int64(3), *out.Invocations)
+	require.Equal(t, int64(2), *out.ToolCalls)
+	raw, err := json.Marshal(out)
+	require.NoError(t, err)
+	require.Contains(t, string(raw), `"invocations":3`)
+	require.Contains(t, string(raw), `"tool_calls":2`)
+
+	// Clear the nullable counters and verify they remain omitted.
+	generation.Invocations = sql.NullInt64{}
+	generation.ToolCalls = sql.NullInt64{}
+	out = api.NewGeneration(generation)
+	require.Nil(t, out.Invocations)
+	require.Nil(t, out.ToolCalls)
 }

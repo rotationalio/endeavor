@@ -296,7 +296,7 @@ func mustRetrieveUsage(t *testing.T, s *storeSuite, ctx context.Context, id ulid
 
 // generationUsageDelta returns the expected usage represented by NewGeneration.
 func generationUsageDelta() *models.Usage {
-	delta := &models.Usage{Invocations: 1, Errors: 1}
+	delta := &models.Usage{Invocations: 4, Errors: 1}
 	delta.Latency.Update(100 * time.Nanosecond)
 	delta.InputTokens.Update(10)
 	delta.OutputTokens.Update(20)

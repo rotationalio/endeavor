@@ -59,7 +59,8 @@ func Init(db *store.Store) error {
 
 	// Clear the original singleton to ensure the garbage collector can reclaim the memory.
 	gyro = nil
-	gyro = &Gyro{db: db}
+	capabilities, _ := mcp.GetCapabilitiesFactory()
+	gyro = &Gyro{db: db, capabilities: capabilities}
 
 	// Register the gyro task workers (note this will happen the first call using sync.Once)
 	registerWorkers()
@@ -131,8 +132,8 @@ func GenerationTitle(ctx context.Context) string {
 // handling functionality. It can be tested directory or used through the gyro package
 // level variables if initialized correctly.
 type Gyro struct {
-	db              *store.Store
-	providerFactory mcp.ProviderFactory
+	db           *store.Store
+	capabilities mcp.CapabilitiesFactory
 }
 
 // Execute the Horizon task against the input using the gyro runner.
@@ -274,11 +275,12 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 //============================================================================
 
 type Runner struct {
-	gyro               *Gyro                 // Reference to parent to access the store
-	provider           *client.Provider      // The provider client to use for inference.
-	capabilityProvider capabilities.Provider // The request-scoped capability provider.
-	generation         *models.Generation    // The generation row to save to the database
-	inputContext       horizon.Context       // The API/test-case context used to render prompts
+	gyro                *Gyro                 // Reference to parent to access the store.
+	inference           *client.Provider      // The provider client to use for inference.
+	capabilities        capabilities.Provider // The request-scoped capability provider.
+	generation          *models.Generation    // The generation row to save to the database.
+	generationPersisted bool                  // Whether the generation row has already been written.
+	inputContext        horizon.Context       // The API/test-case context used to render prompts.
 }
 
 var (
@@ -294,19 +296,14 @@ var (
 // Gyro prepares the task by getting the provider and credentials from the database if
 // not set on the task itself. It then ensures that a client exists for the provider.
 func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
-	var (
-		taskID   ulid.ULID
-		taskSlug string
-	)
+	var attrOpt trace.SpanStartOption
 	if task != nil {
-		taskID = task.ID
-		taskSlug = task.Slug
+		attrOpt = trace.WithAttributes(
+			attrs.ULID(resource.Task, task.ID),
+			attrs.Slug(resource.Task, task.Slug),
+		)
 	}
-	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.prepare", trace.WithAttributes(
-		attrs.ULID(resource.Task, taskID),
-		attrs.Slug(resource.Task, taskSlug),
-	))
-
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.prepare", attrOpt)
 	defer func() { spanEnd("runner preparation completed", err) }()
 
 	if err = task.Validate(); err != nil {
@@ -325,13 +322,13 @@ func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
 		}
 	}
 
-	// Add the provider to the runner to perform inference tasks.
-	if r.provider, err = client.NewProvider(*task.Provider); err != nil {
+	// Add the inference provider to the runner to perform inference tasks.
+	if r.inference, err = client.NewProvider(*task.Provider); err != nil {
 		return err
 	}
 
-	// Prepare the request-scoped capability provider.
-	if err = r.prepareCapabilities(ctx); err != nil {
+	// Prepare the request-scoped provider for integration capabilities.
+	if err = r.resolveCapabilities(ctx, task); err != nil {
 		return err
 	}
 
@@ -376,6 +373,9 @@ func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (respon
 	}
 
 	if r.generation != nil {
+		r.generation.Invocations.Int64++
+		r.generation.Invocations.Valid = true
+
 		// Store the rendered prompt on the generation row.
 		if err = r.generation.Prompt.MarshalFrom(request.Input); err != nil {
 			return nil, err
@@ -383,22 +383,24 @@ func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (respon
 	}
 
 	// Execute the generation request.
-	if response, err = r.provider.Generate(ctx, request); err != nil {
+	if response, err = r.inference.Generate(ctx, request); err != nil {
 		// If a generation error occurs (and only a generation error), then store that
 		// error on the generation row so that it is visible in the front-end UI.
 		if r.generation != nil {
 			r.generation.Error = sql.NullString{String: err.Error(), Valid: true}
-			persistCtx, _, persistEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.persist_error_generation")
+			if r.generationPersisted || r.generation.Invocations.Int64 > 1 {
+				return response, err
+			}
 
+			persistCtx, _, persistEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.persist_error_generation")
 			dberr := r.gyro.db.CreateGeneration(persistCtx, r.generation)
 			persistEnd("error generation persistence completed", dberr)
 			if dberr != nil {
 				rlog.ErrorAttrs(ctx, "failed to store generation error", slog.Any("error", dberr))
 			} else {
-				usageCtx, _, usageEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.record_error_usage",
-					trace.WithAttributes(attrs.Slug(resource.Model, request.Model)))
-
-				uerr := r.gyro.db.RecordUsage(usageCtx, r.generation, r.provider.Config().ID.String(), request.Model)
+				r.generationPersisted = true
+				usageCtx, _, usageEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.record_error_usage", trace.WithAttributes(attrs.Slug(resource.Model, request.Model)))
+				uerr := r.gyro.db.RecordUsage(usageCtx, r.generation, r.inference.Config().ID.String(), request.Model)
 				usageEnd("error generation usage recorded", uerr)
 				if uerr != nil {
 					rlog.ErrorAttrs(ctx, "failed to record generation error usage", slog.Any("error", uerr))
@@ -452,6 +454,8 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 	r.generation.Latency = sql.NullInt64{Int64: int64(latency), Valid: latency > 0}
 
 	// TODO: retrieve r.generation.TokenUsage JSONB from the result if available.
+	r.generation.Invocations = sql.NullInt64{Int64: int64(result.Usage.Invocations), Valid: result.Usage.Invocations > 0}
+	r.generation.ToolCalls = sql.NullInt64{Int64: int64(result.Usage.ToolCalls), Valid: result.Usage.ToolCalls > 0}
 	r.generation.InputTokens = sql.NullInt64{Int64: int64(result.Usage.InputTokens), Valid: result.Usage.InputTokens > 0}
 	r.generation.OutputTokens = sql.NullInt64{Int64: int64(result.Usage.OutputTokens), Valid: result.Usage.OutputTokens > 0}
 	r.generation.TotalTokens = sql.NullInt64{Int64: int64(result.Usage.TotalTokens), Valid: result.Usage.TotalTokens > 0}
@@ -460,7 +464,8 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 	r.generation.APICost = sql.NullFloat64{Float64: result.Usage.APICost, Valid: result.Usage.APICost > 0}
 	r.generation.EnergyCost = sql.NullFloat64{Float64: result.Usage.EnergyCost, Valid: result.Usage.EnergyCost > 0}
 
-	// TODO: store the actions log as part of the generation explanation and audit log.
+	// TODO: store the actions log as part of the generation explanation and audit log. For tool calling actions entries
+	// we will need to tap into the tool calling loop, possibly like we do with the
 
 	// Persist the generation and its attachments together.
 	if err = r.gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) (terr error) {
@@ -471,6 +476,7 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 		if _, terr = tx.CreateGeneration(r.generation); terr != nil {
 			return terr
 		}
+		r.generationPersisted = true
 
 		// TODO: add media attachments
 
@@ -486,7 +492,7 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 	usageCtx, _, usageEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.record_usage",
 		trace.WithAttributes(attrs.Slug(resource.Model, result.LLM.Slug)))
 
-	err = r.gyro.db.RecordUsage(usageCtx, r.generation, r.provider.Config().ID.String(), result.LLM.Slug)
+	err = r.gyro.db.RecordUsage(usageCtx, r.generation, r.inference.Config().ID.String(), result.LLM.Slug)
 	usageEnd("generation usage recorded", err)
 	return err
 }

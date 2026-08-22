@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
@@ -72,14 +73,26 @@ func (s *modelSuite) TestGenerationMediaCRUDConformance() {
 	})
 }
 
-// Ensures generation counters remain nullable and survive generation
-// persistence round trips.
-func TestGenerationUsageCounterContract(t *testing.T) {
-	t.Skip("TODO: verify generation counter persistence and nullable values")
+// Ensure that generation counters propogate to the output usage object
+func TestGenerationUsageDelta(t *testing.T) {
+	// Set up a generation with the persisted counters and a terminal error.
+	generation := &Generation{
+		Invocations: sql.NullInt64{Int64: 3, Valid: true},
+		ToolCalls:   sql.NullInt64{Int64: 2, Valid: true},
+		Error:       sql.NullString{String: "terminal", Valid: true},
+	}
+
+	// Convert the generation into its parent-usage delta and assert the fields
+	// that are intentionally retained.
+	usage := generation.Usage()
+
+	require.Equal(t, uint64(3), usage.Invocations)
+	require.Equal(t, uint64(1), usage.Errors)
 }
 
-// Ensures generation usage converts inference and tool counters into the
-// aggregate usage delta used by parent records.
-func TestGenerationUsageDeltaContract(t *testing.T) {
-	t.Skip("TODO: verify generation usage delta conversion")
+// Verifies older generations default
+// to one inference invocation when no counter was persisted.
+func TestGenerationUsageDeltaLegacyInvocation(t *testing.T) {
+	usage := (&Generation{}).Usage()
+	require.Equal(t, uint64(1), usage.Invocations)
 }

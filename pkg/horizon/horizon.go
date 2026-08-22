@@ -129,11 +129,14 @@ func Transfer(src Exporter, dst Importer) error {
 //  2. (optional) [InputPreProcessor.Process]
 //  3. (optional) [ContextPreProcessor.PreProcess]
 //  4. (optional) [Renderer.Render]
-//  5. [Generate]
+//  5. (if not 4) Default renderer
+//  6. Inference and capability loop
 //     a. (optional) [InputGuard.ProtectInput]
 //     b. [Runner.Generate]
 //     c. (optional) [OutputGuard.ProtectOutput]
-//  6. [Runner.Finalize]
+//     d. Return result if there are no tool calls to service
+//     e. (optional) [CapabilityRunner] tool calls, then loop to (a)
+//  7. [Runner.Finalize]
 func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *Result, err error) {
 	// Step 0: Prepare the runner for the task.
 	if err = runner.Prepare(ctx, task); err != nil {
@@ -194,10 +197,12 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 		return nil, err
 	}
 
-	// TODO: Step 3: Execute the tool calling and inference loop.
-	// TODO: The code below is only one pass of the tool calling and inference loop.
+	// Step 3: Execute inference and any advertised capability calls until the
+	// model returns a response without tool calls.
 	var response *Response
-	if response, err = Generate(ctx, request, runner); err != nil {
+	var usage Usage
+	if response, usage, err = inferenceWithTools(ctx, request, runner); err != nil {
+		recordGenerationFailure(ctx, runner, request, usage, err)
 		return nil, err
 	}
 
@@ -207,7 +212,9 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 	// TODO: Handle attachments and mime type better.
 	// TODO: Identify the params that were actually used by the LLM and add them to the result.
 	if len(response.Output) == 0 {
-		return nil, errors.ErrNoModelOutput
+		err = errors.ErrNoModelOutput
+		recordGenerationFailure(ctx, runner, request, usage, err)
+		return nil, err
 	}
 
 	// TODO: Handle multiple outputs better.
@@ -222,7 +229,7 @@ func Run(ctx context.Context, input *Input, task *Task, runner Runner) (result *
 		result.Output = output.Content
 	}
 
-	result.Usage = response.Usage
+	result.Usage = usage
 	result.LLM = Model{
 		Slug:   response.Model,
 		Params: task.Model.Params,
