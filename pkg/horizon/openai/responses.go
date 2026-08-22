@@ -376,7 +376,7 @@ func ResponsesTools(definitions []capabilities.ToolDefinition) ([]responses.Tool
 	if len(definitions) == 0 {
 		return nil, nil
 	}
-	
+
 	tools := make([]responses.ToolUnionParam, 0, len(definitions))
 	for _, definition := range definitions {
 		parameters, err := toolParameters(definition.InputSchema)

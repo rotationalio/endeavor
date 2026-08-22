@@ -8,8 +8,11 @@ import (
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
@@ -27,10 +30,25 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 		capabilityProvider = capabilityRunner.Capabilities()
 	}
 
+	// Inference with tools tracing span.
+	ctx, loopSpan, loopEnd := teltrace.StartSpan(ctx, tracer, "horizon.inference_with_tools", trace.WithAttributes(
+		attribute.Int("horizon.max_tool_turns", maxToolTurns),
+		attribute.Bool("horizon.tool_loop.enabled", maxToolTurns > 0 && capabilityProvider != nil),
+		attribute.Bool("horizon.capability_provider.available", capabilityProvider != nil),
+	))
+	defer func() {
+		loopSpan.SetAttributes(
+			attribute.Int64("horizon.inference.invocations", int64(usage.Invocations)),
+			attribute.Int64("horizon.tool_calls", int64(usage.ToolCalls)),
+			attribute.Int("horizon.tool_count", len(request.Tools)),
+		)
+		loopEnd("Horizon inference and tool loop completed", err)
+	}()
+
 	if maxToolTurns == 0 || capabilityProvider == nil {
 		// Tool calling is disabled if max turns is zero or if there is no
 		// capability provider; just do a single generation.
-		response, err := Generate(ctx, request, runner)
+		response, err = inferenceTurn(ctx, request, runner, 0)
 		usage.Invocations = 1
 		if err != nil {
 			return nil, usage, err
@@ -56,7 +74,7 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 		}
 	}()
 
-	tools, err := capabilityProvider.ListTools(ctx)
+	tools, err := listTools(ctx, capabilityProvider)
 	if err != nil {
 		return nil, Usage{}, err
 	}
@@ -76,7 +94,7 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 		}
 
 		// Generate a response and accumulate usage.
-		response, generateErr := Generate(ctx, request, runner)
+		response, generateErr := inferenceTurn(ctx, request, runner, turn)
 		usage.Invocations++
 		if generateErr != nil {
 			return nil, usage, generateErr
@@ -95,6 +113,11 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 			return response, usage, nil
 		}
 
+		teltrace.AddSpanEvent(ctx, "horizon.inference.tool_calls",
+			attribute.Int("horizon.turn", turn),
+			attribute.Int("horizon.tool_call_count", len(response.ToolCalls)),
+		)
+
 		if turn >= maxToolTurns {
 			// We've exceeded the max tool turns, return an error.
 			return nil, usage, errors.ErrMaxToolTurns
@@ -109,12 +132,16 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 
 			toolCall, definition, callErr := validateToolCall(tc, advertised)
 			if callErr != nil {
+				teltrace.AddSpanEvent(ctx, "horizon.capability.validation_failed",
+					attribute.String("horizon.tool_name", tc.Name),
+					attribute.String("horizon.call_id", tc.CallID),
+				)
 				return nil, usage, callErr
 			}
 
 			usage.ToolCalls++
 			started := time.Now()
-			result, invokeErr := capabilityProvider.InvokeTool(ctx, toolCall)
+			result, invokeErr := invokeTool(ctx, capabilityProvider, toolCall)
 			latency := time.Since(started)
 			accumulateToolUsage(toolUsage, toolCall.IntegrationID, invokeErr != nil || result.IsError, latency)
 
@@ -136,6 +163,49 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 			request.Input = append(request.Input, toolTranscript(toolCall, definition, result))
 		}
 	}
+}
+
+// Executes [Generate] in a child span of the tool loop.
+func inferenceTurn(ctx context.Context, request *Request, runner Runner, turn int) (response *Response, err error) {
+	ctx, span, end := teltrace.StartSpan(ctx, tracer, "horizon.inference", trace.WithAttributes(
+		attribute.Int("horizon.turn", turn),
+		attribute.String("horizon.model", request.Model),
+	))
+	defer func() {
+		if response != nil {
+			span.SetAttributes(attribute.Int("horizon.tool_call_count", len(response.ToolCalls)))
+		}
+		end("Horizon inference completed", err)
+	}()
+
+	return Generate(ctx, request, runner)
+}
+
+// Executes [provider.ListTools] in a child span.
+func listTools(ctx context.Context, provider capabilities.Provider) (tools []capabilities.ToolDefinition, err error) {
+	ctx, span, end := teltrace.StartSpan(ctx, tracer, "horizon.capability.list_tools")
+	defer func() {
+		span.SetAttributes(attribute.Int("horizon.tool_count", len(tools)))
+		end("Horizon capability tools listed", err)
+	}()
+
+	return provider.ListTools(ctx)
+}
+
+// Executes [provider.InvokeTool] in a child span.
+func invokeTool(ctx context.Context, provider capabilities.Provider, call capabilities.ToolCall) (result capabilities.ToolResult, err error) {
+	ctx, span, end := teltrace.StartSpan(ctx, tracer, "horizon.capability.invoke", trace.WithAttributes(
+		attribute.String("horizon.tool_name", call.Name),
+		attribute.String("horizon.call_id", call.CallID),
+		attribute.String("horizon.tool_id", call.ToolID.String()),
+		attribute.String("horizon.integration_id", call.IntegrationID.String()),
+	))
+	defer func() {
+		span.SetAttributes(attribute.Bool("horizon.tool_error", err != nil || result.IsError))
+		end("Horizon capability tool invoked", err)
+	}()
+
+	return provider.InvokeTool(ctx, call)
 }
 
 // Adds one inference response's usage to the run total.
@@ -234,10 +304,17 @@ func accumulateToolUsage(usage map[ulid.ULID]ToolUsage, integrationID ulid.ULID,
 // Persists one integration usage update if the runner supports tool usage recording.
 func persistToolUsage(ctx context.Context, runner Runner, integrationID ulid.ULID, usage ToolUsage) {
 	if recorder, ok := runner.(ToolUsageRecorder); ok {
+		ctx, _, end := teltrace.StartSpan(ctx, tracer, "horizon.capability.record_usage", trace.WithAttributes(
+			attribute.String("horizon.integration_id", integrationID.String()),
+			attribute.Int64("horizon.tool_invocations", int64(usage.Invocations)),
+			attribute.Int64("horizon.tool_errors", int64(usage.Errors)),
+		))
 		persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer cancel()
-		if err := recorder.RecordToolUsage(persistCtx, integrationID, usage); err != nil {
-			slog.WarnContext(ctx, "could not record tool usage", "integration_id", integrationID, "error", err)
+		recordErr := recorder.RecordToolUsage(persistCtx, integrationID, usage)
+		end("Horizon capability usage recorded", recordErr)
+		if recordErr != nil {
+			slog.WarnContext(ctx, "could not record tool usage", "integration_id", integrationID, "error", recordErr)
 		}
 	}
 }

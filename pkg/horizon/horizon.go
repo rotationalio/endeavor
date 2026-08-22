@@ -10,11 +10,14 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel"
 	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 )
+
+var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/horizon")
 
 //============================================================================
 // Horizon Interface Definition
