@@ -20,7 +20,6 @@ type Usage struct {
 	TotalTokens  stats.Statistics[int64]         // Aggregate total token statistics.
 	APICost      stats.Statistics[float64]       // Aggregate API cost statistics.
 	EnergyCost   stats.Statistics[float64]       // Aggregate energy cost statistics.
-
 }
 
 var _ tidal.Model = (*Usage)(nil)
