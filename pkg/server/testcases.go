@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -174,6 +173,10 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
 
+		if len(experimentTestCases) == 0 {
+			data["DefaultSelectAll"] = true
+		}
+
 		selected := make(map[ulid.ULID]bool)
 		for _, tc := range experimentTestCases {
 			selected[tc.ID] = true
@@ -281,11 +284,8 @@ func (s *Server) validateTestCaseAttachments(tx *store.Txn, in *api.TestCaseForm
 	}
 
 	// Ensure the input modality is compatible with the attachments.
-	modalities := in.InputModality.Kinds()
-	checked := make(map[modality.Modality]struct{})
-	if !tv.ContextType.IsUnknown() {
-		modalities[tv.ContextType.Modality()] = struct{}{}
-	}
+	allowed := in.InputModality
+	missing := in.InputModality &^ modality.Text
 
 	for _, attachment := range in.Attachments {
 		var media *models.Media
@@ -293,20 +293,15 @@ func (s *Server) validateTestCaseAttachments(tx *store.Txn, in *api.TestCaseForm
 			return nil, nil, err
 		}
 
-		if _, ok := modalities[media.ContentType.Modality()]; !ok {
+		modality := media.ContentType.Modality()
+		if allowed&modality == 0 {
 			return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("attachment is not compatible with input modality: %s", in.InputModality.String()))
 		}
-		checked[media.ContentType.Modality()] = struct{}{}
+		missing &^= modality
 	}
 
-	if len(checked) != len(modalities) {
-		missing := make([]string, 0, len(modalities)-len(checked))
-		for modality := range modalities {
-			if _, ok := checked[modality]; !ok {
-				missing = append(missing, modality.String())
-			}
-		}
-		return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("no attachments provided for modalities: %s", strings.Join(missing, ", ")))
+	if missing != 0 {
+		return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("no attachments provided for modalities: %s", missing.String()))
 	}
 
 	return tc, tv, nil

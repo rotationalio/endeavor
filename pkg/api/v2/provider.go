@@ -685,6 +685,7 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 		Endpoint:     o.Endpoint,
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
+		Status:       types.StatusInitializing,
 	}
 }
 

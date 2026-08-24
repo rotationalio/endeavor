@@ -24,8 +24,11 @@ import (
 // capabilities. Often this will not work consistently, so you'll need to find a new
 // available model that works and update the variable again.
 const openrouterFreeModel = "openai/gpt-oss-20b"
+const openrouterMultimodalModel = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
 
 func TestChatIntegration(t *testing.T) {
+	t.Skip("skipping tests due to rate limits and inconsistent behavior")
+
 	// This test uses an open router SDK key to test the chat completions API.
 	// This is an integration test, so use -short locally to skip the test.
 	if testing.Short() {
@@ -139,5 +142,235 @@ func TestChatIntegration(t *testing.T) {
 		var colors map[string]any
 		err = json.Unmarshal([]byte(output.Content), &colors)
 		require.NoError(t, err)
+	})
+
+	t.Run("TextAttachment", func(t *testing.T) {
+		t.Skip("skipping test due to slow responses")
+
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		req := &horizon.Request{
+			Model: openrouterMultimodalModel,
+			Input: []horizon.Message{
+				{Role: horizon.RoleDeveloper, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
+				{Role: horizon.RoleUser, Content: "What is the topic of the attached text file? Respond with a JSON object containing the topic."},
+			},
+			OutputSchema: &horizon.Schema{
+				Name:     "topic",
+				MimeType: media.ApplicationSchemaJSON,
+				Version: semver.Version{
+					Major: 1,
+					Minor: 0,
+					Patch: 0,
+				},
+				Data: `
+				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"title": "Topic",
+					"type": "object",
+					"properties": {
+						"topic": {
+							"type": "string",
+							"description": "The topic of the attached text file"
+						}
+					},
+					"required": ["topic"]
+				}`,
+			},
+			Attachments: []*horizon.Attachment{
+				{
+					MimeType: media.TextHTML,
+					Filename: "sample.html",
+					URL:      "https://rotational.io",
+				},
+			},
+		}
+
+		rep, err := client.Generate(ctx, req)
+		require.NoError(t, err)
+		require.NotNil(t, rep)
+
+		require.Len(t, rep.Output, 1)
+		output := rep.Output[0]
+		require.NotEmpty(t, output.Content)
+
+		// Attempt to parse the output as a JSON object
+		var content map[string]any
+		err = json.Unmarshal([]byte(output.Content), &content)
+		require.NoError(t, err)
+		require.NotEmpty(t, content["topic"])
+	})
+
+	t.Run("ImageAttachment", func(t *testing.T) {
+		t.Skip("skipping test due to slow responses")
+
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		req := &horizon.Request{
+			Model: openrouterMultimodalModel,
+			Input: []horizon.Message{
+				{Role: horizon.RoleDeveloper, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
+				{Role: horizon.RoleUser, Content: "Which state flag is pictured in the image? Respond with a JSON object containing the name of the state."},
+			},
+			OutputSchema: &horizon.Schema{
+				Name:     "flag",
+				MimeType: media.ApplicationSchemaJSON,
+				Version: semver.Version{
+					Major: 1,
+					Minor: 0,
+					Patch: 0,
+				},
+				Data: `
+				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"title": "Flag",
+					"type": "object",
+					"properties": {
+						"name": {
+							"type": "string",
+							"description": "The name of the state"
+						}
+					},
+					"required": ["name"]
+				}`,
+			},
+			Attachments: []*horizon.Attachment{
+				{
+					MimeType: media.ImagePNG,
+					Filename: "flag.png",
+					URL:      "https://ballotpedia.org/File:Flag_of_Minnesota.png",
+				},
+			},
+		}
+
+		rep, err := client.Generate(ctx, req)
+		require.NoError(t, err)
+		require.NotNil(t, rep)
+
+		require.Len(t, rep.Output, 1)
+		output := rep.Output[0]
+		require.NotEmpty(t, output.Content)
+
+		// Attempt to parse the output as a JSON object
+		var flag map[string]any
+		err = json.Unmarshal([]byte(output.Content), &flag)
+		require.NoError(t, err)
+		require.NotEmpty(t, flag["name"])
+	})
+
+	t.Run("AudioAttachment", func(t *testing.T) {
+		t.Skip("skipping test due to slow responses")
+
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		req := &horizon.Request{
+			Model: openrouterMultimodalModel,
+			Input: []horizon.Message{
+				{Role: horizon.RoleDeveloper, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
+				{Role: horizon.RoleUser, Content: "Transcribe the first 10 seconds of the audio file. Respond with a JSON object containing the transcription."},
+			},
+			OutputSchema: &horizon.Schema{
+				Name:     "transcription",
+				MimeType: media.ApplicationSchemaJSON,
+				Version: semver.Version{
+					Major: 1,
+					Minor: 0,
+					Patch: 0,
+				},
+				Data: `
+				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"title": "Transcription",
+					"type": "object",
+					"properties": {
+						"transcription": {
+							"type": "string",
+							"description": "The transcription of the audio file"
+						}
+					},
+					"required": ["transcription"]
+				}`,
+			},
+			Attachments: []*horizon.Attachment{
+				{
+					MimeType: media.AudioMPEG,
+					Filename: "sample.mp3",
+					URL:      "https://samplelib.com/mp3/sample-speech-1m.mp3",
+				},
+			},
+		}
+
+		rep, err := client.Generate(ctx, req)
+		require.NoError(t, err)
+		require.NotNil(t, rep)
+
+		require.Len(t, rep.Output, 1)
+		output := rep.Output[0]
+		require.NotEmpty(t, output.Content)
+
+		// Attempt to parse the output as a JSON object
+		var transcription map[string]any
+		err = json.Unmarshal([]byte(output.Content), &transcription)
+		require.NoError(t, err)
+		require.NotEmpty(t, transcription["transcription"])
+	})
+
+	t.Run("FileAttachment", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		req := &horizon.Request{
+			Model: openrouterFreeModel,
+			Input: []horizon.Message{
+				{Role: horizon.RoleDeveloper, Content: "This is a test of the chat completions API. Respond as quickly and as briefly as possible."},
+				{Role: horizon.RoleUser, Content: "What topic is described by the attached file? Respond with a JSON object containing the topic."},
+			},
+			OutputSchema: &horizon.Schema{
+				Name:     "topic",
+				MimeType: media.ApplicationSchemaJSON,
+				Version: semver.Version{
+					Major: 1,
+					Minor: 0,
+					Patch: 0,
+				},
+				Data: `
+				{
+					"$schema": "https://json-schema.org/draft/2020-12/schema",
+					"title": "Topic",
+					"type": "object",
+					"properties": {
+						"topic": {
+							"type": "string",
+							"description": "The topic of the attached file"
+						}
+					},
+					"required": ["topic"]
+				}`,
+			},
+			Attachments: []*horizon.Attachment{
+				{
+					MimeType: media.ApplicationPDF,
+					Filename: "sample.pdf",
+					URL:      "https://bitcoin.org/bitcoin.pdf",
+				},
+			},
+		}
+
+		rep, err := client.Generate(ctx, req)
+		require.NoError(t, err)
+		require.NotNil(t, rep)
+
+		require.Len(t, rep.Output, 1)
+		output := rep.Output[0]
+		require.NotEmpty(t, output.Content)
+
+		// Attempt to parse the output as a JSON object
+		var topic map[string]any
+		err = json.Unmarshal([]byte(output.Content), &topic)
+		require.NoError(t, err)
+		require.NotEmpty(t, topic["topic"])
 	})
 }

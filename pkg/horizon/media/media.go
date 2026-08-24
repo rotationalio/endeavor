@@ -186,3 +186,26 @@ func (m Type) Modality() modality.Modality {
 		return modality.Document
 	}
 }
+
+// iconMap maps a media type to an icon class.
+var iconMap = map[Type]string{
+	Application:      "far fa-fw fa-file-code",
+	Audio:            "far fa-fw fa-file-audio",
+	Example:          "far fa-fw fa-file",
+	Font:             "fas fa-fw fa-font",
+	Haptics:          "far fa-fw fa-file",
+	Image:            "far fa-fw fa-file-image",
+	Message:          "far fa-fw fa-file",
+	Model:            "far fa-fw fa-file",
+	Multipart:        "far fa-fw fa-file-lines",
+	Text:             "far fa-fw fa-file-alt",
+	Video:            "far fa-fw fa-file-video",
+	UnknownMediaType: "far fa-fw fa-file",
+}
+
+func (m Type) Icon() string {
+	if icon, ok := iconMap[Type(m.Top())]; ok {
+		return icon
+	}
+	return iconMap[UnknownMediaType]
+}

@@ -54,6 +54,7 @@ type TestCaseVersion struct {
 // Description of a file that is associated with a test case version.
 // NOTE: editing attachments must be done through the media API.
 type TestCaseAttachment struct {
+	ID          ulid.ULID  `json:"id,omitzero,omitempty"`      // readonly field
 	Name        string     `json:"name"`                       // the name of the file (readonly)
 	Description string     `json:"description,omitzero"`       // optional description of the file (readonly)
 	URL         string     `json:"url"`                        // link to the media file for rendering (readonly)
@@ -184,11 +185,12 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 	}
 
 	out := &TestCaseVersion{
-		ID:          tv.ID,
-		Version:     tv.Version,
-		Context:     NestedJSON(tv.Context.JSONB),
-		ContextType: media.Type(tv.ContextType),
-		Created:     tv.Created.Time(),
+		ID:            tv.ID,
+		Version:       tv.Version,
+		Context:       NestedJSON(tv.Context.JSONB),
+		ContextType:   media.Type(tv.ContextType),
+		InputModality: modality.Modality(tv.InputModality),
+		Created:       tv.Created.Time(),
 	}
 
 	// Add the attachments to the test case version if any
@@ -197,6 +199,7 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 		for _, attachment := range tv.Attachments {
 			if attachment != nil {
 				out.Attachments = append(out.Attachments, &TestCaseAttachment{
+					ID:          attachment.ID,
 					Name:        attachment.Name,
 					Description: stringValue(attachment.Description),
 					URL:         attachment.URI,

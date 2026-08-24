@@ -159,7 +159,7 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 		N:     openai.Int(1), // In an Endeavor context, we only ever want a single generation.
 	}
 
-	if body.Messages, err = ChatCompletionsMessages(req.Input); err != nil {
+	if body.Messages, err = ChatCompletionsMessages(req.Input, req.Attachments); err != nil {
 		return body, err
 	}
 
@@ -249,15 +249,28 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 //
 // NOTE: the `Name` field is not supported by Horizon.
 // TODO: handle the attachments in the arrays of the message params
-func ChatCompletionsMessages(in []horizon.Message) (out []openai.ChatCompletionMessageParamUnion, err error) {
+func ChatCompletionsMessages(in []horizon.Message, attachments []*horizon.Attachment) (out []openai.ChatCompletionMessageParamUnion, err error) {
+	// Handle the attachment parts
+	var parts []openai.ChatCompletionContentPartUnionParam
+	if parts, err = ChatCompletionsAttachments(attachments); err != nil {
+		return nil, err
+	}
+
 	out = make([]openai.ChatCompletionMessageParamUnion, 0, len(in))
 	for _, msg := range in {
 		param := openai.ChatCompletionMessageParamUnion{}
 		switch msg.Role {
 		case horizon.RoleUser:
+			userParts := append([]openai.ChatCompletionContentPartUnionParam{
+				{
+					OfText: &openai.ChatCompletionContentPartTextParam{
+						Text: msg.Content,
+					},
+				},
+			}, parts...)
 			param.OfUser = &openai.ChatCompletionUserMessageParam{
 				Content: openai.ChatCompletionUserMessageParamContentUnion{
-					OfString: openai.String(msg.Content),
+					OfArrayOfContentParts: userParts,
 				},
 			}
 		case horizon.RoleAssistant:
@@ -355,4 +368,58 @@ func FinishReasonType(reason string) horizon.OutputType {
 	default:
 		return horizon.OutputUnknown
 	}
+}
+
+// Convert Horizon attachments to OpenAI content parts
+func ChatCompletionsAttachments(attachments []*horizon.Attachment) (parts []openai.ChatCompletionContentPartUnionParam, err error) {
+	var uri string
+	for _, attachment := range attachments {
+		switch attachment.MimeType.Top() {
+		case "text":
+			var text string
+			if text, err = attachment.Text(); err != nil {
+				return nil, err
+			}
+			parts = append(parts, openai.ChatCompletionContentPartUnionParam{
+				OfText: &openai.ChatCompletionContentPartTextParam{
+					Text: text,
+				},
+			})
+		case "image":
+			parts = append(parts, openai.ChatCompletionContentPartUnionParam{
+				OfImageURL: &openai.ChatCompletionContentPartImageParam{
+					ImageURL: openai.ChatCompletionContentPartImageImageURLParam{
+						URL: attachment.URL,
+					},
+				},
+			})
+		case "audio":
+			// TODO: Needs further testing since there are some inconsistencies with
+			// how audio files are handled across different model providers.
+			if uri, err = attachment.Base64URI(); err != nil {
+				return nil, err
+			}
+			parts = append(parts, openai.ChatCompletionContentPartUnionParam{
+				OfInputAudio: &openai.ChatCompletionContentPartInputAudioParam{
+					InputAudio: openai.ChatCompletionContentPartInputAudioInputAudioParam{
+						Data:   uri,
+						Format: attachment.MimeType.String(),
+					},
+				},
+			})
+		default:
+			if uri, err = attachment.Base64URI(); err != nil {
+				return nil, err
+			}
+			parts = append(parts, openai.ChatCompletionContentPartUnionParam{
+				OfFile: &openai.ChatCompletionContentPartFileParam{
+					File: openai.ChatCompletionContentPartFileFileParam{
+						FileData: openai.String(uri),
+						Filename: openai.String(attachment.Filename),
+					},
+				},
+			})
+		}
+	}
+	return parts, nil
 }

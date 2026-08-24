@@ -1,6 +1,6 @@
 {{ define "textForm"}}
 {{ template "testCasesAlertMessage" . }}
-<form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none">
+<form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none" hx-disabled-elt="#addTestCaseBtn">
   <input type="hidden" name="task_id" value="{{ .ID }}">
   <div class="mb-4">
     <label for="title" class="form-label fw-semibold input-label">Name<span class="text-danger">*</span></label>
@@ -14,29 +14,78 @@
   <div class="mb-4">
     <div class="mb-2 d-flex align-items-center gap-1">
       <label for="context" class="mb-0 form-label fw-semibold input-label">
-        Input Context<span class="text-danger">*</span>
+        Input Context
       </label>
       <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top"
         title="Enter a single test case you expect the agent to handle."></i>
     </div>
     <!-- TODO: Add syntax highlighting -->
-  <textarea id="context" name="context" class="form-control input-box" rows="6" required
+    <textarea id="context" name="context" class="form-control input-box" rows="3"
       placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"></textarea>
-    <p id="input_help_text" class="form-text">Enter a valid JSON object</p>
     <p class="error text-danger mt-1" data-error></p>
   </div>
   <!-- TODO: Display all context type selection options -->
-   <div class="mb-4">
-    <label for="tc_context_type" class="form-label fw-semibold input-label">Input Context Type<span class="text-danger">*</span></label>
-    <select id="tc_context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type" required>
+  <div class="mb-4">
+    <div class="mb-2 d-flex align-items-center gap-1">
+      <label for="tc_context_type" class="mb-0 form-label fw-semibold input-label">Input Context Type</label>
+      <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top"
+        title="Select the type of input context you expect the agent to handle. For example, if you expect the agent to handle a JSON object, select application/json. If a context type is selected, the input modality will be automatically set to text. If no context type is selected, an input modality will be required."></i>
+    </div>
+    <select id="tc_context_type" name="context_type" class="form-select select2"
+      data-placeholder="Select a context type">
       <option></option>
       <option value="application/json">application/json</option>
       <option value="text/plain">text/plain</option>
       <option value="text/markdown">text/markdown</option>
     </select>
-   </div>
-  <div class="d-flex justify-content-end">
-    <button id="addTestCaseBtn" type="submit" class="btn btn-primary">Add Test Case</button>
+  </div>
+  <div class="mb-4">
+    <div class="mb-2 d-flex align-items-center gap-1">
+      <label for="tc_input_modality" class="mb-0 form-label fw-semibold input-label">Input Modality</label>
+      <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top"
+        title="Select the modality of the input context you expect the agent to handle. For example, if you want the agent to handle an image, select image. Input modality is set to text if a context type is selected. If no context type is selected, an input modality will be required."></i>
+    </div>
+    <select id="tc_input_modality" name="input_modality" class="form-select select2" multiple
+      data-placeholder="Select one or more input modalities">
+      <option></option>
+      {{ template "modalities" . }}
+    </select>
+  </div>
+  <div class="mb-4">
+    <h6 class="fw-semibold mb-2">Media Files (optional)</h6>
+    <p class="text-muted fs-5">Select or upload files to add to the test case.</p>
+    <div id="mediaList"></div>
   </div>
 </form>
+<div class="mb-4">
+  <form id="uploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
+    hx-disabled-elt="#uploadMediaButton">
+    <div class="mb-4">
+      <input type="file" id="file" name="file" class="d-none"
+        accept="image/*,audio/*,application/pdf,.pdf,text/plain,.txt,text/markdown,.md">
+      <!-- Dropzone -->
+      <label for="file" class="w-100 mb-0">
+        <div id="dropzone" class="file-dropzone text-center p-4 rounded">
+          <!-- Icon -->
+          <div class="mb-3 text-muted">
+            <i class="align-middle fas fa-fw fa-upload fs-3"></i>
+          </div>
+          <p class="fw-semibold">Drag and drop a file here or click to select a file from your device</p>
+          <p id="dropzone-filename" class="mb-0">Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio
+            (.mp3, .wav), Document (.md, .pdf, .txt)</p>
+        </div>
+      </label>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button id="uploadMediaButton" type="submit" class="btn btn-secondary">Upload Media</button>
+    </div>
+  </form>
+</div>
+<div class="mb-5" hx-get="/v2/media/testcases" hx-trigger="load, media-created from:body" hx-swap="innerHTML"
+  hx-target="#mediaList"></div>
+<div class="d-flex justify-content-end">
+  <button id="addTestCaseBtn" type="submit" class="btn btn-primary" form="testCaseForm">
+    Add Test Case
+  </button>
+</div>
 {{ end }}

@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 	"go.rtnl.ai/endeavor/pkg/horizon/openrouter"
 	"go.rtnl.ai/endeavor/pkg/horizon/params"
+	"go.rtnl.ai/x/rlog"
 )
 
 // CheckConnectivity runs basic inference and catalog connectivity checks.
@@ -26,6 +28,10 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 	// Catalog connectivity check.
 	model, err := connectivityTestModel(p, ctx)
 	if err != nil {
+		rlog.ErrorAttrs(ctx, "provider connectivity catalog request failed",
+			slog.String("phase", "catalog"),
+			slog.Any("error", err),
+		)
 		if authRequired(err) {
 			return types.StatusAuthRequired, err
 		}
@@ -44,12 +50,22 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 	// Inference connectivity check.
 	rep, err := p.Generate(ctx, req)
 	if err != nil {
+		rlog.ErrorAttrs(ctx, "provider connectivity inference request failed",
+			slog.String("phase", "inference"),
+			slog.String("model", req.Model),
+			slog.Any("error", err),
+		)
 		if authRequired(err) {
 			return types.StatusAuthRequired, err
 		}
 		return types.StatusError, err
 	}
 	if rep == nil {
+		rlog.ErrorAttrs(ctx, "provider connectivity inference returned no output",
+			slog.String("phase", "inference"),
+			slog.String("model", req.Model),
+			slog.Any("error", errors.ErrNoModelOutput),
+		)
 		return types.StatusError, errors.ErrNoModelOutput
 	}
 

@@ -1,10 +1,11 @@
-import { initializeTestCasesTable } from "../../testCases/datatables.js";
+import { initializeTestCasesTable } from "../testCases/datatables.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 import { initializeExperimentsTable } from "../experiments/datatables.js";
 import { initializeMetricsTable } from "../../metrics/datatables.js";
 import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeReleaseModalEvents } from "./release.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import { initializeMediaDropzone } from "../../workspace/media/index.js";
 
 initializeReleaseModalEvents();
 
@@ -49,4 +50,12 @@ document.body.addEventListener("htmx:afterSettle", () => {
   });
 });
 
+document.body.addEventListener("htmx:configRequest", (e) => {
+  if (e.detail.elt?.id === "uploadMediaButton") {
+    // Set the name of the upload to the file name
+    e.detail.parameters.name = e.detail.elt.files[0].name;
+  }
+});
+
 enableSelect2Validation("#testCaseForm");
+initializeMediaDropzone();

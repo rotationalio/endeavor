@@ -271,71 +271,27 @@ Both commands support `--dsn` to override the database URL for the current invoc
 
 ## Backup & Restore
 
-**Security:** `.endb.zip` archives hold database rows (and optional media blobs) as a plain ZIP—there is no built-in encryption. Treat every file like sensitive credentials: limit who can read it, encrypt at rest if it leaves a trusted disk, and prefer encrypted or private transport.
+**Security:** `.endb.zip` archives hold database rows (and optional media blobs) as a plain ZIP—there is no built-in encryption. Treat every file like sensitive credentials: limit who can read it, encrypt it at rest if it leaves a trusted disk, and prefer encrypted or private transport.
 
-The **`endeavor db backup`** and **`endeavor db restore`** subcommands produce and load these archives for backup, migration, or cloning. Full flags and env wiring are in `endeavor db backup --help` and `endeavor db restore --help`.
+The current CLI exposes **`endeavor db restore`** for loading an existing v1-format `.endb.zip` archive into a v2 database. The v2 backup command is not enabled yet.
 
-Note that normally the `--include-media` flag is not needed for backup operations unless you plan to migrate the media to a different `pkg/blobs` storage system, such as a file folder to S3 or to a new file folder or a new S3 bucket. It is usually not needed for v1 -> v2 migrations in most cases (see "One-step v1 -> v2 migration" below for more migration details).
+For a v1-to-v2 restore:
 
-Optional **`--dsn`** overrides the Postgres URL from your loaded configuration for that run only.
+1. Set `ENDEAVOR_OPENROUTER_API_KEY` to the key used to create the migrated default provider.
+2. Enable Coffer and configure `ENDEAVOR_COFFER_KEYS` so the provider credential can be stored securely.
+3. Restore into an empty v2 database with `--mode=require-empty`.
 
-Restore requires an explicit **`--mode`**: `require-empty`, `truncate-replace`, `upsert`, or `skip-existing` (semantics are described in `--help`; writes can be destructive).
-
-Restore also supports **`--to-version`**:
-
-- `--to-version=v1` (default) uses the original v1 restore path and supports all restore modes.
-- `--to-version=v2` translates a v1 archive into v2 models and restores into v2 tables; this path currently supports only `--mode=require-empty`.
-  - `require-empty` checks that target v2 tables are empty before insert (it is not an upsert mode).
-  - For Postgres-backed flows, v2 restore/migration requires v1 schema migration level `migrations_v1 >= 15` (the command opens v1 first so migrations can apply before the check).
+The restore path supports `--in=PATH` or `--stdio`, `--dry-run`, `--verbose`, and an optional **`--dsn`** override. It currently accepts only `--mode=require-empty`.
 
 ```shell
-endeavor db backup --out=/tmp/snapshot.endb.zip
-endeavor db restore --in=/tmp/snapshot.endb.zip --dry-run
-endeavor db restore --in=/tmp/snapshot.endb.zip --mode=truncate-replace
-endeavor db restore --in=/tmp/snapshot.endb.zip --to-version=v2 --mode=require-empty
+# Export env vars or use the .env file
+export ENDEAVOR_OPENROUTER_API_KEY="your_api_key_here"
+export ENDEAVOR_COFFER_ENABLED=true
+export ENDEAVOR_COFFER_KEYS=":<base64-pkcs8-der>"
+
+endeavor db restore --in=/tmp/v1-snapshot.endb.zip --mode=require-empty --dry-run
+endeavor db restore --in=/tmp/v1-snapshot.endb.zip --mode=require-empty --verbose
 ```
-
-### One-step v1 -> v2 migration
-
-Use **`endeavor db migrate-v1-to-v2`** when you want a single command that:
-
-1. Creates a temporary v1 backup ZIP.
-2. Immediately restores it through the v1->v2 translator.
-3. Cleans up the temporary archive file.
-
-This command accepts the global `--dsn` and an optional (usually not needed; see "Backup & Restore" above) `--include-media` flag.
-
-#### Coffer prerequisite for v1 -> v2
-
-Before running v1 -> v2 migration, ensure a default-namespace (`""`) key is registered in the legacy v1 `coffer_keys` table on the source database (this becomes `coffer_keys_v1` in the translated v2 restore flow).
-
-Current `endeavor coffer register` writes to v2 `coffer_keys`, so if you need to register the legacy v1 row, use the `v0.37.0` CLI:
-
-```shell
-# From your current working tree, build the legacy registrar binary.
-git fetch --tags
-git checkout v0.37.0
-go build -o ./tmp/bin/endeavor-v0.37.0 ./cmd/endeavor
-
-# Generate a key file and register default namespace into v1 coffer_keys.
-# Be sure to save it under a different key name if you are generating tenant keys,
-# below example is when you are working in development mode.
-./tmp/bin/endeavor-v0.37.0 coffer generate \
-  --output ./tmp/coffer/default.pem \
-  --register \
-  --namespace "" \
-  --dsn "postgres://..."
-
-# Return to your current branch/commit before running migration with the current binary.
-git checkout -
-```
-
-```shell
-endeavor db migrate-v1-to-v2 --dsn "postgres://..." --verbose
-endeavor db migrate-v1-to-v2 --dsn "postgres://..." --include-media --verbose
-```
-
-(`--verbose` flag is recommended to see the progress and final status of the backup and restore operations.)
 
 ## Coffer (secret encryption at rest)
 

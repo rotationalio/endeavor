@@ -32,9 +32,10 @@ import (
 //=============================================================================
 
 const (
-	mediaListTemplate   = "workspace/media/partials/list.html"
-	mediaEditTemplate   = "workspace/media/forms/edit.html"
-	mediaDeleteTemplate = "components/modals/delete.html"
+	mediaListTemplate      = "workspace/media/partials/list.html"
+	mediaTestCasesTemplate = "studio/testcases/partials/media_list.html"
+	mediaEditTemplate      = "workspace/media/forms/edit.html"
+	mediaDeleteTemplate    = "components/modals/delete.html"
 )
 
 // ListMedia returns a paginated list of media.

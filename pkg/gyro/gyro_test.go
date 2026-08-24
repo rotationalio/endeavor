@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	blobmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	endeavorconfig "go.rtnl.ai/endeavor/pkg/config"
@@ -22,6 +23,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	horizonerrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	storemock "go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -136,6 +138,52 @@ func TestFillReleaseUserPrompt(t *testing.T) {
 //=======================
 // ExecuteRelease Testing
 //=======================
+
+// Test that attachments are included on experiment execution.
+func (s *executeReleaseSuite) TestExecuteExperimentAttachments() {
+	prompts := `[{"index":0,"role":"user","template":"Summarize {{ .context }}","renderer":"go"}]`
+	s.Inference.OnGenerate = func(_ context.Context, request *horizon.Request) (*horizon.Response, error) {
+		s.Require().Equal("experiment-model", request.Model)
+		s.Require().Len(request.Input, 1)
+		s.Require().Equal("Summarize experiment input", request.Input[0].Content)
+		return &horizon.Response{
+			Model:  "experiment-model",
+			Output: []horizon.Output{{Role: horizon.RoleAssistant, Content: "experiment output"}},
+			Usage:  horizon.Usage{InputTokens: 3, OutputTokens: 4, TotalTokens: 7, APICost: 0.25},
+		}, nil
+	}
+
+	experiment := storesuite.NewExperiment()
+	experiment.Prompts = fields.NullJSONB{JSONB: fields.JSONB(prompts), Valid: true}
+	s.Require().NoError(s.Store.CreateExperiment(s.Context(), experiment))
+
+	media := storesuite.NewMedia()
+	media.ContentType = "application/json"
+	s.Require().NoError(s.Store.CreateMedia(s.Context(), media))
+
+	tcv := storesuite.NewTestCaseVersion()
+	tcv.Context = fields.NullJSONB{
+		JSONB: fields.JSONB(`{"context": "experiment input"}`),
+		Valid: true,
+	}
+	tcv.Attachments = []*models.Media{media}
+	s.Require().NoError(s.Store.CreateMedia(s.Context(), media))
+
+	model := storesuite.NewModel()
+	model.Slug = "experiment-model"
+	model.ProviderID = ulid.NullULID{ULID: s.Provider.ID, Valid: true}
+	s.Require().NoError(s.Store.CreateModel(s.Context(), model))
+
+	etc := storesuite.NewExperimentTestCase()
+	experiment.Model = model
+	etc.Experiment = experiment
+	etc.TestCaseVersion = tcv
+	etc.TestCase = storesuite.NewTestCase()
+	s.Require().NoError(s.Store.CreateExperimentTestCase(s.Context(), etc))
+
+	_, err := (&Gyro{db: s.Store}).ExecuteExperiment(s.Context(), etc)
+	s.Require().NoError(err)
+}
 
 // TestReleaseExecutionSuccess exercises provider resolution, prompt rendering,
 // inference, generation persistence, and usage recording for a release when no
@@ -479,7 +527,7 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 	require.Error(t, err)
 	require.NotNil(t, persisted)
 	require.True(t, persisted.Error.Valid)
-	require.Equal(t, "inference connectivity check failed", persisted.Error.String)
+	require.Equal(t, "provider generate: inference connectivity check failed", persisted.Error.String)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
 }
@@ -506,6 +554,12 @@ type executeReleaseSuite struct {
 	Inference *mock.MockInference
 }
 
+func newBlobMockNoopClose() *blobmock.Store {
+	b := blobmock.New()
+	b.OnClose = func() error { return nil }
+	return b
+}
+
 // SetupSuite creates the SQLite database used by the end-to-end release test.
 func (s *executeReleaseSuite) SetupSuite() {
 	s.DatabaseSuite.SetupSuite()
@@ -513,6 +567,10 @@ func (s *executeReleaseSuite) SetupSuite() {
 	var err error
 	s.Store, err = store.Open((&dsn).String())
 	s.Require().NoError(err)
+
+	// Start the media server for media grants
+	blobs := newBlobMockNoopClose()
+	mediaserve.Init("https://app.test", s.Store, blobs)
 }
 
 // SetupTest resets database fixtures, initializes Coffer, and registers a
@@ -532,6 +590,7 @@ func (s *executeReleaseSuite) SetupTest() {
 	s.Provider.APIType = types.APITypeMock
 	s.Provider.Endpoint = "https://mock.example/inference"
 	s.Provider.CatalogURL = "https://mock.example/catalog"
+	s.Provider.IsDefault = true
 	s.Require().NoError(s.Store.CreateProvider(s.Context(), s.Provider))
 
 	// Store the provider credential through Coffer and associate it with the provider.

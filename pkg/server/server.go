@@ -29,10 +29,13 @@ import (
 	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
+	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
+	oauthstore "go.rtnl.ai/endeavor/pkg/store/oauth/adapter"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -43,7 +46,7 @@ import (
 )
 
 const (
-	ServiceName = "endeavor"
+	ServiceName = pkg.Name
 )
 
 var (
@@ -65,10 +68,11 @@ type Server struct {
 	router            *gin.Engine
 	srv               *http.Server
 	started           time.Time
-	store             *store.Store // TODO: create a store.Get() like config.Get()
+	store             *store.Store
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
 	releaseExecutor   ReleaseExecutor
+	oauth             OAuthManager
 	url               *url.URL
 }
 
@@ -137,8 +141,19 @@ func New() (s *Server, err error) {
 		return nil, fmt.Errorf("daikon init: %w", err)
 	}
 
-	// Initialize the MCP gateway
-	if err = mcp.Initialize(s.store); err != nil {
+	// Initialize OAuth first so protected integration clients can use the
+	// package-owned durable FlowManager.
+	if err = oauth.Initialize(oauthstore.New(s.store)); err != nil {
+		return nil, fmt.Errorf("oauth init: %w", err)
+	}
+	manager, err := oauth.Must()
+	if err != nil {
+		return nil, fmt.Errorf("oauth manager: %w", err)
+	}
+	s.oauth = manager
+
+	// Initialize MCP's narrow persistence and runtime boundary.
+	if err = mcp.Initialize(mcpstore.New(s.store), manager); err != nil {
 		return nil, fmt.Errorf("mcp init: %w", err)
 	}
 
@@ -333,6 +348,9 @@ func (s *Server) Shutdown() (err error) {
 
 	// Shutdown the MCP subsystem after the task queue has stopped.
 	mcp.Shutdown()
+
+	// Shutdown OAuth after MCP no longer needs its FlowManager.
+	oauth.Shutdown()
 
 	// Shutdown the Beacon subsystem after the task queue has stopped.
 	beacon.Shutdown()
