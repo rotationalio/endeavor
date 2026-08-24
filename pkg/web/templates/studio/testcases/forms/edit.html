@@ -6,8 +6,8 @@
 <div class="modal-body">
   <form id="editTestCaseForm" hx-put="/v2/testcases/{{ .ID }}" hx-ext="form-json" hx-swap="none" data-bs-backdrop="static">
     <div class="mb-4">
-      <label for="title" class="form-label fw-semibold">Title</label>
-      <input type="text" class="form-control" id="title" name="title" value="{{ .Title }}">
+      <label for="title" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
+      <input type="text" required class="form-control" id="title" name="title" value="{{ .Title }}">
     </div>
     <div class="mb-4">
       <label for="description" class="form-label fw-semibold">Description</label>

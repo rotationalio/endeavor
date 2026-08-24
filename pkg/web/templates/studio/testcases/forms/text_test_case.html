@@ -1,6 +1,6 @@
 {{ define "textForm"}}
 {{ template "testCasesAlertMessage" . }}
-<form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none">
+<form id="testCaseForm" hx-post="/v2/testcases" hx-ext="form-json" hx-swap="none" hx-disabled-elt="#addTestCaseBtn">
   <input type="hidden" name="task_id" value="{{ .ID }}">
   <div class="mb-4">
     <label for="title" class="form-label fw-semibold input-label">Name<span class="text-danger">*</span></label>
@@ -54,24 +54,38 @@
   <div class="mb-4">
     <h6 class="fw-semibold mb-2">Media Files (optional)</h6>
     <p class="text-muted fs-5">Select or upload files to add to the test case.</p>
-    <input type="file" id="file" name="file" class="d-none"
-      accept="image/*,audio/*,application/pdf,text/plain,text/markdown">
-    <!-- Dropzone -->
-    <label for="file" class="w-100 mb-0">
-      <div id="dropzone" class="file-dropzone text-center p-4 rounded">
-        <!-- Icon -->
-        <div class="mb-3 text-muted">
-          <i class="align-middle fas fa-fw fa-upload fs-3"></i>
-        </div>
-        <p class="fw-semibold">Drag and drop a file here or click to select a file from your device</p>
-        <p id="dropzone-filename" class="mb-0">Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio
-          (.mp3, .wav), Document (.md, .pdf, .txt)</p>
-      </div>
-    </label>
-  </div>
-  <div class="mb-4" hx-get="/v2/media/testcases" hx-trigger="load" hx-swap="innerHTML"></div>
-  <div class="d-flex justify-content-end">
-    <button id="addTestCaseBtn" type="submit" class="btn btn-primary">Add Test Case</button>
+    <div id="mediaList"></div>
   </div>
 </form>
+<div class="mb-4">
+  <form id="uploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
+    hx-disabled-elt="#uploadMediaButton">
+    <div class="mb-4">
+      <input type="file" id="file" name="file" class="d-none"
+        accept="image/*,audio/*,application/pdf,.pdf,text/plain,.txt,text/markdown,.md">
+      <!-- Dropzone -->
+      <label for="file" class="w-100 mb-0">
+        <div id="dropzone" class="file-dropzone text-center p-4 rounded">
+          <!-- Icon -->
+          <div class="mb-3 text-muted">
+            <i class="align-middle fas fa-fw fa-upload fs-3"></i>
+          </div>
+          <p class="fw-semibold">Drag and drop a file here or click to select a file from your device</p>
+          <p id="dropzone-filename" class="mb-0">Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio
+            (.mp3, .wav), Document (.md, .pdf, .txt)</p>
+        </div>
+      </label>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button id="uploadMediaButton" type="submit" class="btn btn-secondary">Upload Media</button>
+    </div>
+  </form>
+</div>
+<div class="mb-5" hx-get="/v2/media/testcases" hx-trigger="load, media-created from:body" hx-swap="innerHTML"
+  hx-target="#mediaList"></div>
+<div class="d-flex justify-content-end">
+  <button id="addTestCaseBtn" type="submit" class="btn btn-primary" form="testCaseForm">
+    Add Test Case
+  </button>
+</div>
 {{ end }}

@@ -7,7 +7,7 @@
     <label for="media-{{ .ID }}"
       class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
       data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
-      <i class="fas fa-fw fa-file-image"></i>
+      <i class="{{ .ContentType.Icon }}"></i>
       <span class="d-block">{{ truncate .Name 20 }}</span>
       <span class="check-badge">&#10003;</span>
     </label>

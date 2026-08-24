@@ -23,8 +23,7 @@
     {{ range .Media }}
     <tr>
       <td>
-        {{/* TODO: add a content-type icon helper when it is ready. */}}
-        <i class="far fa-fw fa-file"></i>
+        <i class="{{ .ContentType.Icon }}"></i>
         {{ .Name }}
       </td>
       {{ if not .Description }}
