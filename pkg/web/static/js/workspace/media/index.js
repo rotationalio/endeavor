@@ -4,7 +4,7 @@ htmx.onLoad((content) => {
   initializeMediaTable(content);
 });
 
-function initializeMediaDropzone() {
+export function initializeMediaDropzone() {
   const fileInput = document.querySelector("#file");
   const fileDropzone = document.querySelector("#dropzone");
   if (!fileInput || !fileDropzone) return;
