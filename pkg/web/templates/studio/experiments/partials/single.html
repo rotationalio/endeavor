@@ -176,7 +176,8 @@
 </section>
 
 <div id="generations-list" hx-get="/v2/generations?experiment_id={{ .ID }}&page_size=1000"
-  hx-trigger="load, experiment-created: from:body, experiment-updated: from:body">
+  hx-trigger="load, generation-deleted from:body, experiment-created: from:body, experiment-updated: from:body"
+  hx-swap="innerHTML">
   <div class="d-flex justify-content-center">
     <div class="spinner-border text-primary" role="status">
       <span class="visually-hidden">Loading...</span>
