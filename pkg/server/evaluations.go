@@ -5,15 +5,19 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
-	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+)
+
+const (
+	evaluationsListTemplate = "studio/evaluations/partials/list.html"
 )
 
 // ListEvaluations is an HTMX endpoint designed to display evaluation feedback
@@ -72,7 +76,11 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	out = api.NewEvaluationList(metrics, metricScores)
-
-	c.HTML(http.StatusOK, "studio/evaluations/partials/list.html", scene.New(c).WithAPIData(out))
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: evaluationsListTemplate,
+		HTMLData: out,
+	})
 	return nil
 }
