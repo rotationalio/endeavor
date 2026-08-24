@@ -26,6 +26,39 @@ func (tx *Txn) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score]
 	return crud.Scores.List(tx.Tx, filter)
 }
 
+// List scores with user feedback and comments.
+func (tx *Txn) ListUserFeedback(query filter.ListFilter) (scores []*models.Score, err error) {
+	var cursor tidal.Cursor[*models.Score]
+	if cursor, err = tx.ListScores(query); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	if scores, err = cursor.List(); err != nil {
+		return nil, err
+	}
+
+	// Add user associations
+	// TODO: Use table joins instead of multiple queries.
+	for _, score := range scores {
+		if score.Reviewer, err = tx.RetrieveUser(sql.Named("id", score.ReviewerID)); err != nil {
+			return nil, err
+		}
+
+		var cursor tidal.Cursor[*models.Comment]
+		if cursor, err = tx.ListComments(filter.Where("object_id", filter.Eq, score.GenerationID).And("user_id", filter.Eq, score.ReviewerID)); err != nil {
+			return nil, err
+		}
+		defer cursor.CloseRows()
+
+		if score.Comments, err = cursor.List(); err != nil {
+			return nil, err
+		}
+	}
+
+	return scores, nil
+}
+
 func (tx *Txn) CreateScore(row *models.Score) (sql.Result, error) {
 	if b, ok := tx.Tx.(ScoreStore); ok {
 		return b.CreateScore(row)

@@ -17,6 +17,10 @@ type Score struct {
 	Score        float64
 	Created      fields.Timestamp
 	Modified     fields.Timestamp
+
+	// Associations
+	Reviewer *User
+	Comments []*Comment
 }
 
 var (
