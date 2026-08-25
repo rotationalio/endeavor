@@ -18,7 +18,8 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// BeginAuthCode creates and persists an authcode authorization flow.
+// Creates and persists a single-use authorization-code flow using backend
+// resource and scope state.
 func (m *FlowManager) BeginAuthCode(ctx context.Context, owner Owner, options AuthorizationOptions) (authorization Authorization, err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.begin", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
@@ -45,27 +46,17 @@ func (m *FlowManager) BeginAuthCode(ctx context.Context, owner Owner, options Au
 	if err != nil {
 		return Authorization{}, err
 	}
+	if client.AuthorizationEndpoint == "" || client.TokenEndpoint == "" {
+		return Authorization{}, errors.ErrOAuthConfig
+	}
 
 	secret, err := m.clientSecret(ctx, client)
 	if err != nil {
 		return Authorization{}, err
 	}
 
-	// Phase 2: discover the provider at flow start so authorization and token
-	// endpoints are current, and so the issuer is validated before state is
-	// persisted.
-	metadata, err := discoverProvider(ctx, client.Key.Issuer)
-	if err != nil {
-		rlog.ErrorAttrs(ctx, "OAuth authorization-server discovery failed while beginning flow",
-			slog.Any("error", err),
-			slog.String("issuer", client.Key.Issuer),
-			slog.String("client_id", client.ID.String()),
-			slog.String("owner_id", owner.ID.String()),
-		)
-		return Authorization{}, fmt.Errorf("%w: %w", errors.ErrOAuthDiscovery, err)
-	}
-
-	// Phase 3: build the PKCE authorization request. Only the hash of state and
+	// Phase 2: build the PKCE authorization request from endpoints validated
+	// and persisted during configuration. Only the hash of state and
 	// the encrypted verifier are persisted; neither raw secret is stored in SQL.
 	verifier := oauth2.GenerateVerifier()
 	state := ulid.MakeSecure().String()
@@ -73,13 +64,12 @@ func (m *FlowManager) BeginAuthCode(ctx context.Context, owner Owner, options Au
 	config := oauth2.Config{
 		ClientID:     client.Key.ClientID,
 		ClientSecret: secret,
-		Endpoint:     metadata.Endpoint(client.TokenEndpointAuthMethod),
-		RedirectURL:  options.RedirectURL,
-		Scopes:       options.Scopes,
-	}
-
-	if len(config.Scopes) == 0 {
-		config.Scopes = client.Scopes
+		Endpoint: ProviderMetadata{
+			AuthorizationEndpoint: client.AuthorizationEndpoint,
+			TokenEndpoint:         client.TokenEndpoint,
+		}.Endpoint(client.TokenEndpointAuthMethod),
+		RedirectURL: options.RedirectURL,
+		Scopes:      append([]string(nil), grant.Scopes...),
 	}
 
 	// The state and challenge are sent to the provider; the flow record below
@@ -91,40 +81,40 @@ func (m *FlowManager) BeginAuthCode(ctx context.Context, owner Owner, options Au
 	)
 
 	flow := store.FlowRecord{
-		ID:               ulid.MakeSecure(),
-		Owner:            key,
-		OAuthClientID:    client.ID,
-		FlowKind:         types.FlowKindCode,
-		GrantType:        types.GrantTypeAuthorizationCode,
-		StateHash:        hashState(state),
-		CodeVerifier:     verifier,
-		RedirectURL:      config.RedirectURL,
-		AuthorizationURL: url,
-		Status:           types.FlowAwaiting,
-		ExpiresAt:        time.Now().Add(10 * time.Minute),
+		ID:            ulid.MakeSecure(),
+		Owner:         key,
+		OAuthClientID: client.ID,
+		FlowKind:      types.FlowKindCode,
+		GrantType:     types.GrantTypeAuthorizationCode,
+		StateHash:     hashState(state),
+		CodeVerifier:  verifier,
+		RedirectURL:   config.RedirectURL,
+		Status:        types.FlowAwaiting,
+		ExpiresAt:     time.Now().Add(10 * time.Minute),
 	}
 
-	// Phase 4: persist the durable, single-use flow before returning the URL.
+	// Phase 3: persist the durable, single-use flow before returning the URL.
 	// This is what lets another Endeavor node receive and claim the callback.
+	// The URL is not persisted anywhere, so it is not reused. Start a new flow
+	// if the flow URL is lost or fails.
 	if err = m.flows.CreateFlow(ctx, flow); err != nil {
 		rlog.ErrorAttrs(ctx, "OAuth flow persistence failed",
 			slog.Any("error", err),
 			slog.String("flow_id", flow.ID.String()),
 			slog.String("owner_id", owner.ID.String()),
-			slog.String("client_id", client.ID.String()),
 		)
 		return Authorization{}, err
 	}
 
 	teltrace.AddSpanEvent(ctx, "oauth.flow.awaiting",
 		attribute.String("oauth.flow_id", flow.ID.String()),
-		attribute.String("oauth.client_id", client.ID.String()),
 	)
 
 	return Authorization{FlowID: flow.ID.String(), URL: url}, nil
 }
 
-// CompleteAuthCode consumes an authcode callback and persists the resulting token grant.
+// Consumes a claimed authorization-code callback and persists the resulting
+// token before publishing successful status.
 func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (owner Owner, err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.complete")
 	defer func() { end("OAuth authorization flow completed", err) }()
@@ -161,11 +151,10 @@ func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (
 	// FinishFlow records the failure before returning the public error. The
 	// callback can therefore never remain indefinitely in the claimed state.
 	fail := func(cause error) (Owner, error) {
-		_ = m.flows.FinishFlow(ctx, flow.ID, types.FlowFailed, cause.Error())
+		_ = m.flows.FinishFlow(ctx, flow.ID, types.FlowFailed, flowErrorCode(cause))
 		rlog.ErrorAttrs(ctx, "OAuth flow completion failed",
-			slog.Any("error", cause),
+			slog.String("error_code", flowErrorCode(cause)),
 			slog.String("flow_id", flow.ID.String()),
-			slog.String("client_id", flow.OAuthClientID.String()),
 			slog.String("owner_id", flow.Owner.OwnerID.String()),
 		)
 		return Owner{}, cause
@@ -175,6 +164,9 @@ func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (
 	// client lookup or token exchange.
 	if callback.Error != "" {
 		return fail(fmt.Errorf("%w: %s", errors.ErrOAuthAuthorizationDenied, callback.Error))
+	}
+	if strings.TrimSpace(callback.Code) == "" {
+		return fail(errors.ErrOAuthCodeRequired)
 	}
 
 	// Phase 2: load the client and current provider metadata only after the
@@ -188,11 +180,6 @@ func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (
 	secret, err := m.clientSecret(ctx, client)
 	if err != nil {
 		return fail(err)
-	}
-
-	metadata, err := discoverProvider(ctx, client.Key.Issuer)
-	if err != nil {
-		return fail(fmt.Errorf("%w: %w", errors.ErrOAuthDiscovery, err))
 	}
 
 	if callback.Issuer != "" &&
@@ -214,15 +201,19 @@ func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (
 	config := oauth2.Config{
 		ClientID:     client.Key.ClientID,
 		ClientSecret: secret,
-		Endpoint:     metadata.Endpoint(client.TokenEndpointAuthMethod),
-		RedirectURL:  flow.RedirectURL,
-		Scopes:       client.Scopes,
+		Endpoint: ProviderMetadata{
+			AuthorizationEndpoint: client.AuthorizationEndpoint,
+			TokenEndpoint:         client.TokenEndpoint,
+		}.Endpoint(client.TokenEndpointAuthMethod),
+		RedirectURL: flow.RedirectURL,
+		Scopes:      client.Scopes,
 	}
 
 	// Phase 4: exchange the one-time authorization code, persist the token,
 	// and only then mark the flow successful. A successful status always
 	// implies a usable grant.
-	token, err := config.Exchange(ctx, callback.Code, oauth2.VerifierOption(verifier))
+	exchangeCtx := context.WithValue(ctx, oauth2.HTTPClient, m.oauthClient)
+	token, err := config.Exchange(exchangeCtx, callback.Code, oauth2.VerifierOption(verifier))
 	if err != nil {
 		return fail(fmt.Errorf("%w: %w", errors.ErrOAuthCodeExchange, err))
 	}
@@ -231,7 +222,6 @@ func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (
 	}
 	teltrace.AddSpanEvent(ctx, "oauth.token.persisted",
 		attribute.String("oauth.flow_id", flow.ID.String()),
-		attribute.String("oauth.client_id", flow.OAuthClientID.String()),
 	)
 
 	// Finalize the flow after token persistence. If finalization fails, return
@@ -248,7 +238,7 @@ func (m *FlowManager) CompleteAuthCode(ctx context.Context, callback Callback) (
 	return Owner{Kind: flow.Owner.OwnerKind, ID: flow.Owner.OwnerID}, nil
 }
 
-// Cancel cancels an owner's pending flow.
+// Cancels a pending flow only when it belongs to the supplied owner.
 func (m *FlowManager) Cancel(ctx context.Context, owner Owner, flowID string) (err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.cancel", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
@@ -299,7 +289,7 @@ func (m *FlowManager) Cancel(ctx context.Context, owner Owner, flowID string) (e
 	return nil
 }
 
-// Status returns the public status of an owner's flow.
+// Returns only the safe, owner-scoped public state of a durable flow.
 func (m *FlowManager) Status(ctx context.Context, owner Owner, flowID string) (status FlowStatusResponse, err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.status", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
@@ -327,5 +317,34 @@ func (m *FlowManager) Status(ctx context.Context, owner Owner, flowID string) (s
 		attribute.String("oauth.status", flow.Status.String()),
 	)
 
-	return FlowStatusResponse{Status: flow.Status, AuthorizationURL: flow.AuthorizationURL, Error: flow.Error}, nil
+	if (flow.Status == types.FlowAwaiting || flow.Status == types.FlowCompleting) &&
+		time.Now().After(flow.ExpiresAt) {
+		return FlowStatusResponse{
+			Status:    types.FlowFailed,
+			ErrorCode: "authorization_expired",
+			ExpiresAt: flow.ExpiresAt,
+		}, nil
+	}
+	return FlowStatusResponse{
+		Status:    flow.Status,
+		ErrorCode: flow.Error,
+		ExpiresAt: flow.ExpiresAt,
+	}, nil
+}
+
+// Maps internal callback failures to the small safe set stored in durable
+// public flow state.
+func flowErrorCode(err error) string {
+	switch {
+	case errors.Is(err, errors.ErrOAuthAuthorizationDenied):
+		return "authorization_denied"
+	case errors.Is(err, errors.ErrOAuthCallbackIssuerMismatch):
+		return "issuer_mismatch"
+	case errors.Is(err, errors.ErrOAuthCodeRequired):
+		return "code_required"
+	case errors.Is(err, errors.ErrOAuthCodeExchange):
+		return "code_exchange_failed"
+	default:
+		return "authorization_failed"
+	}
 }

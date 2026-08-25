@@ -170,6 +170,7 @@ type OAuthHTTPClientFactory interface {
 type OAuthManager interface {
 	OAuthHTTPClientFactory
 	Configure(context.Context, oauth.Owner, oauth.ClientConfig) error
+	NewProtectedResourceProbe(*http.Client) *oauth.ProtectedResourceProbe
 }
 
 //=============================================================================

@@ -5,20 +5,18 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
-	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	endeavorhttp "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/oauth/internal"
 	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
 )
 
-// registerClient performs dynamic client registration against the provider's
-// advertised endpoint and returns the newly issued client application.
+// Performs dynamic registration against the provider's advertised endpoint
+// and returns the newly issued client application.
 func registerClient(
 	ctx context.Context,
+	client *http.Client,
 	metadata ProviderMetadata,
 	config ClientConfig,
 	grantType types.GrantType,
@@ -27,6 +25,12 @@ func registerClient(
 	if metadata.RegistrationEndpoint == "" {
 		return internal.DynamicRegistrationResponse{}, fmt.Errorf(
 			"%w: provider does not advertise dynamic registration",
+			errors.ErrOAuthRegistrationRequired,
+		)
+	}
+	if client == nil {
+		return internal.DynamicRegistrationResponse{}, fmt.Errorf(
+			"%w: HTTP client is required",
 			errors.ErrOAuthDynamicRegistration,
 		)
 	}
@@ -56,19 +60,24 @@ func registerClient(
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := endeavorhttp.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return internal.DynamicRegistrationResponse{}, fmt.Errorf("%w: %w", errors.ErrOAuthDynamicRegistration, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		if resp.StatusCode >= http.StatusBadRequest && resp.StatusCode < http.StatusInternalServerError {
+			return internal.DynamicRegistrationResponse{}, fmt.Errorf(
+				"%w: dynamic registration rejected with status %s",
+				errors.ErrOAuthRegistrationRequired,
+				resp.Status,
+			)
+		}
 		return internal.DynamicRegistrationResponse{}, fmt.Errorf(
-			"%w: failed with status %s: %s",
+			"%w: failed with status %s",
 			errors.ErrOAuthDynamicRegistration,
 			resp.Status,
-			strings.TrimSpace(string(body)),
 		)
 	}
 

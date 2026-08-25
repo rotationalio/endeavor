@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/oauth"
 )
 
 // A persisted OAuth auth type skips another anonymous probe and DCR attempt on
@@ -51,14 +52,14 @@ func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
 	integration := oauthTestIntegration(server.URL)
 	storage := newOAuthTestStorage()
 	manager := &oauthTestManager{
-		configureErr: fmt.Errorf("register client: %w", errors.ErrOAuthDynamicRegistration),
+		configureErr: fmt.Errorf("register client: %w", errors.ErrOAuthRegistrationRequired),
 	}
 	gateway := &Gateway{storage: storage, oauth: manager}
 
 	snapshot, err := gateway.discoverCatalog(context.Background(), integration)
 
 	require.Nil(t, snapshot)
-	require.ErrorIs(t, err, errors.ErrOAuthDynamicRegistration)
+	require.ErrorIs(t, err, errors.ErrOAuthRegistrationRequired)
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 	require.Equal(t, types.StatusRegRequired, integrationStatus(err))
 	require.Equal(t, 1, manager.configureCalls)
@@ -69,6 +70,41 @@ func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, 1, manager.configureCalls)
 	require.Equal(t, 1, manager.clientCalls)
+}
+
+// Manual credentials are combined with issuer, resource, and scopes derived
+// from the protected endpoint rather than accepting those details from a user.
+func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
+	// Arrange a protected MCP integration and a manager that records configure
+	// input without performing provider discovery.
+	server := newProtectedMCPTestServer(t)
+	integration := oauthTestIntegration(server.URL)
+	storage := newOAuthTestStorage()
+	storage.integration = integration
+	manager := &oauthTestManager{}
+	gateway := &Gateway{
+		storage:     storage,
+		oauth:       manager,
+		redirectURL: "https://endeavor.example.com" + OAuthCallbackPath,
+	}
+	credentials := oauth.ClientCredentials{
+		ClientID:     "manual-client",
+		ClientSecret: "manual-secret",
+	}
+
+	// Configure the explicit identity while probing all provider-owned values.
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, credentials)
+
+	// The manager receives manual credentials and server-derived configuration,
+	// and the integration is classified as OAuth-backed.
+	require.NoError(t, err)
+	require.Equal(t, 1, manager.configureCalls)
+	require.Equal(t, oauth.RegistrationTypeManual, manager.config.Registration)
+	require.Equal(t, credentials, *manager.config.Credentials)
+	require.Equal(t, server.URL, manager.config.Resource)
+	require.Equal(t, "https://endeavor.example.com"+OAuthCallbackPath, manager.config.RedirectURL)
+	require.NotEmpty(t, manager.config.Issuer)
+	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 }
 
 // A non-OAuth authorization failure remains an MCP error and does not classify

@@ -164,7 +164,6 @@ func (o *OAuthFlow) Validate(op tidal.Operation) error {
 		stateErr     error
 		verifierErr  error
 		redirectErr  error
-		authURLErr   error
 	)
 	if o.OwnerKind == oauthtypes.OwnerKindUnknown {
 		ownerKindErr = errors.ErrNotNull
@@ -182,14 +181,12 @@ func (o *OAuthFlow) Validate(op tidal.Operation) error {
 		if len(o.StateHash) == 0 {
 			stateErr = errors.ErrNotNull
 		}
-		if !o.CodeVerifierSecretID.Valid {
+		if (o.Status == oauthtypes.FlowAwaiting || o.Status == oauthtypes.FlowCompleting) &&
+			!o.CodeVerifierSecretID.Valid {
 			verifierErr = errors.ErrNotNull
 		}
 		if !o.RedirectURL.Valid {
 			redirectErr = errors.ErrNotNull
-		}
-		if !o.AuthorizationURL.Valid {
-			authURLErr = errors.ErrNotNull
 		}
 	}
 	return joinValidation(err,
@@ -205,7 +202,6 @@ func (o *OAuthFlow) Validate(op tidal.Operation) error {
 		requireNullStringMaxLength(o.RedirectURL, maxVarchar2000),
 		requireNullStringMaxLength(o.AuthorizationURL, maxVarchar2000),
 		redirectErr,
-		authURLErr,
 		statusErr,
 		requireNotZero(o.ExpiresAt, errors.ErrNotNull),
 	)

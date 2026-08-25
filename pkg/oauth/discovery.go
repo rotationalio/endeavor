@@ -10,7 +10,7 @@ import (
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	endeavorhttp "go.rtnl.ai/endeavor/pkg/http"
+	oauthhttp "go.rtnl.ai/endeavor/pkg/oauth/http"
 	"go.rtnl.ai/endeavor/pkg/oauth/internal"
 	"golang.org/x/oauth2"
 )
@@ -22,13 +22,21 @@ func hashState(state string) []byte {
 	return sum[:]
 }
 
-// discoverProvider prefers OIDC discovery through the CoreOS provider. Pure
-// OAuth authorization servers use the small RFC 8414 fallback below.
-func discoverProvider(ctx context.Context, issuer string) (ProviderMetadata, error) {
+// Prefers OIDC discovery through the CoreOS provider, with an RFC 8414
+// fallback for pure OAuth authorization servers.
+func discoverProvider(ctx context.Context, issuer string, policy oauthhttp.Policy, client *http.Client) (ProviderMetadata, error) {
+	issuer = strings.TrimRight(strings.TrimSpace(issuer), "/")
+	if client == nil {
+		return ProviderMetadata{}, fmt.Errorf("%w: HTTP client is required", errors.ErrOAuthDiscovery)
+	}
+	if err := policy.Validate(issuer); err != nil {
+		return ProviderMetadata{}, fmt.Errorf("%w: %w", errors.ErrOAuthDiscovery, err)
+	}
+
 	// CoreOS OIDC discovery reads its HTTP client from the OAuth context key.
 	// Attach Endeavor's client so discovery receives the same telemetry and
 	// timeout behavior as token and resource requests.
-	ctx = context.WithValue(ctx, oauth2.HTTPClient, endeavorhttp.DefaultClient)
+	ctx = context.WithValue(ctx, oauth2.HTTPClient, client)
 
 	// Phase 1: use CoreOS discovery so OIDC providers receive the library's
 	// issuer validation and endpoint handling.
@@ -48,6 +56,9 @@ func discoverProvider(ctx context.Context, issuer string) (ProviderMetadata, err
 			metadata.GrantTypesSupported = claims.GrantTypesSupported
 			metadata.TokenEndpointAuthMethodsSupported = claims.TokenEndpointAuthMethodsSupported
 		}
+		if err := validateProviderMetadata(policy, issuer, metadata); err != nil {
+			return ProviderMetadata{}, err
+		}
 		return metadata, nil
 	}
 
@@ -58,7 +69,7 @@ func discoverProvider(ctx context.Context, issuer string) (ProviderMetadata, err
 	if err != nil {
 		return ProviderMetadata{}, fmt.Errorf("%w: %w", errors.ErrOAuthDiscovery, err)
 	}
-	resp, err := endeavorhttp.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return ProviderMetadata{}, fmt.Errorf("%w: OIDC discovery: %v; OAuth discovery: %w",
 			errors.ErrOAuthDiscovery, oidcErr, err)
@@ -83,12 +94,42 @@ func discoverProvider(ctx context.Context, issuer string) (ProviderMetadata, err
 			errors.ErrOAuthDiscovery,
 		)
 	}
-	return ProviderMetadata{
+	metadata := ProviderMetadata{
 		Issuer:                            claims.Issuer,
 		AuthorizationEndpoint:             claims.AuthorizationEndpoint,
 		TokenEndpoint:                     claims.TokenEndpoint,
 		RegistrationEndpoint:              claims.RegistrationEndpoint,
 		GrantTypesSupported:               claims.GrantTypesSupported,
 		TokenEndpointAuthMethodsSupported: claims.TokenEndpointAuthMethodsSupported,
-	}, nil
+	}
+	if err := validateProviderMetadata(policy, issuer, metadata); err != nil {
+		return ProviderMetadata{}, err
+	}
+	return metadata, nil
+}
+
+// Rejects mismatched issuers, incomplete documents, and endpoints outside the
+// configured outbound policy before metadata is persisted.
+func validateProviderMetadata(policy oauthhttp.Policy, issuer string, metadata ProviderMetadata) error {
+	if strings.TrimRight(strings.TrimSpace(metadata.Issuer), "/") != issuer {
+		return fmt.Errorf("%w: metadata issuer does not match requested issuer", errors.ErrOAuthDiscovery)
+	}
+
+	if metadata.AuthorizationEndpoint == "" || metadata.TokenEndpoint == "" {
+		return fmt.Errorf("%w: metadata is missing authorization or token endpoint", errors.ErrOAuthDiscovery)
+	}
+
+	for _, endpoint := range []string{
+		metadata.AuthorizationEndpoint,
+		metadata.TokenEndpoint,
+		metadata.RegistrationEndpoint,
+	} {
+		if endpoint == "" {
+			continue
+		}
+		if err := policy.Validate(endpoint); err != nil {
+			return fmt.Errorf("%w: invalid provider endpoint: %w", errors.ErrOAuthDiscovery, err)
+		}
+	}
+	return nil
 }

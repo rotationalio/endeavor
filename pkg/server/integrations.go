@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -11,9 +12,15 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
+	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	oauthstore "go.rtnl.ai/endeavor/pkg/store/oauth"
+	oauthadapter "go.rtnl.ai/endeavor/pkg/store/oauth/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
@@ -334,11 +341,11 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 	return out, nil
 }
 
-func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
+func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err         error
 		id          ulid.ULID
-		in          *api.Integration
+		in          *api.IntegrationRequest
 		integration *models.Integration
 		out         *api.Integration
 	)
@@ -346,22 +353,58 @@ func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return api.Error(http.StatusNotFound, err, "could not parse object ID")
 	}
 
-	in = &api.Integration{}
+	in = &api.IntegrationRequest{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse integration data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
+	if err = in.Validate(); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate integration data")
 	}
 
-	if integration, err = in.Model(); err != nil {
-		return api.Error(http.StatusBadRequest, err, "invalid integration data")
+	if integration, err = s.store.RetrieveIntegration(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Integration)
 	}
-	integration.ID = id
+	oldEndpoint := integration.Endpoint.String
+	in.Merge(integration)
+	endpointChanged := oldEndpoint != integration.Endpoint.String
+	if endpointChanged {
+		integration.AuthType = auth.TypeUnknown
+		integration.Status = types.StatusPending
+	}
 
 	if err = s.store.UpdateIntegration(ctx, integration); err != nil {
 		return s.ReplyStoreError(err, resource.Integration)
+	}
+
+	// If the resource endpoint changed, we need to delete any associated grants.
+	if endpointChanged && oldEndpoint != "" {
+		key := oauthstore.GrantKey{
+			OwnerKind: oauth.OwnerKindIntegration,
+			OwnerID:   integration.ID,
+			Resource:  oldEndpoint,
+		}
+		err = oauthadapter.New(s.store).DeleteGrantConfiguration(ctx, key)
+		if err != nil && !errors.Is(err, errors.ErrNotFound) {
+			return s.ReplyStoreError(err, resource.Integration)
+		}
+	}
+
+	// If the client ID and/or secret changed, reconfigure the OAuth client.
+	if in.Credentials != nil {
+		err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
+			ClientID:     in.Credentials.ClientID,
+			ClientSecret: in.Credentials.ClientSecret,
+		})
+		if err != nil {
+			return oauthHTTPError(err, "could not configure OAuth client")
+		}
+	}
+
+	if endpointChanged || in.Credentials != nil {
+		if herr := s.enqueueIntegrationRefresh(ctx, integration.ID, "updateIntegration"); herr != nil {
+			return herr
+		}
 	}
 
 	if out, err = api.NewIntegration(integration); err != nil {
@@ -373,6 +416,29 @@ func (s *Server) UpdateIntegration(ctx context.Context, c *gin.Context) *errors.
 	}
 
 	c.JSON(http.StatusOK, out)
+	return nil
+}
+
+// Queues immediate discovery after a user-controlled integration change.
+func (s *Server) enqueueIntegrationRefresh(
+	ctx context.Context,
+	integrationID ulid.ULID,
+	operation string,
+) *errors.HTTPError {
+	if _, err := daikon.Enqueue(
+		teltrace.DetachContextForAsync(ctx),
+		&refresh.IntegrationRefreshTask{IntegrationID: integrationID},
+	); err != nil {
+		rlog.WarnAttrs(ctx, "could not queue integration refresh task",
+			slog.Any("err", err),
+			slog.String("integration_id", integrationID.String()),
+		)
+		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
+			attrs.ULID(resource.Integration, integrationID),
+			attrs.String("api.operation", operation),
+		)
+		return api.Error(http.StatusInternalServerError, err, "could not refresh integration")
+	}
 	return nil
 }
 
@@ -394,13 +460,34 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 	return nil
 }
 
+// Limit integration refreshes to 1 time per refreshLimitWindow.
+const refreshLimitWindow = 15 * time.Second
+
+// Enqueues manual catalog discovery unless the integration completed a refresh
+// within the short duplicate-suppression window.
 func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	id, herr := ParseULID(c, "id")
 	if herr != nil {
 		return herr
 	}
 
-	if _, err := daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &refresh.IntegrationRefreshTask{
+	integration, err := s.store.RetrieveIntegration(ctx, id)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Integration)
+	}
+
+	insideLimitWindow := time.Now().Before(integration.LastRefresh.Time().Add(refreshLimitWindow))
+	if !integration.LastRefresh.IsZero() && insideLimitWindow {
+		// Don't schedule a refresh, it's too soon.
+		if htmx.IsHTMXRequest(c) {
+			c.JSON(http.StatusNoContent, nil)
+		} else {
+			c.JSON(http.StatusOK, nil)
+		}
+		return nil
+	}
+
+	if _, err = daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &refresh.IntegrationRefreshTask{
 		IntegrationID: id,
 	}); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue integration refresh task manually",

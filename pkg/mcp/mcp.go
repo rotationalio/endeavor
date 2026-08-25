@@ -193,6 +193,16 @@ func GetGateway() (*Gateway, bool) {
 	return gateway, gateway != nil
 }
 
+// Configures a manual OAuth client from credentials supplied for an
+// integration while deriving provider details from its protected endpoint.
+func ConfigureIntegrationOAuth(ctx context.Context, integrationID ulid.ULID, credentials oauth.ClientCredentials) error {
+	gw, ok := GetGateway()
+	if !ok || gw.storage == nil {
+		return ErrMCPShutdown
+	}
+	return gw.configureIntegrationOAuth(ctx, integrationID, credentials)
+}
+
 // GetCapabilitiesFactory returns the request-scoped capability resolver
 // installed during MCP initialization.
 func GetCapabilitiesFactory() (CapabilitiesFactory, bool) {

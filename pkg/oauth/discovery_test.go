@@ -16,16 +16,17 @@ import (
 func TestDiscoverProvider_genericOAuthMetadata(t *testing.T) {
 	// Serve only the generic OAuth metadata document so the OIDC attempt falls
 	// through to the RFC 8414 path.
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var server *httptest.Server
+	server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/.well-known/oauth-authorization-server" {
 			http.NotFound(w, r)
 			return
 		}
 		require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
-			"issuer":                                "https://issuer.example",
-			"authorization_endpoint":                "https://issuer.example/authorize",
-			"token_endpoint":                        "https://issuer.example/token",
-			"registration_endpoint":                 "https://issuer.example/register",
+			"issuer":                                server.URL,
+			"authorization_endpoint":                server.URL + "/authorize",
+			"token_endpoint":                        server.URL + "/token",
+			"registration_endpoint":                 server.URL + "/register",
 			"grant_types_supported":                 []string{"authorization_code"},
 			"token_endpoint_auth_methods_supported": []string{"client_secret_basic"},
 		}))
@@ -33,11 +34,11 @@ func TestDiscoverProvider_genericOAuthMetadata(t *testing.T) {
 	defer server.Close()
 
 	// Resolve metadata and assert the common representation.
-	metadata, err := discoverProvider(context.Background(), server.URL)
+	metadata, err := discoverProvider(context.Background(), server.URL, testOAuthPolicy(), testOAuthClient())
 	require.NoError(t, err)
-	require.Equal(t, "https://issuer.example/authorize", metadata.AuthorizationEndpoint)
-	require.Equal(t, "https://issuer.example/token", metadata.TokenEndpoint)
-	require.Equal(t, "https://issuer.example/register", metadata.RegistrationEndpoint)
+	require.Equal(t, server.URL+"/authorize", metadata.AuthorizationEndpoint)
+	require.Equal(t, server.URL+"/token", metadata.TokenEndpoint)
+	require.Equal(t, server.URL+"/register", metadata.RegistrationEndpoint)
 	require.Equal(t, []string{"authorization_code"}, metadata.GrantTypesSupported)
 	require.Equal(t, []string{"client_secret_basic"}, metadata.TokenEndpointAuthMethodsSupported)
 }
@@ -72,7 +73,7 @@ func TestDiscoverProvider_oidcMetadata(t *testing.T) {
 	})
 
 	// Resolve through CoreOS and verify the mapped provider metadata.
-	metadata, err := discoverProvider(context.Background(), server.URL)
+	metadata, err := discoverProvider(context.Background(), server.URL, testOAuthPolicy(), testOAuthClient())
 	require.NoError(t, err)
 	require.Equal(t, server.URL, metadata.Issuer)
 	require.Equal(t, server.URL+"/authorize", metadata.AuthorizationEndpoint)
@@ -95,6 +96,6 @@ func TestDiscoverProvider_rejectsIncompleteMetadata(t *testing.T) {
 	defer server.Close()
 
 	// The incomplete document must be rejected.
-	_, err := discoverProvider(context.Background(), server.URL)
+	_, err := discoverProvider(context.Background(), server.URL, testOAuthPolicy(), testOAuthClient())
 	require.ErrorIs(t, err, errors.ErrOAuthDiscovery)
 }

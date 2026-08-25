@@ -45,9 +45,9 @@ func (r *Repository) LoadGrant(_ context.Context, key GrantKey) (*GrantRecord, e
 	return grantRecord(grants[0]), nil
 }
 
-// SaveGrant persists an owner grant without changing its token. If the record
-// id is set, updates the current row, otherwise inserts a new row.
-func (r *Repository) SaveGrant(_ context.Context, grant GrantRecord) error {
+// Persists an owner grant without changing its token; an existing record is
+// updated while an absent record is inserted.
+func (r *Repository) saveGrant(_ context.Context, grant GrantRecord) error {
 	grantRow := oauthGrant(grant)
 	if grantRow.ID.IsZero() {
 		_, err := crud.OAuthGrants.Create(r.tx, grantRow)
@@ -80,7 +80,7 @@ func (r *Repository) SaveGrantToken(ctx context.Context, key GrantKey, token *oa
 	oldSecret := grant.TokenRef
 	grant.TokenRef = ulid.NullULID{ULID: newID, Valid: true}
 	grant.TokenExpiry = token.Expiry
-	if err = r.SaveGrant(ctx, *grant); err != nil {
+	if err = r.saveGrant(ctx, *grant); err != nil {
 		_ = r.deleteOAuthSecret(ctx, newID)
 		return err
 	}
@@ -89,6 +89,25 @@ func (r *Repository) SaveGrantToken(ctx context.Context, key GrantKey, token *oa
 		if err := r.deleteOAuthSecret(ctx, oldSecret.ULID); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// Removes an unusable token while preserving the client and grant configuration
+// needed to begin authorization again.
+func (r *Repository) ClearGrantToken(ctx context.Context, key GrantKey) error {
+	grant, err := r.LoadGrant(ctx, key)
+	if err != nil {
+		return err
+	}
+	oldSecret := grant.TokenRef
+	grant.TokenRef = ulid.NullULID{}
+	grant.TokenExpiry = time.Time{}
+	if err = r.saveGrant(ctx, *grant); err != nil {
+		return err
+	}
+	if oldSecret.Valid {
+		return r.deleteOAuthSecret(ctx, oldSecret.ULID)
 	}
 	return nil
 }
@@ -128,6 +147,19 @@ func (r *Repository) DeleteGrant(ctx context.Context, key GrantKey) error {
 		}
 	}
 	return nil
+}
+
+// Invalidates pending browser flows and removes the grant's token while
+// retaining its potentially shared OAuth client registration.
+func (r *Repository) DeleteGrantConfiguration(ctx context.Context, key GrantKey) error {
+	grant, err := r.LoadGrant(ctx, key)
+	if err != nil {
+		return err
+	}
+	if err = r.invalidatePendingFlows(ctx, key); err != nil {
+		return err
+	}
+	return r.DeleteGrant(ctx, grant.Key)
 }
 
 // LoadToken retrieves and decrypts a token referenced by a grant.

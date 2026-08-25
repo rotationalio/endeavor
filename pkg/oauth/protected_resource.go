@@ -9,6 +9,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	oauthhttp "go.rtnl.ai/endeavor/pkg/oauth/http"
 )
 
 // Describes the OAuth server and scopes advertised by a protected resource.
@@ -27,6 +28,8 @@ type ProtectedResourceProbe struct {
 	seen      *protectedResourceResponse
 }
 
+// Captures the request URL and challenge headers needed for metadata
+// validation after an anonymous request fails.
 type protectedResourceResponse struct {
 	resourceURL string
 	headers     http.Header
@@ -39,12 +42,32 @@ func NewProtectedResourceProbe(client *http.Client) *ProtectedResourceProbe {
 	if client == nil {
 		client = http.DefaultClient
 	}
+	return newProtectedResourceProbe(client, client)
+}
+
+// Applies the manager's outbound policy to both the anonymous MCP request and
+// protected-resource metadata discovery.
+func (m *FlowManager) NewProtectedResourceProbe(client *http.Client) *ProtectedResourceProbe {
+	if client == nil {
+		client = http.DefaultClient
+	}
+	observed := *client
+	observed.Transport = m.policy.ResourceTransport(client.Transport)
+	observed.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+		return oauthhttp.ErrRedirect
+	}
+	return newProtectedResourceProbe(&observed, m.oauthClient)
+}
+
+// Creates a probe with distinct clients for the protected request and metadata
+// retrieval.
+func newProtectedResourceProbe(client, metadata *http.Client) *ProtectedResourceProbe {
 	transport := client.Transport
 	if transport == nil {
 		transport = http.DefaultTransport
 	}
 	probe := &ProtectedResourceProbe{
-		metadata:  client,
+		metadata:  metadata,
 		transport: transport,
 	}
 	observed := *client
@@ -114,10 +137,11 @@ func (p *ProtectedResourceProbe) Challenge(ctx context.Context) (*ProtectedResou
 		if len(metadata.AuthorizationServers) == 0 {
 			return nil, false, errors.New("oauth: protected resource has no authorization server")
 		}
+		scopes := strings.Fields(challenge.Params["scope"])
 		return &ProtectedResource{
 			Issuer:   metadata.AuthorizationServers[0],
 			Resource: metadata.Resource,
-			Scopes:   strings.Fields(challenge.Params["scope"]),
+			Scopes:   normalizeScopes(scopes),
 		}, true, nil
 	}
 	return nil, false, nil
