@@ -14,8 +14,11 @@ func TestScoring_FormatScores(t *testing.T) {
 		require.Equal(t, "Very Negative", FivePointLikert.FormatScores(FormatList, Input{Value: -2}))
 		require.Equal(t, "Very Positive", FivePointLikert.FormatScores(FormatList, Input{Value: 2}))
 		require.Equal(t, "72.50%", Numeric.FormatScores(FormatList, Input{Value: 0.725}))
+		opts := []Option{{Label: "Red", Value: 1}, {Label: "Blue", Value: 2}}
+		require.Equal(t, "Red", Categorical.FormatScores(FormatList, Input{Value: 1, Options: opts}))
+		require.Equal(t, "Blue", Ranking.FormatScores(FormatList, Input{Value: 2, Options: opts}))
 		require.Equal(t, "", Categorical.FormatScores(FormatList, Input{Value: 1}))
-		require.Equal(t, "", Ranking.FormatScores(FormatList, Input{Value: 1}))
+		require.Equal(t, "badge-subtle-secondary", Categorical.Badge(FormatList, Input{Value: 1, Options: opts}))
 	})
 
 	t.Run("BooleanSummary", func(t *testing.T) {
@@ -58,6 +61,15 @@ func TestScoring_FormatScores(t *testing.T) {
 		in := Input{RawAverage: 0.825}
 		require.Equal(t, "82.50%", Numeric.FormatScores(FormatSummary, in))
 		require.Equal(t, "badge-subtle-success", Numeric.Badge(FormatSummary, in))
+	})
+
+	t.Run("CategoricalSummary", func(t *testing.T) {
+		in := Input{
+			Options: []Option{{Label: "Red", Value: 1}, {Label: "Blue", Value: 2}},
+			Counts:  map[string]int64{"1": 1, "2": 3},
+		}
+		require.Equal(t, "Blue", Categorical.FormatScores(FormatSummary, in))
+		require.Equal(t, "badge-subtle-secondary", Categorical.Badge(FormatSummary, in))
 	})
 
 	t.Run("NormalizeFivePointLikertDisplay", func(t *testing.T) {

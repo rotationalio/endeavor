@@ -9,11 +9,19 @@ import (
 // Input holds values displayed in the evaluations table.
 // FormatList uses Value. FormatSummary uses Total, RawAverage, and Counts.
 // Count keys are stored score strings (e.g. "1", "-1").
+// Options supply labels for categorical and ranking scores.
 type Input struct {
 	Value      float64
 	Total      int64
 	RawAverage float64
 	Counts     map[string]int64
+	Options    []Option
+}
+
+// Option is a labeled score value for categorical or ranking scoring.
+type Option struct {
+	Label string
+	Value float64
 }
 
 // FormatScores formats a score for the list or experiment summary views so that they
@@ -21,7 +29,7 @@ type Input struct {
 func (s Scoring) FormatScores(format Format, in Input) string {
 	switch format {
 	case FormatList:
-		return s.formatListScore(in.Value)
+		return s.formatListScore(in)
 	case FormatSummary:
 		return s.formatSummaryScore(in)
 	default:
@@ -33,7 +41,7 @@ func (s Scoring) FormatScores(format Format, in Input) string {
 func (s Scoring) Badge(format Format, in Input) string {
 	switch format {
 	case FormatList:
-		return s.formatListBadge(in.Value)
+		return s.formatListBadge(in)
 	case FormatSummary:
 		return s.formatSummaryBadge(in)
 	default:
@@ -41,16 +49,18 @@ func (s Scoring) Badge(format Format, in Input) string {
 	}
 }
 
-func (s Scoring) formatListScore(value float64) string {
+func (s Scoring) formatListScore(in Input) string {
 	switch s {
 	case Boolean:
-		return s.formatBoolean(value)
+		return s.formatBoolean(in.Value)
 	case ThreePointLikert:
-		return s.formatThreePointLikert(value)
+		return s.formatThreePointLikert(in.Value)
 	case FivePointLikert:
-		return s.formatFivePointLikert(value)
+		return s.formatFivePointLikert(in.Value)
 	case Numeric:
-		return s.formatNumeric(value)
+		return s.formatNumeric(in.Value)
+	case Categorical, Ranking:
+		return formatOptionLabel(in.Value, in.Options)
 	}
 	return ""
 }
@@ -65,6 +75,8 @@ func (s Scoring) formatSummaryScore(in Input) string {
 		return s.formatFivePointLikertSummary(in)
 	case Numeric:
 		return s.formatNumeric(in.RawAverage)
+	case Categorical, Ranking:
+		return s.formatOptionSummary(in)
 	}
 	return ""
 }
@@ -81,12 +93,29 @@ func (s Scoring) formatBooleanSummary(in Input) string {
 	return fmt.Sprintf("%d/%d - %s", count, in.Total, label)
 }
 
+func (s Scoring) formatOptionSummary(in Input) string {
+	value, _, ok := majorityFromCounts(in.Counts)
+	if !ok {
+		return ""
+	}
+	return formatOptionLabel(value, in.Options)
+}
+
 func (s Scoring) formatThreePointLikertSummary(in Input) string {
 	value, _, ok := majorityFromCounts(in.Counts)
 	if !ok {
 		return ""
 	}
 	return s.formatThreePointLikert(value)
+}
+
+func formatOptionLabel(value float64, options []Option) string {
+	for _, option := range options {
+		if option.Value == value {
+			return option.Label
+		}
+	}
+	return ""
 }
 
 func (s Scoring) formatFivePointLikertSummary(in Input) string {
@@ -150,16 +179,18 @@ func (s Scoring) formatNumeric(value float64) string {
 	return fmt.Sprintf("%.2f%%", value*100)
 }
 
-func (s Scoring) formatListBadge(value float64) string {
+func (s Scoring) formatListBadge(in Input) string {
 	switch s {
 	case Boolean:
-		return s.formatBooleanBadge(value)
+		return s.formatBooleanBadge(in.Value)
 	case ThreePointLikert:
-		return s.formatThreePointLikertBadge(value)
+		return s.formatThreePointLikertBadge(in.Value)
 	case FivePointLikert:
-		return s.formatFivePointLikertBadge(value)
+		return s.formatFivePointLikertBadge(in.Value)
 	case Numeric:
-		return s.formatNumericBadge(value)
+		return s.formatNumericBadge(in.Value)
+	case Categorical, Ranking:
+		return s.formatOptionBadge(in.Value, in.Options)
 	}
 	return ""
 }
@@ -174,8 +205,25 @@ func (s Scoring) formatSummaryBadge(in Input) string {
 		return s.formatFivePointLikertSummaryBadge(in)
 	case Numeric:
 		return s.formatNumericBadge(in.RawAverage)
+	case Categorical, Ranking:
+		return s.formatOptionSummaryBadge(in)
 	}
 	return ""
+}
+
+func (s Scoring) formatOptionSummaryBadge(in Input) string {
+	value, _, ok := majorityFromCounts(in.Counts)
+	if !ok {
+		return ""
+	}
+	return s.formatOptionBadge(value, in.Options)
+}
+
+func (s Scoring) formatOptionBadge(value float64, options []Option) string {
+	if formatOptionLabel(value, options) == "" {
+		return ""
+	}
+	return "badge-subtle-secondary"
 }
 
 func (s Scoring) formatBooleanSummaryBadge(in Input) string {
