@@ -17,7 +17,7 @@
               {{ range $index, $task := .Tasks }}
               <!-- Load the experiments for the first task by default. -->
               <button type="button" class="list-group-item list-group-item-action border-0" 
-                      hx-get="/v1/tasks/{{ $task.ID }}/experiments/options?page_size=1000"
+                      hx-get="/v2/tasks/{{ $task.ID }}/experiments/options?page_size=1000"
                       hx-trigger="{{ if eq $index 0 }}click, load{{ else }}click{{ end }}" 
                       hx-target="#experimentSelect"
                       hx-on::before-request="document.getElementById('evaluationsTable').innerHTML = ''"

@@ -379,15 +379,17 @@ func (s Scene) CommentList() *api.CommentList {
 	return nil
 }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) EvaluationList() *api.EvaluationList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.EvaluationList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) EvaluationList() *api.EvaluationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.EvaluationList); ok {
+			return out
+		}
+	}
+
+	// TODO: Get experiment ID and pass to the template.
+	// May have to get the agent ID from the session and then get the list of experiments and pass to the template.
+	return nil
+}
 
 // FIXME: fix or remove for v2 api
 // func (s Scene) EvaluationSummaryList() *api.EvaluationSummaryList {

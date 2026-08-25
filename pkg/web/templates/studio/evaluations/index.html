@@ -1,9 +1,4 @@
-{{ define "appstyles" }}
-  {{ template "studio.coming_soon.styles" . }}
-{{ end }}
-
 {{ template "studio.html" . }}
-{{ define "header" }}<div></div>{{ end }}
 {{ define "content" }}
 <section>
 <div hx-get="/v2/evaluations" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body" hx-swap="innerHTML transition:true"></div>

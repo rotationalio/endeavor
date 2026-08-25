@@ -5,7 +5,7 @@
       <div class="flex-grow-1 min-w-0">
         <label for="compareExperiment1" class="form-label fw-semibold">Experiment A</label>
         <select class="form-select select2" id="compareExperiment1" name="experiment_id" data-placeholder="Select an Experiment"
-          hx-get="/v1/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
+          hx-get="/v2/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
           hx-trigger="change">
           {{ range .TaskExperiments }}
           {{ if ne .ID $.EvaluationComparison.ComparedTo.ID }}
