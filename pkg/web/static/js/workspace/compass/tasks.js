@@ -42,7 +42,7 @@ function reindexMetrics(taskPane, taskIndex) {
     // Update the metric form fields to point to the correct metric.
     reindexElement(metricPane, "compass-metric-name-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].name`);
     reindexElement(metricPane, "compass-metric-desc-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].description`);
-    reindexElement(metricPane, "compass-metric-type-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].type`);
+    reindexElement(metricPane, "compass-metric-scoring-", `${taskIndex}-${mi}`, `tasks[${taskIndex}].metrics[${mi}].scoring`);
   });
 
   const metricBadge = taskPane.querySelector(".compass-metric-count");
