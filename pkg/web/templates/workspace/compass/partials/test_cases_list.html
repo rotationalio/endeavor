@@ -1,8 +1,5 @@
 {{ $pane := .CompassTestCasesList.Pane }}
 {{ with .CompassTestCasesList }}
-{{/* TODO: uncomment when Compass URL multimodality is ready.
-{{ $media := .AvailableMedia }}
-*/}}
 {{ if .TestCases }}
 
 <div class="compass-testcases-list">
@@ -26,76 +23,14 @@
             name="test_cases[{{ $pane }}].test_cases[{{ $i }}].name" value="{{ $tc.Name }}" required>
         </div>
       </li>
-      <li class="row align-items-start mb-3">
+      <li class="row align-items-start mb-0">
         <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-context-{{ $pane }}-{{ $i }}">Context</label>
         <div class="col-12 col-sm">
           <textarea class="form-control" id="compass-tc-context-{{ $pane }}-{{ $i }}"
             name="test_cases[{{ $pane }}].test_cases[{{ $i }}].testCase" rows="5" required>{{ $tc.TestCase }}</textarea>
         </div>
       </li>
-      {{/* TODO: uncomment when Compass URL multimodality is ready.
-      <li class="row align-items-start mb-3">
-        <div class="col-12 col-sm-3">
-          <div class="d-flex align-items-center gap-1">
-            <label class="mb-0 fw-semibold col-form-label" for="compass-tc-modality-{{ $pane }}-{{ $i }}">Input Modality</label>
-            <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top"
-              title="Select the modality of the input context you expect the agent to handle. For example, if you want the agent to handle an image, select image."></i>
-          </div>
-        </div>
-        <div class="col-12 col-sm">
-          <select id="compass-tc-modality-{{ $pane }}-{{ $i }}"
-            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].input_modality"
-            class="form-select select2" multiple required data-toggle="select2"
-            data-placeholder="Select one or more input modalities">
-            <option></option>
-            <option value="text" {{ if $tc.InputModality.IsText }}selected{{ end }}>Text</option>
-            <option value="image" {{ if $tc.InputModality.IsImage }}selected{{ end }}>Image</option>
-            <option value="document" {{ if $tc.InputModality.IsDocument }}selected{{ end }}>Document</option>
-            <option value="audio" {{ if $tc.InputModality.IsAudio }}selected{{ end }}>Audio</option>
-          </select>
-        </div>
-      </li>
-      */}}
-      <input type="hidden" id="compass-tc-modality-{{ $pane }}-{{ $i }}"
-        name="test_cases[{{ $pane }}].test_cases[{{ $i }}].input_modality" value="text">
-      {{/* TODO: uncomment when Compass URL multimodality is ready.
-      <li class="row align-items-start mb-0">
-        <div class="col-12 col-sm-3">
-          <h6 class="fw-semibold mb-0 col-form-label">Media Files (optional)</h6>
-        </div>
-        <div class="col-12 col-sm">
-          {{ if $media }}
-            <p class="text-muted fs-5 mb-2">Select files to add to the test case.</p>
-            <ul class="row g-3 list-unstyled mb-0">
-              {{ range $media }}
-                <li class="col-6 col-xl-4">
-                  <input type="checkbox" name="test_cases[{{ $pane }}].test_cases[{{ $i }}].attachments[]"
-                    value="{{ .ID }}" id="compass-tc-media-{{ $pane }}-{{ $i }}-{{ .ID }}" class="btn-check"
-                    {{ if $tc.HasAttachment .ID }}checked{{ end }}>
-                  <label for="compass-tc-media-{{ $pane }}-{{ $i }}-{{ .ID }}"
-                    class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
-                    data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
-                    {{ if .ContentType.IsImage }}
-                      <i class="fas fa-fw fa-file-image"></i>
-                    {{ else if .ContentType.IsAudio }}
-                      <i class="fas fa-fw fa-file-audio"></i>
-                    {{ else if .ContentType.IsText }}
-                      <i class="fas fa-fw fa-file-lines"></i>
-                    {{ else }}
-                      <i class="fas fa-fw fa-file"></i>
-                    {{ end }}
-                    <span class="d-block">{{ truncate .Name 20 }}</span>
-                    <span class="check-badge">&#10003;</span>
-                  </label>
-                </li>
-              {{ end }}
-            </ul>
-          {{ else }}
-            <p class="text-muted mb-0">No media files are available to attach.</p>
-          {{ end }}
-        </div>
-      </li>
-      */}}
+      <!-- TODO: Display input type to users to limit confusion when editing -->
     </ul>
   </div>
   {{ end }}
