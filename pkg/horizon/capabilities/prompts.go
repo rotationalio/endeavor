@@ -3,7 +3,7 @@ package capabilities
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/types"
 	"go.rtnl.ai/ulid"
 )
 
@@ -46,6 +46,6 @@ type PromptResult struct {
 
 // PromptMessage is one provider-neutral prompt message.
 type PromptMessage struct {
-	Role    horizon.Role
+	Role    types.Role
 	Content []Content
 }

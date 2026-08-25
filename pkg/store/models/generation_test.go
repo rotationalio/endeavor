@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"database/sql"
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
@@ -70,4 +71,28 @@ func (s *modelSuite) TestGenerationMediaCRUDConformance() {
 		// table has no id column (primary key is generation_id + media_id).
 		Phases: []tsuite.CRUDPhase{tsuite.CRUDShape, tsuite.CRUDScan},
 	})
+}
+
+// Ensure that generation counters propogate to the output usage object
+func TestGenerationUsageDelta(t *testing.T) {
+	// Set up a generation with the persisted counters and a terminal error.
+	generation := &Generation{
+		Invocations: sql.NullInt64{Int64: 3, Valid: true},
+		ToolCalls:   sql.NullInt64{Int64: 2, Valid: true},
+		Error:       sql.NullString{String: "terminal", Valid: true},
+	}
+
+	// Convert the generation into its parent-usage delta and assert the fields
+	// that are intentionally retained.
+	usage := generation.Usage()
+
+	require.Equal(t, uint64(3), usage.Invocations)
+	require.Equal(t, uint64(1), usage.Errors)
+}
+
+// Verifies older generations default
+// to one inference invocation when no counter was persisted.
+func TestGenerationUsageDeltaLegacyInvocation(t *testing.T) {
+	usage := (&Generation{}).Usage()
+	require.Equal(t, uint64(1), usage.Invocations)
 }

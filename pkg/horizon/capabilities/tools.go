@@ -26,6 +26,7 @@ type ToolDefinition struct {
 // ToolCall is a model-requested tool invocation.
 type ToolCall struct {
 	CallID        string
+	ToolID        ulid.ULID
 	IntegrationID ulid.ULID
 	Name          string
 	Arguments     json.RawMessage

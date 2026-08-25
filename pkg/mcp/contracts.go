@@ -6,6 +6,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
+	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/ulid"
 )
 
@@ -65,13 +66,15 @@ type ConnectionConfig struct {
 // Capability Resolution
 //=================================
 
-// ProviderScope identifies the persisted experiment or release capability selection.
+// Identifies the source of the capability selection. Exactly one of experiment,
+// release, or explicit task capability selection may be provided.
 type ProviderScope struct {
 	ExperimentID ulid.NullULID
 	ReleaseID    ulid.NullULID
+	Capabilities *store.CapabilityIDs
 }
 
-// ProviderFactory resolves persisted MCP capabilities into execution providers.
-type ProviderFactory interface {
+// Factory for providers of capabilities.
+type CapabilitiesFactory interface {
 	ResolveProvider(context.Context, ProviderScope) (capabilities.Provider, error)
 }

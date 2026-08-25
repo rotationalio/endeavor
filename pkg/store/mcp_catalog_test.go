@@ -411,6 +411,23 @@ func (s *storeSuite) TestMCPCatalogAdapterLoadsCompleteSelection() {
 	require.Len(s.T(), releaseSelection.Prompts, 1)
 	require.Len(s.T(), releaseSelection.Integrations, 1)
 	require.Equal(s.T(), integration.ID, releaseSelection.Integrations[0].ID)
+
+	// Load the same records through an explicit task capability scope. This
+	// bypasses experiment/release association tables but must preserve the
+	// complete capability and integration loading path.
+	taskSelection, err := repository.LoadSelection(ctx, store.ScopeRef{
+		Capabilities: &store.CapabilityIDs{
+			Tools:     []ulid.ULID{stored.Tools[0].State.ID},
+			Resources: []ulid.ULID{stored.Resources[0].State.ID},
+			Prompts:   []ulid.ULID{stored.Prompts[0].State.ID},
+		},
+	})
+	require.NoError(s.T(), err)
+	require.Len(s.T(), taskSelection.Tools, 1)
+	require.Len(s.T(), taskSelection.Resources, 1)
+	require.Len(s.T(), taskSelection.Prompts, 1)
+	require.Len(s.T(), taskSelection.Integrations, 1)
+	require.Equal(s.T(), integration.ID, taskSelection.Integrations[0].ID)
 }
 
 // A capability lookup rejects an ambiguous scope before it accesses persistence.
