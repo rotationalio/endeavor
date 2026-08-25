@@ -63,7 +63,7 @@ func (s *Storage) ListIntegrations(ctx context.Context) ([]*models.Integration, 
 // LoadSelection
 //=============================================================================
 
-// String aliases for the scopes in [mcp.ScopeRef].
+// String aliases for the persisted association scopes in [mcp.ScopeRef].
 type scopeName string
 
 const (
@@ -71,10 +71,21 @@ const (
 	scopeNameRelease    scopeName = "release"
 )
 
-// LoadSelection loads the complete persisted capability records associated with
-// one experiment or release using a read-only transaction.
+// LoadSelection loads the complete persisted capability records from one
+// experiment, release, or explicit task capability selection using a read-only
+// transaction.
 func (s *Storage) LoadSelection(ctx context.Context, scope mcpstore.ScopeRef) (selection mcpstore.Selection, err error) {
-	if scope.ExperimentID.Valid == scope.ReleaseID.Valid {
+	scopeCount := 0
+	if scope.ExperimentID.Valid {
+		scopeCount++
+	}
+	if scope.ReleaseID.Valid {
+		scopeCount++
+	}
+	if scope.Capabilities != nil {
+		scopeCount++
+	}
+	if scopeCount != 1 {
 		return selection, fmt.Errorf("mcp: exactly one selection scope is required")
 	}
 
@@ -87,15 +98,31 @@ func (s *Storage) LoadSelection(ctx context.Context, scope mcpstore.ScopeRef) (s
 	}
 
 	err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		scopeID := scope.ExperimentID.ULID
-		if scope.ReleaseID.Valid {
-			scopeID = scope.ReleaseID.ULID
+		var toolIDs, resourceIDs, promptIDs []ulid.ULID
+		if scope.Capabilities != nil {
+			toolIDs = append([]ulid.ULID(nil), scope.Capabilities.Tools...)
+			resourceIDs = append([]ulid.ULID(nil), scope.Capabilities.Resources...)
+			promptIDs = append([]ulid.ULID(nil), scope.Capabilities.Prompts...)
+		} else {
+			scopeID := scope.ExperimentID.ULID
+			if scope.ReleaseID.Valid {
+				scopeID = scope.ReleaseID.ULID
+			}
+			toolIDs, err = queryIDs(tx, scopeName, catalog.KindTool, scopeID)
+			if err != nil {
+				return err
+			}
+			resourceIDs, err = queryIDs(tx, scopeName, catalog.KindResource, scopeID)
+			if err != nil {
+				return err
+			}
+			promptIDs, err = queryIDs(tx, scopeName, catalog.KindPrompt, scopeID)
+			if err != nil {
+				return err
+			}
 		}
 
-		toolIDs, err := queryIDs(tx, scopeName, catalog.KindTool, scopeID)
-		if err != nil {
-			return err
-		}
+		var err error
 		selection.Tools, err = retrieveTools(tx, toolIDs)
 		if err != nil {
 			return err
@@ -103,15 +130,7 @@ func (s *Storage) LoadSelection(ctx context.Context, scope mcpstore.ScopeRef) (s
 		if err := tx.LoadMCPToolAssociations(selection.Tools, nil); err != nil {
 			return err
 		}
-		resourceIDs, err := queryIDs(tx, scopeName, catalog.KindResource, scopeID)
-		if err != nil {
-			return err
-		}
 		selection.Resources, err = retrieveResources(tx, resourceIDs)
-		if err != nil {
-			return err
-		}
-		promptIDs, err := queryIDs(tx, scopeName, catalog.KindPrompt, scopeID)
 		if err != nil {
 			return err
 		}
@@ -163,9 +182,10 @@ func retrieveTools(tx *store.Txn, ids []ulid.ULID) ([]*models.MCPTool, error) {
 		if err != nil {
 			return nil, err
 		}
-		if tool != nil {
-			tools = append(tools, tool)
+		if tool == nil {
+			return nil, fmt.Errorf("mcp tool %s was not found", id)
 		}
+		tools = append(tools, tool)
 	}
 	return tools, nil
 }
@@ -177,9 +197,10 @@ func retrieveResources(tx *store.Txn, ids []ulid.ULID) ([]*models.MCPResource, e
 		if err != nil {
 			return nil, err
 		}
-		if resource != nil {
-			resources = append(resources, resource)
+		if resource == nil {
+			return nil, fmt.Errorf("mcp resource %s was not found", id)
 		}
+		resources = append(resources, resource)
 	}
 	return resources, nil
 }
@@ -191,9 +212,10 @@ func retrievePrompts(tx *store.Txn, ids []ulid.ULID) ([]*models.MCPPrompt, error
 		if err != nil {
 			return nil, err
 		}
-		if prompt != nil {
-			prompts = append(prompts, prompt)
+		if prompt == nil {
+			return nil, fmt.Errorf("mcp prompt %s was not found", id)
 		}
+		prompts = append(prompts, prompt)
 	}
 	return prompts, nil
 }

@@ -6,17 +6,24 @@ import (
 	"go.rtnl.ai/confire"
 )
 
-// Environment variable sin Endeavor a prefixed by ENDEAVOR_, however if this package
-// is moved out of Endeavor change this to be prefixed by HORIZON_
-const Prefix = "endeavor"
+// Prefix sets the prefix for Horizon environment variables.
+const Prefix = "endeavor_horizon"
 
+// DefaultMaxToolTurns bounds the number of model/tool exchanges in one run.
+const DefaultMaxToolTurns = 8
+
+// Config contains Horizon execution and rendering settings.
 type Config struct {
 	RendererCacheSize int `split_words:"true" default:"128" desc:"the size of the renderer cache"`
+	MaxToolTurns      int `split_words:"true" default:"8" desc:"the maximum number of model/tool turns; 0 disables tool calling"`
 }
 
 func (c Config) Validate() (err error) {
 	if c.RendererCacheSize < 1 {
 		err = confire.Join(err, confire.Invalid("horizon", "rendererCacheSize", "must be greater than 0"))
+	}
+	if c.MaxToolTurns < 0 {
+		err = confire.Join(err, confire.Invalid("horizon", "maxToolTurns", "must not be negative"))
 	}
 	return err
 }

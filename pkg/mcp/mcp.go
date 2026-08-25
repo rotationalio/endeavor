@@ -5,9 +5,9 @@
 // # Public API
 //
 // Use [NewClient] and [Client.DiscoverCatalog] when working with one integration.
-// Use [NewResolver] when a task needs the tools selected by an experiment or
-// release. The resolver returns a generic capability provider that currently
-// exposes the tool provider directly.
+// Use [NewResolver] when a task needs tools selected by an experiment, release,
+// or explicit capability IDs. The resolver returns a generic capability
+// provider that currently exposes the tool provider directly.
 //
 // Tools are listed and invoked through the provider:
 //
@@ -32,7 +32,7 @@
 //
 // The provider returns only selected, active tools. It preserves the model call
 // ID, maps duplicate names to distinct model-facing names, and returns remote
-// tool errors in capabilities.Result.
+// tool errors in capabilities.ToolResult.
 //
 // # MCP initialization
 //
@@ -92,6 +92,7 @@ type Gateway struct {
 	oauth       OAuthManager
 	redirectURL string
 	refresh     *refresh.Service
+	resolver    *CapabilityResolver
 }
 
 var (
@@ -118,6 +119,7 @@ func Initialize(storage store.Storage, manager *oauth.FlowManager) (err error) {
 		oauth:       manager,
 		redirectURL: cfg.Origin + OAuthCallbackPath,
 	}
+	composition.resolver = NewResolver(storage, manager)
 	composition.refresh = refresh.New(storage, composition.discoverCatalog, integrationStatus)
 
 	if err := daikon.Register(refresh.NewIntegrationWorker(runRefresh)); err != nil {
@@ -148,7 +150,7 @@ func Start() {
 	ctx, _, end := teltrace.StartSpan(context.Background(), tracer, "mcp.start")
 	defer end("MCP runtime started", nil)
 
-	gw, ok := SnapshotGateway()
+	gw, ok := GetGateway()
 	if !ok || gw.storage == nil {
 		return
 	}
@@ -167,7 +169,7 @@ func Start() {
 // runRefresh is the runtime bridge supplied to the refresh worker. Looking up
 // the gateway for each task keeps queued work safe across shutdown and restart.
 func runRefresh(ctx context.Context, integrationID ulid.ULID) error {
-	gw, ok := SnapshotGateway()
+	gw, ok := GetGateway()
 	if !ok || gw.refresh == nil {
 		return ErrMCPShutdown
 	}
@@ -177,18 +179,29 @@ func runRefresh(ctx context.Context, integrationID ulid.ULID) error {
 // listIntegrations is the runtime bridge used by the refresh controller. It
 // returns no work when the runtime or its optional listing port is unavailable.
 func listIntegrations(ctx context.Context) ([]*models.Integration, error) {
-	gw, ok := SnapshotGateway()
+	gw, ok := GetGateway()
 	if !ok || gw.storage == nil {
 		return nil, ErrMCPShutdown
 	}
 	return gw.storage.ListIntegrations(ctx)
 }
 
-// SnapshotGateway returns the current runtime composition.
-func SnapshotGateway() (*Gateway, bool) {
+// GetGateway returns the current runtime composition.
+func GetGateway() (*Gateway, bool) {
 	gatewayMu.RLock()
 	defer gatewayMu.RUnlock()
 	return gateway, gateway != nil
+}
+
+// GetCapabilitiesFactory returns the request-scoped capability resolver
+// installed during MCP initialization.
+func GetCapabilitiesFactory() (CapabilitiesFactory, bool) {
+	gatewayMu.RLock()
+	defer gatewayMu.RUnlock()
+	if gateway == nil || gateway.resolver == nil {
+		return nil, false
+	}
+	return gateway.resolver, true
 }
 
 // Shutdown clears the runtime composition.

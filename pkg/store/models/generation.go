@@ -23,6 +23,8 @@ type Generation struct {
 	ExperimentID   ulid.NullULID
 	Title          sql.NullString
 	Error          sql.NullString
+	Invocations    sql.NullInt64 // Number of inference calls in this generation.
+	ToolCalls      sql.NullInt64 // Number of capability tool calls in this generation.
 	Context        fields.NullJSONB
 	Prompt         fields.NullJSONB
 	Model          fields.NullJSONB
@@ -43,12 +45,14 @@ type Generation struct {
 var _ tidal.Model = (*Generation)(nil)
 var _ tidal.Validator = (*Generation)(nil)
 
-var generationFields = [22]string{
+var generationFields = [24]string{
 	"id",
 	"release_id",
 	"experiment_id",
 	"title",
 	"error",
+	"invocations",
+	"tool_calls",
 	"context",
 	"prompt",
 	"model",
@@ -75,6 +79,8 @@ func (g *Generation) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&g.ExperimentID,
 		&g.Title,
 		&g.Error,
+		&g.Invocations,
+		&g.ToolCalls,
 		&g.Context,
 		&g.Prompt,
 		&g.Model,
@@ -105,6 +111,8 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 		return []sql.NamedArg{
 			{Name: "title", Value: g.Title},
 			{Name: "error", Value: g.Error},
+			{Name: "invocations", Value: g.Invocations},
+			{Name: "tool_calls", Value: g.ToolCalls},
 			{Name: "context", Value: g.Context},
 			{Name: "prompt", Value: g.Prompt},
 			{Name: "model", Value: g.Model},
@@ -130,6 +138,8 @@ func (g *Generation) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "experiment_id", Value: g.ExperimentID},
 			{Name: "title", Value: g.Title},
 			{Name: "error", Value: g.Error},
+			{Name: "invocations", Value: g.Invocations},
+			{Name: "tool_calls", Value: g.ToolCalls},
 			{Name: "context", Value: g.Context},
 			{Name: "prompt", Value: g.Prompt},
 			{Name: "model", Value: g.Model},
@@ -174,7 +184,13 @@ func (g *Generation) Validate(op tidal.Operation) (err error) {
 
 // Usage returns the usage delta represented by the generation.
 func (g *Generation) Usage() (out Usage) {
-	out.Invocations = 1
+	if g.Invocations.Valid {
+		out.Invocations = uint64(max(g.Invocations.Int64, 0))
+	} else {
+		// Generations created before per-generation counters were introduced
+		// still represent one inference attempt.
+		out.Invocations = 1
+	}
 	if g.Error.Valid {
 		out.Errors = 1
 	}
@@ -281,6 +297,12 @@ func (g *Generation) Compare(other *Generation) int {
 	if c := CompareNullString(g.Error, other.Error); c != 0 {
 		return c
 	}
+	if c := CompareNullInt64(g.Invocations, other.Invocations); c != 0 {
+		return c
+	}
+	if c := CompareNullInt64(g.ToolCalls, other.ToolCalls); c != 0 {
+		return c
+	}
 	if c := CompareNullJSONB(g.Context, other.Context); c != 0 {
 		return c
 	}
@@ -339,6 +361,8 @@ func (g *Generation) Equal(other *Generation) bool {
 		CompareNullULID(g.ExperimentID, other.ExperimentID) == 0 &&
 		g.Title == other.Title &&
 		g.Error == other.Error &&
+		g.Invocations == other.Invocations &&
+		g.ToolCalls == other.ToolCalls &&
 		g.Context.Equal(other.Context) &&
 		g.Prompt.Equal(other.Prompt) &&
 		g.InputModality == other.InputModality &&

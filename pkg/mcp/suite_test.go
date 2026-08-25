@@ -187,6 +187,7 @@ func oauthTestIntegration(endpoint string) *models.Integration {
 // resolverStorage provides a persisted capability selection to resolver tests.
 type resolverStorage struct {
 	selection store.Selection
+	scope     store.ScopeRef
 }
 
 var _ store.Storage = (*resolverStorage)(nil)
@@ -223,7 +224,8 @@ func (s *resolverStorage) SetIntegrationStatus(context.Context, ulid.ULID, types
 }
 
 // LoadSelection returns the configured persisted capability selection.
-func (s *resolverStorage) LoadSelection(context.Context, store.ScopeRef) (store.Selection, error) {
+func (s *resolverStorage) LoadSelection(_ context.Context, scope store.ScopeRef) (store.Selection, error) {
+	s.scope = scope
 	return s.selection, nil
 }
 
