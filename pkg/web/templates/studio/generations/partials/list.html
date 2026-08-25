@@ -15,7 +15,6 @@
               </tr>
             </thead>
             <tbody>
-              {{ $isRelease := not .ReleaseID.IsZero }}
               {{ range .Generations }}
               <tr>
                 <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
@@ -33,15 +32,13 @@
                           <i class="align-middle far fa-fw fa-eye"></i>
                           <span class="align-middle">View</span>
                         </a>
-                        {{ if $isRelease }}
-                          <button type="button" class="dropdown-item"
-                            hx-get="/v2/generations/{{ .ID }}/delete"
-                            data-bs-toggle="modal" data-bs-target="#deleteModal"
-                            hx-target="#deleteModalContent">
-                            <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
-                            <span class="align-middle">Delete</span>
-                          </button>
-                        {{ end }}
+                        <button type="button" class="dropdown-item"
+                          hx-get="/v2/generations/{{ .ID }}/delete"
+                          data-bs-toggle="modal" data-bs-target="#deleteModal"
+                          hx-target="#deleteModalContent">
+                          <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                          <span class="align-middle">Delete</span>
+                        </button>
                       </div>
                     </div>
                   </div>
