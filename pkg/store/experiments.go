@@ -184,6 +184,46 @@ func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (experiment *models.Experiment
 	return experiment, nil
 }
 
+// EvaluationSummary returns a summary of the evaluations for an experiment.
+func (tx *Txn) EvaluationSummary(experimentID ulid.ULID) (summary *models.EvaluationSummary, err error) {
+	summary = &models.EvaluationSummary{}
+
+	// Ensure the experiment exists
+	var experiment *models.Experiment
+	if experiment, err = tx.RetrieveExperiment(experimentID); err != nil {
+		return nil, err
+	}
+
+	// List metrics for the experiment
+	var metricCursor tidal.Cursor[*models.Metric]
+	if metricCursor, err = tx.ListMetricsForTask(experiment.TaskID, filter.Where("system", filter.Eq, false)); err != nil {
+		return nil, err
+	}
+	defer metricCursor.CloseRows()
+
+	if summary.Metrics, err = metricCursor.List(); err != nil {
+		return nil, err
+	}
+
+	// List generations for the experiment
+	var generationCursor tidal.Cursor[*models.Generation]
+	if generationCursor, err = tx.ListGenerations(filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
+		return nil, err
+	}
+	defer generationCursor.CloseRows()
+
+	if summary.Generations, err = generationCursor.List(); err != nil {
+		return nil, err
+	}
+
+	// List scores for the experiment
+	if summary.Scores, err = tx.ListScoreSummaries(experimentID); err != nil {
+		return nil, err
+	}
+
+	return summary, nil
+}
+
 func (tx *Txn) UpdateExperiment(experiment *models.Experiment) error {
 	if b, ok := tx.Tx.(ExperimentStore); ok {
 		return b.UpdateExperiment(experiment)
@@ -412,6 +452,15 @@ func (s *Store) RetrieveExperiment(ctx context.Context, ulidOrSlug any) (experim
 		return terr
 	})
 	return experiment, err
+}
+
+// Retrieve the evaluation summary by experiment ULID.
+func (s *Store) EvaluationSummary(ctx context.Context, experimentID ulid.ULID) (summary *models.EvaluationSummary, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		summary, terr = tx.EvaluationSummary(experimentID)
+		return terr
+	})
+	return summary, err
 }
 
 func (s *Store) UpdateExperiment(ctx context.Context, experiment *models.Experiment) error {

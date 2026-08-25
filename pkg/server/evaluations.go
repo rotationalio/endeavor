@@ -17,7 +17,8 @@ import (
 )
 
 const (
-	evaluationsListTemplate = "studio/evaluations/partials/list.html"
+	evaluationsListTemplate    = "studio/evaluations/partials/list.html"
+	evaluationsSummaryTemplate = "studio/evaluations/partials/summary.html"
 )
 
 // ListEvaluations is an HTMX endpoint designed to display evaluation feedback
@@ -77,5 +78,36 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 	out = api.NewEvaluationList(metrics, metricScores)
 	c.HTML(http.StatusOK, evaluationsListTemplate, scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// ListEvaluationsSummary is an HTMX endpoint that proivdes a summary of feedback
+// scores for all generations on an experiment.
+func (s *Server) ListEvaluationsSummary(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		in      *api.EvaluationSummaryQuery
+		out     *api.EvaluationSummary
+		summary *models.EvaluationSummary
+	)
+
+	in = &api.EvaluationSummaryQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse evaluation summary list query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation summary list query")
+	}
+
+	if summary, err = s.store.EvaluationSummary(ctx, in.ExperimentID); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	if out, err = api.NewEvaluationSummary(summary); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not create evaluation summary list")
+	}
+
+	c.HTML(http.StatusOK, evaluationsSummaryTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }
