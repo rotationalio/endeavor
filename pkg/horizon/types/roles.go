@@ -1,4 +1,4 @@
-package horizon
+package types
 
 //go:generate enumify -names roleNames
 

@@ -20,6 +20,13 @@ var (
 	ErrInvalidInferenceEndpoint = errors.New("invalid inference endpoint")
 	ErrNoModelOutput            = errors.New("no output response returned from the model")
 
+	// Capability tool-loop errors
+	ErrCapabilityProviderRequired = errors.New("capability provider is required for tool calls")
+	ErrToolCallInvalid            = errors.New("tool call arguments are invalid")
+	ErrToolCallIDRequired         = errors.New("tool call ID is required")
+	ErrToolNotAdvertised          = errors.New("tool call was not advertised")
+	ErrMaxToolTurns               = errors.New("maximum tool turns exceeded")
+
 	// HTTP-related errors
 	ErrRequestFailed             = errors.New("HTTP request failed")
 	ErrUnsupportedCredentialType = errors.New("unsupported credential type for HTTP requests")

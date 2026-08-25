@@ -34,6 +34,8 @@ type Generation struct {
 	OutputText     string            `json:"output_text,omitzero"`
 	Started        time.Time         `json:"started,omitzero"`
 	Latency        *int64            `json:"latency,omitempty"`
+	Invocations    *int64            `json:"invocations,omitempty"` // Number of inference calls.
+	ToolCalls      *int64            `json:"tool_calls,omitempty"`  // Number of capability tool calls.
 	InputTokens    *int64            `json:"input_tokens,omitempty"`
 	OutputTokens   *int64            `json:"output_tokens,omitempty"`
 	TotalTokens    *int64            `json:"total_tokens,omitempty"`
@@ -77,6 +79,8 @@ func NewGeneration(g *models.Generation) *Generation {
 		OutputText:     stringValue(g.OutputText),
 		Started:        g.Started.Time(),
 		Latency:        int64Ptr(g.Latency),
+		Invocations:    int64Ptr(g.Invocations),
+		ToolCalls:      int64Ptr(g.ToolCalls),
 		InputTokens:    int64Ptr(g.InputTokens),
 		OutputTokens:   int64Ptr(g.OutputTokens),
 		TotalTokens:    int64Ptr(g.TotalTokens),

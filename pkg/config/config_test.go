@@ -148,6 +148,7 @@ var validConfig = config.Config{
 	},
 	Horizon: horizon.Config{
 		RendererCacheSize: 4,
+		MaxToolTurns:      horizon.DefaultMaxToolTurns,
 	},
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",
