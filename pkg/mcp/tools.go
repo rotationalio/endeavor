@@ -101,6 +101,11 @@ func (p *ToolProvider) InvokeTool(ctx context.Context, call capabilities.ToolCal
 		return capabilities.ToolResult{CallID: call.CallID}, ErrToolNotSelected
 	}
 
+	// Ensure the call targets the persisted capability route we found.
+	if !call.ToolID.IsZero() && call.ToolID != route.CapabilityID {
+		return capabilities.ToolResult{CallID: call.CallID}, ErrToolNotSelected
+	}
+
 	client := p.clients[route.IntegrationID]
 	if client == nil {
 		return capabilities.ToolResult{CallID: call.CallID}, ErrIntegrationNotFound

@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -357,37 +356,10 @@ func (s *Server) GenerateTestCases(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
 		}
 
-		/* TODO: uncomment when Compass URL multimodality is ready.
-		var mediaRows []*models.Media
-		if mediaRows, err = s.store.ListMedia(ctx, filter.New()); err != nil {
-			return s.ReplyStoreError(err, resource.Media)
-		}
-		in.Media = make([]compass.MediaOption, 0, len(mediaRows))
-		for _, m := range mediaRows {
-			if m == nil {
-				continue
-			}
-			opt := compass.MediaOption{Name: m.Name}
-			if m.Description.Valid {
-				opt.Description = m.Description.String
-			}
-			if ct := m.ContentType.String(); ct != "" {
-				opt.ContentType = ct
-			}
-			in.Media = append(in.Media, opt)
-		}
-		*/
-
 		if out, err = s.compass.GenerateTestCases(compassRequestContext(c), in); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not generate test cases")
 		}
 		out.Pane = pane
-		/* TODO: uncomment when Compass URL multimodality is ready.
-		bindCompassTestCaseMedia(out, mediaRows, s.URL())
-		*/
-		for i := range out.TestCases {
-			out.TestCases[i].InputModality = modality.Text
-		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -454,20 +426,15 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 				}
 				distinctTasks = append(distinctTasks, dbTask)
 
-				for _, generated := range g.TestCases {
+				for _, tc := range g.TestCases {
 					// Build the test case form from the request data.
-					form := generated.TestCaseForm()
+					form := tc.TestCaseForm()
 					if err = form.Validate(http.MethodPost); err != nil {
 						return api.Error(http.StatusUnprocessableEntity, err, "invalid test case")
 					}
 
 					var tv *models.TestCaseVersion
 					var tc *models.TestCase
-					/* TODO: uncomment when Compass URL multimodality is ready.
-					if tc, tv, err = s.validateTestCaseAttachments(tx, form); err != nil {
-						return err
-					}
-					*/
 					if tc, tv, err = form.Models(); err != nil {
 						return api.Error(http.StatusInternalServerError, err, "could not convert test case data")
 					}
@@ -475,17 +442,6 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 					if err = tx.CreateCompassTestCase(g.TaskID, tc, tv); err != nil {
 						return err
 					}
-
-					/* TODO: uncomment when Compass URL multimodality is ready.
-					for _, attachment := range form.Attachments {
-						if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
-							TestCaseVersionID: tv.ID,
-							MediaID:           attachment,
-						}); err != nil {
-							return err
-						}
-					}
-					*/
 				}
 			}
 			return nil
@@ -808,53 +764,3 @@ func cloneMetricPtrs(src []*api.Metric) []*api.Metric {
 	copy(out, src)
 	return out
 }
-
-// bindCompassTestCaseMedia attaches the media catalog to the generation response and
-// resolves Compass-selected file names to media IDs for the studio-style picker.
-// TODO: uncomment when Compass URL multimodality is ready.
-/*
-func bindCompassTestCaseMedia(out *compass.GenerateTestCasesResponse, mediaRows []*models.Media, baseURL *url.URL) {
-	if out == nil {
-		return
-	}
-
-	byName := make(map[string]ulid.ULID, len(mediaRows))
-	catalog := make([]*api.Media, 0, len(mediaRows))
-	for _, m := range mediaRows {
-		if m == nil {
-			continue
-		}
-		if m.Name != "" {
-			byName[m.Name] = m.ID
-		}
-		if item := api.NewMedia(m, baseURL); item != nil {
-			catalog = append(catalog, item)
-		}
-	}
-	out.AvailableMedia = catalog
-
-	for i := range out.TestCases {
-		tc := &out.TestCases[i]
-		if tc.InputModality.IsZero() {
-			tc.InputModality = modality.Text
-		}
-
-		if len(tc.Media) == 0 {
-			continue
-		}
-
-		seen := make(map[ulid.ULID]struct{}, len(tc.Media))
-		for _, name := range tc.Media {
-			id, ok := byName[name]
-			if !ok {
-				continue
-			}
-			if _, dup := seen[id]; dup {
-				continue
-			}
-			seen[id] = struct{}{}
-			tc.Attachments = append(tc.Attachments, id)
-		}
-	}
-}
-*/

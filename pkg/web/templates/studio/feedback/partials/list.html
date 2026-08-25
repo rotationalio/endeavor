@@ -38,7 +38,7 @@
             <td>{{ if .User }}{{ .User.DisplayName }}{{ else }}{{ .UserID }}{{ end }}</td>
             {{ range .Scores }}
             <td class="text-center">
-              {{ if .Value }} 
+              {{ if not (isNil .Value) }}
                 {{ if .Badge }}
                 <span class="badge {{ .Badge }} fw-bold">{{ .Value }}</span>
                 {{ else }}{{ .Value }}{{ end }}

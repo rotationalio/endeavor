@@ -27,7 +27,7 @@ type UserFeedback struct {
 
 type MetricScore struct {
 	MetricID ulid.ULID `json:"metric_id"`
-	Value    float64   `json:"value"`
+	Value    *float64  `json:"value,omitempty"`
 }
 
 type EvaluationSummary struct {
@@ -77,12 +77,13 @@ func NewEvaluationList(metrics []*models.Metric, metricScores map[ulid.ULID][]*m
 	generationScores := make(map[ulid.ULID][]*UserFeedback)
 	for _, scores := range metricScores {
 		for _, score := range scores {
+			value := score.Score
 			feedback := &UserFeedback{
 				User: NewUser(score.Reviewer),
 				Scores: []*MetricScore{
 					{
 						MetricID: score.MetricID,
-						Value:    score.Score,
+						Value:    &value,
 					},
 				},
 			}

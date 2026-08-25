@@ -23,6 +23,7 @@ import (
 // Integration
 //=============================================================================
 
+// Integration is a persisted external capability provider.
 type Integration struct {
 	tidal.BaseModel
 	Meta            fields.NullJSONB
@@ -36,7 +37,10 @@ type Integration struct {
 	Instructions    sql.NullString
 	Status          types.Status
 	LastRefresh     fields.Timestamp
-	UsageID         ulid.NullULID
+	// For integration usage, Invocations, Errors, and Latency represent tool
+	// calls, tool-call errors, and tool-call latency; token, API cost, and
+	// energy fields are unused.
+	UsageID ulid.NullULID
 }
 
 var (

@@ -2,6 +2,7 @@ package openai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/shared"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 )
@@ -120,8 +122,22 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 			}
 		}
 
+		// Convert chat completion tool calls to Horizon tool calls.
 		// TODO: Handle Audio if set
-		// TODO: Handle ToolCalls if set
+		var toolCalls []capabilities.ToolCall
+		for _, call := range choice.Message.ToolCalls {
+			switch call.Type {
+			case "function":
+				toolCalls = append(toolCalls, capabilities.ToolCall{
+					CallID:    call.ID,
+					Name:      call.Function.Name,
+					Arguments: json.RawMessage(call.Function.Arguments),
+				})
+			default:
+				return nil, fmt.Errorf("unsupported chat completion tool call type: %s", call.Type)
+			}
+		}
+		out.ToolCalls = append(out.ToolCalls, toolCalls...)
 
 		out.Output = append(out.Output, msg)
 	}
@@ -134,7 +150,7 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 // Handling notes follow.
 //
 // - Store: always false for Endeavor
-// - ParallelToolCalls: currently unused in Endeavor (Endeavor performs tool calls directly)
+// - ParallelToolCalls: enabled when tools are advertised; Horizon performs calls directly
 // - User: deprecated, and so unused in Endeavor
 // - Metadata: currently unused in Endeavor
 // - Modalities: currently unused in Endeavor (may be implemented in the future)
@@ -149,8 +165,6 @@ func (cc *ChatCompletionsClient) Generate(ctx context.Context, req *horizon.Requ
 //
 // NOTE: we have to keep this function up to date with any OpenAI API changes.
 func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewParams, err error) {
-	// TODO: handle Tools
-	// TODO: handle ToolChoice
 	// TODO: handle Audio
 	// TODO: handle WebSearchOptions
 	body = openai.ChatCompletionNewParams{
@@ -161,6 +175,16 @@ func ChatCompletionsBody(req *horizon.Request) (body openai.ChatCompletionNewPar
 
 	if body.Messages, err = ChatCompletionsMessages(req.Input, req.Attachments); err != nil {
 		return body, err
+	}
+
+	if body.Tools, err = ChatCompletionsTools(req.Tools); err != nil {
+		return body, err
+	}
+	if len(req.Tools) > 0 {
+		body.ToolChoice = openai.ChatCompletionToolChoiceOptionUnionParam{
+			OfAuto: openai.String("auto"),
+		}
+		body.ParallelToolCalls = openai.Bool(true)
 	}
 
 	if body.ResponseFormat, err = ChatCompletionsResponseFormat(req.OutputSchema); err != nil {
@@ -278,6 +302,7 @@ func ChatCompletionsMessages(in []horizon.Message, attachments []*horizon.Attach
 				Content: openai.ChatCompletionAssistantMessageParamContentUnion{
 					OfString: openai.String(msg.Content),
 				},
+				ToolCalls: chatToolCalls(msg.ToolCalls),
 			}
 		case horizon.RoleSystem:
 			param.OfSystem = &openai.ChatCompletionSystemMessageParam{
@@ -286,11 +311,18 @@ func ChatCompletionsMessages(in []horizon.Message, attachments []*horizon.Attach
 				},
 			}
 		case horizon.RoleTool:
-			param.OfTool = &openai.ChatCompletionToolMessageParam{
-				Content: openai.ChatCompletionToolMessageParamContentUnion{
-					OfString: openai.String(msg.Content),
-				},
+			if len(msg.ToolResults) == 0 {
+				return nil, errors.New("tool message must contain tool results")
 			}
+			for _, result := range msg.ToolResults {
+				out = append(out, openai.ChatCompletionMessageParamUnion{
+					OfTool: &openai.ChatCompletionToolMessageParam{
+						Content:    openai.ChatCompletionToolMessageParamContentUnion{OfString: openai.String(toolResultText(result))},
+						ToolCallID: result.CallID,
+					},
+				})
+			}
+			continue
 		case horizon.RoleDeveloper:
 			param.OfDeveloper = &openai.ChatCompletionDeveloperMessageParam{
 				Content: openai.ChatCompletionDeveloperMessageParamContentUnion{
@@ -304,6 +336,44 @@ func ChatCompletionsMessages(in []horizon.Message, attachments []*horizon.Attach
 		out = append(out, param)
 	}
 	return out, nil
+}
+
+// ChatCompletionsTools maps provider-neutral tool definitions to function tools
+// accepted by the Chat Completions API.
+func ChatCompletionsTools(definitions []capabilities.ToolDefinition) ([]openai.ChatCompletionToolUnionParam, error) {
+	if len(definitions) == 0 {
+		return nil, nil
+	}
+	tools := make([]openai.ChatCompletionToolUnionParam, 0, len(definitions))
+	for _, definition := range definitions {
+		parameters, err := toolParameters(definition.InputSchema)
+		if err != nil {
+			return nil, fmt.Errorf("tool %q input schema: %w", definition.Name, err)
+		}
+		tools = append(tools, openai.ChatCompletionFunctionTool(shared.FunctionDefinitionParam{
+			Name:        definition.Name,
+			Description: openai.String(definition.Description),
+			Parameters:  shared.FunctionParameters(parameters),
+		}))
+	}
+	return tools, nil
+}
+
+// chatToolCalls maps Horizon tool calls to Chat Completions function calls.
+func chatToolCalls(calls []capabilities.ToolCall) []openai.ChatCompletionMessageToolCallUnionParam {
+	out := make([]openai.ChatCompletionMessageToolCallUnionParam, 0, len(calls))
+	for _, call := range calls {
+		out = append(out, openai.ChatCompletionMessageToolCallUnionParam{
+			OfFunction: &openai.ChatCompletionMessageFunctionToolCallParam{
+				ID: call.CallID,
+				Function: openai.ChatCompletionMessageFunctionToolCallFunctionParam{
+					Name:      call.Name,
+					Arguments: string(call.Arguments),
+				},
+			},
+		})
+	}
+	return out
 }
 
 // Creates an OpenAI chat completion response format from a Horizon schema. The

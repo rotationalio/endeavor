@@ -3,6 +3,8 @@ package openai_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth/credtest"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
@@ -21,6 +24,8 @@ import (
 	"go.rtnl.ai/x/semver"
 )
 
+// Verifies request parameters, output formats, and invalid message roles are
+// mapped correctly for the Responses API.
 func TestResponsesBody(t *testing.T) {
 	t.Run("MessagesAndParams", func(t *testing.T) {
 		req := &horizon.Request{
@@ -104,6 +109,8 @@ func TestResponsesBody(t *testing.T) {
 	})
 }
 
+// Verifies ordinary Horizon messages preserve their roles, phases, and content
+// in Responses input items.
 func TestResponsesMessages(t *testing.T) {
 	items, err := openai.ResponsesMessages([]horizon.Message{
 		{Role: horizon.RoleSystem, Content: "You are a helper."},
@@ -119,6 +126,8 @@ func TestResponsesMessages(t *testing.T) {
 	require.Equal(t, "Hi.", items.OfInputItemList[2].OfMessage.Content.OfInputItemContentList[0].OfInputText.Text)
 }
 
+// Verifies supported attachment types become the corresponding Responses input
+// content parts.
 func TestResponsesAttachments(t *testing.T) {
 	t.Run("Image", func(t *testing.T) {
 		parts, err := openai.ResponsesAttachments([]*horizon.Attachment{
@@ -156,6 +165,7 @@ func TestResponsesAttachments(t *testing.T) {
 	})
 }
 
+// Verifies Horizon output schemas map to Responses response format variants.
 func TestResponsesResponseFormat(t *testing.T) {
 	t.Run("PlainText", func(t *testing.T) {
 		format, err := openai.ResponsesResponseFormat(nil)
@@ -175,6 +185,7 @@ func TestResponsesResponseFormat(t *testing.T) {
 	})
 }
 
+// Verifies Responses statuses map to Horizon output types.
 func TestResponseStatusType(t *testing.T) {
 	require.Equal(t, horizon.OutputMessage, openai.ResponseStatusType(responses.ResponseStatusCompleted, ""))
 	require.Equal(t, horizon.OutputMessage, openai.ResponseStatusType(responses.ResponseStatusIncomplete, "max_output_tokens"))
@@ -182,6 +193,7 @@ func TestResponseStatusType(t *testing.T) {
 	require.Equal(t, horizon.OutputUnknown, openai.ResponseStatusType(responses.ResponseStatusFailed, ""))
 }
 
+// Exercises the Responses endpoint against a live OpenRouter model.
 func TestResponsesIntegration(t *testing.T) {
 	t.Skip("skipping tests due to rate limits and inconsistent behavior")
 
@@ -525,4 +537,97 @@ func TestResponsesIntegration(t *testing.T) {
 		require.NoError(t, err)
 		require.Contains(t, topic["topic"], "Bitcoin")
 	})
+}
+
+// Verifies tool calls and results map to Responses input items and function
+// tool definitions.
+func TestResponsesToolMapping(t *testing.T) {
+	// Set up an assistant function call followed by its tool result.
+	// Verify the input item sequence and the function tool request body.
+	messages, err := openai.ResponsesMessages([]horizon.Message{
+		{Role: horizon.RoleUser, Content: "lookup"},
+		{
+			Role: horizon.RoleAssistant,
+			ToolCalls: []capabilities.ToolCall{{
+				CallID:    "call-1",
+				Name:      "lookup",
+				Arguments: json.RawMessage(`{"key":"value"}`),
+			}},
+		},
+		{
+			Role: horizon.RoleTool,
+			ToolResults: []capabilities.ToolResult{{
+				CallID:  "call-1",
+				Content: []capabilities.Content{{Type: "text", Text: "42"}},
+			}},
+		},
+	}, nil)
+
+	require.NoError(t, err)
+	require.Len(t, messages.OfInputItemList, 3)
+	require.Equal(t, "lookup", messages.OfInputItemList[0].OfMessage.Content.OfInputItemContentList[0].OfInputText.Text)
+	require.Equal(t, "call-1", messages.OfInputItemList[1].OfFunctionCall.CallID)
+	require.Equal(t, "lookup", messages.OfInputItemList[1].OfFunctionCall.Name)
+	require.Equal(t, "call-1", messages.OfInputItemList[2].OfFunctionCallOutput.CallID)
+	require.Equal(t, "42", messages.OfInputItemList[2].OfFunctionCallOutput.Output.OfString.Value)
+
+	body, err := openai.ResponsesBody(&horizon.Request{
+		Model: "test-model",
+		Tools: []capabilities.ToolDefinition{{
+			Name:        "lookup",
+			Description: "Look up a value.",
+			InputSchema: json.RawMessage(`{"type":"object"}`),
+		}},
+	})
+	require.NoError(t, err)
+	require.Len(t, body.Tools, 1)
+	require.Equal(t, responses.ToolChoiceOptionsAuto, body.ToolChoice.OfToolChoiceMode.Value)
+	require.True(t, body.ParallelToolCalls.Value)
+	require.Equal(t, "lookup", body.Tools[0].OfFunction.Name)
+	require.Equal(t, "Look up a value.", body.Tools[0].OfFunction.Description.Value)
+	require.Equal(t, "object", body.Tools[0].OfFunction.Parameters["type"])
+}
+
+// Verifies a Responses function call is converted into a provider-neutral
+// Horizon tool call.
+func TestResponsesGenerateMapsToolCalls(t *testing.T) {
+	// Return a minimal function-call response from a local server to exercise
+	// SDK decoding without depending on a remote service.
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.Equal(t, http.MethodPost, r.Method)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"id":"resp-test",
+			"object":"response",
+			"created_at":1735689600,
+			"status":"completed",
+			"model":"test-model",
+			"output":[{
+				"type":"function_call",
+				"id":"fc-1",
+				"call_id":"call-1",
+				"name":"lookup",
+				"arguments":"{\"key\":\"value\"}",
+				"status":"completed"
+			}],
+			"usage":{"input_tokens":2,"output_tokens":3,"total_tokens":5}
+		}`))
+	}))
+	defer server.Close()
+
+	client, err := openai.NewResponses(config.Provider{
+		InferenceEndpoint: server.URL + "/",
+		Credentials:       credtest.APIKey("test-key"),
+	})
+	require.NoError(t, err)
+
+	// Execute one request and assert normalized call metadata and usage.
+	response, err := client.Generate(context.Background(), &horizon.Request{Model: "test-model"})
+
+	require.NoError(t, err)
+	require.Len(t, response.ToolCalls, 1)
+	require.Equal(t, "call-1", response.ToolCalls[0].CallID)
+	require.Equal(t, "lookup", response.ToolCalls[0].Name)
+	require.JSONEq(t, `{"key":"value"}`, string(response.ToolCalls[0].Arguments))
+	require.Equal(t, int64(5), response.Usage.TotalTokens)
 }
