@@ -5,33 +5,14 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
-)
-
-const (
-	listScoreSummariesSQL = `
-	WITH summary AS (
-		SELECT generation_id, metric_id, COUNT(*) AS total, AVG(score) AS raw_average FROM scores WHERE metric_id = :metric_id GROUP BY generation_id, metric_id
-	),
-	score_counts AS (
-		SELECT generation_id, metric_id, jsonb_object_agg(score::text, count ORDER by score) AS score_counts
-		FROM (
-			SELECT generation_id, metric_id, score, COUNT(*) AS count FROM score_rows GROUP BY generation_id, metric_id, score
-		) counts
-		GROUP BY generation_id, metric_id
-	)
-	SELECT summary.generation_id, summary.metric_id, summary.total, summary.raw_average, score_counts.score_counts
-	FROM summary
-	JOIN score_counts USING (generation_id, metric_id)
-	ORDER BY summary.generation_id, summary.metric_id
-	`
 )
 
 //===========================================================================
@@ -46,20 +27,10 @@ func (tx *Txn) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score]
 }
 
 func (tx *Txn) ListScoreSummaries(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
-	var rows *sql.Rows
-	if rows, err = tx.Query(listScoreSummariesSQL, sql.Named("metric_id", metricID)); err != nil {
-		return nil, err
+	if b, ok := tx.Tx.(ScoreStoreBackend); ok {
+		return b.ListScoreSummaries(metricID)
 	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var summary models.ScoreSummary
-		if err = rows.Scan(&summary.GenerationID, &summary.MetricID, &summary.Total, &summary.RawAverage, &summary.Counts); err != nil {
-			return nil, err
-		}
-		summaries = append(summaries, &summary)
-	}
-	return summaries, rows.Err()
+	return nil, errors.ErrNotImplemented
 }
 
 // List scores with user feedback and comments.
@@ -167,6 +138,14 @@ func (s *Store) ListScores(ctx context.Context, filter filter.ListFilter) (out [
 		return terr
 	})
 	return out, err
+}
+
+func (s *Store) ListScoreSummaries(ctx context.Context, metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		summaries, terr = tx.ListScoreSummaries(metricID)
+		return terr
+	})
+	return summaries, err
 }
 
 func (s *Store) CreateScore(ctx context.Context, row *models.Score) error {

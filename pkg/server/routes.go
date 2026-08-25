@@ -366,6 +366,8 @@ func (s *Server) setupRoutes() (err error) {
 		evaluations := v2a.Group("/evaluations", htmx.Only)
 		{
 			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
+			evaluations.GET("/summary", Handler("api.v2.listEvaluationsSummary", s.ListEvaluationsSummary))
+			evaluations.GET("/compare", Handler("api.v2.compareEvaluations", s.CompareEvaluations))
 		}
 
 		generations := v2a.Group("/generations")

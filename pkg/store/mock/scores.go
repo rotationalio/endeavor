@@ -15,12 +15,13 @@ import (
 //===========================================================================
 
 const (
-	ListScores    = "ListScores"
-	CreateScore   = "CreateScore"
-	RetrieveScore = "RetrieveScore"
-	UpsertScore   = "UpsertScore"
-	UpdateScore   = "UpdateScore"
-	DeleteScore   = "DeleteScore"
+	ListScores         = "ListScores"
+	ListScoreSummaries = "ListScoreSummaries"
+	CreateScore        = "CreateScore"
+	RetrieveScore      = "RetrieveScore"
+	UpsertScore        = "UpsertScore"
+	UpdateScore        = "UpdateScore"
+	DeleteScore        = "DeleteScore"
 )
 
 func (s *Store) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score], error) {
@@ -29,6 +30,14 @@ func (s *Store) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score
 		return s.OnListScores(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListScores))
+}
+
+func (s *Store) ListScoreSummaries(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
+	if s.OnListScoreSummaries != nil {
+		s.calls[ListScoreSummaries]++
+		return s.OnListScoreSummaries(metricID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListScoreSummaries))
 }
 
 func (s *Store) CreateScore(row *models.Score) (sql.Result, error) {

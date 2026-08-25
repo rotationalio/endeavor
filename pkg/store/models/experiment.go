@@ -56,9 +56,9 @@ type Experiment struct {
 }
 
 type EvaluationSummary struct {
-	Metrics     []*Metric
-	Generations []*Generation
-	Scores      []*ScoreSummary
+	Metrics      []*Metric
+	Generations  []*Generation
+	MetricScores map[ulid.ULID][]*ScoreSummary
 }
 
 type ExperimentInfo struct {

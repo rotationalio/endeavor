@@ -196,7 +196,7 @@ func (tx *Txn) EvaluationSummary(experimentID ulid.ULID) (summary *models.Evalua
 
 	// List metrics for the experiment
 	var metricCursor tidal.Cursor[*models.Metric]
-	if metricCursor, err = tx.ListMetricsForTask(experiment.TaskID, filter.Where("system", filter.Eq, false)); err != nil {
+	if metricCursor, err = tx.ListMetricsForTask(experiment.TaskID, filter.Where("is_system", filter.Is, tidal.False)); err != nil {
 		return nil, err
 	}
 	defer metricCursor.CloseRows()
@@ -216,9 +216,14 @@ func (tx *Txn) EvaluationSummary(experimentID ulid.ULID) (summary *models.Evalua
 		return nil, err
 	}
 
-	// List scores for the experiment
-	if summary.Scores, err = tx.ListScoreSummaries(experimentID); err != nil {
-		return nil, err
+	// List scores for each metric
+	summary.MetricScores = make(map[ulid.ULID][]*models.ScoreSummary)
+	for _, metric := range summary.Metrics {
+		var scores []*models.ScoreSummary
+		if scores, err = tx.ListScoreSummaries(metric.ID); err != nil {
+			return nil, err
+		}
+		summary.MetricScores[metric.ID] = scores
 	}
 
 	return summary, nil
