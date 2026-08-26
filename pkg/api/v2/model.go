@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -167,6 +168,24 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	return f
 }
 
+type ModelEnvironmentListQuery struct {
+	paging.PageQuery
+
+	ModelID ulid.ULID `json:"model_id,omitzero" form:"model_id,parser=encoding.TextUnmarshaler"`
+}
+
+func (q *ModelEnvironmentListQuery) Validate() (err error) {
+	if q.ModelID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("model_id"))
+	}
+	return err
+}
+
+type ModelEnvironments struct {
+	Environments []*Environment `json:"environments"`
+	Releases     []*Release     `json:"releases"`
+}
+
 //=============================================================================
 // Model Constructors
 //=============================================================================
@@ -224,6 +243,23 @@ func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 			continue
 		}
 		out.Models = append(out.Models, NewModel(m))
+	}
+
+	return out
+}
+
+func NewModelEnvironments(environments []*models.Environment, releases []*models.Release) *ModelEnvironments {
+	out := &ModelEnvironments{
+		Environments: make([]*Environment, 0, len(environments)),
+		Releases:     make([]*Release, 0, len(releases)),
+	}
+
+	for _, e := range environments {
+		out.Environments = append(out.Environments, NewEnvironment(e))
+	}
+
+	for _, r := range releases {
+		out.Releases = append(out.Releases, NewRelease(r))
 	}
 
 	return out

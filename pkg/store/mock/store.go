@@ -123,6 +123,7 @@ type Store struct {
 	// EnvironmentStore callbacks
 	OnEnsureEnvironment          func() error
 	OnListEnvironments           func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	OnListModelEnvironments      func(ulid.ULID) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment          func(*models.Environment) (sql.Result, error)
 	OnEnvironmentExists          func(sql.NamedArg) (ulid.ULID, error)
 	OnSetDefaultEnvironment      func(sql.NamedArg) error
@@ -327,6 +328,7 @@ type Store struct {
 
 	// ReleaseStore callbacks
 	OnListReleases        func(filter.ListFilter) (tidal.Cursor[*models.Release], error)
+	OnListModelReleases   func(ulid.ULID, *filter.Filter) (tidal.Cursor[*models.Release], error)
 	OnListReleasesForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.Release], error)
 	OnCreateRelease       func(*models.Release) error
 	OnRetrieveRelease     func(ulid.ULID) (*models.Release, error)
