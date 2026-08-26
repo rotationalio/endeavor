@@ -15,6 +15,8 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/model"
+	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 )
 
@@ -100,6 +102,23 @@ func (tx *Txn) ListEnvironments(filter filter.ListFilter) (_ tidal.Cursor[*model
 		return b.ListEnvironments(filter)
 	}
 	return crud.Environments.List(tx.Tx, filter)
+}
+
+var listModelEnvironmentsSQL = fmt.Sprintf(
+	`SELECT %s FROM environments e JOIN releases r ON r.environment_id = e.id JOIN experiments exp ON exp.id = r.experiment_id WHERE exp.model_id = :model_id GROUP BY e.id ORDER BY e.created`,
+	store.FieldList("e", crud.Environments.Fields(model.List)))
+
+func (tx *Txn) ListModelEnvironments(modelID ulid.ULID) (_ tidal.Cursor[*models.Environment], err error) {
+	if b, ok := tx.Tx.(EnvironmentStore); ok {
+		return b.ListModelEnvironments(modelID)
+	}
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(listModelEnvironmentsSQL, sql.Named("model_id", modelID)); err != nil {
+		return nil, err
+	}
+
+	return store.Rows[*models.Environment](tx.Tx, rows), nil
 }
 
 // Helper function to materialize the environments into a list.
@@ -290,6 +309,19 @@ func (s *Store) ListEnvironments(ctx context.Context, filter filter.ListFilter) 
 		return terr
 	})
 	return out, err
+}
+
+func (s *Store) ListModelEnvironments(ctx context.Context, modelID ulid.ULID) (environments []*models.Environment, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		var cursor tidal.Cursor[*models.Environment]
+		if cursor, terr = tx.ListModelEnvironments(modelID); terr != nil {
+			return terr
+		}
+		defer cursor.CloseRows()
+		environments, terr = cursor.List()
+		return terr
+	})
+	return environments, err
 }
 
 func (s *Store) CreateEnvironment(ctx context.Context, environment *models.Environment) error {

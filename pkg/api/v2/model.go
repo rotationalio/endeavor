@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -165,6 +166,19 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	}
 
 	return f
+}
+
+type ModelEnvironmentListQuery struct {
+	paging.PageQuery
+
+	ModelID ulid.ULID `json:"model_id,omitzero" form:"model_id,parser=encoding.TextUnmarshaler"`
+}
+
+func (q *ModelEnvironmentListQuery) Validate() (err error) {
+	if q.ModelID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("model_id"))
+	}
+	return err
 }
 
 //=============================================================================

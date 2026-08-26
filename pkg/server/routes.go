@@ -434,6 +434,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			// Register the ":id" endpoints after the "options"/"governance" endpoints to avoid conflicts.
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.GET("/:id/environments", Handler("api.v2.listModelEnvironments", s.ListModelEnvironments))
 			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
 		}
 		media := v2a.Group("/media")

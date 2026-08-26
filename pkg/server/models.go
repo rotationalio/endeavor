@@ -142,6 +142,39 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 	return nil
 }
 
+// ListModelEnvironments returns the enabled environments for a given model.
+func (s *Server) ListModelEnvironments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		in           *api.ModelEnvironmentListQuery
+		environments []*models.Environment
+		out          *api.EnvironmentList
+	)
+
+	in = &api.ModelEnvironmentListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model environment list query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "invalid model environment list query")
+	}
+
+	if environments, err = s.store.ListModelEnvironments(ctx, in.ModelID); err != nil {
+		return s.ReplyStoreError(err, resource.Environment)
+	}
+
+	out = api.NewEnvironmentList(environments, &in.PageQuery)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "workspace/registry/partials/environments.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
+}
+
 // RetrieveModelUsage returns model usage data for a given model.
 func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (

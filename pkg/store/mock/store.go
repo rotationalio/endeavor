@@ -123,6 +123,7 @@ type Store struct {
 	// EnvironmentStore callbacks
 	OnEnsureEnvironment          func() error
 	OnListEnvironments           func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	OnListModelEnvironments      func(ulid.ULID) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment          func(*models.Environment) (sql.Result, error)
 	OnEnvironmentExists          func(sql.NamedArg) (ulid.ULID, error)
 	OnSetDefaultEnvironment      func(sql.NamedArg) error

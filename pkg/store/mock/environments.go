@@ -17,6 +17,7 @@ import (
 const (
 	EnsureEnvironment          = "EnsureEnvironment"
 	ListEnvironments           = "ListEnvironments"
+	ListModelEnvironments      = "ListModelEnvironments"
 	CreateEnvironment          = "CreateEnvironment"
 	EnvironmentExists          = "EnvironmentExists"
 	SetDefaultEnvironment      = "SetDefaultEnvironment"
@@ -40,6 +41,14 @@ func (s *Store) ListEnvironments(filter filter.ListFilter) (tidal.Cursor[*models
 		return s.OnListEnvironments(filter)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListEnvironments))
+}
+
+func (s *Store) ListModelEnvironments(modelID ulid.ULID) (tidal.Cursor[*models.Environment], error) {
+	if s.OnListModelEnvironments != nil {
+		s.calls[ListModelEnvironments]++
+		return s.OnListModelEnvironments(modelID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListModelEnvironments))
 }
 
 func (s *Store) CreateEnvironment(environment *models.Environment) (sql.Result, error) {
