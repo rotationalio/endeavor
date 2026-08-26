@@ -30,15 +30,25 @@ func (s *oauthSuite) TestClientRoundTripAndSecretRotation() {
 		TokenEndpointAuthMethod: types.TokenEndpointAuthMethodBasic,
 		Scopes:                  []string{"openid"},
 	}
+	grant := storeoauth.GrantRecord{
+		Key: storeoauth.GrantKey{
+			OwnerKind: types.OwnerKindIntegration,
+			OwnerID:   ulid.MakeSecure(),
+			Resource:  "https://resource.example",
+		},
+		OAuthClientID: client.ID,
+		GrantType:     types.GrantTypeAuthorizationCode,
+		Scopes:        []string{"openid"},
+	}
 
 	require.NoError(s.T(), s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		repository := storeoauth.NewRepository(tx.Tx)
 
 		// Create the registration and verify both metadata and secret retrieval.
 		// The first save creates the database row and an encrypted Coffer secret.
-		require.NoError(s.T(), repository.SaveClient(ctx, client, storeoauth.ClientSecretMaterial{
+		require.NoError(s.T(), repository.SaveClientGrant(ctx, client, storeoauth.ClientSecretMaterial{
 			ClientSecret: "first-secret",
-		}))
+		}, grant))
 		loaded, err := repository.LoadClient(ctx, client.Key)
 		require.NoError(s.T(), err)
 		require.Equal(s.T(), client.Key, loaded.Key)
@@ -47,9 +57,9 @@ func (s *oauthSuite) TestClientRoundTripAndSecretRotation() {
 
 		// Updating the same client must replace the secret reference rather than
 		// leaving the old credential reachable.
-		require.NoError(s.T(), repository.SaveClient(ctx, client, storeoauth.ClientSecretMaterial{
+		require.NoError(s.T(), repository.SaveClientGrant(ctx, client, storeoauth.ClientSecretMaterial{
 			ClientSecret: "second-secret",
-		}))
+		}, grant))
 		updated, err := repository.LoadClientByID(ctx, client.ID)
 		require.NoError(s.T(), err)
 		require.NotEqual(s.T(), oldSecret, updated.ClientSecretRef)
@@ -59,7 +69,8 @@ func (s *oauthSuite) TestClientRoundTripAndSecretRotation() {
 
 		// Save without new secret material and verify the current reference is
 		// preserved.
-		require.NoError(s.T(), repository.SaveClient(ctx, *updated, storeoauth.ClientSecretMaterial{}))
+		require.NoError(s.T(), repository.SaveClientGrant(
+			ctx, *updated, storeoauth.ClientSecretMaterial{}, grant))
 		preserved, err := repository.LoadClientByID(ctx, client.ID)
 		require.NoError(s.T(), err)
 		require.Equal(s.T(), updated.ClientSecretRef, preserved.ClientSecretRef)
@@ -67,6 +78,7 @@ func (s *oauthSuite) TestClientRoundTripAndSecretRotation() {
 
 		// Delete the registration and verify its final secret is removed.
 		// Deleting the client removes its final secret reference as well.
+		require.NoError(s.T(), repository.DeleteGrant(ctx, grant.Key))
 		require.NoError(s.T(), repository.DeleteClient(ctx, client.Key))
 		_, err = repository.LoadClient(ctx, client.Key)
 		require.ErrorIs(s.T(), err, errors.ErrNotFound)

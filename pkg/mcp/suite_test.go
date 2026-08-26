@@ -147,6 +147,11 @@ func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner, string) (*ht
 	return m.client, nil
 }
 
+// Wraps the supplied client with the production challenge observer.
+func (m *oauthTestManager) NewProtectedResourceProbe(client *http.Client) *oauth.ProtectedResourceProbe {
+	return oauth.NewProtectedResourceProbe(client)
+}
+
 //=============================================================================
 // OAuth Test Storage
 //=============================================================================
@@ -154,7 +159,8 @@ func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner, string) (*ht
 // In-memory storage fake that records the integration auth type.
 type oauthTestStorage struct {
 	*resolverStorage
-	authType auth.Type
+	authType    auth.Type
+	integration *models.Integration
 }
 
 func newOAuthTestStorage() *oauthTestStorage {
@@ -164,6 +170,11 @@ func newOAuthTestStorage() *oauthTestStorage {
 func (s *oauthTestStorage) SetIntegrationAuthType(_ context.Context, _ ulid.ULID, authType auth.Type) error {
 	s.authType = authType
 	return nil
+}
+
+// Returns the integration used by manual OAuth configuration tests.
+func (s *oauthTestStorage) RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error) {
+	return s.integration, nil
 }
 
 //=============================================================================

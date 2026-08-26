@@ -44,9 +44,16 @@ func (s *Storage) LoadClientByID(ctx context.Context, id ulid.ULID) (out *storeo
 	return out, err
 }
 
-func (s *Storage) SaveClient(ctx context.Context, client storeoauth.ClientRecord, secret storeoauth.ClientSecretMaterial) error {
+// Commits client, secret, grant, token invalidation, and flow invalidation
+// through one root-store transaction.
+func (s *Storage) SaveClientGrant(
+	ctx context.Context,
+	client storeoauth.ClientRecord,
+	secret storeoauth.ClientSecretMaterial,
+	grant storeoauth.GrantRecord,
+) error {
 	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
-		return storeoauth.NewRepository(tx.Tx).SaveClient(ctx, client, secret)
+		return storeoauth.NewRepository(tx.Tx).SaveClientGrant(ctx, client, secret, grant)
 	})
 }
 
@@ -72,21 +79,31 @@ func (s *Storage) LoadGrant(ctx context.Context, key storeoauth.GrantKey) (out *
 	return out, err
 }
 
-func (s *Storage) SaveGrant(ctx context.Context, grant storeoauth.GrantRecord) error {
-	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
-		return storeoauth.NewRepository(tx.Tx).SaveGrant(ctx, grant)
-	})
-}
-
 func (s *Storage) DeleteGrant(ctx context.Context, key storeoauth.GrantKey) error {
 	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
 		return storeoauth.NewRepository(tx.Tx).DeleteGrant(ctx, key)
 	})
 }
 
+// Removes one grant and invalidates its pending flows in the same root-store
+// transaction while retaining the reusable client.
+func (s *Storage) DeleteGrantConfiguration(ctx context.Context, key storeoauth.GrantKey) error {
+	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
+		return storeoauth.NewRepository(tx.Tx).DeleteGrantConfiguration(ctx, key)
+	})
+}
+
 func (s *Storage) SaveGrantToken(ctx context.Context, key storeoauth.GrantKey, token *oauth2.Token) error {
 	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
 		return storeoauth.NewRepository(tx.Tx).SaveGrantToken(ctx, key, token)
+	})
+}
+
+// Clears an unusable token and its encrypted material in one root-store
+// transaction.
+func (s *Storage) ClearGrantToken(ctx context.Context, key storeoauth.GrantKey) error {
+	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
+		return storeoauth.NewRepository(tx.Tx).ClearGrantToken(ctx, key)
 	})
 }
 

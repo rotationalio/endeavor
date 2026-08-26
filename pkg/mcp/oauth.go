@@ -3,65 +3,29 @@ package mcp
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
 )
 
 // Connects with the persisted authentication method. Unknown and anonymous
 // integrations receive one probe before their authentication method is known.
 func (g *Gateway) discoverCatalog(ctx context.Context, integration *models.Integration) (*catalog.Snapshot, error) {
-	connection := ConnectionConfig{
-		IntegrationID: integration.ID,
-		Endpoint:      integration.Endpoint.String,
-	}
-	httpClient, err := integrationHTTPClient(ctx, integration, g.oauth)
+	protected, snapshot, discoverErr, err := g.probeProtectedResource(ctx, integration)
 	if err != nil {
 		return nil, err
 	}
-
-	if integration.AuthType != auth.TypeUnknown && integration.AuthType != auth.TypeNone {
-		client, err := NewClient(ctx, connection, httpClient)
-		if err != nil {
-			return nil, err
-		}
-		return client.DiscoverCatalog(ctx)
-	}
-
-	probe := oauth.NewProtectedResourceProbe(httpClient)
-	client, err := NewClient(ctx, connection, probe.Client())
-	if err != nil {
-		return nil, err
-	}
-
-	snapshot, discoverErr := client.DiscoverCatalog(ctx)
-	if discoverErr == nil {
-		return snapshot, nil
-	}
-
-	protected, found, err := probe.Challenge(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !found {
-		return nil, discoverErr
+	if protected == nil {
+		return snapshot, discoverErr
 	}
 	if g.oauth == nil {
 		return nil, ErrOAuthUnavailable
 	}
-
-	configErr := g.oauth.Configure(ctx, oauth.Owner{
-		Kind: oauth.OwnerKindIntegration,
-		ID:   integration.ID,
-	}, oauth.ClientConfig{
-		Issuer:       protected.Issuer,
-		RedirectURL:  g.redirectURL,
-		Resource:     protected.Resource,
-		Scopes:       append([]string(nil), protected.Scopes...),
-		Registration: oauth.RegistrationTypeDynamic,
-	})
+	configErr := g.configureOAuth(ctx, integration, protected, nil)
 	if configErr != nil && oauth.ActionFor(configErr) != oauth.ActionRegistration {
 		return nil, configErr
 	}
@@ -76,4 +40,111 @@ func (g *Gateway) discoverCatalog(ctx context.Context, integration *models.Integ
 		return nil, configErr
 	}
 	return nil, ErrOAuthRequired
+}
+
+// Configures explicit manual credentials against provider details derived from
+// the integration's protected-resource challenge.
+func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
+	integrationID ulid.ULID,
+	credentials oauth.ClientCredentials,
+) error {
+	integration, err := g.storage.RetrieveIntegration(ctx, integrationID)
+	if err != nil {
+		return err
+	}
+
+	probeIntegration := *integration
+	probeIntegration.AuthType = auth.TypeUnknown
+	protected, _, discoverErr, err := g.probeProtectedResource(ctx, &probeIntegration)
+	if err != nil {
+		return err
+	}
+
+	if protected == nil {
+		if discoverErr == nil {
+			return fmt.Errorf("mcp: integration does not advertise OAuth")
+		}
+		return discoverErr
+	}
+
+	if err = g.configureOAuth(ctx, integration, protected, &credentials); err != nil {
+		return err
+	}
+	return g.storage.SetIntegrationAuthType(ctx, integration.ID, auth.TypeOAuth2Token)
+}
+
+// Applies provider-derived configuration with either dynamic registration or
+// an explicit manual client identity.
+func (g *Gateway) configureOAuth(
+	ctx context.Context,
+	integration *models.Integration,
+	protected *oauth.ProtectedResource,
+	credentials *oauth.ClientCredentials,
+) error {
+	registration := oauth.RegistrationTypeDynamic
+	if credentials != nil {
+		registration = oauth.RegistrationTypeManual
+	}
+
+	if g.oauth == nil {
+		return ErrOAuthUnavailable
+	}
+
+	return g.oauth.Configure(ctx, oauth.Owner{
+		Kind: oauth.OwnerKindIntegration,
+		ID:   integration.ID,
+	}, oauth.ClientConfig{
+		Issuer:       protected.Issuer,
+		Credentials:  credentials,
+		RedirectURL:  g.redirectURL,
+		Resource:     protected.Resource,
+		Scopes:       append([]string(nil), protected.Scopes...),
+		Registration: registration,
+	})
+}
+
+// Runs one anonymous catalog request and returns any validated Bearer
+// challenge without configuring a client.
+func (g *Gateway) probeProtectedResource(
+	ctx context.Context,
+	integration *models.Integration,
+) (protected *oauth.ProtectedResource, snapshot *catalog.Snapshot, discoverErr error, err error) {
+	connection := ConnectionConfig{
+		IntegrationID: integration.ID,
+		Endpoint:      integration.Endpoint.String,
+	}
+
+	httpClient, err := integrationHTTPClient(ctx, integration, g.oauth)
+	if err == nil && integration.AuthType != auth.TypeUnknown && integration.AuthType != auth.TypeNone {
+		client, clientErr := NewClient(ctx, connection, httpClient)
+		if clientErr != nil {
+			return nil, nil, nil, clientErr
+		}
+		snapshot, discoverErr = client.DiscoverCatalog(ctx)
+		return nil, snapshot, discoverErr, nil
+	}
+
+	probe := oauth.NewProtectedResourceProbe(http.DefaultClient)
+	if g.oauth != nil {
+		probe = g.oauth.NewProtectedResourceProbe(http.DefaultClient)
+	}
+	client, err := NewClient(ctx, connection, probe.Client())
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	snapshot, discoverErr = client.DiscoverCatalog(ctx)
+	if discoverErr == nil {
+		return nil, snapshot, nil, nil
+	}
+
+	var found bool
+	protected, found, err = probe.Challenge(ctx)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if !found {
+		return nil, nil, discoverErr, nil
+	}
+	return protected, nil, discoverErr, nil
 }

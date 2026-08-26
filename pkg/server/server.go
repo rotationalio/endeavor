@@ -143,7 +143,7 @@ func New() (s *Server, err error) {
 
 	// Initialize OAuth first so protected integration clients can use the
 	// package-owned durable FlowManager.
-	if err = oauth.Initialize(oauthstore.New(s.store)); err != nil {
+	if err = oauth.Initialize(oauthstore.New(s.store), s.conf.Origin); err != nil {
 		return nil, fmt.Errorf("oauth init: %w", err)
 	}
 	manager, err := oauth.Must()

@@ -17,8 +17,6 @@ var ErrNotInitialized = errors.New("oauth: flow manager is not initialized")
 //
 // NOTE: [oauth.Persistence] embeds both [oauth.Storage] and [oauth.FlowStore],
 // so the package passes the same durable adapter to both parts of [FlowManager].
-// [NewFlowManager] still accepts the two separate interfaces for isolated
-// construction and tests.
 type Persistence interface {
 	store.Storage
 	store.FlowStore
@@ -29,8 +27,9 @@ var (
 	manager   *FlowManager
 )
 
-// Initialize installs the process-wide OAuth FlowManager.
-func Initialize(persistence Persistence) (err error) {
+// Installs the process-wide runtime using trusted persistence and origin
+// configuration.
+func Initialize(persistence Persistence, origin string) (err error) {
 	ctx, _, end := teltrace.StartSpan(context.Background(), tracer, "oauth.initialize")
 	defer func() { end("OAuth runtime initialized", err) }()
 
@@ -39,7 +38,7 @@ func Initialize(persistence Persistence) (err error) {
 	}
 
 	managerMu.Lock()
-	manager = NewFlowManager(persistence, persistence)
+	manager = newFlowManager(persistence, persistence, origin)
 	managerMu.Unlock()
 
 	rlog.InfoAttrs(ctx, "OAuth runtime initialized")
