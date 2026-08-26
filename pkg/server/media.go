@@ -149,7 +149,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	media.FileSize = in.File.Size
 	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
 		media.ContentType = hmedia.DetectType(fileHead.Bytes())
-		// Certain media types such as MP4 and STL show up as Application rather than Audio and Model respectively
+		// Certain media types such as MP4 and STL show up as Application rather than Video and Model respectively
 		if media.ContentType == hmedia.ApplicationOctetStream {
 			media.ContentType = hmedia.TypeByExtension(in.File.Filename)
 		}
