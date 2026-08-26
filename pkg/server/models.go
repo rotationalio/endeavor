@@ -148,7 +148,8 @@ func (s *Server) ListModelEnvironments(ctx context.Context, c *gin.Context) (her
 		err          error
 		in           *api.ModelEnvironmentListQuery
 		environments []*models.Environment
-		out          *api.EnvironmentList
+		releases     []*models.Release
+		out          *api.ModelEnvironments
 	)
 
 	in = &api.ModelEnvironmentListQuery{}
@@ -160,18 +161,34 @@ func (s *Server) ListModelEnvironments(ctx context.Context, c *gin.Context) (her
 		return api.Error(http.StatusBadRequest, err, "invalid model environment list query")
 	}
 
-	if environments, err = s.store.ListModelEnvironments(ctx, in.ModelID); err != nil {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		var envCursor tidal.Cursor[*models.Environment]
+		if envCursor, err = tx.ListModelEnvironments(in.ModelID); err != nil {
+			return err
+		}
+		defer envCursor.CloseRows()
+
+		if environments, err = envCursor.List(); err != nil {
+			return err
+		}
+
+		var releaseCursor tidal.Cursor[*models.Release]
+		if releaseCursor, err = tx.ListModelReleases(in.ModelID, filter.New()); err != nil {
+			return err
+		}
+		defer releaseCursor.CloseRows()
+
+		if releases, err = releaseCursor.List(); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
 		return s.ReplyStoreError(err, resource.Environment)
 	}
 
-	out = api.NewEnvironmentList(environments, &in.PageQuery)
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "workspace/registry/partials/environments.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	out = api.NewModelEnvironments(environments, releases)
+	c.HTML(http.StatusOK, "workspace/registry/partials/environments.html", scene.New(c).WithAPIData(out))
 	return nil
 }
 

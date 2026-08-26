@@ -181,6 +181,11 @@ func (q *ModelEnvironmentListQuery) Validate() (err error) {
 	return err
 }
 
+type ModelEnvironments struct {
+	Environments []*Environment `json:"environments"`
+	Releases     []*Release     `json:"releases"`
+}
+
 //=============================================================================
 // Model Constructors
 //=============================================================================
@@ -238,6 +243,23 @@ func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 			continue
 		}
 		out.Models = append(out.Models, NewModel(m))
+	}
+
+	return out
+}
+
+func NewModelEnvironments(environments []*models.Environment, releases []*models.Release) *ModelEnvironments {
+	out := &ModelEnvironments{
+		Environments: make([]*Environment, 0, len(environments)),
+		Releases:     make([]*Release, 0, len(releases)),
+	}
+
+	for _, e := range environments {
+		out.Environments = append(out.Environments, NewEnvironment(e))
+	}
+
+	for _, r := range releases {
+		out.Releases = append(out.Releases, NewRelease(r))
 	}
 
 	return out

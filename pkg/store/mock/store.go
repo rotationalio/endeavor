@@ -328,6 +328,7 @@ type Store struct {
 
 	// ReleaseStore callbacks
 	OnListReleases        func(filter.ListFilter) (tidal.Cursor[*models.Release], error)
+	OnListModelReleases   func(ulid.ULID, *filter.Filter) (tidal.Cursor[*models.Release], error)
 	OnListReleasesForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.Release], error)
 	OnCreateRelease       func(*models.Release) error
 	OnRetrieveRelease     func(ulid.ULID) (*models.Release, error)

@@ -137,7 +137,7 @@ func (s *storeSuite) TestListModelEnvironments() {
 
 	// Create some environments.
 	environments := make([]*models.Environment, 0)
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		environment := suite.NewEnvironment()
 		require.NoError(s.T(), s.Store.CreateEnvironment(ctx, environment))
 		environments = append(environments, environment)
@@ -145,7 +145,7 @@ func (s *storeSuite) TestListModelEnvironments() {
 
 	// Create some experiments for the model.
 	experiments := make([]*models.Experiment, 0)
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		experiment := suite.NewExperiment()
 		experiment.ModelID = ulid.NullULID{ULID: model.ID, Valid: true}
 		require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
