@@ -11,15 +11,18 @@
 <p class="fs-4 text-muted">Upload and manage media used across your agents</p>
 <div class="row">
   <div class="col-12">
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters">
-      <button type="button" class="btn btn-outline-secondary">All</button>
-      <button type="button" class="btn btn-outline-secondary">Code</button>
-      <button type="button" class="btn btn-outline-secondary">Spreadsheet</button>
-      <button type="button" class="btn btn-outline-secondary">Image</button>
-      <button type="button" class="btn btn-outline-secondary">Document</button>
-      <button type="button" class="btn btn-outline-secondary">Audio</button>
-      <button type="button" class="btn btn-outline-secondary">Video</button>
-      <button type="button" class="btn btn-outline-secondary">Archive</button>
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters"
+      hx-target="#media-list" hx-swap="innerHTML">
+      <!-- Not including Example, Haptics, Message, and Multipart -->
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media">All</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=application">Application</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=audio">Audio</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=font">Font</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=image">Image</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=model">Model</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=text">Text</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=video">Video</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media?content_type=unknown">Unknown</button>
     </div>
     <div class="card">
       <div id="media-list" class="card-body" hx-get="/v2/media"

@@ -70,8 +70,8 @@ type MediaList struct {
 // MediaListQuery binds list query parameters for media.
 type MediaListQuery struct {
 	paging.PageQuery
-	ContentType media.Type `json:"content_type,omitempty"`
-	CreatedBy   ulid.ULID  `json:"created_by,omitempty"`
+	ContentType media.Type `form:"content_type" json:"content_type,omitempty"`
+	CreatedBy   ulid.ULID  `form:"created_by" json:"created_by,omitempty"`
 }
 
 // MediaSearchQuery extends a MediaListQuery with a text search query.

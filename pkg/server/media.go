@@ -58,7 +58,7 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		// Create a filter from the query parameters.
 		queryFilter = in.Filter(DefaultListOrder)
 		if in.ContentType != "" {
-			queryFilter.And("content_type", filter.Eq, in.ContentType)
+			queryFilter.And("content_type", filter.Like, string(in.ContentType)+"/%")
 		}
 		if !in.CreatedBy.IsZero() {
 			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
@@ -149,6 +149,10 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	media.FileSize = in.File.Size
 	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
 		media.ContentType = hmedia.DetectType(fileHead.Bytes())
+		// Certain media types such as MP4 and STL show up as Application rather than Audio and Model respectively
+		if media.ContentType == hmedia.ApplicationOctetStream {
+			media.ContentType = hmedia.TypeByExtension(in.File.Filename)
+		}
 	}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
