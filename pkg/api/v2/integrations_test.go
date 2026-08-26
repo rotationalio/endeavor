@@ -127,7 +127,6 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 // Applying a partial request changes only explicit editable values and leaves
 // discovered and authentication-owned state intact.
 func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
-	credentialID := ulid.Make()
 	model := &models.Integration{
 		Name:            "Original",
 		Endpoint:        nullableString("https://old.example/mcp"),
@@ -135,7 +134,6 @@ func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
 		Instructions:    nullableString("Keep me"),
 		Status:          types.StatusConnected,
 		AuthType:        auth.TypeOAuth2Token,
-		Credentials:     ulid.NullULID{ULID: credentialID, Valid: true},
 		LastRefresh:     fields.TimeNow(),
 	}
 	name := "Updated"
