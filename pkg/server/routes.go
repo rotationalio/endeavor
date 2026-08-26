@@ -206,7 +206,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			evaluations := studio.Group("/evaluations")
 			{
-				evaluations.GET("", s.EvaluationsPage)
+				evaluations.GET("", Handler("ui.evaluationsPage", s.EvaluationsPage))
 			}
 
 			generations := studio.Group("/generations")
@@ -538,8 +538,9 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 
-			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
+			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments(experimentsListTemplate)))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
+			tasks.GET("/:id/experiments/options", htmx.Only, Handler("api.v2.listTaskExperimentsOptions", s.ListExperiments(experimentsOptionsTemplate)))
 
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))
