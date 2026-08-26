@@ -1,0 +1,39 @@
+<!--
+  File: workspace/tools/forms/oauth.html
+  Endpoint: PATCH /v2/integrations/:id
+  Role: HTMX modal form for registering or replacing an OAuth client.
+
+  This form is loaded into #editModalContent by the OAuth controls in
+  components/oauth.html. A successful save emits integration-updated so the
+  detail loader can render the new OAuth state.
+-->
+{{ with .IntegrationDetail }}
+<div class="modal-header">
+  <div>
+    <h3 class="modal-title" id="editModalLabel">OAuth client</h3>
+    <p class="mb-0">Register or replace the OAuth client used by this integration.</p>
+  </div>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <!-- The modal stays in place while the shared form handler processes JSON. -->
+  <form id="integrationOAuthForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
+    hx-validate="true" data-bs-backdrop="static">
+    <p class="error text-danger mt-1" data-error></p>
+    <div class="mb-3">
+      <label for="integration-oauth-client-id" class="form-label fw-semibold">Client ID<span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="integration-oauth-client-id" name="credentials.clientId"
+        autocomplete="off" required>
+    </div>
+    <div class="mb-3">
+      <label for="integration-oauth-client-secret" class="form-label fw-semibold">Client secret</label>
+      <input type="password" class="form-control" id="integration-oauth-client-secret" name="credentials.clientSecret"
+        autocomplete="new-password">
+      <div class="form-text">Leave blank for a public OAuth client.</div>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save OAuth client</button>
+    </div>
+  </form>
+</div>
+{{ end }}

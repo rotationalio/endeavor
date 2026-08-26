@@ -107,6 +107,29 @@ func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 }
 
+// A manual OAuth update returns a typed configuration error when the remote
+// server responds with 401 but does not advertise protected-resource metadata.
+func TestGatewayManualOAuthRequiresProtectedResourceMetadata(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(server.Close)
+
+	integration := oauthTestIntegration(server.URL)
+	storage := newOAuthTestStorage()
+	storage.integration = integration
+	manager := &oauthTestManager{}
+	gateway := &Gateway{storage: storage, oauth: manager}
+
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, oauth.ClientCredentials{
+		ClientID: "manual-client",
+	})
+
+	require.ErrorIs(t, err, ErrOAuthMetadataMissing)
+	require.Zero(t, manager.configureCalls)
+	require.Equal(t, auth.TypeUnknown, storage.authType)
+}
+
 // A non-OAuth authorization failure remains an MCP error and does not classify
 // the integration as OAuth-backed.
 func TestGatewayDiscoverCatalogPreservesNonOAuthFailure(t *testing.T) {

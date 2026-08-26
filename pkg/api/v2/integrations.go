@@ -5,6 +5,7 @@ package api
 import (
 	"database/sql"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -29,6 +30,7 @@ type Integration struct {
 	ServerInfo      map[string]any `json:"serverInfo,omitempty"`
 	Instructions    string         `json:"instructions,omitempty"`
 	Status          types.Status   `json:"status"`
+	OAuthConfigured bool           `json:"oauthConfigured"`
 	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
 	Resources       []*MCPResource `json:"resources,omitempty"`
 	Tools           []*MCPTool     `json:"tools,omitempty"`
@@ -265,6 +267,17 @@ func (r *IntegrationRequest) Merge(model *models.Integration) {
 	}
 }
 
+// Model creates a new integration from the request-only fields. Discovery,
+// authentication, and lifecycle state are initialized by the backend.
+func (r *IntegrationRequest) Model() (*models.Integration, error) {
+	if r == nil {
+		return nil, errors.MissingField("integration")
+	}
+	model := &models.Integration{}
+	r.Merge(model)
+	return model, nil
+}
+
 //=============================================================================
 // Integration Validation
 //=============================================================================
@@ -298,8 +311,32 @@ func (r *IntegrationRequest) Validate() (err error) {
 	if r.Endpoint != nil && strings.TrimSpace(*r.Endpoint) == "" {
 		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
+	if r.Endpoint != nil {
+		endpoint := strings.TrimSpace(*r.Endpoint)
+		parsed, parseErr := url.Parse(endpoint)
+		if endpoint != "" && (parseErr != nil || parsed.Host == "" ||
+			(parsed.Scheme != "http" && parsed.Scheme != "https")) {
+			err = errors.ValidationError(err, errors.IncorrectField("endpoint", "must be a valid HTTP or HTTPS URL"))
+		}
+	}
 	if r.Credentials != nil && strings.TrimSpace(r.Credentials.ClientID) == "" {
 		err = errors.ValidationError(err, errors.MissingField("credentials.clientId"))
+	}
+	return err
+}
+
+// ValidateCreate applies the required fields for a new integration while
+// retaining Validate's pointer-aware partial-update behavior.
+func (r *IntegrationRequest) ValidateCreate() (err error) {
+	if r == nil {
+		return errors.MissingField("integration")
+	}
+	err = r.Validate()
+	if r.Name == nil {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if r.Endpoint == nil {
+		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
 	return err
 }

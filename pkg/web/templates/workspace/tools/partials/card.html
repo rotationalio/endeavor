@@ -1,9 +1,20 @@
+<!--
+  File: workspace/tools/partials/card.html
+  Endpoint: GET /v2/integrations/card
+  Role: Capability-selection fragment for experiment forms.
+
+  This fragment is requested by partials/options.html when the user selects
+  an integration. It replaces #integrationCardList and shows the selected
+  server's status plus the tools that can be added to the experiment.
+-->
 {{ $selectedTools := .SelectedTools }}
 {{ $allToolsSelected := .AllToolsSelected }}
 
 {{ with .IntegrationDetail }}
+<!-- The card is rendered only when the requested integration was found. -->
 <div class="card border shadow-none mb-3 mcpServerCard">
   <div class="card-body">
+    <!-- Show the selected server identity and its current connection status. -->
     <div class="mb-3">
       <div class="d-flex justify-content-between align-items-center">
         <div>
@@ -20,16 +31,19 @@
       <!-- Tools -->
       <div>
         {{ if .Tools }}
+        <!-- The heading explains that these checkboxes control experiment access. -->
         <div class="mb-3">
           <h4 class="h4 mb-0">Tools</h4>
           <p class="text-muted">Select the tools you want to make available to your experiment</p>
         </div>
+        <!-- Select-all state is calculated by the server from existing selections. -->
         <div class="row g-2">
           <div class="mb-2">
             <input type="checkbox" id="selectAllTools" {{ if $allToolsSelected }} checked {{ end }}
               class="allTools form-check-input">
             <label for="selectAllTools" class="form-check-label fs-5">Select All Tools</label>
           </div>
+          <!-- Each tool preserves its existing selection when editing an experiment. -->
           {{ range .Tools }}
           <div class="col-12 col-md-3">
             <div class="form-check d-flex align-items-center gap-2">

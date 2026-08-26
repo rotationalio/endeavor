@@ -44,7 +44,6 @@ var EntrySourcePaths = []string{
 	"js/studio/sidebar.js",
 	"js/workspace/tools/connectServer.js",
 	"js/workspace/tools/index.js",
-	"js/workspace/tools/detail.js",
 	"js/workspace/media/index.js",
 	"js/workspace/registry/index.js",
 	"js/workspace/governance/index.js",

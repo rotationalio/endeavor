@@ -1,4 +1,14 @@
+<!--
+  File: workspace/tools/index.html
+  Route: /tools/
+  Role: Full-page workspace shell for the integrations list.
+
+  The workspace layout supplies the sidebar, navigation, and footer. The
+  integration list itself is loaded into the HTMX container below from
+  /v2/integrations and is rendered by partials/list.html.
+-->
 {{ define "datatablesStyles" }}
+<!-- The list partial uses DataTables for its table behavior. -->
 <link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
 {{ end }}
 
@@ -11,6 +21,11 @@
       <p class="fs-4 text-muted">Manage workspace tools and integrations for agent development</p>
     </div>
   </div>
+  <!--
+    Load the list on page load and refresh it after integration changes.
+    The response replaces this container's contents, so the page shell stays
+    in place while the table is rebuilt.
+  -->
   <div hx-get="/v2/integrations" hx-trigger="load, integration-created from:body, integration-updated from:body, integration-deleted from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
@@ -22,6 +37,7 @@
 {{ end }}
 
 {{ define "appcode" }}
+<!-- DataTables and the page-specific initializer enhance partials/list.html. -->
 <script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
 <script src='{{ static "/js/workspace/tools/index.js" }}' type="module"></script>
 {{ end }}

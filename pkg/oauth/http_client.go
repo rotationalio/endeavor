@@ -25,22 +25,20 @@ func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource stri
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.http_client", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
 		attribute.String("oauth.owner_id", owner.ID.String()),
-		attribute.String("oauth.resource", resource),
 	))
 	defer func() { end("Authenticated OAuth HTTP client created", err) }()
 
 	// Phase 1: load the grant, token, client registration, and secret needed
 	// to build the authenticated transport.
-	key := store.GrantKey{
-		OwnerKind: owner.Kind,
-		OwnerID:   owner.ID,
-		Resource:  resource,
-	}
-
-	grant, err := m.storage.LoadGrant(ctx, key)
+	grant, err := m.storage.LoadOwnerGrant(ctx, owner.Kind, owner.ID)
 	if err != nil {
 		return nil, err
 	}
+	if grant == nil || grant.Key.Resource == "" {
+		return nil, errors.ErrOAuthConfig
+	}
+	key := grant.Key
+	resource = key.Resource
 	if !grant.TokenRef.Valid {
 		return nil, errors.ErrOAuthTokenRequired
 	}

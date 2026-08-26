@@ -99,6 +99,13 @@ func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out 
 	if out, err = api.NewIntegrationList(integrations, paging.NewPage(&in.PageQuery)); err != nil {
 		return nil, api.Error(http.StatusInternalServerError, err, "could not process integration list request")
 	}
+	if s.oauth != nil {
+		for _, integration := range out.Integrations {
+			if herr := s.setOAuthConfigured(ctx, integration.ID, integration); herr != nil {
+				return nil, herr
+			}
+		}
+	}
 
 	return out, nil
 }
@@ -106,17 +113,17 @@ func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out 
 func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err         error
-		in          *api.Integration
+		in          *api.IntegrationRequest
 		integration *models.Integration
 		out         *api.Integration
 	)
 
-	in = &api.Integration{}
+	in = &api.IntegrationRequest{}
 	if err = c.BindJSON(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse integration data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
+	if err = in.ValidateCreate(); err != nil {
 		return api.Error(http.StatusUnprocessableEntity, err, "")
 	}
 
@@ -131,24 +138,32 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 		return s.ReplyStoreError(err, resource.Integration)
 	}
 
-	if _, err = daikon.Enqueue(
-		teltrace.DetachContextForAsync(ctx),
-		&refresh.IntegrationRefreshTask{IntegrationID: integration.ID},
-	); err != nil {
-		rlog.WarnAttrs(ctx, "could not queue integration refresh task after creating the integration",
-			slog.Any("err", err),
-			slog.String("integration_id", integration.ID.String()),
-		)
+	if in.Credentials != nil {
+		err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
+			ClientID:     in.Credentials.ClientID,
+			ClientSecret: in.Credentials.ClientSecret,
+		})
+		if err != nil {
+			if statusErr := s.store.UpdateIntegrationStatus(ctx, integration.ID, types.StatusRegRequired); statusErr != nil {
+				return s.ReplyStoreError(statusErr, resource.Integration)
+			}
+			integration.Status = types.StatusRegRequired
+		} else {
+			integration.AuthType = auth.TypeOAuth2Token
+		}
+	}
 
-		teltrace.AddSpanEvent(ctx, "api.integration_refresh.queue_failed",
-			attrs.ULID(resource.Integration, integration.ID),
-			attrs.String("api.operation", "createIntegration"),
-		)
-		return api.Error(http.StatusInternalServerError, err, "could not refresh integration")
+	if in.Credentials == nil || integration.Status != types.StatusRegRequired {
+		if herr := s.enqueueIntegrationRefresh(ctx, integration.ID, "createIntegration"); herr != nil {
+			return herr
+		}
 	}
 
 	if out, err = api.NewIntegration(integration); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process created integration")
+	}
+	if herr := s.setOAuthConfigured(ctx, integration.ID, out); herr != nil {
+		return herr
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -166,15 +181,18 @@ func (s *Server) RetrieveIntegration(ctx context.Context, c *gin.Context) *error
 		return herr
 	}
 
-	out, herr := s.retrieveIntegration(ctx, c, id)
+	out, herr := s.retrieveIntegration(ctx, c, id, false)
 	if herr != nil {
 		return herr
 	}
+	if out == nil {
+		return nil
+	}
 
-	// Pass the OAuth complete flag to the template, if it is set, so we avoid
-	// showing the login button while we refresh the integration in the background.
+	// Pass the polling interval to the detail template based on the current
+	// integration status.
 	data := scene.New(c).WithAPIData(out)
-	data["OAuthComplete"] = c.Query("oauth") == "complete"
+	data["StatusPollingIntervalSeconds"] = int64(integrationStatusPollingInterval(out.Status) / time.Second)
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -185,13 +203,25 @@ func (s *Server) RetrieveIntegration(ctx context.Context, c *gin.Context) *error
 	return nil
 }
 
+// IntegrationStatus renders the lightweight HTMX-only status fragment for an
+// integration without exposing a view selector on the API route.
+func (s *Server) IntegrationStatus(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	id, herr := ParseULID(c, "id")
+	if herr != nil {
+		return herr
+	}
+
+	_, herr = s.retrieveIntegration(ctx, c, id, true)
+	return herr
+}
+
 func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	id, err := ulid.Parse(c.Query("available_capabilities.integration"))
 	if err != nil {
 		return api.Error(http.StatusNotFound, err, "integration not found")
 	}
 
-	out, herr := s.retrieveIntegration(ctx, c, id)
+	out, herr := s.retrieveIntegration(ctx, c, id, false)
 	if herr != nil {
 		return herr
 	}
@@ -233,7 +263,9 @@ func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) *errors.HT
 	return nil
 }
 
-func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id ulid.ULID) (out *api.Integration, _ *errors.HTTPError) {
+// Retrieves an integration by ID. If statusOnly is true, the capability catalog
+// is not loaded and only the integration metadata is returned.
+func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id ulid.ULID, statusOnly bool) (out *api.Integration, _ *errors.HTTPError) {
 	var (
 		err          error
 		storeErrName = resource.Integration
@@ -243,10 +275,22 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 		tools        []*models.MCPTool
 	)
 
+	// Modals.
+	modal := c.Query("modal")
+	isDelete := modal == "delete"
+	isEdit := modal == "edit" || modal == "oauth" // both of these are edit modals.
+	isModal := isDelete || isEdit
+
 	err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
 		if integration, terr = tx.RetrieveIntegration(id); terr != nil {
 			storeErrName = resource.Integration
 			return terr
+		}
+
+		// The status polling view and modals only need the integration row,
+		// not all of the associated prompts, resources, and tools.
+		if statusOnly || isModal {
+			return nil
 		}
 
 		capabilityFilter := filter.Where("integration_id", filter.Eq, integration.ID)
@@ -297,7 +341,8 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 		return nil, s.ReplyStoreError(err, storeErrName)
 	}
 
-	if modal := c.Query("modal"); modal != "" && modal == "delete" {
+	// For the delete modal, show the delete confirmation dialog now.
+	if isDelete {
 		c.HTML(http.StatusOK, "components/modals/delete.html",
 			scene.New(c).WithResource(
 				resource.Integration,
@@ -307,6 +352,53 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 		)
 		return nil, nil
 	}
+
+	// For the edit modals, show the edit form now.
+	if isEdit {
+		if out, err = api.NewIntegration(integration); err != nil {
+			return nil, api.Error(http.StatusInternalServerError, err, "could not process integration data")
+		}
+		if herr := s.setOAuthConfigured(ctx, integration.ID, out); herr != nil {
+			return nil, herr
+		}
+		templateName := "workspace/tools/forms/edit.html"
+		if modal == "oauth" {
+			templateName = "workspace/tools/forms/oauth.html"
+		}
+		c.HTML(http.StatusOK, templateName, scene.New(c).WithAPIData(out))
+		return nil, nil
+	}
+
+	// For the status polling view hydrate extra data.
+	if statusOnly {
+		// Load the integration metadata, set the OAuth configuration boolean,
+		// and if the integration was recently refreshed send an
+		// 'integration-synced' event so the detail loader can refresh once.
+		// Also provide the current polling interval to the status fragment.
+
+		if out, err = api.NewIntegration(integration); err != nil {
+			return nil, api.Error(http.StatusInternalServerError, err, "could not process integration status")
+		}
+
+		if herr := s.setOAuthConfigured(ctx, integration.ID, out); herr != nil {
+			return nil, herr
+		}
+
+		if !integration.LastRefresh.IsZero() {
+			age := time.Since(integration.LastRefresh.Time())
+			if age >= 0 && age <= integrationStatusPollingInterval(out.Status)+integrationSyncEventGrace {
+				c.Header(htmx.HXTrigger, "integration-synced")
+			}
+		}
+
+		data := scene.New(c).WithAPIData(out)
+		data["StatusPollingIntervalSeconds"] = int64(integrationStatusPollingInterval(out.Status) / time.Second)
+		c.HTML(http.StatusOK, "workspace/tools/components/status.html", data)
+		return nil, nil
+	}
+
+	// Hydrate the integration with prompts, resources, and tools if present
+	// and then send the response.
 
 	apiPrompts := make([]*api.MCPPrompt, 0, len(prompts))
 	for _, prompt := range prompts {
@@ -338,7 +430,27 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 	if out, err = api.NewIntegrationDetail(integration, apiPrompts, apiResources, apiTools); err != nil {
 		return nil, api.Error(http.StatusInternalServerError, err, "could not process integration data")
 	}
+
+	if herr := s.setOAuthConfigured(ctx, integration.ID, out); herr != nil {
+		return nil, herr
+	}
 	return out, nil
+}
+
+// Sets the OAuth configured flag on the integration if the OAuth manager is available.
+func (s *Server) setOAuthConfigured(ctx context.Context, integrationID ulid.ULID, out *api.Integration) *errors.HTTPError {
+	if s.oauth == nil || out == nil {
+		return nil
+	}
+	configured, err := s.oauth.Configured(ctx, oauth.Owner{
+		Kind: oauth.OwnerKindIntegration,
+		ID:   integrationID,
+	})
+	if err != nil {
+		return oauthHTTPError(err, "could not load OAuth configuration status")
+	}
+	out.OAuthConfigured = configured
+	return nil
 }
 
 func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *errors.HTTPError {
@@ -365,24 +477,52 @@ func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *
 	if integration, err = s.store.RetrieveIntegration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Integration)
 	}
+
+	// The OAuth modal submits credentials without integration fields. Configure
+	// that replacement before touching the integration row so a failed probe
+	// leaves the existing integration and OAuth grant unchanged.
+	oauthOnly := in.Credentials != nil && in.Name == nil && in.Endpoint == nil
+	oauthConfigured := false
+	if oauthOnly {
+		if err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
+			ClientID:     in.Credentials.ClientID,
+			ClientSecret: in.Credentials.ClientSecret,
+		}); err != nil {
+			return oauthConfigurationHTTPError(err)
+		}
+		oauthConfigured = true
+	}
+
 	oldEndpoint := integration.Endpoint.String
 	in.Merge(integration)
 	endpointChanged := oldEndpoint != integration.Endpoint.String
+	oldResource := ""
+	if endpointChanged && s.oauth != nil {
+		oldResource, err = s.oauth.GrantResource(ctx, oauth.Owner{
+			Kind: oauth.OwnerKindIntegration,
+			ID:   integration.ID,
+		})
+		if err != nil && !errors.Is(err, errors.ErrNotFound) {
+			return oauthHTTPError(err, "could not load existing OAuth configuration")
+		}
+	}
 	if endpointChanged {
 		integration.AuthType = auth.TypeUnknown
 		integration.Status = types.StatusPending
 	}
 
-	if err = s.store.UpdateIntegration(ctx, integration); err != nil {
-		return s.ReplyStoreError(err, resource.Integration)
+	if !oauthOnly {
+		if err = s.store.UpdateIntegration(ctx, integration); err != nil {
+			return s.ReplyStoreError(err, resource.Integration)
+		}
 	}
 
 	// If the resource endpoint changed, we need to delete any associated grants.
-	if endpointChanged && oldEndpoint != "" {
+	if endpointChanged && oldResource != "" {
 		key := oauthstore.GrantKey{
 			OwnerKind: oauth.OwnerKindIntegration,
 			OwnerID:   integration.ID,
-			Resource:  oldEndpoint,
+			Resource:  oldResource,
 		}
 		err = oauthadapter.New(s.store).DeleteGrantConfiguration(ctx, key)
 		if err != nil && !errors.Is(err, errors.ErrNotFound) {
@@ -391,13 +531,13 @@ func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *
 	}
 
 	// If the client ID and/or secret changed, reconfigure the OAuth client.
-	if in.Credentials != nil {
+	if in.Credentials != nil && !oauthConfigured {
 		err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
 			ClientID:     in.Credentials.ClientID,
 			ClientSecret: in.Credentials.ClientSecret,
 		})
 		if err != nil {
-			return oauthHTTPError(err, "could not configure OAuth client")
+			return oauthConfigurationHTTPError(err)
 		}
 	}
 
@@ -409,6 +549,10 @@ func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *
 
 	if out, err = api.NewIntegration(integration); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process updated integration")
+	}
+
+	if herr := s.setOAuthConfigured(ctx, integration.ID, out); herr != nil {
+		return herr
 	}
 
 	if htmx.TriggerUpdateEvent(c, resource.Integration) {
@@ -461,7 +605,26 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 }
 
 // Limit integration refreshes to 1 time per refreshLimitWindow.
-const refreshLimitWindow = 15 * time.Second
+const (
+	refreshLimitWindow        = 15 * time.Second
+	integrationSyncEventGrace = time.Second
+)
+
+// integrationStatusPollingInterval returns a 2-second cadence while an
+// integration is pending or initializing, 16 seconds while connected, and
+// 64 seconds for every other lifecycle state.
+func integrationStatusPollingInterval(status types.Status) time.Duration {
+	switch status {
+	case types.StatusPending, types.StatusInitializing:
+		return 2 * time.Second
+	case types.StatusConnected:
+		return 16 * time.Second
+	default:
+		// Includes registration and auth required states, error states,
+		// disconnected or disabled, etc.
+		return 64 * time.Second
+	}
+}
 
 // Enqueues manual catalog discovery unless the integration completed a refresh
 // within the short duplicate-suppression window.
@@ -485,6 +648,10 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 			c.JSON(http.StatusOK, nil)
 		}
 		return nil
+	}
+
+	if err = s.store.UpdateIntegrationStatus(ctx, id, types.StatusPending); err != nil {
+		return s.ReplyStoreError(err, resource.Integration)
 	}
 
 	if _, err = daikon.Enqueue(teltrace.DetachContextForAsync(ctx), &refresh.IntegrationRefreshTask{

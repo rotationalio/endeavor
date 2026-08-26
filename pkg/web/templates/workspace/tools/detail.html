@@ -1,14 +1,24 @@
+<!--
+  File: workspace/tools/detail.html
+  Route: /tools/:id
+  Role: Thin page shell for one integration.
+
+  This page does not render the integration record directly. It creates a
+  stable HTMX loader, which requests /v2/integrations/:id and receives
+  partials/single.html. Keeping the loader outside the swapped content lets
+  later events request the detail again.
+-->
 {{ template "workspace.html" . }}
 {{ define "content" }}
-{{ if .OAuthComplete }}
-<div id="oauth-complete-alert" class="alert alert-success alert-outline mb-3" role="alert">
-  <div class="alert-icon"><i class="fas fa-fw fa-check"></i></div>
-  <div class="alert-message">Authorization complete. The integration is being refreshed in the background...</div>
-</div>
-{{ end }}
 <section>
-  <div id="integration-detail-loader" hx-get="/v2/integrations/{{ .ID }}{{ if .OAuthComplete }}?oauth=complete{{ end }}"
-    hx-trigger="load, integration-updated from:body">
+  <!--
+    Load the detail partial on page load. The integration-updated event is
+    used after edits or OAuth completion. The one-time integration-synced
+    listener handles the refresh that follows a newly completed discovery
+    without creating repeated full-page reloads.
+  -->
+  <div id="integration-detail-loader" hx-get="/v2/integrations/{{ .ID }}"
+    hx-trigger="load, integration-updated from:body, integration-synced once from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
@@ -16,8 +26,4 @@
     </div>
   </div>
 </section>
-{{ end }}
-
-{{ define "appcode" }}
-<script src='{{ static "/js/workspace/tools/detail.js" }}' type="module"></script>
 {{ end }}

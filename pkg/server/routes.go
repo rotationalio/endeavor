@@ -170,9 +170,8 @@ func (s *Server) setupRoutes() (err error) {
 			tools.GET("/new", s.ToolCreatePage)
 			tools.GET("/new/server", s.ToolCreateServerPage)
 			tools.GET("/:id", s.ToolDetailPage)
-
-			// TODO: add the "auth required" and the "reg required" oauth pages; if possible
-			// put them into a `/oauth` section, but if they have to be tool-specific put them here
+			tools.GET("/:id/status", htmx.Only, Handler("ui.integrationStatus", s.IntegrationStatus))
+			tools.POST("/:id/oauth/reauthorize", htmx.Only, Handler("ui.oauthReauthorize", s.OAuthReauthorize))
 		}
 
 		compass := ui.Group("/compass")

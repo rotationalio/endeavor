@@ -1,0 +1,33 @@
+<!--
+  File: workspace/tools/components/oauth_status.html
+  Used by: OAuthBegin and OAuthCancel in pkg/server/oauth.go
+  Response: HTMX fragment for POST /v2/oauth/begin and POST /v2/oauth/cancel
+
+  Purpose: render the browser-side OAuth flow after it starts or is cancelled.
+  The outer flow container replaces the original “Authorize access” button.
+  When an authorization URL is available, this template shows a stable link
+  that opens the provider in a new window.
+
+  The status fragment is a separate child of that container. OAuth polling
+  replaces only that child, so it can show waiting, success, failure, or retry
+  states without removing the provider link before the user opens it.
+
+  This is an HTMX response fragment, not a standalone page. The matching
+  polling markup is defined in oauth_poll.html.
+-->
+<div id="integration-oauth-flow-{{ .IntegrationID }}">
+  {{ if .AuthorizationURL }}
+  <!-- Open the provider in a new window; the original page tracks the flow. -->
+  <div id="integration-oauth-authorization-{{ .IntegrationID }}" class="d-flex align-items-center gap-2 flex-nowrap">
+    <a class="btn btn-sm btn-outline-primary flex-shrink-0" href="{{ .AuthorizationURL }}" target="_blank"
+      hx-on:click="htmx.remove('#integration-status-poll-{{ .IntegrationID }}')"
+      rel="noopener noreferrer">Continue authorization</a>
+    <span class="text-muted small text-wrap" style="min-width: 0;">Open the authorization link in a new window to continue.</span>
+  </div>
+  {{ end }}
+  <!-- Keep polling separate from the provider link; status responses replace
+       only this inner section. -->
+  <div id="integration-oauth-poll-{{ .IntegrationID }}">
+    {{ template "integration_oauth_poll" . }}
+  </div>
+</div>

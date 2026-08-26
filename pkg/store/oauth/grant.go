@@ -45,6 +45,34 @@ func (r *Repository) LoadGrant(_ context.Context, key GrantKey) (*GrantRecord, e
 	return grantRecord(grants[0]), nil
 }
 
+// LoadOwnerGrant retrieves the single OAuth grant currently associated with
+// an owner, regardless of its canonical protected-resource value.
+func (r *Repository) LoadOwnerGrant(_ context.Context, ownerKind types.OwnerKind, ownerID ulid.ULID) (*GrantRecord, error) {
+	cursor, err := crud.OAuthGrants.List(r.tx, filter.Where("owner_kind", filter.Eq, ownerKind).And("owner_id", filter.Eq, ownerID))
+	if err != nil {
+		return nil, err
+	}
+
+	grants, err := cursor.List()
+	cursor.CloseRows()
+	if err != nil {
+		return nil, err
+	}
+
+	if len(grants) == 0 {
+		return nil, errors.ErrNotFound
+	}
+
+	if len(grants) > 1 {
+		// NOTE: Currently, only integrations are using these oauth grants, and a single integration
+		// will only have one grant for a single resource, however, if we ever have an owner type
+		// that needs to manage multiple grants, this check will need to be updated somehow.
+		return nil, errors.ErrOAuthMultipleGrants
+	}
+
+	return grantRecord(grants[0]), nil
+}
+
 // Persists an owner grant without changing its token; an existing record is
 // updated while an absent record is inserted.
 func (r *Repository) saveGrant(_ context.Context, grant GrantRecord) error {

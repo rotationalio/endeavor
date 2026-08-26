@@ -128,6 +128,10 @@ services:
 
   # MCP Toolbox for DBs
   # MCP server: http://127.0.0.1:5000/mcp
+  # Named toolsets:
+  #   http://127.0.0.1:5000/mcp/nws
+  #   http://127.0.0.1:5000/mcp/floormart
+  #   http://127.0.0.1:5000/mcp/noir-hawk
   # UI: http://127.0.0.1:5000/ui
   mcp-toolbox:
     image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:latest
@@ -145,7 +149,6 @@ services:
       - ./dev/deploy/mcp_toolbox/config:/config
     command:
       [
-        "toolbox",
         "--tools-folder",
         "/config",
         "--address",

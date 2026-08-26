@@ -1,0 +1,38 @@
+<!--
+  File: workspace/tools/forms/edit.html
+  Endpoint: PATCH /v2/integrations/:id
+  Role: HTMX modal form for changing an integration name or server URL.
+
+  The form response is not swapped into the modal. On success, it emits
+  integration-updated to the detail loader, which reloads partials/single.html
+  and closes the modal through the page event handlers.
+-->
+{{ with .IntegrationDetail }}
+<div class="modal-header">
+  <div>
+    <h3 class="modal-title" id="editModalLabel">Edit integration</h3>
+    <p class="mb-0">Update the name and URL for this MCP server.</p>
+  </div>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <!-- Keep the modal open during the request; refresh the detail after success. -->
+  <form id="editIntegrationForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
+    hx-validate="true" data-bs-backdrop="static"
+    hx-on::after-request="if (event.detail.successful) htmx.trigger('#integration-detail-loader', 'integration-updated')">
+    <p class="error text-danger mt-1" data-error></p>
+    <div class="mb-3">
+      <label for="edit-integration-name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="edit-integration-name" name="name" value="{{ .Name }}" required>
+    </div>
+    <div class="mb-3">
+      <label for="edit-integration-endpoint" class="form-label fw-semibold">Server URL<span class="text-danger">*</span></label>
+      <input type="text" inputmode="url" class="form-control" id="edit-integration-endpoint" name="endpoint"
+        value="{{ .Endpoint }}" required>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save changes</button>
+    </div>
+  </form>
+</div>
+{{ end }}

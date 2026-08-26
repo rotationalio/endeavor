@@ -62,9 +62,9 @@ func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 
 	if protected == nil {
 		if discoverErr == nil {
-			return fmt.Errorf("mcp: integration does not advertise OAuth")
+			return fmt.Errorf("%w: integration does not advertise OAuth", ErrOAuthMetadataMissing)
 		}
-		return discoverErr
+		return fmt.Errorf("%w: %w", ErrOAuthMetadataMissing, discoverErr)
 	}
 
 	if err = g.configureOAuth(ctx, integration, protected, &credentials); err != nil {

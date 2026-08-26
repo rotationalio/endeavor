@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
@@ -49,6 +50,22 @@ func TestIntegrationValidate(t *testing.T) {
 // empty replacements and credentials without a client ID.
 func TestIntegrationRequestValidation(t *testing.T) {
 	require.NoError(t, (&api.IntegrationRequest{}).Validate())
+	errtest.RequireValidationFields(t, (&api.IntegrationRequest{}).ValidateCreate(), "name", "endpoint")
+
+	endpoint := "http://127.0.0.1:5000/mcp"
+	require.NoError(t, (&api.IntegrationRequest{Endpoint: &endpoint}).Validate())
+
+	invalidEndpoint := "not a URL"
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Endpoint: &invalidEndpoint}).Validate(),
+		"endpoint",
+	)
+
+	gopherEndpoint := "gopher://example.gopher/"
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Endpoint: &gopherEndpoint}).Validate(),
+		"endpoint",
+	)
 
 	empty := ""
 	errtest.RequireValidationFields(t,
@@ -90,6 +107,10 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 	out, err := api.NewIntegration(store)
 	require.NoError(t, err)
 	require.Equal(t, store.ID, out.ID)
+	encoded, err := json.Marshal(out)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), `"credentials"`)
+	require.Contains(t, string(encoded), `"oauthConfigured":false`)
 	require.Equal(t, "platform", out.Meta["team"])
 	require.Equal(t, true, out.Capabilities.Prompts.ListChanged)
 	require.Equal(t, true, out.Capabilities.Resources.Subscribe)
@@ -124,7 +145,6 @@ func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
 	require.Equal(t, "Keep me", model.Instructions.String)
 	require.Equal(t, types.StatusConnected, model.Status)
 	require.Equal(t, auth.TypeOAuth2Token, model.AuthType)
-	require.Equal(t, credentialID, model.Credentials.ULID)
 	require.False(t, model.LastRefresh.IsZero())
 }
 

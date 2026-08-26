@@ -1,21 +1,32 @@
+<!--
+  File: workspace/tools/partials/single.html
+  Endpoint: GET /v2/integrations/:id
+  Role: Full integration-detail fragment inserted by detail.html.
+
+  The status badge, action menu, OAuth controls, and poller live at the top
+  of this fragment. The connection catalog below is ordinary server-rendered
+  detail content and is refreshed when the fragment is reloaded.
+-->
 {{ with .IntegrationDetail }}
 <section>
-  <div class="mb-3">
-    <div class="d-flex align-items-center gap-1 flex-wrap">
-      <h1>{{ .Name }}</h1>
-      <div class="{{ .Status.BadgeColor }}">
-        <i class="{{ .Status.Icon }}"></i>
-        <span>{{ .Status.Label }}</span>
-      </div>
+  <!-- Status and controls are kept together above the connection catalog. -->
+  <div id="integration-status-actions" class="mb-4">
+    <div id="integration-status-content">
+      <!-- Render the status badge; status.html updates this target out of band. -->
+      {{ template "integration_status_content" (dict "Integration" .) }}
     </div>
-    {{ if and (eq .Status.String "auth_required") (not $.OAuthComplete) }}
-    <!--TODO: handle auth required by the user -->
-    <p class="text-muted small mb-0">OAuth is required before tools and resources can load.</p>
-    {{ end }}
-    {{ if eq .Status.String "reg_required" }}
-    <!--TODO: handle registration required by the user -->
-    <p class="text-muted small mb-0">Client pre-registration is required by this tool, but is not yet supported.</p>
-    {{ end }}
+    <div class="d-flex align-items-center gap-1">
+      <h1 class="mb-0">{{ .Name }}</h1>
+      <!-- Render the cog menu and OAuth controls; status.html updates them OOB. -->
+      {{ template "integration_oauth" (dict "Integration" .) }}
+    </div>
+    <!--
+      Native HTMX polling starts on load, waits for the server-provided delay,
+      and replaces this exact element with the next poller. Because the old
+      element is removed, there is only one status poller for this integration.
+    -->
+    <div id="integration-status-poll-{{ .ID }}" hx-get="/tools/{{ .ID }}/status"
+      hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s" hx-swap="outerHTML"></div>
   </div>
 
   <!-- Connection Details -->
@@ -44,11 +55,6 @@
             <h5 class="text-muted">Last Updated</h5>
             <div class="d-flex align-items-center gap-2">
               <p class="mb-0">{{ moment .Modified }}</p>
-              <button class="btn btn-sm btn-primary" hx-get="/v2/integrations/{{ .ID }}/refresh" hx-trigger="click"
-                hx-swap="none" hx-disabled-elt="this">
-                <i class="fas fa-fw fa-refresh"></i>
-                <span>Refresh</span>
-              </button>
             </div>
           </div>
           <div class="col-6">
@@ -132,5 +138,6 @@
     </div>
   </div>
   {{ end }}
+
 </section>
 {{ end }}
