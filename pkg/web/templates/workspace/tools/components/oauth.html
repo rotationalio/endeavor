@@ -109,11 +109,8 @@
        button with the current OAuth flow controls. -->
   <div class="d-flex align-items-center gap-2 flex-nowrap">
     <div id="integration-oauth-flow-{{ $integration.ID }}" class="flex-shrink-0">
-      <!-- Stops the status poll before starting OAuth so it cannot replace the
-           flow controls while the user is authorizing in another window. -->
       <form hx-post="/v2/oauth/begin" hx-ext="form-json" hx-target="#integration-oauth-flow-{{ $integration.ID }}"
-        hx-swap="outerHTML" hx-disabled-elt="find button"
-        hx-on::before-request="htmx.remove('#integration-status-poll-{{ $integration.ID }}')">
+        hx-swap="outerHTML" hx-disabled-elt="find button">
         <input type="hidden" name="owner.kind" value="integration">
         <input type="hidden" name="owner.id" value="{{ $integration.ID }}">
         <button type="submit" class="btn btn-sm btn-primary">

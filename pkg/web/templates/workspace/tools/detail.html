@@ -13,12 +13,11 @@
 <section>
   <!--
     Load the detail partial on page load. The integration-updated event is
-    used after edits or OAuth completion. The one-time integration-synced
-    listener handles the refresh that follows a newly completed discovery
-    without creating repeated full-page reloads.
+    used after edits, while integration-synced reloads the complete catalog
+    after a refresh finishes.
   -->
   <div id="integration-detail-loader" hx-get="/v2/integrations/{{ .ID }}"
-    hx-trigger="load, integration-updated from:body, integration-synced once from:body">
+    hx-trigger="load, integration-updated from:body, integration-synced from:body">
     <div class="d-flex justify-content-center">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>

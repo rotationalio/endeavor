@@ -374,8 +374,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 	// For the status polling view hydrate extra data.
 	if statusOnly {
 		// Load the integration metadata, set the OAuth configuration boolean,
-		// and if the integration was recently refreshed send an
-		// 'integration-synced' event so the detail loader can refresh once.
+		// and notify the detail loader when a refresh completed very recently.
 		// Also provide the current polling interval to the status fragment.
 
 		if out, err = api.NewIntegration(integration); err != nil {
@@ -388,7 +387,7 @@ func (s *Server) retrieveIntegration(ctx context.Context, c *gin.Context, id uli
 
 		if !integration.LastRefresh.IsZero() {
 			age := time.Since(integration.LastRefresh.Time())
-			if age >= 0 && age <= integrationStatusPollingInterval(out.Status)+integrationSyncEventGrace {
+			if age >= 0 && age <= integrationSyncEventGrace {
 				c.Header(htmx.HXTrigger, "integration-synced")
 			}
 		}
@@ -637,10 +636,11 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 	return nil
 }
 
-// Limit integration refreshes to 1 time per refreshLimitWindow.
 const (
-	refreshLimitWindow        = 15 * time.Second
-	integrationSyncEventGrace = time.Second
+	// Limit integration refreshes to 1 time per refreshLimitWindow.
+	refreshLimitWindow = 15 * time.Second
+	// Send a refresh event after the integration syncs within this window.
+	integrationSyncEventGrace = 5 * time.Second
 )
 
 // integrationStatusPollingInterval returns a 2-second cadence while an
@@ -701,8 +701,8 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 		return api.Error(http.StatusInternalServerError, err, "could not refresh integration")
 	}
 
-	// HTMX clients delay reloading the detail partial (see tools/partials/single.html)
-	// so the queued refresh task can run first; do not send integration-updated here.
+	// The existing status poller observes the pending state and then the
+	// recently completed refresh.
 	if htmx.IsHTMXRequest(c) {
 		c.JSON(http.StatusNoContent, nil)
 		return nil

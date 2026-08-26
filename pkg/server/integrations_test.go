@@ -16,6 +16,7 @@ import (
 	oauthadapter "go.rtnl.ai/endeavor/pkg/store/oauth/adapter"
 	oauthtypes "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -77,7 +78,31 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 		s.Equal(http.StatusNotAcceptable, rec.Code)
 	})
 
-	s.Run("DetailSyncReloadIsOneShot", func() {
+	s.Run("RecentRefreshEmitsSyncEvent", func() {
+		integration, err := s.DBStore.RetrieveIntegration(
+			context.Background(),
+			storesuite.IntegrationID,
+		)
+		s.Require().NoError(err)
+		integration.Status = types.StatusConnected
+		integration.LastRefresh = fields.TimeNow()
+		s.Require().NoError(s.DBStore.UpdateIntegration(context.Background(), integration))
+
+		req := httptest.NewRequest(
+			http.MethodGet,
+			"/tools/"+storesuite.IntegrationID.String()+"/status",
+			nil,
+		)
+		req.Header.Set("Authorization", "Bearer "+s.Token)
+		req.Header.Set("HX-Request", "true")
+		req.Header.Set("Accept", "text/html")
+		rec := httptest.NewRecorder()
+		s.Srv.HTTPHandler().ServeHTTP(rec, req)
+		s.Equal(http.StatusOK, rec.Code)
+		s.Equal("integration-synced", rec.Header().Get("HX-Trigger"))
+	})
+
+	s.Run("DetailSyncReloadIsRepeatable", func() {
 		rec := s.Request(
 			http.MethodGet,
 			"/tools/"+storesuite.IntegrationID.String(),
@@ -86,7 +111,7 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 		s.Equal(http.StatusOK, rec.Code)
 		s.Contains(
 			rec.Body.String(),
-			`hx-trigger="load, integration-updated from:body, integration-synced once from:body"`,
+			`hx-trigger="load, integration-updated from:body, integration-synced from:body"`,
 		)
 	})
 }
