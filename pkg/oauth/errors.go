@@ -12,12 +12,16 @@ const (
 	ActionAuthorization
 )
 
-// ActionFor classifies only OAuth failures that require a caller action.
-// Callback protocol failures remain ordinary errors and are handled by the
-// callback boundary.
+// Classifies only OAuth failures that require caller action. Callback protocol
+// and retryable provider failures remain ordinary errors for their boundaries
+// to handle.
 func ActionFor(err error) Action {
 	switch {
-	case errors.In(err, errors.ErrOAuthClientIDRequired, errors.ErrOAuthDynamicRegistration):
+	case errors.In(
+		err,
+		errors.ErrOAuthClientIDRequired,
+		errors.ErrOAuthRegistrationRequired,
+	):
 		return ActionRegistration
 	case errors.In(err, errors.ErrOAuthTokenRequired):
 		return ActionAuthorization

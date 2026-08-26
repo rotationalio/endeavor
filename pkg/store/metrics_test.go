@@ -64,7 +64,7 @@ func (s *storeSuite) TestMetricListByTask() {
 
 	s.applyTestFixture("list_metrics_by_task.sql")
 
-	rows, err := s.Store.ListMetrics(ctx, filter.Where("task_id", filter.Eq, suite.TaskID))
+	rows, err := s.Store.ListMetricsForTask(ctx, suite.TaskID, filter.New())
 	require.NoError(t, err)
 	require.NotEmpty(t, rows)
 

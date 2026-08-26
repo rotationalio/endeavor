@@ -1,6 +1,10 @@
 package oauth
 
-import "go.rtnl.ai/endeavor/pkg/store/oauth/types"
+import (
+	"time"
+
+	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
+)
 
 //=============================================================================
 // Types
@@ -34,7 +38,7 @@ type Callback struct {
 
 // FlowStatusResponse is the public status of an authorization flow.
 type FlowStatusResponse struct {
-	Status           FlowStatus
-	AuthorizationURL string
-	Error            string
+	Status    FlowStatus
+	ErrorCode string
+	ExpiresAt time.Time
 }

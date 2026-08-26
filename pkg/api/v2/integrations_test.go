@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -42,6 +43,22 @@ func TestIntegrationValidate(t *testing.T) {
 		integration := &api.Integration{Name: "Example", Endpoint: "https://example.com/mcp"}
 		errtest.RequireValidationFields(t, integration.Validate(http.MethodPut), "status")
 	})
+}
+
+// Editable request validation accepts omitted fields while rejecting explicit
+// empty replacements and credentials without a client ID.
+func TestIntegrationRequestValidation(t *testing.T) {
+	require.NoError(t, (&api.IntegrationRequest{}).Validate())
+
+	empty := ""
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Name: &empty, Endpoint: &empty}).Validate(),
+		"name", "endpoint",
+	)
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate(),
+		"credentials.clientId",
+	)
 }
 
 //=============================================================================
@@ -81,6 +98,34 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 	back, err := out.Model()
 	require.NoError(t, err)
 	require.True(t, store.Equal(back))
+}
+
+// Applying a partial request changes only explicit editable values and leaves
+// discovered and authentication-owned state intact.
+func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
+	credentialID := ulid.Make()
+	model := &models.Integration{
+		Name:            "Original",
+		Endpoint:        nullableString("https://old.example/mcp"),
+		ProtocolVersion: nullableString("2025-03-26"),
+		Instructions:    nullableString("Keep me"),
+		Status:          types.StatusConnected,
+		AuthType:        auth.TypeOAuth2Token,
+		Credentials:     ulid.NullULID{ULID: credentialID, Valid: true},
+		LastRefresh:     fields.TimeNow(),
+	}
+	name := "Updated"
+
+	(&api.IntegrationRequest{Name: &name}).Merge(model)
+
+	require.Equal(t, "Updated", model.Name)
+	require.Equal(t, "https://old.example/mcp", model.Endpoint.String)
+	require.Equal(t, "2025-03-26", model.ProtocolVersion.String)
+	require.Equal(t, "Keep me", model.Instructions.String)
+	require.Equal(t, types.StatusConnected, model.Status)
+	require.Equal(t, auth.TypeOAuth2Token, model.AuthType)
+	require.Equal(t, credentialID, model.Credentials.ULID)
+	require.False(t, model.LastRefresh.IsZero())
 }
 
 //=============================================================================

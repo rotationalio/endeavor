@@ -366,6 +366,8 @@ func (s *Server) setupRoutes() (err error) {
 		evaluations := v2a.Group("/evaluations", htmx.Only)
 		{
 			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
+			evaluations.GET("/summary", Handler("api.v2.listEvaluationsSummary", s.ListEvaluationsSummary))
+			evaluations.GET("/compare", Handler("api.v2.compareEvaluations", s.CompareEvaluations))
 		}
 
 		generations := v2a.Group("/generations")
@@ -505,7 +507,8 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
 			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
 			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration))
-			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateIntegration))
+			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateOrPatchIntegration))
+			integrations.PATCH("/:id", Handler("api.v2.patchIntegration", s.UpdateOrPatchIntegration))
 			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))
 			integrations.GET("/:id/refresh", Handler("api.v2.refreshIntegration", s.RefreshIntegration))
 

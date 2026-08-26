@@ -65,18 +65,27 @@ stopBttn.addEventListener("click", async () => {
 // -----------------------------------------------------------------------------
 
 async function loadTransformersModel() {
-  const { pipeline } = await import(
-    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js"
-  );
+  try {
+    const { pipeline } = await import(
+      "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js"
+    );
 
-  transformersModel = await pipeline(
-    "automatic-speech-recognition",
-    "Xenova/whisper-tiny.en", {
+    transformersModel = await pipeline(
+      "automatic-speech-recognition",
+      "Xenova/whisper-tiny.en", {
+    }
+    );
+  } catch (err) {
+    console.error("Failed to load Transformers.js:", err);
   }
-  );
 }
 
 async function recordAndTranscribeAudio() {
+  // Lazily load the Transformers.js model.
+  if (!transformersModel) {
+    await loadTransformersModel();
+  }
+
   // Prompt user for permission to use microphone.
   stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 
@@ -143,8 +152,3 @@ async function stopRecording() {
     }
   }
 }
-
-// -----------------------------------------------------------------------------
-// Preload Transoformers.js model (runs once at module load)
-// -----------------------------------------------------------------------------
-await loadTransformersModel();

@@ -17,7 +17,9 @@ import (
 )
 
 const (
-	evaluationsListTemplate = "studio/evaluations/partials/list.html"
+	evaluationsListTemplate    = "studio/evaluations/partials/list.html"
+	evaluationsSummaryTemplate = "studio/evaluations/partials/summary.html"
+	evaluationsCompareTemplate = "studio/evaluations/partials/compare.html"
 )
 
 // ListEvaluations is an HTMX endpoint designed to display evaluation feedback
@@ -77,5 +79,119 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 	out = api.NewEvaluationList(metrics, metricScores)
 	c.HTML(http.StatusOK, evaluationsListTemplate, scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// ListEvaluationsSummary is an HTMX endpoint that proivdes a summary of feedback
+// scores for all generations on an experiment.
+func (s *Server) ListEvaluationsSummary(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err     error
+		in      *api.EvaluationSummaryQuery
+		out     *api.EvaluationSummary
+		summary *models.EvaluationSummary
+	)
+
+	in = &api.EvaluationSummaryQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse evaluation summary list query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation summary list query")
+	}
+
+	if summary, err = s.store.EvaluationSummary(ctx, in.ExperimentID); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	if out, err = api.NewEvaluationSummary(summary); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not create evaluation summary list")
+	}
+
+	c.HTML(http.StatusOK, evaluationsSummaryTemplate, scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// CompareEvaluations is an HTMX endpoint that returns a comparison of feedback for two
+// experiments in the UI.
+func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err               error
+		in                *api.EvaluationCompareQuery
+		out               *api.EvaluationComparison
+		experiment        *models.Experiment
+		comparedTo        *models.Experiment
+		experimentSummary *models.EvaluationSummary
+		comparedToSummary *models.EvaluationSummary
+		experiments       []*models.Experiment
+		experimentList    *api.ExperimentList
+	)
+
+	in = &api.EvaluationCompareQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse evaluation compare query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation compare query")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		// List experiments for the task
+		experimentFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("id", filter.Ne, in.ExperimentID)
+		var cursor tidal.Cursor[*models.Experiment]
+		if cursor, err = tx.ListExperiments(experimentFilter); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		if experiments, err = cursor.List(); err != nil {
+			return err
+		}
+
+		// If no compare experiment ID is provided, default to the first experiment
+		if in.CompareExperimentID.IsZero() && len(experiments) > 0 {
+			in.CompareExperimentID = experiments[0].ID
+		}
+
+		if in.CompareExperimentID.IsZero() {
+			return api.Error(http.StatusPreconditionFailed, err, "no other experiments to compare to")
+		}
+
+		// Retrieve the experiment
+		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
+			return err
+		}
+
+		// Retrieve the experiment to compare
+		if comparedTo, err = tx.RetrieveExperiment(in.CompareExperimentID); err != nil {
+			return err
+		}
+
+		if !experiment.TaskID.Equals(comparedTo.TaskID) {
+			return api.Error(http.StatusUnprocessableEntity, err, "experiments must belong to the same task")
+		}
+
+		// Retrieve the experiment summaries
+		if experimentSummary, err = tx.EvaluationSummary(in.ExperimentID); err != nil {
+			return err
+		}
+
+		if comparedToSummary, err = tx.EvaluationSummary(in.CompareExperimentID); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	experimentList = api.NewExperimentList(experiments, nil)
+	if out, err = api.NewEvaluationComparison(experiment.TaskID, api.NewExperiment(experiment), api.NewExperiment(comparedTo), experimentList.Experiments, experimentSummary, comparedToSummary); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not create evaluation comparison")
+	}
+
+	c.HTML(http.StatusOK, evaluationsCompareTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }

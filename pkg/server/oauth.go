@@ -5,7 +5,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -34,10 +33,13 @@ type OAuthManager interface {
 	CompleteAuthCode(context.Context, oauth.Callback) (oauth.Owner, error)
 	Cancel(context.Context, oauth.Owner, string) error
 	Status(context.Context, oauth.Owner, string) (oauth.FlowStatusResponse, error)
+	Configure(context.Context, oauth.Owner, oauth.ClientConfig) error
 }
 
-// OAuthBegin starts a durable, owner-scoped authorization flow.
+// Starts a durable, owner-scoped authorization flow from backend integration
+// state.
 func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	setOAuthResponseHeaders(c)
 	if s.oauth == nil {
 		return api.Error(http.StatusServiceUnavailable, mcp.ErrOAuthUnavailable, "oauth is unavailable")
 	}
@@ -52,26 +54,16 @@ func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPErr
 		return err
 	}
 
-	// Use the integration endpoint when the caller does not provide a
-	// resource URL. Other owner types can provide their own resource later.
-	resourceURL := strings.TrimSpace(input.Resource)
-	if resourceURL == "" && owner.Kind == oauth.OwnerKindIntegration {
-		integration, retrieveErr := s.store.RetrieveIntegration(ctx, owner.ID)
-		if retrieveErr != nil {
-			return s.ReplyStoreError(retrieveErr, resource.Integration)
-		}
-		resourceURL = integration.Endpoint.String
+	integration, retrieveErr := s.store.RetrieveIntegration(ctx, owner.ID)
+	if retrieveErr != nil {
+		return s.ReplyStoreError(retrieveErr, resource.Integration)
 	}
+	resourceURL := strings.TrimSpace(integration.Endpoint.String)
 	if resourceURL == "" {
 		return api.Error(http.StatusBadRequest, errors.New("resource is required"), "resource is required")
 	}
 
-	// Keep the return target inside the application before placing it in the
-	// OAuth redirect URL.
 	redirectURL := s.conf.Origin + mcp.OAuthCallbackPath
-	if target := safeReturnTarget(input.ReturnTarget, ""); target != "" {
-		redirectURL += "?return_target=" + url.QueryEscape(target)
-	}
 
 	authorization, oauthErr := s.oauth.BeginAuthCode(ctx, oauth.Owner{
 		Kind: oauth.OwnerKindIntegration,
@@ -79,7 +71,6 @@ func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPErr
 	}, oauth.AuthorizationOptions{
 		Resource:    resourceURL,
 		RedirectURL: redirectURL,
-		Scopes:      input.Scopes,
 	})
 	if oauthErr != nil {
 		return oauthHTTPError(oauthErr, "could not start OAuth authorization")
@@ -94,6 +85,7 @@ func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPErr
 
 // OAuthCancel cancels one durable flow for its owner.
 func (s *Server) OAuthCancel(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	setOAuthResponseHeaders(c)
 	if s.oauth == nil {
 		return api.Error(http.StatusServiceUnavailable, mcp.ErrOAuthUnavailable, "oauth is unavailable")
 	}
@@ -118,6 +110,7 @@ func (s *Server) OAuthCancel(ctx context.Context, c *gin.Context) *errors.HTTPEr
 
 // OAuthStatus returns only public durable-flow state.
 func (s *Server) OAuthStatus(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	setOAuthResponseHeaders(c)
 	if s.oauth == nil {
 		return api.Error(http.StatusServiceUnavailable, mcp.ErrOAuthUnavailable, "oauth is unavailable")
 	}
@@ -137,16 +130,11 @@ func (s *Server) OAuthStatus(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return oauthHTTPError(err, "could not load OAuth authorization status")
 	}
 
-	statusError := ""
-	if status.Error != "" {
-		statusError = "authorization failed"
-	}
-
 	c.JSON(http.StatusOK, &api.OAuthStatusOutput{
-		FlowID:           flowID,
-		Status:           status.Status,
-		AuthorizationURL: status.AuthorizationURL,
-		Error:            statusError,
+		FlowID:    flowID,
+		Status:    status.Status,
+		ErrorCode: status.ErrorCode,
+		ExpiresAt: status.ExpiresAt,
 	})
 	return nil
 }
@@ -167,11 +155,11 @@ type OAuthCallbackOptions struct {
 	OnSuccess     func(context.Context, oauth.Owner) error
 }
 
-// NewOAuthCallbackHandler creates a reusable callback handler for supported
-// browser-based OAuth flows. Unsupported flow kinds receive a safe 501
-// response, allowing future non-browser flows to use a different endpoint.
+// Creates a reusable callback handler for supported browser flows. Unsupported
+// flow kinds receive a safe 501 so future flow kinds can use another endpoint.
 func NewOAuthCallbackHandler(options OAuthCallbackOptions) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		setOAuthResponseHeaders(c)
 		ctx, _, end := newSpan(c, "oauth.callback",
 			attribute.String("oauth.flow_kind", string(options.FlowKind)),
 		)
@@ -202,10 +190,17 @@ func NewOAuthCallbackHandler(options OAuthCallbackOptions) gin.HandlerFunc {
 			c.JSON(herr.Status, herr.Reply)
 			return
 		}
+		code := strings.TrimSpace(c.Query("code"))
+		if code == "" && c.Query("error") == "" {
+			callbackErr = errors.ErrOAuthCodeRequired
+			herr := oauthCallbackHTTPError(callbackErr)
+			c.JSON(herr.Status, herr.Reply)
+			return
+		}
 
 		owner, err := options.Manager.CompleteAuthCode(ctx, oauth.Callback{
 			State:  state,
-			Code:   c.Query("code"),
+			Code:   code,
 			Issuer: c.Query("iss"),
 			Error:  c.Query("error"),
 		})
@@ -218,16 +213,11 @@ func NewOAuthCallbackHandler(options OAuthCallbackOptions) gin.HandlerFunc {
 
 		if options.OnSuccess != nil {
 			if err := options.OnSuccess(ctx, owner); err != nil {
-				// Completion already succeeded. A post-completion action must
-				// not make the browser retry a one-time callback.
 				callbackErr = err
 				rlog.WarnAttrs(ctx, "OAuth callback post-completion action failed",
 					slog.String("owner_id", owner.ID.String()),
 					slog.String("error_code", "post_completion_failed"),
 				)
-				herr := oauthCallbackHTTPError(err)
-				c.JSON(herr.Status, herr.Reply)
-				return
 			}
 		}
 
@@ -235,14 +225,13 @@ func NewOAuthCallbackHandler(options OAuthCallbackOptions) gin.HandlerFunc {
 		if options.DefaultTarget != nil {
 			fallback = options.DefaultTarget(owner)
 		}
-		target := safeReturnTarget(c.Query("return_target"), fallback)
 		teltrace.AddSpanEvent(ctx, "oauth.callback.completed",
 			attribute.String("oauth.owner_id", owner.ID.String()),
 		)
 		rlog.InfoAttrs(ctx, "OAuth callback completed",
 			slog.String("owner_id", owner.ID.String()),
 		)
-		c.Redirect(http.StatusSeeOther, target)
+		c.Redirect(http.StatusSeeOther, fallback)
 	}
 }
 
@@ -357,17 +346,11 @@ func flowIDFromRequest(c *gin.Context) (string, error) {
 	return "", errors.New("flowId is required")
 }
 
-// safeReturnTarget accepts only local application paths to prevent open
-// redirects after OAuth completes.
-func safeReturnTarget(target, fallback string) string {
-	target = strings.TrimSpace(target)
-	if target == "" {
-		return fallback
-	}
-	if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") {
-		return fallback
-	}
-	return target
+// Prevents browsers and intermediaries from retaining or referring sensitive
+// OAuth control-plane responses.
+func setOAuthResponseHeaders(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	c.Header("Referrer-Policy", "no-referrer")
 }
 
 // oauthHTTPError maps OAuth failures to safe HTTP responses without exposing

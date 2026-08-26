@@ -48,7 +48,7 @@ func TestProtectedResourceProbeFindsBearerChallenge(t *testing.T) {
 	require.True(t, found)
 	require.Equal(t, "https://issuer.example.com", protected.Issuer)
 	require.Equal(t, server.URL+"/mcp", protected.Resource)
-	require.Equal(t, []string{"tools.read", "prompts.read"}, protected.Scopes)
+	require.Equal(t, []string{"prompts.read", "tools.read"}, protected.Scopes)
 	require.Empty(t, authorizationHeader)
 }
 

@@ -250,3 +250,69 @@ func (s *storeSuite) TestCreateExperiments() {
 	require.Equal(t, experiments[0].ID, experiments[0].ID)
 	require.Equal(t, experiments[1].ID, experiments[1].ID)
 }
+
+func (s *storeSuite) TestEvaluationSummary() {
+	ctx := s.Context()
+	t := s.T()
+
+	// Add some metrics to the task
+	metrics := []*models.Metric{
+		suite.NewMetric(suite.TaskID),
+		suite.NewMetric(suite.TaskID),
+	}
+	for _, metric := range metrics {
+		require.NoError(t, s.Store.CreateMetric(ctx, metric))
+	}
+
+	// Add some generations to the experiment
+	generations := []*models.Generation{
+		suite.NewGeneration(),
+		suite.NewGeneration(),
+	}
+	for _, generation := range generations {
+		generation.ReleaseID = ulid.NullULID{}
+		generation.ExperimentID = ulid.NullULID{Valid: true, ULID: suite.ExperimentID}
+		require.NoError(t, s.Store.CreateGeneration(ctx, generation))
+	}
+
+	// Add some scores to the generations
+	scores := []*models.Score{
+		suite.NewScore(),
+		suite.NewScore(),
+		suite.NewScore(),
+		suite.NewScore(),
+	}
+	scores[0].GenerationID = generations[0].ID
+	scores[0].MetricID = metrics[0].ID
+	scores[0].Score = 0.5
+	scores[0].ReviewerID = suite.UserBID
+	scores[1].GenerationID = generations[0].ID
+	scores[1].MetricID = metrics[0].ID
+	scores[1].Score = 0.7
+	scores[2].GenerationID = generations[1].ID
+	scores[2].MetricID = metrics[0].ID
+	scores[2].Score = 1.0
+	scores[3].GenerationID = generations[1].ID
+	scores[3].MetricID = metrics[1].ID
+	scores[3].Score = 0.25
+	for _, score := range scores {
+		require.NoError(t, s.Store.CreateScore(ctx, score))
+	}
+
+	summary, err := s.Store.EvaluationSummary(ctx, suite.ExperimentID)
+	require.NoError(t, err)
+	require.Len(t, summary.Metrics, 3)
+	require.Len(t, summary.Generations, 3)
+	require.Len(t, summary.MetricScores, 3)
+
+	firstMetric := metrics[0]
+	require.Len(t, summary.MetricScores[firstMetric.ID], 2)
+	require.Equal(t, int64(2), summary.MetricScores[firstMetric.ID][0].Total)
+	require.Equal(t, 0.6, summary.MetricScores[firstMetric.ID][0].RawAverage)
+	require.Len(t, summary.MetricScores[firstMetric.ID][0].Counts, 2)
+
+	secondMetric := metrics[1]
+	require.Len(t, summary.MetricScores[secondMetric.ID], 1)
+	require.Equal(t, int64(1), summary.MetricScores[secondMetric.ID][0].Total)
+	require.Equal(t, 0.25, summary.MetricScores[secondMetric.ID][0].RawAverage)
+}
