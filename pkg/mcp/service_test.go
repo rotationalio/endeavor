@@ -166,7 +166,7 @@ func TestResolverUsesOAuthClientForOAuthIntegration(t *testing.T) {
 		Integrations: []*models.Integration{integration},
 		Tools:        []*models.MCPTool{tool},
 	}}
-	oauthClient := &resolverOAuthClient{client: http.DefaultClient}
+	oauthClient := &resolverOAuthClient{client: http.DefaultClient, resource: testServer.URL}
 	resolver := NewResolver(storage, oauthClient)
 
 	// Resolve and call the selected OAuth-backed tool.

@@ -218,6 +218,31 @@ func (m *FlowManager) Configure(ctx context.Context, owner Owner, config ClientC
 	return nil
 }
 
+// Configured reports whether an owner has a persisted OAuth grant and client
+// configuration. It intentionally does not inspect or expose secret material.
+func (m *FlowManager) Configured(ctx context.Context, owner Owner) (bool, error) {
+	if m == nil || m.storage == nil || owner.ID.IsZero() || owner.Kind == OwnerKindUnknown {
+		return false, errors.ErrOAuthConfig
+	}
+
+	grant, err := m.storage.LoadOwnerGrant(ctx, owner.Kind, owner.ID)
+	if errors.Is(err, errors.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if grant == nil {
+		return false, nil
+	}
+	if _, err = m.storage.LoadClientByID(ctx, grant.OAuthClientID); errors.Is(err, errors.ErrNotFound) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // Selects token authentication from explicit manual credential semantics and
 // the methods advertised by the provider.
 func selectManualAuthMethod(

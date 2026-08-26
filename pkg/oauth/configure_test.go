@@ -241,7 +241,7 @@ func TestFlowManager_dynamicRegistrationAuthorizationAndRefresh(t *testing.T) {
 		ID:        ulid.MakeSecure(),
 		ExpiresAt: time.Now().Add(time.Minute),
 	}
-	client, err := manager.HTTPClient(context.Background(), owner, resource)
+	client, err := manager.HTTPClient(context.Background(), owner)
 	require.NoError(t, err)
 	response, err := client.Get(resource)
 	require.NoError(t, err)
