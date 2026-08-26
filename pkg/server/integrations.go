@@ -594,8 +594,29 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 		return herr
 	}
 
+	// Remove the integration's OAuth grant and token, but keep the registered
+	// client so it can be reused if this server is added again.
+	oauthStorage := oauthadapter.New(s.store)
+	grant, grantErr := oauthStorage.LoadOwnerGrant(ctx, oauth.OwnerKindIntegration, id)
+	if grantErr != nil && !errors.Is(grantErr, errors.ErrNotFound) {
+		rlog.WarnAttrs(ctx, "could not load OAuth grant for deleted integration",
+			slog.Any("error", grantErr),
+			slog.String("integration_id", id.String()),
+		)
+	}
+
 	if err := s.store.DeleteIntegration(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Integration)
+	}
+
+	if grant != nil {
+		if grantErr = oauthStorage.DeleteGrantConfiguration(ctx, grant.Key); grantErr != nil &&
+			!errors.Is(grantErr, errors.ErrNotFound) {
+			rlog.WarnAttrs(ctx, "could not delete OAuth grant for deleted integration",
+				slog.Any("error", grantErr),
+				slog.String("integration_id", id.String()),
+			)
+		}
 	}
 
 	// A successful detail-page deletion should leave the user on the
