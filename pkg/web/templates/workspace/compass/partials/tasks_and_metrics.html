@@ -98,8 +98,8 @@
                       required>{{ $m.Description }}</textarea>
                   </div>
                   <div class="mb-0">
-                    <label class="form-label fw-semibold" for="compass-metric-type-{{ $i }}-{{ $mi }}">Scoring</label>
-                    <select class="form-control select2" id="compass-metric-type-{{ $i }}-{{ $mi }}"
+                    <label class="form-label fw-semibold" for="compass-metric-scoring-{{ $i }}-{{ $mi }}">Scoring</label>
+                    <select class="form-control select2" id="compass-metric-scoring-{{ $i }}-{{ $mi }}"
                       data-toggle="select2" data-placeholder="Select Scoring"
                       name="tasks[{{ $i }}].metrics[{{ $mi }}].scoring" required>
                       <option value="3-point-likert" {{ if eq $mt "3-point-likert" }}selected{{ end }}>

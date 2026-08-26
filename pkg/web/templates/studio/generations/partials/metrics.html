@@ -20,7 +20,7 @@
               </div>
               <div>{{ roundDecimals .Value 2 }}</div>
             </div>
-          {{ end }} <!--end ".Type.IsComputed"-->
+          {{ end }} <!--end ".System"-->
         {{ end }} <!--end .Metrics-->
         {{ if not $hasSystemMetrics }}
           {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No generation metrics are available for this generation." }}
@@ -62,7 +62,7 @@
                 {{ template "metric_input" . }}
                 {{ if .Description }}<div class="form-text text-muted">{{ .Description }}</div>{{ end }}
               </div>
-            {{ end }} <!--end "not .Type.IsComputed"-->
+            {{ end }} <!--end "not .System"-->
           {{ end }} <!--end ".Metrics"-->
           <button id="feedback-submit-btn" type="submit" class="btn btn-primary w-100">Submit</button>
         </form>

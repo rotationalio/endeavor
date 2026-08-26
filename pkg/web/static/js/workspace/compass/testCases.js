@@ -30,26 +30,6 @@ function reindexTestCaseItems(pane) {
       el.name = el.name.replace(/\.test_cases\[\d+\]\./, `.test_cases[${i}].`);
       if (label) label.setAttribute("for", newId);
     });
-
-    // Hidden text-only modality still needs its name index updated after delete.
-    // TODO: delete when Compass URL multimodality is ready.
-    // Include "compass-tc-modality-" in the prefix list above when the select is restored.
-    const modality = testCasePane.querySelector(`[id^="compass-tc-modality-"]`);
-    if (modality) {
-      modality.id = `compass-tc-modality-${paneIndex}-${i}`;
-      modality.name = modality.name.replace(/\.test_cases\[\d+\]\./, `.test_cases[${i}].`);
-    }
-
-    // TODO: uncomment when Compass URL multimodality is ready.
-    /*
-    testCasePane.querySelectorAll('input[type="checkbox"][name*="attachments"]').forEach((el) => {
-      const newId = `compass-tc-media-${paneIndex}-${i}-${el.value}`;
-      const label = testCasePane.querySelector(`label[for="${el.id}"]`);
-      el.id = newId;
-      el.name = `test_cases[${paneIndex}].test_cases[${i}].attachments[]`;
-      if (label) label.setAttribute("for", newId);
-    });
-    */
   });
 
   // Update the test case count badge.
