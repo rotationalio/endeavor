@@ -26,7 +26,8 @@
       element is removed, there is only one status poller for this integration.
     -->
     <div id="integration-status-poll-{{ .ID }}" hx-get="/tools/{{ .ID }}/status"
-      hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s" hx-swap="outerHTML"></div>
+      hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s, integration-refresh-started from:body"
+      hx-swap="outerHTML"></div>
   </div>
 
   <!-- Connection Details -->

@@ -61,7 +61,7 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 			body := rec.Body.String()
 			pollerID := `id="integration-status-poll-` + storesuite.IntegrationID.String() + `"`
 			s.Equal(1, strings.Count(body, pollerID), "status response must contain exactly one poller")
-			s.Contains(body, `hx-trigger="load delay:`+tc.interval+`"`)
+			s.Contains(body, `hx-trigger="load delay:`+tc.interval+`, integration-refresh-started from:body"`)
 			s.Contains(body, `hx-swap="outerHTML"`)
 			s.Contains(body, `id="integration-status-content" hx-swap-oob="innerHTML"`)
 			s.Contains(body, `id="integration-action-items-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)

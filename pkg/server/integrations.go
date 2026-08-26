@@ -701,9 +701,10 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 		return api.Error(http.StatusInternalServerError, err, "could not refresh integration")
 	}
 
-	// The existing status poller observes the pending state and then the
-	// recently completed refresh.
+	// Wake the existing status poller immediately; it will observe the pending
+	// state and then the recently completed refresh.
 	if htmx.IsHTMXRequest(c) {
+		c.Header(htmx.HXTrigger, "integration-refresh-started")
 		c.JSON(http.StatusNoContent, nil)
 		return nil
 	}

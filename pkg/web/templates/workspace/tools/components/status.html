@@ -14,7 +14,8 @@
   connected or terminal states.
 -->
 <div id="integration-status-poll-{{ .ID }}" hx-get="/tools/{{ .ID }}/status"
-  hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s" hx-swap="outerHTML"></div>
+  hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s, integration-refresh-started from:body"
+  hx-swap="outerHTML"></div>
 <!--
   OOB swaps update existing elements by ID without replacing the detail
   fragment or disturbing the stable cog menu.
