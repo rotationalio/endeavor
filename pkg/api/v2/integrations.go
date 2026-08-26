@@ -5,6 +5,7 @@ package api
 import (
 	"database/sql"
 	"net/http"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -31,6 +32,21 @@ type Integration struct {
 	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
 	Resources       []*MCPResource `json:"resources,omitempty"`
 	Tools           []*MCPTool     `json:"tools,omitempty"`
+}
+
+// Contains only user-editable integration fields. Pointer fields preserve the
+// distinction between an omitted value and an explicit replacement.
+type IntegrationRequest struct {
+	Name        *string           `json:"name,omitempty"`
+	Endpoint    *string           `json:"endpoint,omitempty"`
+	Credentials *OAuthCredentials `json:"credentials,omitempty"`
+}
+
+// Supplies an explicit manual OAuth client identity. An empty secret selects a
+// public client; omitting the entire enclosing object preserves OAuth details.
+type OAuthCredentials struct {
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret,omitempty"`
 }
 
 type Capability struct {
@@ -234,6 +250,21 @@ func (m *Integration) Model() (model *models.Integration, err error) {
 	return model, nil
 }
 
+// Applies explicitly supplied editable fields while retaining all
+// backend-owned discovery, authentication, and lifecycle state.
+func (r *IntegrationRequest) Merge(model *models.Integration) {
+	if r == nil || model == nil {
+		return
+	}
+	if r.Name != nil {
+		model.Name = strings.TrimSpace(*r.Name)
+	}
+	if r.Endpoint != nil {
+		endpoint := strings.TrimSpace(*r.Endpoint)
+		model.Endpoint = sql.NullString{String: endpoint, Valid: endpoint != ""}
+	}
+}
+
 //=============================================================================
 // Integration Validation
 //=============================================================================
@@ -253,5 +284,22 @@ func (m *Integration) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("status"))
 	}
 
+	return err
+}
+
+// Rejects empty explicit replacements and incomplete manual OAuth credentials.
+func (r *IntegrationRequest) Validate() (err error) {
+	if r == nil {
+		return errors.MissingField("integration")
+	}
+	if r.Name != nil && strings.TrimSpace(*r.Name) == "" {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if r.Endpoint != nil && strings.TrimSpace(*r.Endpoint) == "" {
+		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+	}
+	if r.Credentials != nil && strings.TrimSpace(r.Credentials.ClientID) == "" {
+		err = errors.ValidationError(err, errors.MissingField("credentials.clientId"))
+	}
 	return err
 }

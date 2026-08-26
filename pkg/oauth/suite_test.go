@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	oauthhttp "go.rtnl.ai/endeavor/pkg/oauth/http"
 	store "go.rtnl.ai/endeavor/pkg/store/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	"go.rtnl.ai/ulid"
@@ -127,11 +129,21 @@ func writeOAuthTestJSON(t *testing.T, w http.ResponseWriter, value any) {
 	require.NoError(t, json.NewEncoder(w).Encode(value))
 }
 
+// Constructs a bounded client that permits local HTTP provider fixtures.
+func testOAuthClient() *http.Client {
+	return testOAuthPolicy().ProtocolClient()
+}
+
+// Constructs the outbound policy shared by local HTTP provider fixtures.
+func testOAuthPolicy() oauthhttp.Policy {
+	return oauthhttp.New("http://localhost")
+}
+
 //=============================================================================
 // OAuth Storage Fake
 //=============================================================================
 
-// fakeStorage is an in-memory store.Storage implementation.
+// Provides an in-memory implementation of the OAuth storage boundary.
 type fakeStorage struct {
 	mu sync.Mutex
 
@@ -155,6 +167,7 @@ type fakeStorage struct {
 	saveTokenErr      error
 	claimRefreshErr   error
 	releaseRefreshErr error
+	onClaimRefresh    func()
 }
 
 func newFakeStorage() *fakeStorage {
@@ -203,20 +216,60 @@ func (f *fakeStorage) LoadClientByID(_ context.Context, id ulid.ULID) (*store.Cl
 	return &copy, nil
 }
 
-func (f *fakeStorage) SaveClient(_ context.Context, client store.ClientRecord, secret store.ClientSecretMaterial) error {
+// Applies client and grant replacement semantics to the in-memory fake so
+// manager tests can inspect token and secret invalidation.
+func (f *fakeStorage) SaveClientGrant(
+	_ context.Context,
+	client store.ClientRecord,
+	secret store.ClientSecretMaterial,
+	grant store.GrantRecord,
+) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.saveClientErr != nil {
 		return f.saveClientErr
 	}
-	copy := client
+	if f.saveGrantErr != nil {
+		return f.saveGrantErr
+	}
+
+	clientCopy := client
+	oldClient := f.clients[client.ID]
 	if secret.ClientSecret != "" {
 		secretID := ulid.MakeSecure()
-		copy.ClientSecretRef = ulid.NullULID{ULID: secretID, Valid: true}
+		clientCopy.ClientSecretRef = ulid.NullULID{ULID: secretID, Valid: true}
 		f.clientSecrets[secretID] = secret.ClientSecret
 	}
-	f.clients[client.ID] = &copy
-	f.savedClients = append(f.savedClients, copy)
+	if oldClient != nil &&
+		oldClient.ClientSecretRef.Valid &&
+		oldClient.ClientSecretRef != clientCopy.ClientSecretRef {
+		delete(f.clientSecrets, oldClient.ClientSecretRef.ULID)
+	}
+
+	grantCopy := grant
+	if current := f.grants[grant.Key]; current != nil {
+		grantCopy.ID = current.ID
+		currentClient := f.clients[current.OAuthClientID]
+		compatible := currentClient != nil &&
+			currentClient.ID == clientCopy.ID &&
+			currentClient.Key == clientCopy.Key &&
+			currentClient.TokenEndpointAuthMethod == clientCopy.TokenEndpointAuthMethod &&
+			current.GrantType == grantCopy.GrantType &&
+			slices.Equal(current.Scopes, grantCopy.Scopes)
+		if compatible {
+			grantCopy.TokenRef = current.TokenRef
+			grantCopy.TokenExpiry = current.TokenExpiry
+			grantCopy.RefreshLeaseID = current.RefreshLeaseID
+			grantCopy.RefreshLeaseExpiresAt = current.RefreshLeaseExpiresAt
+		} else if current.TokenRef.Valid {
+			delete(f.tokens, current.TokenRef.ULID)
+		}
+	}
+
+	f.clients[clientCopy.ID] = &clientCopy
+	f.grants[grantCopy.Key] = &grantCopy
+	f.savedClients = append(f.savedClients, clientCopy)
+	f.savedGrants = append(f.savedGrants, grantCopy)
 	return nil
 }
 
@@ -256,23 +309,16 @@ func (f *fakeStorage) LoadGrant(_ context.Context, key store.GrantKey) (*store.G
 	return &copy, nil
 }
 
-func (f *fakeStorage) SaveGrant(_ context.Context, grant store.GrantRecord) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.saveGrantErr != nil {
-		return f.saveGrantErr
-	}
-	copy := grant
-	f.grants[grant.Key] = &copy
-	f.savedGrants = append(f.savedGrants, grant)
-	return nil
-}
-
 func (f *fakeStorage) DeleteGrant(_ context.Context, key store.GrantKey) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	delete(f.grants, key)
 	return nil
+}
+
+// Configuration deletion removes the fake grant used by manager tests.
+func (f *fakeStorage) DeleteGrantConfiguration(ctx context.Context, key store.GrantKey) error {
+	return f.DeleteGrant(ctx, key)
 }
 
 // Token persistence updates both the encrypted-token lookup and the grant
@@ -295,18 +341,42 @@ func (f *fakeStorage) SaveGrantToken(_ context.Context, key store.GrantKey, toke
 	return nil
 }
 
+// Removes token state from the in-memory grant while retaining configuration.
+func (f *fakeStorage) ClearGrantToken(_ context.Context, key store.GrantKey) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	grant, ok := f.grants[key]
+	if !ok {
+		return errors.ErrNotFound
+	}
+	if grant.TokenRef.Valid {
+		delete(f.tokens, grant.TokenRef.ULID)
+	}
+	grant.TokenRef = ulid.NullULID{}
+	grant.TokenExpiry = time.Time{}
+	return nil
+}
+
 //=============================================================================
 // Refresh Leases
 //=============================================================================
 
+// Simulates a distributed refresh claim and runs an optional concurrent-writer
+// hook after ownership is acquired.
 func (f *fakeStorage) ClaimGrantRefresh(_ context.Context, _ store.GrantKey, _ time.Duration) (*store.RefreshLease, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	if f.claimRefreshErr != nil {
+		f.mu.Unlock()
 		return nil, f.claimRefreshErr
 	}
 	f.refreshClaims++
-	return f.refreshLease, nil
+	lease := f.refreshLease
+	hook := f.onClaimRefresh
+	f.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
+	return lease, nil
 }
 
 func (f *fakeStorage) ReleaseGrantRefresh(_ context.Context, _ store.GrantKey, id ulid.ULID) error {
@@ -334,7 +404,7 @@ func (f *fakeStorage) LoadToken(_ context.Context, id ulid.ULID) (*oauth2.Token,
 // OAuth Flow Store Fake
 //=============================================================================
 
-// fakeFlowStore is an in-memory store.FlowStore implementation.
+// Provides an in-memory implementation of durable browser-flow persistence.
 type fakeFlowStore struct {
 	mu sync.Mutex
 

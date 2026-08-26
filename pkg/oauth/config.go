@@ -76,11 +76,18 @@ func (m ProviderMetadata) Endpoint(authMethod TokenEndpointAuthMethod) oauth2.En
 	return endpoint
 }
 
-// ClientConfig configures an OIDC client registration.
+// Contains an explicitly supplied manual client identity. An empty secret
+// configures a public client.
+type ClientCredentials struct {
+	ClientID     string
+	ClientSecret string
+}
+
+// ClientConfig configures an OIDC client registration. Nil credentials retain
+// an existing manual identity while a non-nil value replaces it.
 type ClientConfig struct {
 	Issuer                  string
-	ClientID                string
-	ClientSecret            string
+	Credentials             *ClientCredentials
 	RedirectURL             string
 	Resource                string
 	Scopes                  []string

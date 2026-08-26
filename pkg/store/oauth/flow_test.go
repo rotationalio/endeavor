@@ -347,10 +347,19 @@ func createOAuthClient(tx *store.Txn, id ulid.ULID) (*models.OAuthClient, error)
 		TokenEndpoint:           "https://issuer.example/token",
 		TokenEndpointAuthMethod: types.TokenEndpointAuthMethodBasic,
 	}
-	err := repository.SaveClient(
+	err := repository.SaveClientGrant(
 		context.Background(),
 		client,
 		storeoauth.ClientSecretMaterial{},
+		storeoauth.GrantRecord{
+			Key: storeoauth.GrantKey{
+				OwnerKind: types.OwnerKindIntegration,
+				OwnerID:   ulid.MakeSecure(),
+				Resource:  "https://resource.example",
+			},
+			OAuthClientID: client.ID,
+			GrantType:     types.GrantTypeAuthorizationCode,
+		},
 	)
 	if err != nil {
 		return nil, err

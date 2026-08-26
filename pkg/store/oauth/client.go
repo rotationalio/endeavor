@@ -52,10 +52,9 @@ func (r *Repository) LoadClientByID(_ context.Context, clientID ulid.ULID) (*Cli
 	return clientRecord(row), nil
 }
 
-// SaveClient persists registration metadata and encrypted client-secret
-// material; if the record id is set, updates the current row, otherwise
-// inserts a new row.
-func (r *Repository) SaveClient(ctx context.Context, client ClientRecord, secret ClientSecretMaterial) error {
+// Persists registration metadata and encrypted client-secret material; an
+// existing record is updated while an absent record is inserted.
+func (r *Repository) saveClient(ctx context.Context, client ClientRecord, secret ClientSecretMaterial) error {
 	row := &models.OAuthClient{
 		BaseModel:               tidal.BaseModel{ID: client.ID},
 		Issuer:                  client.Key.Issuer,

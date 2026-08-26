@@ -933,8 +933,37 @@ paths:
       tags:
         - Integrations
       summary: Update integration
-      description: Replaces mutable integration fields identified by the path ULID.
+      description: Merges supplied integration details and optional OAuth credentials while preserving omitted fields.
       operationId: updateV2Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntegrationUpdate"
+      responses:
+        "200":
+          description: Integration updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Integrations
+      summary: Patch integration
+      description: Merges supplied integration details and optional OAuth credentials while preserving omitted fields.
+      operationId: patchV2Integration
       requestBody:
         required: true
         content:
@@ -3723,17 +3752,6 @@ components:
       properties:
         owner:
           $ref: "#/components/schemas/OAuthOwner"
-        resource:
-          type: string
-          format: uri
-          description: OAuth resource URL. The integration endpoint is used when omitted.
-        scopes:
-          type: array
-          items:
-            type: string
-        returnTarget:
-          type: string
-          description: Local path to use after authorization completes.
     OAuthBeginOutput:
       type: object
       required:
@@ -3756,10 +3774,7 @@ components:
         status:
           type: string
           description: Public durable OAuth flow status.
-        authorizationUrl:
-          type: string
-          format: uri
-        error:
+        errorCode:
           type: string
           description: Safe public error category, if the flow failed.
         expiresAt:
@@ -3959,7 +3974,27 @@ components:
         instructions:
           type: string
     IntegrationUpdate:
-      $ref: "#/components/schemas/IntegrationCreate"
+      type: object
+      description: Omitted fields are preserved. Supplying credentials replaces the OAuth client identity; an omitted secret configures a public client.
+      properties:
+        name:
+          type: string
+        endpoint:
+          type: string
+          format: uri
+        credentials:
+          $ref: "#/components/schemas/OAuthClientCredentials"
+    OAuthClientCredentials:
+      type: object
+      required:
+        - clientId
+      properties:
+        clientId:
+          type: string
+        clientSecret:
+          type: string
+          format: password
+          writeOnly: true
     IntegrationList:
       type: object
       required:
