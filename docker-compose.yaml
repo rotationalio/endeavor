@@ -134,6 +134,9 @@ services:
   #   http://127.0.0.1:5000/mcp/noir-hawk
   # UI: http://127.0.0.1:5000/ui
   mcp-toolbox:
+    # Setting platform to linux/amd64 to avoid platform mismatch errors; it will
+    # still run on Apple Silicon (M1/M2) via Rosetta 2.
+    platform: linux/amd64
     image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:latest
     depends_on:
       postgres:
@@ -193,7 +196,7 @@ services:
       PGHOST: postgres
       PGPORT: "5432"
       MONGO_CONNECTION: mongodb://rotational:theeaglefliesatdawn@mongodb:27017
-      # MCP_SEED_FORCE: "1"
+    # MCP_SEED_FORCE: "1"
     volumes:
       - ./dev/deploy/mcp_toolbox/data:/data:ro
     working_dir: /data
