@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -596,8 +598,18 @@ func (s *Server) DeleteIntegration(ctx context.Context, c *gin.Context) *errors.
 		return s.ReplyStoreError(err, resource.Integration)
 	}
 
-	if htmx.TriggerDeleteEvent(c, resource.Integration) {
-		return nil
+	// A successful detail-page deletion should leave the user on the
+	// integrations list. When already on the list page, retain the event-based
+	// refresh so the list updates without a full-page navigation.
+	if htmx.IsHTMXRequest(c) {
+		currentURL, parseErr := url.Parse(c.GetHeader(htmx.HXCurrentURL))
+		if parseErr == nil && strings.TrimRight(currentURL.Path, "/") == "/tools/"+id.String() {
+			htmx.Redirect(c, http.StatusSeeOther, "/tools")
+			return nil
+		}
+		if htmx.TriggerDeleteEvent(c, resource.Integration) {
+			return nil
+		}
 	}
 
 	c.JSON(http.StatusNoContent, nil)

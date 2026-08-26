@@ -3,9 +3,8 @@
   Endpoint: PATCH /v2/integrations/:id
   Role: HTMX modal form for changing an integration name or server URL.
 
-  The form response is not swapped into the modal. On success, it emits
-  integration-updated to the detail loader, which reloads partials/single.html
-  and closes the modal through the page event handlers.
+  The form response is not swapped into the modal. On success, the server
+  emits integration-updated to reload the detail and close the modal.
 -->
 {{ with .IntegrationDetail }}
 <div class="modal-header">
@@ -18,8 +17,7 @@
 <div class="modal-body">
   <!-- Keep the modal open during the request; refresh the detail after success. -->
   <form id="editIntegrationForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
-    hx-validate="true" data-bs-backdrop="static"
-    hx-on::after-request="if (event.detail.successful) htmx.trigger('#integration-detail-loader', 'integration-updated')">
+    hx-validate="true" data-bs-backdrop="static">
     <p class="error text-danger mt-1" data-error></p>
     <div class="mb-3">
       <label for="edit-integration-name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>

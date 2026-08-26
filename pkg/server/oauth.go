@@ -205,7 +205,9 @@ func (s *Server) OAuthStatus(ctx context.Context, c *gin.Context) *errors.HTTPEr
 
 	if htmx.IsHTMXRequest(c) {
 		if status.Status == oauth.FlowSucceeded {
-			c.Header("HX-Trigger", "integration-updated")
+			// Authorization completion is a background synchronization event;
+			// it must not close an unrelated edit modal.
+			c.Header("HX-Trigger", "integration-synced")
 		}
 		c.HTML(http.StatusOK, "workspace/tools/components/oauth_poll.html", oauthFlowTemplateData{
 			IntegrationID: owner.ID,
