@@ -7,9 +7,16 @@ import (
 	"strings"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/server"
+	"go.rtnl.ai/endeavor/pkg/store"
+	oauthstore "go.rtnl.ai/endeavor/pkg/store/oauth"
+	oauthadapter "go.rtnl.ai/endeavor/pkg/store/oauth/adapter"
+	oauthtypes "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/ulid"
 )
 
 // Ensures the integration status polling interval is correct for each status.
@@ -82,6 +89,62 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 			`hx-trigger="load, integration-updated from:body, integration-synced once from:body"`,
 		)
 	})
+}
+
+// Deleting an integration removes its OAuth grant while retaining the reusable
+// client registration and preserving the list-page delete event.
+func (s *ServerTestSuite) TestDeleteIntegrationRemovesOAuthGrantRetainsClient() {
+	// Setup an OAuth client and grant for the integration.
+	ctx := context.Background()
+	integrationID := storesuite.IntegrationID
+	client := oauthstore.ClientRecord{
+		ID: ulid.MakeSecure(),
+		Key: oauthstore.ClientKey{
+			Issuer:       "https://issuer.example",
+			ClientID:     "delete-regression-client",
+			Registration: oauthtypes.RegistrationTypeManual,
+		},
+		AuthorizationEndpoint:   "https://issuer.example/authorize",
+		TokenEndpoint:           "https://issuer.example/token",
+		TokenEndpointAuthMethod: oauth.TokenEndpointAuthMethodNone,
+	}
+	grant := oauthstore.GrantRecord{
+		Key: oauthstore.GrantKey{
+			OwnerKind: oauthtypes.OwnerKindIntegration,
+			OwnerID:   integrationID,
+			Resource:  "https://resource.example",
+		},
+		OAuthClientID: client.ID,
+		GrantType:     oauth.GrantTypeAuthorizationCode,
+	}
+
+	s.Require().NoError(s.DBStore.WithTx(ctx, nil, func(tx *store.Txn) error {
+		repository := oauthstore.NewRepository(tx.Tx)
+		return repository.SaveClientGrant(ctx, client, oauthstore.ClientSecretMaterial{}, grant)
+	}))
+
+	// It should be loadable by the OAuth adapter.
+	oauthStorage := oauthadapter.New(s.DBStore)
+	savedGrant, err := oauthStorage.LoadOwnerGrant(ctx, oauthtypes.OwnerKindIntegration, integrationID)
+	s.Require().NoError(err)
+	s.Require().Equal(grant.Key, savedGrant.Key)
+
+	// Request deletion of the integration.
+	req := httptest.NewRequest(http.MethodDelete, "/v2/integrations/"+integrationID.String(), nil)
+	req.Header.Set("Authorization", "Bearer "+s.Token)
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set("HX-Current-URL", "/tools")
+	rec := httptest.NewRecorder()
+	s.Srv.HTTPHandler().ServeHTTP(rec, req)
+
+	s.Equal(http.StatusNoContent, rec.Code)
+	s.Equal("integration-deleted", rec.Header().Get("HX-Trigger"))
+
+	// The grant should no longer be loadable by the OAuth adapter.
+	_, err = oauthStorage.LoadOwnerGrant(ctx, oauthtypes.OwnerKindIntegration, integrationID)
+	s.Require().ErrorIs(err, errors.ErrNotFound)
+	_, err = oauthStorage.LoadClientByID(ctx, client.ID)
+	s.Require().NoError(err)
 }
 
 // TestV2IntegrationsEndpoints tests integration and OAuth endpoints.
