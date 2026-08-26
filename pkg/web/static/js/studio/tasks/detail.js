@@ -63,6 +63,7 @@ document.body.addEventListener("shown.bs.tab", (event) => {
 });
 
 document.body.addEventListener("htmx:configRequest", (e) => {
+  // Preserve the active tab after a successful deployment.
   if (e.detail.elt?.id === "taskDetail" && e.detail.elt.dataset.activeTab) {
     e.detail.parameters.tab = e.detail.elt.dataset.activeTab;
   }
