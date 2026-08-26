@@ -90,6 +90,7 @@ type Storage interface {
 	LoadClientSecret(context.Context, ulid.ULID) (string, error)
 
 	LoadGrant(context.Context, GrantKey) (*GrantRecord, error)
+	LoadOwnerGrant(context.Context, types.OwnerKind, ulid.ULID) (*GrantRecord, error)
 	DeleteGrant(context.Context, GrantKey) error
 	DeleteGrantConfiguration(context.Context, GrantKey) error
 	SaveGrantToken(context.Context, GrantKey, *oauth2.Token) error

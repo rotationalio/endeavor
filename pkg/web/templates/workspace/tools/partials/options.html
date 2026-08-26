@@ -1,3 +1,11 @@
+{{/*
+  File: workspace/tools/partials/options.html
+  Endpoint: GET /v2/integrations/options
+  Role: Integration selector fragment used by experiment forms.
+
+  Only connected integrations are selectable. Selecting one asks the server
+  for partials/card.html and places that card in #integrationCardList.
+*/}}
 {{ $selectedIntegrationID := .SelectedIntegrationID }}
 
 {{ with .IntegrationList }}
@@ -6,6 +14,7 @@
   <label for="integrations" class="form-label fw-semibold">
     Select MCP Server (optional)
   </label>
+  {{/* The selected integration controls which tools appear in the card below. */}}
   <select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
     data-placeholder="Select an MCP Server" hx-get="/v2/integrations/card" hx-trigger="change"
     hx-target="#integrationCardList" hx-swap="innerHTML transition:true" data-omit-empty>
@@ -18,6 +27,7 @@
   </select>
 </div>
 {{ else }}
+{{/* Tell the user to create an integration before using this selector. */}}
 <div class="mb-3">
   <p class="form-label fw-semibold">Select MCP Server</p>
   <p>No MCP servers available. Visit the <a href="/tools">MCP Servers & Tools</a> page to add some!</p>

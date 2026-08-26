@@ -51,3 +51,10 @@ prompts:
         description: "latitude (in decimal format)"
       - name: "lon"
         description: "longitude (in decimal format)"
+
+---
+kind: toolset
+name: nws
+tools:
+  - nws-points-detail
+  - nws-gridpoints-forecast

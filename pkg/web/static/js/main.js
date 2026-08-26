@@ -44,10 +44,11 @@ document.body.addEventListener('htmx:responseError', (e) => {
         const error = JSON.parse(e.detail.xhr.responseText);
 
         // For validation errors, check if there is an HTMX target element to dispatch
-        // the error to, which should have a data-error attribute
-        const target = e.detail.target.hasAttribute('data-error')
-          ? e.detail.target
-          : e.detail.target.querySelector('[data-error]');
+        // the error to, which should have a data-error attribute.
+        const htmxTarget = e.detail.target;
+        const target = htmxTarget?.hasAttribute('data-error')
+          ? htmxTarget
+          : htmxTarget?.querySelector('[data-error]');
 
         const status = e.detail.xhr.status;
 
@@ -57,11 +58,6 @@ document.body.addEventListener('htmx:responseError', (e) => {
           status === 400 ||
           status === 422 ||
           (status === 404 && target?.hasAttribute('data-error-404'));
-
-        // If jquery validate is used, don't display a toast, but still allow inline errors
-        const elt = e.detail.elt
-        const form = elt.closest('form');
-        const hasValidator = form && $(form).data('validator');
 
         // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
         // display the error message inline.
@@ -92,9 +88,8 @@ document.body.addEventListener('htmx:responseError', (e) => {
           }
         }
 
-        // Otherwise, display a notification (but skip toast for forms with jQuery validation).
-        if (hasValidator) return;
-        
+        // Otherwise, display a notification. Forms with jQuery validation can
+        // still receive server-side errors that have no field-level target.
         if (error?.error) {
           notyf.error("Error: " + error.error);
         } else {

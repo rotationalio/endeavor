@@ -41,9 +41,7 @@ func TestHTTPClient_usesValidTokenWithoutRefresh(t *testing.T) {
 	}
 
 	// A valid token should return through the fast path.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, "mcp",
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// No lease or token write should be involved.
 	require.NoError(t, err)
@@ -80,9 +78,7 @@ func TestHTTPClient_refreshesExpiredTokenAndPersistsReplacement(t *testing.T) {
 
 	// An expired token should claim the lease, refresh, and persist the
 	// replacement before returning.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, "mcp",
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// Confirm the replacement token and matching lease cleanup were recorded.
 	require.NoError(t, err)
@@ -125,9 +121,7 @@ func TestHTTPClient_returnsRefreshInProgressWithoutRefreshing(t *testing.T) {
 	storage.refreshLease = nil
 
 	// The manager should stop at lease contention.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, "mcp",
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// No refresh, token write, or release is allowed without ownership.
 	require.ErrorIs(t, err, oautherrors.ErrOAuthRefreshInProgress)
@@ -170,9 +164,7 @@ func TestHTTPClient_reloadsTokenAfterClaimingLease(t *testing.T) {
 	}
 
 	// Requesting a client exercises the post-lease reload path.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, key.Resource,
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// The winning token is returned without another provider exchange or token
 	// write, and this caller still releases its lease.
@@ -207,9 +199,7 @@ func TestHTTPClient_refreshFailureStillReleasesLease(t *testing.T) {
 	storage.refreshLease = &store.RefreshLease{ID: leaseID}
 
 	// Refresh should fail after the lease is acquired.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, "mcp",
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// The failure must not persist a token, but the owned lease must be released.
 	require.Error(t, err)
@@ -245,9 +235,7 @@ func TestHTTPClient_leaseErrorsStopRefresh(t *testing.T) {
 
 	// The manager should return the storage error before contacting the token
 	// endpoint.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, "mcp",
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// No token write or release is possible without an acquired lease.
 	require.ErrorIs(t, err, leaseErr)
@@ -284,9 +272,7 @@ func TestHTTPClient_tokenPersistenceFailureStillReleasesLease(t *testing.T) {
 	storage.saveTokenErr = tokenSaveErr
 
 	// The manager must report persistence failure rather than return a client.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, "mcp",
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// The lease still belongs to this attempt and must be released.
 	require.ErrorIs(t, err, tokenSaveErr)
@@ -325,9 +311,7 @@ func TestHTTPClient_invalidGrantClearsTokenAndRequiresAuthorization(t *testing.T
 	storage.refreshLease = &store.RefreshLease{ID: leaseID}
 
 	// Attempt the coordinated refresh.
-	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(
-		context.Background(), owner, key.Resource,
-	)
+	httpClient, err := NewFlowManager(storage, newFakeFlowStore()).HTTPClient(context.Background(), owner)
 
 	// The client is not returned, durable token state is cleared, and the owned
 	// lease is released for future authorization.
@@ -443,7 +427,7 @@ func TestHTTPClient_publicClientExchangeAndRefreshSendNoSecret(t *testing.T) {
 		ID:        ulid.MakeSecure(),
 		ExpiresAt: time.Now().Add(time.Minute),
 	}
-	client, err := manager.HTTPClient(context.Background(), owner, resource)
+	client, err := manager.HTTPClient(context.Background(), owner)
 	require.NoError(t, err)
 	response, err := client.Get(resource)
 	require.NoError(t, err)

@@ -45,6 +45,29 @@ func TestGatewayDiscoverCatalogPersistsOAuthBootstrap(t *testing.T) {
 	require.Equal(t, 1, manager.clientCalls)
 }
 
+// A known OAuth integration must preserve an authorization-required failure
+// instead of falling back to anonymous discovery and dynamic registration.
+func TestGatewayDiscoverCatalogDoesNotRegisterKnownOAuthIntegration(t *testing.T) {
+	server := newProtectedMCPTestServer(t)
+	integration := oauthTestIntegration(server.URL)
+	integration.AuthType = auth.TypeOAuth2Token
+	storage := newOAuthTestStorage()
+	manager := &oauthTestManager{
+		clientErr: errors.ErrOAuthTokenRequired,
+	}
+	gateway := &Gateway{
+		storage: storage,
+		oauth:   manager,
+	}
+
+	snapshot, err := gateway.discoverCatalog(context.Background(), integration)
+
+	require.ErrorIs(t, err, ErrOAuthRequired)
+	require.Nil(t, snapshot)
+	require.Equal(t, 1, manager.clientCalls)
+	require.Zero(t, manager.configureCalls)
+}
+
 // A rejected dynamic registration still persists the OAuth classification so
 // the refresh status can require manual registration.
 func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
@@ -93,7 +116,7 @@ func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	}
 
 	// Configure the explicit identity while probing all provider-owned values.
-	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, credentials)
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, &credentials)
 
 	// The manager receives manual credentials and server-derived configuration,
 	// and the integration is classified as OAuth-backed.
@@ -105,6 +128,52 @@ func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	require.Equal(t, "https://endeavor.example.com"+OAuthCallbackPath, manager.config.RedirectURL)
 	require.NotEmpty(t, manager.config.Issuer)
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
+}
+
+// An empty OAuth client selection configures dynamic registration instead of
+// requiring a manual client ID.
+func TestGatewayConfiguresDynamicOAuthWithoutCredentials(t *testing.T) {
+	server := newProtectedMCPTestServer(t)
+	integration := oauthTestIntegration(server.URL)
+	storage := newOAuthTestStorage()
+	storage.integration = integration
+	manager := &oauthTestManager{}
+	gateway := &Gateway{
+		storage:     storage,
+		oauth:       manager,
+		redirectURL: "https://endeavor.example.com" + OAuthCallbackPath,
+	}
+
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, nil)
+
+	require.NoError(t, err)
+	require.Equal(t, 1, manager.configureCalls)
+	require.Equal(t, oauth.RegistrationTypeDynamic, manager.config.Registration)
+	require.Nil(t, manager.config.Credentials)
+	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
+}
+
+// A manual OAuth update returns a typed configuration error when the remote
+// server responds with 401 but does not advertise protected-resource metadata.
+func TestGatewayManualOAuthRequiresProtectedResourceMetadata(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(server.Close)
+
+	integration := oauthTestIntegration(server.URL)
+	storage := newOAuthTestStorage()
+	storage.integration = integration
+	manager := &oauthTestManager{}
+	gateway := &Gateway{storage: storage, oauth: manager}
+
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, &oauth.ClientCredentials{
+		ClientID: "manual-client",
+	})
+
+	require.ErrorIs(t, err, ErrOAuthMetadataMissing)
+	require.Zero(t, manager.configureCalls)
+	require.Equal(t, auth.TypeUnknown, storage.authType)
 }
 
 // A non-OAuth authorization failure remains an MCP error and does not classify

@@ -58,6 +58,37 @@ func TestBeginAuthCode_requiresConfiguredDependencies(t *testing.T) {
 	})
 }
 
+// Deauthorization clears the token but retains the grant configuration needed
+// to begin a replacement authorization flow.
+func TestDeauthorizeRetainsGrantConfiguration(t *testing.T) {
+	owner := testOwner()
+	storage := newFakeStorage()
+	key := store.GrantKey{
+		OwnerKind: owner.Kind,
+		OwnerID:   owner.ID,
+		Resource:  "mcp",
+	}
+	tokenID := ulid.MakeSecure()
+	storage.grants[key] = &store.GrantRecord{
+		ID:            ulid.MakeSecure(),
+		Key:           key,
+		OAuthClientID: ulid.MakeSecure(),
+		TokenRef:      ulid.NullULID{ULID: tokenID, Valid: true},
+		TokenExpiry:   time.Now().Add(time.Hour),
+	}
+	storage.tokens[tokenID] = &oauth2.Token{AccessToken: "access-token"}
+
+	err := NewFlowManager(storage, newFakeFlowStore()).Deauthorize(context.Background(), owner)
+
+	require.NoError(t, err)
+	grant, ok := storage.grants[key]
+	require.True(t, ok)
+	require.False(t, grant.TokenRef.Valid)
+	require.True(t, grant.TokenExpiry.IsZero())
+	_, ok = storage.tokens[tokenID]
+	require.False(t, ok)
+}
+
 // Beginning an authorization flow returns a usable URL and persists the state,
 // PKCE verifier reference, owner, and expiry needed by the callback.
 func TestBeginAuthCode_persistsPKCEFlowAndReturnsURL(t *testing.T) {
@@ -397,4 +428,28 @@ func newOAuthProviderServerWithTokenStatus(t *testing.T, tokenStatus int) *httpt
 			http.NotFound(w, r)
 		}
 	}))
+}
+
+// Verifies OAuth configuration lookup and resource retrieval.
+func TestFlowManagerConfiguredUsesPersistedClientAndGrant(t *testing.T) {
+	owner := testOwner()
+	client := testClient("https://issuer.example")
+	storage := newFakeStorage()
+	manager := NewFlowManager(storage, newFakeFlowStore())
+
+	configured, err := manager.Configured(context.Background(), owner)
+	require.NoError(t, err)
+	require.False(t, configured)
+
+	key := store.GrantKey{OwnerKind: owner.Kind, OwnerID: owner.ID, Resource: "https://canonical.example/resource"}
+	storage.clients[client.ID] = &client
+	storage.grants[key] = &store.GrantRecord{Key: key, OAuthClientID: client.ID}
+
+	configured, err = manager.Configured(context.Background(), owner)
+	require.NoError(t, err)
+	require.True(t, configured)
+
+	resource, err := manager.GrantResource(context.Background(), owner)
+	require.NoError(t, err)
+	require.Equal(t, key.Resource, resource)
 }

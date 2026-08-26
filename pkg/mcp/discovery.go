@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -26,10 +27,16 @@ func (c *Client) DiscoverCatalog(ctx context.Context) (snapshot *catalog.Snapsho
 	))
 	defer func() {
 		if err != nil {
-			rlog.ErrorAttrs(ctx, "MCP catalog discovery failed",
-				slog.Any("error", err),
-				slog.String("integration_id", c.integrationID.String()),
-			)
+			// We want to log an error normally, but if it's an expected registration
+			// required or auth required error, then log it as a warning instead.
+			logFn := rlog.ErrorAttrs
+			message := "MCP catalog discovery failed"
+			mapped := mapOAuthError(err)
+			if errors.Is(mapped, ErrOAuthRequired) || errors.Is(mapped, ErrRegistrationRequired) {
+				logFn = rlog.WarnAttrs
+				message = "MCP catalog discovery paused pending OAuth configuration"
+			}
+			logFn(ctx, message, slog.String("error", err.Error()), slog.String("integration_id", c.integrationID.String()))
 		}
 		end("MCP catalog discovered", err)
 	}()

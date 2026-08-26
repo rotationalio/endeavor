@@ -1,41 +1,20 @@
-const OAUTH_COMPLETE_ALERT_DISMISS_MS = 5000;
+import { formValidation } from "../../main.js";
 
-// Hide the OAuth-complete banner, strip ?oauth=complete from the URL and HTMX loader,
-// and re-fetch the integration partial.
-function dismissOAuthCompleteAlert() {
-  const banner = document.getElementById("oauth-complete-alert");
-  if (!banner) {
-    return;
-  }
+const integrationFormSelectors = [
+  "#editIntegrationForm",
+  "#integrationOAuthForm",
+];
 
-  setTimeout(() => {
-    banner.classList.add("d-none");
-    banner.setAttribute("aria-hidden", "true");
+// Integration forms are loaded into modal containers by HTMX, so initialize
+// validation when each form enters the document.
+htmx.onLoad((content) => {
+  integrationFormSelectors.forEach((selector) => {
+    const form = content.matches?.(selector)
+      ? content
+      : content.querySelector?.(selector);
 
-    const loader = document.getElementById("integration-detail-loader");
-    if (loader) {
-      const hxGet = loader.getAttribute("hx-get") || "";
-      const integrationURL = hxGet.split("?")[0];
-      if (integrationURL) {
-        loader.setAttribute("hx-get", integrationURL);
-        if (window.htmx) {
-          htmx.process(loader);
-        }
-      }
+    if (form && !$(form).data("validator")) {
+      formValidation(selector);
     }
-
-    try {
-      window.history.replaceState(null, "", window.location.pathname);
-    } catch (e) {
-      // ignore
-    }
-
-    if (window.htmx) {
-      htmx.trigger(document.body, "integration-updated");
-    }
-  }, OAUTH_COMPLETE_ALERT_DISMISS_MS);
-}
-
-$(document).ready(function () {
-  dismissOAuthCompleteAlert();
+  });
 });

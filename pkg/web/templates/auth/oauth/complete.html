@@ -1,0 +1,10 @@
+<!-- Once a user completes the OAuth flow, show a confirmation message and close the auth window. -->
+{{ template "auth.html" . }}
+{{ define "title" }}Authorization complete | Rotational Endeavor{{ end }}
+{{ define "auth" }}
+<div class="auth-form p-3 text-center">
+  <h1 class="h3 mb-3">Authorization successful</h1>
+  <p class="text-muted mb-3">You have successfully authorized this integration. You can close this page now.</p>
+  <button type="button" class="btn btn-primary" onclick="window.close()">Close this page</button>
+</div>
+{{ end }}

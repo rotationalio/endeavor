@@ -38,7 +38,6 @@ func UpdateIntegration(i *models.Integration) {
 	i.Name = "Test Integration 2"
 	i.Endpoint = sql.NullString{String: "https://example.com/mcp/v2", Valid: true}
 	i.AuthType = auth.TypeToken
-	i.Credentials = ulid.NullULID{}
 	i.ProtocolVersion = sql.NullString{String: "2025-06-01", Valid: true}
 	i.Capabilities = &models.Capabilities{Tools: &models.ToolCapability{ListChanged: true}}
 	i.ServerInfo = fields.NullJSONB{JSONB: fields.JSONB(`{"name":"updated"}`), Valid: true}

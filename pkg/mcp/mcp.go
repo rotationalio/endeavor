@@ -193,9 +193,9 @@ func GetGateway() (*Gateway, bool) {
 	return gateway, gateway != nil
 }
 
-// Configures a manual OAuth client from credentials supplied for an
-// integration while deriving provider details from its protected endpoint.
-func ConfigureIntegrationOAuth(ctx context.Context, integrationID ulid.ULID, credentials oauth.ClientCredentials) error {
+// Configures an integration from its protected endpoint. Nil credentials select
+// dynamic registration; non-nil credentials select manual registration.
+func ConfigureIntegrationOAuth(ctx context.Context, integrationID ulid.ULID, credentials *oauth.ClientCredentials) error {
 	gw, ok := GetGateway()
 	if !ok || gw.storage == nil {
 		return ErrMCPShutdown
