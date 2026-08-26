@@ -18,7 +18,6 @@
   <!-- Keep the modal open during the request; refresh the detail after success. -->
   <form id="editIntegrationForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
     hx-validate="true" data-bs-backdrop="static">
-    <p class="error text-danger mt-1" data-error></p>
     <div class="mb-3">
       <label for="edit-integration-name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
       <input type="text" class="form-control" id="edit-integration-name" name="name" value="{{ .Name }}" required>

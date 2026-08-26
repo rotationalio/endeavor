@@ -19,7 +19,6 @@
   <!-- The modal stays in place while the shared form handler processes JSON. -->
   <form id="integrationOAuthForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
     hx-validate="true" data-bs-backdrop="static">
-    <p class="error text-danger mt-1" data-error></p>
     <div class="mb-3">
       <label for="integration-oauth-client-type" class="form-label fw-semibold">OAuth client type</label>
       <select id="integration-oauth-client-type" class="form-select" name="oauthClientType"
