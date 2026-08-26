@@ -5,7 +5,9 @@ package api
 import (
 	"database/sql"
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -29,6 +31,8 @@ type Integration struct {
 	ServerInfo      map[string]any `json:"serverInfo,omitempty"`
 	Instructions    string         `json:"instructions,omitempty"`
 	Status          types.Status   `json:"status"`
+	LastRefresh     time.Time      `json:"lastRefresh,omitzero,omitempty"`
+	OAuthConfigured bool           `json:"oauthConfigured"`
 	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
 	Resources       []*MCPResource `json:"resources,omitempty"`
 	Tools           []*MCPTool     `json:"tools,omitempty"`
@@ -42,8 +46,8 @@ type IntegrationRequest struct {
 	Credentials *OAuthCredentials `json:"credentials,omitempty"`
 }
 
-// Supplies an explicit manual OAuth client identity. An empty secret selects a
-// public client; omitting the entire enclosing object preserves OAuth details.
+// Supplies OAuth client credentials. An empty object selects dynamic client
+// registration; an empty secret with a client ID selects a public client.
 type OAuthCredentials struct {
 	ClientID     string `json:"clientId"`
 	ClientSecret string `json:"clientSecret,omitempty"`
@@ -92,6 +96,7 @@ func NewIntegration(m *models.Integration) (out *Integration, err error) {
 		ProtocolVersion: m.ProtocolVersion.String,
 		Instructions:    m.Instructions.String,
 		Status:          m.Status,
+		LastRefresh:     m.LastRefresh.Time(),
 	}
 
 	if m.Meta.Valid {
@@ -192,6 +197,7 @@ func (m *Integration) Model() (model *models.Integration, err error) {
 		ProtocolVersion: sql.NullString{String: m.ProtocolVersion, Valid: m.ProtocolVersion != ""},
 		Instructions:    sql.NullString{String: m.Instructions, Valid: m.Instructions != ""},
 		Status:          m.Status,
+		LastRefresh:     fields.Time(m.LastRefresh),
 	}
 
 	if m.Meta != nil {
@@ -265,6 +271,17 @@ func (r *IntegrationRequest) Merge(model *models.Integration) {
 	}
 }
 
+// Model creates a new integration from the request-only fields. Discovery,
+// authentication, and lifecycle state are initialized by the backend.
+func (r *IntegrationRequest) Model() (*models.Integration, error) {
+	if r == nil {
+		return nil, errors.MissingField("integration")
+	}
+	model := &models.Integration{}
+	r.Merge(model)
+	return model, nil
+}
+
 //=============================================================================
 // Integration Validation
 //=============================================================================
@@ -287,7 +304,8 @@ func (m *Integration) Validate(method string) (err error) {
 	return err
 }
 
-// Rejects empty explicit replacements and incomplete manual OAuth credentials.
+// Allows an empty credentials object to select dynamic registration while
+// rejecting a client secret without a client ID.
 func (r *IntegrationRequest) Validate() (err error) {
 	if r == nil {
 		return errors.MissingField("integration")
@@ -298,8 +316,34 @@ func (r *IntegrationRequest) Validate() (err error) {
 	if r.Endpoint != nil && strings.TrimSpace(*r.Endpoint) == "" {
 		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
-	if r.Credentials != nil && strings.TrimSpace(r.Credentials.ClientID) == "" {
+	if r.Endpoint != nil {
+		endpoint := strings.TrimSpace(*r.Endpoint)
+		parsed, parseErr := url.Parse(endpoint)
+		if endpoint != "" && (parseErr != nil || parsed.Host == "" ||
+			(parsed.Scheme != "http" && parsed.Scheme != "https")) {
+			err = errors.ValidationError(err, errors.IncorrectField("endpoint", "must be a valid HTTP or HTTPS URL"))
+		}
+	}
+	if r.Credentials != nil &&
+		strings.TrimSpace(r.Credentials.ClientID) == "" &&
+		strings.TrimSpace(r.Credentials.ClientSecret) != "" {
 		err = errors.ValidationError(err, errors.MissingField("credentials.clientId"))
+	}
+	return err
+}
+
+// ValidateCreate applies the required fields for a new integration while
+// retaining Validate's pointer-aware partial-update behavior.
+func (r *IntegrationRequest) ValidateCreate() (err error) {
+	if r == nil {
+		return errors.MissingField("integration")
+	}
+	err = r.Validate()
+	if r.Name == nil {
+		err = errors.ValidationError(err, errors.MissingField("name"))
+	}
+	if r.Endpoint == nil {
+		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
 	return err
 }

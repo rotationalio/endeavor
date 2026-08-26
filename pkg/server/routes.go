@@ -170,9 +170,8 @@ func (s *Server) setupRoutes() (err error) {
 			tools.GET("/new", s.ToolCreatePage)
 			tools.GET("/new/server", s.ToolCreateServerPage)
 			tools.GET("/:id", s.ToolDetailPage)
-
-			// TODO: add the "auth required" and the "reg required" oauth pages; if possible
-			// put them into a `/oauth` section, but if they have to be tool-specific put them here
+			tools.GET("/:id/status", htmx.Only, Handler("ui.integrationStatus", s.IntegrationStatus))
+			tools.POST("/:id/oauth/reauthorize", htmx.Only, Handler("ui.oauthReauthorize", s.OAuthReauthorize))
 		}
 
 		compass := ui.Group("/compass")
@@ -436,6 +435,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			// Register the ":id" endpoints after the "options"/"governance" endpoints to avoid conflicts.
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.GET("/:id/environments", htmx.Only, Handler("api.v2.listModelEnvironments", s.ListModelEnvironments))
 			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
 		}
 		media := v2a.Group("/media")
@@ -506,7 +506,10 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.POST("", Handler("api.v2.createIntegration", s.CreateIntegration))
 			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
 			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
-			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration))
+			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration(integrationDetailTemplate)))
+			integrations.GET("/:id/edit", htmx.Only, Handler("api.v2.editIntegration", s.RetrieveIntegration(integrationEditTemplate)))
+			integrations.GET("/:id/oauth/edit", htmx.Only, Handler("api.v2.editIntegrationOAuth", s.RetrieveIntegration(integrationOAuthTemplate)))
+			integrations.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteIntegrationModal", s.RetrieveIntegration(integrationDeleteTemplate)))
 			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateOrPatchIntegration))
 			integrations.PATCH("/:id", Handler("api.v2.patchIntegration", s.UpdateOrPatchIntegration))
 			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))

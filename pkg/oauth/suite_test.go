@@ -309,6 +309,26 @@ func (f *fakeStorage) LoadGrant(_ context.Context, key store.GrantKey) (*store.G
 	return &copy, nil
 }
 
+func (f *fakeStorage) LoadOwnerGrant(_ context.Context, ownerKind types.OwnerKind, ownerID ulid.ULID) (*store.GrantRecord, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var match *store.GrantRecord
+	for _, grant := range f.grants {
+		if grant.Key.OwnerKind != ownerKind || grant.Key.OwnerID != ownerID {
+			continue
+		}
+		if match != nil {
+			return nil, errors.ErrOAuthMultipleGrants
+		}
+		copy := *grant
+		match = &copy
+	}
+	if match == nil {
+		return nil, errors.ErrNotFound
+	}
+	return match, nil
+}
+
 func (f *fakeStorage) DeleteGrant(_ context.Context, key store.GrantKey) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

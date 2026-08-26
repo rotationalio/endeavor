@@ -128,6 +128,47 @@ func (s *storeSuite) TestEnsureEnvironmentAfterDeleteLast() {
 	s.requireDefaultProductionEnvironment(environments)
 }
 
+// Test listing environments for a model.
+func (s *storeSuite) TestListModelEnvironments() {
+	ctx := s.Context()
+
+	model := suite.NewModel()
+	require.NoError(s.T(), s.Store.CreateModel(ctx, model))
+
+	// Create some environments.
+	environments := make([]*models.Environment, 0)
+	for range 3 {
+		environment := suite.NewEnvironment()
+		require.NoError(s.T(), s.Store.CreateEnvironment(ctx, environment))
+		environments = append(environments, environment)
+	}
+
+	// Create some experiments for the model.
+	experiments := make([]*models.Experiment, 0)
+	for range 3 {
+		experiment := suite.NewExperiment()
+		experiment.ModelID = ulid.NullULID{ULID: model.ID, Valid: true}
+		require.NoError(s.T(), s.Store.CreateExperiment(ctx, experiment))
+		experiments = append(experiments, experiment)
+	}
+
+	// Create experiment releases
+	release := suite.NewRelease()
+	release.ExperimentID = ulid.NullULID{ULID: experiments[0].ID, Valid: true}
+	release.EnvironmentID = environments[0].ID
+	require.NoError(s.T(), s.Store.CreateRelease(ctx, release))
+	release = suite.NewRelease()
+	release.ExperimentID = ulid.NullULID{ULID: experiments[1].ID, Valid: true}
+	release.EnvironmentID = environments[1].ID
+	require.NoError(s.T(), s.Store.CreateRelease(ctx, release))
+
+	modelEnvironments, err := s.Store.ListModelEnvironments(ctx, model.ID)
+	require.NoError(s.T(), err)
+	require.Len(s.T(), modelEnvironments, 2)
+	require.Equal(s.T(), environments[0].ID, modelEnvironments[0].ID)
+	require.Equal(s.T(), environments[1].ID, modelEnvironments[1].ID)
+}
+
 func (s *storeSuite) deleteAllEnvironments() {
 	s.T().Helper()
 	_, err := s.DB.ExecContext(s.Context(), "DELETE FROM releases")
