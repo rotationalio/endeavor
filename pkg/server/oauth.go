@@ -485,6 +485,25 @@ func oauthConfigurationHTTPError(err error) *errors.HTTPError {
 	return oauthHTTPError(err, "could not configure OAuth client")
 }
 
+// configureIntegrationOAuth translates editable API credentials into the
+// OAuth manager's manual or dynamic registration mode.
+func configureIntegrationOAuth(
+	ctx context.Context,
+	integrationID ulid.ULID,
+	credentials *api.OAuthCredentials,
+) error {
+	if credentials == nil ||
+		(strings.TrimSpace(credentials.ClientID) == "" &&
+			strings.TrimSpace(credentials.ClientSecret) == "") {
+		return mcp.ConfigureIntegrationOAuth(ctx, integrationID, nil)
+	}
+
+	return mcp.ConfigureIntegrationOAuth(ctx, integrationID, &oauth.ClientCredentials{
+		ClientID:     credentials.ClientID,
+		ClientSecret: credentials.ClientSecret,
+	})
+}
+
 // oauthCallbackHTTPError returns a generic browser-safe callback error, while
 // preserving actionable registration and authorization responses.
 func oauthCallbackHTTPError(err error) *errors.HTTPError {

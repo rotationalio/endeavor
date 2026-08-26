@@ -46,8 +46,8 @@ func TestIntegrationValidate(t *testing.T) {
 	})
 }
 
-// Editable request validation accepts omitted fields while rejecting explicit
-// empty replacements and credentials without a client ID.
+// Editable request validation accepts omitted fields and empty credentials for
+// dynamic registration while rejecting credentials without a client ID.
 func TestIntegrationRequestValidation(t *testing.T) {
 	require.NoError(t, (&api.IntegrationRequest{}).Validate())
 	errtest.RequireValidationFields(t, (&api.IntegrationRequest{}).ValidateCreate(), "name", "endpoint")
@@ -72,8 +72,11 @@ func TestIntegrationRequestValidation(t *testing.T) {
 		(&api.IntegrationRequest{Name: &empty, Endpoint: &empty}).Validate(),
 		"name", "endpoint",
 	)
+	require.NoError(t, (&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate())
 	errtest.RequireValidationFields(t,
-		(&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate(),
+		(&api.IntegrationRequest{
+			Credentials: &api.OAuthCredentials{ClientSecret: "secret"},
+		}).Validate(),
 		"credentials.clientId",
 	)
 }

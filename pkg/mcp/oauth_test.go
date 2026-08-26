@@ -93,7 +93,7 @@ func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	}
 
 	// Configure the explicit identity while probing all provider-owned values.
-	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, credentials)
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, &credentials)
 
 	// The manager receives manual credentials and server-derived configuration,
 	// and the integration is classified as OAuth-backed.
@@ -104,6 +104,29 @@ func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	require.Equal(t, server.URL, manager.config.Resource)
 	require.Equal(t, "https://endeavor.example.com"+OAuthCallbackPath, manager.config.RedirectURL)
 	require.NotEmpty(t, manager.config.Issuer)
+	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
+}
+
+// An empty OAuth client selection configures dynamic registration instead of
+// requiring a manual client ID.
+func TestGatewayConfiguresDynamicOAuthWithoutCredentials(t *testing.T) {
+	server := newProtectedMCPTestServer(t)
+	integration := oauthTestIntegration(server.URL)
+	storage := newOAuthTestStorage()
+	storage.integration = integration
+	manager := &oauthTestManager{}
+	gateway := &Gateway{
+		storage:     storage,
+		oauth:       manager,
+		redirectURL: "https://endeavor.example.com" + OAuthCallbackPath,
+	}
+
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, nil)
+
+	require.NoError(t, err)
+	require.Equal(t, 1, manager.configureCalls)
+	require.Equal(t, oauth.RegistrationTypeDynamic, manager.config.Registration)
+	require.Nil(t, manager.config.Credentials)
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 }
 
@@ -121,7 +144,7 @@ func TestGatewayManualOAuthRequiresProtectedResourceMetadata(t *testing.T) {
 	manager := &oauthTestManager{}
 	gateway := &Gateway{storage: storage, oauth: manager}
 
-	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, oauth.ClientCredentials{
+	err := gateway.configureIntegrationOAuth(context.Background(), integration.ID, &oauth.ClientCredentials{
 		ClientID: "manual-client",
 	})
 

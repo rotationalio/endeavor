@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -141,10 +140,7 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 	}
 
 	if in.Credentials != nil {
-		err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
-			ClientID:     in.Credentials.ClientID,
-			ClientSecret: in.Credentials.ClientSecret,
-		})
+		err = configureIntegrationOAuth(ctx, integration.ID, in.Credentials)
 		if err != nil {
 			if statusErr := s.store.UpdateIntegrationStatus(ctx, integration.ID, types.StatusRegRequired); statusErr != nil {
 				return s.ReplyStoreError(statusErr, resource.Integration)
@@ -485,10 +481,7 @@ func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *
 	oauthOnly := in.Credentials != nil && in.Name == nil && in.Endpoint == nil
 	oauthConfigured := false
 	if oauthOnly {
-		if err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
-			ClientID:     in.Credentials.ClientID,
-			ClientSecret: in.Credentials.ClientSecret,
-		}); err != nil {
+		if err = configureIntegrationOAuth(ctx, integration.ID, in.Credentials); err != nil {
 			return oauthConfigurationHTTPError(err)
 		}
 		oauthConfigured = true
@@ -533,10 +526,7 @@ func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *
 
 	// If the client ID and/or secret changed, reconfigure the OAuth client.
 	if in.Credentials != nil && !oauthConfigured {
-		err = mcp.ConfigureIntegrationOAuth(ctx, integration.ID, oauth.ClientCredentials{
-			ClientID:     in.Credentials.ClientID,
-			ClientSecret: in.Credentials.ClientSecret,
-		})
+		err = configureIntegrationOAuth(ctx, integration.ID, in.Credentials)
 		if err != nil {
 			return oauthConfigurationHTTPError(err)
 		}

@@ -21,15 +21,23 @@
     hx-validate="true" data-bs-backdrop="static">
     <p class="error text-danger mt-1" data-error></p>
     <div class="mb-3">
+      <label for="integration-oauth-client-type" class="form-label fw-semibold">OAuth client type</label>
+      <select id="integration-oauth-client-type" class="form-select" name="oauthClientType"
+        data-oauth-client-type>
+        <option value="none" selected>None (use dynamic registration)</option>
+        <option value="public">Public OAuth client</option>
+        <option value="confidential">Confidential OAuth client</option>
+      </select>
+    </div>
+    <div class="mb-3 d-none" data-oauth-client-fields>
       <label for="integration-oauth-client-id" class="form-label fw-semibold">Client ID<span class="text-danger">*</span></label>
       <input type="text" class="form-control" id="integration-oauth-client-id" name="credentials.clientId"
-        autocomplete="off" required>
+        autocomplete="off" data-oauth-client-id>
     </div>
-    <div class="mb-3">
-      <label for="integration-oauth-client-secret" class="form-label fw-semibold">Client secret</label>
+    <div class="mb-3 d-none" data-oauth-client-secret>
+      <label for="integration-oauth-client-secret" class="form-label fw-semibold">Client secret<span class="text-danger">*</span></label>
       <input type="password" class="form-control" id="integration-oauth-client-secret" name="credentials.clientSecret"
-        autocomplete="new-password">
-      <div class="form-text">Leave blank for a public OAuth client.</div>
+        autocomplete="new-password" disabled>
     </div>
     <div class="d-flex justify-content-end">
       <button type="submit" class="btn btn-primary">Save OAuth client</button>

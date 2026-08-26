@@ -42,11 +42,11 @@ func (g *Gateway) discoverCatalog(ctx context.Context, integration *models.Integ
 	return nil, ErrOAuthRequired
 }
 
-// Configures explicit manual credentials against provider details derived from
-// the integration's protected-resource challenge.
+// Configures an integration against provider details derived from its
+// protected-resource challenge. Nil credentials select dynamic registration.
 func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 	integrationID ulid.ULID,
-	credentials oauth.ClientCredentials,
+	credentials *oauth.ClientCredentials,
 ) error {
 	integration, err := g.storage.RetrieveIntegration(ctx, integrationID)
 	if err != nil {
@@ -67,7 +67,7 @@ func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 		return fmt.Errorf("%w: %w", ErrOAuthMetadataMissing, discoverErr)
 	}
 
-	if err = g.configureOAuth(ctx, integration, protected, &credentials); err != nil {
+	if err = g.configureOAuth(ctx, integration, protected, credentials); err != nil {
 		return err
 	}
 	return g.storage.SetIntegrationAuthType(ctx, integration.ID, auth.TypeOAuth2Token)

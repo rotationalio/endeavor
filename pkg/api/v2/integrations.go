@@ -44,8 +44,8 @@ type IntegrationRequest struct {
 	Credentials *OAuthCredentials `json:"credentials,omitempty"`
 }
 
-// Supplies an explicit manual OAuth client identity. An empty secret selects a
-// public client; omitting the entire enclosing object preserves OAuth details.
+// Supplies OAuth client credentials. An empty object selects dynamic client
+// registration; an empty secret with a client ID selects a public client.
 type OAuthCredentials struct {
 	ClientID     string `json:"clientId"`
 	ClientSecret string `json:"clientSecret,omitempty"`
@@ -300,7 +300,8 @@ func (m *Integration) Validate(method string) (err error) {
 	return err
 }
 
-// Rejects empty explicit replacements and incomplete manual OAuth credentials.
+// Allows an empty credentials object to select dynamic registration while
+// rejecting a client secret without a client ID.
 func (r *IntegrationRequest) Validate() (err error) {
 	if r == nil {
 		return errors.MissingField("integration")
@@ -319,7 +320,9 @@ func (r *IntegrationRequest) Validate() (err error) {
 			err = errors.ValidationError(err, errors.IncorrectField("endpoint", "must be a valid HTTP or HTTPS URL"))
 		}
 	}
-	if r.Credentials != nil && strings.TrimSpace(r.Credentials.ClientID) == "" {
+	if r.Credentials != nil &&
+		strings.TrimSpace(r.Credentials.ClientID) == "" &&
+		strings.TrimSpace(r.Credentials.ClientSecret) != "" {
 		err = errors.ValidationError(err, errors.MissingField("credentials.clientId"))
 	}
 	return err
