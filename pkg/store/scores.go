@@ -5,10 +5,10 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -24,6 +24,13 @@ func (tx *Txn) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score]
 		return b.ListScores(filter)
 	}
 	return crud.Scores.List(tx.Tx, filter)
+}
+
+func (tx *Txn) ListScoreSummaries(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
+	if b, ok := tx.Tx.(ScoreStoreBackend); ok {
+		return b.ListScoreSummaries(metricID)
+	}
+	return nil, errors.ErrNotImplemented
 }
 
 // List scores with user feedback and comments.
@@ -131,6 +138,14 @@ func (s *Store) ListScores(ctx context.Context, filter filter.ListFilter) (out [
 		return terr
 	})
 	return out, err
+}
+
+func (s *Store) ListScoreSummaries(ctx context.Context, metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		summaries, terr = tx.ListScoreSummaries(metricID)
+		return terr
+	})
+	return summaries, err
 }
 
 func (s *Store) CreateScore(ctx context.Context, row *models.Score) error {
