@@ -116,6 +116,50 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 	})
 }
 
+// TestIntegrationModalRoutes verifies that each integration modal has an
+// explicit route instead of relying on a modal query parameter.
+func (s *ServerTestSuite) TestIntegrationModalRoutes() {
+	restoreOAuth := server.DisableOAuthForTest(s.Srv)
+	defer restoreOAuth()
+
+	integrationID := storesuite.IntegrationID.String()
+	tests := []struct {
+		name    string
+		path    string
+		content string
+	}{
+		{
+			name:    "Edit",
+			path:    "/v2/integrations/" + integrationID + "/edit",
+			content: "Edit integration",
+		},
+		{
+			name:    "OAuthEdit",
+			path:    "/v2/integrations/" + integrationID + "/oauth/edit",
+			content: "OAuth client",
+		},
+		{
+			name:    "Delete",
+			path:    "/v2/integrations/" + integrationID + "/delete",
+			content: `hx-delete="/v2/integrations/` + integrationID + `"`,
+		},
+	}
+
+	for _, tc := range tests {
+		s.Run(tc.name, func() {
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			req.Header.Set("Authorization", "Bearer "+s.Token)
+			req.Header.Set("HX-Request", "true")
+			req.Header.Set("Accept", "text/html")
+			rec := httptest.NewRecorder()
+			s.Srv.HTTPHandler().ServeHTTP(rec, req)
+
+			s.Equal(http.StatusOK, rec.Code)
+			s.Contains(rec.Body.String(), tc.content)
+		})
+	}
+}
+
 // Deleting an integration removes its OAuth grant while retaining the reusable
 // client registration and preserving the list-page delete event.
 func (s *ServerTestSuite) TestDeleteIntegrationRemovesOAuthGrantRetainsClient() {

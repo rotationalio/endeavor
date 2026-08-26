@@ -55,7 +55,7 @@
 </button>
 {{ if .OAuthConfigured }}
 <!-- Open the modal for changing the OAuth client configuration. -->
-<button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}?modal=oauth"
+<button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/oauth/edit"
   data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
   <i class="fas fa-fw fa-key"></i>
   <span>Change OAuth client</span>
@@ -70,13 +70,13 @@
 {{ end }}
 {{ end }}
 <!-- Open the modal for editing the integration's connection details. -->
-<button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}?modal=edit"
+<button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/edit"
   data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
   <i class="far fa-fw fa-edit"></i>
   <span>Edit connection details</span>
 </button>
 <!-- Open the confirmation modal before deleting the integration. -->
-<button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}?modal=delete"
+<button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/delete"
   data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
   <i class="far fa-fw fa-trash-alt text-danger"></i>
   <span>Delete integration</span>
@@ -99,7 +99,7 @@
   <!-- No OAuth client is configured yet, so explain the next step and open the
        client-registration form in the shared edit modal. -->
   <span class="text-muted small">An OAuth client must be registered before this integration can connect.</span>
-  <button type="button" class="btn btn-sm btn-primary" hx-get="/v2/integrations/{{ $integration.ID }}?modal=oauth"
+  <button type="button" class="btn btn-sm btn-primary" hx-get="/v2/integrations/{{ $integration.ID }}/oauth/edit"
     data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
     <i class="fas fa-fw fa-key"></i>
     <span>Register OAuth client</span>
