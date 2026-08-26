@@ -142,7 +142,7 @@ func (m *oauthTestManager) Configure(_ context.Context, _ oauth.Owner, config oa
 	return m.configureErr
 }
 
-func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner, string) (*http.Client, error) {
+func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner) (*http.Client, error) {
 	m.clientCalls++
 	return m.client, nil
 }
@@ -345,8 +345,7 @@ type resolverOAuthClient struct {
 var _ OAuthHTTPClientFactory = (*resolverOAuthClient)(nil)
 
 // HTTPClient returns the configured client and records its durable grant lookup.
-func (c *resolverOAuthClient) HTTPClient(_ context.Context, owner oauth.Owner, resource string) (*http.Client, error) {
+func (c *resolverOAuthClient) HTTPClient(_ context.Context, owner oauth.Owner) (*http.Client, error) {
 	c.owner = owner
-	c.resource = resource
 	return c.client, c.err
 }

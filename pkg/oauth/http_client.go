@@ -21,7 +21,7 @@ const refreshLeaseDuration = 30 * time.Second
 
 // Returns an authenticated resource client after loading or coordinately
 // refreshing the owner's durable token.
-func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource string) (httpClient *http.Client, err error) {
+func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner) (httpClient *http.Client, err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.http_client", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
 		attribute.String("oauth.owner_id", owner.ID.String()),
@@ -38,7 +38,7 @@ func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource stri
 		return nil, errors.ErrOAuthConfig
 	}
 	key := grant.Key
-	resource = key.Resource
+	resource := key.Resource
 	if !grant.TokenRef.Valid {
 		return nil, errors.ErrOAuthTokenRequired
 	}
