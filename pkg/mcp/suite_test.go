@@ -130,6 +130,7 @@ func (t bearerTransport) RoundTrip(request *http.Request) (*http.Response, error
 // Flow manager fake that records calls and returns configured results.
 type oauthTestManager struct {
 	client         *http.Client
+	clientErr      error
 	config         oauth.ClientConfig
 	configureErr   error
 	configureCalls int
@@ -144,7 +145,7 @@ func (m *oauthTestManager) Configure(_ context.Context, _ oauth.Owner, config oa
 
 func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner) (*http.Client, error) {
 	m.clientCalls++
-	return m.client, nil
+	return m.client, m.clientErr
 }
 
 // Wraps the supplied client with the production challenge observer.

@@ -115,6 +115,16 @@ func (g *Gateway) probeProtectedResource(
 	}
 
 	httpClient, err := integrationHTTPClient(ctx, integration, g.oauth)
+	if err != nil &&
+		integration.AuthType != auth.TypeUnknown &&
+		integration.AuthType != auth.TypeNone {
+		// A known OAuth integration must not fall back to an anonymous probe
+		// when its configured client cannot be created. In particular, a
+		// missing access token means authorization is required, not that a new
+		// OAuth client should be dynamically registered.
+		return nil, nil, nil, err
+	}
+
 	if err == nil && integration.AuthType != auth.TypeUnknown && integration.AuthType != auth.TypeNone {
 		client, clientErr := NewClient(ctx, connection, httpClient)
 		if clientErr != nil {

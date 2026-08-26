@@ -45,6 +45,29 @@ func TestGatewayDiscoverCatalogPersistsOAuthBootstrap(t *testing.T) {
 	require.Equal(t, 1, manager.clientCalls)
 }
 
+// A known OAuth integration must preserve an authorization-required failure
+// instead of falling back to anonymous discovery and dynamic registration.
+func TestGatewayDiscoverCatalogDoesNotRegisterKnownOAuthIntegration(t *testing.T) {
+	server := newProtectedMCPTestServer(t)
+	integration := oauthTestIntegration(server.URL)
+	integration.AuthType = auth.TypeOAuth2Token
+	storage := newOAuthTestStorage()
+	manager := &oauthTestManager{
+		clientErr: errors.ErrOAuthTokenRequired,
+	}
+	gateway := &Gateway{
+		storage: storage,
+		oauth:   manager,
+	}
+
+	snapshot, err := gateway.discoverCatalog(context.Background(), integration)
+
+	require.ErrorIs(t, err, ErrOAuthRequired)
+	require.Nil(t, snapshot)
+	require.Equal(t, 1, manager.clientCalls)
+	require.Zero(t, manager.configureCalls)
+}
+
 // A rejected dynamic registration still persists the OAuth classification so
 // the refresh status can require manual registration.
 func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
