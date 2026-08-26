@@ -416,6 +416,10 @@ type SchemaStore interface {
 	DeleteSchema(sql.NamedArg) (sql.Result, error)
 }
 
+type ScoreStoreBackend interface {
+	ListScoreSummaries(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error)
+}
+
 type ScoreStore interface {
 	ListScores(filter.ListFilter) (tidal.Cursor[*models.Score], error)
 	CreateScore(*models.Score) (sql.Result, error)
@@ -424,6 +428,7 @@ type ScoreStore interface {
 	UpsertScore(*models.Score) error
 	UpdateScore(*models.Score) error
 	DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error)
+	ScoreStoreBackend
 }
 
 type ReleaseStore interface {
