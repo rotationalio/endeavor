@@ -1,4 +1,4 @@
-<!--
+{{/*
   File: workspace/tools/detail.html
   Route: /tools/:id
   Role: Thin page shell for one integration.
@@ -7,15 +7,15 @@
   stable HTMX loader, which requests /v2/integrations/:id and receives
   partials/single.html. Keeping the loader outside the swapped content lets
   later events request the detail again.
--->
+*/}}
 {{ template "workspace.html" . }}
 {{ define "content" }}
 <section>
-  <!--
+  {{/*
     Load the detail partial on page load. The integration-updated event is
     used after edits, while integration-synced reloads the complete catalog
     after a refresh finishes.
-  -->
+  */}}
   <div id="integration-detail-loader" hx-get="/v2/integrations/{{ .ID }}"
     hx-trigger="load, integration-updated from:body, integration-synced from:body">
     <div class="d-flex justify-content-center">
@@ -28,7 +28,7 @@
 {{ end }}
 
 {{ define "appcode" }}
-<!-- Validation for forms loaded into the integration modals. -->
+{{/* Validation for forms loaded into the integration modals. */}}
 <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src='{{ static "/js/workspace/tools/detail.js" }}' type="module"></script>
 {{ end }}

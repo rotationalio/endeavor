@@ -1,4 +1,4 @@
-<!--
+{{/*
   File: workspace/tools/components/oauth.html
 
   Purpose: render the controls in the header of one integration's detail view.
@@ -15,11 +15,11 @@
   partials/single.html renders the controls on the initial detail-page load.
   components/status.html renders the changing portions again in out-of-band
   HTMX swaps after each status poll, while preserving the gear menu wrapper.
--->
+*/}}
 
 {{ define "integration_oauth" }}
 {{ $integration := .Integration }}
-<!-- Keep the cog and OAuth controls together to the right of the integration name. -->
+{{/* Keep the cog and OAuth controls together to the right of the integration name. */}}
 <div class="d-flex align-items-center gap-2 flex-nowrap">
   <div class="card-actions">
     <div id="integration-actions-menu-{{ $integration.ID }}" class="dropdown position-relative" hx-preserve>
@@ -40,28 +40,28 @@
 </div>
 {{ end }}
 
-<!--
+{{/*
   The action items live inside the cog menu. Status polling replaces only this
   inner container, so the open menu element itself can remain preserved open
   and isn't closed when the status is being updated.
--->
+*/}}
 {{ define "integration_action_items" }}
-<!-- Start a new catalog refresh for this integration. The response is ignored
-     here; the integration status poll updates the page when it changes. -->
+{{/* Start a new catalog refresh for this integration. The response is ignored
+     here; the integration status poll updates the page when it changes. */}}
 <button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/refresh"
   hx-swap="none" hx-disabled-elt="this">
   <i class="fas fa-fw fa-refresh"></i>
   <span>Refresh integration</span>
 </button>
 {{ if .OAuthConfigured }}
-<!-- Open the modal for changing the OAuth client configuration. -->
+{{/* Open the modal for changing the OAuth client configuration. */}}
 <button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/oauth/edit"
   data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
   <i class="fas fa-fw fa-key"></i>
   <span>Change OAuth client</span>
 </button>
 {{ if eq .Status.String "connected" }}
-<!-- Clear the current OAuth token and return the integration to auth-required. -->
+{{/* Clear the current OAuth token and return the integration to auth-required. */}}
 <button class="dropdown-item" type="button" hx-post="/tools/{{ .ID }}/oauth/reauthorize"
   hx-swap="none">
   <i class="fas fa-fw fa-right-from-bracket"></i>
@@ -69,13 +69,13 @@
 </button>
 {{ end }}
 {{ end }}
-<!-- Open the modal for editing the integration's connection details. -->
+{{/* Open the modal for editing the integration's connection details. */}}
 <button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/edit"
   data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
   <i class="far fa-fw fa-edit"></i>
   <span>Edit connection details</span>
 </button>
-<!-- Open the confirmation modal before deleting the integration. -->
+{{/* Open the confirmation modal before deleting the integration. */}}
 <button class="dropdown-item" type="button" hx-get="/v2/integrations/{{ .ID }}/delete"
   data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
   <i class="far fa-fw fa-trash-alt text-danger"></i>
@@ -83,7 +83,7 @@
 </button>
 {{ end }}
 
-<!--
+{{/*
   This content changes with the integration status:
   - registration required: open the OAuth client modal;
   - authorization required: start a browser authorization flow;
@@ -92,12 +92,12 @@
 
   The authorization form swaps only integration-oauth-flow. The status poll
   is removed when authorization begins so it cannot overwrite the active flow.
--->
+*/}}
 {{ define "integration_oauth_content" }}
 {{ $integration := .Integration }}
   {{ if eq $integration.Status.String "reg_required" }}
-  <!-- No OAuth client is configured yet, so explain the next step and open the
-       client-registration form in the shared edit modal. -->
+  {{/* No OAuth client is configured yet, so explain the next step and open the
+       client-registration form in the shared edit modal. */}}
   <span class="text-muted small">An OAuth client must be registered before this integration can connect.</span>
   <button type="button" class="btn btn-sm btn-primary" hx-get="/v2/integrations/{{ $integration.ID }}/oauth/edit"
     data-bs-toggle="modal" data-bs-target="#editModal" hx-target="#editModalContent">
@@ -105,8 +105,8 @@
     <span>Register OAuth client</span>
   </button>
   {{ else if eq $integration.Status.String "auth_required" }}
-  <!-- Start authorization in the flow container. The server replaces this
-       button with the current OAuth flow controls. -->
+  {{/* Start authorization in the flow container. The server replaces this
+       button with the current OAuth flow controls. */}}
   <div class="d-flex align-items-center gap-2 flex-nowrap">
     <div id="integration-oauth-flow-{{ $integration.ID }}" class="flex-shrink-0">
       <form hx-post="/v2/oauth/begin" hx-ext="form-json" hx-target="#integration-oauth-flow-{{ $integration.ID }}"
@@ -121,16 +121,16 @@
     </div>
   </div>
   {{ else if or (eq $integration.Status.String "pending") (eq $integration.Status.String "initializing") }}
-  <!-- Discovery is running, so show its state and disable the refresh action
-       until the current refresh finishes. -->
+  {{/* Discovery is running, so show its state and disable the refresh action
+       until the current refresh finishes. */}}
   <span class="text-muted small">The integration is being refreshed.</span>
   <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
     <i class="fas fa-fw fa-refresh"></i>
     <span>Refreshing integration...</span>
   </button>
   {{ else if or (eq $integration.Status.String "disconnected") (eq $integration.Status.String "error") }}
-  <!-- The previous connection attempt failed, so offer a new refresh request
-       and let the status poll show the resulting state. -->
+  {{/* The previous connection attempt failed, so offer a new refresh request
+       and let the status poll show the resulting state. */}}
   <span class="text-muted small">The integration could not connect.</span>
   <button type="button" class="btn btn-sm btn-primary" hx-get="/v2/integrations/{{ $integration.ID }}/refresh"
     hx-swap="none" hx-disabled-elt="this">

@@ -1,4 +1,4 @@
-<!--
+{{/*
   File: workspace/tools/new.html
   Route: /tools/new
   Role: Chooser for the kinds of tools a user can add.
@@ -6,15 +6,15 @@
   The existing MCP server option links to server.html. The directory and
   custom-tool options are placeholders and intentionally have no active
   HTMX or navigation behavior yet.
--->
+*/}}
 {{ template "workspace.html" . }}
 {{ define "content" }}
 <section>
   <h1>Add MCP Server or Tool</h1>
   <p class="fs-4 text-muted">Choose how you'd like to connect a new MCP server or tool to your Endeavor service</p>
-  <!-- Available connection types are presented as separate cards. -->
+  {{/* Available connection types are presented as separate cards. */}}
   <div class="row mb-3">
-    <!-- Active option: opens the remote MCP server connection form. -->
+    {{/* Active option: opens the remote MCP server connection form. */}}
     <div class="card col-12">
       <div class="card-body">
         <div class="row align-items-center">
@@ -36,7 +36,7 @@
       </div>
     </div>
 
-    <!-- Planned option: disabled until the MCP directory is implemented. -->
+    {{/* Planned option: disabled until the MCP directory is implemented. */}}
     <div class="card col-12">
       <div class="card-body">
         <div class="row align-items-center">
@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <!-- Planned option: disabled until custom tools are supported. -->
+    {{/* Planned option: disabled until custom tools are supported. */}}
     <div class="card col-12">
       <div class="card-body">
         <div class="row align-items-center">

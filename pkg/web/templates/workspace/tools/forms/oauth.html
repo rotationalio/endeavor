@@ -1,4 +1,4 @@
-<!--
+{{/*
   File: workspace/tools/forms/oauth.html
   Endpoint: PATCH /v2/integrations/:id
   Role: HTMX modal form for registering or replacing an OAuth client.
@@ -6,7 +6,7 @@
   This form is loaded into #editModalContent by the OAuth controls in
   components/oauth.html. A successful save emits integration-updated so the
   detail loader can render the new OAuth state.
--->
+*/}}
 {{ with .IntegrationDetail }}
 <div class="modal-header">
   <div>
@@ -16,7 +16,7 @@
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
-  <!-- The modal stays in place while the shared form handler processes JSON. -->
+  {{/* The modal stays in place while the shared form handler processes JSON. */}}
   <form id="integrationOAuthForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
     hx-validate="true" data-bs-backdrop="static">
     <div class="mb-3">

@@ -1,11 +1,11 @@
-<!--
+{{/*
   File: workspace/tools/forms/edit.html
   Endpoint: PATCH /v2/integrations/:id
   Role: HTMX modal form for changing an integration name or server URL.
 
   The form response is not swapped into the modal. On success, the server
   emits integration-updated to reload the detail and close the modal.
--->
+*/}}
 {{ with .IntegrationDetail }}
 <div class="modal-header">
   <div>
@@ -15,7 +15,7 @@
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
-  <!-- Keep the modal open during the request; refresh the detail after success. -->
+  {{/* Keep the modal open during the request; refresh the detail after success. */}}
   <form id="editIntegrationForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
     hx-validate="true" data-bs-backdrop="static">
     <div class="mb-3">

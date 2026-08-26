@@ -1,4 +1,4 @@
-<!--
+{{/*
   File: workspace/tools/server.html
   Route: /tools/new/server
   Role: Form for adding an existing remote MCP server.
@@ -6,13 +6,13 @@
   The form submits JSON through the form-json HTMX extension to
   POST /v2/integrations. The server starts the integration refresh and
   redirects the browser to the new integration detail page.
--->
+*/}}
 {{ template "workspace.html" . }}
 {{ define "content" }}
 <section>
   <h1>Connect to Remote MCP Server</h1>
   <p class="fs-4 text-muted">Enter the URL of a remote MCP server to connect and configure</p>
-  <!-- Help text and a link for users who do not already have a server URL. -->
+  {{/* Help text and a link for users who do not already have a server URL. */}}
   <div class="row mb-3">
     <div class="col-12">
       <div class="alert d-flex align-items-center border" style="background-color: var(--bs-gray-100);"  role="alert">
@@ -21,13 +21,13 @@
         </div>
         <div class="alert-message">
           <p class="fs-4 fw-bold text-secondary p-0 m-0">Don't have an MCP server URL?</p>
-          <!-- TODO: Link to the directory page -->
+          {{/* TODO: Link to the directory page */}}
           <p class="text-secondary p-0 m-0" style="font-size: 0.9rem;">View a list of remote MCP servers <a href="https://platform.claude.com/docs/en/agents-and-tools/remote-mcp-servers" target="_blank">here</a>. Get the URL of the server you want to connect to and provide it below.</p>
         </div>
       </div>
     </div>
   </div>
-  <!-- Connection details and optional OAuth client registration. -->
+  {{/* Connection details and optional OAuth client registration. */}}
   <div class="row mb-3">
     <div class="col-12">
       <div class="card">
@@ -37,11 +37,11 @@
             <h2 class="h3">Server Connection</h2>
           </div>
           <p class="fs-4 text-muted">Provide MCP server details to establish a connection</p>
-          <!--
+          {{/*
             hx-swap="none" keeps the form page in place while the server
             processes the request. connectServer.js handles validation and
             enables only the OAuth fields selected by the user.
-          -->
+          */}}
           <form id="connectServerForm" hx-post="/v2/integrations" hx-ext="form-json" hx-swap="none" hx-validate="true">
             <div class="mb-3">
               <label for="endpoint" class="form-label fw-semibold">Server URL<span class="text-danger">*</span></label>
@@ -52,7 +52,7 @@
               <label for="name" class="form-label fw-semibold">Server Name<span class="text-danger">*</span></label>
               <input type="text" class="form-control" id="name" name="name" placeholder="Slack" required>
             </div>
-            <!-- Optional client credentials for servers requiring registration. -->
+            {{/* Optional client credentials for servers requiring registration. */}}
             <details class="mb-3">
               <summary class="fw-semibold">OAuth client registration (optional)</summary>
               <div class="border rounded p-3 mt-2">
@@ -90,7 +90,7 @@
 {{ end }}
 
 {{ define "appcode" }}
-<!-- Page-specific validation and OAuth field behavior. -->
+{{/* Page-specific validation and OAuth field behavior. */}}
 <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src='{{ static "/js/workspace/tools/connectServer.js" }}' type="module"></script>
 {{ end }}

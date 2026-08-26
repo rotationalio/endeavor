@@ -1,4 +1,4 @@
-<!--
+{{/*
   File: workspace/tools/partials/single.html
   Endpoint: GET /v2/integrations/:id
   Role: Full integration-detail fragment inserted by detail.html.
@@ -6,31 +6,31 @@
   The status badge, action menu, OAuth controls, and poller live at the top
   of this fragment. The connection catalog below is ordinary server-rendered
   detail content and is refreshed when the fragment is reloaded.
--->
+*/}}
 {{ with .IntegrationDetail }}
 <section>
-  <!-- Status and controls are kept together above the connection catalog. -->
+  {{/* Status and controls are kept together above the connection catalog. */}}
   <div id="integration-status-actions" class="mb-4">
     <div id="integration-status-content">
-      <!-- Render the status badge; status.html updates this target out of band. -->
+      {{/* Render the status badge; status.html updates this target out of band. */}}
       {{ template "integration_status_content" (dict "Integration" .) }}
     </div>
     <div class="d-flex align-items-center gap-1">
       <h1 class="mb-0">{{ .Name }}</h1>
-      <!-- Render the cog menu and OAuth controls; status.html updates them OOB. -->
+      {{/* Render the cog menu and OAuth controls; status.html updates them OOB. */}}
       {{ template "integration_oauth" (dict "Integration" .) }}
     </div>
-    <!--
+    {{/*
       Native HTMX polling starts on load, waits for the server-provided delay,
       and replaces this exact element with the next poller. Because the old
       element is removed, there is only one status poller for this integration.
-    -->
+    */}}
     <div id="integration-status-poll-{{ .ID }}" hx-get="/tools/{{ .ID }}/status"
       hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s, integration-refresh-started from:body"
       hx-swap="outerHTML"></div>
   </div>
 
-  <!-- Connection Details -->
+  {{/* Connection Details */}}
   <div class="card">
     <div class="card-body">
       <h2 class="mb-3">Connection Details</h2>
@@ -67,7 +67,7 @@
     </div>
   </div>
 
-  <!-- Agents -->
+  {{/* Agents */}}
   <div class="card">
     <div class="card-body">
       <h2>Agents Using {{ .Name }}</h2>
@@ -81,11 +81,11 @@
             yet.</p>
         </div>
       </div>
-      <!-- TODO: Display info about agents using the integration -->
+      {{/* TODO: Display info about agents using the integration */}}
     </div>
   </div>
 
-  <!-- Tools -->
+  {{/* Tools */}}
   {{ if .Tools }}
   <div class="card">
     <div class="card-body">
@@ -106,7 +106,7 @@
   </div>
   {{ end }}
 
-  <!-- Prompts -->
+  {{/* Prompts */}}
   {{ if .Prompts }}
   <div class="card">
     <div class="card-body">
@@ -123,7 +123,7 @@
   </div>
   {{ end }}
 
-  <!-- Resources -->
+  {{/* Resources */}}
   {{ if .Resources }}
   <div class="card">
     <div class="card-body">
