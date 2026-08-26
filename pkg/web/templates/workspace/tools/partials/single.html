@@ -53,9 +53,9 @@
         </div>
         <div class="row">
           <div class="col-6">
-            <h5 class="text-muted">Last Updated</h5>
+            <h5 class="text-muted">Last Synced</h5>
             <div class="d-flex align-items-center gap-2">
-              <p class="mb-0">{{ moment .Modified }}</p>
+              <p class="mb-0" id="integration-last-refresh-{{ .ID }}">{{ template "integration_last_refresh" . }}</p>
             </div>
           </div>
           <div class="col-6">
@@ -141,4 +141,8 @@
   {{ end }}
 
 </section>
+{{ end }}
+
+{{ define "integration_last_refresh" }}
+  {{ if .LastRefresh.IsZero }}N/A{{ else }}{{ moment .LastRefresh }}{{ end }}
 {{ end }}

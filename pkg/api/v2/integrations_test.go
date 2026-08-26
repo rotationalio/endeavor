@@ -105,6 +105,7 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 		ServerInfo:   mustJSONB(t, map[string]any{"name": "server"}),
 		Instructions: nullableString("Use the tools carefully."),
 		Status:       types.StatusConnected,
+		LastRefresh:  created,
 	}
 
 	out, err := api.NewIntegration(store)
@@ -114,6 +115,8 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, string(encoded), `"credentials"`)
 	require.Contains(t, string(encoded), `"oauthConfigured":false`)
+	require.Contains(t, string(encoded), `"lastRefresh"`)
+	require.Equal(t, created.Time(), out.LastRefresh)
 	require.Equal(t, "platform", out.Meta["team"])
 	require.Equal(t, true, out.Capabilities.Prompts.ListChanged)
 	require.Equal(t, true, out.Capabilities.Resources.Subscribe)

@@ -3,9 +3,9 @@
   Endpoint: GET /tools/:id/status (HTMX only)
   Role: Lightweight response used by the detail-page status poller.
 
-  The response has one normal swap and three out-of-band swaps. The normal
+  The response has one normal swap and four out-of-band swaps. The normal
   swap replaces the poller itself; the OOB fragments update the badge, menu
-  items, and OAuth controls in the existing detail fragment.
+  items, sync time, and OAuth controls in the existing detail fragment.
 -->
 {{ with .IntegrationDetail }}
 <!--
@@ -29,6 +29,9 @@
 <div id="integration-oauth-content-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_oauth_content" (dict "Integration" .) }}
 </div>
+<p id="integration-last-refresh-{{ .ID }}" hx-swap-oob="innerHTML">
+  {{ template "integration_last_refresh" . }}
+</p>
 {{ end }}
 
 {{ define "integration_status_content" }}

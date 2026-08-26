@@ -66,6 +66,7 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 			s.Contains(body, `id="integration-status-content" hx-swap-oob="innerHTML"`)
 			s.Contains(body, `id="integration-action-items-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
 			s.Contains(body, `id="integration-oauth-content-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
+			s.Contains(body, `id="integration-last-refresh-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
 		})
 	}
 

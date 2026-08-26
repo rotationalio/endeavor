@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -30,6 +31,7 @@ type Integration struct {
 	ServerInfo      map[string]any `json:"serverInfo,omitempty"`
 	Instructions    string         `json:"instructions,omitempty"`
 	Status          types.Status   `json:"status"`
+	LastRefresh     time.Time      `json:"lastRefresh,omitzero,omitempty"`
 	OAuthConfigured bool           `json:"oauthConfigured"`
 	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
 	Resources       []*MCPResource `json:"resources,omitempty"`
@@ -94,6 +96,7 @@ func NewIntegration(m *models.Integration) (out *Integration, err error) {
 		ProtocolVersion: m.ProtocolVersion.String,
 		Instructions:    m.Instructions.String,
 		Status:          m.Status,
+		LastRefresh:     m.LastRefresh.Time(),
 	}
 
 	if m.Meta.Valid {
@@ -194,6 +197,7 @@ func (m *Integration) Model() (model *models.Integration, err error) {
 		ProtocolVersion: sql.NullString{String: m.ProtocolVersion, Valid: m.ProtocolVersion != ""},
 		Instructions:    sql.NullString{String: m.Instructions, Valid: m.Instructions != ""},
 		Status:          m.Status,
+		LastRefresh:     fields.Time(m.LastRefresh),
 	}
 
 	if m.Meta != nil {
