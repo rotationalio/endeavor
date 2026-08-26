@@ -142,6 +142,56 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 	return nil
 }
 
+// ListModelEnvironments returns the enabled environments for a given model.
+func (s *Server) ListModelEnvironments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		in           *api.ModelEnvironmentListQuery
+		environments []*models.Environment
+		releases     []*models.Release
+		out          *api.ModelEnvironments
+	)
+
+	in = &api.ModelEnvironmentListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model environment list query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "invalid model environment list query")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		var envCursor tidal.Cursor[*models.Environment]
+		if envCursor, err = tx.ListModelEnvironments(in.ModelID); err != nil {
+			return err
+		}
+		defer envCursor.CloseRows()
+
+		if environments, err = envCursor.List(); err != nil {
+			return err
+		}
+
+		var releaseCursor tidal.Cursor[*models.Release]
+		if releaseCursor, err = tx.ListModelReleases(in.ModelID, filter.New()); err != nil {
+			return err
+		}
+		defer releaseCursor.CloseRows()
+
+		if releases, err = releaseCursor.List(); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Environment)
+	}
+
+	out = api.NewModelEnvironments(environments, releases)
+	c.HTML(http.StatusOK, "workspace/registry/partials/environments.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
 // RetrieveModelUsage returns model usage data for a given model.
 func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (

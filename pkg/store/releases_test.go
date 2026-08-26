@@ -323,3 +323,46 @@ func (s *storeSuite) TestNextTaskReleaseVersion() {
 
 	require.Equal(t, "1.11.0", nextTaskReleaseVersion(s, task.ID).String())
 }
+
+func (s *storeSuite) TestListModelReleases() {
+	ctx := s.Context()
+	t := s.T()
+
+	model := suite.NewModel()
+	require.NoError(t, s.Store.CreateModel(ctx, model))
+
+	// Create environments for the model
+	environments := make([]*models.Environment, 0, 3)
+	for range 3 {
+		environment := suite.NewEnvironment()
+		require.NoError(t, s.Store.CreateEnvironment(ctx, environment))
+		environments = append(environments, environment)
+	}
+
+	// Create experiments for the model
+	experiments := make([]*models.Experiment, 0, 3)
+	for range 3 {
+		experiment := suite.NewExperiment()
+		experiment.ModelID = ulid.NullULID{ULID: model.ID, Valid: true}
+		require.NoError(t, s.Store.CreateExperiment(ctx, experiment))
+		experiments = append(experiments, experiment)
+	}
+
+	// Create releases
+	release := suite.NewRelease()
+	release.ExperimentID = ulid.NullULID{ULID: experiments[0].ID, Valid: true}
+	release.EnvironmentID = environments[0].ID
+	require.NoError(t, s.Store.CreateRelease(ctx, release))
+	release = suite.NewRelease()
+	release.ExperimentID = ulid.NullULID{ULID: experiments[1].ID, Valid: true}
+	release.EnvironmentID = environments[1].ID
+	require.NoError(t, s.Store.CreateRelease(ctx, release))
+
+	releases, err := s.Store.ListModelReleases(ctx, model.ID, filter.New())
+	require.NoError(t, err)
+	require.Len(t, releases, 2)
+	require.Equal(t, releases[0].ExperimentID.ULID, experiments[0].ID)
+	require.Equal(t, releases[0].EnvironmentID, environments[0].ID)
+	require.Equal(t, releases[1].ExperimentID.ULID, experiments[1].ID)
+	require.Equal(t, releases[1].EnvironmentID, environments[1].ID)
+}
