@@ -52,7 +52,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 		// Retrieve metrics for the experiment
 		var metricCursor tidal.Cursor[*models.Metric]
-		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("is_system", filter.Eq, false)
+		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("is_system", filter.Is, tidal.False)
 		if metricCursor, err = tx.ListMetrics(metricFilter); err != nil {
 			return err
 		}
