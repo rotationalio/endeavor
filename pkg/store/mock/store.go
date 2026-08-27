@@ -123,6 +123,7 @@ type Store struct {
 	// EnvironmentStore callbacks
 	OnEnsureEnvironment          func() error
 	OnListEnvironments           func(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	OnListModelEnvironments      func(ulid.ULID) (tidal.Cursor[*models.Environment], error)
 	OnCreateEnvironment          func(*models.Environment) (sql.Result, error)
 	OnEnvironmentExists          func(sql.NamedArg) (ulid.ULID, error)
 	OnSetDefaultEnvironment      func(sql.NamedArg) error
@@ -317,15 +318,17 @@ type Store struct {
 	OnDeleteSchema   func(sql.NamedArg) (sql.Result, error)
 
 	// ScoreStore callbacks
-	OnListScores    func(filter.ListFilter) (tidal.Cursor[*models.Score], error)
-	OnCreateScore   func(*models.Score) (sql.Result, error)
-	OnRetrieveScore func(ulid.ULID, ulid.ULID, ulid.ULID) (*models.Score, error)
-	OnUpsertScore   func(*models.Score) error
-	OnUpdateScore   func(*models.Score) error
-	OnDeleteScore   func(ulid.ULID, ulid.ULID, ulid.ULID) (sql.Result, error)
+	OnListScores         func(filter.ListFilter) (tidal.Cursor[*models.Score], error)
+	OnListScoreSummaries func(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error)
+	OnCreateScore        func(*models.Score) (sql.Result, error)
+	OnRetrieveScore      func(ulid.ULID, ulid.ULID, ulid.ULID) (*models.Score, error)
+	OnUpsertScore        func(*models.Score) error
+	OnUpdateScore        func(*models.Score) error
+	OnDeleteScore        func(ulid.ULID, ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// ReleaseStore callbacks
 	OnListReleases        func(filter.ListFilter) (tidal.Cursor[*models.Release], error)
+	OnListModelReleases   func(ulid.ULID, *filter.Filter) (tidal.Cursor[*models.Release], error)
 	OnListReleasesForTask func(sql.NamedArg, *filter.Filter) (tidal.Cursor[*models.Release], error)
 	OnCreateRelease       func(*models.Release) error
 	OnRetrieveRelease     func(ulid.ULID) (*models.Release, error)

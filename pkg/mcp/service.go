@@ -24,32 +24,38 @@ import (
 // Resolver
 //=============================================================================
 
-// Resolver loads persisted MCP selections and builds request-local providers.
-type Resolver struct {
+// Loads persisted MCP selections and builds request-local providers.
+type CapabilityResolver struct {
 	storage store.Storage
 	oauth   OAuthHTTPClientFactory
 }
 
-var _ ProviderFactory = (*Resolver)(nil)
+var _ CapabilitiesFactory = (*CapabilityResolver)(nil)
 
-// NewResolver constructs the capability-resolution service boundary.
-func NewResolver(storage store.Storage, oauth OAuthHTTPClientFactory) *Resolver {
-	return &Resolver{
+// Constructs the capability-resolution service boundary.
+func NewResolver(storage store.Storage, oauth OAuthHTTPClientFactory) *CapabilityResolver {
+	return &CapabilityResolver{
 		storage: storage,
 		oauth:   oauth,
 	}
 }
 
-// ResolveProvider loads the persisted selection and returns a provider
-// containing only active tools.
-func (r *Resolver) ResolveProvider(ctx context.Context, scope ProviderScope) (provider capabilities.Provider, err error) {
-	// Tracing
+// Loads the persisted selection and returns a provider containing only active
+// tools.
+func (r *CapabilityResolver) ResolveProvider(ctx context.Context, scope ProviderScope) (provider capabilities.Provider, err error) {
 	scopeAttrs := make([]attribute.KeyValue, 0, 2)
 	if scope.ExperimentID.Valid {
 		scopeAttrs = append(scopeAttrs, attribute.String("mcp.experiment_id", scope.ExperimentID.ULID.String()))
 	}
 	if scope.ReleaseID.Valid {
 		scopeAttrs = append(scopeAttrs, attribute.String("mcp.release_id", scope.ReleaseID.ULID.String()))
+	}
+	if scope.Capabilities != nil {
+		scopeAttrs = append(scopeAttrs,
+			attribute.Int("mcp.task_tool_count", len(scope.Capabilities.Tools)),
+			attribute.Int("mcp.task_resource_count", len(scope.Capabilities.Resources)),
+			attribute.Int("mcp.task_prompt_count", len(scope.Capabilities.Prompts)),
+		)
 	}
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "mcp.resolve_capabilities", trace.WithAttributes(scopeAttrs...))
 	defer func() {
@@ -64,7 +70,17 @@ func (r *Resolver) ResolveProvider(ctx context.Context, scope ProviderScope) (pr
 		return nil, fmt.Errorf("mcp: storage is required")
 	}
 
-	if scope.ExperimentID.Valid == scope.ReleaseID.Valid {
+	scopeCount := 0
+	if scope.ExperimentID.Valid {
+		scopeCount++
+	}
+	if scope.ReleaseID.Valid {
+		scopeCount++
+	}
+	if scope.Capabilities != nil {
+		scopeCount++
+	}
+	if scopeCount != 1 {
 		return nil, fmt.Errorf("mcp: exactly one capability scope is required")
 	}
 
@@ -72,6 +88,7 @@ func (r *Resolver) ResolveProvider(ctx context.Context, scope ProviderScope) (pr
 	selection, err := r.storage.LoadSelection(ctx, store.ScopeRef{
 		ExperimentID: scope.ExperimentID,
 		ReleaseID:    scope.ReleaseID,
+		Capabilities: scope.Capabilities,
 	})
 	if err != nil {
 		return nil, err
@@ -146,13 +163,14 @@ func (r *Resolver) ResolveProvider(ctx context.Context, scope ProviderScope) (pr
 // OAuthHTTPClientFactory creates an HTTP client backed by an integration's
 // durable OAuth grant.
 type OAuthHTTPClientFactory interface {
-	HTTPClient(context.Context, oauth.Owner, string) (*http.Client, error)
+	HTTPClient(context.Context, oauth.Owner) (*http.Client, error)
 }
 
 // OAuthManager configures registrations and creates clients from durable grants.
 type OAuthManager interface {
 	OAuthHTTPClientFactory
 	Configure(context.Context, oauth.Owner, oauth.ClientConfig) error
+	NewProtectedResourceProbe(*http.Client) *oauth.ProtectedResourceProbe
 }
 
 //=============================================================================
@@ -171,7 +189,7 @@ func integrationHTTPClient(ctx context.Context, integration *models.Integration,
 		client, err := oauthFactory.HTTPClient(ctx, oauth.Owner{
 			Kind: oauth.OwnerKindIntegration,
 			ID:   integration.ID,
-		}, integration.Endpoint.String)
+		})
 		if err != nil {
 			mapped := mapOAuthError(err)
 			errorCode := "oauth_failed"

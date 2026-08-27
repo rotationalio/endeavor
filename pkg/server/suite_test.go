@@ -125,8 +125,12 @@ func (s *ServerTestSuite) TearDownSuite() {
 // SetupTest resets the suite database and mock callbacks, and wires the server to the primary store.
 func (s *ServerTestSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
-	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
+	// DatabaseSuite truncates the database between tests, so recreate Endeavor's
+	// production default environment before loading fixtures. Otherwise the
+	// fixture environment can become the default and its release rows collide
+	// with tests that seed their own releases.
 	s.Require().NoError(s.DBStore.EnsureEnvironment())
+	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
 
 	s.usePrimaryStore()
 

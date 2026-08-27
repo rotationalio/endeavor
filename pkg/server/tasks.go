@@ -177,6 +177,9 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 				return s.ReplyStoreError(err, resource.Experiment)
 			}
 			data["HasDeployableExperiments"] = len(deployable) > 0
+			if c.Query("tab") == "deployment" {
+				data["ActiveTaskTab"] = "deployment"
+			}
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{

@@ -40,13 +40,10 @@ func TestBeginAuthCode_requiresConfiguredDependencies(t *testing.T) {
 		require.ErrorIs(t, err, errors.ErrNotFound)
 	})
 
-	t.Run("discovery failure", func(t *testing.T) {
-		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "provider unavailable", http.StatusBadGateway)
-		}))
-		defer server.Close()
+	t.Run("missing persisted endpoints", func(t *testing.T) {
 		owner := testOwner()
-		client := testClient(server.URL)
+		client := testClient("https://issuer.example")
+		client.AuthorizationEndpoint = ""
 		storage := newFakeStorage()
 		storage.clients[client.ID] = &client
 		key := store.GrantKey{OwnerKind: owner.Kind, OwnerID: owner.ID, Resource: "mcp"}
@@ -55,11 +52,41 @@ func TestBeginAuthCode_requiresConfiguredDependencies(t *testing.T) {
 		_, err := NewFlowManager(storage, flows).BeginAuthCode(
 			context.Background(), owner, AuthorizationOptions{Resource: "mcp"},
 		)
-		// Discovery failure is returned as the typed error, and no flow is
-		// persisted because state creation happens after discovery.
-		require.ErrorIs(t, err, errors.ErrOAuthDiscovery)
+		// Invalid persisted configuration fails before creating browser state.
+		require.ErrorIs(t, err, errors.ErrOAuthConfig)
 		require.Empty(t, flows.flows)
 	})
+}
+
+// Deauthorization clears the token but retains the grant configuration needed
+// to begin a replacement authorization flow.
+func TestDeauthorizeRetainsGrantConfiguration(t *testing.T) {
+	owner := testOwner()
+	storage := newFakeStorage()
+	key := store.GrantKey{
+		OwnerKind: owner.Kind,
+		OwnerID:   owner.ID,
+		Resource:  "mcp",
+	}
+	tokenID := ulid.MakeSecure()
+	storage.grants[key] = &store.GrantRecord{
+		ID:            ulid.MakeSecure(),
+		Key:           key,
+		OAuthClientID: ulid.MakeSecure(),
+		TokenRef:      ulid.NullULID{ULID: tokenID, Valid: true},
+		TokenExpiry:   time.Now().Add(time.Hour),
+	}
+	storage.tokens[tokenID] = &oauth2.Token{AccessToken: "access-token"}
+
+	err := NewFlowManager(storage, newFakeFlowStore()).Deauthorize(context.Background(), owner)
+
+	require.NoError(t, err)
+	grant, ok := storage.grants[key]
+	require.True(t, ok)
+	require.False(t, grant.TokenRef.Valid)
+	require.True(t, grant.TokenExpiry.IsZero())
+	_, ok = storage.tokens[tokenID]
+	require.False(t, ok)
 }
 
 // Beginning an authorization flow returns a usable URL and persists the state,
@@ -90,6 +117,7 @@ func TestBeginAuthCode_persistsPKCEFlowAndReturnsURL(t *testing.T) {
 	result, err := NewFlowManager(storage, flows).BeginAuthCode(context.Background(), owner, AuthorizationOptions{
 		Resource:    "mcp",
 		RedirectURL: "https://endeavor.example/oauth/callback",
+		Scopes:      []string{"attacker.requested"},
 	})
 	// The operation succeeds and returns a public flow identifier.
 	require.NoError(t, err)
@@ -99,12 +127,14 @@ func TestBeginAuthCode_persistsPKCEFlowAndReturnsURL(t *testing.T) {
 	// required for a secure authorization-code request.
 	parsed, err := url.Parse(result.URL)
 	require.NoError(t, err)
-	require.Equal(t, "https", parsed.Scheme)
+	require.Equal(t, "http", parsed.Scheme)
 	require.Equal(t, "client", parsed.Query().Get("client_id"))
 	require.Equal(t, "S256", parsed.Query().Get("code_challenge_method"))
 	require.NotEmpty(t, parsed.Query().Get("state"))
 	require.NotEmpty(t, parsed.Query().Get("code_challenge"))
 	require.Equal(t, "mcp", parsed.Query().Get("resource"))
+	require.Equal(t, "openid", parsed.Query().Get("scope"))
+	require.NotContains(t, parsed.Query().Get("scope"), "attacker.requested")
 
 	// Inspect the durable record separately from the returned URL. This checks
 	// that the callback can be recovered by another Endeavor node.
@@ -117,6 +147,7 @@ func TestBeginAuthCode_persistsPKCEFlowAndReturnsURL(t *testing.T) {
 	require.Equal(t, grant.Key, flow.Owner)
 	require.True(t, flow.CodeVerifierSecretRef.Valid)
 	require.NotEmpty(t, flow.CodeVerifier)
+	require.Empty(t, flow.AuthorizationURL)
 	// The flow receives the expected ten-minute lifetime, with a small tolerance
 	// for the time spent constructing the request.
 	require.WithinDuration(t, time.Now().Add(10*time.Minute), flow.ExpiresAt, time.Since(start))
@@ -252,16 +283,17 @@ func TestCompleteAuthCode_exchangeFailureFinishesFailed(t *testing.T) {
 	require.Equal(t, []ulid.ULID{secretID}, flows.deleted)
 }
 
-// The public read and cancellation paths use the owner's flow scope and
-// preserve the stored authorization URL.
+// The public read and cancellation paths use the owner's flow scope and return
+// only safe durable state.
 func TestCancelAndStatus_areOwnerScoped(t *testing.T) {
 	owner := testOwner()
 	flowID := ulid.MakeSecure()
 	flow := store.FlowRecord{
-		ID:               flowID,
-		Owner:            store.GrantKey{OwnerKind: owner.Kind, OwnerID: owner.ID, Resource: "mcp"},
-		Status:           types.FlowAwaiting,
-		AuthorizationURL: "https://issuer.example/authorize",
+		ID:        flowID,
+		Owner:     store.GrantKey{OwnerKind: owner.Kind, OwnerID: owner.ID, Resource: "mcp"},
+		Status:    types.FlowAwaiting,
+		Error:     "authorization_failed",
+		ExpiresAt: time.Now().Add(time.Minute),
 	}
 	flows := newFakeFlowStore()
 	flows.flows[flowID] = &flow
@@ -278,10 +310,17 @@ func TestCancelAndStatus_areOwnerScoped(t *testing.T) {
 
 	// Status reads the durable record without changing its state.
 	status, err := manager.Status(context.Background(), owner, flowID.String())
-	// The correct owner can read the flow without changing its state or URL.
+	// The correct owner can read the flow without exposing provider data.
 	require.NoError(t, err)
 	require.Equal(t, types.FlowAwaiting, status.Status)
-	require.Equal(t, flow.AuthorizationURL, status.AuthorizationURL)
+	require.Equal(t, "authorization_failed", status.ErrorCode)
+	require.Equal(t, flow.ExpiresAt, status.ExpiresAt)
+
+	flow.ExpiresAt = time.Now().Add(-time.Minute)
+	expired, err := manager.Status(context.Background(), owner, flowID.String())
+	require.NoError(t, err)
+	require.Equal(t, types.FlowFailed, expired.Status)
+	require.Equal(t, "authorization_expired", expired.ErrorCode)
 
 	// Cancel performs the owner-scoped transition.
 	require.NoError(t, manager.Cancel(context.Background(), owner, flowID.String()))
@@ -362,8 +401,8 @@ func newOAuthProviderServerWithTokenStatus(t *testing.T, tokenStatus int) *httpt
 			http.NotFound(w, r)
 		case "/.well-known/oauth-authorization-server":
 			require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
-				"issuer":                 "unused",
-				"authorization_endpoint": "https://" + r.Host + "/authorize",
+				"issuer":                 "http://" + r.Host,
+				"authorization_endpoint": "http://" + r.Host + "/authorize",
 				"token_endpoint":         "http://" + r.Host + "/token",
 			}))
 		case "/token":
@@ -389,4 +428,28 @@ func newOAuthProviderServerWithTokenStatus(t *testing.T, tokenStatus int) *httpt
 			http.NotFound(w, r)
 		}
 	}))
+}
+
+// Verifies OAuth configuration lookup and resource retrieval.
+func TestFlowManagerConfiguredUsesPersistedClientAndGrant(t *testing.T) {
+	owner := testOwner()
+	client := testClient("https://issuer.example")
+	storage := newFakeStorage()
+	manager := NewFlowManager(storage, newFakeFlowStore())
+
+	configured, err := manager.Configured(context.Background(), owner)
+	require.NoError(t, err)
+	require.False(t, configured)
+
+	key := store.GrantKey{OwnerKind: owner.Kind, OwnerID: owner.ID, Resource: "https://canonical.example/resource"}
+	storage.clients[client.ID] = &client
+	storage.grants[key] = &store.GrantRecord{Key: key, OAuthClientID: client.ID}
+
+	configured, err = manager.Configured(context.Background(), owner)
+	require.NoError(t, err)
+	require.True(t, configured)
+
+	resource, err := manager.GrantResource(context.Background(), owner)
+	require.NoError(t, err)
+	require.Equal(t, key.Resource, resource)
 }

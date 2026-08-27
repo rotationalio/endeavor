@@ -1,5 +1,6 @@
 import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeSelect2 } from "../../ui/select2.js";
+import { initializeMediaDropzone } from "../../workspace/media/index.js";
 import { initializeTestCasesTable } from "./datatables.js";
 
 function activeTestCaseTaskID() {
@@ -91,4 +92,13 @@ document.body.addEventListener("htmx:confirm", (e) => {
   }
 });
 
+document.body.addEventListener("htmx:configRequest", (e) => {
+  if (e.detail.elt?.id === "uploadMediaButton") {
+    // Set the name of the upload to the file name
+    e.detail.parameters.name = e.detail.elt.files[0].name;
+  }
+});
+
+
 enableSelect2Validation("#testCaseForm");
+initializeMediaDropzone();

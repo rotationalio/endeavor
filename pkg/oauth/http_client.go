@@ -9,7 +9,6 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	endeavorhttp "go.rtnl.ai/endeavor/pkg/http"
 	store "go.rtnl.ai/endeavor/pkg/store/oauth"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/rlog"
@@ -20,30 +19,28 @@ import (
 // refresher before it can recover the grant.
 const refreshLeaseDuration = 30 * time.Second
 
-// HTTPClient returns an authenticated client for an owner's protected resource.
-func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource string) (httpClient *http.Client, err error) {
-	// x/oauth2 uses this context value for token requests and as the base
-	// transport for the authenticated client it constructs.
-	ctx = context.WithValue(ctx, oauth2.HTTPClient, endeavorhttp.DefaultClient)
-
+// Returns an authenticated resource client after loading or coordinately
+// refreshing the owner's durable token.
+func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner) (httpClient *http.Client, err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.http_client", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
 		attribute.String("oauth.owner_id", owner.ID.String()),
-		attribute.String("oauth.resource", resource),
 	))
 	defer func() { end("Authenticated OAuth HTTP client created", err) }()
 
 	// Phase 1: load the grant, token, client registration, and secret needed
 	// to build the authenticated transport.
-	key := store.GrantKey{
-		OwnerKind: owner.Kind,
-		OwnerID:   owner.ID,
-		Resource:  resource,
-	}
-
-	grant, err := m.storage.LoadGrant(ctx, key)
+	grant, err := m.storage.LoadOwnerGrant(ctx, owner.Kind, owner.ID)
 	if err != nil {
 		return nil, err
+	}
+	if grant == nil || grant.Key.Resource == "" {
+		return nil, errors.ErrOAuthConfig
+	}
+	key := grant.Key
+	resource := key.Resource
+	if !grant.TokenRef.Valid {
+		return nil, errors.ErrOAuthTokenRequired
 	}
 
 	token, err := m.storage.LoadToken(ctx, grant.TokenRef.ULID)
@@ -61,22 +58,21 @@ func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource stri
 		return nil, err
 	}
 
-	metadata, err := discoverProvider(ctx, client.Key.Issuer)
-	if err != nil {
-		return nil, err
-	}
 	config := oauth2.Config{
 		ClientID:     client.Key.ClientID,
 		ClientSecret: secret,
-		Endpoint:     metadata.Endpoint(client.TokenEndpointAuthMethod),
-		Scopes:       grant.Scopes,
+		Endpoint: ProviderMetadata{
+			AuthorizationEndpoint: client.AuthorizationEndpoint,
+			TokenEndpoint:         client.TokenEndpoint,
+		}.Endpoint(client.TokenEndpointAuthMethod),
+		Scopes: grant.Scopes,
 	}
 
 	// Phase 2: valid tokens use the fast path. Expired tokens enter the
 	// distributed refresh lease path so only one Endeavor node refreshes the
 	// grant.
 	if token.Valid() {
-		return config.Client(ctx, token), nil
+		return m.policy.AuthenticatedClient(token), nil
 	}
 
 	// Phase 3: claim a database lease before refreshing. The lease is released
@@ -100,7 +96,6 @@ func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource stri
 
 	teltrace.AddSpanEvent(ctx, "oauth.token.refresh_claimed",
 		attribute.String("oauth.lease_id", lease.ID.String()),
-		attribute.String("oauth.client_id", client.ID.String()),
 	)
 	defer func() {
 		if releaseErr := m.storage.ReleaseGrantRefresh(ctx, key, lease.ID); releaseErr != nil {
@@ -113,15 +108,46 @@ func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource stri
 		}
 	}()
 
+	// Another node may have refreshed after the initial read but before this
+	// lease was acquired. Reload under lease and use its result when available.
+	grant, err = m.storage.LoadGrant(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	if !grant.TokenRef.Valid {
+		return nil, errors.ErrOAuthTokenRequired
+	}
+	token, err = m.storage.LoadToken(ctx, grant.TokenRef.ULID)
+	if err != nil {
+		return nil, err
+	}
+	if token.Valid() {
+		return m.policy.AuthenticatedClient(token), nil
+	}
+
 	// Phase 4: refresh the token and persist the replacement before returning
 	// an authenticated client to the caller.
-	token, err = config.TokenSource(ctx, token).Token()
+	oauthCtx := context.WithValue(ctx, oauth2.HTTPClient, m.oauthClient)
+	token, err = config.TokenSource(oauthCtx, token).Token()
 	if err != nil {
+		var retrieveErr *oauth2.RetrieveError
+		if errors.As(err, &retrieveErr) && retrieveErr.ErrorCode == "invalid_grant" {
+			if clearErr := m.storage.ClearGrantToken(ctx, key); clearErr != nil {
+				return nil, clearErr
+			}
+			rlog.WarnAttrs(ctx, "OAuth refresh grant is no longer valid",
+				slog.String("lease_id", lease.ID.String()),
+				slog.String("owner_id", owner.ID.String()),
+				slog.String("resource", resource),
+				slog.String("error_code", "invalid_grant"),
+			)
+			return nil, errors.ErrOAuthTokenRequired
+		}
 		rlog.ErrorAttrs(ctx, "OAuth token refresh failed",
-			slog.Any("error", err),
 			slog.String("lease_id", lease.ID.String()),
 			slog.String("owner_id", owner.ID.String()),
 			slog.String("resource", resource),
+			slog.String("error_code", "token_refresh_failed"),
 		)
 		return nil, err
 	}
@@ -135,11 +161,9 @@ func (m *FlowManager) HTTPClient(ctx context.Context, owner Owner, resource stri
 		)
 		return nil, err
 	}
-	teltrace.AddSpanEvent(ctx, "oauth.token.refreshed",
-		attribute.String("oauth.client_id", client.ID.String()),
-	)
+	teltrace.AddSpanEvent(ctx, "oauth.token.refreshed")
 
-	return config.Client(ctx, token), nil
+	return m.policy.AuthenticatedClient(token), nil
 }
 
 // clientSecret loads the encrypted client secret only when the registration

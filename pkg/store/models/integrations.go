@@ -23,12 +23,17 @@ import (
 // Integration
 //=============================================================================
 
+// Integration is a persisted external capability provider.
 type Integration struct {
 	tidal.BaseModel
-	Meta            fields.NullJSONB
-	Name            string
-	Endpoint        sql.NullString
-	AuthType        auth.Type
+	Meta     fields.NullJSONB
+	Name     string
+	Endpoint sql.NullString
+	AuthType auth.Type
+	// Deprecated: OAuth credentials are persisted through oauth_clients,
+	// oauth_grants, and Coffer. This legacy column is retained for database
+	// compatibility and must remain null.
+	// TODO: Can be removed after we're sure we aren't using it anymore.
 	Credentials     ulid.NullULID
 	ProtocolVersion sql.NullString
 	Capabilities    *Capabilities
@@ -36,7 +41,10 @@ type Integration struct {
 	Instructions    sql.NullString
 	Status          types.Status
 	LastRefresh     fields.Timestamp
-	UsageID         ulid.NullULID
+	// For integration usage, Invocations, Errors, and Latency represent tool
+	// calls, tool-call errors, and tool-call latency; token, API cost, and
+	// energy fields are unused.
+	UsageID ulid.NullULID
 }
 
 var (
@@ -63,13 +71,17 @@ var integrationFields = [15]string{
 }
 
 func (i *Integration) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
+	// Keep scanning the deprecated column so older databases remain readable,
+	// but never hydrate the legacy credential reference into the model.
+	// TODO: Can be removed after we're sure we aren't using it anymore.
+	var legacyCredentials ulid.NullULID
 	return scanner.Scan(
 		&i.ID,
 		&i.Meta,
 		&i.Name,
 		&i.Endpoint,
 		&i.AuthType,
-		&i.Credentials,
+		&legacyCredentials,
 		&i.ProtocolVersion,
 		&i.Capabilities,
 		&i.ServerInfo,
@@ -129,6 +141,10 @@ func (i *Integration) Params(op tidal.Operation) []sql.NamedArg {
 func (i *Integration) Prepare(op tidal.Operation) {
 	i.BaseModel.Prepare(op)
 
+	// Deprecated field should always be null.
+	// TODO: Can be removed after we're sure we aren't using it anymore.
+	i.Credentials = ulid.NullULID{}
+
 	if op == tidal.Create && i.Status == types.StatusUnknown {
 		i.Status = types.StatusPending
 	}
@@ -179,7 +195,6 @@ func (i *Integration) Copy() *Integration {
 		Name:            i.Name,
 		Endpoint:        i.Endpoint,
 		AuthType:        i.AuthType,
-		Credentials:     i.Credentials,
 		ProtocolVersion: i.ProtocolVersion,
 		Capabilities:    i.Capabilities.DeepCopy(),
 		Instructions:    i.Instructions,

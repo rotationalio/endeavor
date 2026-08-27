@@ -8,7 +8,7 @@ import (
 
 func TestResource(t *testing.T) {
 	suite := enumify.TestSuite[Resource, []string]{
-		Values: []Resource{Unknown, Agent, BAO, CofferSecret, Comment, Environment, Experiment, Generation, ModelGovernancePolicy, Grant, Integration, IntegrationPrompt, IntegrationResource, IntegrationTool, License, Media, Metric, Model, ModelUsage, Notification, Object, OperationMetrics, PerformanceMetrics, Provider, ProviderCredential, Review, Schema, Task, Release, TestCase, TestCaseVersion, TestCaseAttachment, UsageMetrics, User},
+		Values: []Resource{Unknown, Agent, BAO, CofferSecret, Comment, Environment, Evaluation, Experiment, Generation, ModelGovernancePolicy, Grant, Integration, IntegrationPrompt, IntegrationResource, IntegrationTool, License, Media, Metric, Model, ModelUsage, Notification, Object, OperationMetrics, PerformanceMetrics, Provider, ProviderCredential, Review, Schema, Task, Release, TestCase, TestCaseVersion, TestCaseAttachment, UsageMetrics, User},
 		Names:  resourceNames,
 		ICase:  true,
 		ISpace: true,

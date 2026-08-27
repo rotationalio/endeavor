@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
@@ -44,6 +46,41 @@ func TestIntegrationValidate(t *testing.T) {
 	})
 }
 
+// Editable request validation accepts omitted fields and empty credentials for
+// dynamic registration while rejecting credentials without a client ID.
+func TestIntegrationRequestValidation(t *testing.T) {
+	require.NoError(t, (&api.IntegrationRequest{}).Validate())
+	errtest.RequireValidationFields(t, (&api.IntegrationRequest{}).ValidateCreate(), "name", "endpoint")
+
+	endpoint := "http://127.0.0.1:5000/mcp"
+	require.NoError(t, (&api.IntegrationRequest{Endpoint: &endpoint}).Validate())
+
+	invalidEndpoint := "not a URL"
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Endpoint: &invalidEndpoint}).Validate(),
+		"endpoint",
+	)
+
+	gopherEndpoint := "gopher://example.gopher/"
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Endpoint: &gopherEndpoint}).Validate(),
+		"endpoint",
+	)
+
+	empty := ""
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Name: &empty, Endpoint: &empty}).Validate(),
+		"name", "endpoint",
+	)
+	require.NoError(t, (&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate())
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{
+			Credentials: &api.OAuthCredentials{ClientSecret: "secret"},
+		}).Validate(),
+		"credentials.clientId",
+	)
+}
+
 //=============================================================================
 // Integration Conversions
 //=============================================================================
@@ -68,11 +105,18 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 		ServerInfo:   mustJSONB(t, map[string]any{"name": "server"}),
 		Instructions: nullableString("Use the tools carefully."),
 		Status:       types.StatusConnected,
+		LastRefresh:  created,
 	}
 
 	out, err := api.NewIntegration(store)
 	require.NoError(t, err)
 	require.Equal(t, store.ID, out.ID)
+	encoded, err := json.Marshal(out)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), `"credentials"`)
+	require.Contains(t, string(encoded), `"oauthConfigured":false`)
+	require.Contains(t, string(encoded), `"lastRefresh"`)
+	require.Equal(t, created.Time(), out.LastRefresh)
 	require.Equal(t, "platform", out.Meta["team"])
 	require.Equal(t, true, out.Capabilities.Prompts.ListChanged)
 	require.Equal(t, true, out.Capabilities.Resources.Subscribe)
@@ -81,6 +125,31 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 	back, err := out.Model()
 	require.NoError(t, err)
 	require.True(t, store.Equal(back))
+}
+
+// Applying a partial request changes only explicit editable values and leaves
+// discovered and authentication-owned state intact.
+func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
+	model := &models.Integration{
+		Name:            "Original",
+		Endpoint:        nullableString("https://old.example/mcp"),
+		ProtocolVersion: nullableString("2025-03-26"),
+		Instructions:    nullableString("Keep me"),
+		Status:          types.StatusConnected,
+		AuthType:        auth.TypeOAuth2Token,
+		LastRefresh:     fields.TimeNow(),
+	}
+	name := "Updated"
+
+	(&api.IntegrationRequest{Name: &name}).Merge(model)
+
+	require.Equal(t, "Updated", model.Name)
+	require.Equal(t, "https://old.example/mcp", model.Endpoint.String)
+	require.Equal(t, "2025-03-26", model.ProtocolVersion.String)
+	require.Equal(t, "Keep me", model.Instructions.String)
+	require.Equal(t, types.StatusConnected, model.Status)
+	require.Equal(t, auth.TypeOAuth2Token, model.AuthType)
+	require.False(t, model.LastRefresh.IsZero())
 }
 
 //=============================================================================

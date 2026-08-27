@@ -7,20 +7,19 @@
 // main entry point and receives persistence through the interfaces in
 // [go.rtnl.ai/endeavor/pkg/store/oauth].
 //
-// Initialize the package with durable client/token and flow stores:
+// Initialize the package with durable client/token and flow stores and origin:
 //
-//	err := oauth.Initialize(persistence)
+//	err := oauth.Initialize(persistence, "https://endeavor.example")
 //	manager, err := oauth.Must()
-//
-// Applications that need an isolated manager can use
-// [NewFlowManager] directly.
 //
 // Configure an owner and its OIDC client registration:
 //
 //	err := manager.Configure(ctx, owner, oauth.ClientConfig{
 //	    Issuer:       issuer,
-//	    ClientID:     clientID,
-//	    ClientSecret: clientSecret,
+//	    Credentials: &oauth.ClientCredentials{
+//	        ClientID:     clientID,
+//	        ClientSecret: clientSecret,
+//	    },
 //	    RedirectURL:  redirectURL,
 //	    Registration: oauth.RegistrationTypeManual,
 //	})
@@ -41,12 +40,12 @@
 //	    Scopes:   scopes,
 //	})
 //
-// [FlowManager.BeginAuthCode] discovers the issuer, creates state and PKCE material,
-// persists the flow record, and returns an authorization URL. After the
-// authorization server redirects back with a [Callback], call
-// [FlowManager.CompleteAuthCode]. It atomically claims the flow, validates state and
-// the optional RFC 9207 issuer response, exchanges the authorization code, and
-// persists the token on the owner's grant.
+// [FlowManager.BeginAuthCode] uses persisted provider configuration, creates
+// state and PKCE material, persists the flow record, and returns an
+// authorization URL. After the authorization server redirects back with a
+// [Callback], call// [FlowManager.CompleteAuthCode]. It atomically claims the
+// flow, validates state and the optional RFC 9207 issuer response, exchanges
+// the authorization code, and persists the token on the owner's grant.
 //
 // A complete flow can be used as follows:
 //

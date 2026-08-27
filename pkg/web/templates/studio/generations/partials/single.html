@@ -38,15 +38,18 @@
         {{ template "generation_comments" . }}
       {{ end }}
 
-      {{/* TODO: Uncomment after previous and next generation links are made available in the API. */}}
       <div class="d-flex align-items-center justify-content-between">
-        <button class="btn btn-primary" {{/* {{ if .Previous }}onclick="window.location.href='/generations/{{ .Previous }}'"{{ else }}disabled{{ end }}> */}}>
-          Previous
-        </button>
+        {{ if not .PrevID.IsZero }}
+          <a class="btn btn-primary" href="/generations/{{ .PrevID }}">Previous</a>
+        {{ else }}
+          <button type="button" class="btn btn-primary" disabled>Previous</button>
+        {{ end }}
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-primary" {{/* {{ if .Next }}onclick="window.location.href='/generations/{{ .Next }}'"{{ else }}disabled{{ end }}> */}}>
-            Next
-          </button>
+        {{ if not .NextID.IsZero }}
+          <a class="btn btn-primary" href="/generations/{{ .NextID }}">Next</a>
+        {{ else }}
+          <button type="button" class="btn btn-primary" disabled>Next</button>
+        {{ end }}
         </div>
       </div>
     </div>

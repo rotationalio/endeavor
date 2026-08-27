@@ -22,11 +22,13 @@ type Result struct {
 	Finished     time.Time
 }
 
-// Usage is the LLM usage information for a task execution.
+// Usage is the model and capability usage information for a task execution.
 type Usage struct {
-	InputTokens  int64
-	OutputTokens int64
-	TotalTokens  int64
+	Invocations  uint64 // Number of inference calls in the task execution.
+	ToolCalls    uint64 // Number of capability tool calls in the task execution.
+	InputTokens  int64  // Total input tokens reported by inference.
+	OutputTokens int64  // Total output tokens reported by inference.
+	TotalTokens  int64  // Total tokens reported by inference.
 	APICost      float64
 	EnergyCost   float64
 }

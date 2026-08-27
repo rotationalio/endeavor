@@ -130,6 +130,7 @@ func (t bearerTransport) RoundTrip(request *http.Request) (*http.Response, error
 // Flow manager fake that records calls and returns configured results.
 type oauthTestManager struct {
 	client         *http.Client
+	clientErr      error
 	config         oauth.ClientConfig
 	configureErr   error
 	configureCalls int
@@ -142,9 +143,14 @@ func (m *oauthTestManager) Configure(_ context.Context, _ oauth.Owner, config oa
 	return m.configureErr
 }
 
-func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner, string) (*http.Client, error) {
+func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner) (*http.Client, error) {
 	m.clientCalls++
-	return m.client, nil
+	return m.client, m.clientErr
+}
+
+// Wraps the supplied client with the production challenge observer.
+func (m *oauthTestManager) NewProtectedResourceProbe(client *http.Client) *oauth.ProtectedResourceProbe {
+	return oauth.NewProtectedResourceProbe(client)
 }
 
 //=============================================================================
@@ -154,7 +160,8 @@ func (m *oauthTestManager) HTTPClient(context.Context, oauth.Owner, string) (*ht
 // In-memory storage fake that records the integration auth type.
 type oauthTestStorage struct {
 	*resolverStorage
-	authType auth.Type
+	authType    auth.Type
+	integration *models.Integration
 }
 
 func newOAuthTestStorage() *oauthTestStorage {
@@ -164,6 +171,11 @@ func newOAuthTestStorage() *oauthTestStorage {
 func (s *oauthTestStorage) SetIntegrationAuthType(_ context.Context, _ ulid.ULID, authType auth.Type) error {
 	s.authType = authType
 	return nil
+}
+
+// Returns the integration used by manual OAuth configuration tests.
+func (s *oauthTestStorage) RetrieveIntegration(context.Context, ulid.ULID) (*models.Integration, error) {
+	return s.integration, nil
 }
 
 //=============================================================================
@@ -187,6 +199,7 @@ func oauthTestIntegration(endpoint string) *models.Integration {
 // resolverStorage provides a persisted capability selection to resolver tests.
 type resolverStorage struct {
 	selection store.Selection
+	scope     store.ScopeRef
 }
 
 var _ store.Storage = (*resolverStorage)(nil)
@@ -223,7 +236,8 @@ func (s *resolverStorage) SetIntegrationStatus(context.Context, ulid.ULID, types
 }
 
 // LoadSelection returns the configured persisted capability selection.
-func (s *resolverStorage) LoadSelection(context.Context, store.ScopeRef) (store.Selection, error) {
+func (s *resolverStorage) LoadSelection(_ context.Context, scope store.ScopeRef) (store.Selection, error) {
+	s.scope = scope
 	return s.selection, nil
 }
 
@@ -332,8 +346,7 @@ type resolverOAuthClient struct {
 var _ OAuthHTTPClientFactory = (*resolverOAuthClient)(nil)
 
 // HTTPClient returns the configured client and records its durable grant lookup.
-func (c *resolverOAuthClient) HTTPClient(_ context.Context, owner oauth.Owner, resource string) (*http.Client, error) {
+func (c *resolverOAuthClient) HTTPClient(_ context.Context, owner oauth.Owner) (*http.Client, error) {
 	c.owner = owner
-	c.resource = resource
 	return c.client, c.err
 }

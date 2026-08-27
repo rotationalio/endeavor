@@ -18,6 +18,8 @@ func NewGeneration() *models.Generation {
 		ExperimentID:   ulid.NullULID{},
 		Title:          sql.NullString{String: "Conformance Generation", Valid: true},
 		Error:          sql.NullString{String: "initial error", Valid: true},
+		Invocations:    sql.NullInt64{Int64: 4, Valid: true},
+		ToolCalls:      sql.NullInt64{Int64: 2, Valid: true},
 		Context:        fields.NullJSONB{JSONB: fields.JSONB(`{"phase":"create"}`), Valid: true},
 		Prompt:         fields.NullJSONB{JSONB: fields.JSONB(`[{"role": "user", "content": "conformance prompt"}]`), Valid: true},
 		InputModality:  modality.Text.NullModality(),
@@ -40,6 +42,8 @@ func UpdateGeneration(g *models.Generation) {
 	started := time.Date(2026, 3, 2, 14, 30, 0, 0, time.UTC)
 	g.Title = sql.NullString{String: "Updated Conformance Generation", Valid: true}
 	g.Error = sql.NullString{String: "updated error", Valid: true}
+	g.Invocations = sql.NullInt64{Int64: 7, Valid: true}
+	g.ToolCalls = sql.NullInt64{Int64: 5, Valid: true}
 	g.Context = fields.NullJSONB{JSONB: fields.JSONB(`{"phase":"update"}`), Valid: true}
 	g.Prompt = fields.NullJSONB{JSONB: fields.JSONB(`[{"role": "user", "content": "updated prompt"}]`), Valid: true}
 	g.InputModality = (modality.Text | modality.Image).NullModality()

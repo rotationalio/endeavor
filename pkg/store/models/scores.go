@@ -2,6 +2,8 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -17,7 +19,22 @@ type Score struct {
 	Score        float64
 	Created      fields.Timestamp
 	Modified     fields.Timestamp
+
+	// Associations
+	Reviewer *User
+	Comments []*Comment
 }
+
+type ScoreSummary struct {
+	GenerationID ulid.ULID
+	MetricID     ulid.ULID
+	Total        int64
+	RawAverage   float64
+	Counts       ScoreCounts
+}
+
+// ScoreCounts represents unique score values in a summary.
+type ScoreCounts map[string]int64
 
 var (
 	_ tidal.Model     = (*Score)(nil)
@@ -137,4 +154,16 @@ func (s *Score) Equal(other *Score) bool {
 		return s == other
 	}
 	return s.Compare(other) == 0
+}
+
+func (s *ScoreCounts) Scan(src any) error {
+	switch v := src.(type) {
+	case nil:
+		return nil
+	case string:
+		return json.Unmarshal([]byte(v), s)
+	case []byte:
+		return json.Unmarshal(v, s)
+	}
+	return fmt.Errorf("cannot scan %T into score counts", src)
 }

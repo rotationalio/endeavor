@@ -166,6 +166,7 @@ type CofferSecretStore interface {
 type EnvironmentStore interface {
 	EnsureEnvironment() error
 	ListEnvironments(filter.ListFilter) (tidal.Cursor[*models.Environment], error)
+	ListModelEnvironments(ulid.ULID) (tidal.Cursor[*models.Environment], error)
 	CreateEnvironment(*models.Environment) (sql.Result, error)
 	// [sql.NamedArg] Name is "id" ([ulid.ULID]) or "slug" (string).
 	EnvironmentExists(sql.NamedArg) (ulid.ULID, error)
@@ -415,6 +416,10 @@ type SchemaStore interface {
 	DeleteSchema(sql.NamedArg) (sql.Result, error)
 }
 
+type ScoreStoreBackend interface {
+	ListScoreSummaries(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error)
+}
+
 type ScoreStore interface {
 	ListScores(filter.ListFilter) (tidal.Cursor[*models.Score], error)
 	CreateScore(*models.Score) (sql.Result, error)
@@ -423,6 +428,7 @@ type ScoreStore interface {
 	UpsertScore(*models.Score) error
 	UpdateScore(*models.Score) error
 	DeleteScore(reviewerID, generationID, metricID ulid.ULID) (sql.Result, error)
+	ScoreStoreBackend
 }
 
 type ReleaseStore interface {

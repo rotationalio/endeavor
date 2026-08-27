@@ -85,14 +85,16 @@ type FlowRecord struct {
 type Storage interface {
 	LoadClient(context.Context, ClientKey) (*ClientRecord, error)
 	LoadClientByID(context.Context, ulid.ULID) (*ClientRecord, error)
-	SaveClient(context.Context, ClientRecord, ClientSecretMaterial) error
+	SaveClientGrant(context.Context, ClientRecord, ClientSecretMaterial, GrantRecord) error
 	DeleteClient(context.Context, ClientKey) error
 	LoadClientSecret(context.Context, ulid.ULID) (string, error)
 
 	LoadGrant(context.Context, GrantKey) (*GrantRecord, error)
-	SaveGrant(context.Context, GrantRecord) error
+	LoadOwnerGrant(context.Context, types.OwnerKind, ulid.ULID) (*GrantRecord, error)
 	DeleteGrant(context.Context, GrantKey) error
+	DeleteGrantConfiguration(context.Context, GrantKey) error
 	SaveGrantToken(context.Context, GrantKey, *oauth2.Token) error
+	ClearGrantToken(context.Context, GrantKey) error
 	ClaimGrantRefresh(context.Context, GrantKey, time.Duration) (*RefreshLease, error)
 	ReleaseGrantRefresh(context.Context, GrantKey, ulid.ULID) error
 

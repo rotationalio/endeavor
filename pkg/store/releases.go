@@ -10,6 +10,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/model"
+	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 )
@@ -160,6 +162,22 @@ func (tx *Txn) LatestRelease(taskULIDorSlug any, environmentID ulid.ULID) (*mode
 	return latest, nil
 }
 
+var listModelReleasesSQL = fmt.Sprintf(
+	`SELECT %s FROM releases r JOIN environments e ON e.id = r.environment_id JOIN experiments exp ON exp.id = r.experiment_id`,
+	store.FieldList("r", crud.Releases.Fields(model.List)))
+
+func (tx *Txn) ListModelReleases(modelID ulid.ULID, query *filter.Filter) (_ tidal.Cursor[*models.Release], err error) {
+	query = query.And("exp.model_id", filter.Eq, modelID)
+	query = query.OrderBy("r.created")
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(listModelReleasesSQL+" "+query.Clause(), query.Params()...); err != nil {
+		return nil, err
+	}
+
+	return store.Rows[*models.Release](tx.Tx, rows), nil
+}
+
 // CloneRelease creates a new Release in the destination environment identified
 // by environmentID. It copies the source Release metadata and immutable
 // capability and integration snapshots, while resetting the new Release's ID,
@@ -230,6 +248,19 @@ func (s *Store) CreateRelease(ctx context.Context, release *models.Release) erro
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.CreateRelease(release)
 	})
+}
+
+func (s *Store) ListModelReleases(ctx context.Context, modelID ulid.ULID, filter *filter.Filter) (out []*models.Release, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) error {
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, err = tx.ListModelReleases(modelID, filter); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+		out, err = cursor.List()
+		return err
+	})
+	return out, err
 }
 
 //=============================================================================

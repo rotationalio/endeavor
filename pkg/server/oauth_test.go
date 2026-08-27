@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -18,6 +19,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -26,7 +28,7 @@ import (
 //=============================================================================
 
 // A successful callback completes the saved OAuth flow, passes its integration
-// owner to the success hook, and redirects to the requested local page.
+// owner to the success hook, and redirects to the backend-owned page.
 func TestOAuthCallbackHandlerCompletesDurableFlow(t *testing.T) {
 	// Set up a manager that records callback input and returns an integration owner.
 	gin.SetMode(gin.TestMode)
@@ -52,13 +54,76 @@ func TestOAuthCallbackHandlerCompletesDurableFlow(t *testing.T) {
 	// Handle the browser callback.
 	handler(context)
 
-	// Assert that only callback data reached the manager and the local target was used.
+	// Assert that only callback data reached the manager and the fixed target was used.
 	require.Equal(t, http.StatusSeeOther, recorder.Code)
-	require.Equal(t, "/tools/next", recorder.Header().Get("Location"))
+	require.Equal(t, "/tools", recorder.Header().Get("Location"))
+	require.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
+	require.Equal(t, "no-referrer", recorder.Header().Get("Referrer-Policy"))
 	require.Equal(t, "state-1", manager.callback.State)
 	require.Equal(t, "code-1", manager.callback.Code)
 	require.Equal(t, "https://issuer.example.com", manager.callback.Issuer)
 	require.Equal(t, owner, completedOwner)
+}
+
+// Verifies that a failure in the post-completion refresh hook does not turn a
+// consumed authorization code into a retryable browser error.
+func TestOAuthCallbackHandlerRedirectsAfterPostCompletionFailure(t *testing.T) {
+	// Return a completed owner from the manager while forcing the asynchronous
+	// follow-up hook to fail.
+	gin.SetMode(gin.TestMode)
+	owner := oauth.Owner{Kind: oauth.OwnerKindIntegration, ID: ulid.MakeSecure()}
+	manager := &testOAuthManager{completeOwner: owner}
+	handler := NewOAuthCallbackHandler(OAuthCallbackOptions{
+		Manager:       manager,
+		FlowKind:      oauth.FlowKindCode,
+		DefaultTarget: func(oauth.Owner) string { return "/tools" },
+		OnSuccess: func(context.Context, oauth.Owner) error {
+			return errors.New("queue unavailable")
+		},
+	})
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(
+		http.MethodGet,
+		"/v2/oauth/callback?state=state-1&code=code-1",
+		nil,
+	)
+
+	// Process the otherwise successful callback.
+	handler(context)
+
+	// Completion still redirects to the backend-owned tools page and the code
+	// was consumed exactly once.
+	require.Equal(t, http.StatusSeeOther, recorder.Code)
+	require.Equal(t, "/tools", recorder.Header().Get("Location"))
+	require.Equal(t, "state-1", manager.callback.State)
+}
+
+// Verifies that a callback with state but neither code nor provider error is
+// rejected before the durable flow can be claimed.
+func TestOAuthCallbackHandlerRejectsMissingCodeBeforeClaim(t *testing.T) {
+	// Build a code-flow callback handler with a manager that records claims.
+	gin.SetMode(gin.TestMode)
+	manager := &testOAuthManager{}
+	handler := NewOAuthCallbackHandler(OAuthCallbackOptions{
+		Manager:  manager,
+		FlowKind: oauth.FlowKindCode,
+	})
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(
+		http.MethodGet,
+		"/v2/oauth/callback?state=state-1",
+		nil,
+	)
+
+	// Process the malformed callback.
+	handler(context)
+
+	// The response is safe and no callback data reached the manager.
+	require.Equal(t, http.StatusBadRequest, recorder.Code)
+	require.Empty(t, manager.callback.State)
+	require.NotContains(t, recorder.Body.String(), "code")
 }
 
 // An unsupported OAuth flow returns 501 without attempting to complete a flow.
@@ -83,18 +148,6 @@ func TestOAuthCallbackHandlerRejectsUnsupportedFlow(t *testing.T) {
 	require.Empty(t, manager.callback.State)
 }
 
-// Callback redirects keep local application paths and reject external targets.
-func TestSafeReturnTargetRejectsExternalDestinations(t *testing.T) {
-	// Set up the default in-application destination.
-	fallback := "/tools"
-
-	// Assert that valid local paths are preserved and unsafe targets fall back.
-	require.Equal(t, "/tools/next", safeReturnTarget("/tools/next", fallback))
-	require.Equal(t, fallback, safeReturnTarget("https://attacker.example.com", fallback))
-	require.Equal(t, fallback, safeReturnTarget("//attacker.example.com", fallback))
-	require.Equal(t, fallback, safeReturnTarget("", fallback))
-}
-
 // Known OAuth failures become actionable API errors; unexpected failures use a
 // generic message instead of exposing provider or credential details.
 func TestOAuthHTTPErrorMapsAndRedactsFailures(t *testing.T) {
@@ -117,8 +170,20 @@ func TestOAuthHTTPErrorMapsAndRedactsFailures(t *testing.T) {
 	require.NotContains(t, internal.Reply.(api.Reply).Error, "secret-value")
 }
 
-// OAuth begin uses the integration endpoint as the resource and returns the
-// flow details supplied by the durable OAuth manager.
+// OAuth client configuration failures are returned as inline-friendly errors
+// rather than the generic OAuth 500 response.
+func TestOAuthConfigurationHTTPErrorIsActionable(t *testing.T) {
+	mapped := oauthConfigurationHTTPError(
+		fmt.Errorf("probe failed: %w", mcp.ErrOAuthMetadataMissing),
+	)
+
+	require.Equal(t, http.StatusUnprocessableEntity, mapped.Status)
+	require.Equal(t, "oauth_configuration_invalid", mapped.Reply.(api.Reply).Error)
+	require.NotContains(t, mapped.Reply.(api.Reply).Error, "probe failed")
+}
+
+// OAuth begin uses the persisted canonical resource and returns the flow
+// details supplied by the durable OAuth manager.
 func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 	// Set up a server with a mocked integration lookup and durable flow manager.
 	gin.SetMode(gin.TestMode)
@@ -128,6 +193,7 @@ func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 	integration.Endpoint.String = "https://mcp.example.com"
 	integration.Endpoint.Valid = true
 	manager := &testOAuthManager{
+		grantResource: "https://canonical.example/resource",
 		authorization: oauth.Authorization{
 			FlowID: "flow-1",
 			URL:    "https://issuer.example.com/authorize",
@@ -139,8 +205,6 @@ func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 			Kind: oauth.OwnerKindIntegration,
 			ID:   integrationID,
 		},
-		Scopes:       []string{"tools.read"},
-		ReturnTarget: "/tools/" + integrationID.String(),
 	}
 	body, err := json.Marshal(input)
 	require.NoError(t, err)
@@ -153,11 +217,13 @@ func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 	herr := server.OAuthBegin(context.Request.Context(), context)
 	require.Nil(t, herr)
 
-	// Assert that the manager receives the integration owner and endpoint resource.
+	// Assert that the manager receives the integration owner and canonical resource.
 	require.Equal(t, oauth.Owner{Kind: oauth.OwnerKindIntegration, ID: integrationID}, manager.beginOwner)
-	require.Equal(t, "https://mcp.example.com", manager.beginOptions.Resource)
-	require.Equal(t, server.conf.Origin+mcp.OAuthCallbackPath+"?return_target=%2Ftools%2F"+integrationID.String(), manager.beginOptions.RedirectURL)
-	require.Equal(t, []string{"tools.read"}, manager.beginOptions.Scopes)
+	require.Equal(t, "https://canonical.example/resource", manager.beginOptions.Resource)
+	require.Equal(t, server.conf.Origin+mcp.OAuthCallbackPath, manager.beginOptions.RedirectURL)
+	require.Empty(t, manager.beginOptions.Scopes)
+	require.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
+	require.Equal(t, "no-referrer", recorder.Header().Get("Referrer-Policy"))
 	var output api.OAuthBeginOutput
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &output))
 	require.Equal(t, manager.authorization.FlowID, output.FlowID)
@@ -174,8 +240,8 @@ func TestOAuthStatusReturnsPublicFlowState(t *testing.T) {
 	integration.ID = integrationID
 	manager := &testOAuthManager{
 		status: oauth.FlowStatusResponse{
-			Status: oauth.FlowSucceeded,
-			Error:  "provider token exchange details",
+			Status:    oauth.FlowFailed,
+			ErrorCode: "code_exchange_failed",
 		},
 	}
 	server := newOAuthHandlerServer(t, integration, manager)
@@ -194,9 +260,10 @@ func TestOAuthStatusReturnsPublicFlowState(t *testing.T) {
 	// Assert that the public reply redacts the underlying failure detail.
 	var output api.OAuthStatusOutput
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &output))
-	require.Equal(t, oauth.FlowSucceeded, output.Status)
-	require.Equal(t, "authorization failed", output.Error)
-	require.NotContains(t, recorder.Body.String(), "provider token exchange details")
+	require.Equal(t, oauth.FlowFailed, output.Status)
+	require.Equal(t, "code_exchange_failed", output.ErrorCode)
+	require.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
+	require.Equal(t, "no-referrer", recorder.Header().Get("Referrer-Policy"))
 }
 
 // OAuth cancel validates the integration owner, then forwards the owner and
@@ -230,6 +297,34 @@ func TestOAuthCancelDelegatesOwnerScopedFlow(t *testing.T) {
 	require.Equal(t, "flow-1", output["flowId"])
 }
 
+// Verifies that a recent persisted refresh timestamp suppresses duplicate
+// manual refresh enqueueing during the cooldown window.
+func TestRefreshIntegrationSkipsRecentRefresh(t *testing.T) {
+	// Seed an integration whose catalog was refreshed just before this request.
+	gin.SetMode(gin.TestMode)
+	integration := &models.Integration{}
+	integration.ID = ulid.MakeSecure()
+	integration.LastRefresh = fields.Time(time.Now())
+	server := newOAuthHandlerServer(t, integration, &testOAuthManager{})
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Params = gin.Params{{Key: "id", Value: integration.ID.String()}}
+	context.Request = httptest.NewRequest(
+		http.MethodPost,
+		"/v2/integrations/"+integration.ID.String()+"/refresh",
+		nil,
+	)
+
+	// Request another manual refresh within the cooldown.
+	herr := server.RefreshIntegration(context.Request.Context(), context)
+
+	// The request succeeds without requiring a queue or changing state. No
+	// queue was initialized, so if the refresh was not skipped, then an error
+	// would be returned.
+	require.Nil(t, herr)
+	require.Equal(t, http.StatusOK, recorder.Code)
+}
+
 //=============================================================================
 // OAuth Manager Double
 //=============================================================================
@@ -239,6 +334,7 @@ type testOAuthManager struct {
 	authorization oauth.Authorization
 	beginOwner    oauth.Owner
 	beginOptions  oauth.AuthorizationOptions
+	grantResource string
 	callback      oauth.Callback
 	completeOwner oauth.Owner
 	completeErr   error
@@ -271,6 +367,27 @@ func (m *testOAuthManager) Cancel(_ context.Context, owner oauth.Owner, flowID s
 // Status returns the configured public flow state used by handler tests.
 func (m *testOAuthManager) Status(context.Context, oauth.Owner, string) (oauth.FlowStatusResponse, error) {
 	return m.status, nil
+}
+
+// Satisfies configuration calls without adding network behavior to handler
+// tests.
+func (m *testOAuthManager) Configure(context.Context, oauth.Owner, oauth.ClientConfig) error {
+	return nil
+}
+
+func (m *testOAuthManager) Configured(context.Context, oauth.Owner) (bool, error) {
+	return true, nil
+}
+
+func (m *testOAuthManager) GrantResource(context.Context, oauth.Owner) (string, error) {
+	if m.grantResource != "" {
+		return m.grantResource, nil
+	}
+	return "https://mcp.example.com", nil
+}
+
+func (m *testOAuthManager) Deauthorize(context.Context, oauth.Owner) error {
+	return nil
 }
 
 //=============================================================================

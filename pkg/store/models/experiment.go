@@ -55,6 +55,12 @@ type Experiment struct {
 	OutputSchema *Schema
 }
 
+type EvaluationSummary struct {
+	Metrics      []*Metric
+	Generations  []*Generation
+	MetricScores map[ulid.ULID][]*ScoreSummary
+}
+
 type ExperimentInfo struct {
 	TestCaseCount sql.NullInt64
 }

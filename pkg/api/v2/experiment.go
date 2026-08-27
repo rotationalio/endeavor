@@ -184,9 +184,8 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 			experiment.Status = e.Status
 		}
 
-		if e.ContextType != "" {
-			experiment.ContextType = nullString(e.ContextType)
-		}
+		// Ensure context type can be cleared for non-text modalities.
+		experiment.ContextType = nullString(e.ContextType)
 		if len(e.InputTypes) > 0 {
 			experiment.InputTypes = nullStringArray(e.InputTypes)
 		}
@@ -241,14 +240,17 @@ func (e *Experiment) Validate(method string) (err error) {
 
 	// Handle required fields on PUT requests only.
 	if method == http.MethodPut {
-		if e.ContextType == "" {
-			err = errors.ValidationError(err, errors.MissingField("context_type"))
-		}
-		if len(e.InputTypes) == 0 {
-			err = errors.ValidationError(err, errors.MissingField("input_types"))
-		}
 		if e.InputModality.IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("input_modality"))
+		}
+		if e.InputModality.IsText() {
+			if e.ContextType == "" {
+				err = errors.ValidationError(err, errors.MissingField("context_type"))
+			}
+
+			if len(e.InputTypes) == 0 {
+				err = errors.ValidationError(err, errors.MissingField("input_types"))
+			}
 		}
 		if len(e.OutputTypes) == 0 {
 			err = errors.ValidationError(err, errors.MissingField("output_types"))
@@ -382,7 +384,7 @@ type FormStatus struct {
 func (e *Experiment) sectionComplete(id string) bool {
 	switch id {
 	case FormSectionModel:
-		return !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && e.ContextType != "" && len(e.OutputTypes) > 0
+		return !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && (!e.InputModality.IsText() || e.ContextType != "") && len(e.OutputTypes) > 0
 	case FormSectionPrompts:
 		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
 	case FormSectionTestCases:

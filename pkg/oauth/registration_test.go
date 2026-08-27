@@ -32,6 +32,7 @@ func TestRegisterClient_sendsRegistrationRequest(t *testing.T) {
 	// Register against the test endpoint.
 	result, err := registerClient(
 		context.Background(),
+		testOAuthClient(),
 		ProviderMetadata{RegistrationEndpoint: server.URL},
 		ClientConfig{RedirectURL: "https://endeavor.example/oauth/callback"},
 		types.GrantTypeAuthorizationCode,
@@ -55,12 +56,13 @@ func TestRegisterClient_requiresRegistrationEndpoint(t *testing.T) {
 	// No endpoint means no request should be possible.
 	_, err := registerClient(
 		context.Background(),
+		testOAuthClient(),
 		ProviderMetadata{},
 		ClientConfig{},
 		types.GrantTypeAuthorizationCode,
 		types.TokenEndpointAuthMethodBasic,
 	)
-	require.ErrorIs(t, err, errors.ErrOAuthDynamicRegistration)
+	require.ErrorIs(t, err, errors.ErrOAuthRegistrationRequired)
 }
 
 // Failed or malformed provider responses do not produce usable credentials.
@@ -68,24 +70,35 @@ func TestRegisterClient_rejectsInvalidProviderResponses(t *testing.T) {
 	tests := []struct {
 		name    string
 		handler http.HandlerFunc
+		target  error
 	}{
 		{
 			name: "non-success status",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				http.Error(w, "provider unavailable", http.StatusBadGateway)
 			},
+			target: errors.ErrOAuthDynamicRegistration,
+		},
+		{
+			name: "registration rejected",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				http.Error(w, "registration disabled", http.StatusForbidden)
+			},
+			target: errors.ErrOAuthRegistrationRequired,
 		},
 		{
 			name: "malformed JSON",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte("{"))
 			},
+			target: errors.ErrOAuthDynamicRegistration,
 		},
 		{
 			name: "missing client ID",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(`{"client_secret":"secret"}`))
 			},
+			target: errors.ErrOAuthDynamicRegistration,
 		},
 	}
 
@@ -95,6 +108,7 @@ func TestRegisterClient_rejectsInvalidProviderResponses(t *testing.T) {
 			server := httptest.NewServer(tt.handler)
 			defer server.Close()
 			_, err := registerClient(context.Background(),
+				testOAuthClient(),
 				ProviderMetadata{RegistrationEndpoint: server.URL},
 				ClientConfig{RedirectURL: "https://endeavor.example/callback"},
 				types.GrantTypeAuthorizationCode,
@@ -103,7 +117,7 @@ func TestRegisterClient_rejectsInvalidProviderResponses(t *testing.T) {
 
 			// Every invalid response is classified as dynamic-registration
 			// failure while retaining its underlying detail.
-			require.ErrorIs(t, err, errors.ErrOAuthDynamicRegistration)
+			require.ErrorIs(t, err, tt.target)
 		})
 	}
 }

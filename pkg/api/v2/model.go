@@ -3,9 +3,11 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
+	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -68,21 +70,22 @@ type ModelList struct {
 type ModelListQuery struct {
 	paging.PageQuery
 
-	Restricted       *bool             `json:"restricted,omitzero" form:"restricted"`                 // Return models that have the matching Restricted flag (default is false).
-	ProviderID       ulid.ULID         `json:"provider_id,omitzero" form:"provider_id"`               // Return models that are associated with this provider ID.
-	Author           string            `json:"author,omitzero" form:"author"`                         // Return models that have this author.
-	PublishedAfter   time.Time         `json:"published_after,omitzero" form:"published_after"`       // Return models published after this time.
-	PublishedBefore  time.Time         `json:"published_before,omitzero" form:"published_before"`     // Return models published before this time.
-	InputModality    modality.Modality `json:"input_modality,omitzero" form:"input_modality"`         // Return models with this exact input modality.
-	OutputModality   modality.Modality `json:"output_modality,omitzero" form:"output_modality"`       // Return models with this exact output modality.
-	ContextSizeAbove int32             `json:"context_size_above,omitzero" form:"context_size_above"` // Return models with a context size greater than this value.
-	InputCostLimit   float64           `json:"input_cost_limit,omitzero" form:"input_cost_limit"`     // Return models with an input cost less than this value.
-	OutputCostLimit  float64           `json:"output_cost_limit,omitzero" form:"output_cost_limit"`   // Return models with an output cost less than this value.
-	TPMLimit         int32             `json:"tpm_limit,omitzero" form:"tpm_limit"`                   // Return models with a TPM limit greater than this value.
-	RPMLimit         int32             `json:"rpm_limit,omitzero" form:"rpm_limit"`                   // Return models with an RPM limit greater than this value.
-	IsModerated      *bool             `json:"is_moderated,omitzero" form:"is_moderated"`             // Return models that have the matching IsModerated flag (default returns all models).
-	APIType          types.APIType     `json:"api_type,omitzero" form:"api_type"`                     // Return models that have this API type.
-	AuthType         auth.Type         `json:"auth_type,omitzero" form:"auth_type"`                   // Return models that have this authentication type.
+	Restricted       *bool             `json:"restricted,omitzero" form:"restricted"`                                               // Return models that have the matching Restricted flag (default is false).
+	ProviderID       ulid.ULID         `json:"provider_id,omitzero" form:"provider_id"`                                             // Return models that are associated with this provider ID.
+	Author           string            `json:"author,omitzero" form:"author"`                                                       // Return models that have this author.
+	PublishedAfter   time.Time         `json:"published_after,omitzero" form:"published_after"`                                     // Return models published after this time.
+	PublishedBefore  time.Time         `json:"published_before,omitzero" form:"published_before"`                                   // Return models published before this time.
+	InputModality    modality.Modality `json:"input_modality,omitzero" form:"input_modality"`                                       // Return models with this exact input modality.
+	OutputModality   modality.Modality `json:"output_modality,omitzero" form:"output_modality"`                                     // Return models with this exact output modality.
+	ContextSizeAbove int32             `json:"context_size_above,omitzero" form:"context_size_above"`                               // Return models with a context size greater than this value.
+	InputCostLimit   float64           `json:"input_cost_limit,omitzero" form:"input_cost_limit"`                                   // Return models with an input cost less than this value.
+	OutputCostLimit  float64           `json:"output_cost_limit,omitzero" form:"output_cost_limit"`                                 // Return models with an output cost less than this value.
+	TPMLimit         int32             `json:"tpm_limit,omitzero" form:"tpm_limit"`                                                 // Return models with a TPM limit greater than this value.
+	RPMLimit         int32             `json:"rpm_limit,omitzero" form:"rpm_limit"`                                                 // Return models with an RPM limit greater than this value.
+	IsModerated      *bool             `json:"is_moderated,omitzero" form:"is_moderated"`                                           // Return models that have the matching IsModerated flag (default returns all models).
+	APIType          types.APIType     `json:"api_type,omitzero" form:"api_type"`                                                   // Return models that have this API type.
+	AuthType         auth.Type         `json:"auth_type,omitzero" form:"auth_type"`                                                 // Return models that have this authentication type.
+	SelectedModelID  ulid.ULID         `json:"selected_model_id,omitzero" form:"selected_model_id,parser=encoding.TextUnmarshaler"` // Currently selected model ID.
 
 	// TODO: by license slug (can't do it with this filter interface because we need a join or a subquery)
 	// TODO: filter by modality (need to determine how to do so efficiently since modalities are packed integers)
@@ -117,12 +120,13 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 		f = f.And("published", filter.Lte, q.PublishedBefore)
 	}
 
+	// TODO: Support (a & b) = c inside AND groups in tidal
 	if q.InputModality != 0 {
-		f = f.And("input_modality", filter.Eq, q.InputModality)
+		f = f.And(fmt.Sprintf("input_modality %s %d", filter.BitAnd, q.InputModality), filter.Eq, q.InputModality)
 	}
 
 	if q.OutputModality != 0 {
-		f = f.And("output_modality", filter.Eq, q.OutputModality)
+		f = f.And(fmt.Sprintf("output_modality %s %d", filter.BitAnd, q.OutputModality), filter.Eq, q.OutputModality)
 	}
 
 	if q.ContextSizeAbove != 0 {
@@ -162,6 +166,24 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	}
 
 	return f
+}
+
+type ModelEnvironmentListQuery struct {
+	paging.PageQuery
+
+	ModelID ulid.ULID `json:"model_id,omitzero" form:"model_id,parser=encoding.TextUnmarshaler"`
+}
+
+func (q *ModelEnvironmentListQuery) Validate() (err error) {
+	if q.ModelID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("model_id"))
+	}
+	return err
+}
+
+type ModelEnvironments struct {
+	Environments []*Environment `json:"environments"`
+	Releases     []*Release     `json:"releases"`
 }
 
 //=============================================================================
@@ -221,6 +243,23 @@ func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 			continue
 		}
 		out.Models = append(out.Models, NewModel(m))
+	}
+
+	return out
+}
+
+func NewModelEnvironments(environments []*models.Environment, releases []*models.Release) *ModelEnvironments {
+	out := &ModelEnvironments{
+		Environments: make([]*Environment, 0, len(environments)),
+		Releases:     make([]*Release, 0, len(releases)),
+	}
+
+	for _, e := range environments {
+		out.Environments = append(out.Environments, NewEnvironment(e))
+	}
+
+	for _, r := range releases {
+		out.Releases = append(out.Releases, NewRelease(r))
 	}
 
 	return out

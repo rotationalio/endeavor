@@ -9,7 +9,9 @@ servers:
     description: Same origin as the Endeavor server
 tags:
   - name: Authentication
-    description: Login, password reset, and OAuth callback endpoints (no authentication required)
+    description: Login, password reset, and account authentication proxies
+  - name: OAuth
+    description: Durable OAuth authorization flows for supported resource owners (currently integrations)
   - name: Agents
     description: Agent resources with JSON and selected HTMX/HTML responses
   - name: Tasks
@@ -57,6 +59,42 @@ tags:
       environment, and omit version to execute the latest deployed release. Agent and task
       identifiers must use the same form in a request—both URL-safe slugs or both ULIDs;
       mixed slug/ULID paths are not supported.
+x-tagGroups:
+  - name: System
+    tags:
+      - Authentication
+      - OAuth
+      - Status
+      - Docs
+  - name: Agent Workflow
+    tags:
+      - Agents
+      - Tasks
+      - Test Cases
+      - Metrics
+      - Generations
+      - Experiments
+      - Reviews
+  - name: Deployment and Execution
+    tags:
+      - Releases
+      - Environments
+      - Task Execution
+  - name: Runtime and Inference
+    tags:
+      - Providers
+      - Models
+      - Governance
+      - Licenses
+      - Schemas
+  - name: Integrations and Content
+    tags:
+      - Integrations
+      - Media
+  - name: Platform
+    tags:
+      - Users
+      - Radish
 security:
   - bearerAuth: []
 paths:
@@ -676,9 +714,13 @@ paths:
       security:
         - bearerAuth: []
       tags:
-        - Authentication
+        - OAuth
       summary: Begin an OAuth authorization flow
-      description: Starts a durable OAuth flow for an integration. When resource is omitted, the integration endpoint is used.
+      description: |
+        Starts a durable OAuth authorization-code flow for a supported owner.
+        Integration owners are currently supported. The server resolves the
+        persisted canonical protected resource; callers do not supply a
+        resource, redirect URI, scopes, or credentials.
       operationId: beginV2OAuth
       requestBody:
         required: true
@@ -693,6 +735,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthBeginOutput"
+            text/html:
+              schema:
+                type: string
+              description: HTMX authorization status fragment containing a link to continue authorization.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -710,9 +756,9 @@ paths:
       security:
         - bearerAuth: []
       tags:
-        - Authentication
+        - OAuth
       summary: Cancel an OAuth authorization flow
-      description: Cancels one durable OAuth flow owned by an integration.
+      description: Cancels one durable OAuth flow owned by a supported resource owner. Integration owners are currently supported.
       operationId: cancelV2OAuth
       parameters:
         - $ref: "#/components/parameters/oauthOwnerKind"
@@ -735,6 +781,10 @@ paths:
                   flowId:
                     type: string
                     description: Durable OAuth flow identifier that was canceled.
+            text/html:
+              schema:
+                type: string
+              description: HTMX authorization status fragment with cancellation state and a retry action.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -752,9 +802,9 @@ paths:
       security:
         - bearerAuth: []
       tags:
-        - Authentication
+        - OAuth
       summary: Get OAuth authorization status
-      description: Returns the public state of one durable OAuth flow owned by an integration.
+      description: Returns the public state of one durable OAuth flow owned by a supported resource owner. Integration owners are currently supported.
       operationId: statusV2OAuth
       parameters:
         - $ref: "#/components/parameters/oauthOwnerKind"
@@ -767,6 +817,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthStatusOutput"
+            text/html:
+              schema:
+                type: string
+              description: HTMX authorization polling fragment. Successful status also emits an integration update event.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -783,9 +837,9 @@ paths:
     get:
       security: []
       tags:
-        - Authentication
+        - OAuth
       summary: Complete an OAuth authorization flow
-      description: Browser callback for a durable authorization-code flow.
+      description: Browser callback for a durable authorization-code flow. Integration owners are currently supported.
       operationId: callbackV2OAuth
       parameters:
         - name: state
@@ -805,14 +859,9 @@ paths:
           in: query
           schema:
             type: string
-        - name: return_target
-          in: query
-          description: Local path to use after authorization completes.
-          schema:
-            type: string
       responses:
         "303":
-          description: Redirects to the validated return target.
+          description: Redirects to the integration tools detail page after completing the flow.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -841,6 +890,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegrationList"
+            text/html:
+              schema:
+                type: string
+              description: HTMX tools-page integration list fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -851,7 +904,11 @@ paths:
       tags:
         - Integrations
       summary: Create integration
-      description: Creates an MCP integration and queues its initial refresh.
+      description: |
+        Creates an MCP integration. The initial refresh is queued when no manual
+        OAuth client is supplied or manual configuration succeeds. If manual
+        configuration fails, the integration is still created with status
+        `reg_required` so registration can be recovered from the tools page.
       operationId: createV2Integration
       requestBody:
         required: true
@@ -866,6 +923,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Integration"
+        "204":
+          description: HTMX create response with an HX-Redirect header pointing to the new tools detail page.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -899,10 +958,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegrationList"
+            text/html:
+              schema:
+                type: string
+              description: HTMX integration options fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /v2/integrations/card:
+    get:
+      tags:
+        - Integrations
+      summary: Render an integration capability card
+      description: |
+        Returns one integration and its tools for the tools-page capability
+        selector. When `experiment_id` is supplied, the HTML response marks
+        the integration's currently selected tools.
+      operationId: retrieveV2IntegrationCard
+      parameters:
+        - name: available_capabilities.integration
+          in: query
+          required: true
+          description: ULID of the integration whose capability card is requested.
+          schema:
+            $ref: "#/components/schemas/ULID"
+        - name: experiment_id
+          in: query
+          description: Optional experiment ULID used to mark selected tools.
+          schema:
+            $ref: "#/components/schemas/ULID"
+      responses:
+        "200":
+          description: Integration capability card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+            text/html:
+              schema:
+                type: string
+              description: Tools-page integration card fragment.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
   /v2/integrations/{id}:
@@ -912,8 +1016,28 @@ paths:
       tags:
         - Integrations
       summary: Retrieve integration
-      description: Returns an integration and its MCP prompts, resources, and tools.
+      description: |
+        Returns an integration and its MCP prompts, resources, and tools.
+        The tools page uses a separate HTMX-only status route for polling and
+        uses `modal` to request edit, registration, or delete fragments.
       operationId: retrieveV2Integration
+      parameters:
+        - name: modal
+          in: query
+          description: Tools-page modal fragment to render.
+          schema:
+            type: string
+            enum:
+              - edit
+              - oauth
+              - delete
+        - name: oauth
+          in: query
+          description: Marks the tools detail page as returning from OAuth authorization.
+          schema:
+            type: string
+            enum:
+              - complete
       responses:
         "200":
           description: Integration found
@@ -921,6 +1045,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Integration"
+            text/html:
+              schema:
+                type: string
+              description: Full tools-page detail or requested HTMX status/modal fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -933,7 +1061,10 @@ paths:
       tags:
         - Integrations
       summary: Update integration
-      description: Replaces mutable integration fields identified by the path ULID.
+      description: |
+        Merges supplied integration details and optional OAuth credentials while
+        preserving omitted fields. Endpoint changes invalidate the prior OAuth
+        grant and queue a refresh.
       operationId: updateV2Integration
       requestBody:
         required: true
@@ -948,12 +1079,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Integration"
+        "204":
+          description: HTMX update response with an HX-Trigger header for the integration-updated event.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags:
+        - Integrations
+      summary: Patch integration
+      description: |
+        Merges supplied integration details and optional OAuth credentials while
+        preserving omitted fields. Endpoint changes invalidate the prior OAuth
+        grant and queue a refresh.
+      operationId: patchV2Integration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntegrationUpdate"
+      responses:
+        "200":
+          description: Integration updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+        "204":
+          description: HTMX update response with an HX-Trigger header for the integration-updated event.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
         "500":
@@ -987,6 +1158,8 @@ paths:
       responses:
         "200":
           description: Refresh queued
+        "204":
+          description: Refresh accepted without a response body, as used by HTMX clients or duplicate-refresh suppression.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -3435,7 +3608,7 @@ components:
       name: owner_kind
       in: query
       required: true
-      description: Type of object that owns the OAuth flow.
+      description: Type of object that owns the OAuth flow. Integration is currently the only supported owner type.
       schema:
         type: string
         enum:
@@ -3710,7 +3883,7 @@ components:
       properties:
         kind:
           type: string
-          description: Type of object that owns the OAuth flow.
+          description: Type of object that owns the OAuth flow. Integration is currently the only supported owner type.
           enum:
             - integration
           example: integration
@@ -3723,17 +3896,6 @@ components:
       properties:
         owner:
           $ref: "#/components/schemas/OAuthOwner"
-        resource:
-          type: string
-          format: uri
-          description: OAuth resource URL. The integration endpoint is used when omitted.
-        scopes:
-          type: array
-          items:
-            type: string
-        returnTarget:
-          type: string
-          description: Local path to use after authorization completes.
     OAuthBeginOutput:
       type: object
       required:
@@ -3755,11 +3917,15 @@ components:
           type: string
         status:
           type: string
+          enum:
+            - unknown
+            - awaiting
+            - completing
+            - succeeded
+            - failed
+            - canceled
           description: Public durable OAuth flow status.
-        authorizationUrl:
-          type: string
-          format: uri
-        error:
+        errorCode:
           type: string
           description: Safe public error category, if the flow failed.
         expiresAt:
@@ -3900,6 +4066,7 @@ components:
         - name
         - endpoint
         - status
+        - oauthConfigured
       properties:
         id:
           $ref: "#/components/schemas/ULID"
@@ -3919,7 +4086,10 @@ components:
         instructions:
           type: string
         status:
-          type: string
+          $ref: "#/components/schemas/ProviderStatus"
+        oauthConfigured:
+          type: boolean
+          description: Whether a persisted OAuth client and grant configuration exists for this integration.
         prompts:
           type: array
           readOnly: true
@@ -3945,6 +4115,7 @@ components:
           readOnly: true
     IntegrationCreate:
       type: object
+      description: Creates an integration. An optional manual OAuth client can be supplied; if it cannot be configured, the integration is retained with status `reg_required`.
       required:
         - name
         - endpoint
@@ -3954,12 +4125,32 @@ components:
         endpoint:
           type: string
           format: uri
-        protocolVersion:
-          type: string
-        instructions:
-          type: string
+        credentials:
+          $ref: "#/components/schemas/OAuthClientCredentials"
+          writeOnly: true
     IntegrationUpdate:
-      $ref: "#/components/schemas/IntegrationCreate"
+      type: object
+      description: Omitted fields are preserved. Supplying credentials replaces the OAuth client identity; an omitted secret configures a public client. The PATCH endpoint is retained for partial updates.
+      properties:
+        name:
+          type: string
+        endpoint:
+          type: string
+          format: uri
+        credentials:
+          $ref: "#/components/schemas/OAuthClientCredentials"
+          writeOnly: true
+    OAuthClientCredentials:
+      type: object
+      required:
+        - clientId
+      properties:
+        clientId:
+          type: string
+        clientSecret:
+          type: string
+          format: password
+          writeOnly: true
     IntegrationList:
       type: object
       required:

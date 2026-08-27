@@ -23,6 +23,7 @@ const (
 	CofferSecret
 	Comment
 	Environment
+	Evaluation
 	Experiment
 	Generation
 	ModelGovernancePolicy
@@ -60,6 +61,7 @@ var resourceNames = []string{
 	"coffer_secret",
 	"comment",
 	"environment",
+	"evaluation",
 	"experiment",
 	"generation",
 	"mgp",

@@ -45,9 +45,37 @@ func (r *Repository) LoadGrant(_ context.Context, key GrantKey) (*GrantRecord, e
 	return grantRecord(grants[0]), nil
 }
 
-// SaveGrant persists an owner grant without changing its token. If the record
-// id is set, updates the current row, otherwise inserts a new row.
-func (r *Repository) SaveGrant(_ context.Context, grant GrantRecord) error {
+// LoadOwnerGrant retrieves the single OAuth grant currently associated with
+// an owner, regardless of its canonical protected-resource value.
+func (r *Repository) LoadOwnerGrant(_ context.Context, ownerKind types.OwnerKind, ownerID ulid.ULID) (*GrantRecord, error) {
+	cursor, err := crud.OAuthGrants.List(r.tx, filter.Where("owner_kind", filter.Eq, ownerKind).And("owner_id", filter.Eq, ownerID))
+	if err != nil {
+		return nil, err
+	}
+
+	grants, err := cursor.List()
+	cursor.CloseRows()
+	if err != nil {
+		return nil, err
+	}
+
+	if len(grants) == 0 {
+		return nil, errors.ErrNotFound
+	}
+
+	if len(grants) > 1 {
+		// NOTE: Currently, only integrations are using these oauth grants, and a single integration
+		// will only have one grant for a single resource, however, if we ever have an owner type
+		// that needs to manage multiple grants, this check will need to be updated somehow.
+		return nil, errors.ErrOAuthMultipleGrants
+	}
+
+	return grantRecord(grants[0]), nil
+}
+
+// Persists an owner grant without changing its token; an existing record is
+// updated while an absent record is inserted.
+func (r *Repository) saveGrant(_ context.Context, grant GrantRecord) error {
 	grantRow := oauthGrant(grant)
 	if grantRow.ID.IsZero() {
 		_, err := crud.OAuthGrants.Create(r.tx, grantRow)
@@ -80,7 +108,7 @@ func (r *Repository) SaveGrantToken(ctx context.Context, key GrantKey, token *oa
 	oldSecret := grant.TokenRef
 	grant.TokenRef = ulid.NullULID{ULID: newID, Valid: true}
 	grant.TokenExpiry = token.Expiry
-	if err = r.SaveGrant(ctx, *grant); err != nil {
+	if err = r.saveGrant(ctx, *grant); err != nil {
 		_ = r.deleteOAuthSecret(ctx, newID)
 		return err
 	}
@@ -89,6 +117,25 @@ func (r *Repository) SaveGrantToken(ctx context.Context, key GrantKey, token *oa
 		if err := r.deleteOAuthSecret(ctx, oldSecret.ULID); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// Removes an unusable token while preserving the client and grant configuration
+// needed to begin authorization again.
+func (r *Repository) ClearGrantToken(ctx context.Context, key GrantKey) error {
+	grant, err := r.LoadGrant(ctx, key)
+	if err != nil {
+		return err
+	}
+	oldSecret := grant.TokenRef
+	grant.TokenRef = ulid.NullULID{}
+	grant.TokenExpiry = time.Time{}
+	if err = r.saveGrant(ctx, *grant); err != nil {
+		return err
+	}
+	if oldSecret.Valid {
+		return r.deleteOAuthSecret(ctx, oldSecret.ULID)
 	}
 	return nil
 }
@@ -128,6 +175,19 @@ func (r *Repository) DeleteGrant(ctx context.Context, key GrantKey) error {
 		}
 	}
 	return nil
+}
+
+// Invalidates pending browser flows and removes the grant's token while
+// retaining its potentially shared OAuth client registration.
+func (r *Repository) DeleteGrantConfiguration(ctx context.Context, key GrantKey) error {
+	grant, err := r.LoadGrant(ctx, key)
+	if err != nil {
+		return err
+	}
+	if err = r.invalidatePendingFlows(ctx, key); err != nil {
+		return err
+	}
+	return r.DeleteGrant(ctx, grant.Key)
 }
 
 // LoadToken retrieves and decrypts a token referenced by a grant.

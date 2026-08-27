@@ -2,7 +2,7 @@
 $(document).on("change", "#tc_context_type", function () {
   const hasValue = $(this).val();
 
-  $("#input_modality")
+  $("#tc_input_modality")
       .val(hasValue ? ["text"] : [])
       .trigger("change");
 });

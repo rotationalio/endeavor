@@ -5,10 +5,10 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -24,6 +24,46 @@ func (tx *Txn) ListScores(filter filter.ListFilter) (tidal.Cursor[*models.Score]
 		return b.ListScores(filter)
 	}
 	return crud.Scores.List(tx.Tx, filter)
+}
+
+func (tx *Txn) ListScoreSummaries(metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
+	if b, ok := tx.Tx.(ScoreStoreBackend); ok {
+		return b.ListScoreSummaries(metricID)
+	}
+	return nil, errors.ErrNotImplemented
+}
+
+// List scores with user feedback and comments.
+func (tx *Txn) ListUserFeedback(query filter.ListFilter) (scores []*models.Score, err error) {
+	var cursor tidal.Cursor[*models.Score]
+	if cursor, err = tx.ListScores(query); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	if scores, err = cursor.List(); err != nil {
+		return nil, err
+	}
+
+	// Add user associations
+	// TODO: Use table joins instead of multiple queries.
+	for _, score := range scores {
+		if score.Reviewer, err = tx.RetrieveUser(sql.Named("id", score.ReviewerID)); err != nil {
+			return nil, err
+		}
+
+		var cursor tidal.Cursor[*models.Comment]
+		if cursor, err = tx.ListComments(filter.Where("object_id", filter.Eq, score.GenerationID).And("user_id", filter.Eq, score.ReviewerID)); err != nil {
+			return nil, err
+		}
+		defer cursor.CloseRows()
+
+		if score.Comments, err = cursor.List(); err != nil {
+			return nil, err
+		}
+	}
+
+	return scores, nil
 }
 
 func (tx *Txn) CreateScore(row *models.Score) (sql.Result, error) {
@@ -98,6 +138,14 @@ func (s *Store) ListScores(ctx context.Context, filter filter.ListFilter) (out [
 		return terr
 	})
 	return out, err
+}
+
+func (s *Store) ListScoreSummaries(ctx context.Context, metricID ulid.ULID) (summaries []*models.ScoreSummary, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		summaries, terr = tx.ListScoreSummaries(metricID)
+		return terr
+	})
+	return summaries, err
 }
 
 func (s *Store) CreateScore(ctx context.Context, row *models.Score) error {

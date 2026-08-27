@@ -527,7 +527,6 @@ func (t *TranslatorV1V2) TranslateIntegrations(rows []*v1models.Integration) ([]
 			Name:            row.Name,
 			Endpoint:        toNullString(row.Endpoint),
 			AuthType:        auth.TypeUnknown,
-			Credentials:     ulid.NullULID{}, // unused for now
 			ProtocolVersion: toNullString(row.ProtocolVersion),
 			Capabilities:    mapCapabilities(row.Capabilities),
 			ServerInfo:      toNullJSONB(row.ServerInfo),
@@ -851,7 +850,6 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 			APIType:        types.APITypeUnknown,
 			Endpoint:       toNullString(row.Endpoint),
 			AuthType:       auth.TypeUnknown,
-			Credentials:    ulid.NullULID{},
 			UsageID:        ulid.NullULID{},
 		})
 	}

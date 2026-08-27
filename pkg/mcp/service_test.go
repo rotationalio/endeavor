@@ -166,7 +166,7 @@ func TestResolverUsesOAuthClientForOAuthIntegration(t *testing.T) {
 		Integrations: []*models.Integration{integration},
 		Tools:        []*models.MCPTool{tool},
 	}}
-	oauthClient := &resolverOAuthClient{client: http.DefaultClient}
+	oauthClient := &resolverOAuthClient{client: http.DefaultClient, resource: testServer.URL}
 	resolver := NewResolver(storage, oauthClient)
 
 	// Resolve and call the selected OAuth-backed tool.
@@ -190,6 +190,39 @@ func TestResolverUsesOAuthClientForOAuthIntegration(t *testing.T) {
 
 	// Assert that the routed tool call returned the expected result.
 	require.Equal(t, "found", result.Content[0].Text)
+}
+
+// Task capability IDs should be passed to storage and resolved into a provider.
+func TestResolverUsesExplicitCapabilityScope(t *testing.T) {
+	integrationID := ulid.MakeSecure()
+	toolID := ulid.MakeSecure()
+	integration := &models.Integration{
+		Endpoint: sql.NullString{String: "https://mcp.example.com", Valid: true},
+		AuthType: auth.TypeUnknown,
+	}
+	integration.ID = integrationID
+
+	storage := &resolverStorage{selection: store.Selection{
+		Integrations: []*models.Integration{integration},
+		Tools: []*models.MCPTool{{
+			IntegrationID: integrationID,
+			Name:          "lookup",
+		}},
+	}}
+	storage.selection.Tools[0].ID = toolID
+
+	provider, err := NewResolver(storage, nil).ResolveProvider(context.Background(), ProviderScope{
+		Capabilities: &store.CapabilityIDs{Tools: []ulid.ULID{toolID}},
+	})
+
+	require.NoError(t, err)
+	require.NotNil(t, provider)
+	require.NotNil(t, storage.scope.Capabilities)
+	require.Equal(t, []ulid.ULID{toolID}, storage.scope.Capabilities.Tools)
+	definitions, err := provider.ListTools(context.Background())
+	require.NoError(t, err)
+	require.Len(t, definitions, 1)
+	require.Equal(t, toolID, definitions[0].ToolID)
 }
 
 // Deprecated historical selections remain stored but are not exposed to a
