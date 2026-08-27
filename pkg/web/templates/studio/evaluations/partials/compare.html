@@ -1,4 +1,6 @@
 {{ with .EvaluationComparison }}
+{{ $experiment := .Experiment }}
+{{ $comparedTo := .ComparedTo }}
 <div hx-swap-oob="innerHTML:#experimentSelect">
   <div class="d-flex mb-3 align-items-end flex-wrap gap-3">
     <form id="compareExperiments" class="flex-grow-1 min-w-0 d-flex gap-3 align-items-end flex-nowrap">
@@ -8,8 +10,8 @@
           hx-get="/v2/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
           hx-trigger="change">
           {{ range .TaskExperiments }}
-          {{ if ne .ID $.ComparedTo.ID }}
-          <option value="{{ .ID }}" {{ if eq .ID $.Experiment.ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ if ne .ID $comparedTo.ID }}
+          <option value="{{ .ID }}" {{ if eq .ID $experiment.ID }}selected{{ end }}>{{ .Name }}</option>
           {{ end }}
           {{ end }}
         </select>
@@ -20,8 +22,8 @@
           hx-get="/v2/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
           hx-trigger="change">
           {{ range .TaskExperiments }}
-          {{ if ne .ID $.Experiment.ID }}
-          <option value="{{ .ID }}" {{ if eq .ID $.EvaluationComparison.ComparedTo.ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ if ne .ID $experiment.ID }}
+          <option value="{{ .ID }}" {{ if eq .ID $comparedTo.ID }}selected{{ end }}>{{ .Name }}</option>
           {{ end }}
           {{ end }}
         </select>

@@ -170,8 +170,11 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		// List experiments for the task
-		experimentFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("id", filter.Ne, in.ExperimentID)
+		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
+			return err
+		}
+
+		experimentFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID)
 		var cursor tidal.Cursor[*models.Experiment]
 		if cursor, err = tx.ListExperiments(experimentFilter); err != nil {
 			return err
@@ -182,18 +185,17 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 			return err
 		}
 
-		// If no compare experiment ID is provided, default to the first experiment
-		if in.CompareExperimentID.IsZero() && len(experiments) > 0 {
-			in.CompareExperimentID = experiments[0].ID
+		if in.CompareExperimentID.IsZero() {
+			for _, exp := range experiments {
+				if exp != nil && !exp.ID.Equals(in.ExperimentID) {
+					in.CompareExperimentID = exp.ID
+					break
+				}
+			}
 		}
 
 		if in.CompareExperimentID.IsZero() {
 			return api.Error(http.StatusPreconditionFailed, err, "no other experiments to compare to")
-		}
-
-		// Retrieve the experiment
-		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
-			return err
 		}
 
 		// Retrieve the experiment to compare
