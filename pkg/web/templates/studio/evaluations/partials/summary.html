@@ -1,8 +1,7 @@
-{{ $slug := .Session.ExperimentSlug }}
 {{ with .EvaluationSummaryList }}
 {{ if .HasFeedback }}
 <div hx-swap-oob="innerHTML:#evaluationsTableBttn">
-  {{ template "evaluations_toggle_button" dict "Mode" "summary" "CanCompare" $.CanCompare }}
+  {{ template "evaluations_toggle_button" dict "Mode" "summary" "CanCompare" .CanCompare }}
 </div>
 {{ else }}
 <div hx-swap-oob="innerHTML:#evaluationsTableBttn"></div>
@@ -41,7 +40,7 @@
       <tbody>
         {{ range .Generations }}
         <tr>
-          <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Name }}</td>
+          <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
           {{ range .Scores }}
           <td class="text-center">
             {{ if .Score }}
@@ -68,7 +67,7 @@
           </div>
           <div class="alert-message d-flex justify-content-between align-items-center">
             <p class="mb-0"><span class="fw-bold">No feedback has been provided for this experiment.</p>
-            <a href="/experiments/{{ $slug }}" class="btn btn-primary">Check Review Progress</a>
+            <a href="/experiments" class="btn btn-primary">Check Review Progress</a>
           </div>
         </div>
       </div>

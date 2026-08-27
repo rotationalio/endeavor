@@ -30,6 +30,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 		in           *api.EvaluationListQuery
 		out          *api.EvaluationList
 		metrics      []*models.Metric
+		generations  []*models.Generation
 		metricScores map[ulid.ULID][]*models.Score
 	)
 
@@ -51,7 +52,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 		// Retrieve metrics for the experiment
 		var metricCursor tidal.Cursor[*models.Metric]
-		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("system", filter.Eq, false)
+		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("is_system", filter.Is, tidal.False)
 		if metricCursor, err = tx.ListMetrics(metricFilter); err != nil {
 			return err
 		}
@@ -59,6 +60,26 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 		if metrics, err = metricCursor.List(); err != nil {
 			return err
+		}
+
+		// Retrieve generations for the experiment
+		var generationCursor tidal.Cursor[*models.Generation]
+		generationFilter := filter.New().Where("experiment_id", filter.Eq, experiment.ID)
+		if generationCursor, err = tx.ListGenerations(generationFilter); err != nil {
+			return err
+		}
+		defer generationCursor.CloseRows()
+
+		if generations, err = generationCursor.List(); err != nil {
+			return err
+		}
+
+		generationIDs := make(map[ulid.ULID]struct{}, len(generations))
+		for _, generation := range generations {
+			if generation == nil {
+				continue
+			}
+			generationIDs[generation.ID] = struct{}{}
 		}
 
 		// Retrieve scores for each metric
@@ -69,7 +90,18 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 			if scores, err = tx.ListUserFeedback(scoreFilter); err != nil {
 				return err
 			}
-			metricScores[metric.ID] = scores
+
+			filtered := make([]*models.Score, 0, len(scores))
+			for _, score := range scores {
+				if score == nil || score.GenerationID.IsZero() {
+					continue
+				}
+				if _, ok := generationIDs[score.GenerationID]; !ok {
+					continue
+				}
+				filtered = append(filtered, score)
+			}
+			metricScores[metric.ID] = filtered
 		}
 
 		return nil
@@ -77,7 +109,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 		return s.ReplyStoreError(err, resource.Evaluation)
 	}
 
-	out = api.NewEvaluationList(metrics, metricScores)
+	out = api.NewEvaluationList(metrics, generations, metricScores)
 	c.HTML(http.StatusOK, evaluationsListTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }
@@ -138,8 +170,11 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		// List experiments for the task
-		experimentFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("id", filter.Ne, in.ExperimentID)
+		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
+			return err
+		}
+
+		experimentFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID)
 		var cursor tidal.Cursor[*models.Experiment]
 		if cursor, err = tx.ListExperiments(experimentFilter); err != nil {
 			return err
@@ -150,18 +185,17 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 			return err
 		}
 
-		// If no compare experiment ID is provided, default to the first experiment
-		if in.CompareExperimentID.IsZero() && len(experiments) > 0 {
-			in.CompareExperimentID = experiments[0].ID
+		if in.CompareExperimentID.IsZero() {
+			for _, exp := range experiments {
+				if exp != nil && !exp.ID.Equals(in.ExperimentID) {
+					in.CompareExperimentID = exp.ID
+					break
+				}
+			}
 		}
 
 		if in.CompareExperimentID.IsZero() {
 			return api.Error(http.StatusPreconditionFailed, err, "no other experiments to compare to")
-		}
-
-		// Retrieve the experiment
-		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
-			return err
 		}
 
 		// Retrieve the experiment to compare
