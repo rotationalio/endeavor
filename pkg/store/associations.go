@@ -5,12 +5,15 @@ package store
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/tidal/model"
+	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
 )
 
@@ -336,6 +339,22 @@ func (tx *Txn) ListGenerationMedia(filter filter.ListFilter) (tidal.Cursor[*mode
 		return b.ListGenerationMedia(filter)
 	}
 	return crud.GenerationMedia.List(tx.Tx, filter)
+}
+
+var listMediaForGenerationSQL = fmt.Sprintf(
+	`SELECT %s FROM media m JOIN generation_media gm ON gm.media_id = m.id`,
+	store.FieldList("m", crud.Media.Fields(model.List)))
+
+func (tx *Txn) ListMediaForGeneration(generationID ulid.ULID, query *filter.Filter) (cursor tidal.Cursor[*models.Media], err error) {
+	query = query.And("gm.generation_id", filter.Eq, generationID)
+	query = query.OrderBy("m.created")
+
+	var rows *sql.Rows
+	if rows, err = tx.Query(listMediaForGenerationSQL+" "+query.Clause(), query.Params()...); err != nil {
+		return nil, err
+	}
+
+	return store.Rows[*models.Media](tx.Tx, rows), nil
 }
 
 func (tx *Txn) CreateGenerationMedia(row *models.GenerationMedia) (sql.Result, error) {
