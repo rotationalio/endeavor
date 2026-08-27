@@ -1,6 +1,5 @@
 <!-- TODO: Replace these with user configured widgets -->
 {{ define "metric_input" }}
-{{ . }}
 {{ if eq .Scoring.String "boolean" }}
 <select class="form-select" id="metric-{{ .ID }}" name="scores.{{ .ID }}" data-json-type="number">
   <option value="null" {{ if isNil .Value }}selected{{ end }}>Select an option</option>
