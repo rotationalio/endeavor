@@ -30,6 +30,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 		in           *api.EvaluationListQuery
 		out          *api.EvaluationList
 		metrics      []*models.Metric
+		generations  []*models.Generation
 		metricScores map[ulid.ULID][]*models.Score
 	)
 
@@ -51,7 +52,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 		// Retrieve metrics for the experiment
 		var metricCursor tidal.Cursor[*models.Metric]
-		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("system", filter.Eq, false)
+		metricFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID).And("is_system", filter.Eq, false)
 		if metricCursor, err = tx.ListMetrics(metricFilter); err != nil {
 			return err
 		}
@@ -59,6 +60,26 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 		if metrics, err = metricCursor.List(); err != nil {
 			return err
+		}
+
+		// Retrieve generations for the experiment
+		var generationCursor tidal.Cursor[*models.Generation]
+		generationFilter := filter.New().Where("experiment_id", filter.Eq, experiment.ID)
+		if generationCursor, err = tx.ListGenerations(generationFilter); err != nil {
+			return err
+		}
+		defer generationCursor.CloseRows()
+
+		if generations, err = generationCursor.List(); err != nil {
+			return err
+		}
+
+		generationIDs := make(map[ulid.ULID]struct{}, len(generations))
+		for _, generation := range generations {
+			if generation == nil {
+				continue
+			}
+			generationIDs[generation.ID] = struct{}{}
 		}
 
 		// Retrieve scores for each metric
@@ -77,7 +98,7 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 		return s.ReplyStoreError(err, resource.Evaluation)
 	}
 
-	out = api.NewEvaluationList(metrics, metricScores)
+	out = api.NewEvaluationList(metrics, generations, metricScores)
 	c.HTML(http.StatusOK, evaluationsListTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }

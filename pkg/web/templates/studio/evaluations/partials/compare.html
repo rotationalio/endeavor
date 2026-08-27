@@ -72,7 +72,7 @@
         {{ if .Generations }}
         {{ range .Generations }}
         <tr>
-          <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Name }}</td>
+          <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
           {{ range $metricIndex, $metric := .Metrics }}
           {{ template "evaluation_a_score" dict "Feedback" $metric.Experiment }}
           {{ template "evaluation_b_score" dict "Feedback" $metric.ComparedTo }}

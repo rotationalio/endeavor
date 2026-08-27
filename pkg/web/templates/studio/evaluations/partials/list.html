@@ -12,7 +12,7 @@
 {{ range .Generations }}
 <section class="mb-4">
   <div class="text-uppercase text-muted fw-semibold small">Generation</div>
-  <h5 class="mb-3">{{ .Generation.Name }}</h5>
+  <h5 class="mb-3">{{ .Generation.Title }}</h5>
 
   <div class="card">
     <div class="table-responsive">
@@ -35,7 +35,7 @@
         <tbody>
           {{ range .Feedback }}
           <tr>
-            <td>{{ if .User }}{{ .User.DisplayName }}{{ else }}{{ .UserID }}{{ end }}</td>
+            <td>{{ if .User }}{{ .User.Name }}{{ else }}{{ .User.ID }}{{ end }}</td>
             {{ range .Scores }}
             <td class="text-center">
               {{ if not (isNil .Value) }}

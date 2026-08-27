@@ -216,6 +216,15 @@ func (tx *Txn) EvaluationSummary(experimentID ulid.ULID) (summary *models.Evalua
 		return nil, err
 	}
 
+	// Create a map of generation IDs to avoid duplicate generations.
+	generationIDs := make(map[ulid.ULID]struct{}, len(summary.Generations))
+	for _, generation := range summary.Generations {
+		if generation == nil {
+			continue
+		}
+		generationIDs[generation.ID] = struct{}{}
+	}
+
 	// List scores for each metric
 	summary.MetricScores = make(map[ulid.ULID][]*models.ScoreSummary)
 	for _, metric := range summary.Metrics {
@@ -223,9 +232,20 @@ func (tx *Txn) EvaluationSummary(experimentID ulid.ULID) (summary *models.Evalua
 		if scores, err = tx.ListScoreSummaries(metric.ID); err != nil {
 			return nil, err
 		}
-		summary.MetricScores[metric.ID] = scores
-	}
 
+		// Filter out scores for duplicate generations.
+		filtered := make([]*models.ScoreSummary, 0, len(scores))
+		for _, scoreSummary := range scores {
+			if scoreSummary == nil || scoreSummary.GenerationID.IsZero() {
+				continue
+			}
+			if _, ok := generationIDs[scoreSummary.GenerationID]; !ok {
+				continue
+			}
+			filtered = append(filtered, scoreSummary)
+		}
+		summary.MetricScores[metric.ID] = filtered
+	}
 	return summary, nil
 }
 

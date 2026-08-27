@@ -391,7 +391,7 @@ func (s Scene) EvaluationList() *api.EvaluationList {
 	return nil
 }
 
-func (s Scene) EvaluationSummary() *api.EvaluationSummary {
+func (s Scene) EvaluationSummaryList() *api.EvaluationSummary {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.EvaluationSummary); ok {
 			return out
