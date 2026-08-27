@@ -55,9 +55,11 @@ type Model struct {
 
 // ModelUsage summarizes usage data for a model.
 type ModelUsage struct {
-	Usage       *Usage          `json:"usage"`
-	Tasks       *TaskList       `json:"tasks,omitempty"`
-	Experiments *ExperimentList `json:"experiments,omitempty"`
+	Usage         *Usage          `json:"usage"`
+	Tasks         *TaskList       `json:"tasks,omitempty"`
+	Experiments   *ExperimentList `json:"experiments,omitempty"`
+	AgentCount    uint32          `json:"agent_count"`
+	DeployedCount uint32          `json:"deployed_count"`
 }
 
 // ModelList is the paginated list response for models.
