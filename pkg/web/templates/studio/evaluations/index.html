@@ -60,9 +60,9 @@
   </div>
 </div>
 {{ end }}
-<!-- <div hx-get="/v2/evaluations" hx-trigger="load, task-created from:body, task-updated from:body, task-deleted from:body" hx-swap="innerHTML transition:true"></div>
- --> {{ template "addTestCasesModal" . }}
-  {{ template "createTaskModal" dict "AgentID" .AgentID "Page" "evaluation-management" }}
+
+{{ template "addTestCasesModal" . }}
+{{ template "createTaskModal" dict "AgentID" .AgentID "Page" "evaluation-management" }}
 </section>
 {{ end }}
 
