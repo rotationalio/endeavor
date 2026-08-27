@@ -6,18 +6,21 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	horizontypes "go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
 	"go.rtnl.ai/endeavor/pkg/oauth"
-	"go.rtnl.ai/endeavor/pkg/store/oauth/types"
+	oauthtypes "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -34,6 +37,48 @@ type OAuthManager interface {
 	Cancel(context.Context, oauth.Owner, string) error
 	Status(context.Context, oauth.Owner, string) (oauth.FlowStatusResponse, error)
 	Configure(context.Context, oauth.Owner, oauth.ClientConfig) error
+	Configured(context.Context, oauth.Owner) (bool, error)
+	GrantResource(context.Context, oauth.Owner) (string, error)
+	Deauthorize(context.Context, oauth.Owner) error
+}
+
+// Holds the variables needed to render an OAuth flow status.
+type oauthFlowTemplateData struct {
+	IntegrationID    ulid.ULID
+	FlowID           string
+	AuthorizationURL string
+	Status           oauth.FlowStatus
+	ErrorCode        string
+	ExpiresAt        time.Time
+}
+
+// Removes the current integration authorization and leaves the configured OAuth
+// client ready for a new authorization flow.
+func (s *Server) OAuthReauthorize(ctx context.Context, c *gin.Context) *errors.HTTPError {
+	if s.oauth == nil {
+		return api.Error(http.StatusServiceUnavailable, mcp.ErrOAuthUnavailable, "oauth is unavailable")
+	}
+
+	id, herr := ParseULID(c, "id")
+	if herr != nil {
+		return herr
+	}
+
+	if _, err := s.store.RetrieveIntegration(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Integration)
+	}
+
+	if err := s.oauth.Deauthorize(ctx, oauth.Owner{Kind: oauth.OwnerKindIntegration, ID: id}); err != nil {
+		return oauthHTTPError(err, "could not reauthorize integration")
+	}
+
+	if err := s.store.UpdateIntegrationStatus(ctx, id, horizontypes.StatusAuthRequired); err != nil {
+		return s.ReplyStoreError(err, resource.Integration)
+	}
+
+	htmx.TriggerUpdateEvent(c, resource.Integration)
+	c.Status(http.StatusNoContent)
+	return nil
 }
 
 // Starts a durable, owner-scoped authorization flow from backend integration
@@ -54,11 +99,14 @@ func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPErr
 		return err
 	}
 
-	integration, retrieveErr := s.store.RetrieveIntegration(ctx, owner.ID)
-	if retrieveErr != nil {
-		return s.ReplyStoreError(retrieveErr, resource.Integration)
+	resourceURL, resourceErr := s.oauth.GrantResource(ctx, oauth.Owner{
+		Kind: oauth.OwnerKindIntegration,
+		ID:   owner.ID,
+	})
+	if resourceErr != nil {
+		return oauthHTTPError(resourceErr, "could not load OAuth configuration")
 	}
-	resourceURL := strings.TrimSpace(integration.Endpoint.String)
+	resourceURL = strings.TrimSpace(resourceURL)
 	if resourceURL == "" {
 		return api.Error(http.StatusBadRequest, errors.New("resource is required"), "resource is required")
 	}
@@ -74,6 +122,16 @@ func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPErr
 	})
 	if oauthErr != nil {
 		return oauthHTTPError(oauthErr, "could not start OAuth authorization")
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		c.HTML(http.StatusOK, "workspace/tools/components/oauth_status.html", oauthFlowTemplateData{
+			IntegrationID:    owner.ID,
+			FlowID:           authorization.FlowID,
+			AuthorizationURL: authorization.URL,
+			Status:           oauth.FlowAwaiting,
+		})
+		return nil
 	}
 
 	c.JSON(http.StatusOK, &api.OAuthBeginOutput{
@@ -104,6 +162,21 @@ func (s *Server) OAuthCancel(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return oauthHTTPError(err, "could not cancel OAuth authorization")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		status, statusErr := s.oauth.Status(ctx, owner, flowID)
+		if statusErr != nil {
+			return oauthHTTPError(statusErr, "could not load canceled OAuth authorization")
+		}
+		c.HTML(http.StatusOK, "workspace/tools/components/oauth_status.html", oauthFlowTemplateData{
+			IntegrationID: owner.ID,
+			FlowID:        flowID,
+			Status:        status.Status,
+			ErrorCode:     status.ErrorCode,
+			ExpiresAt:     status.ExpiresAt,
+		})
+		return nil
+	}
+
 	c.JSON(http.StatusOK, gin.H{"cancelled": true, "flowId": flowID})
 	return nil
 }
@@ -130,6 +203,22 @@ func (s *Server) OAuthStatus(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return oauthHTTPError(err, "could not load OAuth authorization status")
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		if status.Status == oauth.FlowSucceeded {
+			// Authorization completion is a background synchronization event;
+			// it must not close an unrelated edit modal.
+			c.Header("HX-Trigger", "integration-synced")
+		}
+		c.HTML(http.StatusOK, "workspace/tools/components/oauth_poll.html", oauthFlowTemplateData{
+			IntegrationID: owner.ID,
+			FlowID:        flowID,
+			Status:        status.Status,
+			ErrorCode:     status.ErrorCode,
+			ExpiresAt:     status.ExpiresAt,
+		})
+		return nil
+	}
+
 	c.JSON(http.StatusOK, &api.OAuthStatusOutput{
 		FlowID:    flowID,
 		Status:    status.Status,
@@ -146,13 +235,14 @@ func (s *Server) OAuthStatus(ctx context.Context, c *gin.Context) *errors.HTTPEr
 var errOAuthOwnerUnsupported = errors.New("oauth owner is not supported")
 
 // OAuthCallbackOptions configures a browser callback for one OAuth flow kind.
-// Flow-specific work belongs in OnSuccess; the callback itself only completes
-// the flow and returns a safe redirect.
+// Flow-specific work belongs in OnSuccess; the callback can finish with either
+// a safe redirect or a custom success page.
 type OAuthCallbackOptions struct {
 	Manager       OAuthManager
 	FlowKind      oauth.FlowKind
 	DefaultTarget func(oauth.Owner) string
 	OnSuccess     func(context.Context, oauth.Owner) error
+	OnSuccessPage func(*gin.Context, oauth.Owner)
 }
 
 // Creates a reusable callback handler for supported browser flows. Unsupported
@@ -220,6 +310,10 @@ func NewOAuthCallbackHandler(options OAuthCallbackOptions) gin.HandlerFunc {
 				)
 			}
 		}
+		if options.OnSuccessPage != nil {
+			options.OnSuccessPage(c, owner)
+			return
+		}
 
 		fallback := "/"
 		if options.DefaultTarget != nil {
@@ -241,15 +335,6 @@ func (s *Server) OAuthCallback(c *gin.Context) {
 	NewOAuthCallbackHandler(OAuthCallbackOptions{
 		Manager:  s.oauth,
 		FlowKind: oauth.FlowKindCode,
-		DefaultTarget: func(owner oauth.Owner) string {
-			switch owner.Kind {
-			case oauth.OwnerKindIntegration:
-				// TODO: update this when the mcp oauth UI is implemented for the `/tools/` again
-				return "/tools/" + owner.ID.String() + "?oauth=complete"
-			default:
-				return "/"
-			}
-		},
 		OnSuccess: func(ctx context.Context, owner oauth.Owner) error {
 			switch owner.Kind {
 			case oauth.OwnerKindIntegration:
@@ -257,6 +342,9 @@ func (s *Server) OAuthCallback(c *gin.Context) {
 			default:
 				return errOAuthOwnerUnsupported
 			}
+		},
+		OnSuccessPage: func(c *gin.Context, _ oauth.Owner) {
+			c.HTML(http.StatusOK, "auth/oauth/complete.html", nil)
 		},
 	})(c)
 }
@@ -266,6 +354,12 @@ func (s *Server) OAuthCallback(c *gin.Context) {
 func (s *Server) finishIntegrationOAuthFlow(ctx context.Context, owner oauth.Owner) error {
 	if owner.ID.IsZero() {
 		return errors.New("integration owner is required")
+	}
+
+	// Update the integration status to pending and enqueue a refresh task so
+	// that the status poller polls faster as the refresh occurs asynchronously.
+	if err := s.store.UpdateIntegrationStatus(ctx, owner.ID, horizontypes.StatusPending); err != nil {
+		return err
 	}
 	if _, err := daikon.Enqueue(
 		teltrace.DetachContextForAsync(ctx),
@@ -315,7 +409,7 @@ func (s *Server) oauthOwnerFromQuery(ctx context.Context, c *gin.Context) (oauth
 	if idValue == "" {
 		idValue = c.Query("ownerId")
 	}
-	ownerKind, err := types.ParseOwnerKind(strings.TrimSpace(kind))
+	ownerKind, err := oauthtypes.ParseOwnerKind(strings.TrimSpace(kind))
 	if err != nil {
 		return oauth.Owner{}, api.Error(http.StatusBadRequest, errors.New("owner kind is not supported"), "owner kind is not supported")
 	}
@@ -374,6 +468,40 @@ func oauthHTTPError(err error, fallback string) *errors.HTTPError {
 			slog.String("error_code", "oauth_failed"))
 		return api.Error(http.StatusInternalServerError, errors.New("oauth request failed"), fallback)
 	}
+}
+
+// oauthConfigurationHTTPError maps expected OAuth client configuration failures
+// to inline-friendly validation responses without exposing provider details.
+func oauthConfigurationHTTPError(err error) *errors.HTTPError {
+	if errors.Is(err, mcp.ErrOAuthMetadataMissing) ||
+		errors.Is(err, errors.ErrOAuthConfig) ||
+		errors.Is(err, errors.ErrOAuthDiscovery) {
+		return api.Error(
+			http.StatusUnprocessableEntity,
+			errors.New("OAuth client configuration could not be applied"),
+			"oauth_configuration_invalid",
+		)
+	}
+	return oauthHTTPError(err, "could not configure OAuth client")
+}
+
+// configureIntegrationOAuth translates editable API credentials into the
+// OAuth manager's manual or dynamic registration mode.
+func configureIntegrationOAuth(
+	ctx context.Context,
+	integrationID ulid.ULID,
+	credentials *api.OAuthCredentials,
+) error {
+	if credentials == nil ||
+		(strings.TrimSpace(credentials.ClientID) == "" &&
+			strings.TrimSpace(credentials.ClientSecret) == "") {
+		return mcp.ConfigureIntegrationOAuth(ctx, integrationID, nil)
+	}
+
+	return mcp.ConfigureIntegrationOAuth(ctx, integrationID, &oauth.ClientCredentials{
+		ClientID:     credentials.ClientID,
+		ClientSecret: credentials.ClientSecret,
+	})
 }
 
 // oauthCallbackHTTPError returns a generic browser-safe callback error, while

@@ -79,6 +79,26 @@ func (r *Service) Refresh(ctx context.Context, integrationID ulid.ULID) (err err
 
 	discovered, err := r.discover(ctx, integration)
 	if err != nil {
+		status := types.StatusUnknown
+		if r.status != nil {
+			status = r.status(err)
+		}
+		if status == types.StatusAuthRequired || status == types.StatusRegRequired {
+			message := "MCP refresh paused until authorization"
+			if status == types.StatusRegRequired {
+				message = "MCP refresh paused until OAuth client registration"
+			}
+			if statusErr := r.storage.SetIntegrationStatus(ctx, integrationID, status); statusErr != nil {
+				rlog.WarnAttrs(ctx, "MCP integration status update failed",
+					slog.Any("error", statusErr),
+					slog.String("integration_id", integrationID.String()),
+				)
+			}
+			rlog.WarnAttrs(ctx, message,
+				slog.String("integration_id", integrationID.String()),
+			)
+			return nil
+		}
 		return err
 	}
 	if discovered == nil {

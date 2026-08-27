@@ -1,24 +1,36 @@
+{{/*
+  File: workspace/tools/partials/single.html
+  Endpoint: GET /v2/integrations/:id
+  Role: Full integration-detail fragment inserted by detail.html.
+
+  The status badge, action menu, OAuth controls, and poller live at the top
+  of this fragment. The connection catalog below is ordinary server-rendered
+  detail content and is refreshed when the fragment is reloaded.
+*/}}
 {{ with .IntegrationDetail }}
 <section>
-  <div class="mb-3">
-    <div class="d-flex align-items-center gap-1 flex-wrap">
-      <h1>{{ .Name }}</h1>
-      <div class="{{ .Status.BadgeColor }}">
-        <i class="{{ .Status.Icon }}"></i>
-        <span>{{ .Status.Label }}</span>
-      </div>
+  {{/* Status and controls are kept together above the connection catalog. */}}
+  <div id="integration-status-actions" class="mb-4">
+    <div id="integration-status-content">
+      {{/* Render the status badge; status.html updates this target out of band. */}}
+      {{ template "integration_status_content" (dict "Integration" .) }}
     </div>
-    {{ if and (eq .Status.String "auth_required") (not $.OAuthComplete) }}
-    <!--TODO: handle auth required by the user -->
-    <p class="text-muted small mb-0">OAuth is required before tools and resources can load.</p>
-    {{ end }}
-    {{ if eq .Status.String "reg_required" }}
-    <!--TODO: handle registration required by the user -->
-    <p class="text-muted small mb-0">Client pre-registration is required by this tool, but is not yet supported.</p>
-    {{ end }}
+    <div class="d-flex align-items-center gap-1">
+      <h1 class="mb-0">{{ .Name }}</h1>
+      {{/* Render the cog menu and OAuth controls; status.html updates them OOB. */}}
+      {{ template "integration_oauth" (dict "Integration" .) }}
+    </div>
+    {{/*
+      Native HTMX polling starts on load, waits for the server-provided delay,
+      and replaces this exact element with the next poller. Because the old
+      element is removed, there is only one status poller for this integration.
+    */}}
+    <div id="integration-status-poll-{{ .ID }}" hx-get="/tools/{{ .ID }}/status"
+      hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s, integration-refresh-started from:body"
+      hx-swap="outerHTML"></div>
   </div>
 
-  <!-- Connection Details -->
+  {{/* Connection Details */}}
   <div class="card">
     <div class="card-body">
       <h2 class="mb-3">Connection Details</h2>
@@ -41,14 +53,9 @@
         </div>
         <div class="row">
           <div class="col-6">
-            <h5 class="text-muted">Last Updated</h5>
+            <h5 class="text-muted">Last Synced</h5>
             <div class="d-flex align-items-center gap-2">
-              <p class="mb-0">{{ moment .Modified }}</p>
-              <button class="btn btn-sm btn-primary" hx-get="/v2/integrations/{{ .ID }}/refresh" hx-trigger="click"
-                hx-swap="none" hx-disabled-elt="this">
-                <i class="fas fa-fw fa-refresh"></i>
-                <span>Refresh</span>
-              </button>
+              <p class="mb-0" id="integration-last-refresh-{{ .ID }}">{{ template "integration_last_refresh" . }}</p>
             </div>
           </div>
           <div class="col-6">
@@ -60,7 +67,7 @@
     </div>
   </div>
 
-  <!-- Agents -->
+  {{/* Agents */}}
   <div class="card">
     <div class="card-body">
       <h2>Agents Using {{ .Name }}</h2>
@@ -74,11 +81,11 @@
             yet.</p>
         </div>
       </div>
-      <!-- TODO: Display info about agents using the integration -->
+      {{/* TODO: Display info about agents using the integration */}}
     </div>
   </div>
 
-  <!-- Tools -->
+  {{/* Tools */}}
   {{ if .Tools }}
   <div class="card">
     <div class="card-body">
@@ -99,7 +106,7 @@
   </div>
   {{ end }}
 
-  <!-- Prompts -->
+  {{/* Prompts */}}
   {{ if .Prompts }}
   <div class="card">
     <div class="card-body">
@@ -116,7 +123,7 @@
   </div>
   {{ end }}
 
-  <!-- Resources -->
+  {{/* Resources */}}
   {{ if .Resources }}
   <div class="card">
     <div class="card-body">
@@ -132,5 +139,10 @@
     </div>
   </div>
   {{ end }}
+
 </section>
+{{ end }}
+
+{{ define "integration_last_refresh" }}
+  {{ if .LastRefresh.IsZero }}N/A{{ else }}{{ moment .LastRefresh }}{{ end }}
 {{ end }}

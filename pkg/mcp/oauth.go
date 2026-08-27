@@ -42,11 +42,11 @@ func (g *Gateway) discoverCatalog(ctx context.Context, integration *models.Integ
 	return nil, ErrOAuthRequired
 }
 
-// Configures explicit manual credentials against provider details derived from
-// the integration's protected-resource challenge.
+// Configures an integration against provider details derived from its
+// protected-resource challenge. Nil credentials select dynamic registration.
 func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 	integrationID ulid.ULID,
-	credentials oauth.ClientCredentials,
+	credentials *oauth.ClientCredentials,
 ) error {
 	integration, err := g.storage.RetrieveIntegration(ctx, integrationID)
 	if err != nil {
@@ -62,12 +62,12 @@ func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 
 	if protected == nil {
 		if discoverErr == nil {
-			return fmt.Errorf("mcp: integration does not advertise OAuth")
+			return fmt.Errorf("%w: integration does not advertise OAuth", ErrOAuthMetadataMissing)
 		}
-		return discoverErr
+		return fmt.Errorf("%w: %w", ErrOAuthMetadataMissing, discoverErr)
 	}
 
-	if err = g.configureOAuth(ctx, integration, protected, &credentials); err != nil {
+	if err = g.configureOAuth(ctx, integration, protected, credentials); err != nil {
 		return err
 	}
 	return g.storage.SetIntegrationAuthType(ctx, integration.ID, auth.TypeOAuth2Token)
@@ -115,6 +115,16 @@ func (g *Gateway) probeProtectedResource(
 	}
 
 	httpClient, err := integrationHTTPClient(ctx, integration, g.oauth)
+	if err != nil &&
+		integration.AuthType != auth.TypeUnknown &&
+		integration.AuthType != auth.TypeNone {
+		// A known OAuth integration must not fall back to an anonymous probe
+		// when its configured client cannot be created. In particular, a
+		// missing access token means authorization is required, not that a new
+		// OAuth client should be dynamically registered.
+		return nil, nil, nil, err
+	}
+
 	if err == nil && integration.AuthType != auth.TypeUnknown && integration.AuthType != auth.TypeNone {
 		client, clientErr := NewClient(ctx, connection, httpClient)
 		if clientErr != nil {

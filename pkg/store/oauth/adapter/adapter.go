@@ -79,6 +79,16 @@ func (s *Storage) LoadGrant(ctx context.Context, key storeoauth.GrantKey) (out *
 	return out, err
 }
 
+// LoadOwnerGrant retrieves an owner's current OAuth grant without requiring
+// the caller to know the canonical protected-resource value.
+func (s *Storage) LoadOwnerGrant(ctx context.Context, ownerKind types.OwnerKind, ownerID ulid.ULID) (out *storeoauth.GrantRecord, err error) {
+	err = s.store.WithReadOnly(ctx, func(tx *rootstore.Txn) error {
+		out, err = storeoauth.NewRepository(tx.Tx).LoadOwnerGrant(ctx, ownerKind, ownerID)
+		return err
+	})
+	return out, err
+}
+
 func (s *Storage) DeleteGrant(ctx context.Context, key storeoauth.GrantKey) error {
 	return s.store.WithTx(ctx, nil, func(tx *rootstore.Txn) error {
 		return storeoauth.NewRepository(tx.Tx).DeleteGrant(ctx, key)

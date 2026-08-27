@@ -170,8 +170,20 @@ func TestOAuthHTTPErrorMapsAndRedactsFailures(t *testing.T) {
 	require.NotContains(t, internal.Reply.(api.Reply).Error, "secret-value")
 }
 
-// OAuth begin uses the integration endpoint as the resource and returns the
-// flow details supplied by the durable OAuth manager.
+// OAuth client configuration failures are returned as inline-friendly errors
+// rather than the generic OAuth 500 response.
+func TestOAuthConfigurationHTTPErrorIsActionable(t *testing.T) {
+	mapped := oauthConfigurationHTTPError(
+		fmt.Errorf("probe failed: %w", mcp.ErrOAuthMetadataMissing),
+	)
+
+	require.Equal(t, http.StatusUnprocessableEntity, mapped.Status)
+	require.Equal(t, "oauth_configuration_invalid", mapped.Reply.(api.Reply).Error)
+	require.NotContains(t, mapped.Reply.(api.Reply).Error, "probe failed")
+}
+
+// OAuth begin uses the persisted canonical resource and returns the flow
+// details supplied by the durable OAuth manager.
 func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 	// Set up a server with a mocked integration lookup and durable flow manager.
 	gin.SetMode(gin.TestMode)
@@ -181,6 +193,7 @@ func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 	integration.Endpoint.String = "https://mcp.example.com"
 	integration.Endpoint.Valid = true
 	manager := &testOAuthManager{
+		grantResource: "https://canonical.example/resource",
 		authorization: oauth.Authorization{
 			FlowID: "flow-1",
 			URL:    "https://issuer.example.com/authorize",
@@ -204,9 +217,9 @@ func TestOAuthBeginUsesIntegrationResourceAndGenericManager(t *testing.T) {
 	herr := server.OAuthBegin(context.Request.Context(), context)
 	require.Nil(t, herr)
 
-	// Assert that the manager receives the integration owner and endpoint resource.
+	// Assert that the manager receives the integration owner and canonical resource.
 	require.Equal(t, oauth.Owner{Kind: oauth.OwnerKindIntegration, ID: integrationID}, manager.beginOwner)
-	require.Equal(t, "https://mcp.example.com", manager.beginOptions.Resource)
+	require.Equal(t, "https://canonical.example/resource", manager.beginOptions.Resource)
 	require.Equal(t, server.conf.Origin+mcp.OAuthCallbackPath, manager.beginOptions.RedirectURL)
 	require.Empty(t, manager.beginOptions.Scopes)
 	require.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
@@ -321,6 +334,7 @@ type testOAuthManager struct {
 	authorization oauth.Authorization
 	beginOwner    oauth.Owner
 	beginOptions  oauth.AuthorizationOptions
+	grantResource string
 	callback      oauth.Callback
 	completeOwner oauth.Owner
 	completeErr   error
@@ -358,6 +372,21 @@ func (m *testOAuthManager) Status(context.Context, oauth.Owner, string) (oauth.F
 // Satisfies configuration calls without adding network behavior to handler
 // tests.
 func (m *testOAuthManager) Configure(context.Context, oauth.Owner, oauth.ClientConfig) error {
+	return nil
+}
+
+func (m *testOAuthManager) Configured(context.Context, oauth.Owner) (bool, error) {
+	return true, nil
+}
+
+func (m *testOAuthManager) GrantResource(context.Context, oauth.Owner) (string, error) {
+	if m.grantResource != "" {
+		return m.grantResource, nil
+	}
+	return "https://mcp.example.com", nil
+}
+
+func (m *testOAuthManager) Deauthorize(context.Context, oauth.Owner) error {
 	return nil
 }
 

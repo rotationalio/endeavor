@@ -21,3 +21,10 @@ tools:
     description: |
       Use this tool to retrieve schema information for all or specified
       tables. Output format can be simple (only table names) or detailed.
+
+---
+kind: toolset
+name: floormart
+tools:
+  - floormart.execute_sql_tool
+  - floormart.list_tables

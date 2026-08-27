@@ -1,0 +1,46 @@
+{{/*
+  File: workspace/tools/forms/oauth.html
+  Endpoint: PATCH /v2/integrations/:id
+  Role: HTMX modal form for registering or replacing an OAuth client.
+
+  This form is loaded into #editModalContent by the OAuth controls in
+  components/oauth.html. A successful save emits integration-updated so the
+  detail loader can render the new OAuth state.
+*/}}
+{{ with .IntegrationDetail }}
+<div class="modal-header">
+  <div>
+    <h3 class="modal-title" id="editModalLabel">OAuth client</h3>
+    <p class="mb-0">Register or replace the OAuth client used by this integration.</p>
+  </div>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  {{/* The modal stays in place while the shared form handler processes JSON. */}}
+  <form id="integrationOAuthForm" hx-patch="/v2/integrations/{{ .ID }}" hx-ext="form-json" hx-swap="none"
+    hx-validate="true" data-bs-backdrop="static">
+    <div class="mb-3">
+      <label for="integration-oauth-client-type" class="form-label fw-semibold">OAuth client type</label>
+      <select id="integration-oauth-client-type" class="form-select" name="oauthClientType"
+        data-oauth-client-type>
+        <option value="none" selected>None (use dynamic registration)</option>
+        <option value="public">Public OAuth client</option>
+        <option value="confidential">Confidential OAuth client</option>
+      </select>
+    </div>
+    <div class="mb-3 d-none" data-oauth-client-fields>
+      <label for="integration-oauth-client-id" class="form-label fw-semibold">Client ID<span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="integration-oauth-client-id" name="credentials.clientId"
+        autocomplete="off" data-oauth-client-id>
+    </div>
+    <div class="mb-3 d-none" data-oauth-client-secret>
+      <label for="integration-oauth-client-secret" class="form-label fw-semibold">Client secret<span class="text-danger">*</span></label>
+      <input type="password" class="form-control" id="integration-oauth-client-secret" name="credentials.clientSecret"
+        autocomplete="new-password" disabled>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save OAuth client</button>
+    </div>
+  </form>
+</div>
+{{ end }}

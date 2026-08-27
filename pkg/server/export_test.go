@@ -106,6 +106,16 @@ func (s *Server) SyncAuth() error {
 	return s.auth.Sync()
 }
 
+// DisableOAuthForTest temporarily disables OAuth lookups for handler tests
+// whose behavior does not depend on the OAuth runtime.
+func DisableOAuthForTest(s *Server) func() {
+	manager := s.oauth
+	s.oauth = nil
+	return func() {
+		s.oauth = manager
+	}
+}
+
 //=============================================================================
 // Store Configuration
 //=============================================================================
