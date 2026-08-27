@@ -58,7 +58,7 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		// Create a filter from the query parameters.
 		queryFilter = in.Filter(DefaultListOrder)
 		if in.ContentType != "" {
-			queryFilter.And("content_type", filter.Like, string(in.ContentType)+"/%")
+			queryFilter.And("content_type", filter.Eq, in.ContentType)
 		}
 		if !in.CreatedBy.IsZero() {
 			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
