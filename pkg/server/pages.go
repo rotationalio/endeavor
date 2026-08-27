@@ -534,15 +534,25 @@ func (s *Server) ExperimentsDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/experiments/detail.html", out)
 }
 
-func (s *Server) EvaluationsPage(c *gin.Context) {
-	_, _, spanEnd := newSpan(c, "ui.evaluationsPage")
-	defer func() { spanEnd("rendered evaluations page", nil) }()
+func (s *Server) EvaluationsPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err   error
+		tasks []*models.Task
+	)
 
 	s.BindStudioSession(c, StudioListView())
-
-	// Set task ID to get the list of experiments and evaluations.
 	out := scene.New(c).ForPage("evaluations")
-	if session := scene.GetSession(c); session != nil {
+
+	if session := scene.GetSession(c); session != nil && session.AgentID != nil {
+		in := &api.TaskListQuery{}
+		in.PageSize = 1000
+
+		if tasks, err = s.listTasks(ctx, c, session.AgentID, in); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		// Add tasks to the scene.
+		out["Tasks"] = api.NewTaskList(tasks, &in.PageQuery).Tasks
 		out["AgentID"] = session.AgentID
 		out["AgentSlug"] = session.AgentSlug
 		out["ID"] = session.TaskID
@@ -550,6 +560,7 @@ func (s *Server) EvaluationsPage(c *gin.Context) {
 	}
 
 	c.HTML(http.StatusOK, "studio/evaluations/index.html", out)
+	return nil
 }
 
 func (s *Server) GenerationsPage(c *gin.Context) {
@@ -736,4 +747,22 @@ func (s *Server) RegistryPage(c *gin.Context) {
 	defer func() { spanEnd("rendered registry page", nil) }()
 
 	c.HTML(http.StatusOK, "studio/registry/index.html", scene.New(c).ForPage("registry"))
+}
+
+// listTasks lists the tasks for the given agent ID.
+func (s *Server) listTasks(ctx context.Context, c *gin.Context, agentID *ulid.ULID, in *api.TaskListQuery) (tasks []*models.Task, err error) {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, *agentID)
+		if cursor, err := tx.ListTasks(filter); err != nil {
+			return err
+		} else {
+			if tasks, err = cursor.List(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, s.ReplyStoreError(err, resource.Task)
+	}
+	return tasks, nil
 }

@@ -27,11 +27,13 @@ type UserFeedback struct {
 
 type MetricScore struct {
 	MetricID ulid.ULID `json:"metric_id"`
-	Value    *float64  `json:"value,omitempty"`
+	Score    string    `json:"score,omitempty"`
+	Badge    string    `json:"badge,omitempty"`
 }
 
 type EvaluationSummary struct {
 	HasFeedback bool                `json:"has_feedback"`
+	CanCompare  bool                `json:"can_compare"`
 	Metrics     []*Metric           `json:"metrics"`
 	Generations []*GenerationScores `json:"generations,omitempty"`
 }
@@ -64,43 +66,125 @@ func (q *EvaluationListQuery) Validate() (err error) {
 	return err
 }
 
-func NewEvaluationList(metrics []*models.Metric, metricScores map[ulid.ULID][]*models.Score) (out *EvaluationList) {
+func NewEvaluationList(
+	metrics []*models.Metric,
+	generations []*models.Generation,
+	metricScores map[ulid.ULID][]*models.Score,
+) (out *EvaluationList) {
 	out = &EvaluationList{}
 
-	// Add metrics to the response
 	out.Metrics = make([]*Metric, len(metrics))
 	for i, metric := range metrics {
 		out.Metrics[i] = NewMetric(metric)
 	}
 
-	// Group scores by generation
-	generationScores := make(map[ulid.ULID][]*UserFeedback)
+	metricByID := make(map[ulid.ULID]*models.Metric, len(metrics))
+	for _, metric := range metrics {
+		if metric == nil {
+			continue
+		}
+		metricByID[metric.ID] = metric
+	}
+
+	generationByID := make(map[ulid.ULID]*Generation, len(generations))
+	for _, generation := range generations {
+		if generation == nil {
+			continue
+		}
+		generationByID[generation.ID] = NewGeneration(generation)
+	}
+
+	type reviewerKey struct {
+		generationID ulid.ULID
+		reviewerID   ulid.ULID
+	}
+
+	feedbackByKey := make(map[reviewerKey]*UserFeedback)
 	for _, scores := range metricScores {
 		for _, score := range scores {
-			value := score.Score
-			feedback := &UserFeedback{
-				User: NewUser(score.Reviewer),
-				Scores: []*MetricScore{
-					{
-						MetricID: score.MetricID,
-						Value:    &value,
-					},
-				},
+			if score == nil {
+				continue
 			}
-			generationScores[score.GenerationID] = append(generationScores[score.GenerationID], feedback)
+
+			key := reviewerKey{
+				generationID: score.GenerationID,
+				reviewerID:   score.ReviewerID,
+			}
+
+			feedback := feedbackByKey[key]
+			if feedback == nil {
+				feedback = &UserFeedback{
+					User:     NewUser(score.Reviewer),
+					Comments: make([]*Comment, 0, len(score.Comments)),
+				}
+				for _, comment := range score.Comments {
+					if comment == nil {
+						continue
+					}
+					feedback.Comments = append(feedback.Comments, NewComment(comment))
+				}
+				feedbackByKey[key] = feedback
+			}
+
+			metric := metricByID[score.MetricID]
+			if metric == nil {
+				continue
+			}
+
+			feedback.Scores = append(feedback.Scores, NewMetricScore(score, metric))
 		}
 	}
 
-	// Add generation reviews to the response
-	out.Generations = make([]*GenerationReviews, len(generationScores))
-	for id, feedback := range generationScores {
-		// TODO: Retrieve generation title.
-		generation := &Generation{
-			DTO: DTO{ID: id},
+	feedbackByGeneration := make(map[ulid.ULID][]*UserFeedback)
+	for key, feedback := range feedbackByKey {
+		feedbackByGeneration[key.generationID] = append(
+			feedbackByGeneration[key.generationID],
+			feedback,
+		)
+	}
+
+	out.Generations = make([]*GenerationReviews, 0, len(generations))
+	for _, generation := range generations {
+		if generation == nil {
+			continue
 		}
+
+		gen := generationByID[generation.ID]
+		if gen == nil {
+			continue
+		}
+
+		reviewers := feedbackByGeneration[generation.ID]
+		if len(reviewers) == 0 {
+			continue
+		}
+
+		for _, feedback := range reviewers {
+			scoreByMetric := make(map[ulid.ULID]*MetricScore, len(feedback.Scores))
+			for _, metricScore := range feedback.Scores {
+				if metricScore == nil {
+					continue
+				}
+				scoreByMetric[metricScore.MetricID] = metricScore
+			}
+
+			orderedScores := make([]*MetricScore, 0, len(metrics))
+			for _, metric := range metrics {
+				if metric == nil {
+					continue
+				}
+				if metricScore, ok := scoreByMetric[metric.ID]; ok {
+					orderedScores = append(orderedScores, metricScore)
+				} else {
+					orderedScores = append(orderedScores, &MetricScore{MetricID: metric.ID})
+				}
+			}
+			feedback.Scores = orderedScores
+		}
+
 		out.Generations = append(out.Generations, &GenerationReviews{
-			Generation: generation,
-			Feedback:   feedback,
+			Generation: gen,
+			Feedback:   reviewers,
 		})
 	}
 
@@ -122,27 +206,72 @@ func (q *EvaluationSummaryQuery) Validate() (err error) {
 func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSummary, err error) {
 	out = &EvaluationSummary{}
 
-	// Create lookup map for generations
 	generations := make(map[ulid.ULID]*Generation)
 	for _, generation := range summary.Generations {
+		if generation == nil {
+			continue
+		}
 		generations[generation.ID] = NewGeneration(generation)
 	}
 
-	// Add the metric summaries to the response
-	out.Metrics = make([]*Metric, 0, len(summary.Metrics))
-	out.Generations = make([]*GenerationScores, 0, len(generations))
-	for _, metric := range summary.Metrics {
-		out.Metrics = append(out.Metrics, NewMetric(metric))
-		summaries := make([]*MetricSummary, 0, len(summary.MetricScores[metric.ID]))
-		for _, scores := range summary.MetricScores[metric.ID] {
-			summaries = append(summaries, NewMetricSummary(scores, metric))
-			out.Generations = append(out.Generations, &GenerationScores{
-				Generation: generations[scores.GenerationID],
-				Scores:     summaries,
-			})
+	// generation ID -> metric ID -> score summary
+	scoresByGeneration := make(map[ulid.ULID]map[ulid.ULID]*models.ScoreSummary)
+	for metricID, summaries := range summary.MetricScores {
+		for _, scoreSummary := range summaries {
+			if scoreSummary == nil {
+				continue
+			}
+			if scoresByGeneration[scoreSummary.GenerationID] == nil {
+				scoresByGeneration[scoreSummary.GenerationID] = make(map[ulid.ULID]*models.ScoreSummary)
+			}
+			scoresByGeneration[scoreSummary.GenerationID][metricID] = scoreSummary
 		}
 	}
+
+	out.Metrics = make([]*Metric, 0, len(summary.Metrics))
+	for _, metric := range summary.Metrics {
+		if metric == nil {
+			continue
+		}
+		out.Metrics = append(out.Metrics, NewMetric(metric))
+	}
+
+	out.Generations = make([]*GenerationScores, 0, len(summary.Generations))
+	for _, generation := range summary.Generations {
+		if generation == nil {
+			continue
+		}
+
+		gen := generations[generation.ID]
+		if gen == nil {
+			continue
+		}
+
+		genScores, ok := scoresByGeneration[generation.ID]
+		if !ok {
+			continue
+		}
+
+		rowScores := make([]*MetricSummary, 0, len(summary.Metrics))
+		for _, metric := range summary.Metrics {
+			if metric == nil {
+				continue
+			}
+			if scoreSummary, ok := genScores[metric.ID]; ok {
+				rowScores = append(rowScores, NewMetricSummary(scoreSummary, metric))
+			} else {
+				rowScores = append(rowScores, &MetricSummary{MetricID: metric.ID})
+			}
+		}
+
+		out.Generations = append(out.Generations, &GenerationScores{
+			Generation: gen,
+			Scores:     rowScores,
+		})
+	}
+
 	out.HasFeedback = len(out.Generations) > 0
+	out.CanCompare = len(out.Generations) > 1
 
 	return out, nil
 }
@@ -157,6 +286,30 @@ func NewMetricSummary(summary *models.ScoreSummary, metric *models.Metric) (out 
 		MetricID: metric.ID,
 		Score:    metric.Scoring.FormatScores(scoring.FormatSummary, scores),
 		Badge:    metric.Scoring.Badge(scoring.FormatSummary, scores),
+	}
+}
+
+func NewMetricScore(score *models.Score, metric *models.Metric) *MetricScore {
+	if score == nil || metric == nil {
+		return &MetricScore{}
+	}
+
+	value := score.Score
+	input := scoring.Input{Value: value}
+	if len(metric.Options) > 0 {
+		input.Options = make([]scoring.Option, 0, len(metric.Options))
+		for _, option := range metric.Options {
+			input.Options = append(input.Options, scoring.Option{
+				Label: option.Label,
+				Value: option.Value,
+			})
+		}
+	}
+
+	return &MetricScore{
+		MetricID: metric.ID,
+		Score:    metric.Scoring.FormatScores(scoring.FormatList, input),
+		Badge:    metric.Scoring.Badge(scoring.FormatList, input),
 	}
 }
 

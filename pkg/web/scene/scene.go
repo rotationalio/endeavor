@@ -379,35 +379,32 @@ func (s Scene) CommentList() *api.CommentList {
 	return nil
 }
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) EvaluationList() *api.EvaluationList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.EvaluationList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) EvaluationList() *api.EvaluationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.EvaluationList); ok {
+			return out
+		}
+	}
+	return nil
+}
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) EvaluationSummaryList() *api.EvaluationSummaryList {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.EvaluationSummaryList); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) EvaluationSummaryList() *api.EvaluationSummary {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.EvaluationSummary); ok {
+			return out
+		}
+	}
+	return nil
+}
 
-// FIXME: fix or remove for v2 api
-// func (s Scene) EvaluationComparison() *api.EvaluationComparison {
-// 	if data, ok := s[APIData]; ok {
-// 		if out, ok := data.(*api.EvaluationComparison); ok {
-// 			return out
-// 		}
-// 	}
-// 	return nil
-// }
+func (s Scene) EvaluationComparison() *api.EvaluationComparison {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.EvaluationComparison); ok {
+			return out
+		}
+	}
+	return nil
+}
 
 func (s Scene) NotificationList() *api.NotificationList {
 	if data, ok := s[APIData]; ok {
