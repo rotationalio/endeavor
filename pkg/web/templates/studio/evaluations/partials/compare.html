@@ -8,8 +8,8 @@
           hx-get="/v2/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
           hx-trigger="change">
           {{ range .TaskExperiments }}
-          {{ if ne .ID $.EvaluationComparison.ComparedTo.ID }}
-          <option value="{{ .ID }}" {{ if eq .ID $.EvaluationComparison.Experiment.ID }}selected{{ end }}>{{ .Name }}</option>
+          {{ if ne .ID $.ComparedTo.ID }}
+          <option value="{{ .ID }}" {{ if eq .ID $.Experiment.ID }}selected{{ end }}>{{ .Name }}</option>
           {{ end }}
           {{ end }}
         </select>
@@ -20,7 +20,7 @@
           hx-get="/v2/evaluations/compare" hx-include="#compareExperiments" hx-target="#evaluationsTable" hx-swap="innerHTML transition:true"
           hx-trigger="change">
           {{ range .TaskExperiments }}
-          {{ if ne .ID $.EvaluationComparison.Experiment.ID }}
+          {{ if ne .ID $.Experiment.ID }}
           <option value="{{ .ID }}" {{ if eq .ID $.EvaluationComparison.ComparedTo.ID }}selected{{ end }}>{{ .Name }}</option>
           {{ end }}
           {{ end }}

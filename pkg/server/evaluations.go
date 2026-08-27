@@ -90,7 +90,18 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 			if scores, err = tx.ListUserFeedback(scoreFilter); err != nil {
 				return err
 			}
-			metricScores[metric.ID] = scores
+
+			filtered := make([]*models.Score, 0, len(scores))
+			for _, score := range scores {
+				if score == nil || score.GenerationID.IsZero() {
+					continue
+				}
+				if _, ok := generationIDs[score.GenerationID]; !ok {
+					continue
+				}
+				filtered = append(filtered, score)
+			}
+			metricScores[metric.ID] = filtered
 		}
 
 		return nil

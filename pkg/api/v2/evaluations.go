@@ -27,12 +27,13 @@ type UserFeedback struct {
 
 type MetricScore struct {
 	MetricID ulid.ULID `json:"metric_id"`
-	Value    *float64  `json:"value,omitempty"`
+	Score    string    `json:"score,omitempty"`
 	Badge    string    `json:"badge,omitempty"`
 }
 
 type EvaluationSummary struct {
 	HasFeedback bool                `json:"has_feedback"`
+	CanCompare  bool                `json:"can_compare"`
 	Metrics     []*Metric           `json:"metrics"`
 	Generations []*GenerationScores `json:"generations,omitempty"`
 }
@@ -75,6 +76,14 @@ func NewEvaluationList(
 	out.Metrics = make([]*Metric, len(metrics))
 	for i, metric := range metrics {
 		out.Metrics[i] = NewMetric(metric)
+	}
+
+	metricByID := make(map[ulid.ULID]*models.Metric, len(metrics))
+	for _, metric := range metrics {
+		if metric == nil {
+			continue
+		}
+		metricByID[metric.ID] = metric
 	}
 
 	generationByID := make(map[ulid.ULID]*Generation, len(generations))
@@ -159,7 +168,7 @@ func NewEvaluationList(
 				scoreByMetric[metricScore.MetricID] = metricScore
 			}
 
-			orderedScores := make([]*MetricScore, 0, &metricScore{MetricID: metric.ID})
+			orderedScores := make([]*MetricScore, 0, len(metrics))
 			for _, metric := range metrics {
 				if metric == nil {
 					continue
@@ -262,6 +271,7 @@ func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSum
 	}
 
 	out.HasFeedback = len(out.Generations) > 0
+	out.CanCompare = len(out.Generations) > 1
 
 	return out, nil
 }
@@ -298,7 +308,7 @@ func NewMetricScore(score *models.Score, metric *models.Metric) *MetricScore {
 
 	return &MetricScore{
 		MetricID: metric.ID,
-		Value:    &value,
+		Score:    metric.Scoring.FormatScores(scoring.FormatList, input),
 		Badge:    metric.Scoring.Badge(scoring.FormatList, input),
 	}
 }
