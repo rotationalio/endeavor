@@ -1,6 +1,7 @@
 {{ with .TaskDetail }}
 {{ $taskID := .ID }}
 {{ $hasReleases := and .Counts (gt .Counts.ReleaseCount 0) }}
+{{ $deploymentTab := eq $.ActiveTaskTab "deployment" }}
 <!-- Task Details -->
 <section>
   <div class="card mb-4">
@@ -46,16 +47,17 @@
   <div class="tab">
     <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist" aria-label="Task sections">
       <li class="nav-item" role="presentation">
-        <button class="nav-link active" id="task-experimentation-tab" data-bs-toggle="tab"
+        <button class="nav-link{{ if not $deploymentTab }} active{{ end }}" id="task-experimentation-tab" data-bs-toggle="tab"
           data-bs-target="#task-experimentation" type="button" role="tab" aria-controls="task-experimentation"
-          aria-selected="true">
+          aria-selected="{{ if $deploymentTab }}false{{ else }}true{{ end }}">
           <i class="fas fa-fw fa-flask"></i>
           Task Experimentation
         </button>
       </li>
       <li class="nav-item" role="presentation">
-        <button class="nav-link" id="task-deployment-tab" data-bs-toggle="tab" data-bs-target="#task-deployment"
-          type="button" role="tab" aria-controls="task-deployment" aria-selected="false">
+        <button class="nav-link{{ if $deploymentTab }} active{{ end }}" id="task-deployment-tab" data-bs-toggle="tab" data-bs-target="#task-deployment"
+          type="button" role="tab" aria-controls="task-deployment"
+          aria-selected="{{ if $deploymentTab }}true{{ else }}false{{ end }}">
           <i class="fas fa-fw fa-chart-line"></i>
           Task Deployment &amp; Monitoring
         </button>
@@ -64,7 +66,7 @@
 
     <div class="tab-content bg-transparent p-0 shadow-none">
       <!-- Task Experimentation -->
-      <section class="tab-pane fade show active" id="task-experimentation" role="tabpanel"
+      <section class="tab-pane fade{{ if not $deploymentTab }} show active{{ end }}" id="task-experimentation" role="tabpanel"
         aria-labelledby="task-experimentation-tab" tabindex="0">
         <div id="taskDashboard" class="card mb-4">
           <div class="card-body">
@@ -202,11 +204,11 @@
       </section>
       
       <!-- Task Deployment & Monitoring -->
-      <section class="tab-pane fade" id="task-deployment" role="tabpanel" aria-labelledby="task-deployment-tab"
+      <section class="tab-pane fade{{ if $deploymentTab }} show active{{ end }}" id="task-deployment" role="tabpanel" aria-labelledby="task-deployment-tab"
       tabindex="0">
         <div id="taskDeploymentContent">
           <!-- Traffic & Usage -->
-          <div hx-get="/v2/tasks/{{ $taskID }}/usage" hx-trigger="shown.bs.tab from:#task-deployment-tab, usage-updated from:body">
+          <div hx-get="/v2/tasks/{{ $taskID }}/usage" hx-trigger="{{ if $deploymentTab }}load, {{ end }}shown.bs.tab from:#task-deployment-tab, usage-updated from:body">
               <div class="d-flex justify-content-center">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
@@ -272,7 +274,7 @@
             </div>
           </div>
           {{ else }}
-            <div id="latestEnvironmentDeployments" hx-get="/v2/tasks/{{ $taskID }}/deployment?page_size=1000" hx-trigger="shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
+            <div id="latestEnvironmentDeployments" hx-get="/v2/tasks/{{ $taskID }}/deployment?page_size=1000" hx-trigger="{{ if $deploymentTab }}load, {{ end }}shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
               <div class="d-flex justify-content-center">
                 <div class="spinner-border text-primary" role="status">
                   <span class="visually-hidden">Loading...</span>
@@ -282,7 +284,7 @@
           {{ end }}
 
           <!-- Release History -->
-          <div id="releaseHistory" hx-get="/v2/tasks/{{ $taskID }}/releases?page_size=1000" hx-trigger="shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
+          <div id="releaseHistory" hx-get="/v2/tasks/{{ $taskID }}/releases?page_size=1000" hx-trigger="{{ if $deploymentTab }}load, {{ end }}shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
             <div class="d-flex justify-content-center">
               <div class="spinner-border text-primary" role="status">
                 <span class="visually-hidden">Loading...</span>

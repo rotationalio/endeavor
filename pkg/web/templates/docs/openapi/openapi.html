@@ -41,39 +41,6 @@
       var methodRank = {};
       methodOrder.forEach(function (name, i) { methodRank[name] = i; });
 
-      // Matches tag names in openapi.yaml; unlisted tags sort alphabetically after these.
-      var tagOrder = [
-        'Authentication',
-        // Agent workflow
-        'Agents',
-        'Tasks',
-        'Test Cases',
-        'Metrics',
-        'Generations',
-        'Experiments',
-        'Reviews',
-        // Deployment and execution
-        'Releases',
-        'Environments',
-        'Task Execution',
-        // Runtime and inference
-        'Providers',
-        'Models',
-        'Governance',
-        'Licenses',
-        'Schemas',
-        // Integrations and content
-        'Integrations',
-        'Media',
-        // Platform
-        'Status',
-        'Radish',
-        'Docs',
-        'Users',
-      ];
-      var tagRank = {};
-      tagOrder.forEach(function (name, i) { tagRank[name] = i; });
-
       function rankLookup(rank, key) {
         var r = rank[key];
         return r === undefined ? 999 : r;
@@ -99,18 +66,6 @@
         if (ra !== rb) return ra - rb;
 
         return pathA.localeCompare(pathB);
-      }
-
-      // Scalar tag sorter receives OpenAPI tag objects ({ name, ... }).
-      function tagsSorter(a, b) {
-        a = a || {};
-        b = b || {};
-        var na = String(a.name || '');
-        var nb = String(b.name || '');
-        var ra = rankLookup(tagRank, na);
-        var rb = rankLookup(tagRank, nb);
-        if (ra !== rb) return ra - rb;
-        return na.localeCompare(nb);
       }
 
       // --- Setup: Endeavor theme CSS (Scalar tokens on .light-mode, not :root) --
@@ -182,7 +137,6 @@
         modelsSectionLabel: 'Models',
         defaultOpenFirstTag: false,
         operationsSorter: operationsSorter,
-        tagsSorter: tagsSorter,
 
         // Privacy & tooling
         agent: { disabled: true },

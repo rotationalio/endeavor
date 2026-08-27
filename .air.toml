@@ -28,8 +28,9 @@ exclude_file = [
   ".gitignore",
   ".env.template",
 ]
-# Ignore enumify outputs so pre_cmd "go generate ./..." does not retrigger a rebuild loop.
-exclude_regex = ["_gen\\.go$", "_gen_test\\.go$"]
+# Ignore enumify outputs so pre_cmd "go generate ./..." does not retrigger a
+# rebuild loop. Ignore test files as well.
+exclude_regex = ["_gen\\.go$", "_gen_test\\.go$", "_test\\.go"]
 exclude_unchanged = false
 follow_symlink = false
 full_bin = ""

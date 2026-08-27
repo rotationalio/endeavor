@@ -270,17 +270,13 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 
 	out := scene.New(c).ForPage("tools")
 	out["ID"] = integrationID
-	out["OAuthComplete"] = c.Query("oauth") == "complete"
 
-	// TODO: Replace v1 with the store v2 method.
 	if integration, err := s.store.RetrieveIntegration(ctx, integrationID); err == nil {
 		out["Name"] = integration.Name
 	}
 
 	c.HTML(http.StatusOK, "workspace/tools/detail.html", out)
 }
-
-// TODO: add an oauth "auth required" page and a "registration required" pages
 
 func (s *Server) TeamPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.teamPage")

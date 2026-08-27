@@ -24,6 +24,16 @@ MCP Toolbox is configured on the dev docker compose to have a UI available at [h
 The MCP Toolbox for DBs documentation has directions on how to [connect using an MCP client](https://googleapis.github.io/genai-toolbox/how-to/connect_via_mcp/).
 The URL for the toolbox MCP server in the dev docker compose is `http://127.0.0.1:5000/mcp`.
 
+The configuration also exposes named toolsets for the two generated databases
+and the National Weather Service tools:
+
+* `http://127.0.0.1:5000/mcp/nws`
+* `http://127.0.0.1:5000/mcp/floormart`
+* `http://127.0.0.1:5000/mcp/noir-hawk`
+
+The base `/mcp` endpoint continues to expose all configured tools. Use a named
+toolset endpoint when an MCP client should see only one tool collection.
+
 Here is an example of how a config JSON might be setup:
 
 ```json

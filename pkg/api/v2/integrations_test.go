@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
@@ -45,18 +46,37 @@ func TestIntegrationValidate(t *testing.T) {
 	})
 }
 
-// Editable request validation accepts omitted fields while rejecting explicit
-// empty replacements and credentials without a client ID.
+// Editable request validation accepts omitted fields and empty credentials for
+// dynamic registration while rejecting credentials without a client ID.
 func TestIntegrationRequestValidation(t *testing.T) {
 	require.NoError(t, (&api.IntegrationRequest{}).Validate())
+	errtest.RequireValidationFields(t, (&api.IntegrationRequest{}).ValidateCreate(), "name", "endpoint")
+
+	endpoint := "http://127.0.0.1:5000/mcp"
+	require.NoError(t, (&api.IntegrationRequest{Endpoint: &endpoint}).Validate())
+
+	invalidEndpoint := "not a URL"
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Endpoint: &invalidEndpoint}).Validate(),
+		"endpoint",
+	)
+
+	gopherEndpoint := "gopher://example.gopher/"
+	errtest.RequireValidationFields(t,
+		(&api.IntegrationRequest{Endpoint: &gopherEndpoint}).Validate(),
+		"endpoint",
+	)
 
 	empty := ""
 	errtest.RequireValidationFields(t,
 		(&api.IntegrationRequest{Name: &empty, Endpoint: &empty}).Validate(),
 		"name", "endpoint",
 	)
+	require.NoError(t, (&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate())
 	errtest.RequireValidationFields(t,
-		(&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate(),
+		(&api.IntegrationRequest{
+			Credentials: &api.OAuthCredentials{ClientSecret: "secret"},
+		}).Validate(),
 		"credentials.clientId",
 	)
 }
@@ -85,11 +105,18 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 		ServerInfo:   mustJSONB(t, map[string]any{"name": "server"}),
 		Instructions: nullableString("Use the tools carefully."),
 		Status:       types.StatusConnected,
+		LastRefresh:  created,
 	}
 
 	out, err := api.NewIntegration(store)
 	require.NoError(t, err)
 	require.Equal(t, store.ID, out.ID)
+	encoded, err := json.Marshal(out)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), `"credentials"`)
+	require.Contains(t, string(encoded), `"oauthConfigured":false`)
+	require.Contains(t, string(encoded), `"lastRefresh"`)
+	require.Equal(t, created.Time(), out.LastRefresh)
 	require.Equal(t, "platform", out.Meta["team"])
 	require.Equal(t, true, out.Capabilities.Prompts.ListChanged)
 	require.Equal(t, true, out.Capabilities.Resources.Subscribe)
@@ -103,7 +130,6 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 // Applying a partial request changes only explicit editable values and leaves
 // discovered and authentication-owned state intact.
 func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
-	credentialID := ulid.Make()
 	model := &models.Integration{
 		Name:            "Original",
 		Endpoint:        nullableString("https://old.example/mcp"),
@@ -111,7 +137,6 @@ func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
 		Instructions:    nullableString("Keep me"),
 		Status:          types.StatusConnected,
 		AuthType:        auth.TypeOAuth2Token,
-		Credentials:     ulid.NullULID{ULID: credentialID, Valid: true},
 		LastRefresh:     fields.TimeNow(),
 	}
 	name := "Updated"
@@ -124,7 +149,6 @@ func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
 	require.Equal(t, "Keep me", model.Instructions.String)
 	require.Equal(t, types.StatusConnected, model.Status)
 	require.Equal(t, auth.TypeOAuth2Token, model.AuthType)
-	require.Equal(t, credentialID, model.Credentials.ULID)
 	require.False(t, model.LastRefresh.IsZero())
 }
 
