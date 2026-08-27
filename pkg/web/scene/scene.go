@@ -385,9 +385,6 @@ func (s Scene) EvaluationList() *api.EvaluationList {
 			return out
 		}
 	}
-
-	// TODO: Get experiment ID and pass to the template.
-	// May have to get the agent ID from the session and then get the list of experiments and pass to the template.
 	return nil
 }
 
