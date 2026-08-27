@@ -85,10 +85,6 @@
         <tr>
           <td colspan="{{ add (add (len .Metrics) (len .Metrics)) 1 }}" class="text-center py-4">
             <span class="text-muted ms-2">No feedback has been provided for the selected experiments. Collect feedback for both experiments to compare evaluation results.</span>
-            <div class="mt-2 d-flex justify-content-center align-items-center gap-2">
-              <a href="/experiments/{{ .Experiment.ID }}" class="btn btn btn-primary">View Experiment A</a>
-              <a href="/experiments/{{ .ComparedTo.ID }}" class="btn btn btn-secondary">View Experiment B</a>
-            </div>
           </td>
         </tr>
         {{ end }}
