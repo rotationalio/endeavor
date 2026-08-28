@@ -76,6 +76,9 @@ var (
 			WHERE experiment_id = :experiment_id
 		) AS capabilities
 		ORDER BY capability_order, capability_id`
+
+	experimentCapabilityValidationSQL      = "SELECT %s"
+	experimentCapabilityValidationCountSQL = "(SELECT COUNT(*) FROM %s WHERE id IN (%s)) AS %s"
 )
 
 // --- Txn Methods ---
@@ -529,18 +532,10 @@ func (tx *Txn) ReconcileExperimentCapabilities(experimentID ulid.ULID, desired m
 		}
 
 		switch capability.Type {
-		case resource.IntegrationPrompt:
-			if _, err := tx.RetrieveMCPPrompt(capability.ID); err != nil {
-				return nil, fmt.Errorf("retrieve experiment prompt capability %s: %w", capability.ID, err)
-			}
-		case resource.IntegrationResource:
-			if _, err := tx.RetrieveMCPResource(capability.ID); err != nil {
-				return nil, fmt.Errorf("retrieve experiment resource capability %s: %w", capability.ID, err)
-			}
-		case resource.IntegrationTool:
-			if _, err := tx.RetrieveMCPTool(capability.ID); err != nil {
-				return nil, fmt.Errorf("retrieve experiment tool capability %s: %w", capability.ID, err)
-			}
+		case resource.IntegrationPrompt,
+			resource.IntegrationResource,
+			resource.IntegrationTool:
+			// Supported capability types
 		default:
 			return nil, fmt.Errorf("unsupported experiment capability type %d", capability.Type)
 		}
@@ -553,6 +548,10 @@ func (tx *Txn) ReconcileExperimentCapabilities(experimentID ulid.ULID, desired m
 				ID:   capability.ID,
 			})
 		}
+	}
+
+	if err := tx.validateExperimentCapabilityReferences(desiredByType); err != nil {
+		return nil, err
 	}
 
 	currentByType := map[resource.Resource]map[ulid.ULID]struct{}{
@@ -604,16 +603,102 @@ func (tx *Txn) ReconcileExperimentCapabilities(experimentID ulid.ULID, desired m
 	return canonical, nil
 }
 
+type experimentCapabilityTable struct {
+	kind          resource.Resource
+	table         string
+	column        string
+	resourceTable string
+}
+
 // Defines the mapping between resource kinds and their corresponding
 // experiment capability tables.
-var experimentCapabilityTables = [...]struct {
-	kind   resource.Resource
-	table  string
-	column string
-}{
-	{kind: resource.IntegrationPrompt, table: "experiment_prompts", column: "prompt_id"},
-	{kind: resource.IntegrationResource, table: "experiment_resources", column: "resource_id"},
-	{kind: resource.IntegrationTool, table: "experiment_tools", column: "tool_id"},
+var experimentCapabilityTables = [...]experimentCapabilityTable{
+	{
+		kind:          resource.IntegrationPrompt,
+		table:         "experiment_prompts",
+		column:        "prompt_id",
+		resourceTable: "mcp_prompts",
+	},
+	{
+		kind:          resource.IntegrationResource,
+		table:         "experiment_resources",
+		column:        "resource_id",
+		resourceTable: "mcp_resources",
+	},
+	{
+		kind:          resource.IntegrationTool,
+		table:         "experiment_tools",
+		column:        "tool_id",
+		resourceTable: "mcp_tools",
+	},
+}
+
+// validateExperimentCapabilityReferences verifies that every requested
+// capability ID exists in its corresponding MCP table.
+func (tx *Txn) validateExperimentCapabilityReferences(desiredByType map[resource.Resource]map[ulid.ULID]struct{}) (verr error) {
+	hasDesired := false
+	for _, capabilityTable := range experimentCapabilityTables {
+		if len(desiredByType[capabilityTable.kind]) > 0 {
+			hasDesired = true
+			break
+		}
+	}
+	if !hasDesired {
+		return nil
+	}
+
+	// NULL is used for an empty type so the query remains valid without
+	// special cases.
+	validationCounts := make([]string, 0, len(experimentCapabilityTables))
+	validationParams := make([]sql.NamedArg, 0)
+
+	// Build a parameterized ID list for each capability type. These lists are
+	// substituted into the COUNT subqueries so all reference validation happens
+	// in one database round trip.
+	for _, capabilityTable := range experimentCapabilityTables {
+		ids := desiredByType[capabilityTable.kind]
+		placeholders := make([]string, 0, len(ids))
+		j := 0
+		for id := range ids {
+			name := fmt.Sprintf("capability_%s_%d", capabilityTable.kind, j)
+			placeholders = append(placeholders, ":"+name)
+			validationParams = append(validationParams, sql.Named(name, id))
+			j++
+		}
+		if len(placeholders) == 0 {
+			placeholders = append(placeholders, "NULL")
+		}
+		validationCounts = append(validationCounts, fmt.Sprintf(
+			experimentCapabilityValidationCountSQL,
+			capabilityTable.resourceTable,
+			strings.Join(placeholders, ", "),
+			capabilityTable.kind,
+		))
+	}
+
+	// Prepare the query and scnner args, then query the database.
+	query := fmt.Sprintf(experimentCapabilityValidationSQL, strings.Join(validationCounts, ", "))
+	found := make([]int64, len(experimentCapabilityTables))
+	scanArgs := make([]any, len(found))
+	for i := range found {
+		scanArgs[i] = &found[i]
+	}
+
+	if err := tx.QueryRow(query, validationParams...).Scan(scanArgs...); err != nil {
+		return err
+	}
+
+	// Each count represents how many requested IDs exist in its MCP table.
+	// A mismatch means at least one requested capability is not valid.
+	// Collect a single error for each capability type that is invalid rather
+	// than looking up which ID was missing.
+	for i, capabilityTable := range experimentCapabilityTables {
+		if found[i] != int64(len(desiredByType[capabilityTable.kind])) {
+			verr = errors.Join(verr, fmt.Errorf("%s: invalid experiment capability input", capabilityTable.kind))
+		}
+	}
+
+	return verr
 }
 
 // Deletes the given capability IDs from the experiment's capability table.

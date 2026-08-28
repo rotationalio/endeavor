@@ -402,7 +402,6 @@ func (s *storeSuite) TestExperimentCapabilityReconciliationRejectsUnknownCapabil
 	tests := []struct {
 		name          string
 		capability    *models.ExperimentCapability
-		errorPrefix   string
 		expectedError string
 	}{
 		{
@@ -411,7 +410,7 @@ func (s *storeSuite) TestExperimentCapabilityReconciliationRejectsUnknownCapabil
 				Type: resource.IntegrationPrompt,
 				ID:   promptID,
 			},
-			errorPrefix: fmt.Sprintf("retrieve experiment prompt capability %s", promptID),
+			expectedError: "integration_prompt: invalid experiment capability input",
 		},
 		{
 			name: "resource",
@@ -419,7 +418,7 @@ func (s *storeSuite) TestExperimentCapabilityReconciliationRejectsUnknownCapabil
 				Type: resource.IntegrationResource,
 				ID:   resourceID,
 			},
-			errorPrefix: fmt.Sprintf("retrieve experiment resource capability %s", resourceID),
+			expectedError: "integration_resource: invalid experiment capability input",
 		},
 		{
 			name: "tool",
@@ -427,7 +426,7 @@ func (s *storeSuite) TestExperimentCapabilityReconciliationRejectsUnknownCapabil
 				Type: resource.IntegrationTool,
 				ID:   toolID,
 			},
-			errorPrefix: fmt.Sprintf("retrieve experiment tool capability %s", toolID),
+			expectedError: "integration_tool: invalid experiment capability input",
 		},
 		{
 			name: "unsupported type",
@@ -445,12 +444,7 @@ func (s *storeSuite) TestExperimentCapabilityReconciliationRejectsUnknownCapabil
 				_, err := tx.ReconcileExperimentCapabilities(suite.ExperimentID, models.ExperimentCapabilities{test.capability})
 				return err
 			})
-			if test.expectedError != "" {
-				require.EqualError(err, test.expectedError)
-			} else {
-				require.ErrorIs(err, tidal.ErrNotFound)
-				require.ErrorContains(err, test.errorPrefix)
-			}
+			require.EqualError(err, test.expectedError)
 		})
 	}
 
