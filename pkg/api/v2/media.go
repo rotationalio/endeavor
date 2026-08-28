@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -70,14 +71,16 @@ type MediaList struct {
 // MediaListQuery binds list query parameters for media.
 type MediaListQuery struct {
 	paging.PageQuery
-	ContentType media.Type `json:"content_type,omitempty"`
-	CreatedBy   ulid.ULID  `json:"created_by,omitempty"`
+	ContentType media.Type `form:"content_type" json:"content_type,omitempty"`
+	CreatedBy   ulid.ULID  `form:"created_by" json:"created_by,omitempty"`
 }
 
 // MediaSearchQuery extends a MediaListQuery with a text search query.
 type MediaSearchQuery struct {
 	MediaListQuery
-	Query string `json:"query,omitempty"`
+	InputModality modality.Modality `form:"input_modality" json:"input_modality,omitempty"`
+	Unknown       *bool             `form:"unknown" json:"unknown,omitempty"`
+	Query         string            `form:"query" json:"query,omitempty"`
 }
 
 //=============================================================================
