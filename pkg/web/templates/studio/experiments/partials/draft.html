@@ -254,6 +254,8 @@
                         <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
                           User Prompt<span class="text-danger ms-1">*</span>
                         </label>
+                        <i class="fas fa-circle-info ms-1" data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="Go-format prompts use `&#123;&#123; .context &#125;&#125;` for text or Markdown test cases. For JSON test cases, use a key available in the test case JSON. For example, if the test case is `&#123;&#34;question&#34;: &#34;what is 1+1&#34;&#125;`, use `&#123;&#123; .question &#125;&#125;` to insert the value of the question key."></i>
                         <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="3"
                           required>{{ $userPrompt }}</textarea>
                         <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">
