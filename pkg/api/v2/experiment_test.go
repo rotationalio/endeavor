@@ -79,8 +79,9 @@ func TestExperimentCapabilities_RoundTrip(t *testing.T) {
 	}
 }
 
-// Reserves coverage for wrapping experiments in a paginated list.
-func TestExperiment_ListWrapper(t *testing.T) {}
+func TestExperiment_ListWrapper(t *testing.T) {
+	// TODO: implement this?
+}
 
 // Verifies capability selections are decoded correctly when omitted, empty, or populated.
 func TestExperiment_CapabilitiesJSON(t *testing.T) {

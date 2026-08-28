@@ -198,8 +198,6 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 	// Ensure prompts are serialized as Horizon types for the Horizon runner.
 	out.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
 
-	// Capability associations are reconciled transactionally after the
-	// experiment ID is available.
 	// TODO: handle other associations as needed; see the models.Experiment TODOs
 	return out, nil
 }
