@@ -81,28 +81,40 @@
     <ul class="list-unstyled mb-0">
       <li class="row align-items-start mb-3">
         <label class="col-12 col-sm-3 fw-semibold col-form-label" 
-          for="compass-experiment-system-prompt-{{ $pane }}">System Prompt</label>
+          for="compass-experiment-system-prompt-{{ $pane }}">System Prompt (Estimated Tokens:
+          <span id="compass-experiment-system-tokens-{{ $pane }}">0</span>)</label>
         <div class="col-12 col-sm">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].index" value="0" data-json-type="number">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].role" value="system">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].renderer" value="go">
           <textarea class="form-control" id="compass-experiment-system-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[0].template"
-            rows="5" required>{{ .SystemPrompt }}</textarea>
+            rows="5" required
+            hx-get="/v2/testcases/token-count"
+            hx-vals='js:{"text": document.getElementById("compass-experiment-system-prompt-{{ $pane }}").value}'
+            hx-trigger="load, input delay:300ms"
+            hx-target="#compass-experiment-system-tokens-{{ $pane }}"
+            hx-swap="innerHTML">{{ .SystemPrompt }}</textarea>
         </div>
       </li>
     </ul>
     <ul class="list-unstyled mb-0">
       <li class="row align-items-start mb-3">
         <label class="col-12 col-sm-3 fw-semibold col-form-label"
-          for="compass-experiment-user-prompt-{{ $pane }}">User Prompt</label>
+          for="compass-experiment-user-prompt-{{ $pane }}">User Prompt (Estimated Tokens:
+          <span id="compass-experiment-user-tokens-{{ $pane }}">0</span>)</label>
         <div class="col-12 col-sm">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].index" value="1" data-json-type="number">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].role" value="user">
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].renderer" value="go">
           <textarea class="form-control" id="compass-experiment-user-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[1].template"
-            rows="5" required>{{ .UserPrompt }}</textarea>
+            rows="5" required
+            hx-get="/v2/testcases/token-count"
+            hx-vals='js:{"text": document.getElementById("compass-experiment-user-prompt-{{ $pane }}").value}'
+            hx-trigger="load, input delay:300ms"
+            hx-target="#compass-experiment-user-tokens-{{ $pane }}"
+            hx-swap="innerHTML">{{ .UserPrompt }}</textarea>
         </div>
       </li>
     </ul>

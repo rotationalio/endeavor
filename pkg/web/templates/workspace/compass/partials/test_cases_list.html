@@ -24,10 +24,17 @@
         </div>
       </li>
       <li class="row align-items-start mb-0">
-        <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-context-{{ $pane }}-{{ $i }}">Context</label>
+        <label class="col-12 col-sm-3 fw-semibold col-form-label" for="compass-tc-context-{{ $pane }}-{{ $i }}">
+          Context (Estimated Tokens: <span id="compass-tc-tokens-{{ $pane }}-{{ $i }}">0</span>)
+        </label>
         <div class="col-12 col-sm">
           <textarea class="form-control" id="compass-tc-context-{{ $pane }}-{{ $i }}"
-            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].testCase" rows="5" required>{{ $tc.TestCase }}</textarea>
+            name="test_cases[{{ $pane }}].test_cases[{{ $i }}].testCase" rows="5" required
+            hx-get="/v2/testcases/token-count"
+            hx-vals='js:{"text": document.getElementById("compass-tc-context-{{ $pane }}-{{ $i }}").value}'
+            hx-trigger="load, input"
+            hx-target="#compass-tc-tokens-{{ $pane }}-{{ $i }}"
+            hx-swap="innerHTML">{{ $tc.TestCase }}</textarea>
         </div>
       </li>
       <!-- TODO: Display input type to users to limit confusion when editing -->
