@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -16,7 +17,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -150,11 +150,17 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	media.FileSize = in.File.Size
 	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
 		media.ContentType = hmedia.DetectType(fileHead.Bytes())
+		// Normalize detected content types by removing optional parameters before deriving the media modality.
+		// Ex. `text/plain; charset=utf-8` -> `text/plain`
+		if detected, parseErr := hmedia.Parse(media.ContentType.String()); parseErr == nil {
+			media.ContentType = detected.Type
+		}
 		// Certain media types such as MP4 and STL show up as Application rather than Video and Model respectively
 		if media.ContentType == hmedia.ApplicationOctetStream {
 			media.ContentType = hmedia.TypeByExtension(in.File.Filename)
 		}
 	}
+	media.Modality = media.ContentType.Modality()
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
@@ -341,10 +347,8 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	if in.ContentType != "" {
 		queryFilter.And("content_type", filter.Eq, in.ContentType)
 	}
-	if !in.InputModality.IsZero() {
-		if err = addMediaModalityFilter(queryFilter, in.InputModality); err != nil {
-			return api.Error(http.StatusBadRequest, err, "could not parse media search query")
-		}
+	if !in.Modality.IsZero() {
+		queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Eq, in.Modality)
 	}
 	if in.Unknown != nil && *in.Unknown {
 		queryFilter.And("content_type", filter.Eq, hmedia.UnknownMediaType)
@@ -363,54 +367,6 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		Data:     out,
 		HTMLName: mediaListTemplate,
 		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
-}
-
-// addMediaModalityFilter translates the public modality filter into MIME type
-// filters since media modalities are derived from the persisted content type.
-func addMediaModalityFilter(queryFilter *filter.Filter, value modality.Modality) error {
-	var prefixes []string
-	if value.IsText() {
-		prefixes = append(prefixes, "text")
-	}
-	if value.IsImage() {
-		prefixes = append(prefixes, "image")
-	}
-	if value.IsAudio() {
-		prefixes = append(prefixes, "audio")
-	}
-	if value.IsVideo() {
-		prefixes = append(prefixes, "video")
-	}
-	if value.IsDocument() {
-		prefixes = append(prefixes, "application", "font", "model", "example", "haptics", "message", "multipart")
-	}
-	/* TODO: implement spatial, timeseries, robotic, and genomic modalities when supported by media content types
-	if value.IsSpatial() {
-		prefixes = append(prefixes, "")
-	}
-	if value.IsTimeSeries() {
-		prefixes = append(prefixes, "")
-	}
-	if value.IsRobotic() {
-		prefixes = append(prefixes, "")
-	}
-	if value.IsGenomic() {
-		prefixes = append(prefixes, "")
-	}
-	*/
-
-	if len(prefixes) == 0 {
-		// These modalities are valid but are not currently represented by
-		// media content types.
-		queryFilter.And("content_type", filter.Eq, "__unsupported_modality__")
-		return nil
-	}
-	queryFilter.AndGroup(func(group *filter.WhereGroup) {
-		for _, prefix := range prefixes {
-			group.Or("content_type", filter.Like, prefix+"/%")
-		}
 	})
 	return nil
 }
