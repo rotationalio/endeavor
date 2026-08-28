@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
@@ -14,15 +15,16 @@ import (
 // A file that can be uploaded by the user, mostly for use in LLM contexts.
 type Media struct {
 	tidal.BaseModel
-	Name          string         // File name; defaults to the original 'filename.ext'
-	Description   sql.NullString // Optional description for the file
-	URI           string         // Location where this file is stored
-	ContentType   media.Type     // MIME type; defaults to 'application/octet-stream'
-	FileSize      int64          // Size of the file in bytes
-	Checksum      []byte         // Cryptographic checksum of the file data
-	GeneratedBy   sql.NullString // Optional identifier for the generator; not a foreign key to the models table
-	CreatedBy     ulid.NullULID  // ID of the user who created this media (NULL when user is deleted)
-	ConvertedFrom ulid.NullULID  // Optional ID of the Media that this Media was converted from
+	Name          string            // File name; defaults to the original 'filename.ext'
+	Description   sql.NullString    // Optional description for the file
+	URI           string            // Location where this file is stored
+	ContentType   media.Type        // MIME type; defaults to 'application/octet-stream'
+	InputModality modality.Modality // Input modality derived from the content type
+	FileSize      int64             // Size of the file in bytes
+	Checksum      []byte            // Cryptographic checksum of the file data
+	GeneratedBy   sql.NullString    // Optional identifier for the generator; not a foreign key to the models table
+	CreatedBy     ulid.NullULID     // ID of the user who created this media (NULL when user is deleted)
+	ConvertedFrom ulid.NullULID     // Optional ID of the Media that this Media was converted from
 }
 
 var (
@@ -34,12 +36,13 @@ var (
 // Database Methods
 //===========================================================================
 
-var mediaFields = [12]string{
+var mediaFields = [13]string{
 	"id",
 	"name",
 	"description",
 	"uri",
 	"content_type",
+	"input_modality",
 	"file_size",
 	"checksum",
 	"generated_by",
@@ -56,6 +59,7 @@ func (m *Media) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&m.Description,
 		&m.URI,
 		&m.ContentType,
+		&m.InputModality,
 		&m.FileSize,
 		&m.Checksum,
 		&m.GeneratedBy,
@@ -77,6 +81,7 @@ func (m *Media) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: m.Name},
 			{Name: "description", Value: m.Description},
 			{Name: "content_type", Value: m.ContentType},
+			{Name: "input_modality", Value: m.InputModality},
 			{Name: "generated_by", Value: m.GeneratedBy},
 			{Name: "modified", Value: m.Modified},
 			{Name: "id", Value: m.ID},
@@ -88,6 +93,7 @@ func (m *Media) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "description", Value: m.Description},
 			{Name: "uri", Value: m.URI},
 			{Name: "content_type", Value: m.ContentType},
+			{Name: "input_modality", Value: m.InputModality},
 			{Name: "file_size", Value: m.FileSize},
 			{Name: "checksum", Value: m.Checksum},
 			{Name: "generated_by", Value: m.GeneratedBy},
@@ -141,6 +147,9 @@ func (m *Media) Compare(other *Media) int {
 		return c
 	}
 	if c := media.Compare(m.ContentType, other.ContentType); c != 0 {
+		return c
+	}
+	if c := CompareInt64(int64(m.InputModality), int64(other.InputModality)); c != 0 {
 		return c
 	}
 	if c := CompareInt64(m.FileSize, other.FileSize); c != 0 {
