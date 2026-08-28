@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -208,13 +209,13 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	// Retrieve model usage and experiments in a single transaction.
+	out = &api.ModelUsage{}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
 		if model, err = tx.RetrieveModel(id); err != nil {
 			return err
 		}
 
 		// List experiments for the model
-		var experiments []*models.Experiment
 		experimentFilter := filter.Where("model_id", filter.Eq, model.ID).And("usage_id", filter.IsNot, filter.Null)
 		if experiments, err = tx.MaterializeExperiments(experimentFilter); err != nil {
 			return err
@@ -242,9 +243,21 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 			taskIDs = append(taskIDs, taskID)
 		}
 
-		taskFilter := filter.Where("id", filter.In, taskIDs)
-		if tasks, err = tx.MaterializeTasks(taskFilter); err != nil {
-			return err
+		if len(taskIDs) > 0 {
+			taskFilter := filter.Where("id", filter.In, taskIDs)
+			if tasks, err = tx.MaterializeTasks(taskFilter); err != nil {
+				return err
+			}
+
+			// Count agents and deployed tasks for the frontend
+			agents := make(map[ulid.ULID]struct{})
+			for _, task := range tasks {
+				agents[task.AgentID] = struct{}{}
+				if task.Status == enum.TaskStateDeployed {
+					out.DeployedCount++
+				}
+			}
+			out.AgentCount = uint32(len(agents))
 		}
 
 		// Sort experiments by usage
@@ -268,11 +281,9 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 		}
 	}
 
-	out = &api.ModelUsage{
-		Usage:       api.NewUsage(model.Usage),
-		Tasks:       api.NewTaskList(tasks, nil),
-		Experiments: api.NewExperimentList(experiments, nil),
-	}
+	out.Usage = api.NewUsage(model.Usage)
+	out.Tasks = api.NewTaskList(tasks, nil)
+	out.Experiments = api.NewExperimentList(experiments, nil)
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},

@@ -24,65 +24,72 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+const (
+	experimentsListTemplate    = "studio/experiments/partials/list.html"
+	experimentsOptionsTemplate = "studio/experiments/partials/options.html"
+)
+
 // Lists all experiments for the task defined by the URL path component.
-func (s *Server) ListExperiments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err         error
-		taskID      any
-		taskULID    ulid.ULID
-		in          *api.ExperimentListQuery
-		out         *api.ExperimentList
-		experiments []*models.Experiment
-	)
+func (s *Server) ListExperiments(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err         error
+			taskID      any
+			taskULID    ulid.ULID
+			in          *api.ExperimentListQuery
+			out         *api.ExperimentList
+			experiments []*models.Experiment
+		)
 
-	// Parse the task ID from the URL parameters
-	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return herr
-	}
-
-	// Set the task ID on the span
-	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, taskID))
-
-	// Parse the experiment list query
-	in = &api.ExperimentListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse experiment list query")
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
-		// Check that the task exists and fetch the ULID.
-		if taskULID, err = tx.TaskExists(taskID); err != nil {
-			return err
+		// Parse the task ID from the URL parameters
+		if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+			return herr
 		}
 
-		// Fetch the list of experiments from the database.
-		filter := in.Filter(DefaultListOrder).And("task_id", filter.Eq, taskULID)
-		if cursor, err := tx.ListExperiments(filter); err != nil {
-			return err
-		} else {
-			if experiments, err = cursor.List(); err != nil {
+		// Set the task ID on the span
+		trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Task, taskID))
+
+		// Parse the experiment list query
+		in = &api.ExperimentListQuery{}
+		if err = c.BindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse experiment list query")
+		}
+
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+			// Check that the task exists and fetch the ULID.
+			if taskULID, err = tx.TaskExists(taskID); err != nil {
 				return err
 			}
+
+			// Fetch the list of experiments from the database.
+			filter := in.Filter(DefaultListOrder).And("task_id", filter.Eq, taskULID)
+			if cursor, err := tx.ListExperiments(filter); err != nil {
+				return err
+			} else {
+				if experiments, err = cursor.List(); err != nil {
+					return err
+				}
+			}
+
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
 		}
 
+		// Set the task ID on the session to ensure that when a user selects an experiment
+		// from the experiments list view that the session is updated with the correct task ID.
+		// TODO: BindStudioSession should take either a ULID or a slug.
+		s.BindStudioSession(c, StudioViewTask(taskULID))
+
+		out = api.NewExperimentList(experiments, &in.PageQuery)
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
 		return nil
-	}); err != nil {
-		return s.ReplyStoreError(err, resource.Experiment)
 	}
-
-	// Set the task ID on the session to ensure that when a user selects an experiment
-	// from the experiments list view that the session is updated with the correct task ID.
-	// TODO: BindStudioSession should take either a ULID or a slug.
-	s.BindStudioSession(c, StudioViewTask(taskULID))
-
-	out = api.NewExperimentList(experiments, &in.PageQuery)
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/experiments/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
 }
 
 // Creates a new experiment for the task defined by the URL path component.
