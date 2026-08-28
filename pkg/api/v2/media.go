@@ -54,6 +54,11 @@ type Media struct {
 	DownloadURL string `json:"download_url,omitempty"`
 }
 
+type MediaThumbnail struct {
+	URL string `json:"url"`
+	Alt string `json:"alt,omitzero"`
+}
+
 func (m *Media) URL() string {
 	if m == nil || m.ID.IsZero() {
 		return "#undef"

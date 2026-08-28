@@ -634,6 +634,15 @@ func (s Scene) ModelUsage() *api.ModelUsage {
 	return nil
 }
 
+func (s Scene) MediaThumbnail() *api.MediaThumbnail {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.MediaThumbnail); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

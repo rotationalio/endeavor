@@ -444,6 +444,7 @@ func (s *Server) setupRoutes() (err error) {
 			media.GET("/testcases", htmx.Only, Handler("api.v2.listMediaTestCases", s.ListMedia(mediaTestCasesTemplate)))
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
 			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
+			media.GET("/:id/thumbnail", htmx.Only, Handler("api.v2.retrieveMediaThumbnail", s.RetrieveMediaThumbnail(mediaThumbnailTemplate)))
 			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate)))
 			media.GET("/:id/delete", Handler("api.v2.deleteMediaModal", s.RetrieveMedia(mediaDeleteTemplate)))
 			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
