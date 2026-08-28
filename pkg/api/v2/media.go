@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -77,7 +78,9 @@ type MediaListQuery struct {
 // MediaSearchQuery extends a MediaListQuery with a text search query.
 type MediaSearchQuery struct {
 	MediaListQuery
-	Query string `json:"query,omitempty"`
+	InputModality modality.Modality `form:"input_modality" json:"input_modality,omitempty"`
+	Unknown       *bool             `form:"unknown" json:"unknown,omitempty"`
+	Query         string            `form:"query" json:"query,omitempty"`
 }
 
 //=============================================================================
