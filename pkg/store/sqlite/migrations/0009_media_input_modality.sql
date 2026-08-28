@@ -1,6 +1,8 @@
 -- Store the input modality derived from each media content type.
 ALTER TABLE media ADD COLUMN input_modality SMALLINT NOT NULL DEFAULT 0;
 
+-- Backfill the modality for media created before the input_modality column existed.
+-- The values correspond to the modality bitmasks defined in horizon/modality.
 UPDATE media
 SET input_modality = CASE
 	WHEN content_type LIKE 'text/%' THEN 1
