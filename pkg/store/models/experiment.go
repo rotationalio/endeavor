@@ -46,8 +46,11 @@ type Experiment struct {
 	Prompts        fields.NullJSONB
 	Parameters     fields.NullJSONB
 
-	// TODO: Load these associations on detail retrieval.
+	// Associations
 	Info         *ExperimentInfo
+	Capabilities *ExperimentCapabilities
+
+	// TODO: Load these associations on detail retrieval.
 	Usage        *Usage
 	Task         *Task
 	Model        *Model
@@ -63,6 +66,17 @@ type EvaluationSummary struct {
 
 type ExperimentInfo struct {
 	TestCaseCount sql.NullInt64
+}
+
+// ExperimentCapabilities is the set of MCP capabilities selected by an
+// experiment.
+type ExperimentCapabilities []*ExperimentCapability
+
+// ExperimentCapability identifies an MCP capability selected by an
+// experiment.
+type ExperimentCapability struct {
+	Type resource.Resource
+	ID   ulid.ULID
 }
 
 var (

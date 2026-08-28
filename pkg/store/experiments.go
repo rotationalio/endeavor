@@ -7,12 +7,14 @@ import (
 	"database/sql"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/x/rlog"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -43,6 +45,37 @@ var (
 			WHERE r.task_id = e.task_id
 		  )
 		ORDER BY e.name`
+
+	// Loads the experiment's MCP capability associations in one query.
+	experimentCapabilitiesSQL = `
+		SELECT capability_type, capability_id
+		FROM (
+			SELECT
+				1 AS capability_order,
+				'integration_prompt' AS capability_type,
+				prompt_id AS capability_id
+			FROM experiment_prompts
+			WHERE experiment_id = :experiment_id
+
+			UNION ALL
+
+			SELECT
+				2,
+				'integration_resource',
+				resource_id
+			FROM experiment_resources
+			WHERE experiment_id = :experiment_id
+
+			UNION ALL
+
+			SELECT
+				3,
+				'integration_tool',
+				tool_id
+			FROM experiment_tools
+			WHERE experiment_id = :experiment_id
+		) AS capabilities
+		ORDER BY capability_order, capability_id`
 )
 
 // --- Txn Methods ---
@@ -176,10 +209,18 @@ func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (experiment *models.Experiment
 		return nil, err
 	}
 
+	// Load experiment info association
 	experiment.Info = &models.ExperimentInfo{}
 	if err = experiment.Info.Scan(tx.QueryRow(countExperimentTestCasesSQL, sql.Named("experiment_id", experiment.ID))); err != nil {
 		return nil, err
 	}
+
+	// Load experiment capabilities association
+	if err = tx.LoadExperimentCapabilities(experiment); err != nil {
+		return nil, err
+	}
+
+	// TODO: load the TODO'ed associations that are commented on the models.Experiment
 
 	return experiment, nil
 }
@@ -409,6 +450,198 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 	}
 
 	return nil
+}
+
+// --- Experiment Capability Transaction Helpers ---
+
+// Populates the experiment's MCP capability associations.
+func (tx *Txn) LoadExperimentCapabilities(experiment *models.Experiment) error {
+	if experiment == nil {
+		return nil
+	}
+
+	capabilities := make(models.ExperimentCapabilities, 0)
+	rows, err := tx.Query(experimentCapabilitiesSQL, sql.Named("experiment_id", experiment.ID))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		capability := &models.ExperimentCapability{}
+		if err := rows.Scan(&capability.Type, &capability.ID); err != nil {
+			return err
+		}
+		capabilities = append(capabilities, capability)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	experiment.Capabilities = &capabilities
+	return nil
+}
+
+// Updates the experiment's capability associations to exactly match the desired
+// set and returns the canonical deduplicated selection. The operation is
+// intended to be called inside the transaction that creates or updates the
+// experiment. Validates that the desired capabilities are valid before
+// updating.
+func (tx *Txn) ReconcileExperimentCapabilities(experimentID ulid.ULID, desired models.ExperimentCapabilities) (models.ExperimentCapabilities, error) {
+	if experimentID.IsZero() {
+		return nil, fmt.Errorf("experiment capability reconciliation requires an experiment ID")
+	}
+
+	desiredByType := map[resource.Resource]map[ulid.ULID]struct{}{
+		resource.IntegrationPrompt:   {},
+		resource.IntegrationResource: {},
+		resource.IntegrationTool:     {},
+	}
+	canonical := make(models.ExperimentCapabilities, 0, len(desired))
+
+	// Validate every requested reference before changing any association.
+	for _, capability := range desired {
+		if capability == nil {
+			continue
+		}
+		if capability.ID.IsZero() {
+			return nil, fmt.Errorf("experiment capability ID is required")
+		}
+
+		switch capability.Type {
+		case resource.IntegrationPrompt:
+			if _, err := tx.RetrieveMCPPrompt(capability.ID); err != nil {
+				return nil, fmt.Errorf("retrieve experiment prompt capability %s: %w", capability.ID, err)
+			}
+		case resource.IntegrationResource:
+			if _, err := tx.RetrieveMCPResource(capability.ID); err != nil {
+				return nil, fmt.Errorf("retrieve experiment resource capability %s: %w", capability.ID, err)
+			}
+		case resource.IntegrationTool:
+			if _, err := tx.RetrieveMCPTool(capability.ID); err != nil {
+				return nil, fmt.Errorf("retrieve experiment tool capability %s: %w", capability.ID, err)
+			}
+		default:
+			return nil, fmt.Errorf("unsupported experiment capability type %d", capability.Type)
+		}
+
+		// A map makes duplicate request entries idempotent.
+		if _, ok := desiredByType[capability.Type][capability.ID]; !ok {
+			desiredByType[capability.Type][capability.ID] = struct{}{}
+			canonical = append(canonical, &models.ExperimentCapability{
+				Type: capability.Type,
+				ID:   capability.ID,
+			})
+		}
+	}
+
+	currentByType := map[resource.Resource]map[ulid.ULID]struct{}{
+		resource.IntegrationPrompt:   {},
+		resource.IntegrationResource: {},
+		resource.IntegrationTool:     {},
+	}
+
+	// Load all curExp associations with the same single query used for
+	// experiment retrieval by using a sparse Experiment fixture.
+	curExp := &models.Experiment{}
+	curExp.ID = experimentID
+	if err := tx.LoadExperimentCapabilities(curExp); err != nil {
+		return nil, err
+	}
+	for _, capability := range *curExp.Capabilities {
+		if capability != nil {
+			currentByType[capability.Type][capability.ID] = struct{}{}
+		}
+	}
+
+	// Reconcile only changed rows. Each kind uses one bulk delete and one bulk
+	// insert, and unchanged associations are left untouched.
+	for _, capabilityTable := range experimentCapabilityTables {
+		current := currentByType[capabilityTable.kind]
+		desiredIDs := desiredByType[capabilityTable.kind]
+
+		removed := make([]ulid.ULID, 0)
+		for id := range current {
+			if _, ok := desiredIDs[id]; !ok {
+				removed = append(removed, id)
+			}
+		}
+		if err := deleteExperimentCapabilityRows(tx, capabilityTable.table, capabilityTable.column, experimentID, removed); err != nil {
+			return nil, err
+		}
+
+		added := make([]ulid.ULID, 0)
+		for id := range desiredIDs {
+			if _, ok := current[id]; !ok {
+				added = append(added, id)
+			}
+		}
+		if err := insertExperimentCapabilityRows(tx, capabilityTable.table, capabilityTable.column, experimentID, added); err != nil {
+			return nil, err
+		}
+	}
+
+	return canonical, nil
+}
+
+// Defines the mapping between resource kinds and their corresponding
+// experiment capability tables.
+var experimentCapabilityTables = [...]struct {
+	kind   resource.Resource
+	table  string
+	column string
+}{
+	{kind: resource.IntegrationPrompt, table: "experiment_prompts", column: "prompt_id"},
+	{kind: resource.IntegrationResource, table: "experiment_resources", column: "resource_id"},
+	{kind: resource.IntegrationTool, table: "experiment_tools", column: "tool_id"},
+}
+
+// Deletes the given capability IDs from the experiment's capability table.
+func deleteExperimentCapabilityRows(tx *Txn, table, idCol string, experimentID ulid.ULID, ids []ulid.ULID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	placeholders := make([]string, len(ids))
+	params := []sql.NamedArg{{Name: "experiment_id", Value: experimentID}}
+	for i, id := range ids {
+		name := fmt.Sprintf("capability_id_%d", i)
+		placeholders[i] = ":" + name
+		params = append(params, sql.Named(name, id))
+	}
+
+	query := fmt.Sprintf(
+		"DELETE FROM %s WHERE experiment_id=:experiment_id AND %s IN (%s)",
+		table, idCol, strings.Join(placeholders, ", "),
+	)
+	_, err := tx.Exec(query, params...)
+	return err
+}
+
+// Inserts the given capability IDs into the experiment's capability table.
+func insertExperimentCapabilityRows(tx *Txn, table, idCol string, experimentID ulid.ULID, ids []ulid.ULID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	values := make([]string, len(ids))
+	params := make([]sql.NamedArg, 0, len(ids)*2)
+	for i, id := range ids {
+		experimentName := fmt.Sprintf("experiment_id_%d", i)
+		capabilityName := fmt.Sprintf("capability_id_%d", i)
+		values[i] = fmt.Sprintf("(:%s, :%s)", experimentName, capabilityName)
+		params = append(params,
+			sql.Named(experimentName, experimentID),
+			sql.Named(capabilityName, id),
+		)
+	}
+
+	query := fmt.Sprintf(
+		"INSERT INTO %s (experiment_id, %s) VALUES %s ON CONFLICT DO NOTHING",
+		table, idCol, strings.Join(values, ", "),
+	)
+	_, err := tx.Exec(query, params...)
+	return err
 }
 
 // --- Store Methods ---

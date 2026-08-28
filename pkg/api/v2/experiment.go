@@ -18,25 +18,26 @@ import (
 
 type Experiment struct {
 	DTO
-	Name           string                 `json:"name"`
-	Slug           string                 `json:"slug"`
-	Description    string                 `json:"description"`
-	Status         enum.ExperimentStatus  `json:"status"`
-	ContextType    string                 `json:"context_type"`
-	InputTypes     []string               `json:"input_types"`
-	InputModality  modality.Modality      `json:"input_modality"`
-	OutputTypes    []string               `json:"output_types"`
-	InputSchema    *Schema                `json:"input_schema,omitzero,omitempty"`
-	OutputModality modality.Modality      `json:"output_modality"`
-	OutputSchema   *Schema                `json:"output_schema,omitzero,omitempty"`
-	ModelID        ulid.ULID              `json:"model_id,omitzero"`
-	ModelName      string                 `json:"model_name,omitzero"`
-	Renderer       render.Type            `json:"renderer"`
-	Prompts        []*Prompt              `json:"prompts"`
-	Parameters     NestedJSON             `json:"parameters"`
-	Usage          *Usage                 `json:"usage,omitempty"`
-	Info           *ExperimentInfo        `json:"info,omitempty"`
-	Capabilities   ExperimentCapabilities `json:"capabilities,omitempty"`
+	Name           string                `json:"name"`
+	Slug           string                `json:"slug"`
+	Description    string                `json:"description"`
+	Status         enum.ExperimentStatus `json:"status"`
+	ContextType    string                `json:"context_type"`
+	InputTypes     []string              `json:"input_types"`
+	InputModality  modality.Modality     `json:"input_modality"`
+	OutputTypes    []string              `json:"output_types"`
+	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
+	OutputModality modality.Modality     `json:"output_modality"`
+	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
+	ModelID        ulid.ULID             `json:"model_id,omitzero"`
+	ModelName      string                `json:"model_name,omitzero"`
+	Renderer       render.Type           `json:"renderer"`
+	Prompts        []*Prompt             `json:"prompts"`
+	Parameters     NestedJSON            `json:"parameters"`
+	Usage          *Usage                `json:"usage,omitempty"`
+	Info           *ExperimentInfo       `json:"info,omitempty"`
+	// Capabilities are replaced on PUT; nil leaves them unchanged on PATCH.
+	Capabilities *ExperimentCapabilities `json:"capabilities,omitempty"`
 }
 
 type ExperimentList struct {
@@ -52,13 +53,52 @@ type ExperimentInfo struct {
 	TestCaseCount int64 `json:"test_case_count"`
 }
 
-// ExperimentCapabilities is just a list of the IDs of the related capabilities.
+// A list of references to the related capabilities.
 type ExperimentCapabilities []*ExperimentCapability
 
-// An Experiment Capability is a reference to some capability provided by an integration.
+// A reference to some capability provided by an integration.
 type ExperimentCapability struct {
 	Type resource.Resource `json:"type"`
 	ID   ulid.ULID         `json:"id"`
+}
+
+// Converts [Experiment.Capabilities] to a [models.ExperimentCapabilities]. Returns
+// nil if the reciever input is nil.
+func (e *ExperimentCapabilities) Model() *models.ExperimentCapabilities {
+	if e == nil {
+		return nil
+	}
+	capabilities := make(models.ExperimentCapabilities, 0, len(*e))
+	for _, capability := range *e {
+		if capability == nil {
+			continue
+		}
+		capabilities = append(capabilities, &models.ExperimentCapability{
+			Type: capability.Type,
+			ID:   capability.ID,
+		})
+	}
+	return &capabilities
+}
+
+// NewExperimentCapabilities converts model capability references to API
+// capability references.
+func NewExperimentCapabilities(capabilities *models.ExperimentCapabilities) *ExperimentCapabilities {
+	if capabilities == nil {
+		return nil
+	}
+
+	out := make(ExperimentCapabilities, 0, len(*capabilities))
+	for _, capability := range *capabilities {
+		if capability == nil {
+			continue
+		}
+		out = append(out, &ExperimentCapability{
+			Type: capability.Type,
+			ID:   capability.ID,
+		})
+	}
+	return &out
 }
 
 func NewExperiment(e *models.Experiment) *Experiment {
@@ -89,6 +129,8 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		}
 	}
 
+	out.Capabilities = NewExperimentCapabilities(e.Capabilities)
+
 	if e.Model != nil {
 		out.ModelName = e.Model.Name
 	} else {
@@ -98,8 +140,7 @@ func NewExperiment(e *models.Experiment) *Experiment {
 	// Ensure the prompts are serialized as Horizon types for the Horizon runner.
 	out.Prompts, _ = UnmarshalHorizon(e.Prompts)
 
-	// TODO: handle m2m associations
-	// TODO: handle nested objects such as schemas
+	// TODO: handle other associations as needed; see the models.Experiment TODOs
 
 	return out
 }
@@ -151,13 +192,15 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		ModelID:        nullULID(e.ModelID),
 		Renderer:       e.Renderer,
 		Parameters:     nullJSON(e.Parameters),
+		Capabilities:   e.Capabilities.Model(),
 	}
 
 	// Ensure prompts are serialized as Horizon types for the Horizon runner.
 	out.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
 
-	// TODO: handle nested objects such as schemas
-	// TODO: handle m2m associations
+	// Capability associations are reconciled transactionally after the
+	// experiment ID is available.
+	// TODO: handle other associations as needed; see the models.Experiment TODOs
 	return out, nil
 }
 
@@ -210,6 +253,10 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		if !e.Parameters.IsZero() {
 			experiment.Parameters = nullJSON(e.Parameters)
 		}
+	}
+
+	if e.Capabilities != nil {
+		experiment.Capabilities = e.Capabilities.Model()
 	}
 
 	return nil
@@ -271,8 +318,10 @@ func (e *Experiment) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
 	}
 	// All capabilities must be valid.
-	for i, c := range e.Capabilities {
-		err = errors.ValidationError(err, c.Validate(i, method))
+	if e.Capabilities != nil {
+		for i, c := range *e.Capabilities {
+			err = errors.ValidationError(err, c.Validate(i, method))
+		}
 	}
 
 	return err
@@ -312,7 +361,7 @@ func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStat
 		if !e.Parameters.IsZero() {
 			err = errors.ReadOnlyField("parameters")
 		}
-		if len(e.Capabilities) > 0 {
+		if e.Capabilities != nil {
 			err = errors.ReadOnlyField("capabilities")
 		}
 	}
@@ -329,14 +378,10 @@ func (e *Experiment) Normalize() {
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
 
-	if len(e.Capabilities) > 0 {
-		e.Capabilities = slices.DeleteFunc(e.Capabilities, func(c *ExperimentCapability) bool {
+	if e.Capabilities != nil {
+		*e.Capabilities = slices.DeleteFunc(*e.Capabilities, func(c *ExperimentCapability) bool {
 			return c.IsZero()
 		})
-
-		if len(e.Capabilities) == 0 {
-			e.Capabilities = nil
-		}
 	}
 }
 
@@ -357,7 +402,7 @@ func (e *ExperimentCapability) Validate(index int, method string) (err *errors.F
 }
 
 func (e *ExperimentCapability) IsZero() bool {
-	return e == nil || e.Type == resource.Unknown || e.ID.IsZero()
+	return e == nil || (e.Type == resource.Unknown && e.ID.IsZero())
 }
 
 //============================================================================

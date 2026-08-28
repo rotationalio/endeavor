@@ -142,6 +142,15 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return err
 		}
 
+		// If there are capabilities, reconcile them with the database.
+		if in.Capabilities != nil {
+			var capabilities models.ExperimentCapabilities
+			if capabilities, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
+				return err
+			}
+			experiment.Capabilities = &capabilities
+		}
+
 		// If the experiment is marked as ready, check if it can be run. If not,
 		// rollback the transaction and return an error. Note: readiness must be done
 		// in the database layer, not the API layer.
@@ -326,6 +335,15 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// Apply the update to the experiment in the database.
 		if err = tx.UpdateExperiment(experiment); err != nil {
 			return err
+		}
+
+		// If there are capabilities, reconcile them with the database.
+		if in.Capabilities != nil {
+			var capabilities models.ExperimentCapabilities
+			if capabilities, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
+				return err
+			}
+			experiment.Capabilities = &capabilities
 		}
 
 		// If the experiment is marked as ready, check if it can be run. If not,
@@ -538,6 +556,11 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 			if _, terr = tx.CreateExperimentTool(tool.Clone(clone.ID)); terr != nil {
 				return terr
 			}
+		}
+
+		// Load experiment capability associations
+		if terr = tx.LoadExperimentCapabilities(clone); terr != nil {
+			return terr
 		}
 
 		return nil
