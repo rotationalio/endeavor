@@ -37,7 +37,7 @@ type Media struct {
 	Name          string            `form:"name" json:"name"`
 	Description   string            `form:"description" json:"description,omitzero"`
 	ContentType   media.Type        `form:"content_type" json:"content_type"`
-	InputModality modality.Modality `form:"input_modality" json:"input_modality,omitzero"`
+	Modality      modality.Modality `form:"modality" json:"modality,omitzero"`
 	FileSize      *int64            `form:"file_size" json:"file_size,omitempty"`
 	Checksum      string            `form:"checksum" json:"checksum"`
 	CreatedBy     ulid.ULID         `form:"created_by" json:"created_by,omitzero"`
@@ -79,9 +79,9 @@ type MediaListQuery struct {
 // MediaSearchQuery extends a MediaListQuery with a text search query.
 type MediaSearchQuery struct {
 	MediaListQuery
-	InputModality modality.Modality `form:"input_modality" json:"input_modality,omitempty"`
-	Unknown       *bool             `form:"unknown" json:"unknown,omitempty"`
-	Query         string            `form:"query" json:"query,omitempty"`
+	Modality modality.Modality `form:"modality" json:"modality,omitempty"`
+	Unknown  *bool             `form:"unknown" json:"unknown,omitempty"`
+	Query    string            `form:"query" json:"query,omitempty"`
 }
 
 //=============================================================================
@@ -102,7 +102,7 @@ func NewMedia(m *models.Media, baseURL *url.URL) *Media {
 		Name:          m.Name,
 		Description:   stringValue(m.Description),
 		ContentType:   m.ContentType,
-		InputModality: m.InputModality,
+		Modality:      m.Modality,
 		FileSize:      &m.FileSize,
 		Checksum:      hex.EncodeToString(m.Checksum),
 		CreatedBy:     ulidValue(m.CreatedBy),
@@ -185,7 +185,7 @@ func (m *Media) Model() (out *models.Media, err error) {
 		Name:          m.Name,
 		Description:   sql.NullString{String: m.Description, Valid: m.Description != ""},
 		ContentType:   m.ContentType,
-		InputModality: m.InputModality,
+		Modality:      m.Modality,
 		CreatedBy:     nullULID(m.CreatedBy),
 		ConvertedFrom: nullULID(m.ConvertedFrom),
 	}
@@ -241,5 +241,5 @@ func (m *Media) Validate(method string, id ulid.ULID) (err error) {
 
 // IsZero returns true if the media is zero.
 func (m *Media) IsZero() bool {
-	return m == nil || (m.ID.IsZero() && m.Name == "" && m.Description == "" && m.ContentType == "" && m.InputModality.IsZero() && m.FileSize == nil && m.Checksum == "" && m.CreatedBy.IsZero() && m.ConvertedFrom.IsZero() && m.Created.IsZero() && m.Modified.IsZero())
+	return m == nil || (m.ID.IsZero() && m.Name == "" && m.Description == "" && m.ContentType == "" && m.Modality.IsZero() && m.FileSize == nil && m.Checksum == "" && m.CreatedBy.IsZero() && m.ConvertedFrom.IsZero() && m.Created.IsZero() && m.Modified.IsZero())
 }

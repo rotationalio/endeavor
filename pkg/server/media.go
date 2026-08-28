@@ -160,7 +160,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 			media.ContentType = hmedia.TypeByExtension(in.File.Filename)
 		}
 	}
-	media.InputModality = media.ContentType.Modality()
+	media.Modality = media.ContentType.Modality()
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
@@ -347,8 +347,8 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	if in.ContentType != "" {
 		queryFilter.And("content_type", filter.Eq, in.ContentType)
 	}
-	if !in.InputModality.IsZero() {
-		queryFilter.And(fmt.Sprintf("input_modality %s %d", filter.BitAnd, in.InputModality), filter.Eq, in.InputModality)
+	if !in.Modality.IsZero() {
+		queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Eq, in.Modality)
 	}
 	if in.Unknown != nil && *in.Unknown {
 		queryFilter.And("content_type", filter.Eq, hmedia.UnknownMediaType)

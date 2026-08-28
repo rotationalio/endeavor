@@ -19,7 +19,7 @@ type Media struct {
 	Description   sql.NullString    // Optional description for the file
 	URI           string            // Location where this file is stored
 	ContentType   media.Type        // MIME type; defaults to 'application/octet-stream'
-	InputModality modality.Modality // Input modality derived from the content type
+	Modality      modality.Modality // Modality derived from the content type
 	FileSize      int64             // Size of the file in bytes
 	Checksum      []byte            // Cryptographic checksum of the file data
 	GeneratedBy   sql.NullString    // Optional identifier for the generator; not a foreign key to the models table
@@ -42,7 +42,7 @@ var mediaFields = [13]string{
 	"description",
 	"uri",
 	"content_type",
-	"input_modality",
+	"modality",
 	"file_size",
 	"checksum",
 	"generated_by",
@@ -59,7 +59,7 @@ func (m *Media) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&m.Description,
 		&m.URI,
 		&m.ContentType,
-		&m.InputModality,
+		&m.Modality,
 		&m.FileSize,
 		&m.Checksum,
 		&m.GeneratedBy,
@@ -81,7 +81,7 @@ func (m *Media) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "name", Value: m.Name},
 			{Name: "description", Value: m.Description},
 			{Name: "content_type", Value: m.ContentType},
-			{Name: "input_modality", Value: m.InputModality},
+			{Name: "modality", Value: m.Modality},
 			{Name: "generated_by", Value: m.GeneratedBy},
 			{Name: "modified", Value: m.Modified},
 			{Name: "id", Value: m.ID},
@@ -93,7 +93,7 @@ func (m *Media) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "description", Value: m.Description},
 			{Name: "uri", Value: m.URI},
 			{Name: "content_type", Value: m.ContentType},
-			{Name: "input_modality", Value: m.InputModality},
+			{Name: "modality", Value: m.Modality},
 			{Name: "file_size", Value: m.FileSize},
 			{Name: "checksum", Value: m.Checksum},
 			{Name: "generated_by", Value: m.GeneratedBy},
@@ -149,7 +149,7 @@ func (m *Media) Compare(other *Media) int {
 	if c := media.Compare(m.ContentType, other.ContentType); c != 0 {
 		return c
 	}
-	if c := CompareInt64(int64(m.InputModality), int64(other.InputModality)); c != 0 {
+	if c := CompareInt64(int64(m.Modality), int64(other.Modality)); c != 0 {
 		return c
 	}
 	if c := CompareInt64(m.FileSize, other.FileSize); c != 0 {

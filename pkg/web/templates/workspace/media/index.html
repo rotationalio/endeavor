@@ -11,19 +11,19 @@
 <p class="fs-4 text-muted">Upload and manage media used across your agents</p>
 <div class="row">
   <div class="col-12">
-    <label for="media-type-filters" class="form-label">Sort media by input modality</label>
+    <label for="media-type-filters" class="form-label">Sort media by modality</label>
     <div id="media-type-filters" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters"
       hx-target="#media-list" hx-swap="innerHTML">
       <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search">All</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=text">Text</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=image">Image</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=audio">Audio</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=video">Video</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=document">Document</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=spatial">Spatial</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=timeseries">Time Series</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=robotic">Robotic</button>
-      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?input_modality=genomic">Genomic</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=text">Text</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=image">Image</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=audio">Audio</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=video">Video</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=document">Document</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=spatial">Spatial</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=timeseries">Time Series</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=robotic">Robotic</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=genomic">Genomic</button>
       <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?unknown=true">Unknown</button>
     </div>
     <div class="card">
