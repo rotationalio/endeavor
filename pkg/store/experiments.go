@@ -32,9 +32,7 @@ import (
 const (
 	experimentTable     = "experiments"
 	experimentExistsSQL = "SELECT id FROM experiments WHERE %s = :%s"
-)
 
-var (
 	nonDeployedExperimentsSQL = `
 		SELECT *
 		FROM experiments e
@@ -76,9 +74,6 @@ var (
 			WHERE experiment_id = :experiment_id
 		) AS capabilities
 		ORDER BY capability_order, capability_id`
-
-	experimentCapabilityValidationSQL      = "SELECT %s"
-	experimentCapabilityValidationCountSQL = "(SELECT COUNT(*) FROM %s WHERE id IN (%s)) AS %s"
 )
 
 // --- Txn Methods ---
@@ -669,7 +664,7 @@ func (tx *Txn) validateExperimentCapabilityReferences(desiredByType map[resource
 			placeholders = append(placeholders, "NULL")
 		}
 		validationCounts = append(validationCounts, fmt.Sprintf(
-			experimentCapabilityValidationCountSQL,
+			"(SELECT COUNT(*) FROM %s WHERE id IN (%s)) AS %s",
 			capabilityTable.resourceTable,
 			strings.Join(placeholders, ", "),
 			capabilityTable.kind,
@@ -677,7 +672,7 @@ func (tx *Txn) validateExperimentCapabilityReferences(desiredByType map[resource
 	}
 
 	// Prepare the query and scnner args, then query the database.
-	query := fmt.Sprintf(experimentCapabilityValidationSQL, strings.Join(validationCounts, ", "))
+	query := fmt.Sprintf("SELECT %s", strings.Join(validationCounts, ", "))
 	found := make([]int64, len(experimentCapabilityTables))
 	scanArgs := make([]any, len(found))
 	for i := range found {
