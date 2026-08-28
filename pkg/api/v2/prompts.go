@@ -2,9 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
 
+	"github.com/pkoukk/tiktoken-go"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
@@ -23,6 +25,7 @@ type Prompt struct {
 }
 
 type RenderedPrompt struct {
+	Tokens   int         `json:"tokens"`   // The number of tokens in the rendered prompt.
 	Messages []Message   `json:"messages"` // The rendered messages from the prompts.
 	Renderer render.Type `json:"renderer"` // The renderer type used to render the prompts.
 }
@@ -32,8 +35,31 @@ type Message struct {
 	Content string       `json:"content"` // The rendered content of the message.
 }
 
-func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) *RenderedPrompt {
+func TokenCount(text string) (int, error) {
+	const (
+		encoding = "o200k_base"
+	)
+	tke, err := tiktoken.GetEncoding(encoding)
+	if err != nil {
+		return -1, fmt.Errorf("get %s encoding: %w", encoding, err)
+	}
+
+	tokens := tke.Encode(text, nil, nil)
+	return len(tokens), nil
+}
+
+func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) (*RenderedPrompt, error) {
+	text := ""
+	for _, msg := range msgs {
+		text += " " + msg.Content
+	}
+
+	tokenCount, err := TokenCount(text)
+	if err != nil {
+		return nil, fmt.Errorf("token count: %w", err)
+	}
 	out := &RenderedPrompt{
+		Tokens:   tokenCount,
 		Messages: make([]Message, len(msgs)),
 		Renderer: renderer,
 	}
@@ -44,7 +70,7 @@ func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) *RenderedPr
 			Content: msgs[i].Content,
 		}
 	}
-	return out
+	return out, nil
 }
 
 func (p *Prompt) IsZero() bool {

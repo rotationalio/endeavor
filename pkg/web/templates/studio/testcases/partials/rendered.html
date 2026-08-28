@@ -1,5 +1,5 @@
 {{ with .RenderedPrompt }}
-<h4 class="h6 mb-3">Rendered Prompt</h4>
+<h4 class="h6 mb-3">Rendered Prompt (Estimated Tokens: {{if gt .Tokens -1}}{{ .Tokens }}{{else}}&mdash;{{end}})</h4>
 {{ range .Messages }}
 <div class="">
     <div class="d-flex align-items-center gap-1 mb-1">

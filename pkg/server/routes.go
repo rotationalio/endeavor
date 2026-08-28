@@ -572,6 +572,8 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
 			testcases.POST("/:id/render", Handler("api.v2.promptRenderTestCase", s.PromptRenderTestCase))
 
+			testcases.GET("/token-count", Handler("api.v2.promptTokenCount", s.PromptTokenCount))
+
 			testcases.POST("/download", Handler("api.v2.downloadTestCases", s.DownloadTestCases))
 			testcases.POST("/upload", Handler("api.v2.uploadTestCases", s.UploadTestCases))
 

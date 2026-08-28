@@ -14,13 +14,18 @@
   <div class="mb-4">
     <div class="mb-2 d-flex align-items-center gap-1">
       <label for="context" class="mb-0 form-label fw-semibold input-label">
-        Input Context
+        Input Context (Estimated Tokens: <span id="context-tokens">0</span>)
       </label>
       <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top"
         title="Enter a single test case you expect the agent to handle."></i>
     </div>
     <!-- TODO: Add syntax highlighting -->
     <textarea id="context" name="context" class="form-control input-box" rows="3"
+      hx-get="/v2/testcases/token-count"
+      hx-vals='js:{"text": document.getElementById("context").value}'
+      hx-trigger="input changed"
+      hx-target="#context-tokens"
+      hx-swap="innerHTML"
       placeholder="{ &#34;question&#34;: &#34;What is the company&#39;s remote work policy?&#34; }"></textarea>
     <p class="error text-danger mt-1" data-error></p>
   </div>
