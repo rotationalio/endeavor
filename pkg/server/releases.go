@@ -15,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
@@ -371,7 +372,9 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 				return nil
 			}
 		}
-		out.Experiments = append([]*api.Experiment{api.NewExperiment(selected)}, out.Experiments...)
+		if selected.Status != enum.ExperimentStatusDraft {
+			out.Experiments = append([]*api.Experiment{api.NewExperiment(selected)}, out.Experiments...)
+		}
 		return nil
 	}); err != nil {
 		return err.(*errors.HTTPError)
