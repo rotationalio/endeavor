@@ -92,6 +92,9 @@ func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *
 		out.NextID = next.ID
 	}
 
+	// Add attachments to the generation
+	out.Attachments = api.NewAttachments(generation, s.URL())
+
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
