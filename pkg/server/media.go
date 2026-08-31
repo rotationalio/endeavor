@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -149,7 +150,17 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	media.FileSize = in.File.Size
 	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
 		media.ContentType = hmedia.DetectType(fileHead.Bytes())
+		// Normalize detected content types by removing optional parameters before deriving the media modality.
+		// Ex. `text/plain; charset=utf-8` -> `text/plain`
+		if detected, parseErr := hmedia.Parse(media.ContentType.String()); parseErr == nil {
+			media.ContentType = detected.Type
+		}
+		// Certain media types such as MP4 and STL show up as Application rather than Video and Model respectively
+		if media.ContentType == hmedia.ApplicationOctetStream {
+			media.ContentType = hmedia.TypeByExtension(in.File.Filename)
+		}
 	}
+	media.Modality = media.ContentType.Modality()
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
@@ -335,6 +346,12 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	queryFilter = in.Filter(DefaultListOrder)
 	if in.ContentType != "" {
 		queryFilter.And("content_type", filter.Eq, in.ContentType)
+	}
+	if !in.Modality.IsZero() {
+		queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Eq, in.Modality)
+	}
+	if in.Unknown != nil && *in.Unknown {
+		queryFilter.And("content_type", filter.Eq, hmedia.UnknownMediaType)
 	}
 	if !in.CreatedBy.IsZero() {
 		queryFilter.And("created_by", filter.Eq, in.CreatedBy)

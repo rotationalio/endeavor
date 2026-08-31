@@ -254,6 +254,8 @@
                         <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
                           User Prompt<span class="text-danger ms-1">*</span>
                         </label>
+                        <i class="fas fa-circle-info ms-1" data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="Use `&#123;&#123; .context &#125;&#125;` to insert the test case if the selected input context type is text/plain or text/markdown. When the selected input context type is application/json data, use `&#123;&#123; .key &#125;&#125;` to insert a specific value, such as `&#123;&#123; .question &#125;&#125;` to insert the value of the question key."></i>
                         <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="3"
                           required>{{ $userPrompt }}</textarea>
                         <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">

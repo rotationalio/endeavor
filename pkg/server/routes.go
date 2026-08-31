@@ -331,6 +331,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
 			experiments.PATCH("/:id", Handler("api.v2.patchExperiment", s.UpdateExperiment))
+			experiments.PUT("/:id/capabilities", Handler("api.v2.updateExperimentCapabilities", s.UpdateExperimentCapabilities))
 			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
 			experiments.GET("/:id/edit", Handler("api.v2.editExperimentForm", s.RetrieveExperiment(experimentEditTemplate)))
 			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))

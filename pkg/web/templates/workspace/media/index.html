@@ -11,18 +11,23 @@
 <p class="fs-4 text-muted">Upload and manage media used across your agents</p>
 <div class="row">
   <div class="col-12">
-    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters">
-      <button type="button" class="btn btn-outline-secondary">All</button>
-      <button type="button" class="btn btn-outline-secondary">Code</button>
-      <button type="button" class="btn btn-outline-secondary">Spreadsheet</button>
-      <button type="button" class="btn btn-outline-secondary">Image</button>
-      <button type="button" class="btn btn-outline-secondary">Document</button>
-      <button type="button" class="btn btn-outline-secondary">Audio</button>
-      <button type="button" class="btn btn-outline-secondary">Video</button>
-      <button type="button" class="btn btn-outline-secondary">Archive</button>
+    <label for="media-type-filters" class="form-label">Sort media by modality</label>
+    <div id="media-type-filters" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Media type filters"
+      hx-target="#media-list" hx-swap="innerHTML">
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search">All</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=text">Text</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=image">Image</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=audio">Audio</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=video">Video</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=document">Document</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=spatial">Spatial</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=timeseries">Time Series</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=robotic">Robotic</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?modality=genomic">Genomic</button>
+      <button type="button" class="btn btn-outline-secondary" hx-get="/v2/media/search?unknown=true">Unknown</button>
     </div>
     <div class="card">
-      <div id="media-list" class="card-body" hx-get="/v2/media"
+      <div id="media-list" class="card-body" hx-get="/v2/media/search"
         hx-trigger="load, media-created from:body, media-updated from:body, media-deleted from:body">
         <div class="d-flex justify-content-center">
           <div class="spinner-border text-primary" role="status">
