@@ -3,6 +3,7 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -29,6 +30,7 @@ type Model struct {
 	Slug           string            `json:"slug,omitzero"`
 	Description    string            `json:"description,omitzero"`
 	Links          NestedJSON        `json:"links,omitempty"`
+	HuggingFaceURL *string           `json:"hugging_face_url,omitempty"`
 	Author         string            `json:"author,omitzero"`
 	Published      time.Time         `json:"published,omitzero"`
 	LicenseID      ulid.ULID         `json:"license_id,omitzero"`
@@ -206,6 +208,7 @@ func NewModel(m *models.Model) *Model {
 		Slug:           m.Slug,
 		Description:    stringValue(m.Description),
 		Links:          jsonValue(m.Links),
+		HuggingFaceURL: huggingFaceURL(jsonValue(m.Links)),
 		Author:         stringValue(m.Author),
 		Published:      m.Published.Time(),
 		LicenseID:      ulidValue(m.LicenseID),
@@ -231,6 +234,28 @@ func NewModel(m *models.Model) *Model {
 	}
 
 	return out
+}
+
+// huggingFaceURL returns the Hugging Face link from the provider catalog links.
+func huggingFaceURL(links NestedJSON) *string {
+	if links.IsZero() {
+		return nil
+	}
+
+	var values []struct {
+		Tag string `json:"tag"`
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(links, &values); err != nil {
+		return nil
+	}
+
+	for _, link := range values {
+		if link.Tag == "hugging_face" && link.URL != "" {
+			return &link.URL
+		}
+	}
+	return nil
 }
 
 // NewModelList builds a paginated model list response.
