@@ -64,13 +64,23 @@ func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *er
 		return herr
 	}
 
+	// Prefer an explicit integration_id; otherwise restore from the experiment's saved tools.
 	selectedIntegrationID, err := ulid.Parse(c.Query("integration_id"))
 	if err != nil {
 		selectedIntegrationID = ulid.ULID{}
 	}
 
+	experimentID, expErr := ulid.Parse(c.Query("experiment_id"))
+	if expErr != nil {
+		experimentID = ulid.ULID{}
+	}
+	if selectedIntegrationID.IsZero() && !experimentID.IsZero() {
+		selectedIntegrationID = s.integrationIDForExperiment(ctx, experimentID)
+	}
+
 	data := scene.New(c).WithAPIData(out)
 	data["SelectedIntegrationID"] = selectedIntegrationID
+	data["ExperimentID"] = experimentID
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -79,6 +89,21 @@ func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *er
 		HTMLData: data,
 	})
 	return nil
+}
+
+// integrationIDForExperiment returns the integration that owns the experiment's first
+// saved tool, or a zero ULID when none are selected.
+func (s *Server) integrationIDForExperiment(ctx context.Context, experimentID ulid.ULID) ulid.ULID {
+	toolRows, err := s.store.ListExperimentTools(ctx, filter.Where("experiment_id", filter.Eq, experimentID))
+	if err != nil || len(toolRows) == 0 {
+		return ulid.ULID{}
+	}
+
+	tool, err := s.store.RetrieveMCPTool(ctx, toolRows[0].ToolID)
+	if err != nil {
+		return ulid.ULID{}
+	}
+	return tool.IntegrationID
 }
 
 func (s *Server) fetchIntegrationList(ctx context.Context, c *gin.Context) (out *api.IntegrationList, _ *errors.HTTPError) {

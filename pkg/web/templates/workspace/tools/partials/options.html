@@ -7,6 +7,7 @@
   for partials/card.html and places that card in #integrationCardList.
 */}}
 {{ $selectedIntegrationID := .SelectedIntegrationID }}
+{{ $experimentID := .ExperimentID }}
 
 {{ with .IntegrationList }}
 {{ if .Integrations }}
@@ -17,6 +18,7 @@
   {{/* The selected integration controls which tools appear in the card below. */}}
   <select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
     data-placeholder="Select an MCP Server" hx-get="/v2/integrations/card" hx-trigger="change"
+    {{ if not $experimentID.IsZero }}hx-vals='{"experiment_id": "{{ $experimentID }}"}'{{ end }}
     hx-target="#integrationCardList" hx-swap="innerHTML transition:true" data-omit-empty>
     <option value="">Select an MCP Server</option>
     {{ range .Integrations }}
@@ -26,6 +28,12 @@
     {{ end }}
   </select>
 </div>
+{{/* Restore tools card only when a real integration was resolved (zero ULIDs are truthy in templates). */}}
+{{ if and (not $selectedIntegrationID.IsZero) (not $experimentID.IsZero) }}
+<div class="d-none"
+  hx-get="/v2/integrations/card?available_capabilities.integration={{ $selectedIntegrationID }}&experiment_id={{ $experimentID }}"
+  hx-trigger="load once" hx-target="#integrationCardList" hx-swap="innerHTML transition:true"></div>
+{{ end }}
 {{ else }}
 {{/* Tell the user to create an integration before using this selector. */}}
 <div class="mb-3">

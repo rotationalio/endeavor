@@ -1,13 +1,16 @@
 package api_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/ulid"
@@ -318,5 +321,62 @@ func TestExperimentCapabilities_Validate(t *testing.T) {
 			require.Nil(t, tc.Validate(i, http.MethodPatch))
 			require.Nil(t, tc.Validate(i, http.MethodPut))
 		}
+	})
+}
+
+// TestExperiment_PatchContextType verifies draft patches only change context_type when
+// the request intends to: overview/prompts omit both fields and must not wipe a saved
+// value; the model form can set it, and clear it only for non-text input modalities.
+func TestExperiment_PatchContextType(t *testing.T) {
+	t.Parallel()
+
+	saved := sql.NullString{String: "application/json", Valid: true}
+
+	t.Run("OverviewOrPromptsOmitDoesNotClear", func(t *testing.T) {
+		experiment := &models.Experiment{
+			Status:      enum.ExperimentStatusDraft,
+			ContextType: saved,
+		}
+		require.NoError(t, (&api.Experiment{
+			Name: "Updated name",
+		}).Patch(experiment))
+		require.Equal(t, saved, experiment.ContextType)
+	})
+
+	t.Run("ModelFormSetsContextType", func(t *testing.T) {
+		experiment := &models.Experiment{
+			Status:        enum.ExperimentStatusDraft,
+			ContextType:   sql.NullString{},
+			InputModality: modality.Text,
+		}
+		require.NoError(t, (&api.Experiment{
+			ContextType:   "text/plain",
+			InputModality: modality.Text,
+		}).Patch(experiment))
+		require.Equal(t, sql.NullString{String: "text/plain", Valid: true}, experiment.ContextType)
+	})
+
+	t.Run("TextModalityEmptyContextTypeDoesNotClear", func(t *testing.T) {
+		experiment := &models.Experiment{
+			Status:        enum.ExperimentStatusDraft,
+			ContextType:   saved,
+			InputModality: modality.Text,
+		}
+		require.NoError(t, (&api.Experiment{
+			InputModality: modality.Text,
+		}).Patch(experiment))
+		require.Equal(t, saved, experiment.ContextType)
+	})
+
+	t.Run("ModelFormClearsContextTypeForNonText", func(t *testing.T) {
+		experiment := &models.Experiment{
+			Status:        enum.ExperimentStatusDraft,
+			ContextType:   saved,
+			InputModality: modality.Text,
+		}
+		require.NoError(t, (&api.Experiment{
+			InputModality: modality.Image,
+		}).Patch(experiment))
+		require.Equal(t, sql.NullString{}, experiment.ContextType)
 	})
 }
