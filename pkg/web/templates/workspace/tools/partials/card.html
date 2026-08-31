@@ -37,36 +37,36 @@ server's status plus the tools that can be added to the experiment.
           <p class="text-muted">Select the tools you want to make available to your experiment</p>
         </div>
         {{/* Select-all state is calculated by the server from existing selections. */}}
-        <form hx-put="/v2/experiments/{{ $.Session.ExperimentID }}/capabilities" hx-ext="form-json" hx-swap="none"></form>
-        <div class="row g-2">
-          <div class="mb-2">
-            <input type="checkbox" id="selectAllTools" {{ if $allToolsSelected }} checked {{ end }}
-              class="allTools form-check-input">
-            <label for="selectAllTools" class="form-check-label fs-5">Select All Tools</label>
-          </div>
-          {{/* Each tool preserves its existing selection when editing an experiment. */}}
-          {{ range $index, $tool := .Tools }}
-          <div class="col-12 col-md-3">
-            <div class="form-check d-flex align-items-center gap-2">
-              {{ $isSelected := false }}
-              {{ if and $selectedTools (index $selectedTools .ID.String) }}
-              {{ $isSelected = true }}
-              {{ end }}
-              <input type="hidden" name="capabilities[{{ $index }}].type" value="integration_tool">
-              <input {{ if or $allToolsSelected $isSelected }} checked {{ end }} class="availableTool form-check-input"
-                type="checkbox" name="capabilities[{{ $index }}].id" id="tool-{{ $tool.ID }}" value="{{ $tool.ID }}">
-              <label for="tool-{{ $tool.ID }}"
-                class="form-check-label badge rounded-pill badge-subtle-secondary mt-1 fs-5" data-bs-toggle="tooltip"
-                data-bs-placement="top" title="{{ $tool.Description }}">
-                <i class="fas fa-wrench"></i> {{ $tool.Name }}
-              </label>
+        <form id="toolsForm" hx-put="/v2/experiments/{{ $.Session.ExperimentID }}/capabilities" hx-swap="none">
+          <div class="row g-2">
+            <div class="mb-2">
+              <input type="checkbox" id="selectAllTools" {{ if $allToolsSelected }} checked {{ end }}
+                class="allTools form-check-input">
+              <label for="selectAllTools" class="form-check-label fs-5">Select All Tools</label>
             </div>
+            {{/* Each tool preserves its existing selection when editing an experiment. */}}
+            {{ range .Tools }}
+            <div class="col-12 col-md-3">
+              <div class="form-check d-flex align-items-center gap-2">
+                {{ $isSelected := false }}
+                {{ if and $selectedTools (index $selectedTools .ID.String) }}
+                {{ $isSelected = true }}
+                {{ end }}
+                <input {{ if or $allToolsSelected $isSelected }} checked {{ end }}
+                  class="availableTool form-check-input" type="checkbox"
+                  id="tool-{{ .ID }}" value="{{ .ID }}" data-capability-type="integration_tool">
+                <label for="tool-{{ .ID }}"
+                  class="form-check-label badge rounded-pill badge-subtle-secondary mt-1 fs-5" data-bs-toggle="tooltip"
+                  data-bs-placement="top" title="{{ .Description }}">
+                  <i class="fas fa-wrench"></i> {{ .Name }}
+                </label>
+              </div>
+            </div>
+            {{ end }}
           </div>
-          {{ end }}
-        </div>
-        <div class="d-flex justify-content-end">
-          <button type="submit" class="btn btn-secondary">Save Tools</button>
-        </div>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-secondary">Save Tools</button>
+          </div>
         </form>
         {{ else }}
         <div class="alert alert-primary alert-outline" role="alert">
