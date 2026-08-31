@@ -139,10 +139,14 @@
         </div>
       </li>
     </ul>
-    <p class="fs-5 mb-3">
-      Estimated input tokens across this task's test cases:
-      <span id="compass-experiment-token-count-{{ $pane }}">{{ .TokenCount }}</span>
-    </p>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-center mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label">Tokens</label>
+        <div class="col-12 col-sm">
+          <span id="compass-experiment-token-count-{{ $pane }}" class="form-control-plaintext fs-5">{{ .TokenCount }}</span>
+        </div>
+      </li>
+    </ul>
   </div>
 </div>
 {{ else }}
