@@ -8,6 +8,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 )
 
+// HTMX Response Statuses
+const (
+	StatusCancelPolling = 286
+)
+
 // HTMX Request Headers
 const (
 	HXBoosted               = "HX-Boosted"                 // indicates that the request is via an element using hx-boost
