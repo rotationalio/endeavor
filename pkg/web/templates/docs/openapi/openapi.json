@@ -4926,6 +4926,7 @@
         ],
         "summary": "Update an experiment",
         "operationId": "updateV2Experiment",
+        "description": "Updates an experiment.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4946,6 +4947,7 @@
         ],
         "summary": "Partially update an experiment",
         "operationId": "patchV2Experiment",
+        "description": "Partially updates an experiment. Draft experiments support all editable fields; non-draft experiments support only mutable fields.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4969,6 +4971,56 @@
         "responses": {
           "204": {
             "$ref": "#/components/responses/NoContent"
+          }
+        }
+      }
+    },
+    "/v2/experiments/{id}/capabilities": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Experiments"
+        ],
+        "summary": "Replace experiment capabilities",
+        "operationId": "updateV2ExperimentCapabilities",
+        "description": "Replaces the complete set of MCP capabilities associated with an experiment.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "id"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "integration_prompt",
+                        "integration_resource",
+                        "integration_tool"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JSONOK"
           }
         }
       }
