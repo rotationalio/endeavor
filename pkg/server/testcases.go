@@ -905,9 +905,7 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 		return api.Error(http.StatusInternalServerError, err, "could not render prompts")
 	}
 
-	if out, err = api.NewRenderedPrompt(msgs, in.Renderer); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not create rendered prompt")
-	}
+	out = api.NewRenderedPrompt(msgs, in.Renderer)
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},

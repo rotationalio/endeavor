@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/ulid"
 )
 
@@ -31,6 +32,7 @@ type Experiment struct {
 	ModelName      string                `json:"model_name,omitzero"`
 	Renderer       render.Type           `json:"renderer"`
 	Prompts        []*Prompt             `json:"prompts"`
+	Tokens         int                   `json:"tokens"`
 	Parameters     NestedJSON            `json:"parameters"`
 	Usage          *Usage                `json:"usage,omitempty"`
 	Info           *ExperimentInfo       `json:"info,omitempty"`
@@ -85,11 +87,22 @@ func NewExperiment(e *models.Experiment) *Experiment {
 
 	// Ensure the prompts are serialized as Horizon types for the Horizon runner.
 	out.Prompts, _ = UnmarshalHorizon(e.Prompts)
+	out.Tokens, _ = experimentTokenCount(out.Prompts)
 
 	// TODO: handle m2m associations
 	// TODO: handle nested objects such as schemas
 
 	return out
+}
+
+func experimentTokenCount(prompts []*Prompt) (int, error) {
+	text := ""
+	for _, prompt := range prompts {
+		if prompt != nil {
+			text += " " + prompt.Template
+		}
+	}
+	return tokens.TokenCount(text)
 }
 
 func NewExperimentList(experiments []*models.Experiment, query *paging.PageQuery) *ExperimentList {

@@ -2,14 +2,12 @@ package api
 
 import (
 	"encoding/json"
-	"fmt"
 	"sort"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
-	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/tidal/fields"
 )
 
@@ -25,7 +23,6 @@ type Prompt struct {
 }
 
 type RenderedPrompt struct {
-	Tokens   int         `json:"tokens"`   // The number of tokens in the rendered prompt.
 	Messages []Message   `json:"messages"` // The rendered messages from the prompts.
 	Renderer render.Type `json:"renderer"` // The renderer type used to render the prompts.
 }
@@ -35,18 +32,8 @@ type Message struct {
 	Content string       `json:"content"` // The rendered content of the message.
 }
 
-func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) (*RenderedPrompt, error) {
-	text := ""
-	for _, msg := range msgs {
-		text += " " + msg.Content
-	}
-
-	tokenCount, err := tokens.TokenCount(text)
-	if err != nil {
-		return nil, fmt.Errorf("token count: %w", err)
-	}
+func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) *RenderedPrompt {
 	out := &RenderedPrompt{
-		Tokens:   tokenCount,
 		Messages: make([]Message, len(msgs)),
 		Renderer: renderer,
 	}
@@ -57,7 +44,7 @@ func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) (*RenderedP
 			Content: msgs[i].Content,
 		}
 	}
-	return out, nil
+	return out
 }
 
 func (p *Prompt) IsZero() bool {
