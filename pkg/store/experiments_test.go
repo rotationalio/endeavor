@@ -1,10 +1,14 @@
 package store_test
 
 import (
+	"fmt"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/radish/status"
@@ -315,4 +319,140 @@ func (s *storeSuite) TestEvaluationSummary() {
 	require.Len(t, summary.MetricScores[secondMetric.ID], 1)
 	require.Equal(t, int64(1), summary.MetricScores[secondMetric.ID][0].Total)
 	require.Equal(t, 0.25, summary.MetricScores[secondMetric.ID][0].RawAverage)
+}
+
+// Verifies capability associations are reconciled into a unique, complete selection.
+func (s *storeSuite) TestExperimentCapabilityReconciliation() {
+	ctx := s.Context()
+	require := s.Require()
+
+	// Set up one valid prompt, resource, and tool, along with existing
+	// associations that the reconciliation will need to replace.
+	mcpPrompt := suite.NewMCPPrompt()
+	require.NoError(s.Store.CreateMCPPrompt(ctx, mcpPrompt))
+	mcpResource := suite.NewMCPResource()
+	require.NoError(s.Store.CreateMCPResource(ctx, mcpResource))
+	mcpTool := suite.NewMCPTool()
+	require.NoError(s.Store.CreateMCPTool(ctx, mcpTool))
+
+	require.NoError(s.Store.CreateExperimentPrompt(ctx, suite.NewExperimentPrompt()))
+	require.NoError(s.Store.CreateExperimentResource(ctx, suite.NewExperimentResource()))
+	require.NoError(s.Store.CreateExperimentTool(ctx, suite.NewExperimentTool()))
+
+	desired := models.ExperimentCapabilities{
+		{Type: resource.IntegrationPrompt, ID: mcpPrompt.ID},
+		{Type: resource.IntegrationPrompt, ID: mcpPrompt.ID}, // should be de-duplicated
+		{Type: resource.IntegrationResource, ID: suite.MCPResourceID},
+		{Type: resource.IntegrationTool, ID: mcpTool.ID},
+	}
+	expected := models.ExperimentCapabilities{
+		{Type: resource.IntegrationPrompt, ID: mcpPrompt.ID},
+		{Type: resource.IntegrationResource, ID: suite.MCPResourceID},
+		{Type: resource.IntegrationTool, ID: mcpTool.ID},
+	}
+
+	// Reconcile the requested selection. The duplicate prompt checks that
+	// repeated entries are treated as one capability.
+	var canonical models.ExperimentCapabilities
+	require.NoError(s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		var err error
+		canonical, err = tx.ReconcileExperimentCapabilities(suite.ExperimentID, desired)
+		return err
+	}))
+
+	// The returned selection should contain each requested capability once.
+	require.Equal(expected, canonical)
+
+	// Reload the experiment and expect the database associations to match the
+	// same deduplicated selection.
+	experiment, err := s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	require.Equal(expected, *experiment.Capabilities)
+
+	// Reconcile an empty selection, which should remove all associations.
+	require.NoError(s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		var err error
+		canonical, err = tx.ReconcileExperimentCapabilities(suite.ExperimentID, models.ExperimentCapabilities{})
+		return err
+	}))
+
+	// Expect both the returned selection and the stored selection to be empty.
+	require.Empty(canonical)
+
+	experiment, err = s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	require.Empty(*experiment.Capabilities)
+}
+
+// Verifies invalid capability references are rejected without changing existing associations.
+func (s *storeSuite) TestExperimentCapabilityReconciliationRejectsUnknownCapability() {
+	ctx := s.Context()
+	require := s.Require()
+
+	// Keep one existing association of each supported type so each failed
+	// reconciliation can also verify that nothing was changed.
+	require.NoError(s.Store.CreateExperimentPrompt(ctx, suite.NewExperimentPrompt()))
+	require.NoError(s.Store.CreateExperimentResource(ctx, suite.NewExperimentResource()))
+	require.NoError(s.Store.CreateExperimentTool(ctx, suite.NewExperimentTool()))
+
+	promptID := ulid.MakeSecure()
+	resourceID := ulid.MakeSecure()
+	toolID := ulid.MakeSecure()
+	unsupportedID := ulid.MakeSecure()
+	tests := []struct {
+		name          string
+		capability    *models.ExperimentCapability
+		expectedError string
+	}{
+		{
+			name: "prompt",
+			capability: &models.ExperimentCapability{
+				Type: resource.IntegrationPrompt,
+				ID:   promptID,
+			},
+			expectedError: "integration_prompt: invalid experiment capability input",
+		},
+		{
+			name: "resource",
+			capability: &models.ExperimentCapability{
+				Type: resource.IntegrationResource,
+				ID:   resourceID,
+			},
+			expectedError: "integration_resource: invalid experiment capability input",
+		},
+		{
+			name: "tool",
+			capability: &models.ExperimentCapability{
+				Type: resource.IntegrationTool,
+				ID:   toolID,
+			},
+			expectedError: "integration_tool: invalid experiment capability input",
+		},
+		{
+			name: "unsupported type",
+			capability: &models.ExperimentCapability{
+				Type: resource.Generation,
+				ID:   unsupportedID,
+			},
+			expectedError: fmt.Sprintf("unsupported experiment capability type %d", resource.Generation),
+		},
+	}
+
+	for _, test := range tests {
+		s.Run(test.name, func() {
+			err := s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
+				_, err := tx.ReconcileExperimentCapabilities(suite.ExperimentID, models.ExperimentCapabilities{test.capability})
+				return err
+			})
+			require.EqualError(err, test.expectedError)
+		})
+	}
+
+	experiment, err := s.Store.RetrieveExperiment(ctx, suite.ExperimentID)
+	require.NoError(err)
+	require.Equal(models.ExperimentCapabilities{
+		{Type: resource.IntegrationPrompt, ID: suite.MCPPromptID},
+		{Type: resource.IntegrationResource, ID: suite.MCPResourceID},
+		{Type: resource.IntegrationTool, ID: suite.MCPToolID},
+	}, *experiment.Capabilities)
 }
