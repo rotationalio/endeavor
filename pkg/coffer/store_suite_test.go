@@ -96,6 +96,8 @@ func configureCofferPostgres(t *testing.T, s *cofferSuite, m tsuite.Migrations) 
 
 // runCofferSuite loads migrations, configures provider, and runs coffer suite tests.
 func runCofferSuite(t *testing.T, provider string, configure func(*testing.T, *cofferSuite, tsuite.Migrations)) {
+	conftest.LoadEnv(t)
+
 	var (
 		m   tsuite.Migrations
 		err error

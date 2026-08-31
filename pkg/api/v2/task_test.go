@@ -8,8 +8,18 @@ import (
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 )
+
+// Uses the associated Agent name when constructing the API representation.
+func TestNewTaskUsesAgentAssociation(t *testing.T) {
+	task := &models.Task{
+		Agent: &models.Agent{Name: "Test Agent"},
+	}
+	out := NewTask(task)
+	require.Equal(t, "Test Agent", out.Agent)
+}
 
 func TestTaskValidate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {

@@ -229,7 +229,11 @@ func TestExecuteTaskMissingRelease(t *testing.T) {
 		return taskID, nil
 	}
 	backend.OnRetrieveTask = func(sql.NamedArg) (*models.Task, error) {
-		return &models.Task{AgentID: agentID}, nil
+		return &models.Task{
+			AgentID: agentID,
+			Agent:   &models.Agent{BaseModel: tidal.BaseModel{ID: agentID}},
+			Info:    &models.TaskInfo{},
+		}, nil
 	}
 	backend.OnRetrieveDefaultEnvironment = func() (*models.Environment, error) {
 		environment := &models.Environment{IsDefault: true}
