@@ -906,7 +906,6 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	}
 
 	out = api.NewRenderedPrompt(msgs, in.Renderer)
-
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
