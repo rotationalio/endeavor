@@ -175,6 +175,30 @@ $(document).on("htmx:configRequest", function (evt) {
       $("#integrationCardList").empty();
     }
   }
+
+  // Capabilities PUT expects application/json (body set in beforeRequest).
+  if (elt.id === "toolsForm" || elt.closest?.("#toolsForm")) {
+    evt.detail.headers["Content-Type"] = "application/json";
+  }
+});
+
+// Intercept xhr.send and pass the array JSON as a root array is expected in the payload.
+$(document).on("htmx:beforeRequest", function (evt) {
+  const elt = evt.detail?.elt;
+  const form = elt?.id === "toolsForm" ? elt : elt?.closest?.("#toolsForm");
+  if (!form) return;
+
+  const capabilities = Array.from(form.querySelectorAll(".availableTool:checked")).map((cb) => ({
+    type: cb.dataset.capabilityType,
+    id: cb.value,
+  }));
+  const body = JSON.stringify(capabilities);
+
+  // Save the browser send (bound to this xhr), then replace it so HTMX's later
+  // xhr.send(...) call uses the correct body.
+  const xhr = evt.detail.xhr;
+  const send = xhr.send.bind(xhr);
+  xhr.send = () => send(body);
 });
 
 // After the form is saved, update the saved indicator.
