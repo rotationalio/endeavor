@@ -100,23 +100,36 @@ func (tx *Txn) RetrieveTask(ulidOrSlug any) (task *models.Task, err error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if b, ok := tx.Tx.(TaskStore); ok {
-		return b.RetrieveTask(arg)
+		if task, err = b.RetrieveTask(arg); err != nil {
+			return nil, err
+		}
+	} else {
+		if task, err = crud.Tasks.Retrieve(tx.Tx, arg); err != nil {
+			return nil, err
+		}
+	}
+	if task == nil {
+		return nil, tidal.ErrNotFound
 	}
 
-	// Retrieve the task first
-	if task, err = crud.Tasks.Retrieve(tx.Tx, arg); err != nil {
-		return nil, err
+	// Load associations if they were not loaded already
+
+	if task.Agent == nil {
+		if task.Agent, err = tx.RetrieveAgent(task.AgentID); err != nil {
+			return nil, err
+		}
 	}
 
-	// Retrieve the task info
-	task.Info = &models.TaskInfo{}
-	if err = task.Info.Scan(tx.QueryRow(taskInfoSQL, sql.Named("task_id", task.ID))); err != nil {
-		return nil, err
+	if task.Info == nil {
+		task.Info = &models.TaskInfo{}
+		if err = task.Info.Scan(tx.QueryRow(taskInfoSQL, sql.Named("task_id", task.ID))); err != nil {
+			return nil, err
+		}
 	}
 
-	// Retrieve the task usage
-	if task.UsageID.Valid {
+	if task.Usage == nil && task.UsageID.Valid {
 		if task.Usage, err = tx.RetrieveUsage(task.UsageID.ULID); err != nil {
 			return nil, err
 		}
