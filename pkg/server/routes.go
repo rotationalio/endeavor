@@ -288,6 +288,7 @@ func (s *Server) setupRoutes() (err error) {
 			compass.POST("/testcases/batch", Handler("api.v2.createCompassTestCases", s.CreateCompassTestCases(experimentTemplate)))
 			compass.DELETE("/testcases", Handler("api.v2.deleteCompassTestCases", s.DeleteCompassTestCases(deleteTestCaseTemplate)))
 			compass.POST("/experiments", Handler("api.v2.generateExperiments", s.GenerateExperiments(experimentListTemplate)))
+			compass.POST("/experiments/token-count", Handler("api.v2.estimateCompassExperimentTokens", s.EstimateCompassExperimentTokens))
 			compass.POST("/experiments/batch", Handler("api.v2.createCompassExperiments", s.CreateCompassExperiments))
 			compass.GET("/models/options", Handler("api.v2.listModelsOptions", s.ListModelsOptions(modelOptionsTemplate)))
 		}
