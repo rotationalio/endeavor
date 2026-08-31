@@ -672,7 +672,7 @@ func (tx *Txn) validateExperimentCapabilityReferences(desiredByType map[resource
 		))
 	}
 
-	// Prepare the query and scnner args, then query the database.
+	// Prepare the query and scanner args, then query the database.
 	query := fmt.Sprintf("SELECT %s", strings.Join(validationCounts, ", "))
 	found := make([]int64, len(experimentCapabilityTables))
 	scanArgs := make([]any, len(found))

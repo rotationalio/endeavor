@@ -625,3 +625,56 @@ func (s *Server) DeleteExperimentComment(ctx context.Context, c *gin.Context) (h
 
 	return s.deleteComment(id)(ctx, c)
 }
+
+// Updates the capabilities of an experiment, fully replacing any existing capabilities.
+func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		id           any
+		err          error
+		capabilities api.ExperimentCapabilities
+		patcher      api.Experiment
+		experiment   *models.Experiment
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = c.BindJSON(&capabilities); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse experiment capabilities")
+	}
+	patcher = api.Experiment{Capabilities: &capabilities}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		if experiment, err = tx.RetrieveExperiment(id); err != nil {
+			return err
+		}
+
+		if err = patcher.Patch(experiment); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not patch experiment capabilities")
+		}
+
+		var canonical models.ExperimentCapabilities
+		if canonical, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
+			return err
+		}
+		experiment.Capabilities = &canonical
+
+		return tx.UpdateExperiment(experiment)
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+	}
+
+	// Trigger the update event on the experiment form.
+	if htmx.TriggerUpdateEvent(c, resource.Experiment) {
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
