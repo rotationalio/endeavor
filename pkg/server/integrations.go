@@ -55,8 +55,9 @@ func (s *Server) ListIntegrations(ctx context.Context, c *gin.Context) *errors.H
 
 func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		out  *api.IntegrationList
-		herr *errors.HTTPError
+		out           *api.IntegrationList
+		herr          *errors.HTTPError
+		integrationID ulid.ULID
 	)
 
 	out, herr = s.fetchIntegrationList(ctx, c)
@@ -64,23 +65,13 @@ func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *er
 		return herr
 	}
 
-	// Prefer an explicit integration_id; otherwise restore from the experiment's saved tools.
-	selectedIntegrationID, err := ulid.Parse(c.Query("integration_id"))
-	if err != nil {
-		selectedIntegrationID = ulid.ULID{}
-	}
-
-	experimentID, expErr := ulid.Parse(c.Query("experiment_id"))
-	if expErr != nil {
-		experimentID = ulid.ULID{}
-	}
-	if selectedIntegrationID.IsZero() && !experimentID.IsZero() {
-		selectedIntegrationID = s.integrationIDForExperiment(ctx, experimentID)
+	// Get the integration that has saved tools, if they exist.
+	if session := scene.GetSession(c); session != nil && session.ExperimentID != nil {
+		integrationID = s.integrationIDForExperiment(ctx, *session.ExperimentID)
 	}
 
 	data := scene.New(c).WithAPIData(out)
-	data["SelectedIntegrationID"] = selectedIntegrationID
-	data["ExperimentID"] = experimentID
+	data["SelectedIntegrationID"] = integrationID
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -91,8 +82,7 @@ func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *er
 	return nil
 }
 
-// integrationIDForExperiment returns the integration that owns the experiment's first
-// saved tool, or a zero ULID when none are selected.
+// Get integrations saved to the experiment.
 func (s *Server) integrationIDForExperiment(ctx context.Context, experimentID ulid.ULID) ulid.ULID {
 	toolRows, err := s.store.ListExperimentTools(ctx, filter.Where("experiment_id", filter.Eq, experimentID))
 	if err != nil || len(toolRows) == 0 {
