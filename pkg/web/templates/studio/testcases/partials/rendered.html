@@ -1,5 +1,11 @@
 {{ with .RenderedPrompt }}
-<h4 class="h6 mb-3">Rendered Prompt (Estimated Tokens: {{if gt .Tokens -1}}{{ .Tokens }}{{else}}&mdash;{{end}})</h4>
+<h4 class="h6 mb-3">Rendered Prompt (Estimated Tokens:
+    <span id="rendered-prompt-tokens"
+        hx-get="/v2/experiments/token-count"
+        hx-vals='js:{"text": Array.from(document.querySelectorAll("#previewContent .llm-io"), (element) => element.textContent).join(" ")}'
+        hx-trigger="load, changed"
+        hx-target="#rendered-prompt-tokens"
+        hx-swap="innerHTML">0</span>)</h4>
 {{ range .Messages }}
 <div class="">
     <div class="d-flex align-items-center gap-1 mb-1">
