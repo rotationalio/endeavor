@@ -37,6 +37,7 @@ var (
 		SELECT *
 		FROM experiments e
 		WHERE e.task_id = :task_id
+		  AND e.status <> 'draft'
 		  AND e.id NOT IN (
 			SELECT r.experiment_id
 			FROM releases r
