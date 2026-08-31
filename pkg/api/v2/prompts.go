@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/pkoukk/tiktoken-go"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/tidal/fields"
 )
 
@@ -35,26 +35,13 @@ type Message struct {
 	Content string       `json:"content"` // The rendered content of the message.
 }
 
-func TokenCount(text string) (int, error) {
-	const (
-		encoding = "o200k_base" // Tokenizer for gpt-4o, gpt-4.1, and gpt-4.5
-	)
-	tke, err := tiktoken.GetEncoding(encoding)
-	if err != nil {
-		return -1, fmt.Errorf("get %s encoding: %w", encoding, err)
-	}
-
-	tokens := tke.Encode(text, nil, nil)
-	return len(tokens), nil
-}
-
 func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) (*RenderedPrompt, error) {
 	text := ""
 	for _, msg := range msgs {
 		text += " " + msg.Content
 	}
 
-	tokenCount, err := TokenCount(text)
+	tokenCount, err := tokens.TokenCount(text)
 	if err != nil {
 		return nil, fmt.Errorf("token count: %w", err)
 	}

@@ -90,7 +90,7 @@
           <textarea class="form-control" id="compass-experiment-system-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[0].template"
             rows="5" required
-            hx-get="/v2/testcases/token-count"
+            hx-get="/v2/experiments/token-count"
             hx-vals='js:{"text": document.getElementById("compass-experiment-system-prompt-{{ $pane }}").value}'
             hx-trigger="load, input delay:300ms"
             hx-target="#compass-experiment-system-tokens-{{ $pane }}"
@@ -110,7 +110,7 @@
           <textarea class="form-control" id="compass-experiment-user-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[1].template"
             rows="5" required
-            hx-get="/v2/testcases/token-count"
+            hx-get="/v2/experiments/token-count"
             hx-vals='js:{"text": document.getElementById("compass-experiment-user-prompt-{{ $pane }}").value}'
             hx-trigger="load, input delay:300ms"
             hx-target="#compass-experiment-user-tokens-{{ $pane }}"

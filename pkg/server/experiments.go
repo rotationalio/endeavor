@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -18,6 +19,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -563,6 +565,20 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
+}
+
+// Returns an estimated token count for the supplied text using the configured
+// tokenizer encoding.
+func (s *Server) ExperimentTokenCount(_ context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	text := c.Query("text")
+
+	tokenCount, err := tokens.TokenCount(text)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not count prompt tokens")
+	}
+
+	c.String(http.StatusOK, strconv.Itoa(tokenCount))
+	return nil
 }
 
 func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {

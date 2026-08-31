@@ -21,7 +21,7 @@
     </div>
     <!-- TODO: Add syntax highlighting -->
     <textarea id="context" name="context" class="form-control input-box" rows="3"
-      hx-get="/v2/testcases/token-count"
+      hx-get="/v2/experiments/token-count"
       hx-vals='js:{"text": document.getElementById("context").value}'
       hx-trigger="input changed"
       hx-target="#context-tokens"

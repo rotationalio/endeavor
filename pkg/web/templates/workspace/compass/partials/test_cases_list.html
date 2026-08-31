@@ -30,7 +30,7 @@
         <div class="col-12 col-sm">
           <textarea class="form-control" id="compass-tc-context-{{ $pane }}-{{ $i }}"
             name="test_cases[{{ $pane }}].test_cases[{{ $i }}].testCase" rows="5" required
-            hx-get="/v2/testcases/token-count"
+            hx-get="/v2/experiments/token-count"
             hx-vals='js:{"text": document.getElementById("compass-tc-context-{{ $pane }}-{{ $i }}").value}'
             hx-trigger="load, input"
             hx-target="#compass-tc-tokens-{{ $pane }}-{{ $i }}"

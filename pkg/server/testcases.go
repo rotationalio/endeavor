@@ -822,20 +822,6 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 // Prompt Rendering
 //============================================================================
 
-// Returns an estimated token count for the supplied text using the configured
-// tokenizer encoding.
-func (s *Server) PromptTokenCount(_ context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	text := c.Query("text")
-
-	tokenCount, err := api.TokenCount(text)
-	if err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not count prompt tokens")
-	}
-
-	c.String(http.StatusOK, strconv.Itoa(tokenCount))
-	return nil
-}
-
 // Renders a prompt with the test case as the context for testing prompt templates and
 // previewing their specific output. This endpoint selects the latest version of the
 // test case to render the prompt with. Use PromptRenderTestCaseVersion to render a

@@ -327,6 +327,7 @@ func (s *Server) setupRoutes() (err error) {
 		// TODO: add list generations endpoint for the experiment
 		experiments := v2a.Group("/experiments")
 		{
+			experiments.GET("/token-count", Handler("api.v2.experimentTokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
@@ -571,8 +572,6 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.PUT("/:id", Handler("api.v2.updateTestCase", s.UpdateTestCase))
 			testcases.DELETE("/:id", Handler("api.v2.deleteTestCase", s.DeleteTestCase))
 			testcases.POST("/:id/render", Handler("api.v2.promptRenderTestCase", s.PromptRenderTestCase))
-
-			testcases.GET("/token-count", Handler("api.v2.promptTokenCount", s.PromptTokenCount))
 
 			testcases.POST("/download", Handler("api.v2.downloadTestCases", s.DownloadTestCases))
 			testcases.POST("/upload", Handler("api.v2.uploadTestCases", s.UploadTestCases))
