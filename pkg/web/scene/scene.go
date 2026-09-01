@@ -643,6 +643,15 @@ func (s Scene) MediaThumbnail() *api.MediaThumbnail {
 	return nil
 }
 
+func (s Scene) TokenCountResult() *api.TokenCountResult {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TokenCountResult); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

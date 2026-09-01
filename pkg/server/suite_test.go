@@ -163,6 +163,7 @@ func (s *ServerTestSuite) RequestRaw(method, path, contentType string, body []by
 	req := httptest.NewRequest(method, path, bytes.NewReader(body))
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
+		s.Require().NoError(s.Srv.AddCSRFForTest(req))
 	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
@@ -185,6 +186,7 @@ func (s *ServerTestSuite) requestOpts(method, path string, body any, auth bool) 
 	req := httptest.NewRequest(method, path, reader)
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
+		s.Require().NoError(s.Srv.AddCSRFForTest(req))
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

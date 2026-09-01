@@ -202,12 +202,13 @@ func (s *ServerTestSuite) TestDeleteIntegrationRemovesOAuthGrantRetainsClient() 
 	// Request deletion of the integration.
 	req := httptest.NewRequest(http.MethodDelete, "/v2/integrations/"+integrationID.String(), nil)
 	req.Header.Set("Authorization", "Bearer "+s.Token)
+	s.Require().NoError(s.Srv.AddCSRFForTest(req))
 	req.Header.Set("HX-Request", "true")
 	req.Header.Set("HX-Current-URL", "/tools")
 	rec := httptest.NewRecorder()
 	s.Srv.HTTPHandler().ServeHTTP(rec, req)
 
-	s.Equal(http.StatusNoContent, rec.Code)
+	s.Equal(http.StatusNoContent, rec.Code, rec.Body.String())
 	s.Equal("integration-deleted", rec.Header().Get("HX-Trigger"))
 
 	// The grant should no longer be loadable by the OAuth adapter.

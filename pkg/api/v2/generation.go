@@ -3,6 +3,7 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
+	"net/url"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -29,6 +30,7 @@ type Generation struct {
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`
 	Prompt         []*Message        `json:"prompt,omitzero"`
+	Attachments    []*Media          `json:"attachments,omitempty"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	OutputText     string            `json:"output_text,omitzero"`
@@ -109,6 +111,20 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 			continue
 		}
 		out.Generations = append(out.Generations, NewGeneration(g))
+	}
+
+	return out
+}
+
+// NewAttachments builds a list of attachments for a generation API response.
+func NewAttachments(generation *models.Generation, baseURL *url.URL) []*Media {
+	if generation == nil {
+		return nil
+	}
+
+	out := make([]*Media, 0, len(generation.Attachments))
+	for _, attachment := range generation.Attachments {
+		out = append(out, NewMedia(attachment, baseURL))
 	}
 
 	return out

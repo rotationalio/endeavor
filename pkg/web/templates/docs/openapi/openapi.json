@@ -15,7 +15,7 @@
   "tags": [
     {
       "name": "Authentication",
-      "description": "Login, password reset, and account authentication proxies"
+      "description": "Login, password reset, account authentication proxies, and browser CSRF bootstrap"
     },
     {
       "name": "OAuth",
@@ -167,6 +167,32 @@
     }
   ],
   "paths": {
+    "/csrf": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Bootstrap browser CSRF cookies",
+        "description": "Issues the host-only CSRF cookies used by browser-authenticated UI requests.\nProgrammatic API clients should use the documented bearer authentication\nscheme instead of this endpoint.\n",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "CSRF cookies were issued or were already present",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Host-only CSRF token and HTTP-only reference cookies",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/api/{agent}/{task}": {
       "description": "Executes the latest deployed release in the configured default environment.\nThe environment and version segments are omitted. Use either slugs for both\n`agent` and `task`, or ULIDs for both; do not mix identifier forms.\n",
       "parameters": [
@@ -4926,6 +4952,7 @@
         ],
         "summary": "Update an experiment",
         "operationId": "updateV2Experiment",
+        "description": "Updates an experiment.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4946,6 +4973,7 @@
         ],
         "summary": "Partially update an experiment",
         "operationId": "patchV2Experiment",
+        "description": "Partially updates an experiment. Draft experiments support all editable fields; non-draft experiments support only mutable fields.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4969,6 +4997,56 @@
         "responses": {
           "204": {
             "$ref": "#/components/responses/NoContent"
+          }
+        }
+      }
+    },
+    "/v2/experiments/{id}/capabilities": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/resourceId"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Experiments"
+        ],
+        "summary": "Replace experiment capabilities",
+        "operationId": "updateV2ExperimentCapabilities",
+        "description": "Replaces the complete set of MCP capabilities associated with an experiment.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "id"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "integration_prompt",
+                        "integration_resource",
+                        "integration_tool"
+                      ]
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JSONOK"
           }
         }
       }
@@ -5828,7 +5906,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Quarterdeck access token (JWT) with audience configured for this Endeavor instance."
+        "description": "Quarterdeck access token (JWT) with audience configured for this Endeavor instance.\nAuthenticated state-changing requests (`POST`, `PUT`, `PATCH`, and `DELETE`)\nalso require the `X-Endeavor-CSRF-Token` header and matching CSRF cookies.\n`GET`, `HEAD`, and `OPTIONS` requests do not require the CSRF header."
       }
     },
     "parameters": {

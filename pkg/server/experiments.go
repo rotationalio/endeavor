@@ -13,11 +13,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/filter"
@@ -147,6 +150,15 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// TODO: need to handle ErrDBReference for Model slugs/IDs.
 		if _, err = tx.CreateExperiment(experiment); err != nil {
 			return err
+		}
+
+		// If there are capabilities, reconcile them with the database.
+		if in.Capabilities != nil {
+			var capabilities models.ExperimentCapabilities
+			if capabilities, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
+				return err
+			}
+			experiment.Capabilities = &capabilities
 		}
 
 		// If the experiment is marked as ready, check if it can be run. If not,
@@ -333,6 +345,15 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// Apply the update to the experiment in the database.
 		if err = tx.UpdateExperiment(experiment); err != nil {
 			return err
+		}
+
+		// If there are capabilities, reconcile them with the database.
+		if in.Capabilities != nil {
+			var capabilities models.ExperimentCapabilities
+			if capabilities, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
+				return err
+			}
+			experiment.Capabilities = &capabilities
 		}
 
 		// If the experiment is marked as ready, check if it can be run. If not,
@@ -547,6 +568,11 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 			}
 		}
 
+		// Load experiment capability associations
+		if terr = tx.LoadExperimentCapabilities(clone); terr != nil {
+			return terr
+		}
+
 		return nil
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
@@ -563,6 +589,91 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 func (s *Server) ExperimentScores(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	return api.Error(http.StatusNotImplemented, nil, "not implemented yet")
+}
+
+// ExperimentTokenCount returns the total estimated input tokens for every
+// selected test case after rendering the experiment's saved prompts.
+func (s *Server) ExperimentTokenCount(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         any
+		experiment *models.Experiment
+		testCases  []*models.ExperimentTestCase
+		versions   []*models.TestCaseVersion
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if experiment, err = tx.RetrieveExperiment(id); err != nil {
+			return err
+		}
+		if testCases, err = tx.MaterializeExperimentTestCases(filter.Where("experiment_id", filter.Eq, experiment.ID)); err != nil {
+			return err
+		}
+
+		versions = make([]*models.TestCaseVersion, 0, len(testCases))
+		for _, testCase := range testCases {
+			var version *models.TestCaseVersion
+			if version, err = tx.RetrieveTestCaseVersion(testCase.TestCaseVersionID); err != nil {
+				return err
+			}
+			versions = append(versions, version)
+		}
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	prompts, err := api.UnmarshalHorizon(experiment.Prompts)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not read experiment prompts")
+	}
+
+	renderer := experiment.Renderer
+	if renderer == render.Unknown {
+		// Draft experiments without a configured renderer use the Go templates
+		// supplied by the prompt editor.
+		renderer = render.Go
+	}
+
+	tokenCountResult := &api.TokenCountResult{}
+
+	tokenCount, err := countExperimentPromptTokens(api.HorizonPrompts(prompts, renderer), versions)
+	tokenCountResult.Count = tokenCount
+	if err != nil {
+		tokenCountResult.Error = err.Error()
+	}
+
+	c.HTML(http.StatusOK, "studio/experiments/partials/tokens.html", scene.New(c).WithAPIData(tokenCountResult))
+	return nil
+}
+
+// countExperimentPromptTokens renders prompts for each selected test case and
+// sums the token count of every rendered message.
+func countExperimentPromptTokens(prompts horizon.Prompts, versions []*models.TestCaseVersion) (total int, err error) {
+	for _, version := range versions {
+		var input *horizon.Input
+		if input, err = version.Horizon(); err != nil {
+			return 0, err
+		}
+
+		var messages []horizon.Message
+		if messages, err = horizon.Render(prompts, input.Context); err != nil {
+			return 0, err
+		}
+
+		for _, message := range messages {
+			var count int
+			if count, err = tokens.TokenCount(message.Content); err != nil {
+				return 0, err
+			}
+			total += count
+		}
+	}
+	return total, nil
 }
 
 func (s *Server) ListExperimentComments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
@@ -601,4 +712,57 @@ func (s *Server) DeleteExperimentComment(ctx context.Context, c *gin.Context) (h
 	}
 
 	return s.deleteComment(id)(ctx, c)
+}
+
+// Updates the capabilities of an experiment, fully replacing any existing capabilities.
+func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		id           any
+		err          error
+		capabilities api.ExperimentCapabilities
+		patcher      api.Experiment
+		experiment   *models.Experiment
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = c.BindJSON(&capabilities); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse experiment capabilities")
+	}
+	patcher = api.Experiment{Capabilities: &capabilities}
+
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
+		if experiment, err = tx.RetrieveExperiment(id); err != nil {
+			return err
+		}
+
+		if err = patcher.Patch(experiment); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not patch experiment capabilities")
+		}
+
+		var canonical models.ExperimentCapabilities
+		if canonical, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
+			return err
+		}
+		experiment.Capabilities = &canonical
+
+		return tx.UpdateExperiment(experiment)
+	}); err != nil {
+		switch e := err.(type) {
+		case *errors.HTTPError:
+			return e
+		default:
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+	}
+
+	// Trigger the update event on the experiment form.
+	if htmx.TriggerUpdateEvent(c, resource.Experiment) {
+		return nil
+	}
+
+	c.JSON(http.StatusNoContent, nil)
+	return nil
 }

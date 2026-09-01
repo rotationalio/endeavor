@@ -14,6 +14,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -516,6 +518,7 @@ func (s *Server) GenerateExperiments(htmlName string) HandlerFunc {
 			in     *compass.GenerateExperimentsRequest
 			err    error
 			pane   int
+			taskID ulid.ULID
 			models []*models.Model
 			out    *compass.GenerateExperimentsResponse
 		)
@@ -543,11 +546,18 @@ func (s *Server) GenerateExperiments(htmlName string) HandlerFunc {
 		if pane, err = strconv.Atoi(c.Query("pane")); err != nil {
 			return api.Error(http.StatusBadRequest, err, "pane must be a valid integer")
 		}
+		if taskID, err = ulid.Parse(c.Query("task_id")); err != nil {
+			return api.Error(http.StatusBadRequest, err, "task_id must be a valid ULID")
+		}
 
 		if out, err = s.compass.GenerateExperiments(compassRequestContext(c), in); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not generate experiments")
 		}
+		if out.TokenCount, err = s.countCompassExperimentPromptTokens(ctx, taskID, out.SystemPrompt, out.UserPrompt); err != nil {
+			return s.ReplyStoreError(err, resource.TestCase)
+		}
 
+		out.TaskID = taskID
 		out.Pane = pane
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -559,6 +569,96 @@ func (s *Server) GenerateExperiments(htmlName string) HandlerFunc {
 
 		return nil
 	}
+}
+
+// EstimateCompassExperimentTokens calculates the input-token estimate for the
+// current, unsaved Compass experiment prompts and the task's saved test cases.
+func (s *Server) EstimateCompassExperimentTokens(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	if !htmx.IsHTMXRequest(c) {
+		return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+	}
+
+	in := &compass.EstimateExperimentTokensRequest{}
+	if err := c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse Compass experiment token count request")
+	}
+	if in.TaskID.IsZero() {
+		return api.Error(http.StatusBadRequest, errors.ErrNotFound, "task_id is required")
+	}
+
+	versions, err := s.compassTaskTestCaseVersions(ctx, in.TaskID)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	prompts := horizon.Prompts{
+		{Index: 0, Role: horizon.RoleSystem, Template: in.SystemPrompt, Renderer: render.Go},
+		{Index: 1, Role: horizon.RoleUser, Template: in.UserPrompt, Renderer: render.Go},
+	}
+
+	tokenCountResult := &api.TokenCountResult{}
+
+	tokenCount, err := countExperimentPromptTokens(prompts, versions)
+	tokenCountResult.Count = tokenCount
+	if err != nil {
+		tokenCountResult.Error = err.Error()
+	}
+
+	c.HTML(http.StatusOK, "studio/experiments/partials/tokens.html", scene.New(c).WithAPIData(tokenCountResult))
+	return nil
+}
+
+// countCompassExperimentPromptTokens estimates the input tokens for a generated
+// Compass experiment against the task's current test case versions.
+func (s *Server) countCompassExperimentPromptTokens(ctx context.Context, taskID ulid.ULID, systemPrompt, userPrompt string) (count int, err error) {
+	var versions []*models.TestCaseVersion
+	if versions, err = s.compassTaskTestCaseVersions(ctx, taskID); err != nil {
+		return 0, err
+	}
+
+	prompts := horizon.Prompts{
+		{Index: 0, Role: horizon.RoleSystem, Template: systemPrompt, Renderer: render.Go},
+		{Index: 1, Role: horizon.RoleUser, Template: userPrompt, Renderer: render.Go},
+	}
+	return countExperimentPromptTokens(prompts, versions)
+}
+
+// compassTaskTestCaseVersions returns the current versions of a task's test
+// cases for Compass experiment token estimation.
+func (s *Server) compassTaskTestCaseVersions(ctx context.Context, taskID ulid.ULID) (versions []*models.TestCaseVersion, err error) {
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		var cursor tidal.Cursor[*models.TaskTestCase]
+		if cursor, err = tx.ListTaskTestCases(filter.Where("task_id", filter.Eq, taskID)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		var associations []*models.TaskTestCase
+		if associations, err = cursor.List(); err != nil {
+			return err
+		}
+
+		versions = make([]*models.TestCaseVersion, 0, len(associations))
+		for _, association := range associations {
+			var testCase *models.TestCase
+			if testCase, err = tx.RetrieveTestCase(association.TestCaseID); err != nil {
+				return err
+			}
+			if testCase.Latest == nil {
+				continue
+			}
+
+			var version *models.TestCaseVersion
+			if version, err = tx.RetrieveTestCaseVersion(testCase.Latest.ID); err != nil {
+				return err
+			}
+			versions = append(versions, version)
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	return versions, nil
 }
 
 func (s *Server) CreateCompassExperiments(ctx context.Context, c *gin.Context) *errors.HTTPError {

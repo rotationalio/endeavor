@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -11,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/ulid"
 )
 
@@ -34,10 +36,8 @@ type Experiment struct {
 	Parameters     NestedJSON            `json:"parameters"`
 	Usage          *Usage                `json:"usage,omitempty"`
 	Info           *ExperimentInfo       `json:"info,omitempty"`
-}
-
-type ExperimentInfo struct {
-	TestCaseCount int64 `json:"test_case_count"`
+	// Capabilities are replaced on PUT; nil leaves them unchanged on PATCH.
+	Capabilities *ExperimentCapabilities `json:"capabilities,omitempty"`
 }
 
 type ExperimentList struct {
@@ -47,6 +47,58 @@ type ExperimentList struct {
 
 type ExperimentListQuery struct {
 	paging.PageQuery
+}
+
+type ExperimentInfo struct {
+	TestCaseCount int64 `json:"test_case_count"`
+}
+
+// A list of references to the related capabilities.
+type ExperimentCapabilities []*ExperimentCapability
+
+// A reference to some capability provided by an integration.
+type ExperimentCapability struct {
+	Type resource.Resource `json:"type"`
+	ID   ulid.ULID         `json:"id"`
+}
+
+// Converts [Experiment.Capabilities] to a [models.ExperimentCapabilities]. Returns
+// nil if the reciever input is nil.
+func (e *ExperimentCapabilities) Model() *models.ExperimentCapabilities {
+	if e == nil {
+		return nil
+	}
+	capabilities := make(models.ExperimentCapabilities, 0, len(*e))
+	for _, capability := range *e {
+		if capability == nil {
+			continue
+		}
+		capabilities = append(capabilities, &models.ExperimentCapability{
+			Type: capability.Type,
+			ID:   capability.ID,
+		})
+	}
+	return &capabilities
+}
+
+// NewExperimentCapabilities converts model capability references to API
+// capability references.
+func NewExperimentCapabilities(capabilities *models.ExperimentCapabilities) *ExperimentCapabilities {
+	if capabilities == nil {
+		return nil
+	}
+
+	out := make(ExperimentCapabilities, 0, len(*capabilities))
+	for _, capability := range *capabilities {
+		if capability == nil {
+			continue
+		}
+		out = append(out, &ExperimentCapability{
+			Type: capability.Type,
+			ID:   capability.ID,
+		})
+	}
+	return &out
 }
 
 func NewExperiment(e *models.Experiment) *Experiment {
@@ -77,6 +129,8 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		}
 	}
 
+	out.Capabilities = NewExperimentCapabilities(e.Capabilities)
+
 	if e.Model != nil {
 		out.ModelName = e.Model.Name
 	} else {
@@ -86,8 +140,7 @@ func NewExperiment(e *models.Experiment) *Experiment {
 	// Ensure the prompts are serialized as Horizon types for the Horizon runner.
 	out.Prompts, _ = UnmarshalHorizon(e.Prompts)
 
-	// TODO: handle m2m associations
-	// TODO: handle nested objects such as schemas
+	// TODO: handle other associations as needed; see the models.Experiment TODOs
 
 	return out
 }
@@ -139,13 +192,13 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		ModelID:        nullULID(e.ModelID),
 		Renderer:       e.Renderer,
 		Parameters:     nullJSON(e.Parameters),
+		Capabilities:   e.Capabilities.Model(),
 	}
 
 	// Ensure prompts are serialized as Horizon types for the Horizon runner.
 	out.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
 
-	// TODO: handle nested objects such as schemas
-	// TODO: handle m2m associations
+	// TODO: handle other associations as needed; see the models.Experiment TODOs
 	return out, nil
 }
 
@@ -172,8 +225,12 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 			experiment.Status = e.Status
 		}
 
-		// Ensure context type can be cleared for non-text modalities.
-		experiment.ContextType = nullString(e.ContextType)
+		// Set context type if the input modality is text.
+		if e.ContextType != "" {
+			experiment.ContextType = nullString(e.ContextType)
+		} else if !e.InputModality.IsZero() && !e.InputModality.IsText() {
+			experiment.ContextType = nullString("")
+		}
 		if len(e.InputTypes) > 0 {
 			experiment.InputTypes = nullStringArray(e.InputTypes)
 		}
@@ -198,6 +255,10 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		if !e.Parameters.IsZero() {
 			experiment.Parameters = nullJSON(e.Parameters)
 		}
+	}
+
+	if e.Capabilities != nil {
+		experiment.Capabilities = e.Capabilities.Model()
 	}
 
 	return nil
@@ -258,6 +319,12 @@ func (e *Experiment) Validate(method string) (err error) {
 	if e.Usage != nil {
 		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
 	}
+	// All capabilities must be valid.
+	if e.Capabilities != nil {
+		for i, c := range *e.Capabilities {
+			err = errors.ValidationError(err, c.Validate(i, method))
+		}
+	}
 
 	return err
 }
@@ -296,6 +363,9 @@ func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStat
 		if !e.Parameters.IsZero() {
 			err = errors.ReadOnlyField("parameters")
 		}
+		if e.Capabilities != nil {
+			err = errors.ReadOnlyField("capabilities")
+		}
 	}
 
 	return err
@@ -309,6 +379,32 @@ func (e *Experiment) Normalize() {
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
 	e.Description = strings.TrimSpace(e.Description)
+
+	if e.Capabilities != nil {
+		*e.Capabilities = slices.DeleteFunc(*e.Capabilities, func(c *ExperimentCapability) bool {
+			return c.IsZero()
+		})
+	}
+}
+
+//============================================================================
+// Experiment Capability
+//============================================================================
+
+func (e *ExperimentCapability) Validate(index int, method string) (err *errors.FieldError) {
+	if e.Type != resource.IntegrationPrompt && e.Type != resource.IntegrationResource && e.Type != resource.IntegrationTool {
+		return errors.IncorrectField("type", "invalid capability type").SubfieldArray("capabilities", index)
+	}
+
+	if e.ID.IsZero() {
+		return errors.MissingField("id").SubfieldArray("capabilities", index)
+	}
+
+	return nil
+}
+
+func (e *ExperimentCapability) IsZero() bool {
+	return e == nil || (e.Type == resource.Unknown && e.ID.IsZero())
 }
 
 //============================================================================

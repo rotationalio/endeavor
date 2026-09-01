@@ -10,10 +10,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	serverhorizon "go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/gimlet/csrf"
 )
 
 //=============================================================================
@@ -54,11 +55,31 @@ func (s *Server) HTTPHandler() http.Handler {
 	return s.router
 }
 
+// AddCSRFForTest adds a valid CSRF reference cookie and header to req.
+func (s *Server) AddCSRFForTest(req *http.Request) error {
+	token, err := s.csrf.GenerateCSRFToken()
+	if err != nil {
+		return err
+	}
+
+	names := csrf.Namespace{
+		Cookie:          csrf.Cookie,
+		ReferenceCookie: csrf.ReferenceCookie,
+		Header:          csrf.Header,
+	}
+	if namespacer, ok := s.csrf.(csrf.Namespacer); ok {
+		names = namespacer.Namespace()
+	}
+	req.AddCookie(&http.Cookie{Name: names.ReferenceCookie, Value: token})
+	req.Header.Set(names.Header, token)
+	return nil
+}
+
 // NewHorizonRouteTestServer creates a minimal server for route registration tests.
 func NewHorizonRouteTestServer() *Server {
 	return &Server{
 		router:       gin.New(),
-		authenticate: func(c *gin.Context) { c.Next() },
+		authHandlers: []gin.HandlerFunc{func(c *gin.Context) { c.Next() }},
 	}
 }
 
@@ -73,12 +94,12 @@ func NewHandlerTestServer(st *store.Store) *Server {
 }
 
 // DecodeTaskInputForTest exposes task input decoding to external tests.
-func DecodeTaskInputForTest(c *gin.Context) (*horizon.Input, *endeavorerrors.HTTPError) {
+func DecodeTaskInputForTest(c *gin.Context) (*horizon.Input, *errors.HTTPError) {
 	return decodeTaskInput(c)
 }
 
 // WriteTaskResultForTest exposes task result writing to external tests.
-func WriteTaskResultForTest(c *gin.Context, result *horizon.Result) *endeavorerrors.HTTPError {
+func WriteTaskResultForTest(c *gin.Context, result *horizon.Result) *errors.HTTPError {
 	return writeTaskResult(c, result)
 }
 

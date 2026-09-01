@@ -1,0 +1,7 @@
+{{ with .TokenCountResult }}
+    {{ if .Error }}
+        <span class="text-danger">{{ .Error }}</span>
+    {{ else }}
+        <span>{{ .Count }}</span>
+    {{ end }}
+{{ end }}
