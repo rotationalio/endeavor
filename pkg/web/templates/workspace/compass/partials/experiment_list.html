@@ -88,7 +88,17 @@
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[0].renderer" value="go">
           <textarea class="form-control" id="compass-experiment-system-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[0].template"
-            rows="5" required>{{ .SystemPrompt }}</textarea>
+            rows="5" required
+            hx-post="/v2/compass/experiments/tokens"
+            hx-ext="form-json"
+            hx-vals='js:{
+              task_id: "{{ .TaskID.String }}",
+              system_prompt: document.getElementById("compass-experiment-system-prompt-{{ $pane }}").value,
+              user_prompt: document.getElementById("compass-experiment-user-prompt-{{ $pane }}").value
+            }'
+            hx-trigger="input changed delay:1200ms"
+            hx-target="#compass-experiment-token-count-{{ $pane }}"
+            hx-swap="innerHTML">{{ .SystemPrompt }}</textarea>
         </div>
       </li>
     </ul>
@@ -102,7 +112,17 @@
           <input type="hidden" name="experiments[{{ $pane }}].experiments[0].prompts[1].renderer" value="go">
           <textarea class="form-control" id="compass-experiment-user-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[1].template"
-            rows="5" required>{{ .UserPrompt }}</textarea>
+            rows="5" required
+            hx-post="/v2/compass/experiments/tokens"
+            hx-ext="form-json"
+            hx-vals='js:{
+              task_id: "{{ .TaskID.String }}",
+              system_prompt: document.getElementById("compass-experiment-system-prompt-{{ $pane }}").value,
+              user_prompt: document.getElementById("compass-experiment-user-prompt-{{ $pane }}").value
+            }'
+            hx-trigger="input changed delay:1200ms"
+            hx-target="#compass-experiment-token-count-{{ $pane }}"
+            hx-swap="innerHTML">{{ .UserPrompt }}</textarea>
         </div>
       </li>
     </ul>
@@ -116,6 +136,14 @@
           {{ if .LLMSelection.Justification }}
           <span class="d-block text-muted small mt-2">{{ .LLMSelection.Justification }}</span>
           {{ end }}
+        </div>
+      </li>
+    </ul>
+    <ul class="list-unstyled mb-0">
+      <li class="row align-items-center mb-3">
+        <label class="col-12 col-sm-3 fw-semibold col-form-label">Tokens</label>
+        <div class="col-12 col-sm">
+          <span id="compass-experiment-token-count-{{ $pane }}" class="form-control-plaintext fs-5">{{ .TokenCount }}</span>
         </div>
       </li>
     </ul>
