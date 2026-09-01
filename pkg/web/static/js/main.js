@@ -17,9 +17,9 @@ document.body.addEventListener('htmx:configRequest', (e) => {
   e.detail.headers['Accept'] = 'text/html'
 
   // Ensure that any CSRF token is included in HTMX requests.
-  const csrfToken = getCookie('csrf_token');
+  const csrfToken = getCookie('__Host-endeavor_csrf_token');
   if (csrfToken) {
-    e.detail.headers['X-CSRF-Token'] = csrfToken;
+    e.detail.headers['X-Endeavor-CSRF-Token'] = csrfToken;
   }
 });
 

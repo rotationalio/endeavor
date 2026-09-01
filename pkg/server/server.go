@@ -59,7 +59,7 @@ type Server struct {
 	sync.RWMutex
 	probez.Handler
 	auth              *quarterdeck.Quarterdeck
-	authenticate      gin.HandlerFunc
+	authHandlers      []gin.HandlerFunc
 	blobs             blobs.Store
 	compass           compass.Client
 	conf              config.Config
@@ -123,9 +123,12 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the CSRF token handler if enabled.
-	if s.csrf, err = csrf.NewTokenHandler(s.conf.CSRF.CookieTTL, "/", s.conf.CookieDomains(), s.conf.CSRF.GetSecret()); err != nil {
+	// Initialize the signed, namespaced CSRF token handler.
+	if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), "endeavor"); err != nil {
 		return nil, err
+	}
+	if signed, ok := s.csrf.(*csrf.SignedCSRFTokens); ok {
+		signed.CookieTTL = s.conf.CSRF.CookieTTL
 	}
 
 	// Initialize the background task queue. Production uses the store connection;

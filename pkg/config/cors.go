@@ -12,7 +12,7 @@ func (c Config) CORS() cors.Config {
 	return cors.Config{
 		AllowOrigins:           c.AllowOrigins,
 		AllowMethods:           []string{"GET", "HEAD", "POST", "OPTIONS"},
-		AllowHeaders:           []string{"Origin", "Content-Length", "Content-Type", "Authorization", "X-CSRF-TOKEN"},
+		AllowHeaders:           []string{"Origin", "Content-Length", "Content-Type", "Authorization", "X-Endeavor-CSRF-Token"},
 		ExposeHeaders:          []string{"Content-Length", "Access-Control-Allow-Origin", htmx.HXTrigger},
 		AllowCredentials:       true,
 		AllowWildcard:          false,
