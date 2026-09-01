@@ -218,7 +218,7 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 
 		return nil
 	}); err != nil {
-		return s.ReplyStoreError(err, resource.Evaluation)
+		return s.ReplyHTTPError(err, resource.Evaluation)
 	}
 
 	experimentList = api.NewExperimentList(experiments, nil)
