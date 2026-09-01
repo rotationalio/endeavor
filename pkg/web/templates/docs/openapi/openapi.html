@@ -186,7 +186,8 @@
           return ensureCSRF().then(function () {
             var headers = new Headers(init.headers || {});
             headers.set('Accept', 'application/json');
-            var csrfToken = getCookie('__Host-endeavor_csrf_token');
+            // TODO: set up HTTPS for local development and remove this 'endeavor_csrf_token' fallback.
+            var csrfToken = getCookie('__Host-endeavor_csrf_token') || getCookie('endeavor_csrf_token');
             if (csrfToken) {
               headers.set('X-Endeavor-CSRF-Token', csrfToken);
             }

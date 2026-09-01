@@ -2,10 +2,18 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/gimlet"
 	gimletcsrf "go.rtnl.ai/gimlet/csrf"
 )
+
+// Returns true if the origin is a local HTTP URL.
+func isLocalHTTPOrigin(origin string) bool {
+	parsed, err := url.Parse(origin)
+	return err == nil && parsed.Scheme == "http" && gimlet.IsLocalhost(parsed.Hostname())
+}
 
 // Returns middleware that lazily issues both CSRF cookies on safe requests after
 // authentication.
