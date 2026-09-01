@@ -273,7 +273,7 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 
 		return nil
 	}); err != nil {
-		return s.ReplyStoreError(err, resource.ModelUsage)
+		return s.ReplyHTTPError(err, resource.ModelUsage)
 	}
 
 	out.Usage = api.NewUsage(model.Usage)
