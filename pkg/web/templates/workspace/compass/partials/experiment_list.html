@@ -89,7 +89,7 @@
           <textarea class="form-control" id="compass-experiment-system-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[0].template"
             rows="5" required
-            hx-post="/v2/compass/experiments/token-count"
+            hx-post="/v2/compass/experiments/tokens"
             hx-ext="form-json"
             hx-vals='js:{
               task_id: "{{ .TaskID.String }}",
@@ -113,7 +113,7 @@
           <textarea class="form-control" id="compass-experiment-user-prompt-{{ $pane }}"
             name="experiments[{{ $pane }}].experiments[0].prompts[1].template"
             rows="5" required
-            hx-post="/v2/compass/experiments/token-count"
+            hx-post="/v2/compass/experiments/tokens"
             hx-ext="form-json"
             hx-vals='js:{
               task_id: "{{ .TaskID.String }}",

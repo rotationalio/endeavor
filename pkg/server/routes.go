@@ -288,7 +288,7 @@ func (s *Server) setupRoutes() (err error) {
 			compass.POST("/testcases/batch", Handler("api.v2.createCompassTestCases", s.CreateCompassTestCases(experimentTemplate)))
 			compass.DELETE("/testcases", Handler("api.v2.deleteCompassTestCases", s.DeleteCompassTestCases(deleteTestCaseTemplate)))
 			compass.POST("/experiments", Handler("api.v2.generateExperiments", s.GenerateExperiments(experimentListTemplate)))
-			compass.POST("/experiments/token-count", Handler("api.v2.estimateCompassExperimentTokens", s.EstimateCompassExperimentTokens))
+			compass.POST("/experiments/tokens", Handler("api.v2.estimateCompassExperimentTokens", s.EstimateCompassExperimentTokens))
 			compass.POST("/experiments/batch", Handler("api.v2.createCompassExperiments", s.CreateCompassExperiments))
 			compass.GET("/models/options", Handler("api.v2.listModelsOptions", s.ListModelsOptions(modelOptionsTemplate)))
 		}
@@ -328,7 +328,7 @@ func (s *Server) setupRoutes() (err error) {
 		// TODO: add list generations endpoint for the experiment
 		experiments := v2a.Group("/experiments")
 		{
-			experiments.GET("/:id/token-count", Handler("api.v2.experimentTokenCount", s.ExperimentTokenCount))
+			experiments.GET("/:id/tokens", Handler("api.v2.experimentTokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
