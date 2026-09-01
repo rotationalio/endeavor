@@ -232,7 +232,6 @@
                   <p class="card-text text-muted mb-0">
                     Estimated input tokens across selected test cases:
                     <span id="experiment-token-count"
-                      data-error-popup
                       hx-get="/v2/experiments/{{ .ID }}/tokens"
                       hx-trigger="load, experiment-updated from:body, input delay:1200ms from:#promptsForm"
                       hx-swap="innerHTML">0</span>

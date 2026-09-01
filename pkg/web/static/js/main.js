@@ -34,16 +34,6 @@ const notyf = new Notyf({
 document.body.addEventListener('htmx:responseError', (e) => {
   switch (e.detail.xhr.status) {
     case 500:
-      if (e.detail.target?.hasAttribute('data-error-popup')) {
-        try {
-          const error = JSON.parse(e.detail.xhr.responseText);
-          notyf.error(error?.error ? "Error: " + error.error : "An unknown error occurred");
-        } catch (err) {
-          console.error("Failed to parse error response:", err);
-          notyf.error("An unknown error occurred");
-        }
-        break;
-      }
       window.location.href = '/error';
       break;
     case 501:

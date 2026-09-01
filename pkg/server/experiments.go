@@ -642,7 +642,7 @@ func (s *Server) ExperimentTokenCount(ctx context.Context, c *gin.Context) (herr
 
 	tokenCount, err := countExperimentPromptTokens(api.HorizonPrompts(prompts, renderer), versions)
 	if err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not render experiment prompts")
+		return api.Error(http.StatusUnprocessableEntity, err, "could not render experiment prompts")
 	}
 
 	c.String(http.StatusOK, strconv.Itoa(tokenCount))
