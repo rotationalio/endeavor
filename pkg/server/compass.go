@@ -848,10 +848,10 @@ func compassRequestContext(c *gin.Context) context.Context {
 	ctx := c.Request.Context()
 	if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
 		if s, ok := tok.(string); ok && s != "" {
-			return compass.ContextWithBearer(ctx, s)
+			ctx = compass.ContextWithBearer(ctx, s)
 		}
 	}
-	return ctx
+	return compass.ContextWithCookies(ctx, c.Request.Cookies())
 }
 
 // cloneMetricPtrs returns a copy of the metric pointer slice so response tasks
