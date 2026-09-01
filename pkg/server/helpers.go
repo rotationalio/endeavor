@@ -78,6 +78,20 @@ func ParseIdentifier(c *gin.Context, param string) (id any, _ *errors.HTTPError)
 // APIv2 Response Helpers
 //=============================================================================
 
+// ReplyHTTPError converts a generic error to a proper HTTP error response.
+func (s *Server) ReplyHTTPError(err error, model resource.Resource) *errors.HTTPError {
+	if err == nil {
+		return nil
+	}
+
+	switch e := err.(type) {
+	case *errors.HTTPError:
+		return e
+	default:
+		return s.ReplyStoreError(err, model)
+	}
+}
+
 // ReplyValidationError writes a validation error response.
 func (s *Server) ReplyValidationError(c *gin.Context, err error) *errors.HTTPError {
 	return api.Error(http.StatusUnprocessableEntity, err, "")

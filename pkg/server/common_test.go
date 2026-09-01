@@ -4,6 +4,7 @@ package server_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"strings"
 
@@ -75,6 +76,18 @@ func (s *ServerTestSuite) TestV2Auth() {
 		"/v2/media/secure/:filename": true,
 	}
 
+	s.Run("Authenticated request bootstraps CSRF cookies", func() {
+		req := httptest.NewRequest(http.MethodGet, "/v2/agents", nil)
+		req.Header.Set("Authorization", "Bearer "+s.Token)
+		rec := httptest.NewRecorder()
+		s.Srv.HTTPHandler().ServeHTTP(rec, req)
+
+		cookies := rec.Result().Cookies()
+		s.Require().Len(cookies, 2)
+		s.Equal("__Host-endeavor_csrf_token", cookies[0].Name)
+		s.Equal("__Host-endeavor_csrf_reference_token", cookies[1].Name)
+	})
+
 	for _, route := range s.Srv.Routes() {
 		if !strings.HasPrefix(route.Path, "/v2") {
 			continue
@@ -85,8 +98,24 @@ func (s *ServerTestSuite) TestV2Auth() {
 		}
 
 		s.Run(route.Method+" "+route.Path, func() {
-			rec := s.RequestUnauth(route.Method, testRoutePath(route.Path), nil)
-			s.Equal(http.StatusUnauthorized, rec.Code)
+			s.Run("Unauthenticated", func() {
+				rec := s.RequestUnauth(route.Method, testRoutePath(route.Path), nil)
+				s.Equal(http.StatusUnauthorized, rec.Code)
+			})
+
+			if route.Method == http.MethodGet ||
+				route.Method == http.MethodHead ||
+				route.Method == http.MethodOptions {
+				return // don't check for CSRF on non-mutating requests
+			}
+
+			s.Run("CSRF", func() {
+				req := httptest.NewRequest(route.Method, testRoutePath(route.Path), nil)
+				req.Header.Set("Authorization", "Bearer "+s.Token)
+				csrfRec := httptest.NewRecorder()
+				s.Srv.HTTPHandler().ServeHTTP(csrfRec, req)
+				s.Equal(http.StatusForbidden, csrfRec.Code, "authenticated mutation must require CSRF")
+			})
 		})
 	}
 }

@@ -43,6 +43,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -104,15 +105,16 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// Instantiate authentication middleware
+	// Instantiate authentication middleware. CSRF protection is applied only
+	// after authentication. The bootstrap middleware issues tokens when the
+	// browser has none; Gimlet skips validation for safe methods.
 	var authenticate gin.HandlerFunc
 	if authenticate, err = auth.Authenticate(s.auth); err != nil {
 		return err
 	}
-	s.authenticate = authenticate // save the middleware for regenerating horizon task loader routes
-
-	// CSRF protection middleware
-	// csrf := csrf.DoubleCookie(s.csrf)
+	s.authHandlers = append(s.authHandlers, authenticate)
+	s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
+	s.authHandlers = append(s.authHandlers, csrf.DoubleCookie(s.csrf))
 
 	// NotFound and NotAllowed routes
 	s.router.NoRoute(s.NotFound)
@@ -122,6 +124,7 @@ func (s *Server) setupRoutes() (err error) {
 	s.router.GET("/not-found", s.NotFound)
 	s.router.GET("/not-allowed", s.NotAllowed)
 	s.router.GET("/error", s.InternalError)
+	s.router.GET("/csrf", s.CSRFToken)
 
 	// Static Files (if enabled)
 	if s.conf.Static.Serve {
@@ -140,7 +143,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Web UI routes (authenticated)
-	ui := s.router.Group("", authenticate)
+	ui := s.router.Group("", s.authHandlers...)
 	{
 		ui.GET("/", s.Dashboard)
 		ui.GET("/team", s.TeamPage)
@@ -269,7 +272,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Authenticated APIv2 Routes.
-	v2a := s.router.Group("/v2", authenticate)
+	v2a := s.router.Group("/v2", s.authHandlers...)
 	{
 		// TODO: update backup/restore system
 		// v2a.GET("/backup", s.FIXME)
@@ -651,7 +654,7 @@ func addNoCacheHeaders() gin.HandlerFunc {
 func (s *Server) registerHorizonRoutes() (err error) {
 	// Always register the routes so the default release executor is available
 	// even when the horizon loader is disabled.
-	horizonAPI := s.router.Group("/api", s.authenticate)
+	horizonAPI := s.router.Group("/api", s.authHandlers...)
 	{
 		// Use the body to load context.
 		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)
