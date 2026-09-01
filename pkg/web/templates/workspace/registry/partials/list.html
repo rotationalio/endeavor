@@ -28,6 +28,7 @@
                     <th scope="col">Input Modality</th>
                     <th scope="col">Output Modality</th>
                     <th scope="col">Cost/1M tokens</th>
+                    <th scope="col">Weights</th>
                 </tr>
             </thead>
             <tbody>
@@ -52,6 +53,16 @@
                     <td>
                         {{ if or (hasCost .InputCost) (hasCost .OutputCost) }}
                         <span class="text-muted small">In</span> {{ if hasCost .InputCost }}${{ formatCostPerMillion .InputCost }}{{ else }}&mdash;{{ end }} / <span class="text-muted small">Out</span> {{ if hasCost .OutputCost }}${{ formatCostPerMillion .OutputCost }}{{ else }}&mdash;{{ end }}
+                        {{ else }}&mdash;{{ end }}
+                    </td>
+                    <td>
+                        {{ if .HuggingFaceURL }}
+                        <a href="{{ .HuggingFaceURL }}/tree/main" target="_blank" rel="noopener noreferrer"
+                            class="text-decoration-none text-reset" data-bs-toggle="tooltip"
+                            data-bs-placement="top" title="View Model Weights"
+                            aria-label="View Model Weights">
+                            <i class="fas fa-weight-hanging"></i>
+                        </a>
                         {{ else }}&mdash;{{ end }}
                     </td>
                 </tr>
