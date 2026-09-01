@@ -225,8 +225,12 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 			experiment.Status = e.Status
 		}
 
-		// Ensure context type can be cleared for non-text modalities.
-		experiment.ContextType = nullString(e.ContextType)
+		// Set context type if the input modality is text.
+		if e.ContextType != "" {
+			experiment.ContextType = nullString(e.ContextType)
+		} else if !e.InputModality.IsZero() && !e.InputModality.IsText() {
+			experiment.ContextType = nullString("")
+		}
 		if len(e.InputTypes) > 0 {
 			experiment.InputTypes = nullStringArray(e.InputTypes)
 		}
