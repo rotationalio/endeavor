@@ -1,5 +1,6 @@
 -- Store the modality derived from each media content type.
 ALTER TABLE media ADD COLUMN modality SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE media ADD COLUMN thumbs_uri VARCHAR(2000) DEFAULT NULL;
 
 -- Backfill the modality for media created before the modality column existed.
 -- The values correspond to the modality bitmasks defined in horizon/modality.
