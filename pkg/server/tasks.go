@@ -346,7 +346,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 
 		return nil
 	}); err != nil {
-		return err.(*errors.HTTPError)
+		return s.ReplyHTTPError(err, resource.Task)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
