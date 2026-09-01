@@ -9,17 +9,22 @@ import { initializeTestCaseModalEvents } from "./events/testCases.js";
 import { initializeToolModalEvents } from "./events/tools.js";
 import { initializeCatalogRuleEvents } from "./events/workspace/catalogRules.js";
 import { initializeMediaModalEvents } from "./events/workspace/media.js";
-import { initializeProviderCredentialModalEvents, initializeProviderEvents } from "./events/workspace/providers.js";
+import {
+  initializeProviderCredentialModalEvents,
+  initializeProviderEvents,
+} from "./events/workspace/providers.js";
 import { bindTruncateToggles } from "./utils/text.js";
 
-document.body.addEventListener('htmx:configRequest', (e) => {
+document.body.addEventListener("htmx:configRequest", (e) => {
   // Ensure the accept type for all HTMX requests is HTML partials.
-  e.detail.headers['Accept'] = 'text/html'
+  e.detail.headers["Accept"] = "text/html";
 
   // Ensure that any CSRF token is included in HTMX requests.
-  const csrfToken = getCookie('csrf_token');
+  // TODO: set up HTTPS for local development and remove this 'endeavor_csrf_token' fallback.
+  const csrfToken =
+    getCookie("__Host-endeavor_csrf_token") || getCookie("endeavor_csrf_token");
   if (csrfToken) {
-    e.detail.headers['X-CSRF-Token'] = csrfToken;
+    e.detail.headers["X-Endeavor-CSRF-Token"] = csrfToken;
   }
 });
 
@@ -31,13 +36,13 @@ const notyf = new Notyf({
 
 // Ensure that all 500 errors redirect to the error page; otherwise display a toast
 // notification with the error message.
-document.body.addEventListener('htmx:responseError', (e) => {
+document.body.addEventListener("htmx:responseError", (e) => {
   switch (e.detail.xhr.status) {
     case 500:
-      window.location.href = '/error';
+      window.location.href = "/error";
       break;
     case 501:
-      window.location.href = '/not-allowed';
+      window.location.href = "/not-allowed";
       break;
     default:
       try {
@@ -46,32 +51,36 @@ document.body.addEventListener('htmx:responseError', (e) => {
         // For validation errors, check if there is an HTMX target element to dispatch
         // the error to, which should have a data-error attribute.
         const htmxTarget = e.detail.target;
-        const target = htmxTarget?.hasAttribute('data-error')
+        const target = htmxTarget?.hasAttribute("data-error")
           ? htmxTarget
-          : htmxTarget?.querySelector('[data-error]');
+          : htmxTarget?.querySelector("[data-error]");
 
         const status = e.detail.xhr.status;
 
-        // Set the status codes for which an inline error message should be displayed instead of a toast notification, 
+        // Set the status codes for which an inline error message should be displayed instead of a toast notification,
         // if the target element has a data-error attribute.
         const inlineErrorMessageStatus =
           status === 400 ||
           status === 422 ||
-          (status === 404 && target?.hasAttribute('data-error-404'));
+          (status === 404 && target?.hasAttribute("data-error-404"));
 
-        // If the target element has a data-error attribute and the status code is one of the inline error message status codes, 
+        // If the target element has a data-error attribute and the status code is one of the inline error message status codes,
         // display the error message inline.
         if (target && inlineErrorMessageStatus) {
-          const showClosestSelector = target.getAttribute?.('data-error-show-closest');
-          const wrapper = showClosestSelector ? target.closest?.(showClosestSelector) : null;
+          const showClosestSelector = target.getAttribute?.(
+            "data-error-show-closest",
+          );
+          const wrapper = showClosestSelector
+            ? target.closest?.(showClosestSelector)
+            : null;
           if (wrapper) {
-            wrapper.classList.remove('d-none');
+            wrapper.classList.remove("d-none");
           }
 
           // Check if the data-error-no-message attribute is present on the target element.
           // When this attribute is present, the server error message will not be displayed.
           // An error message inside the HTML template will be displayed instead.
-          if (target.hasAttribute('data-error-no-message')) {
+          if (target.hasAttribute("data-error-no-message")) {
             return;
           }
 
@@ -103,15 +112,17 @@ document.body.addEventListener('htmx:responseError', (e) => {
 });
 
 // Listen for a successful post, put, or delete request and display a toast notification.
-document.body.addEventListener('htmx:afterRequest', (e) => {
+document.body.addEventListener("htmx:afterRequest", (e) => {
   if (!e.detail.successful) {
-    return
+    return;
   }
 
   // Only skip toast if the target element (not the triggering element) has data-stayopen="true"
   // This prevents toasts for validation requests but allows them for form submissions
   const targetElement = e.detail.target;
-  const stayopen = targetElement?.hasAttribute('data-stayopen') && targetElement.getAttribute('data-stayopen') === 'true';
+  const stayopen =
+    targetElement?.hasAttribute("data-stayopen") &&
+    targetElement.getAttribute("data-stayopen") === "true";
 
   if (stayopen) {
     return;
@@ -119,21 +130,21 @@ document.body.addEventListener('htmx:afterRequest', (e) => {
 
   if (e?.detail.requestConfig.verb === "delete" && e?.detail?.successful) {
     const xhr = e.detail.xhr;
-    const triggerHeader = xhr.getResponseHeader('HX-Trigger');
+    const triggerHeader = xhr.getResponseHeader("HX-Trigger");
     notyf.success(getSuccessMessage(triggerHeader));
   }
-})
+});
 
 // Generate toast success message from the HX-Trigger header.
 function getSuccessMessage(header) {
   // Display a generic success message if the HX-Trigger header is not present.
   if (!header) {
-    return 'Success! Your changes have been saved.';
+    return "Success! Your changes have been saved.";
   }
 
   // Parse the HX-Trigger header to get the resource and action.
-  const headerArray = header.split('-');
-  const resource = headerArray.slice(0, headerArray.length - 1).join(' ');
+  const headerArray = header.split("-");
+  const resource = headerArray.slice(0, headerArray.length - 1).join(" ");
   const action = headerArray[headerArray.length - 1];
   return `Success! The ${resource} has been ${action}.`;
 }
@@ -189,10 +200,10 @@ export function formValidation(formID) {
 }
 
 export function clearFormErrors(formElement) {
-  const errorElements = formElement.querySelectorAll('[data-error]');
+  const errorElements = formElement.querySelectorAll("[data-error]");
   if (errorElements.length > 0) {
-    errorElements.forEach(el => {
-      el.innerHTML = '';
+    errorElements.forEach((el) => {
+      el.innerHTML = "";
     });
   }
 }
@@ -211,11 +222,11 @@ export function enableSelect2Validation(formSelector) {
 
 export function getCookie(name) {
   const nameEQ = name + "=";
-  const cookies = document.cookie.split(';');
+  const cookies = document.cookie.split(";");
 
   for (let cookie of cookies) {
     // Remove leading whitespace
-    while (cookie.charAt(0) === ' ') {
+    while (cookie.charAt(0) === " ") {
       cookie = cookie.substring(1);
     }
 
@@ -230,8 +241,8 @@ export function getCookie(name) {
 }
 
 // Reset a modal form if a user clicks the close button.
-$(document).on('hidden.bs.modal', '.modal', function () {
-  const $form = $(this).find('form');
+$(document).on("hidden.bs.modal", ".modal", function () {
+  const $form = $(this).find("form");
 
   if ($form.length > 0) {
     $form[0].reset();
@@ -239,8 +250,8 @@ $(document).on('hidden.bs.modal', '.modal', function () {
     // A native reset restores the underlying select value, but select2 renders from its
     // own state and only re-reads the element on change. Dispatch an event before the validation
     // reset below, since the change re-runs validation on the now empty field.
-    $form.find('select.select2').each(function () {
-      this.dispatchEvent(new Event('change', { bubbles: true }));
+    $form.find("select.select2").each(function () {
+      this.dispatchEvent(new Event("change", { bubbles: true }));
     });
 
     // Clear jQuery Validation errors.
@@ -251,9 +262,9 @@ $(document).on('hidden.bs.modal', '.modal', function () {
 
     // Clear specific error utility classes to ensure fields don't
     // remain in an invalid state.
-    $form.find('.error').removeClass('error');
-    $form.find('.is-invalid').removeClass('is-invalid');
-    $form.find('.is-valid').removeClass('is-valid');
+    $form.find(".error").removeClass("error");
+    $form.find(".is-invalid").removeClass("is-invalid");
+    $form.find(".is-valid").removeClass("is-valid");
 
     // Clear inline error messages from data-error elements.
     clearFormErrors($form[0]);

@@ -49,7 +49,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_AUTH_QUARTERDECK_URL":                       "https://auth.example.com",
 	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
 	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
-	"ENDEAVOR_CSRF_SECRET":                                "123abc",
+	"ENDEAVOR_CSRF_SECRET":                                "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
 	"ENDEAVOR_SECURE_CONTENT_TYPE_NOSNIFF":                "false",
 	"ENDEAVOR_SECURE_CROSS_ORIGIN_OPENER_POLICY":          "noopener-allow-popups",
 	"ENDEAVOR_SECURE_REFERRER_POLICY":                     "same-origin",
@@ -126,7 +126,7 @@ var validConfig = config.Config{
 	},
 	CSRF: config.CSRFConfig{
 		CookieTTL: 15 * time.Minute,
-		Secret:    "123abc",
+		Secret:    "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
 	},
 	Secure: secure.Config{
 		ContentTypeNosniff:      false,

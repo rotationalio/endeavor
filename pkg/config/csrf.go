@@ -19,8 +19,11 @@ func (c CSRFConfig) Validate() (err error) {
 	}
 
 	if c.Secret != "" {
-		if _, perr := hex.DecodeString(c.Secret); perr != nil {
+		secret, perr := hex.DecodeString(c.Secret)
+		if perr != nil {
 			err = confire.Join(err, confire.Invalid("csrf", "secret", "could not parse secret: %v", perr))
+		} else if len(secret) < 32 {
+			err = confire.Join(err, confire.Invalid("csrf", "secret", "must be at least 32 bytes long"))
 		}
 	}
 
