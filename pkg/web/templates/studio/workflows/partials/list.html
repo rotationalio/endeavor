@@ -1,66 +1,63 @@
 {{ with .WorkflowList }}
-<section>
-  <div class="card">
+<section class="card">
     <div class="card-body">
-      {{ if .Workflows }}
-        <h3 class="card-title mb-4">WORKFLOWS</h3>
-        {{ template "alert_message" dict "class" "alert-warning alert-outline" "icon" "fas fa-fw fa-shipping-fast" "msg" "Under Construction! Please refresh the page to view the updated generations status." }}
-        <table class="table">
+        {{ if .Workflows }}
+            <div class="mb-3 d-flex align-items-center justify-content-between">
+                <h2 id="workflows-table-title" class="h3">Workflow Management</h2>
+            </div>
+            <table id="workflows-table" class="table" aria-labelledby="workflows-table-title">
             <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Description</th>
-                <th scope="col">Status</th>
-                <th scope="col">Environment</th>
-                <th scope="col">Version</th>
-                <th scope="col">Created</th>
-                <th scope="col">Last Updated</th>
-                <th scope="col">Actions</th>
-              </tr>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Environment</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Created</th>
+                    <th scope="col">Last Updated</th>
+                    <th scope="col">Actions</th>
+                </tr>
             </thead>
             <tbody>
-              {{ range .Workflows }}
-              <tr>
-                <td>{{ if .Name }}<a href="/workflows/{{ .ID }}">{{ .Name }}</a>{{ else }}&mdash;{{ end }}</td>
-                <td>{{if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
-                <td>{{if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
-                <td>{{if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
-                <td>{{if .Version }}{{ .Version }}{{ else }}&mdash;{{ end }}</td>
-                <td>{{ datetime .Created }}</td>
-                <td>{{ moment .Modified }}</td>
-                <td>
-                  <div class="card-actions">
-                    <div class="dropdown position-relative">
-                      <button type="button" class="btn btn-link p-0 text-reset border-0" data-bs-toggle="dropdown" data-bs-display="static">
-                        <span class="visually-hidden">View {{ if .Title }}{{ .Title }}{{ else }}{{ .ID }}{{ end }} Actions</span>
-                        <i class="fas fa-fw fa-ellipsis-h"></i>
-                      </button>
-                      <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item" href="/workflows/{{ .ID }}">
-                          <i class="align-middle far fa-fw fa-eye"></i>
-                          <span class="align-middle">View</span>
-                        </a>
-                        <button type="button" class="dropdown-item"
-                          hx-get="/v2/workflows/{{ .ID }}/delete"
-                          data-bs-toggle="modal" data-bs-target="#deleteModal"
-                          hx-target="#deleteModalContent">
-                          <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
-                          <span class="align-middle">Delete</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-              {{ end }}
+                {{ range .Workflows }}
+                    <tr>
+                        <td>{{ if .Name }}<a href="/workflows/{{ .ID }}" class="text-decoration-none">{{ .Name }}</a>{{ else }}&mdash;{{ end }}</td>
+                        <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
+                        <td>{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</td>
+                        <td>{{ if .Environment }}{{ .Environment }}{{ else }}&mdash;{{ end }}</td>
+                        <td>{{ if .Version }}{{ .Version }}{{ else }}&mdash;{{ end }}</td>
+                        <td>{{ datetime .Created }}</td>
+                        <td>{{ moment .Modified }}</td>
+                        <td>
+                            <div class="card-actions">
+                                <div class="dropdown position-relative">
+                                    <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+                                        <span class="visually-hidden">View {{ if .Name }}{{ .Name }}{{ else }}{{ .ID }}{{ end }} Actions</span>
+                                        <i class="fas fa-fw fa-ellipsis-h"></i>
+                                    </a>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <a class="dropdown-item" href="/workflows/{{ .ID }}">
+                                            <i class="align-middle far fa-fw fa-eye"></i>
+                                            <span class="align-middle">View</span>
+                                        </a>
+                                        <button type="button" class="dropdown-item"
+                                            hx-get="/v2/workflows/{{ .ID }}/delete"
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                            hx-target="#deleteModalContent">
+                                            <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
+                                            <span class="align-middle">Delete</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                {{ end }}
             </tbody>
-        </table>
-      {{ else }}
-        {{ $emptyMsg := "There are no workflows for this experiment yet." }}
-      {{ if not .ReleaseID.IsZero }}{{ $emptyMsg = "There are no workflows for this release yet." }}{{ end }}
-        {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" $emptyMsg }}
-      {{ end }}
+            </table>
+        {{ else }}
+            {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No workflows have been created yet." }}
+        {{ end }}
     </div>
-  </div>
 </section>
 {{ end }}
