@@ -9,6 +9,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	horizoncatalog "go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -242,10 +243,7 @@ func huggingFaceURL(links NestedJSON) *string {
 		return nil
 	}
 
-	var values []struct {
-		Tag string `json:"tag"`
-		URL string `json:"url"`
-	}
+	var values horizoncatalog.Links
 	if err := json.Unmarshal(links, &values); err != nil {
 		return nil
 	}

@@ -61,8 +61,10 @@
                             </td>
                             <td>
                                 {{ if .HuggingFaceURL }}
-                                <a href="{{ .HuggingFaceURL }}" target="_blank" rel="noopener noreferrer"
-                                    class="btn btn-sm btn-outline-secondary">
+                                <a href="{{ .HuggingFaceURL }}/tree/main" target="_blank" rel="noopener noreferrer"
+                                    class="text-decoration-none text-reset" data-bs-toggle="tooltip"
+                                    data-bs-placement="top" title="View Model Weights"
+                                    aria-label="View Model Weights">
                                     <i class="fas fa-weight-hanging"></i>
                                     <span class="visually-hidden">View model weights</span>
                                 </a>
