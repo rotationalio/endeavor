@@ -595,12 +595,16 @@ func (s *Server) EstimateCompassExperimentTokens(ctx context.Context, c *gin.Con
 		{Index: 0, Role: horizon.RoleSystem, Template: in.SystemPrompt, Renderer: render.Go},
 		{Index: 1, Role: horizon.RoleUser, Template: in.UserPrompt, Renderer: render.Go},
 	}
-	count, err := countExperimentPromptTokens(prompts, versions)
+
+	tokenCountResult := &api.TokenCountResult{}
+
+	tokenCount, err := countExperimentPromptTokens(prompts, versions)
+	tokenCountResult.Count = tokenCount
 	if err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not render Compass experiment prompts")
+		tokenCountResult.Error = err.Error()
 	}
 
-	c.String(http.StatusOK, strconv.Itoa(count))
+	c.HTML(http.StatusOK, "studio/experiments/partials/tokens.html", scene.New(c).WithAPIData(tokenCountResult))
 	return nil
 }
 

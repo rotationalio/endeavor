@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -640,12 +639,15 @@ func (s *Server) ExperimentTokenCount(ctx context.Context, c *gin.Context) (herr
 		renderer = render.Go
 	}
 
+	tokenCountResult := &api.TokenCountResult{}
+
 	tokenCount, err := countExperimentPromptTokens(api.HorizonPrompts(prompts, renderer), versions)
+	tokenCountResult.Count = tokenCount
 	if err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not render experiment prompts")
+		tokenCountResult.Error = err.Error()
 	}
 
-	c.String(http.StatusOK, strconv.Itoa(tokenCount))
+	c.HTML(http.StatusOK, "studio/experiments/partials/tokens.html", scene.New(c).WithAPIData(tokenCountResult))
 	return nil
 }
 
