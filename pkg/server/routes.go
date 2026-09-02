@@ -561,6 +561,8 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
 			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
 
+			tasks.GET("/:id/comparisons", Handler("api.v2.listTaskComparisons", s.ListTaskComparisons))
+
 			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
 			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))
 			tasks.GET("/:id/releases", Handler("api.v2.listTaskReleases", s.ListTaskReleases))

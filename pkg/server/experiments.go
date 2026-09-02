@@ -30,6 +30,7 @@ import (
 const (
 	experimentsListTemplate    = "studio/experiments/partials/list.html"
 	experimentsOptionsTemplate = "studio/experiments/partials/options.html"
+	taskComparisonsTemplate    = "studio/tasks/partials/comparisons.html"
 )
 
 // Lists all experiments for the task defined by the URL path component.
@@ -93,6 +94,11 @@ func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 		})
 		return nil
 	}
+}
+
+// Lists all experiments for the task with their evaluation summaries.
+func (s *Server) ListTaskComparisons(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	return s.ListExperiments(taskComparisonsTemplate)(ctx, c)
 }
 
 // Creates a new experiment for the task defined by the URL path component.
