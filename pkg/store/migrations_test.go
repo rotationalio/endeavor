@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/sqlite"
 	tmigrations "go.rtnl.ai/tidal/migrations"
@@ -67,6 +68,8 @@ func TestStoreMigrationsSQLite(t *testing.T) {
 // TestStoreMigrationsPostgres verifies the Postgres migration manifest and applies it
 // to a new database through the store database suite.
 func TestStoreMigrationsPostgres(t *testing.T) {
+	conftest.LoadEnv(t)
+
 	m, err := postgres.LoadMigrations()
 	require.NoError(t, err)
 

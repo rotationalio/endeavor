@@ -210,10 +210,15 @@ func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data an
 
 	// Add CSRF protection if its available
 	if c.client.Jar != nil {
+		// Set cookies from the request context
+		if requestCookies, ok := cookiesFromContext(ctx); ok {
+			c.client.Jar.SetCookies(url, requestCookies)
+		}
 		cookies := c.client.Jar.Cookies(url)
+
 		for _, cookie := range cookies {
-			if cookie.Name == "csrf_token" {
-				req.Header.Add("X-CSRF-TOKEN", cookie.Value)
+			if cookie.Name == "endeavor_csrf_token" {
+				req.Header.Add("X-Endeavor-CSRF-Token", cookie.Value)
 			}
 		}
 	}
@@ -300,4 +305,24 @@ func bearerTokenFromContext(ctx context.Context) (string, bool) {
 	}
 	s, ok := ctx.Value(compassBearerContextKey{}).(string)
 	return s, ok && s != ""
+}
+
+// compassCookiesContextKey is the type for [context.Context] values produced by [ContextWithCookies].
+type compassCookiesContextKey struct{}
+
+// ContextWithCookies returns ctx with the cookies set by [SetCookies].
+func ContextWithCookies(parent context.Context, cookies []*http.Cookie) context.Context {
+	if parent == nil {
+		parent = context.Background()
+	}
+	return context.WithValue(parent, compassCookiesContextKey{}, cookies)
+}
+
+// cookiesFromContext returns the cookies set by [ContextWithCookies], if any.
+func cookiesFromContext(ctx context.Context) ([]*http.Cookie, bool) {
+	if ctx == nil {
+		return nil, false
+	}
+	cookies, ok := ctx.Value(compassCookiesContextKey{}).([]*http.Cookie)
+	return cookies, ok
 }
