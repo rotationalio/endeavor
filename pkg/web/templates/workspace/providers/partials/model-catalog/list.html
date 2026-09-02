@@ -28,6 +28,7 @@
                         <th>Context</th>
                         <th>Cost/1M tokens</th>
                         <th>API Type</th>
+                        <th>Weights</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -56,6 +57,17 @@
                             <td>
                                 {{ if .APIType }}
                                 <span class="badge bg-primary">{{ .APIType.DisplayName }}</span>
+                                {{ else }}&mdash;{{ end }}
+                            </td>
+                            <td>
+                                {{ if .HuggingFaceURL }}
+                                <a href="{{ .HuggingFaceURL }}/tree/main" target="_blank" rel="noopener noreferrer"
+                                    class="text-decoration-none text-reset" data-bs-toggle="tooltip"
+                                    data-bs-placement="top" title="View Model Weights"
+                                    aria-label="View Model Weights">
+                                    <i class="fas fa-weight-hanging"></i>
+                                    <span class="visually-hidden">View model weights</span>
+                                </a>
                                 {{ else }}&mdash;{{ end }}
                             </td>
                         </tr>
