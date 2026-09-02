@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -284,7 +283,6 @@ func (s *providerSyncer) createModel(ctx context.Context, tx *store.Txn, provide
 		return err
 	}
 	if _, err = tx.CreateModel(model); err != nil {
-		fmt.Println("error creating model", err)
 		return err
 	}
 	return syncRestrictions(ctx, tx, model, cat)
