@@ -96,6 +96,7 @@ func ConfigureSuite(t *testing.T, s *tsuite.DatabaseSuite, provider string) {
 //	})
 func RunSuites(t *testing.T, opts TestSuiteOptions, makeSuite func(provider string) suite.TestingSuite) {
 	t.Helper()
+	LoadEnv(t)
 	opts = normalizeSuiteOptions(opts)
 	for _, provider := range opts.Providers {
 		switch provider {
