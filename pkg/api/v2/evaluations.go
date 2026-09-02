@@ -338,6 +338,7 @@ type EvaluationLeaderboardEntry struct {
 	Experiment              *Experiment `json:"experiment"`
 	Score                   float64     `json:"score"`
 	BaselineComparisonScore *float64    `json:"baseline_comparison_score,omitempty"`
+	IsBaseline              bool        `json:"is_baseline"`
 	FeedbackCount           int64       `json:"feedback_count"`
 	MetricWinsCount         int64       `json:"metric_wins_count"`
 	TotalMetrics            int64       `json:"total_metrics"`

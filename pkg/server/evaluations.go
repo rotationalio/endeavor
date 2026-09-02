@@ -356,6 +356,7 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 			var baselineScore *float64
 			for _, ranking := range rankings {
 				if ranking.Experiment.ID.Equals(baseline.ID) {
+					ranking.IsBaseline = true
 					score := ranking.Score
 					baselineScore = &score
 					break
