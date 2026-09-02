@@ -377,7 +377,7 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 		}
 		return nil
 	}); err != nil {
-		return err.(*errors.HTTPError)
+		return s.ReplyHTTPError(err, resource.Release)
 	}
 
 	c.HTML(http.StatusOK, "studio/tasks/forms/deploy.html", scene.New(c).WithAPIData(out))

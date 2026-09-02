@@ -9,7 +9,7 @@ servers:
     description: Same origin as the Endeavor server
 tags:
   - name: Authentication
-    description: Login, password reset, and account authentication proxies
+    description: Login, password reset, account authentication proxies, and browser CSRF bootstrap
   - name: OAuth
     description: Durable OAuth authorization flows for supported resource owners (currently integrations)
   - name: Agents
@@ -98,6 +98,26 @@ x-tagGroups:
 security:
   - bearerAuth: []
 paths:
+  /csrf:
+    get:
+      tags:
+        - Authentication
+      summary: Bootstrap browser CSRF cookies
+      description: |
+        Issues the host-only CSRF cookies used by browser-authenticated UI requests.
+        Programmatic API clients should use the documented bearer authentication
+        scheme instead of this endpoint.
+      security: []
+      responses:
+        "204":
+          description: CSRF cookies were issued or were already present
+          headers:
+            Set-Cookie:
+              description: Host-only CSRF token and HTTP-only reference cookies
+              schema:
+                type: string
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/{agent}/{task}:
     description: |
       Executes the latest deployed release in the configured default environment.
@@ -3634,7 +3654,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Quarterdeck access token (JWT) with audience configured for this Endeavor instance.
+      description: |
+        Quarterdeck access token (JWT) with audience configured for this Endeavor instance.
+        Authenticated state-changing requests (`POST`, `PUT`, `PATCH`, and `DELETE`)
+        also require the `X-Endeavor-CSRF-Token` header and matching CSRF cookies.
+        `GET`, `HEAD`, and `OPTIONS` requests do not require the CSRF header.
   parameters:
     oauthOwnerKind:
       name: owner_kind

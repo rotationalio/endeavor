@@ -166,7 +166,17 @@ type GenerateExperimentsResponse struct {
 	SystemPrompt string       `json:"systemPrompt"`
 	UserPrompt   string       `json:"userPrompt"`
 	LLMSelection LLMSelection `json:"llmSelection"`
+	TaskID       ulid.ULID    `json:"task_id"`
+	TokenCount   int          `json:"token_count"`
 	Pane         int          `json:"pane"`
+}
+
+// EstimateExperimentTokensRequest contains the current Compass experiment
+// prompts and their task, used to calculate a live input-token estimate.
+type EstimateExperimentTokensRequest struct {
+	TaskID       ulid.ULID `json:"task_id"`
+	SystemPrompt string    `json:"system_prompt"`
+	UserPrompt   string    `json:"user_prompt"`
 }
 
 type DeleteResponse struct {

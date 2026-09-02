@@ -132,6 +132,9 @@ var (
 	ErrCannotExecuteExperiment = errors.New("missing required resources to execute experiment")
 	ErrNoReleaseID             = errors.New("a non-zero release id is required")
 
+	// Media errors
+	ErrUnsupportedMediaType = errors.New("unsupported media type")
+
 	// This shouldn't happen errors
 	ErrUnknown        = errors.New("an unknown error occurred")
 	ErrNotImplemented = errors.New("this operation is not implemented")
