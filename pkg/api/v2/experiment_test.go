@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -319,4 +321,29 @@ func TestExperimentCapabilities_Validate(t *testing.T) {
 			require.Nil(t, tc.Validate(i, http.MethodPut))
 		}
 	})
+}
+
+// Verifies Experiment list filters merge identifiers and include state and
+// lifecycle timestamp constraints.
+func TestExperimentListQueryFilterOptions(t *testing.T) {
+	after := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	before := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
+
+	query := api.ExperimentListQuery{
+		TaskIDs:        []ulid.ULID{ulid.Make(), ulid.Make()},
+		Statuses:       []enum.ExperimentStatus{enum.ExperimentStatusReview},
+		CreatedAfter:   after,
+		CreatedBefore:  before,
+		ModifiedAfter:  after,
+		ModifiedBefore: before,
+	}
+
+	clause := query.Filter("-created").Clause()
+	require.Contains(t, clause, "task_id IN")
+	require.Contains(t, clause, "status IN")
+	require.Contains(t, clause, "created >=")
+	require.Contains(t, clause, "created <=")
+	require.Contains(t, clause, "modified >=")
+	require.Contains(t, clause, "modified <=")
+	require.Len(t, query.TaskIDs, 2)
 }

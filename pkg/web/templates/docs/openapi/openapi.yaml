@@ -3163,6 +3163,42 @@ paths:
       operationId: listV2AgentTestCases
       responses:
         "200": { $ref: "#/components/responses/JSONOK" }
+  /v2/experiments/horizon/export:
+    post:
+      tags:
+        - Experiments
+      summary: Export experiments to Horizon
+      description: Exports the requested exportable experiments as a Horizon-compatible ZIP archive. The optional filename path suffix may be used to control the download filename.
+      operationId: exportV2Experiments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExperimentHorizonExport"
+      responses:
+        "200":
+          description: Horizon ZIP archive
+          headers:
+            Content-Disposition:
+              description: Archive download filename
+              schema:
+                type: string
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /v2/experiments/{id}:
     parameters:
       - $ref: "#/components/parameters/resourceId"
@@ -3931,6 +3967,17 @@ components:
     ServiceUnavailable:
       description: Required OAuth service is unavailable
   schemas:
+    ExperimentHorizonExport:
+      type: object
+      required:
+        - experiment_ids
+      properties:
+        experiment_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            description: Experiment ULID
     OAuthOwner:
       type: object
       required:

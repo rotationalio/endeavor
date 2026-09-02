@@ -2,20 +2,28 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/render"
 	"github.com/stretchr/testify/require"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/server"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
+	tstore "go.rtnl.ai/tidal/store"
+	"go.rtnl.ai/ulid"
 )
 
 // TestExperimentSchedulingTransition verifies only the initial Draft-to-Ready
@@ -107,4 +115,73 @@ func (s *ServerTestSuite) TestUpdateExperimentCapabilities() {
 	expected.Modified = after.Modified
 	require.Equal(t, expected, *after)
 
+}
+
+// Verifies experiment horizon options resolve agent filters through Tasks and
+// constrain results to exportable final states.
+func TestListExperimentHorizonOptionsAppliesFilters(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+	var received filter.ListFilter
+	backend.OnListTasks = func(filter.ListFilter) (tidal.Cursor[*models.Task], error) {
+		return tstore.Empty[*models.Task](nil), nil
+	}
+	backend.OnListExperiments = func(f filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
+		received = f
+		return tstore.Empty[*models.Experiment](nil), nil
+	}
+
+	query := url.Values{
+		"agent_ids":       []string{ulid.Make().String()},
+		"task_ids":        []string{ulid.Make().String()},
+		"status":          []string{"draft"},
+		"created_after":   []string{"2026-01-01T00:00:00Z"},
+		"modified_before": []string{"2026-02-01T00:00:00Z"},
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v2/experiments/horizon/export?"+query.Encode(), nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	ctx, engine := gin.CreateTestContext(rec)
+	engine.HTMLRender = testHTMLRender{}
+	ctx.Request = req
+
+	herr := server.NewHandlerTestServer(st).ListExperimentHorizonOptions(context.Background(), ctx)
+
+	require.Nil(t, herr)
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, received.Clause(), "task_id IN")
+	require.Contains(t, received.Clause(), "status IN")
+	require.Contains(t, received.Clause(), "created >=")
+	require.Contains(t, received.Clause(), "modified <=")
+}
+
+// Verifies an empty experiment result renders successfully without requiring
+// a second database lookup.
+func TestListExperimentHorizonOptionsEmpty(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, st.Close()) })
+	backend.OnListExperiments = func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
+		return tstore.Empty[*models.Experiment](nil), nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v2/experiments/horizon/export", nil)
+	req.Header.Set("HX-Request", "true")
+	rec := httptest.NewRecorder()
+	ctx, engine := gin.CreateTestContext(rec)
+	engine.HTMLRender = testHTMLRender{}
+	ctx.Request = req
+
+	herr := server.NewHandlerTestServer(st).ListExperimentHorizonOptions(context.Background(), ctx)
+
+	require.Nil(t, herr)
+	require.Equal(t, http.StatusOK, rec.Code)
+}
+
+type testHTMLRender struct{}
+
+func (testHTMLRender) Instance(_ string, _ any) render.Render {
+	return render.Data{ContentType: "text/html; charset=utf-8", Data: []byte("ok")}
 }
