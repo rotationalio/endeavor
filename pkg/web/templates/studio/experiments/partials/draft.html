@@ -178,9 +178,16 @@
                       hx-vals='js:{
                         input_modality:($("#input_modality").val()||[]).join("|"),
                         output_modality:($("#output_modality").val()||[]).join("|"),
+                        capabilities: (() => {
+                          const form = document.getElementById("toolsForm");
+                          if (form) {
+                            return form.querySelectorAll(".availableTool:checked").length > 0 ? "tools" : "";
+                          }
+                          return document.getElementById("model-options")?.dataset.capabilities || "{{ if .Capabilities.HasTool }}tools{{ end }}";
+                        })(),
                         selected_model_id: $("#model_id").val() || "{{ .ModelID }}"
                       }'
-                      hx-trigger="load, change from:#input_modality, change from:#output_modality" hx-swap="innerHTML" hx-target="this">
+                      hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
                     </div>
                     {{/* <div class="row">
                       <p class="form-label fw-semibold">Model Parameters</p>

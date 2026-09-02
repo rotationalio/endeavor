@@ -135,10 +135,10 @@ document.body.addEventListener("htmx:confirm", (e) => {
 
   // Validate all experiment forms to ensure error messages appear.
   EXPERIMENT_FORMS.forEach(formSelector => formValidation(formSelector));
-  
+
   // Check if all forms are valid
   const allValid = EXPERIMENT_FORMS.every(formSelector => $(formSelector).valid());
-  
+
   if (allValid) {
     // Submit the request if all forms are valid. htmx:confirm requires a manual trigger.
     e.detail.issueRequest();
@@ -215,4 +215,9 @@ $(document).on("experiment-updated", function (event) {
   formSavedIndicatorTimer = setTimeout(() => {
     elt.html(`Last saved: ${now}`);
   }, FORM_SAVED_INDICATOR_TIMEOUT_MS);
+
+  $("#model-options").attr(
+    "data-capabilities",
+    $("#toolsForm .availableTool:checked").length > 0 ? "tools" : ""
+  );
 });

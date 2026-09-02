@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
@@ -180,6 +181,7 @@ func (c *CatalogClient) ModelFromWire(wire WireModel) (catalog.Model, error) {
 		ContextSize:    contextSize(wire.ContextLength, wire.TopProvider.ContextLength),
 		Architecture:   architectureFromWire(wire.Architecture),
 		Parameters:     parametersFromWire(wire.SupportedParameters),
+		Capabilities:   wireCapabilities(wire.SupportedParameters),
 		Pricing:        pricingFromWire(wire.Pricing),
 		Limits:         limitsFromWire(wire.PerRequestLimits, wire.TopProvider),
 		Links:          c.linksFromWire(wire.Links, wire.HuggingFaceID),
@@ -316,6 +318,30 @@ func parseWireModality(value string) (modality.Modality, bool) {
 	default:
 		m, err := modality.Parse(value)
 		return m, err == nil
+	}
+}
+
+//=============================================================================
+// Capabilities conversion
+//=============================================================================
+
+func wireCapabilities(values []string) capabilities.Capability {
+	var out capabilities.Capability
+	for _, value := range values {
+		if c, ok := parseWireCapability(value); ok {
+			out |= c
+		}
+	}
+	return out
+}
+
+func parseWireCapability(value string) (capabilities.Capability, bool) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "web_search_options":
+		return capabilities.WebSearch, true
+	default:
+		c, err := capabilities.Parse(value)
+		return c, err == nil
 	}
 }
 
