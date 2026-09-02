@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/sqlite"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
@@ -68,6 +69,8 @@ func configurePostgres(t *testing.T, s *modelSuite, m tsuite.Migrations) {
 
 // runModelSuite loads migrations, configures the provider, and runs model suite tests.
 func runModelSuite(t *testing.T, provider string, configure func(*testing.T, *modelSuite, tsuite.Migrations)) {
+	conftest.LoadEnv(t)
+
 	var (
 		m   tsuite.Migrations
 		err error

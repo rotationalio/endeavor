@@ -319,8 +319,14 @@ func loadDotEnvKeys(t *testing.T) {
 	}
 	var loaded []string
 	for _, key := range dotEnvKeysForTests {
+		if _, exists := os.LookupEnv(key); exists {
+			continue // don't override loaded env vars
+		}
 		if v := strings.TrimSpace(m[key]); v != "" {
-			os.Setenv(key, v)
+			if err := os.Setenv(key, v); err != nil {
+				t.Logf("conftest: could not set %s from .env: %v", key, err)
+				continue
+			}
 			loaded = append(loaded, key)
 		}
 	}
