@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -80,6 +81,7 @@ func (s *Suite) SetupTest() {
 // Configure prepares the embedded [Suite] database harness for provider.
 func Configure(t *testing.T, s *Suite, provider string, m tsuite.Migrations) {
 	t.Helper()
+	conftest.LoadEnv(t)
 
 	switch provider {
 	case dsn.SQLite3:

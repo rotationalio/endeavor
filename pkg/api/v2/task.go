@@ -56,11 +56,14 @@ func NewTask(t *models.Task) *Task {
 		AgentID:     t.AgentID,
 		Name:        t.Name,
 		Slug:        t.Slug,
-		Agent:       t.Agent,
 		Description: stringValue(t.Description),
 		Status:      t.Status,
 		BAO:         NewBAO(t.BAO),
 		Usage:       NewUsage(t.Usage),
+	}
+
+	if t.Agent != nil {
+		out.Agent = t.Agent.Name
 	}
 
 	if t.Info != nil {

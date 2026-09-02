@@ -31,11 +31,13 @@ type Task struct {
 	Status      enum.TaskState // The state of the task (e.g. draft, experimenting, deployed).
 
 	// Associations
-	Agent   string    // The name of the agent this task belongs to.
+	Agent *Agent    // The agent this task belongs to.
+	Info  *TaskInfo // Aggregated information about the task.
+	Usage *Usage    // The usage information for the task.
+
+	// TODO: add these associations:
 	BAO     *BAO      // The business aligned objective for this task.
-	Info    *TaskInfo // Aggregated information about the task.
 	Metrics []*Metric // The metrics associated with the task.
-	Usage   *Usage    // The usage information for the task.
 }
 
 // TaskInfo represents high-level counts of the task's related entities.
