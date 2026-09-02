@@ -395,24 +395,34 @@ func releaseTimestampIsNewer(candidateAt, currentAt sql.NullTime, candidate, cur
 
 // RetrieveRelease retrieves a Release by ID within the transaction.
 func (tx *Txn) RetrieveRelease(id ulid.ULID) (release *models.Release, err error) {
-	// TODO: Load Release associations for detail retrieval.
 	if b, ok := tx.Tx.(ReleaseStore); ok {
-		return b.RetrieveRelease(id)
+		if release, err = b.RetrieveRelease(id); err != nil {
+			return nil, err
+		}
+	} else {
+		if release, err = crud.Releases.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+			return nil, err
+		}
+	}
+	if release == nil {
+		return nil, tidal.ErrNotFound
 	}
 
-	if release, err = crud.Releases.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
-		return nil, err
+	// Load associations if they were not loaded already
+
+	if release.Task == nil {
+		if release.Task, err = tx.RetrieveTask(release.TaskID); err != nil {
+			return nil, err
+		}
 	}
 
-	if release.Task, err = tx.RetrieveTask(release.TaskID); err != nil {
-		return nil, err
+	if release.Environment == nil {
+		if release.Environment, err = tx.RetrieveEnvironment(release.EnvironmentID); err != nil {
+			return nil, err
+		}
 	}
 
-	if release.Environment, err = tx.RetrieveEnvironment(release.EnvironmentID); err != nil {
-		return nil, err
-	}
-
-	if release.ExperimentID.Valid {
+	if release.Experiment == nil && release.ExperimentID.Valid {
 		if release.Experiment, err = tx.RetrieveExperiment(release.ExperimentID.ULID); err != nil {
 			return nil, err
 		}

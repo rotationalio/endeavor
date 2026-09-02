@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
@@ -41,6 +42,27 @@ func TestExperiment_HorizonRequiresModel(t *testing.T) {
 	experiment := suite.NewExperiment()
 	_, err := experiment.Horizon()
 	require.ErrorIs(t, err, errors.ErrMissingModel)
+}
+
+// Copies and normalizes the Experiment's selected Horizon capabilities.
+func TestExperiment_HorizonCopiesCapabilities(t *testing.T) {
+	experiment := suite.NewExperiment()
+	experiment.Model = &Model{Slug: "openrouter/model"}
+	toolID := ulid.Make()
+	resourceID := ulid.Make()
+	promptID := ulid.Make()
+	experiment.Capabilities = &ExperimentCapabilities{
+		{Type: resource.IntegrationTool, ID: toolID},
+		{Type: resource.IntegrationPrompt, ID: promptID},
+		{Type: resource.IntegrationResource, ID: resourceID},
+		{Type: resource.IntegrationTool, ID: toolID},
+	}
+
+	task, err := experiment.Horizon()
+	require.NoError(t, err)
+	require.Equal(t, []string{promptID.String()}, task.Capabilities.Prompts)
+	require.Equal(t, []string{resourceID.String()}, task.Capabilities.Resources)
+	require.Equal(t, []string{toolID.String()}, task.Capabilities.Tools)
 }
 
 type stubHorizonLoader struct {
