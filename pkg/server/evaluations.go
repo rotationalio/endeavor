@@ -19,9 +19,11 @@ import (
 )
 
 const (
-	evaluationsListTemplate    = "studio/evaluations/partials/list.html"
-	evaluationsSummaryTemplate = "studio/evaluations/partials/summary.html"
-	evaluationsCompareTemplate = "studio/evaluations/partials/compare.html"
+	evaluationsListTemplate        = "studio/evaluations/partials/list.html"
+	evaluationsSummaryTemplate     = "studio/evaluations/partials/summary.html"
+	evaluationsCompareTemplate     = "studio/evaluations/partials/compare.html"
+	evaluationsLeaderboardTemplate = "studio/evaluations/partials/leaderboard.html"
+	bestEvaluationTemplate         = "studio/evaluations/partials/best_evaluation.html"
 )
 
 // ListEvaluations is an HTMX endpoint designed to display evaluation feedback

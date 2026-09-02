@@ -28,11 +28,9 @@ import (
 )
 
 const (
-	experimentsListTemplate        = "studio/experiments/partials/list.html"
-	experimentsOptionsTemplate     = "studio/experiments/partials/options.html"
-	evaluationsLeaderboardTemplate = "studio/evaluations/partials/leaderboard.html"
-	bestEvaluationTemplate         = "studio/evaluations/partials/best_evaluation.html"
-	feedbackAggregationTemplate    = "studio/tasks/partials/feedback_aggregation.html"
+	experimentsListTemplate     = "studio/experiments/partials/list.html"
+	experimentsOptionsTemplate  = "studio/experiments/partials/options.html"
+	feedbackAggregationTemplate = "studio/tasks/partials/feedback_aggregation.html"
 )
 
 // Lists all experiments for the task defined by the URL path component.
