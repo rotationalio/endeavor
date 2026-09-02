@@ -3,6 +3,7 @@ package models
 import (
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -344,8 +345,40 @@ func (e *Experiment) Horizon() (*horizon.Task, error) {
 		_ = e.Prompts.JSONB.UnmarshalTo(&task.Prompts)
 	}
 
-	// TODO: the m2m join needs to be available for this method.
-	// TODO: implement capabilities on horizon.
+	// Horizon resolves explicit capability selections by persisted ID.
+	if e.Capabilities != nil {
+		seen := map[resource.Resource]map[string]struct{}{
+			resource.IntegrationPrompt:   {},
+			resource.IntegrationResource: {},
+			resource.IntegrationTool:     {},
+		}
+		for _, capability := range *e.Capabilities {
+			if capability == nil || capability.ID.IsZero() {
+				continue
+			}
+			id := capability.ID.String()
+			switch capability.Type {
+			case resource.IntegrationPrompt:
+				if _, ok := seen[capability.Type][id]; !ok {
+					task.Capabilities.Prompts = append(task.Capabilities.Prompts, id)
+					seen[capability.Type][id] = struct{}{}
+				}
+			case resource.IntegrationResource:
+				if _, ok := seen[capability.Type][id]; !ok {
+					task.Capabilities.Resources = append(task.Capabilities.Resources, id)
+					seen[capability.Type][id] = struct{}{}
+				}
+			case resource.IntegrationTool:
+				if _, ok := seen[capability.Type][id]; !ok {
+					task.Capabilities.Tools = append(task.Capabilities.Tools, id)
+					seen[capability.Type][id] = struct{}{}
+				}
+			}
+		}
+		slices.Sort(task.Capabilities.Prompts)
+		slices.Sort(task.Capabilities.Resources)
+		slices.Sort(task.Capabilities.Tools)
+	}
 
 	return task, nil
 }
