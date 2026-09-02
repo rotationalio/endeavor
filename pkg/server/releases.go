@@ -865,6 +865,9 @@ func (s *Server) ListReleaseHorizonOptions(ctx context.Context, c *gin.Context) 
 	// In order to filter by agent ID, we need to fetch all agent tasks first
 	// and add those task IDs to the query.
 	// TODO: when we can add subqueries, remove this and do an agent-task subquery in ReleaseListQuery.Filter
+	if !query.AgentID.IsZero() {
+		query.AgentIDs = append([]ulid.ULID{query.AgentID}, query.AgentIDs...)
+	}
 	if len(query.AgentIDs) > 0 {
 		tasks, err := s.store.ListTasks(ctx, filter.Where("agent_id", filter.In, query.AgentIDs))
 		if err != nil {
