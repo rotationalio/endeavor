@@ -16,6 +16,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -123,6 +126,7 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 		generationID ulid.ULID
 		generation   *models.Generation
 		experiment   *models.Experiment
+		claims       *auth.Claims
 		review       *models.Review
 		metrics      []*models.Metric
 		in           *api.GenerationFeedback
@@ -137,6 +141,9 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 
 	if userID, herr = userFromClaims(c); herr != nil {
 		return herr
+	}
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
 	}
 
 	in = &api.GenerationFeedback{}
@@ -166,6 +173,26 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 		if !in.GenerationID.IsZero() && in.GenerationID != generation.ID {
 			return errors.ValidationError(nil, errors.IncorrectField("generation_id", "does not match the path"))
 		}
+
+		// The user cache is normally populated by Quarterdeck's sync webhook,
+		// but feedback can arrive before that webhook. Ensure the reviewer
+		// foreign key is valid using the authenticated user's claims.
+		if _, err = tx.RetrieveUser(sql.Named("id", userID)); err != nil {
+			if !errors.Is(err, errors.ErrNotFound) && !errors.Is(err, errors.TidalErrNotFound) {
+				return err
+			}
+			now := fields.TimeNow()
+			if _, err = tx.CreateUserAsIs(&models.User{
+				BaseModel: tidal.BaseModel{ID: userID, Created: now, Modified: now},
+				Name:      claims.Name,
+				Email:     claims.Email,
+				Avatar:    sql.NullString{String: claims.Gravatar, Valid: claims.Gravatar != ""},
+				Cached:    now,
+			}); err != nil {
+				return err
+			}
+		}
+
 		reviewCursor, cursorErr := tx.ListReviews(filter.Where("experiment_id", filter.Eq, experiment.ID).
 			And("user_id", filter.Eq, userID))
 		if cursorErr != nil {
