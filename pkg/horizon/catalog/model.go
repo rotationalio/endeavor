@@ -37,12 +37,12 @@ type Model struct {
 
 	// Model-specific links and metadata.
 
-	Links        Links                   `json:"links,omitzero"`
-	Architecture Architecture            `json:"architecture,omitzero"`
-	Parameters   Parameters              `json:"parameters,omitzero"`
-	Capabilities capabilities.Capability `json:"capabilities,omitzero"`
-	Pricing      Pricing                 `json:"pricing,omitzero"`
-	Limits       Limits                  `json:"limits,omitzero"`
+	Links        Links                        `json:"links,omitzero"`
+	Architecture Architecture                 `json:"architecture,omitzero"`
+	Parameters   Parameters                   `json:"parameters,omitzero"`
+	Capabilities capabilities.ModelCapability `json:"capabilities,omitzero"`
+	Pricing      Pricing                      `json:"pricing,omitzero"`
+	Limits       Limits                       `json:"limits,omitzero"`
 
 	// TODO: figure out a common format for energy usage
 	EnergyUsage fields.NullJSONB `json:"energy_usage,omitzero"`

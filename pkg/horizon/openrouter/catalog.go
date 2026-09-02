@@ -325,8 +325,8 @@ func parseWireModality(value string) (modality.Modality, bool) {
 // Capabilities conversion
 //=============================================================================
 
-func wireCapabilities(values []string) capabilities.Capability {
-	var out capabilities.Capability
+func wireCapabilities(values []string) capabilities.ModelCapability {
+	var out capabilities.ModelCapability
 	for _, value := range values {
 		if c, ok := parseWireCapability(value); ok {
 			out |= c
@@ -335,7 +335,7 @@ func wireCapabilities(values []string) capabilities.Capability {
 	return out
 }
 
-func parseWireCapability(value string) (capabilities.Capability, bool) {
+func parseWireCapability(value string) (capabilities.ModelCapability, bool) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "web_search_options":
 		return capabilities.WebSearch, true

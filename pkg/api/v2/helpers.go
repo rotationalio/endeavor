@@ -111,7 +111,7 @@ func modalityValue(value modality.NullModality) modality.Modality {
 }
 
 // capabilityValue returns the capability bitmask from a nullable DB field or zero.
-func capabilityValue(value capabilities.NullCapability) capabilities.Capability {
+func capabilityValue(value capabilities.NullModelCapability) capabilities.ModelCapability {
 	c, ok := value.ToCapability()
 	if !ok {
 		return 0

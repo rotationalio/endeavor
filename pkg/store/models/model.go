@@ -25,36 +25,36 @@ import (
 // respect to the provider.
 type Model struct {
 	tidal.BaseModel
-	ProviderID     ulid.NullULID               // The ID of the provider that hosts this model
-	ProviderName   sql.NullString              // The name of the provider that hosts this model (NOTE: even though provider.Name is NOT NULL, this is a LEFT JOIN and provider ID can be null, which would make name NULL)
-	Name           string                      // Name of the model
-	Slug           string                      // Slug that uniquely identifies the model within the provider (usually unique for provider but cannot be used for URLs)
-	Description    sql.NullString              // Brief description of the model
-	Links          fields.NullJSONB            // Related links for the model
-	Author         sql.NullString              // The author or organization that created the model
-	Published      fields.Timestamp            // The date the model was published (zero = unpublished)
-	LicenseID      ulid.NullULID               // The ID of the license that governs use of this model
-	InputModality  modality.NullModality       // The input modalities supported by the model
-	OutputModality modality.NullModality       // The output modalities supported by the model
-	Architecture   fields.NullJSONB            // Model architecture metadata
-	Size           sql.NullString              // Human-readable model size
-	ContextSize    sql.NullInt32               // Maximum context size in tokens
-	Parameters     fields.NullJSONB            // Model parameters and configuration
-	Capabilities   capabilities.NullCapability // The capabilities supported by the model (e.g. tools)
-	Pricing        fields.NullJSONB            // Provider pricing metadata
-	InputCost      sql.NullFloat64             // Estimated USD cost per input token
-	OutputCost     sql.NullFloat64             // Estimated USD cost per output token
-	TPMLimit       sql.NullInt32               // Tokens per minute rate limit
-	RPMLimit       sql.NullInt32               // Requests per minute rate limit
-	Limits         fields.NullJSONB            // Additional rate or usage limits
-	IsModerated    sql.NullBool                // Whether the provider moderates model outputs
-	EnergyUsage    fields.NullJSONB            // Energy usage metadata for the model
-	APIType        types.APIType               // Model-specific API; unknown inherits Provider.APIType
-	Endpoint       sql.NullString              // Override endpoint URL for the model
-	AuthType       auth.Type                   // The authentication method used to access the model
-	Credentials    ulid.NullULID               // The ID of the credentials used to access the model
-	UsageID        ulid.NullULID               // The ID of the cached usage aggregate for this model
-	Restricted     bool                        // Whether the model is restricted by a governance policy
+	ProviderID     ulid.NullULID                    // The ID of the provider that hosts this model
+	ProviderName   sql.NullString                   // The name of the provider that hosts this model (NOTE: even though provider.Name is NOT NULL, this is a LEFT JOIN and provider ID can be null, which would make name NULL)
+	Name           string                           // Name of the model
+	Slug           string                           // Slug that uniquely identifies the model within the provider (usually unique for provider but cannot be used for URLs)
+	Description    sql.NullString                   // Brief description of the model
+	Links          fields.NullJSONB                 // Related links for the model
+	Author         sql.NullString                   // The author or organization that created the model
+	Published      fields.Timestamp                 // The date the model was published (zero = unpublished)
+	LicenseID      ulid.NullULID                    // The ID of the license that governs use of this model
+	InputModality  modality.NullModality            // The input modalities supported by the model
+	OutputModality modality.NullModality            // The output modalities supported by the model
+	Architecture   fields.NullJSONB                 // Model architecture metadata
+	Size           sql.NullString                   // Human-readable model size
+	ContextSize    sql.NullInt32                    // Maximum context size in tokens
+	Parameters     fields.NullJSONB                 // Model parameters and configuration
+	Capabilities   capabilities.NullModelCapability // The capabilities supported by the model (e.g. tools)
+	Pricing        fields.NullJSONB                 // Provider pricing metadata
+	InputCost      sql.NullFloat64                  // Estimated USD cost per input token
+	OutputCost     sql.NullFloat64                  // Estimated USD cost per output token
+	TPMLimit       sql.NullInt32                    // Tokens per minute rate limit
+	RPMLimit       sql.NullInt32                    // Requests per minute rate limit
+	Limits         fields.NullJSONB                 // Additional rate or usage limits
+	IsModerated    sql.NullBool                     // Whether the provider moderates model outputs
+	EnergyUsage    fields.NullJSONB                 // Energy usage metadata for the model
+	APIType        types.APIType                    // Model-specific API; unknown inherits Provider.APIType
+	Endpoint       sql.NullString                   // Override endpoint URL for the model
+	AuthType       auth.Type                        // The authentication method used to access the model
+	Credentials    ulid.NullULID                    // The ID of the credentials used to access the model
+	UsageID        ulid.NullULID                    // The ID of the cached usage aggregate for this model
+	Restricted     bool                             // Whether the model is restricted by a governance policy
 
 	// Associations
 	Provider     *Provider                // The provider that hosts this model

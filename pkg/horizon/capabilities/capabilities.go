@@ -28,22 +28,22 @@ type Content struct {
 
 // Capabilities are bitmasks that specify generic model capabilities for easier
 // filtering as documented by the model provider.
-type Capability uint16
+type ModelCapability uint16
 
-const ZeroCapability = Capability(0)
+const ZeroModelCapability = ModelCapability(0)
 
-type NullCapability struct {
-	Capability Capability
+type NullModelCapability struct {
+	Capability ModelCapability
 	Valid      bool
 }
 
 const (
-	Tools Capability = 1 << iota
+	Tools ModelCapability = 1 << iota
 	Reasoning
 	WebSearch
 )
 
-var capabilities = [3]Capability{
+var capabilities = [3]ModelCapability{
 	Tools,
 	Reasoning,
 	WebSearch,
@@ -55,13 +55,13 @@ var names = [3]string{
 	"WebSearch",
 }
 
-var namesMap = map[string]Capability{
+var namesMap = map[string]ModelCapability{
 	"tools":     Tools,
 	"reasoning": Reasoning,
 	"websearch": WebSearch,
 }
 
-func Parse(val any) (Capability, error) {
+func Parse(val any) (ModelCapability, error) {
 	switch v := val.(type) {
 	case string:
 		arr := strings.Split(v, "|")
@@ -71,58 +71,58 @@ func Parse(val any) (Capability, error) {
 		for i, v := range v {
 			var ok bool
 			if arr[i], ok = v.(string); !ok {
-				return 0, fmt.Errorf("cannot parse %T into Capability", v)
+				return 0, fmt.Errorf("cannot parse %T into ModelCapability", v)
 			}
 		}
 		return parseArray(arr)
 	case []string:
 		return parseArray(v)
 	case []byte:
-		c := Capability(0)
+		c := ModelCapability(0)
 		if err := c.UnmarshalBinary(v); err != nil {
 			return 0, err
 		}
 		return c, nil
 	case uint8:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case uint16:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case uint32:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case uint64:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case int8:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case int16:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case int32:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case int64:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case int:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	case uint:
-		return Capability(v), nil
+		return ModelCapability(v), nil
 	default:
-		return 0, fmt.Errorf("cannot parse %T into Capability", val)
+		return 0, fmt.Errorf("cannot parse %T into ModelCapability", val)
 	}
 }
 
-func parseArray(arr []string) (Capability, error) {
-	c := Capability(0)
+func parseArray(arr []string) (ModelCapability, error) {
+	c := ModelCapability(0)
 	for _, v := range arr {
 		if s := strings.TrimSpace(strings.ToLower(v)); s != "" {
 			if n, ok := namesMap[s]; ok {
 				c |= n
 			} else {
-				return Capability(0), fmt.Errorf("invalid capability %q", v)
+				return ModelCapability(0), fmt.Errorf("invalid capability %q", v)
 			}
 		}
 	}
-	return Capability(c), nil
+	return ModelCapability(c), nil
 }
 
-func (c Capability) String() string {
+func (c ModelCapability) String() string {
 	if c == 0 {
 		return "None"
 	}
@@ -147,25 +147,25 @@ func (c Capability) String() string {
 	return s
 }
 
-func (c Capability) IsTools() bool {
+func (c ModelCapability) IsTools() bool {
 	return c&Tools != 0
 }
 
-func (c Capability) IsReasoning() bool {
+func (c ModelCapability) IsReasoning() bool {
 	return c&Reasoning != 0
 }
 
-func (c Capability) IsWebSearch() bool {
+func (c ModelCapability) IsWebSearch() bool {
 	return c&WebSearch != 0
 }
 
-func (c Capability) IsZero() bool {
+func (c ModelCapability) IsZero() bool {
 	return c == 0
 }
 
 // Return the set of capabilities for easier validation checking.
-func (c Capability) Kinds() map[Capability]struct{} {
-	set := make(map[Capability]struct{})
+func (c ModelCapability) Kinds() map[ModelCapability]struct{} {
+	set := make(map[ModelCapability]struct{})
 	for _, capability := range capabilities {
 		if c&capability != 0 {
 			set[capability] = struct{}{}
@@ -176,11 +176,11 @@ func (c Capability) Kinds() map[Capability]struct{} {
 
 // --- Conversion Helpers ---
 
-func (c Capability) NullCapability() NullCapability {
-	return NullCapability{Capability: c, Valid: c > 0}
+func (c ModelCapability) NullCapability() NullModelCapability {
+	return NullModelCapability{Capability: c, Valid: c > 0}
 }
 
-func (n NullCapability) ToCapability() (c Capability, ok bool) {
+func (n NullModelCapability) ToCapability() (c ModelCapability, ok bool) {
 	return n.Capability, n.Valid
 }
 
@@ -190,7 +190,7 @@ func (n NullCapability) ToCapability() (c Capability, ok bool) {
 
 // Scan implements [sql.Scanner] for database storage and expects an unsigned integer
 // value. Use SMALLINT (16 bit integers) for database storage.
-func (c *Capability) Scan(src any) (err error) {
+func (c *ModelCapability) Scan(src any) (err error) {
 	if src == nil {
 		*c = 0
 		return nil
@@ -203,25 +203,25 @@ func (c *Capability) Scan(src any) (err error) {
 		if i, err = strconv.Atoi(string(v)); err != nil {
 			return err
 		}
-		*c = Capability(i)
+		*c = ModelCapability(i)
 	case int16:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case int32:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case int64:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case uint16:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case uint32:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case uint64:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case int:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	case uint:
-		*c = Capability(v)
+		*c = ModelCapability(v)
 	default:
-		return fmt.Errorf("cannot scan %T into Capability", src)
+		return fmt.Errorf("cannot scan %T into ModelCapability", src)
 	}
 
 	return nil
@@ -229,14 +229,14 @@ func (c *Capability) Scan(src any) (err error) {
 
 // Driver implements [driver.Valuer] for database storage and returns a signed integer
 // value. Use SMALLINT (16 bit integers) for database storage.
-func (c Capability) Value() (driver.Value, error) {
+func (c ModelCapability) Value() (driver.Value, error) {
 	return int64(c), nil
 }
 
 // Scan implements [sql.Scanner] for database storage and expects an unsigned integer
 // value. Use SMALLINT (16 bit integers) for database storage. This struct is used to
 // store nullable capabilities in the database.
-func (n *NullCapability) Scan(src any) (err error) {
+func (n *NullModelCapability) Scan(src any) (err error) {
 	if src == nil {
 		n.Capability, n.Valid = 0, false
 		return nil
@@ -253,7 +253,7 @@ func (n *NullCapability) Scan(src any) (err error) {
 // Driver implements [driver.Valuer] for database storage and returns a signed integer
 // value. Use SMALLINT (16 bit integers) for database storage. This struct is used to
 // store nullable capabilities in the database.
-func (n NullCapability) Value() (driver.Value, error) {
+func (n NullModelCapability) Value() (driver.Value, error) {
 	if !n.Valid {
 		return nil, nil
 	}
@@ -267,7 +267,7 @@ func (n NullCapability) Value() (driver.Value, error) {
 // MarshalJSON returns the capability as a string array containing the names of the
 // capabilities that are set. If the capability is zero valued then an empty array is
 // returned. Even if there is only one capability set, an array is returned.
-func (c Capability) MarshalJSON() ([]byte, error) {
+func (c ModelCapability) MarshalJSON() ([]byte, error) {
 	val := make([]string, 0, len(capabilities))
 	for _, capability := range capabilities {
 		if c&capability != 0 {
@@ -278,14 +278,14 @@ func (c Capability) MarshalJSON() ([]byte, error) {
 }
 
 // UnmarshalJSON parses string arrays and strings into a capability.
-func (c *Capability) UnmarshalJSON(data []byte) (err error) {
+func (c *ModelCapability) UnmarshalJSON(data []byte) (err error) {
 	// Parse data into a primitive type e.g. string or string array
 	var v any
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 
-	var n Capability
+	var n ModelCapability
 	if n, err = Parse(v); err != nil {
 		return err
 	}
@@ -295,30 +295,30 @@ func (c *Capability) UnmarshalJSON(data []byte) (err error) {
 }
 
 // Returns the varint encoded binary representation of the capability.
-func (c Capability) MarshalBinary() ([]byte, error) {
+func (c ModelCapability) MarshalBinary() ([]byte, error) {
 	buf := make([]byte, binary.MaxVarintLen16)
 	n := binary.PutUvarint(buf, uint64(c))
 	return buf[:n], nil
 }
 
 // Decodes the varint encoded binary representation of the capability.
-func (c *Capability) UnmarshalBinary(data []byte) error {
+func (c *ModelCapability) UnmarshalBinary(data []byte) error {
 	v, n := binary.Uvarint(data)
 	if n <= 0 {
 		return fmt.Errorf("invalid varint encoding: %d", n)
 	}
-	*c = Capability(v)
+	*c = ModelCapability(v)
 	return nil
 }
 
 // Returns the String representation of the capability.
-func (c Capability) MarshalText() ([]byte, error) {
+func (c ModelCapability) MarshalText() ([]byte, error) {
 	return []byte(c.String()), nil
 }
 
 // Parses the String representation of the capability.
-func (c *Capability) UnmarshalText(data []byte) (err error) {
-	var o Capability
+func (c *ModelCapability) UnmarshalText(data []byte) (err error) {
+	var o ModelCapability
 	if o, err = Parse(string(data)); err != nil {
 		return err
 	}
@@ -328,6 +328,6 @@ func (c *Capability) UnmarshalText(data []byte) (err error) {
 
 // UnmarshalParam implements Gin's BindUnmarshaler so form/query binding accepts
 // capability names (e.g. "tools") instead of only numeric bitmask values.
-func (m *Capability) UnmarshalParam(param string) error {
+func (m *ModelCapability) UnmarshalParam(param string) error {
 	return m.UnmarshalText([]byte(param))
 }

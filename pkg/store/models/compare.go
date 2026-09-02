@@ -162,7 +162,7 @@ func CompareNullModality(a, b modality.NullModality) int {
 }
 
 // CompareNullCapability returns -1, 0, or 1 for two NullCapability values.
-func CompareNullCapability(a, b capabilities.NullCapability) int {
+func CompareNullCapability(a, b capabilities.NullModelCapability) int {
 	if a.Valid != b.Valid {
 		if a.Valid {
 			return 1
