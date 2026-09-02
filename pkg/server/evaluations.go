@@ -3,10 +3,12 @@ package server
 import (
 	"context"
 	"net/http"
+	"sort"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -227,5 +229,192 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	c.HTML(http.StatusOK, evaluationsCompareTemplate, scene.New(c).WithAPIData(out))
+	return nil
+}
+
+func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Experiment) ([]*api.EvaluationLeaderboardEntry, error) {
+	rankings := make([]*api.EvaluationLeaderboardEntry, 0, len(experiments))
+	var numTestCases int64
+	if len(experiments) > 0 {
+		testCases, err := s.store.ListTaskTestCases(ctx, filter.Where("task_id", filter.Eq, experiments[0].TaskID))
+		if err != nil {
+			return nil, err
+		}
+		numTestCases = int64(len(testCases))
+	}
+
+	for _, experiment := range experiments {
+		summary, err := s.store.EvaluationSummary(ctx, experiment.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		var total float64
+		var feedbackCount int64
+		for _, metricSummaries := range summary.MetricScores {
+			for _, metricSummary := range metricSummaries {
+				if metricSummary == nil || metricSummary.Total <= 0 {
+					continue
+				}
+				total += metricSummary.RawAverage * float64(metricSummary.Total)
+				feedbackCount += metricSummary.Total
+			}
+		}
+		if feedbackCount == 0 {
+			continue
+		}
+
+		var metricWinsCount int64
+		for _, metric := range summary.Metrics {
+			if metric == nil {
+				continue
+			}
+			var metricTotal float64
+			var metricCount int64
+			for _, metricSummary := range summary.MetricScores[metric.ID] {
+				if metricSummary == nil || metricSummary.Total <= 0 {
+					continue
+				}
+				metricTotal += metricSummary.RawAverage * float64(metricSummary.Total)
+				metricCount += metricSummary.Total
+			}
+			if metricCount > 0 && metricTotal/float64(metricCount) > metricWinThreshold(metric) {
+				metricWinsCount++
+			}
+		}
+
+		rankings = append(rankings, &api.EvaluationLeaderboardEntry{
+			Experiment:      api.NewExperiment(experiment),
+			Score:           total / float64(feedbackCount),
+			FeedbackCount:   feedbackCount,
+			MetricWinsCount: metricWinsCount,
+			TotalMetrics:    int64(len(summary.Metrics)),
+			NumTestCases:    numTestCases,
+		})
+	}
+
+	comparisonsCount := int64(len(rankings) - 1)
+	for _, ranking := range rankings {
+		ranking.ComparisonsCount = comparisonsCount
+	}
+
+	sort.SliceStable(rankings, func(i, j int) bool {
+		if rankings[i].Score == rankings[j].Score {
+			return rankings[i].Experiment.Name < rankings[j].Experiment.Name
+		}
+		return rankings[i].Score > rankings[j].Score
+	})
+	return rankings, nil
+}
+
+func metricWinThreshold(metric *models.Metric) float64 {
+	switch metric.Scoring {
+	case scoring.ThreePointLikert, scoring.FivePointLikert:
+		return 0
+	case scoring.Boolean, scoring.Numeric:
+		return 0.5
+	default:
+		if metric.MaxScore > metric.MinScore {
+			return (metric.MinScore + metric.MaxScore) / 2
+		}
+		return 0.5
+	}
+}
+
+func (s *Server) RetrieveEvaluationRanking(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		in          *api.EvaluationLeaderboardQuery
+		out         *api.EvaluationLeaderboard
+		taskID      ulid.ULID
+		experiments []*models.Experiment
+	)
+
+	in = &api.EvaluationLeaderboardQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse evaluation ranking query")
+	}
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation ranking query")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		if taskID, err = tx.TaskExists(in.TaskID); err != nil {
+			return err
+		}
+
+		var cursor tidal.Cursor[*models.Experiment]
+		if cursor, err = tx.ListExperiments(filter.New().Where("task_id", filter.Eq, taskID)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		if experiments, err = cursor.List(); err != nil {
+			return err
+		}
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	out = &api.EvaluationLeaderboard{
+		TaskID:  taskID,
+		Ranking: make([]*api.EvaluationLeaderboardEntry, 0, len(experiments)),
+	}
+
+	if out.Ranking, err = s.rankEvaluations(ctx, experiments); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	c.HTML(http.StatusOK, evaluationsLeaderboardTemplate, scene.New(c).WithAPIData(out))
+	return nil
+}
+
+func (s *Server) GetBestEvaluation(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err         error
+		in          *api.EvaluationLeaderboardQuery
+		out         *api.EvaluationLeaderboard
+		taskID      ulid.ULID
+		experiments []*models.Experiment
+	)
+
+	in = &api.EvaluationLeaderboardQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse best evaluation query")
+	}
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate best evaluation query")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		if taskID, err = tx.TaskExists(in.TaskID); err != nil {
+			return err
+		}
+
+		var cursor tidal.Cursor[*models.Experiment]
+		if cursor, err = tx.ListExperiments(filter.New().Where("task_id", filter.Eq, taskID)); err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+		experiments, err = cursor.List()
+		return err
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+
+	out = &api.EvaluationLeaderboard{
+		TaskID:  taskID,
+		Ranking: make([]*api.EvaluationLeaderboardEntry, 0, 1),
+	}
+
+	if out.Ranking, err = s.rankEvaluations(ctx, experiments); err != nil {
+		return s.ReplyStoreError(err, resource.Evaluation)
+	}
+	if len(out.Ranking) > 1 {
+		out.Ranking = out.Ranking[:1]
+	}
+
+	c.HTML(http.StatusOK, bestEvaluationTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }

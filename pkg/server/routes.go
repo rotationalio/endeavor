@@ -373,6 +373,8 @@ func (s *Server) setupRoutes() (err error) {
 			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
 			evaluations.GET("/summary", Handler("api.v2.listEvaluationsSummary", s.ListEvaluationsSummary))
 			evaluations.GET("/compare", Handler("api.v2.compareEvaluations", s.CompareEvaluations))
+			evaluations.GET("/leaderboard", Handler("api.v2.retrieveEvaluationLeaderboard", s.RetrieveEvaluationRanking))
+			evaluations.GET("/best_evaluation", Handler("api.v2.getBestEvaluation", s.GetBestEvaluation))
 		}
 
 		generations := v2a.Group("/generations")
@@ -561,7 +563,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/metrics/system", Handler("api.v2.listAvailableSystemMetrics", s.AvailableSystemMetrics))
 			tasks.POST("/:id/metrics/system", Handler("api.v2.addSystemMetric", s.AddSystemMetric))
 
-			tasks.GET("/:id/comparisons", Handler("api.v2.listTaskComparisons", s.ListTaskComparisons))
+			tasks.GET("/:id/feedback_aggregation", Handler("api.v2.listTaskFeedbackAggregation", s.ListTaskFeedbackAggregation))
 
 			tasks.GET("/:id/usage", Handler("api.v2.listTaskUsage", s.RetrieveTaskUsage))
 			tasks.GET("/:id/deployment", Handler("api.v2.retrieveTaskDeployment", s.RetrieveTaskDeployment))

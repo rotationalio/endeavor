@@ -185,6 +185,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"join":                 join,
 			"lowercase":            lowercase,
 			"moment":               humanize.Time,
+			"percentage":           percentage,
 			"richtext":             markdown.RenderHTMLWithDefaults,
 			"roundDecimals":        roundDecimals,
 			"scoreEq":              scoreEq,
@@ -364,6 +365,10 @@ func add(a, b int) int {
 
 func sub(a, b int) int {
 	return a - b
+}
+
+func percentage(value float64) float64 {
+	return value * 100
 }
 
 // formatFileSize formats a byte count using familiar file-size labels.

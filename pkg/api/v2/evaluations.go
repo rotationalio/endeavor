@@ -318,6 +318,32 @@ type EvaluationCompareQuery struct {
 	CompareExperimentID ulid.ULID `json:"compare_experiment_id" form:"compare_experiment_id,parser=encoding.TextUnmarshaler"`
 }
 
+type EvaluationLeaderboardQuery struct {
+	TaskID ulid.ULID `json:"task_id" form:"task_id,parser=encoding.TextUnmarshaler"`
+}
+
+func (q *EvaluationLeaderboardQuery) Validate() (err error) {
+	if q.TaskID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("task_id"))
+	}
+	return err
+}
+
+type EvaluationLeaderboard struct {
+	TaskID  ulid.ULID                     `json:"task_id"`
+	Ranking []*EvaluationLeaderboardEntry `json:"ranking"`
+}
+
+type EvaluationLeaderboardEntry struct {
+	Experiment       *Experiment `json:"experiment"`
+	Score            float64     `json:"score"`
+	FeedbackCount    int64       `json:"feedback_count"`
+	MetricWinsCount  int64       `json:"metric_wins_count"`
+	TotalMetrics     int64       `json:"total_metrics"`
+	NumTestCases     int64       `json:"num_test_cases"`
+	ComparisonsCount int64       `json:"comparisons_count"`
+}
+
 func (q *EvaluationCompareQuery) Validate() (err error) {
 	if q.ExperimentID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("experiment_id"))

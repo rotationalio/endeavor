@@ -1,0 +1,32 @@
+{{ with .EvaluationLeaderboard }}
+{{ if .Ranking }}
+  <div class="table-responsive">
+    <table id="comparisons-table" class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Rank</th>
+          <th scope="col">Experiment</th>
+          <th scope="col">Model</th>
+          <th scope="col" class="text-end">Score</th>
+          <th scope="col" class="text-end">Feedback</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range $index, $entry := .Ranking }}
+        <tr>
+          <td class="fw-semibold">{{ add $index 1 }}</td>
+          <td>{{ $entry.Experiment.Name }}</td>
+          <td>{{ $entry.Experiment.ModelName }}</td>
+          <td class="text-end fw-semibold">{{ printf "%.3f" $entry.Score }}</td>
+          <td class="text-end">{{ $entry.FeedbackCount }}</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+  {{ else }}
+  <div class="alert alert-info alert-outline mb-0">
+    No experiments have received feedback yet.
+  </div>
+{{ end }}
+{{ end }}
