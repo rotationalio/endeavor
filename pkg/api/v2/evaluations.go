@@ -335,13 +335,14 @@ type EvaluationLeaderboard struct {
 }
 
 type EvaluationLeaderboardEntry struct {
-	Experiment       *Experiment `json:"experiment"`
-	Score            float64     `json:"score"`
-	FeedbackCount    int64       `json:"feedback_count"`
-	MetricWinsCount  int64       `json:"metric_wins_count"`
-	TotalMetrics     int64       `json:"total_metrics"`
-	NumTestCases     int64       `json:"num_test_cases"`
-	ComparisonsCount int64       `json:"comparisons_count"`
+	Experiment              *Experiment `json:"experiment"`
+	Score                   float64     `json:"score"`
+	BaselineComparisonScore *float64    `json:"baseline_comparison_score,omitempty"`
+	FeedbackCount           int64       `json:"feedback_count"`
+	MetricWinsCount         int64       `json:"metric_wins_count"`
+	TotalMetrics            int64       `json:"total_metrics"`
+	NumTestCases            int64       `json:"num_test_cases"`
+	ComparisonsCount        int64       `json:"comparisons_count"`
 }
 
 func (q *EvaluationCompareQuery) Validate() (err error) {

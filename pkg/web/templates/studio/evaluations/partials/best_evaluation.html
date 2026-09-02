@@ -13,7 +13,21 @@
           {{ if .Experiment.ModelName }}
             <div class="text-muted small mb-0">{{ .Experiment.ModelName }}</div>
           {{ end }}
-          <div class="fs-3 fw-bold">{{ printf "%.1f%%" (percentage .Score) }}</div>
+          <div class="d-flex align-items-baseline gap-2">
+            <div class="fs-3 fw-bold">{{ printf "%.1f%%" (percentage .Score) }}</div>
+            {{ if not (isNil .BaselineComparisonScore) }}
+              {{ $comparison := float64Value .BaselineComparisonScore }}
+              {{ if gt $comparison 0.0 }}
+                <div class="small text-success">{{ printf "%+.1f%%" (percentage $comparison) }}</div>
+              {{ else if lt $comparison 0.0 }}
+                <div class="small text-danger">{{ printf "%+.1f%%" (percentage $comparison) }}</div>
+              {{ else }}
+                <div class="small text-body">{{ printf "%+.1f%%" (percentage $comparison) }}</div>
+              {{ end }}
+            {{ else }}
+              <div class="small text-muted">&mdash;</div>
+            {{ end }}
+          </div>
         </div>
       </div>
     </div>

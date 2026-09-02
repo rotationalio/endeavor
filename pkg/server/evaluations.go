@@ -234,6 +234,53 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 	return nil
 }
 
+func (s *Server) baselineExperiment(ctx context.Context, taskID ulid.ULID) (*models.Experiment, error) {
+	var baseline *models.Experiment
+
+	err := s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		cursor, err := tx.ListExperiments(filter.Where("task_id", filter.Eq, taskID))
+		if err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		experiments, err := cursor.List()
+		if err != nil {
+			return err
+		}
+		for _, experiment := range experiments {
+			if experiment == nil {
+				continue
+			}
+			if baseline == nil || experiment.Created.Compare(baseline.Created) < 0 {
+				baseline = experiment
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if baseline == nil {
+		return nil, errors.ErrNotFound
+	}
+
+	summary, err := s.store.EvaluationSummary(ctx, baseline.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, metricSummaries := range summary.MetricScores {
+		for _, metricSummary := range metricSummaries {
+			if metricSummary != nil && metricSummary.Total > 0 {
+				return baseline, nil
+			}
+		}
+	}
+
+	// The oldest experiment exists but has not been evaluated yet.
+	return nil, nil
+}
+
 func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Experiment) ([]*api.EvaluationLeaderboardEntry, error) {
 	rankings := make([]*api.EvaluationLeaderboardEntry, 0, len(experiments))
 	var numTestCases int64
@@ -298,6 +345,29 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 	comparisonsCount := int64(len(rankings) - 1)
 	for _, ranking := range rankings {
 		ranking.ComparisonsCount = comparisonsCount
+	}
+
+	if len(rankings) > 0 {
+		baseline, err := s.baselineExperiment(ctx, experiments[0].TaskID)
+		if err != nil {
+			return nil, err
+		}
+		if baseline != nil {
+			var baselineScore *float64
+			for _, ranking := range rankings {
+				if ranking.Experiment.ID.Equals(baseline.ID) {
+					score := ranking.Score
+					baselineScore = &score
+					break
+				}
+			}
+			if baselineScore != nil {
+				for _, ranking := range rankings {
+					comparisonScore := ranking.Score - *baselineScore
+					ranking.BaselineComparisonScore = &comparisonScore
+				}
+			}
+		}
 	}
 
 	sort.SliceStable(rankings, func(i, j int) bool {

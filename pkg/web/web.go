@@ -186,6 +186,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"lowercase":            lowercase,
 			"moment":               humanize.Time,
 			"percentage":           percentage,
+			"float64Value":         float64Value,
 			"richtext":             markdown.RenderHTMLWithDefaults,
 			"roundDecimals":        roundDecimals,
 			"scoreEq":              scoreEq,
@@ -369,6 +370,13 @@ func sub(a, b int) int {
 
 func percentage(value float64) float64 {
 	return value * 100
+}
+
+func float64Value(value *float64) float64 {
+	if value == nil {
+		return 0
+	}
+	return *value
 }
 
 // formatFileSize formats a byte count using familiar file-size labels.
