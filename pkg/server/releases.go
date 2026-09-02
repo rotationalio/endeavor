@@ -8,6 +8,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -17,10 +20,13 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
+	horizonreleases "go.rtnl.ai/endeavor/pkg/store/horizon/releases"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
@@ -52,32 +58,6 @@ func (s *Server) ListReleases(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	releaseFilter := query.Filter(DefaultListOrder)
-	if !query.TaskID.IsZero() {
-		releaseFilter = releaseFilter.And("task_id", tidal.Eq, query.TaskID)
-	}
-	if !query.EnvironmentID.IsZero() {
-		releaseFilter = releaseFilter.And("environment_id", tidal.Eq, query.EnvironmentID)
-	}
-	if !query.ExperimentID.IsZero() {
-		releaseFilter = releaseFilter.And("experiment_id", tidal.Eq, query.ExperimentID)
-	}
-	if query.Version != "" {
-		releaseFilter = releaseFilter.And("version", tidal.Eq, query.Version)
-	}
-	if query.Deployed != nil {
-		if *query.Deployed {
-			releaseFilter = releaseFilter.And("deployed_on", tidal.IsNot, tidal.Null)
-		} else {
-			releaseFilter = releaseFilter.And("deployed_on", tidal.Is, tidal.Null)
-		}
-	}
-	if query.Retired != nil {
-		if *query.Retired {
-			releaseFilter = releaseFilter.And("retired_on", tidal.IsNot, tidal.Null)
-		} else {
-			releaseFilter = releaseFilter.And("retired_on", tidal.Is, tidal.Null)
-		}
-	}
 
 	if releases, err = s.store.ListReleases(ctx, releaseFilter); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
@@ -794,5 +774,149 @@ func attachReleaseAssociations(tx *store.Txn, release *models.Release) error {
 			}
 		}
 	}
+	return nil
+}
+
+//=============================================================================
+// Horizon Archive
+//=============================================================================
+
+type exportReleasesRequest struct {
+	ReleaseIDs []string `json:"release_ids"`
+}
+
+// Exports the requested Releases as a Horizon ZIP archive.
+func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var req exportReleasesRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release export request")
+	}
+	if len(req.ReleaseIDs) == 0 {
+		return api.Error(http.StatusUnprocessableEntity, errors.ErrMissingID, "at least one release ID is required")
+	}
+
+	ids := make([]ulid.ULID, 0, len(req.ReleaseIDs))
+	for i, value := range req.ReleaseIDs {
+		id, err := ulid.Parse(value)
+		if err != nil {
+			return api.Error(http.StatusUnprocessableEntity, fmt.Errorf("release_ids[%d]: %w", i, err), "could not parse release ID")
+		}
+		ids = append(ids, id)
+	}
+
+	exporter, err := horizonreleases.Export(ctx, s.store, ids)
+	if err != nil {
+		if errors.Is(err, tidal.ErrNotFound) {
+			return api.Error(http.StatusNotFound, err, "could not find release")
+		}
+		return api.Error(http.StatusInternalServerError, err, "could not export releases")
+	}
+
+	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
+	defer os.Remove(tmpFile)
+
+	output, err := archive.Open(tmpFile, archive.ModeWrite)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
+	}
+
+	if err = horizon.Transfer(exporter, output); err != nil {
+		_ = output.Close()
+		return api.Error(http.StatusInternalServerError, err, "could not write Horizon archive")
+	}
+
+	if err = output.Close(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not close Horizon archive")
+	}
+
+	input, err := os.Open(tmpFile)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not open Horizon archive")
+	}
+	defer input.Close()
+
+	filename := path.Base(strings.TrimSpace(c.Param("filename")))
+	if filename == "." || filename == "/" || filename == "" {
+		filename = fmt.Sprintf("horizon_%s.zip", time.Now().Format("20060102_150405"))
+	}
+	c.Header("Content-Type", "application/zip")
+	c.Header("Content-Disposition", contentDispositionAttachment(filename))
+	if _, err = io.Copy(c.Writer, input); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not write Horizon archive response")
+	}
+	return nil
+}
+
+const releaseHorizonOptionsTemplate = "studio/releases/partials/horizon_options.html"
+
+type releaseHorizonOption struct {
+	ID      ulid.ULID
+	Name    string
+	Version string
+}
+
+// Renders the Releases that match the supplied filters.
+func (s *Server) ListReleaseHorizonOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	query := &api.ReleaseListQuery{}
+	if err := c.ShouldBindQuery(query); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse release export query")
+	}
+
+	// In order to filter by agent ID, we need to fetch all agent tasks first
+	// and add those task IDs to the query.
+	// TODO: when we can add subqueries, remove this and do an agent-task subquery in ReleaseListQuery.Filter
+	if len(query.AgentIDs) > 0 {
+		tasks, err := s.store.ListTasks(ctx, filter.Where("agent_id", filter.In, query.AgentIDs))
+		if err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+		for _, task := range tasks {
+			if task != nil {
+				query.TaskIDs = append(query.TaskIDs, task.ID)
+			}
+		}
+	}
+
+	releases, err := s.store.ListReleases(ctx, query.Filter(DefaultListOrder))
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+	if len(releases) == 0 {
+		c.HTML(http.StatusOK, releaseHorizonOptionsTemplate, scene.New(c).WithAPIData([]releaseHorizonOption(nil)))
+		return nil
+	}
+
+	taskIDs := make([]ulid.ULID, 0, len(releases))
+	for _, release := range releases {
+		taskIDs = append(taskIDs, release.TaskID)
+	}
+	tasks, err := s.store.ListTasks(ctx, filter.Where("id", filter.In, taskIDs))
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+	taskNames := make(map[ulid.ULID]string, len(tasks))
+	for _, task := range tasks {
+		if task != nil {
+			taskNames[task.ID] = task.Name
+		}
+	}
+
+	data := make([]releaseHorizonOption, 0, len(releases))
+	for _, release := range releases {
+		if release == nil {
+			continue
+		}
+		option := releaseHorizonOption{
+			ID:      release.ID,
+			Version: release.Version.String(),
+			Name:    taskNames[release.TaskID],
+		}
+		if option.Name == "" {
+			option.Name = release.ID.String()
+		}
+		data = append(data, option)
+	}
+
+	c.HTML(http.StatusOK, releaseHorizonOptionsTemplate, scene.New(c).WithAPIData(data))
 	return nil
 }

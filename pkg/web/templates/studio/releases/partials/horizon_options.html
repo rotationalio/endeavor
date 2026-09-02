@@ -1,0 +1,10 @@
+{{ if .APIData }}
+{{/* TODO: this is a placeholder only; replace with a selection form or whatever is needed. */}}
+<ul class="horizon-export-options">
+  {{ range .APIData }}
+  <li>{{ .Name }} ({{ .Version }}) — {{ .ID }}</li>
+  {{ end }}
+</ul>
+{{ else }}
+<p class="text-muted">No releases found.</p>
+{{ end }}

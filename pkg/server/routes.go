@@ -268,6 +268,7 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.GET(strings.TrimPrefix(mcp.OAuthCallbackPath, "/v2"), s.OAuthCallback)
 
 		// Temporary signed download links for Media rows
+		v2o.GET("/media/secure", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
 		v2o.GET("/media/secure/:filename", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
 	}
 
@@ -400,6 +401,9 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			releases.GET("", Handler("api.v2.listReleases", s.ListReleases))
 			releases.POST("", Handler("api.v2.createRelease", s.CreateRelease))
+			releases.POST("/horizon/export", Handler("api.v2.exportReleases", s.ExportReleases))
+			releases.POST("/horizon/export/:filename", Handler("api.v2.exportReleases", s.ExportReleases))
+			releases.GET("/horizon/export", htmx.Only, Handler("ui.v2.listReleaseHorizonOptions", s.ListReleaseHorizonOptions))
 			releases.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteReleaseModal", s.RetrieveRelease(taskDeleteTemplate)))
 			releases.GET("/:id/test", htmx.Only, Handler("api.v2.testReleaseModal", s.RetrieveRelease(testReleaseTemplate)))
 			releases.POST("/:id/test", Handler("api.v2.testRelease", s.TestRelease(testReleaseOutput)))
