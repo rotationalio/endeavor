@@ -98,55 +98,6 @@ func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 	}
 }
 
-// Lists the ranked experiments for the task.
-func (s *Server) ListTaskLeaderboard(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err         error
-		taskID      any
-		taskULID    ulid.ULID
-		in          *api.ExperimentListQuery
-		experiments []*models.Experiment
-		rankings    []*api.EvaluationLeaderboardEntry
-	)
-
-	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return herr
-	}
-
-	in = &api.ExperimentListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse task comparison query")
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		if taskULID, err = tx.TaskExists(taskID); err != nil {
-			return err
-		}
-
-		cursor, err := tx.ListExperiments(in.Filter(DefaultListOrder).And("task_id", filter.Eq, taskULID))
-		if err != nil {
-			return err
-		}
-		defer cursor.CloseRows()
-
-		experiments, err = cursor.List()
-		return err
-	}); err != nil {
-		return s.ReplyStoreError(err, resource.Evaluation)
-	}
-
-	if rankings, err = s.rankEvaluations(ctx, experiments); err != nil {
-		return s.ReplyStoreError(err, resource.Evaluation)
-	}
-
-	out := &api.EvaluationLeaderboard{
-		TaskID:  taskULID,
-		Ranking: rankings,
-	}
-	c.HTML(http.StatusOK, evaluationsLeaderboardTemplate, scene.New(c).WithAPIData(out))
-	return nil
-}
-
 // Renders the task feedback aggregation container.
 func (s *Server) ListTaskFeedbackAggregation(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
