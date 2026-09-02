@@ -46,6 +46,13 @@ func TestCSRFConfigValidate(t *testing.T) {
 				},
 				errs: "invalid configuration: csrf.secret could not parse secret: encoding/hex: invalid byte: U+0069 'i'",
 			},
+			{
+				conf: config.CSRFConfig{
+					CookieTTL: 20 * time.Minute,
+					Secret:    "000102030405060708090a0b0c0d0e0f",
+				},
+				errs: "invalid configuration: csrf.secret must be at least 32 bytes long",
+			},
 		}
 
 		for i, test := range tests {
@@ -59,10 +66,15 @@ func TestCSRFGetSecret(t *testing.T) {
 	t.Run("WithSecret", func(t *testing.T) {
 		conf := config.CSRFConfig{
 			CookieTTL: 20 * time.Minute,
-			Secret:    "000102030405060708090a0b0c0d0e0f",
+			Secret:    "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
 		}
 		require.NoError(t, conf.Validate(), "should be able to validate the csrf config with a secret")
-		require.Equal(t, []byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, conf.GetSecret())
+		require.Equal(t, []byte{
+			0, 1, 2, 3, 4, 5, 6, 7,
+			8, 9, 10, 11, 12, 13, 14, 15,
+			16, 17, 18, 19, 20, 21, 22, 23,
+			24, 25, 26, 27, 28, 29, 30, 31,
+		}, conf.GetSecret())
 	})
 
 	t.Run("WithoutSecret", func(t *testing.T) {

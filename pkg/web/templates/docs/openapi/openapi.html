@@ -123,6 +123,27 @@
         '}',
       ].join('\n');
 
+      var csrfBootstrap = null;
+
+      function getCookie(name) {
+        var nameEQ = name + '=';
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+          var cookie = cookies[i].trim();
+          if (cookie.indexOf(nameEQ) === 0) {
+            return cookie.substring(nameEQ.length);
+          }
+        }
+        return null;
+      }
+
+      function ensureCSRF() {
+        if (!csrfBootstrap) {
+          csrfBootstrap = window.fetch('/csrf', { credentials: 'include' });
+        }
+        return csrfBootstrap;
+      }
+
       // --- Action: mount Scalar against the templated OpenAPI spec ---------------
 
       Scalar.createApiReference('#scalar-api-reference', {
@@ -162,12 +183,19 @@
         // Session cookies for auth; force JSON Accept (Endeavor routes negotiate HTML vs JSON).
         customFetch: function (input, init) {
           init = init || {};
-          var headers = new Headers(init.headers || {});
-          headers.set('Accept', 'application/json');
-          return window.fetch(input, Object.assign({}, init, {
-            credentials: 'include',
-            headers: headers,
-          }));
+          return ensureCSRF().then(function () {
+            var headers = new Headers(init.headers || {});
+            headers.set('Accept', 'application/json');
+            // TODO: set up HTTPS for local development and remove this 'endeavor_csrf_token' fallback.
+            var csrfToken = getCookie('__Host-endeavor_csrf_token') || getCookie('endeavor_csrf_token');
+            if (csrfToken) {
+              headers.set('X-Endeavor-CSRF-Token', csrfToken);
+            }
+            return window.fetch(input, Object.assign({}, init, {
+              credentials: 'include',
+              headers: headers,
+            }));
+          });
         },
       });
     })();
