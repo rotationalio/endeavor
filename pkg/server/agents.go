@@ -31,8 +31,14 @@ func (s *Server) ListAgents(htmlName string) HandlerFunc {
 		)
 
 		in = &api.AgentListQuery{}
+
 		if err = c.BindQuery(in); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse agent list query")
+		}
+
+		// Set page size for the dashboard template to limit the number of agents displayed.
+		if htmlName == agentDashboardTemplate {
+			in.PageSize = 5
 		}
 
 		if agents, err = s.store.ListAgents(ctx, in.Filter(DefaultListOrder)); err != nil {
