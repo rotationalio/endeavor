@@ -8,12 +8,14 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -66,6 +68,20 @@ type ModelUsage struct {
 	AgentCount    uint32          `json:"agent_count"`
 	DeployedCount uint32          `json:"deployed_count"`
 }
+
+// ModelParameter represents a single model parameter returned by the API.
+type ModelParameter struct {
+	Tag     string      `json:"tag"`
+	Display string      `json:"display"`
+	Widget  enum.Widget `json:"widget,omitempty"`
+	Min     float64     `json:"min,omitempty"`
+	Max     float64     `json:"max,omitempty"`
+	Step    float64     `json:"step,omitempty"`
+	Options []string    `json:"options,omitempty"`
+	Value   any         `json:"value,omitempty"`
+}
+
+type ModelParameters []*ModelParameter
 
 // ModelList is the paginated list response for models.
 type ModelList struct {
@@ -296,4 +312,76 @@ func NewModelEnvironments(environments []*models.Environment, releases []*models
 	}
 
 	return out
+}
+
+func NewModelParameter(param catalog.Parameter) (out *ModelParameter) {
+	value := params.ParameterValue(param.Tag)
+	out = &ModelParameter{
+		Tag:     param.Tag,
+		Display: param.Display,
+		Min:     value.Min,
+		Max:     value.Max,
+		Options: value.Options,
+	}
+
+	switch value.Type {
+	case params.String:
+		if len(value.Options) > 0 {
+			out.Widget = enum.WidgetSelect
+		} else {
+			out.Widget = enum.WidgetText
+		}
+	case params.JSON:
+		out.Widget = enum.WidgetTextArea
+	case params.Bool:
+		out.Widget = enum.WidgetCheckbox
+	case params.Float:
+		out.Widget = enum.WidgetNumber
+		out.Step = 0.10
+	case params.Int:
+		out.Widget = enum.WidgetNumber
+		out.Step = 1.0
+	default:
+		out.Widget = enum.WidgetText
+	}
+
+	return out
+}
+
+// Return a list of model parameters populated with configured values from the experiment.
+func NewModelParameters(model *models.Model, experiment *models.Experiment) (out ModelParameters, err error) {
+	if model == nil || experiment == nil {
+		return out, nil
+	}
+
+	modelParams := jsonValue(model.Parameters)
+	if modelParams.IsZero() {
+		return out, nil
+	}
+
+	var values catalog.Parameters
+	if err = json.Unmarshal(modelParams, &values); err != nil {
+		return nil, err
+	}
+
+	var configured map[string]any
+	experimentParams := jsonValue(experiment.Parameters)
+	if !experimentParams.IsZero() {
+		if err = json.Unmarshal(experimentParams, &configured); err != nil {
+			return nil, err
+		}
+	}
+
+	for _, param := range values.Parameters {
+		// TODO: Returning only a few parameters for now since there are quite a few
+		// and it makes the UI very busy.
+		if param.Category == "parameter" && (param.Tag == params.Temperature || param.Tag == params.MaxTokens || param.Tag == params.TopP) {
+			mp := NewModelParameter(param)
+			if value, ok := configured[param.Tag]; ok {
+				mp.Value = value
+			}
+			out = append(out, mp)
+		}
+	}
+	return out, nil
 }
