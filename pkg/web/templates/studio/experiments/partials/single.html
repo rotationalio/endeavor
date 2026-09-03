@@ -175,6 +175,20 @@
   </div>
 </section>
 
+<!-- Evaluation Summary -->
+<section id="evaluation-summary" class="mb-4">
+  <div class="card">
+    <div class="card-body" hx-get="/v2/evaluations/dropdown_summary?task_id={{ $taskID }}&experiment_id={{ .ID }}"
+      hx-trigger="load, evaluation-updated from:body">
+      <div class="d-flex justify-content-center my-4">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading evaluation summary...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <div id="generations-list" hx-get="/v2/generations?experiment_id={{ .ID }}&page_size=1000"
   hx-trigger="load, generation-deleted from:body, experiment-created: from:body, experiment-updated: from:body">
   <div class="d-flex justify-content-center">
