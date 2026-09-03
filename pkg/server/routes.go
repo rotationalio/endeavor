@@ -491,6 +491,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.PATCH("/:id", Handler("api.v2.patchProvider", s.PatchProvider))
+			providers.GET("/:id/status", htmx.Only, Handler("api.v2.providerStatus", s.ProviderStatus))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 

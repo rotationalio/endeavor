@@ -359,10 +359,11 @@ func (s *Server) RetrieveDefaultProvider(ctx context.Context, c *gin.Context) *e
 // name strings from [types.StatusNames] as the status parameter.
 func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err    error
-		id     any
-		st     string
-		status types.Status
+		err        error
+		id         any
+		providerID ulid.ULID
+		st         string
+		status     types.Status
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -378,6 +379,29 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 
 	if err = s.store.UpdateProviderStatus(ctx, id, status); err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	// Enabling a provider sets pending and queues an immediate catalog sync so
+	// status can advance to connected without waiting for the next controller cycle.
+	if status == types.StatusPending {
+		if providerID, err = s.store.ProviderExists(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Provider)
+		}
+		if err = catalog.EnqueueProviderSync(ctx, providerID); err != nil {
+			rlog.WarnAttrs(ctx, "could not queue provider catalog sync task after enabling the provider",
+				slog.Any("err", err),
+				slog.String("provider_id", providerID.String()),
+			)
+			teltrace.AddSpanEvent(ctx, "api.provider_catalog_sync.queue_failed",
+				attrs.ULID(resource.Provider, providerID),
+				attrs.String("api.operation", "updateProviderStatus"),
+			)
+		}
+	}
+
+	// Wake the detail-page status poller so the badge and actions update without a reload.
+	if htmx.IsHTMXRequest(c) {
+		c.Header(htmx.HXTrigger, "provider-refresh-started")
 	}
 
 	c.Status(http.StatusNoContent)
@@ -482,6 +506,11 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusNotFound, errors.ErrNotFound, "provider not found")
 	}
 
+	// Mark pending so the detail-page poller runs until sync finishes.
+	if err = s.store.UpdateProviderStatus(ctx, providerID, types.StatusPending); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
 	if err = catalog.EnqueueProviderSync(ctx, providerID); err != nil {
 		rlog.WarnAttrs(ctx, "could not queue provider catalog sync task manually",
 			slog.Any("err", err),
@@ -494,13 +523,60 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusInternalServerError, err, "could not sync provider catalog")
 	}
 
+	// Wake the existing status poller immediately while the sync runs asynchronously.
 	if htmx.IsHTMXRequest(c) {
+		c.Header(htmx.HXTrigger, "provider-refresh-started")
 		c.JSON(http.StatusNoContent, nil)
 		return nil
 	}
 
 	c.JSON(http.StatusOK, nil)
 	return nil
+}
+
+// ProviderStatus renders the lightweight HTMX-only status fragment for a
+// provider. While the provider is pending or initializing the response is 200
+// so hx-trigger="every …" keeps polling. Any other status returns 286
+// (htmx.StatusCancelPolling) to stop polling per the HTMX docs.
+func (s *Server) ProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		id       any
+		err      error
+		provider *models.Provider
+		out      *api.Provider
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Provider)
+	}
+
+	out = api.NewProvider(provider)
+	statusCode := http.StatusOK
+	if !providerStatusIsPolling(out.Status) {
+		statusCode = htmx.StatusCancelPolling
+		// Reload the model catalog once polling ends on a successful sync.
+		if out.Status == types.StatusConnected {
+			c.Header(htmx.HXTrigger, "provider-synced")
+		}
+	}
+
+	c.HTML(statusCode, "workspace/providers/components/status.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// providerStatusIsPolling reports whether the status poller should keep
+// issuing requests for this provider status.
+func providerStatusIsPolling(status types.Status) bool {
+	switch status {
+	case types.StatusUnknown, types.StatusPending, types.StatusInitializing:
+		return true
+	default:
+		return false
+	}
 }
 
 // TestProviderCredentialConnectivity tests the connectivity of a specific provider credential.
