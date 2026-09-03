@@ -74,6 +74,28 @@
           {{ end }}
         </div>
         {{ end }}
+        {{ $entry := . }}
+        <div class="mt-3 text-muted small">
+          {{ $entry.Experiment.ModelName }}
+          {{ with $entry.Experiment.Usage }}
+          <span class="mx-1">&middot;</span>
+          {{ roundDecimals .AvgLatencySeconds 1 }}s
+          {{ if not (isNil $entry.BaselineComparisonLatency) }}
+            {{ $comparison := float64Value $entry.BaselineComparisonLatency }}
+            <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+              ({{ printf "%+.1fs" $comparison }})
+            </span>
+          {{ end }}
+          <span class="mx-1">&middot;</span>
+          ${{ roundDecimals .APICost.Total 2 }}
+          {{ if not (isNil $entry.BaselineComparisonCost) }}
+            {{ $comparison := float64Value $entry.BaselineComparisonCost }}
+            <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+              (${{ printf "%+.2f" $comparison }})
+            </span>
+          {{ end }}
+          {{ end }}
+        </div>
       </div>
     </div>
   </div>

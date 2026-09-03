@@ -23,6 +23,10 @@ func (u *Usage) AvgLatencyMS() float64 {
 	return u.Latency.Mean() / 1000000
 }
 
+func (u *Usage) AvgLatencySeconds() float64 {
+	return u.Latency.Mean() / 1000000000
+}
+
 //=============================================================================
 // Usage Constructors
 //=============================================================================

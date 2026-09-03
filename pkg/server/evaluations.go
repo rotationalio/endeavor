@@ -402,8 +402,25 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				metricSummary.IsWin = metricSummary.RawScore == bestScore
 			}
 		}
+		experiment := api.NewExperiment(evaluation.experiment)
+		if experiment.ModelName == "" && evaluation.experiment.ModelID.Valid {
+			model, err := s.store.RetrieveModel(ctx, evaluation.experiment.ModelID.ULID)
+			if err != nil {
+				return nil, err
+			}
+			if model != nil {
+				experiment.ModelName = model.Name
+			}
+		}
+		if experiment.Usage == nil && evaluation.experiment.UsageID.Valid {
+			usage, err := s.store.RetrieveUsage(ctx, evaluation.experiment.UsageID.ULID)
+			if err != nil {
+				return nil, err
+			}
+			experiment.Usage = api.NewUsage(usage)
+		}
 		rankings = append(rankings, &api.EvaluationLeaderboardEntry{
-			Experiment:      api.NewExperiment(evaluation.experiment),
+			Experiment:      experiment,
 			Summary:         summary,
 			Score:           evaluation.score,
 			FeedbackCount:   evaluation.feedbackCount,
@@ -425,16 +442,40 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 		}
 		if baseline != nil {
 			var baselineScore *float64
+			var baselineRanking *api.EvaluationLeaderboardEntry
 			baselineMetricScores := make(map[ulid.ULID]float64)
+			type generationUsage struct {
+				latency    float64
+				cost       float64
+				hasLatency bool
+				hasCost    bool
+			}
+			baselineGenerationUsage := make(map[string]generationUsage)
 			for _, ranking := range rankings {
 				if ranking.Experiment.ID.Equals(baseline.ID) {
 					ranking.IsBaseline = true
+					baselineRanking = ranking
 					score := ranking.Score
 					baselineScore = &score
 					for _, metricSummary := range ranking.Summary.MetricSummaries {
 						if metricSummary != nil && metricSummary.Score != "" {
 							baselineMetricScores[metricSummary.Metric.ID] = metricSummary.RawScore
 						}
+					}
+					for _, generation := range ranking.Summary.Generations {
+						if generation == nil || generation.Generation == nil {
+							continue
+						}
+						usage := generationUsage{}
+						if generation.Generation.Latency != nil {
+							usage.latency = generation.Generation.LatencySeconds()
+							usage.hasLatency = true
+						}
+						if generation.Generation.APICost != nil {
+							usage.cost = *generation.Generation.APICost
+							usage.hasCost = true
+						}
+						baselineGenerationUsage[generation.Generation.Title] = usage
 					}
 					break
 				}
@@ -443,10 +484,33 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				for _, ranking := range rankings {
 					comparisonScore := ranking.Score - *baselineScore
 					ranking.BaselineComparisonScore = &comparisonScore
+					if baselineRanking.Experiment.Usage != nil && ranking.Experiment.Usage != nil {
+						latencyComparison := ranking.Experiment.Usage.AvgLatencySeconds() - baselineRanking.Experiment.Usage.AvgLatencySeconds()
+						costComparison := ranking.Experiment.Usage.APICost.Total() - baselineRanking.Experiment.Usage.APICost.Total()
+						ranking.BaselineComparisonLatency = &latencyComparison
+						ranking.BaselineComparisonCost = &costComparison
+					}
 					for _, metricSummary := range ranking.Summary.MetricSummaries {
 						if baselineMetricScore, ok := baselineMetricScores[metricSummary.Metric.ID]; ok && metricSummary.Score != "" {
 							metricComparisonScore := metricSummary.RawScore - baselineMetricScore
 							metricSummary.BaselineComparisonScore = &metricComparisonScore
+						}
+					}
+					for _, generation := range ranking.Summary.Generations {
+						if generation == nil || generation.Generation == nil {
+							continue
+						}
+						baselineUsage, ok := baselineGenerationUsage[generation.Generation.Title]
+						if !ok {
+							continue
+						}
+						if baselineUsage.hasLatency && generation.Generation.Latency != nil {
+							comparison := generation.Generation.LatencySeconds() - baselineUsage.latency
+							generation.BaselineComparisonLatency = &comparison
+						}
+						if baselineUsage.hasCost && generation.Generation.APICost != nil {
+							comparison := *generation.Generation.APICost - baselineUsage.cost
+							generation.BaselineComparisonCost = &comparison
 						}
 					}
 				}

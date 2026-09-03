@@ -48,8 +48,10 @@ type EvaluationMetricSummary struct {
 }
 
 type GenerationScores struct {
-	Generation *Generation      `json:"generation"`
-	Scores     []*MetricSummary `json:"scores"`
+	Generation                *Generation      `json:"generation"`
+	Scores                    []*MetricSummary `json:"scores"`
+	BaselineComparisonLatency *float64         `json:"baseline_comparison_latency,omitempty"`
+	BaselineComparisonCost    *float64         `json:"baseline_comparison_cost,omitempty"`
 }
 
 type MetricSummary struct {
@@ -359,17 +361,19 @@ type EvaluationSummaryList struct {
 }
 
 type EvaluationLeaderboardEntry struct {
-	Experiment              *Experiment        `json:"experiment"`
-	Summary                 *EvaluationSummary `json:"-"`
-	Score                   float64            `json:"score"`
-	BaselineComparisonScore *float64           `json:"baseline_comparison_score,omitempty"`
-	IsBaseline              bool               `json:"is_baseline"`
-	IsTopResult             bool               `json:"is_top_result"`
-	FeedbackCount           int64              `json:"feedback_count"`
-	MetricWinsCount         int64              `json:"metric_wins_count"`
-	TotalMetrics            int64              `json:"total_metrics"`
-	NumTestCases            int64              `json:"num_test_cases"`
-	ComparisonsCount        int64              `json:"comparisons_count"`
+	Experiment                *Experiment        `json:"experiment"`
+	Summary                   *EvaluationSummary `json:"-"`
+	Score                     float64            `json:"score"`
+	BaselineComparisonScore   *float64           `json:"baseline_comparison_score,omitempty"`
+	BaselineComparisonLatency *float64           `json:"baseline_comparison_latency,omitempty"`
+	BaselineComparisonCost    *float64           `json:"baseline_comparison_cost,omitempty"`
+	IsBaseline                bool               `json:"is_baseline"`
+	IsTopResult               bool               `json:"is_top_result"`
+	FeedbackCount             int64              `json:"feedback_count"`
+	MetricWinsCount           int64              `json:"metric_wins_count"`
+	TotalMetrics              int64              `json:"total_metrics"`
+	NumTestCases              int64              `json:"num_test_cases"`
+	ComparisonsCount          int64              `json:"comparisons_count"`
 }
 
 func (q *EvaluationCompareQuery) Validate() (err error) {
