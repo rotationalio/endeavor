@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gin-gonic/gin/render"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -99,11 +98,4 @@ func TestListReleaseHorizonOptionsResolvesAgentFiltersThroughTasks(t *testing.T)
 	require.Nil(t, herr)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, taskFilter.Clause(), "agent_id IN")
-}
-
-// A test HTML render that always returns "ok"
-type testHTMLRender struct{}
-
-func (testHTMLRender) Instance(_ string, _ any) render.Render {
-	return render.Data{ContentType: "text/html; charset=utf-8", Data: []byte("ok")}
 }
