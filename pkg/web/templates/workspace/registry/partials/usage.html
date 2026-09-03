@@ -39,13 +39,12 @@
       </div>
     </div>
   </div>
-  <!-- TODO: Replace hardcoded value for agents. -->
   <div class="col-12 col-sm-6 col-xxl-3">
     <div class="card border h-100">
       <div class="card-body">
         <div class="d-flex align-items-start">
           <div class="flex-grow-1">
-            <h2 class="h1 mb-1">0</h2>
+            <h2 class="h1 mb-1">{{ .AgentCount }}</h2>
             <p class="fs-4 mb-0 text-muted">Agents</p>
           </div>
           <div class="d-inline-block ms-3">
@@ -57,14 +56,13 @@
       </div>
     </div>
   </div>
-  <!-- TODO: Replace hardcoded value for in production. -->
   <div class="col-12 col-sm-6 col-xxl-3">
     <div class="card border h-100">
       <div class="card-body">
         <div class="d-flex align-items-start">
           <div class="flex-grow-1">
-            <h2 class="h1 mb-1">0</h2>
-            <p class="fs-4 mb-0 text-muted">In Production</p>
+            <h2 class="h1 mb-1">{{ .DeployedCount }}</h2>
+            <p class="fs-4 mb-0 text-muted">Deployed</p>
           </div>
           <div class="d-inline-block ms-3">
             <div class="stat">

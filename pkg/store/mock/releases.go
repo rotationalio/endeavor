@@ -13,6 +13,7 @@ import (
 const (
 	ListReleases        = "ListReleases"
 	ListReleasesForTask = "ListReleasesForTask"
+	ListModelReleases   = "ListModelReleases"
 	CreateRelease       = "CreateRelease"
 	RetrieveRelease     = "RetrieveRelease"
 	UpdateRelease       = "UpdateRelease"
@@ -35,6 +36,14 @@ func (s *Store) ListReleasesForTask(id sql.NamedArg, f *filter.Filter) (tidal.Cu
 		return s.OnListReleasesForTask(id, f)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ListReleasesForTask))
+}
+
+func (s *Store) ListModelReleases(modelID ulid.ULID, f *filter.Filter) (tidal.Cursor[*models.Release], error) {
+	if s.OnListModelReleases != nil {
+		s.calls[ListModelReleases]++
+		return s.OnListModelReleases(modelID, f)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ListModelReleases))
 }
 
 func (s *Store) CreateRelease(r *models.Release) error {

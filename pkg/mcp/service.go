@@ -163,7 +163,7 @@ func (r *CapabilityResolver) ResolveProvider(ctx context.Context, scope Provider
 // OAuthHTTPClientFactory creates an HTTP client backed by an integration's
 // durable OAuth grant.
 type OAuthHTTPClientFactory interface {
-	HTTPClient(context.Context, oauth.Owner, string) (*http.Client, error)
+	HTTPClient(context.Context, oauth.Owner) (*http.Client, error)
 }
 
 // OAuthManager configures registrations and creates clients from durable grants.
@@ -189,7 +189,7 @@ func integrationHTTPClient(ctx context.Context, integration *models.Integration,
 		client, err := oauthFactory.HTTPClient(ctx, oauth.Owner{
 			Kind: oauth.OwnerKindIntegration,
 			ID:   integration.ID,
-		}, integration.Endpoint.String)
+		})
 		if err != nil {
 			mapped := mapOAuthError(err)
 			errorCode := "oauth_failed"

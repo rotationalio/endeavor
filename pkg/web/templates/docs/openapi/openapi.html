@@ -41,39 +41,6 @@
       var methodRank = {};
       methodOrder.forEach(function (name, i) { methodRank[name] = i; });
 
-      // Matches tag names in openapi.yaml; unlisted tags sort alphabetically after these.
-      var tagOrder = [
-        'Authentication',
-        // Agent workflow
-        'Agents',
-        'Tasks',
-        'Test Cases',
-        'Metrics',
-        'Generations',
-        'Experiments',
-        'Reviews',
-        // Deployment and execution
-        'Releases',
-        'Environments',
-        'Task Execution',
-        // Runtime and inference
-        'Providers',
-        'Models',
-        'Governance',
-        'Licenses',
-        'Schemas',
-        // Integrations and content
-        'Integrations',
-        'Media',
-        // Platform
-        'Status',
-        'Radish',
-        'Docs',
-        'Users',
-      ];
-      var tagRank = {};
-      tagOrder.forEach(function (name, i) { tagRank[name] = i; });
-
       function rankLookup(rank, key) {
         var r = rank[key];
         return r === undefined ? 999 : r;
@@ -99,18 +66,6 @@
         if (ra !== rb) return ra - rb;
 
         return pathA.localeCompare(pathB);
-      }
-
-      // Scalar tag sorter receives OpenAPI tag objects ({ name, ... }).
-      function tagsSorter(a, b) {
-        a = a || {};
-        b = b || {};
-        var na = String(a.name || '');
-        var nb = String(b.name || '');
-        var ra = rankLookup(tagRank, na);
-        var rb = rankLookup(tagRank, nb);
-        if (ra !== rb) return ra - rb;
-        return na.localeCompare(nb);
       }
 
       // --- Setup: Endeavor theme CSS (Scalar tokens on .light-mode, not :root) --
@@ -168,6 +123,27 @@
         '}',
       ].join('\n');
 
+      var csrfBootstrap = null;
+
+      function getCookie(name) {
+        var nameEQ = name + '=';
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+          var cookie = cookies[i].trim();
+          if (cookie.indexOf(nameEQ) === 0) {
+            return cookie.substring(nameEQ.length);
+          }
+        }
+        return null;
+      }
+
+      function ensureCSRF() {
+        if (!csrfBootstrap) {
+          csrfBootstrap = window.fetch('/csrf', { credentials: 'include' });
+        }
+        return csrfBootstrap;
+      }
+
       // --- Action: mount Scalar against the templated OpenAPI spec ---------------
 
       Scalar.createApiReference('#scalar-api-reference', {
@@ -182,7 +158,6 @@
         modelsSectionLabel: 'Models',
         defaultOpenFirstTag: false,
         operationsSorter: operationsSorter,
-        tagsSorter: tagsSorter,
 
         // Privacy & tooling
         agent: { disabled: true },
@@ -208,12 +183,19 @@
         // Session cookies for auth; force JSON Accept (Endeavor routes negotiate HTML vs JSON).
         customFetch: function (input, init) {
           init = init || {};
-          var headers = new Headers(init.headers || {});
-          headers.set('Accept', 'application/json');
-          return window.fetch(input, Object.assign({}, init, {
-            credentials: 'include',
-            headers: headers,
-          }));
+          return ensureCSRF().then(function () {
+            var headers = new Headers(init.headers || {});
+            headers.set('Accept', 'application/json');
+            // TODO: set up HTTPS for local development and remove this 'endeavor_csrf_token' fallback.
+            var csrfToken = getCookie('__Host-endeavor_csrf_token') || getCookie('endeavor_csrf_token');
+            if (csrfToken) {
+              headers.set('X-Endeavor-CSRF-Token', csrfToken);
+            }
+            return window.fetch(input, Object.assign({}, init, {
+              credentials: 'include',
+              headers: headers,
+            }));
+          });
         },
       });
     })();

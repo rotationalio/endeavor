@@ -31,10 +31,11 @@ type Release struct {
 	RetiredOn     sql.NullTime   // The time the release was retired.
 
 	// Associations
+	Task        *Task
+	Experiment  *Experiment
+	Environment *Environment
+
 	// TODO: Load these associations when retrieving Release details.
-	Task         *Task
-	Experiment   *Experiment
-	Environment  *Environment
 	Provider     *Provider
 	Usage        *Usage
 	Integrations []*Integration

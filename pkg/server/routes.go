@@ -43,6 +43,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -104,15 +105,16 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// Instantiate authentication middleware
+	// Instantiate authentication middleware. CSRF protection is applied only
+	// after authentication. The bootstrap middleware issues tokens when the
+	// browser has none; Gimlet skips validation for safe methods.
 	var authenticate gin.HandlerFunc
 	if authenticate, err = auth.Authenticate(s.auth); err != nil {
 		return err
 	}
-	s.authenticate = authenticate // save the middleware for regenerating horizon task loader routes
-
-	// CSRF protection middleware
-	// csrf := csrf.DoubleCookie(s.csrf)
+	s.authHandlers = append(s.authHandlers, authenticate)
+	s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
+	s.authHandlers = append(s.authHandlers, csrf.DoubleCookie(s.csrf))
 
 	// NotFound and NotAllowed routes
 	s.router.NoRoute(s.NotFound)
@@ -122,6 +124,7 @@ func (s *Server) setupRoutes() (err error) {
 	s.router.GET("/not-found", s.NotFound)
 	s.router.GET("/not-allowed", s.NotAllowed)
 	s.router.GET("/error", s.InternalError)
+	s.router.GET("/csrf", s.CSRFToken)
 
 	// Static Files (if enabled)
 	if s.conf.Static.Serve {
@@ -140,7 +143,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Web UI routes (authenticated)
-	ui := s.router.Group("", authenticate)
+	ui := s.router.Group("", s.authHandlers...)
 	{
 		ui.GET("/", s.Dashboard)
 		ui.GET("/team", s.TeamPage)
@@ -170,9 +173,8 @@ func (s *Server) setupRoutes() (err error) {
 			tools.GET("/new", s.ToolCreatePage)
 			tools.GET("/new/server", s.ToolCreateServerPage)
 			tools.GET("/:id", s.ToolDetailPage)
-
-			// TODO: add the "auth required" and the "reg required" oauth pages; if possible
-			// put them into a `/oauth` section, but if they have to be tool-specific put them here
+			tools.GET("/:id/status", htmx.Only, Handler("ui.integrationStatus", s.IntegrationStatus))
+			tools.POST("/:id/oauth/reauthorize", htmx.Only, Handler("ui.oauthReauthorize", s.OAuthReauthorize))
 		}
 
 		compass := ui.Group("/compass")
@@ -206,7 +208,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			evaluations := studio.Group("/evaluations")
 			{
-				evaluations.GET("", s.EvaluationsPage)
+				evaluations.GET("", Handler("ui.evaluationsPage", s.EvaluationsPage))
 			}
 
 			generations := studio.Group("/generations")
@@ -270,7 +272,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Authenticated APIv2 Routes.
-	v2a := s.router.Group("/v2", authenticate)
+	v2a := s.router.Group("/v2", s.authHandlers...)
 	{
 		// TODO: update backup/restore system
 		// v2a.GET("/backup", s.FIXME)
@@ -289,6 +291,7 @@ func (s *Server) setupRoutes() (err error) {
 			compass.POST("/testcases/batch", Handler("api.v2.createCompassTestCases", s.CreateCompassTestCases(experimentTemplate)))
 			compass.DELETE("/testcases", Handler("api.v2.deleteCompassTestCases", s.DeleteCompassTestCases(deleteTestCaseTemplate)))
 			compass.POST("/experiments", Handler("api.v2.generateExperiments", s.GenerateExperiments(experimentListTemplate)))
+			compass.POST("/experiments/tokens", Handler("api.v2.estimateCompassExperimentTokens", s.EstimateCompassExperimentTokens))
 			compass.POST("/experiments/batch", Handler("api.v2.createCompassExperiments", s.CreateCompassExperiments))
 			compass.GET("/models/options", Handler("api.v2.listModelsOptions", s.ListModelsOptions(modelOptionsTemplate)))
 		}
@@ -328,10 +331,12 @@ func (s *Server) setupRoutes() (err error) {
 		// TODO: add list generations endpoint for the experiment
 		experiments := v2a.Group("/experiments")
 		{
+			experiments.GET("/:id/tokens", Handler("api.v2.tokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
 			experiments.PATCH("/:id", Handler("api.v2.patchExperiment", s.UpdateExperiment))
+			experiments.PUT("/:id/capabilities", Handler("api.v2.updateExperimentCapabilities", s.UpdateExperimentCapabilities))
 			experiments.DELETE("/:id", Handler("api.v2.deleteExperiment", s.DeleteExperiment))
 			experiments.GET("/:id/edit", Handler("api.v2.editExperimentForm", s.RetrieveExperiment(experimentEditTemplate)))
 			experiments.GET("/:id/delete", Handler("api.v2.deleteExperimentModal", s.RetrieveExperiment(experimentDeleteTemplate)))
@@ -436,6 +441,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			// Register the ":id" endpoints after the "options"/"governance" endpoints to avoid conflicts.
 			models.GET("/:id", Handler("api.v2.retrieveModel", s.RetrieveModel))
+			models.GET("/:id/environments", htmx.Only, Handler("api.v2.listModelEnvironments", s.ListModelEnvironments))
 			models.GET("/:id/usage", Handler("api.v2.retrieveModelUsage", s.RetrieveModelUsage))
 		}
 		media := v2a.Group("/media")
@@ -444,6 +450,7 @@ func (s *Server) setupRoutes() (err error) {
 			media.GET("/testcases", htmx.Only, Handler("api.v2.listMediaTestCases", s.ListMedia(mediaTestCasesTemplate)))
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
 			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
+			media.GET("/:id/thumbnail", htmx.Only, Handler("api.v2.retrieveMediaThumbnail", s.RetrieveMediaThumbnail(mediaThumbnailTemplate)))
 			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate)))
 			media.GET("/:id/delete", Handler("api.v2.deleteMediaModal", s.RetrieveMedia(mediaDeleteTemplate)))
 			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
@@ -506,7 +513,10 @@ func (s *Server) setupRoutes() (err error) {
 			integrations.POST("", Handler("api.v2.createIntegration", s.CreateIntegration))
 			integrations.GET("/options", Handler("api.v2.listIntegrationOptions", s.ListIntegrationOptions))
 			integrations.GET("/card", Handler("api.v2.integrationCard", s.IntegrationCard))
-			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration))
+			integrations.GET("/:id", Handler("api.v2.retrieveIntegration", s.RetrieveIntegration(integrationDetailTemplate)))
+			integrations.GET("/:id/edit", htmx.Only, Handler("api.v2.editIntegration", s.RetrieveIntegration(integrationEditTemplate)))
+			integrations.GET("/:id/oauth/edit", htmx.Only, Handler("api.v2.editIntegrationOAuth", s.RetrieveIntegration(integrationOAuthTemplate)))
+			integrations.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteIntegrationModal", s.RetrieveIntegration(integrationDeleteTemplate)))
 			integrations.PUT("/:id", Handler("api.v2.updateIntegration", s.UpdateOrPatchIntegration))
 			integrations.PATCH("/:id", Handler("api.v2.patchIntegration", s.UpdateOrPatchIntegration))
 			integrations.DELETE("/:id", Handler("api.v2.deleteIntegration", s.DeleteIntegration))
@@ -538,8 +548,9 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.PUT("/:id", Handler("api.v2.updateTask", s.UpdateTask))
 			tasks.DELETE("/:id", Handler("api.v2.deleteTask", s.DeleteTask))
 
-			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments))
+			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments(experimentsListTemplate)))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
+			tasks.GET("/:id/experiments/options", htmx.Only, Handler("api.v2.listTaskExperimentsOptions", s.ListExperiments(experimentsOptionsTemplate)))
 
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))
@@ -644,7 +655,7 @@ func addNoCacheHeaders() gin.HandlerFunc {
 func (s *Server) registerHorizonRoutes() (err error) {
 	// Always register the routes so the default release executor is available
 	// even when the horizon loader is disabled.
-	horizonAPI := s.router.Group("/api", s.authenticate)
+	horizonAPI := s.router.Group("/api", s.authHandlers...)
 	{
 		// Use the body to load context.
 		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)

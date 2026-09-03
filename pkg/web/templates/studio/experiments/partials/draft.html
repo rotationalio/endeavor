@@ -229,6 +229,13 @@
                   <p class="card-text text-muted mb-0">
                     Define baseline prompts and preview output before running experiments.
                   </p>
+                  <p class="card-text text-muted mb-0">
+                    Estimated input tokens across selected test cases:
+                    <span id="experiment-token-count"
+                      hx-get="/v2/experiments/{{ .ID }}/tokens"
+                      hx-trigger="load, experiment-updated from:body, input delay:1200ms from:#promptsForm"
+                      hx-swap="innerHTML">0</span>
+                  </p>
                 </div>
 
                 <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s"
@@ -254,6 +261,8 @@
                         <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
                           User Prompt<span class="text-danger ms-1">*</span>
                         </label>
+                        <i class="fas fa-circle-info ms-1" data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="Use `&#123;&#123; .context &#125;&#125;` to insert the test case if the selected input context type is text/plain or text/markdown. When the selected input context type is application/json data, use `&#123;&#123; .key &#125;&#125;` to insert a specific value, such as `&#123;&#123; .question &#125;&#125;` to insert the value of the question key."></i>
                         <textarea class="form-control" id="prompts_task" name="prompts.1.template" rows="3"
                           required>{{ $userPrompt }}</textarea>
                         <input type="hidden" name="prompts.1.index" value="1" data-json-type="number">
@@ -315,7 +324,8 @@
                       Servers & Tools</a> page to continue.
                   </p>
                 </div>
-                <div hx-get="/v2/integrations/options?page_size=1000" hx-trigger="shown.bs.tab from:#integrationsTab"
+                <div hx-get="/v2/integrations/options?page_size=1000"
+                  hx-trigger="shown.bs.tab from:#integrationsTab"
                   hx-swap="innerHTML transition:true" hx-target="#integrationOptionsList" hx-params="none">
                 </div>
                 <!-- MCP Server Options -->

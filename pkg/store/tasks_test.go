@@ -39,6 +39,9 @@ func (s *storeSuite) TestTaskCRUDRoundTrip() {
 	require.Equal(s.T(), task.Name, retrieved.Name)
 	require.Equal(s.T(), task.Slug, retrieved.Slug)
 	require.Equal(s.T(), usage.ID, retrieved.UsageID.ULID)
+	require.NotNil(s.T(), retrieved.Agent)
+	require.Equal(s.T(), task.AgentID, retrieved.Agent.ID)
+	require.NotEmpty(s.T(), retrieved.Agent.Name)
 
 	suite.UpdateTask(retrieved)
 	require.NoError(s.T(), s.Store.UpdateTask(ctx, retrieved))

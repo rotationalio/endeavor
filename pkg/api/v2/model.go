@@ -3,10 +3,13 @@ package api
 // Model API types and conversions for storev2 LLM models.
 
 import (
+	"encoding/json"
 	"fmt"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
@@ -28,6 +31,7 @@ type Model struct {
 	Slug           string            `json:"slug,omitzero"`
 	Description    string            `json:"description,omitzero"`
 	Links          NestedJSON        `json:"links,omitempty"`
+	HuggingFaceURL *string           `json:"hugging_face_url,omitempty"`
 	Author         string            `json:"author,omitzero"`
 	Published      time.Time         `json:"published,omitzero"`
 	LicenseID      ulid.ULID         `json:"license_id,omitzero"`
@@ -54,9 +58,11 @@ type Model struct {
 
 // ModelUsage summarizes usage data for a model.
 type ModelUsage struct {
-	Usage       *Usage          `json:"usage"`
-	Tasks       *TaskList       `json:"tasks,omitempty"`
-	Experiments *ExperimentList `json:"experiments,omitempty"`
+	Usage         *Usage          `json:"usage"`
+	Tasks         *TaskList       `json:"tasks,omitempty"`
+	Experiments   *ExperimentList `json:"experiments,omitempty"`
+	AgentCount    uint32          `json:"agent_count"`
+	DeployedCount uint32          `json:"deployed_count"`
 }
 
 // ModelList is the paginated list response for models.
@@ -167,6 +173,24 @@ func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {
 	return f
 }
 
+type ModelEnvironmentListQuery struct {
+	paging.PageQuery
+
+	ModelID ulid.ULID `json:"model_id,omitzero" form:"model_id,parser=encoding.TextUnmarshaler"`
+}
+
+func (q *ModelEnvironmentListQuery) Validate() (err error) {
+	if q.ModelID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("model_id"))
+	}
+	return err
+}
+
+type ModelEnvironments struct {
+	Environments []*Environment `json:"environments"`
+	Releases     []*Release     `json:"releases"`
+}
+
 //=============================================================================
 // Model Constructors
 //=============================================================================
@@ -185,6 +209,7 @@ func NewModel(m *models.Model) *Model {
 		Slug:           m.Slug,
 		Description:    stringValue(m.Description),
 		Links:          jsonValue(m.Links),
+		HuggingFaceURL: huggingFaceURL(jsonValue(m.Links)),
 		Author:         stringValue(m.Author),
 		Published:      m.Published.Time(),
 		LicenseID:      ulidValue(m.LicenseID),
@@ -212,6 +237,25 @@ func NewModel(m *models.Model) *Model {
 	return out
 }
 
+// huggingFaceURL returns the Hugging Face link from the provider catalog links.
+func huggingFaceURL(links NestedJSON) *string {
+	if links.IsZero() {
+		return nil
+	}
+
+	var values catalog.Links
+	if err := json.Unmarshal(links, &values); err != nil {
+		return nil
+	}
+
+	for _, link := range values {
+		if link.Tag == "hugging_face" && link.URL != "" {
+			return &link.URL
+		}
+	}
+	return nil
+}
+
 // NewModelList builds a paginated model list response.
 func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 	out := &ModelList{
@@ -224,6 +268,23 @@ func NewModelList(models []*models.Model, query *paging.PageQuery) *ModelList {
 			continue
 		}
 		out.Models = append(out.Models, NewModel(m))
+	}
+
+	return out
+}
+
+func NewModelEnvironments(environments []*models.Environment, releases []*models.Release) *ModelEnvironments {
+	out := &ModelEnvironments{
+		Environments: make([]*Environment, 0, len(environments)),
+		Releases:     make([]*Release, 0, len(releases)),
+	}
+
+	for _, e := range environments {
+		out.Environments = append(out.Environments, NewEnvironment(e))
+	}
+
+	for _, r := range releases {
+		out.Releases = append(out.Releases, NewRelease(r))
 	}
 
 	return out

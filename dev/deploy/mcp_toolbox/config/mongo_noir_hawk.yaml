@@ -82,3 +82,13 @@ tools:
         description: The user action to search for (from ["login", "file_access", "password_reset", "config_change"]).
         allowedValues:
           ["login", "file_access", "password_reset", "config_change"]
+
+---
+kind: toolset
+name: noir-hawk
+tools:
+  - noir_hawk.find_network_log
+  - noir_hawk.find_security_event
+  - noir_hawk.find_threat_intelligence_report
+  - noir_hawk.find_incident_response
+  - noir_hawk.find_user_activity_log

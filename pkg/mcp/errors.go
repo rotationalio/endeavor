@@ -15,6 +15,7 @@ var (
 	ErrMCPShutdown          = errors.New("mcp: runtime is unavailable")
 	ErrOAuthRequired        = errors.New("mcp: authorization is required")
 	ErrOAuthUnavailable     = errors.New("mcp: OAuth flow manager is unavailable")
+	ErrOAuthMetadataMissing = errors.New("mcp: OAuth protected-resource metadata is unavailable")
 	ErrRegistrationRequired = errors.New("mcp: client registration is required")
 	ErrToolCallFailed       = errors.New("mcp: tool call failed")
 	ErrToolNotSelected      = errors.New("mcp: tool is not selected")

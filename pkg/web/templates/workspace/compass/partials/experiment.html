@@ -35,7 +35,7 @@
                   aria-selected="{{ if $tabFirst }}true{{ else }}false{{ end }}"
                   data-task-id="{{ $t.ID.String }}"
                   data-task-index="{{ $i }}"
-                  hx-post="/v2/compass/experiments?pane={{ $i }}" hx-ext="form-json"
+                  hx-post="/v2/compass/experiments?pane={{ $i }}&task_id={{ $t.ID.String }}" hx-ext="form-json"
                   hx-include="#compass-shared-context,#compass-task1-{{ $i }}"
                   hx-target="#compass-experiment-results-{{ $i }}" hx-swap="innerHTML"
                   hx-disabled-elt="this"

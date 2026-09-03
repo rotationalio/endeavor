@@ -40,6 +40,9 @@ type Generation struct {
 	APICost        sql.NullFloat64
 	EnergyCost     sql.NullFloat64
 	EnergyUsage    fields.NullJSONB
+
+	// Attachments may be available on retrieval
+	Attachments []*Media
 }
 
 var _ tidal.Model = (*Generation)(nil)

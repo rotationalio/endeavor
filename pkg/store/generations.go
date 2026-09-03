@@ -40,11 +40,31 @@ func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, erro
 	return crud.Generations.Create(tx.Tx, generation)
 }
 
-func (tx *Txn) RetrieveGeneration(id ulid.ULID) (*models.Generation, error) {
+func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, err error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.RetrieveGeneration(id)
 	}
-	return crud.Generations.Retrieve(tx.Tx, sql.Named("id", id))
+
+	if generation, err = crud.Generations.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+		return nil, err
+	}
+
+	// Retrieve attachments
+	var cursor tidal.Cursor[*models.Media]
+	if cursor, err = tx.ListMediaForGeneration(id, filter.New()); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	for cursor.Next() {
+		var media *models.Media
+		if media, err = cursor.Model(); err != nil {
+			return nil, err
+		}
+		generation.Attachments = append(generation.Attachments, media)
+	}
+
+	return generation, nil
 }
 
 func (tx *Txn) RetrievePrevNextGenerations(generation *models.Generation) (prev *models.Generation, next *models.Generation, err error) {

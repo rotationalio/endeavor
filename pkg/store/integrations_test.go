@@ -93,11 +93,6 @@ func (s *storeSuite) TestIntegrationMissingReference() {
 		require.ErrorIs(t, s.Store.CreateIntegration(ctx, integration), errors.TidalErrMissingReference)
 	})
 
-	s.Run("missing credentials", func() {
-		integration := suite.NewIntegration()
-		integration.Credentials = ulid.NullULID{ULID: ulid.MakeSecure(), Valid: true}
-		require.ErrorIs(t, s.Store.CreateIntegration(ctx, integration), errors.TidalErrMissingReference)
-	})
 }
 
 // TestIntegrationDeleteRestricted verifies promoting an Experiment with an

@@ -24,23 +24,21 @@ func (m *FlowManager) BeginAuthCode(ctx context.Context, owner Owner, options Au
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "oauth.begin", trace.WithAttributes(
 		attribute.String("oauth.owner_kind", owner.Kind.String()),
 		attribute.String("oauth.owner_id", owner.ID.String()),
-		attribute.String("oauth.resource", options.Resource),
 	))
 	defer func() { end("OAuth authorization flow created", err) }()
 
 	// Phase 1: resolve the persisted grant. This keeps the browser flow
 	// attached to the same owner, resource, and registered OAuth client
 	// throughout its lifetime.
-	key := store.GrantKey{
-		OwnerKind: owner.Kind,
-		OwnerID:   owner.ID,
-		Resource:  options.Resource,
-	}
-
-	grant, err := m.storage.LoadGrant(ctx, key)
+	grant, err := m.storage.LoadOwnerGrant(ctx, owner.Kind, owner.ID)
 	if err != nil {
 		return Authorization{}, err
 	}
+	if grant == nil || grant.Key.Resource == "" {
+		return Authorization{}, errors.ErrOAuthConfig
+	}
+	key := grant.Key
+	options.Resource = key.Resource
 
 	client, err := m.storage.LoadClientByID(ctx, grant.OAuthClientID)
 	if err != nil {

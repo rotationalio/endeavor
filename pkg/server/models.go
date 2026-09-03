@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -142,6 +143,56 @@ func (s *Server) RetrieveModel(ctx context.Context, c *gin.Context) (herr *error
 	return nil
 }
 
+// ListModelEnvironments returns the enabled environments for a given model.
+func (s *Server) ListModelEnvironments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err          error
+		in           *api.ModelEnvironmentListQuery
+		environments []*models.Environment
+		releases     []*models.Release
+		out          *api.ModelEnvironments
+	)
+
+	in = &api.ModelEnvironmentListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse model environment list query")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "invalid model environment list query")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		var envCursor tidal.Cursor[*models.Environment]
+		if envCursor, err = tx.ListModelEnvironments(in.ModelID); err != nil {
+			return err
+		}
+		defer envCursor.CloseRows()
+
+		if environments, err = envCursor.List(); err != nil {
+			return err
+		}
+
+		var releaseCursor tidal.Cursor[*models.Release]
+		if releaseCursor, err = tx.ListModelReleases(in.ModelID, filter.New()); err != nil {
+			return err
+		}
+		defer releaseCursor.CloseRows()
+
+		if releases, err = releaseCursor.List(); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Environment)
+	}
+
+	out = api.NewModelEnvironments(environments, releases)
+	c.HTML(http.StatusOK, "workspace/registry/partials/environments.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
 // RetrieveModelUsage returns model usage data for a given model.
 func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -158,13 +209,13 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 	}
 
 	// Retrieve model usage and experiments in a single transaction.
+	out = &api.ModelUsage{}
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
 		if model, err = tx.RetrieveModel(id); err != nil {
 			return err
 		}
 
 		// List experiments for the model
-		var experiments []*models.Experiment
 		experimentFilter := filter.Where("model_id", filter.Eq, model.ID).And("usage_id", filter.IsNot, filter.Null)
 		if experiments, err = tx.MaterializeExperiments(experimentFilter); err != nil {
 			return err
@@ -192,9 +243,21 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 			taskIDs = append(taskIDs, taskID)
 		}
 
-		taskFilter := filter.Where("id", filter.In, taskIDs)
-		if tasks, err = tx.MaterializeTasks(taskFilter); err != nil {
-			return err
+		if len(taskIDs) > 0 {
+			taskFilter := filter.Where("id", filter.In, taskIDs)
+			if tasks, err = tx.MaterializeTasks(taskFilter); err != nil {
+				return err
+			}
+
+			// Count agents and deployed tasks for the frontend
+			agents := make(map[ulid.ULID]struct{})
+			for _, task := range tasks {
+				agents[task.AgentID] = struct{}{}
+				if task.Status == enum.TaskStateDeployed {
+					out.DeployedCount++
+				}
+			}
+			out.AgentCount = uint32(len(agents))
 		}
 
 		// Sort experiments by usage
@@ -210,19 +273,12 @@ func (s *Server) RetrieveModelUsage(ctx context.Context, c *gin.Context) (herr *
 
 		return nil
 	}); err != nil {
-		switch e := err.(type) {
-		case *errors.HTTPError:
-			return e
-		default:
-			return s.ReplyStoreError(err, resource.ModelUsage)
-		}
+		return s.ReplyHTTPError(err, resource.ModelUsage)
 	}
 
-	out = &api.ModelUsage{
-		Usage:       api.NewUsage(model.Usage),
-		Tasks:       api.NewTaskList(tasks, nil),
-		Experiments: api.NewExperimentList(experiments, nil),
-	}
+	out.Usage = api.NewUsage(model.Usage)
+	out.Tasks = api.NewTaskList(tasks, nil)
+	out.Experiments = api.NewExperimentList(experiments, nil)
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},

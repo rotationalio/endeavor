@@ -125,8 +125,12 @@ func (s *ServerTestSuite) TearDownSuite() {
 // SetupTest resets the suite database and mock callbacks, and wires the server to the primary store.
 func (s *ServerTestSuite) SetupTest() {
 	s.DatabaseSuite.SetupTest()
-	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
+	// DatabaseSuite truncates the database between tests, so recreate Endeavor's
+	// production default environment before loading fixtures. Otherwise the
+	// fixture environment can become the default and its release rows collide
+	// with tests that seed their own releases.
 	s.Require().NoError(s.DBStore.EnsureEnvironment())
+	conftest.SetupSuiteData(s.T(), &s.DatabaseSuite, s.DBStore, s.Cfg, conftest.SuiteDefaults())
 
 	s.usePrimaryStore()
 
@@ -159,6 +163,7 @@ func (s *ServerTestSuite) RequestRaw(method, path, contentType string, body []by
 	req := httptest.NewRequest(method, path, bytes.NewReader(body))
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
+		s.Require().NoError(s.Srv.AddCSRFForTest(req))
 	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
@@ -181,6 +186,7 @@ func (s *ServerTestSuite) requestOpts(method, path string, body any, auth bool) 
 	req := httptest.NewRequest(method, path, reader)
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
+		s.Require().NoError(s.Srv.AddCSRFForTest(req))
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

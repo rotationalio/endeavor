@@ -1,0 +1,42 @@
+{{/*
+  File: workspace/tools/components/status.html
+  Endpoint: GET /tools/:id/status (HTMX only)
+  Role: Lightweight response used by the detail-page status poller.
+
+  The response has one normal swap and four out-of-band swaps. The normal
+  swap replaces the poller itself; the OOB fragments update the badge, menu
+  items, sync time, and OAuth controls in the existing detail fragment.
+*/}}
+{{ with .IntegrationDetail }}
+{{/*
+  Replace the poller after each response. The server chooses the next delay
+  from the current status, so pending and initializing can poll faster than
+  connected or terminal states.
+*/}}
+<div id="integration-status-poll-{{ .ID }}" hx-get="/tools/{{ .ID }}/status"
+  hx-trigger="load delay:{{ $.StatusPollingIntervalSeconds }}s, integration-refresh-started from:body"
+  hx-swap="outerHTML"></div>
+{{/*
+  OOB swaps update existing elements by ID without replacing the detail
+  fragment or disturbing the stable cog menu.
+*/}}
+<div id="integration-status-content" hx-swap-oob="innerHTML">
+  {{ template "integration_status_content" (dict "Integration" .) }}
+</div>
+<div id="integration-action-items-{{ .ID }}" hx-swap-oob="innerHTML">
+  {{ template "integration_action_items" . }}
+</div>
+<div id="integration-oauth-content-{{ .ID }}" hx-swap-oob="innerHTML">
+  {{ template "integration_oauth_content" (dict "Integration" .) }}
+</div>
+<p id="integration-last-refresh-{{ .ID }}" hx-swap-oob="innerHTML">
+  {{ template "integration_last_refresh" . }}
+</p>
+{{ end }}
+
+{{ define "integration_status_content" }}
+  <div class="badge {{ .Integration.Status.BadgeColor }} mb-1">
+    <i class="{{ .Integration.Status.Icon }}"></i>
+    {{ .Integration.Status.Label }}
+  </div>
+{{ end }}

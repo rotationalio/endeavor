@@ -177,6 +177,9 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 				return s.ReplyStoreError(err, resource.Experiment)
 			}
 			data["HasDeployableExperiments"] = len(deployable) > 0
+			if c.Query("tab") == "deployment" {
+				data["ActiveTaskTab"] = "deployment"
+			}
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -343,7 +346,7 @@ func (s *Server) RetrieveTaskDeployment(ctx context.Context, c *gin.Context) (he
 
 		return nil
 	}); err != nil {
-		return err.(*errors.HTTPError)
+		return s.ReplyHTTPError(err, resource.Task)
 	}
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{

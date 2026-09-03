@@ -1,4 +1,14 @@
+{{/*
+  File: workspace/tools/partials/list.html
+  Endpoint: GET /v2/integrations
+  Role: HTMX fragment inserted into workspace/tools/index.html.
+
+  This fragment owns the integrations table. The list page keeps its outer
+  shell, while this entire fragment is replaced whenever an integration is
+  created, updated, or deleted.
+*/}}
 {{ with .IntegrationList }}
+{{/* One card contains the table or the empty-list message. */}}
 <div class="row mb-3">
   <div class="col-12">
     <div class="card">
@@ -11,6 +21,7 @@
           </a>
         </div>
         {{ if .Integrations }}
+        {{/* Each integration is one row with status and local actions. */}}
         <table id="tools-table" class="table">
           <thead>
             <tr>
@@ -51,7 +62,8 @@
                         <i class="align-middle far fa-fw fa-eye"></i>
                         <span class="align-middle">View</span>
                       </a>
-                      <button class="dropdown-item" hx-get="/v2/integrations/{{ .ID }}?modal=delete"
+                      {{/* The delete form is loaded into the shared delete modal. */}}
+                      <button class="dropdown-item" hx-get="/v2/integrations/{{ .ID }}/delete"
                         data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                         <i class="align-middle far fa-fw fa-trash-alt"></i>
                         <span class="align-middle">Delete</span>
@@ -65,6 +77,7 @@
           </tbody>
         </table>
         {{ else }}
+        {{/* Empty state shown when the API returns no integrations. */}}
         <div class="mt-3">
           {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No MCP servers or custom tools have been added. Click the 'Add Tool' button above to add your first tool!" }}
         </div>

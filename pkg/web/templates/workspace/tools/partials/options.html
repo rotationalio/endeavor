@@ -1,4 +1,13 @@
+{{/*
+  File: workspace/tools/partials/options.html
+  Endpoint: GET /v2/integrations/options
+  Role: Integration selector fragment used by experiment forms.
+
+  Only connected integrations are selectable. Selecting one asks the server
+  for partials/card.html and places that card in #integrationCardList.
+*/}}
 {{ $selectedIntegrationID := .SelectedIntegrationID }}
+{{ $experimentID := .Session.ExperimentID }}
 
 {{ with .IntegrationList }}
 {{ if .Integrations }}
@@ -6,8 +15,10 @@
   <label for="integrations" class="form-label fw-semibold">
     Select MCP Server (optional)
   </label>
+  {{/* The selected integration controls which tools appear in the card below. */}}
   <select class="form-select select2" id="integrations" name="available_capabilities.integration" data-toggle="select2"
     data-placeholder="Select an MCP Server" hx-get="/v2/integrations/card" hx-trigger="change"
+    {{ if $experimentID }}hx-vals='{"experiment_id": "{{ $experimentID }}"}'{{ end }}
     hx-target="#integrationCardList" hx-swap="innerHTML transition:true" data-omit-empty>
     <option value="">Select an MCP Server</option>
     {{ range .Integrations }}
@@ -17,7 +28,14 @@
     {{ end }}
   </select>
 </div>
+{{/* Restore tools card only when a real integration was resolved (zero ULIDs are truthy in templates). */}}
+{{ if and (not $selectedIntegrationID.IsZero) $experimentID }}
+<div class="d-none"
+  hx-get="/v2/integrations/card?available_capabilities.integration={{ $selectedIntegrationID }}&experiment_id={{ $experimentID }}"
+  hx-trigger="load once" hx-target="#integrationCardList" hx-swap="innerHTML transition:true"></div>
+{{ end }}
 {{ else }}
+{{/* Tell the user to create an integration before using this selector. */}}
 <div class="mb-3">
   <p class="form-label fw-semibold">Select MCP Server</p>
   <p>No MCP servers available. Visit the <a href="/tools">MCP Servers & Tools</a> page to add some!</p>
