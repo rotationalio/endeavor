@@ -87,6 +87,7 @@ var (
 	ErrMissingInputModality  = ExperimentNotReady("no input modality configured for experiment")
 	ErrMissingOutputModality = ExperimentNotReady("no output modality configured for experiment")
 	ErrModalityMismatch      = ExperimentNotReady("input and output modalities do not match the model's modalities")
+	ErrNoToolsCapability     = ExperimentNotReady("model does not support tools capabilities")
 	ErrMissingRenderer       = ExperimentNotReady("no renderer configured for experiment")
 	ErrMissingPrompts        = ExperimentNotReady("no prompts configured for experiment")
 	ErrNoTestCases           = ExperimentNotReady("no test cases available for experiment")

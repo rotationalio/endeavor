@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -460,6 +461,13 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 		// multimodal model may support additional modalities.
 		if model.OutputModality.Modality&experiment.OutputModality != experiment.OutputModality {
 			return errors.ErrModalityMismatch
+		}
+	}
+
+	// If there are tool integrations, the model must support the tools capability.
+	if experiment.Capabilities.HasTool() {
+		if model.Capabilities.Valid && model.Capabilities.Capability&capabilities.Tools != capabilities.Tools {
+			return errors.ErrNoToolsCapability
 		}
 	}
 
