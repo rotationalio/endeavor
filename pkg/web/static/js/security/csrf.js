@@ -8,6 +8,12 @@ const CSRF_ERROR_VALUE = "csrf_token_invalid";
 const CSRF_RETRY_HEADER = "X-Endeavor-CSRF-Retry";
 // Methods that require a CSRF token to be present.
 const MUTATING_METHODS = new Set(["post", "put", "patch", "delete"]);
+// The endpoint path that is used to bootstrap the CSRF token.
+const CSRF_BOOTSTRAP_PATH = "/csrf";
+// The token name for the CSRF token cookie.
+const CSRF_COOKIE_NAME = "__Host-endeavor_csrf_token";
+// TODO: remove the legacy cookie name once HTTPS is set up for development.
+const CSRF_LEGACY_COOKIE_NAME = "endeavor_csrf_token";
 
 // Share an in-flight bootstrap across concurrent failed requests.
 let bootstrapPromise = null;
@@ -27,10 +33,9 @@ function getCookie(name) {
 
 // Add the current browser CSRF token to an HTMX request.
 function setCSRFHeader(headers) {
-  // TODO: set up HTTPS for local development and remove the
-  // "endeavor_csrf_token" fallback.
+  // TODO: set up HTTPS for local development and remove the legacy fallback
   const token =
-    getCookie("__Host-endeavor_csrf_token") || getCookie("endeavor_csrf_token");
+    getCookie(CSRF_COOKIE_NAME) || getCookie(CSRF_LEGACY_COOKIE_NAME);
   if (token) {
     headers[CSRF_HEADER] = token;
   }
@@ -39,7 +44,7 @@ function setCSRFHeader(headers) {
 // Refresh the CSRF cookies and reject non-successful bootstrap responses.
 function bootstrapCSRF() {
   if (!bootstrapPromise) {
-    bootstrapPromise = fetch("/csrf", {
+    bootstrapPromise = fetch(CSRF_BOOTSTRAP_PATH, {
       method: "GET",
       credentials: "include",
     })
@@ -74,7 +79,9 @@ function retryAfterCSRFRefresh(event) {
     // The refreshed-token retry failed as well; do not retry indefinitely or
     // expose the low-level CSRF response through the generic error handler.
     event.preventDefault();
-    notyf.error("Your changes could not be saved after refreshing. Please try again.");
+    notyf.error(
+      "Your changes could not be saved after refreshing. Please reload the page fully and try again. Contact support if you continue to experience issues.",
+    );
     return;
   }
 
@@ -110,7 +117,9 @@ function retryAfterCSRFRefresh(event) {
       });
     })
     .catch(() => {
-      notyf.error("Your changes could not be saved. Please try again.");
+      notyf.error(
+        "Your changes could not be saved. Please reload the page and try again.",
+      );
     });
 }
 
