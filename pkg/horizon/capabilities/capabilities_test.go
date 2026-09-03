@@ -47,7 +47,7 @@ func TestCapabilities_Parse(t *testing.T) {
 			input    any
 			expected string
 		}{
-			{input: true, expected: "cannot parse bool into Capability"},
+			{input: true, expected: "cannot parse bool into ModelCapability"},
 			{input: "invalid", expected: "invalid capability \"invalid\""},
 			{input: []string{"tools", "invalid"}, expected: "invalid capability \"invalid\""},
 		}
