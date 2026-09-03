@@ -31,7 +31,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -805,10 +804,7 @@ func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *e
 
 	exporter, err := horizonexperiments.Export(ctx, s.store, ids)
 	if err != nil {
-		if errors.Is(err, tidal.ErrNotFound) {
-			return api.Error(http.StatusNotFound, err, "could not find experiment")
-		}
-		return api.Error(http.StatusInternalServerError, err, "could not export experiments")
+		return s.ReplyStoreError(err, resource.Experiment)
 	}
 
 	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
