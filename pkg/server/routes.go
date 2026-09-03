@@ -43,7 +43,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
-	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -114,7 +113,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 	s.authHandlers = append(s.authHandlers, authenticate)
 	s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
-	s.authHandlers = append(s.authHandlers, csrf.DoubleCookie(s.csrf))
+	s.authHandlers = append(s.authHandlers, csrfProtection(s.csrf))
 
 	// NotFound and NotAllowed routes
 	s.router.NoRoute(s.NotFound)
