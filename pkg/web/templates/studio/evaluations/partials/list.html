@@ -21,12 +21,14 @@
           <tr>
             <th scope="col">Reviewer</th>
             {{ range $metrics }}
-            <th scope="col">
-              {{ .Name }}
-              {{ if .Description }}
-              <i class="far fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top"
-                title="{{ .Description }}"></i>
-              {{ end }}
+            <th scope="col" class="text-center">
+              <div class="d-flex justify-content-center gap-1">
+                {{ .Name }}
+                {{ if .Description }}
+                <i class="far fa-circle-question" data-bs-toggle="tooltip" data-bs-placement="top"
+                  title="{{ .Description }}"></i>
+                {{ end }}
+              </div>
             </th>
             {{ end }}
             <th scope="col">Comments</th>
