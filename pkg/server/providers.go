@@ -399,7 +399,6 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 		}
 	}
 
-	// Wake the detail-page status poller so the badge and actions update without a reload.
 	if htmx.IsHTMXRequest(c) {
 		c.Header(htmx.HXTrigger, "provider-refresh-started")
 	}
@@ -523,7 +522,6 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusInternalServerError, err, "could not sync provider catalog")
 	}
 
-	// Wake the existing status poller immediately while the sync runs asynchronously.
 	if htmx.IsHTMXRequest(c) {
 		c.Header(htmx.HXTrigger, "provider-refresh-started")
 		c.JSON(http.StatusNoContent, nil)
@@ -534,10 +532,10 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 	return nil
 }
 
-// ProviderStatus renders the lightweight HTMX-only status fragment for a
+// ProviderStatus is an HTMX-only endpoint that renders a status fragment for a
 // provider. While the provider is pending or initializing the response is 200
-// so hx-trigger="every …" keeps polling. Any other status returns 286
-// (htmx.StatusCancelPolling) to stop polling per the HTMX docs.
+// so hx-trigger="every …" keeps polling. StatusCancelPolling (286) is returned
+// to stop polling per the HTMX docs.
 func (s *Server) ProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		id       any
@@ -569,7 +567,7 @@ func (s *Server) ProviderStatus(ctx context.Context, c *gin.Context) (herr *erro
 }
 
 // providerStatusIsPolling reports whether the status poller should keep
-// issuing requests for this provider status.
+// issuing requests for the provider status.
 func providerStatusIsPolling(status types.Status) bool {
 	switch status {
 	case types.StatusUnknown, types.StatusPending, types.StatusInitializing:
