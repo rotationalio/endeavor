@@ -3,8 +3,8 @@
   <div class="row">
     <div class="{{ if .ExperimentID.IsZero }}col-12{{ else }}col-16 col-md-8 col-lg-9{{ end }}">
       <div class="card">
+        {{ with .OutputText }}
         <div class="card-body">
-          {{ if .OutputText }}
             <div class="d-flex align-items-center justify-content-between">
               <h4>Model Output</h4>
               <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
@@ -13,10 +13,14 @@
               <div id="outputRich" class="llm-io">{{ autoformat .OutputText }}</div>
               <pre id="outputRaw" class="llm-io d-none">{{ .OutputText }}</pre>
             </div>
-          {{ else }}
+          </div>
+          {{ end }}
+          <div class="card-body">
+            <h4>Attachments</h4>
+          </div>
+          {{ with .Error }}
             {{ template "alert_message" dict "class" "alert-danger alert-outline" "icon" "fas fa-fw fa-exclamation-triangle" "msg" (printf "Generation failed: %s" .Error) }}
           {{ end }}
-        </div>
       </div>
     </div>
     {{ if not .ExperimentID.IsZero }}
