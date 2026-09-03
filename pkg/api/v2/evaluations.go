@@ -345,7 +345,7 @@ type EvaluationLeaderboardQuery struct {
 }
 
 func (q *EvaluationLeaderboardQuery) Validate() (err error) {
-	if q.TaskID.IsZero() {
+	if q.TaskID.IsZero() && q.ExperimentID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("task_id"))
 	}
 	return err
@@ -363,6 +363,7 @@ type EvaluationLeaderboardEntry struct {
 	Score                   float64            `json:"score"`
 	BaselineComparisonScore *float64           `json:"baseline_comparison_score,omitempty"`
 	IsBaseline              bool               `json:"is_baseline"`
+	IsTopResult             bool               `json:"is_top_result"`
 	FeedbackCount           int64              `json:"feedback_count"`
 	MetricWinsCount         int64              `json:"metric_wins_count"`
 	TotalMetrics            int64              `json:"total_metrics"`

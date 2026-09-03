@@ -18,11 +18,12 @@ import (
 )
 
 const (
-	evaluationsListTemplate        = "studio/evaluations/partials/list.html"
-	evaluationsSummaryTemplate     = "studio/evaluations/partials/summary.html"
-	evaluationsCompareTemplate     = "studio/evaluations/partials/compare.html"
-	evaluationsLeaderboardTemplate = "studio/evaluations/partials/leaderboard.html"
-	bestEvaluationTemplate         = "studio/evaluations/partials/best_evaluation.html"
+	evaluationsListTemplate            = "studio/evaluations/partials/list.html"
+	evaluationsSummaryTemplate         = "studio/evaluations/partials/summary.html"
+	evaluationsDropdownSummaryTemplate = "studio/evaluations/partials/dropdown_summary.html"
+	evaluationsCompareTemplate         = "studio/evaluations/partials/compare.html"
+	evaluationsLeaderboardTemplate     = "studio/evaluations/partials/leaderboard.html"
+	bestEvaluationTemplate             = "studio/evaluations/partials/best_evaluation.html"
 )
 
 // ListEvaluations is an HTMX endpoint designed to display evaluation feedback
@@ -138,8 +139,16 @@ func (s *Server) ListEvaluationsSummary(htmlName string) HandlerFunc {
 		}
 
 		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-			if taskID, err = tx.TaskExists(in.TaskID); err != nil {
-				return err
+			if in.TaskID.IsZero() {
+				experiment, err := tx.RetrieveExperiment(in.ExperimentID)
+				if err != nil {
+					return err
+				}
+				taskID = experiment.TaskID
+			} else {
+				if taskID, err = tx.TaskExists(in.TaskID); err != nil {
+					return err
+				}
 			}
 
 			var cursor tidal.Cursor[*models.Experiment]
@@ -434,5 +443,8 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 		}
 		return rankings[i].Score > rankings[j].Score
 	})
+	if len(rankings) > 0 {
+		rankings[0].IsTopResult = true
+	}
 	return rankings, nil
 }

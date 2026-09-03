@@ -372,6 +372,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
 			evaluations.GET("/summary", Handler("api.v2.retrieveEvaluationSummary", s.ListEvaluationsSummary(evaluationsSummaryTemplate)))
+			evaluations.GET("/dropdown_summary", Handler("api.v2.listEvaluationSummaries", s.ListEvaluationsSummary(evaluationsDropdownSummaryTemplate)))
 			evaluations.GET("/compare", Handler("api.v2.compareEvaluations", s.CompareEvaluations))
 			evaluations.GET("/leaderboard", Handler("api.v2.retrieveEvaluationLeaderboard", s.ListEvaluationsSummary(evaluationsLeaderboardTemplate)))
 			evaluations.GET("/best", Handler("api.v2.listEvaluationsSummary", s.ListEvaluationsSummary(bestEvaluationTemplate)))
