@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"sort"
 
@@ -339,14 +340,12 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 			return nil, err
 		}
 
-		var total float64
 		var feedbackCount int64
 		for _, metricSummaries := range summary.MetricScores {
 			for _, metricSummary := range metricSummaries {
 				if metricSummary == nil || metricSummary.Total <= 0 {
 					continue
 				}
-				total += metricSummary.RawAverage * float64(metricSummary.Total)
 				feedbackCount += metricSummary.Total
 			}
 		}
@@ -365,7 +364,7 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				if metricSummary == nil || metricSummary.Total <= 0 {
 					continue
 				}
-				metricTotal += metricSummary.RawAverage * float64(metricSummary.Total)
+				metricTotal += metric.Scoring.Normalize(metricSummary.RawAverage) * float64(metricSummary.Total)
 				metricCount += metricSummary.Total
 			}
 			if metricCount > 0 {
@@ -376,11 +375,19 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				}
 			}
 		}
+		if len(metricAverages) == 0 {
+			continue
+		}
 
+		var score float64
+		for _, metricAverage := range metricAverages {
+			score += metricAverage
+		}
+		score /= float64(len(metricAverages))
 		evaluated = append(evaluated, evaluatedExperiment{
 			experiment:     experiment,
 			summary:        summary,
-			score:          total / float64(feedbackCount),
+			score:          score,
 			feedbackCount:  feedbackCount,
 			metricAverages: metricAverages,
 		})
@@ -398,8 +405,11 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 			return nil, err
 		}
 		for _, metricSummary := range summary.MetricSummaries {
-			if bestScore, ok := bestMetricScores[metricSummary.Metric.ID]; ok && metricSummary.Score != "" {
-				metricSummary.IsWin = metricSummary.RawScore == bestScore
+			metricID := metricSummary.Metric.ID
+			if metricAverage, ok := evaluation.metricAverages[metricID]; ok {
+				if bestScore, ok := bestMetricScores[metricID]; ok && metricSummary.Score != "" {
+					metricSummary.IsWin = math.Abs(metricAverage-bestScore) < 1e-9
+				}
 			}
 		}
 		experiment := api.NewExperiment(evaluation.experiment)

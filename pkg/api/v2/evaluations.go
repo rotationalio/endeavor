@@ -250,7 +250,7 @@ func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSum
 		}
 		metricSummary := &EvaluationMetricSummary{Metric: apiMetric}
 		if count > 0 {
-			metricSummary.RawScore = total / float64(count)
+			metricSummary.RawScore = metric.Scoring.Normalize(total / float64(count))
 			metricSummary.Score = metric.Scoring.FormatScores(scoring.FormatSummary, scoring.Input{
 				Total:      count,
 				RawAverage: total / float64(count),

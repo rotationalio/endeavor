@@ -82,15 +82,11 @@ func (s Scoring) formatSummaryScore(in Input) string {
 }
 
 func (s Scoring) formatBooleanSummary(in Input) string {
-	value, count, ok := majorityFromCounts(in.Counts)
-	if !ok || in.Total == 0 {
+	if in.Total == 0 {
 		return ""
 	}
-	label := s.formatBoolean(value)
-	if label == "" {
-		return ""
-	}
-	return fmt.Sprintf("%d/%d - %s", count, in.Total, label)
+	yesCount := countForValue(in.Counts, 1)
+	return fmt.Sprintf("%d/%d - Yes", yesCount, in.Total)
 }
 
 func (s Scoring) formatOptionSummary(in Input) string {
@@ -106,7 +102,7 @@ func (s Scoring) formatThreePointLikertSummary(in Input) string {
 	if !ok {
 		return ""
 	}
-	return s.formatThreePointLikert(value)
+	return fmt.Sprintf("%.0f/2 - %s", value+1, s.formatThreePointLikert(value))
 }
 
 func formatOptionLabel(value float64, options []Option) string {
@@ -125,12 +121,30 @@ func (s Scoring) formatFivePointLikertSummary(in Input) string {
 	if label == "" {
 		return ""
 	}
-	return fmt.Sprintf("%.1f - %s", normalizeFivePointLikertDisplay(stored), label)
+	return fmt.Sprintf("%.1f/4 - %s", normalizeFivePointLikertDisplay(stored), label)
 }
 
-// normalizeFivePointLikertDisplay maps stored averages (-2..2) to a 1-5 scale.
+// normalizeFivePointLikertDisplay maps stored averages (-2..2) to a 0-4 scale.
 func normalizeFivePointLikertDisplay(stored float64) float64 {
-	return clampFivePointLikert(stored) + 3
+	return clampFivePointLikert(stored) + 2
+}
+
+// Normalize converts supported scoring values to a common 0..1 scale.
+func (s Scoring) Normalize(value float64) float64 {
+	switch s {
+	case Boolean, Numeric:
+		return clamp(value, 0, 1)
+	case ThreePointLikert:
+		return clamp((value+1)/2, 0, 1)
+	case FivePointLikert:
+		return clamp((value+2)/4, 0, 1)
+	default:
+		return value
+	}
+}
+
+func clamp(value, min, max float64) float64 {
+	return math.Min(math.Max(value, min), max)
 }
 
 func (s Scoring) formatBoolean(value float64) string {
@@ -227,11 +241,13 @@ func (s Scoring) formatOptionBadge(value float64, options []Option) string {
 }
 
 func (s Scoring) formatBooleanSummaryBadge(in Input) string {
-	value, _, ok := majorityFromCounts(in.Counts)
-	if !ok {
+	if in.Total == 0 {
 		return ""
 	}
-	return s.formatBooleanBadge(value)
+	if countForValue(in.Counts, 1) > 0 {
+		return s.formatBooleanBadge(1)
+	}
+	return s.formatBooleanBadge(0)
 }
 
 func (s Scoring) formatThreePointLikertSummaryBadge(in Input) string {
@@ -307,6 +323,17 @@ func clampFivePointLikert(stored float64) float64 {
 		return 2
 	}
 	return stored
+}
+
+func countForValue(counts map[string]int64, target float64) int64 {
+	var count int64
+	for key, occurrences := range counts {
+		value, err := strconv.ParseFloat(key, 64)
+		if err == nil && value == target {
+			count += occurrences
+		}
+	}
+	return count
 }
 
 // majorityFromCounts returns the score value with the highest count when the scores are for a metric with the

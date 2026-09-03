@@ -42,23 +42,23 @@
           {{ range .Summary.MetricSummaries }}
           <div class="col">
             <div class="card h-100">
-              <div class="card-body">
-                <h5 class="card-title d-flex align-items-center gap-2">
+              <div class="card-body py-2">
+                <h5 class="card-title d-flex align-items-center gap-2 mb-1">
                   {{ .Metric.Name }}
                   {{ if .IsWin }}
                   <span class="badge bg-warning text-dark">Win</span>
                   {{ end }}
                 </h5>
                 {{ if .Score }}
-                <div class="d-flex align-items-baseline gap-2 mt-3">
+                <div class="d-flex align-items-baseline gap-2 mt-1">
                   <div class="fs-3 fw-bold">{{ .Score }}</div>
                   <div class="text-muted">({{ printf "%.1f%%" (percentage .RawScore) }})</div>
                 </div>
                 {{ else }}
-                  <div class="text-muted mt-3">Awaiting Feedback</div>
+                  <div class="text-muted mt-1">Awaiting Feedback</div>
                 {{ end }}
               </div>
-              <div class="card-footer small">
+              <div class="card-footer py-1 small">
                 {{ if not (isNil .BaselineComparisonScore) }}
                   {{ $comparison := float64Value .BaselineComparisonScore }}
                   <span class="{{ if gt $comparison 0.0 }}text-success{{ else if lt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
