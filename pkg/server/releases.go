@@ -806,10 +806,7 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 
 	exporter, err := horizonreleases.Export(ctx, s.store, ids)
 	if err != nil {
-		if errors.Is(err, tidal.ErrNotFound) {
-			return api.Error(http.StatusNotFound, err, "could not find release")
-		}
-		return api.Error(http.StatusInternalServerError, err, "could not export releases")
+		return s.ReplyStoreError(err, resource.Release)
 	}
 
 	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
