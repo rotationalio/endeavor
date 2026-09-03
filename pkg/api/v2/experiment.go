@@ -100,6 +100,19 @@ type ExperimentCapability struct {
 	ID   ulid.ULID         `json:"id"`
 }
 
+func (e *ExperimentCapabilities) HasTool() bool {
+	if e == nil {
+		return false
+	}
+
+	for _, capability := range *e {
+		if capability.Type == resource.IntegrationTool {
+			return true
+		}
+	}
+	return false
+}
+
 // Converts [Experiment.Capabilities] to a [models.ExperimentCapabilities]. Returns
 // nil if the reciever input is nil.
 func (e *ExperimentCapabilities) Model() *models.ExperimentCapabilities {

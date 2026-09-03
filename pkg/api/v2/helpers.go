@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/tidal/fields"
@@ -107,6 +108,15 @@ func modalityValue(value modality.NullModality) modality.Modality {
 		return 0
 	}
 	return m
+}
+
+// capabilityValue returns the capability bitmask from a nullable DB field or zero.
+func capabilityValue(value capabilities.NullModelCapability) capabilities.ModelCapability {
+	c, ok := value.ToCapability()
+	if !ok {
+		return 0
+	}
+	return c
 }
 
 //=============================================================================

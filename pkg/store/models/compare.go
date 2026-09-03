@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/suite"
@@ -158,6 +159,20 @@ func CompareNullModality(a, b modality.NullModality) int {
 		return 0
 	}
 	return CompareInt64(int64(a.Modality), int64(b.Modality))
+}
+
+// CompareNullCapability returns -1, 0, or 1 for two NullCapability values.
+func CompareNullCapability(a, b capabilities.NullModelCapability) int {
+	if a.Valid != b.Valid {
+		if a.Valid {
+			return 1
+		}
+		return -1
+	}
+	if !a.Valid {
+		return 0
+	}
+	return CompareInt64(int64(a.Capability), int64(b.Capability))
 }
 
 // CompareNullJSONB returns -1, 0, or 1 for nullable canonical JSONB values.

@@ -131,6 +131,7 @@ func applyCatalogFields(dst *models.Model, src catalog.Model, provider *models.P
 	dst.Links = jsonField(src.Links)
 	dst.Architecture = jsonField(src.Architecture)
 	dst.Parameters = jsonField(src.Parameters)
+	dst.Capabilities = src.Capabilities.NullCapability()
 	dst.Pricing = jsonField(src.Pricing)
 	dst.Limits = jsonField(src.Limits)
 	dst.EnergyUsage = src.EnergyUsage
