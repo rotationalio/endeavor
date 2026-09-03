@@ -1,5 +1,5 @@
 {{ with .EvaluationSummaryList }}
-<div class="accordion">
+<div>
   {{ range .Ranking }}
     {{ template "evaluation_summary_card" . }}
   {{ end }}
