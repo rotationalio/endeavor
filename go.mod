@@ -40,7 +40,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.46.0
 	go.rtnl.ai/confire v1.2.0
 	go.rtnl.ai/enumify v1.1.0
-	go.rtnl.ai/gimlet v1.8.0
+	go.rtnl.ai/gimlet v1.9.0
 	go.rtnl.ai/radish v1.4.0
 	go.rtnl.ai/tidal v1.9.0
 	go.rtnl.ai/ulid v1.3.0
