@@ -43,6 +43,7 @@ type EvaluationMetricSummary struct {
 	Metric                  *Metric  `json:"metric"`
 	Score                   string   `json:"score,omitempty"`
 	RawScore                float64  `json:"-"`
+	IsWin                   bool     `json:"is_win"`
 	BaselineComparisonScore *float64 `json:"baseline_comparison_score,omitempty"`
 }
 

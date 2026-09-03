@@ -397,6 +397,11 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 		if err != nil {
 			return nil, err
 		}
+		for _, metricSummary := range summary.MetricSummaries {
+			if bestScore, ok := bestMetricScores[metricSummary.Metric.ID]; ok && metricSummary.Score != "" {
+				metricSummary.IsWin = metricSummary.RawScore == bestScore
+			}
+		}
 		rankings = append(rankings, &api.EvaluationLeaderboardEntry{
 			Experiment:      api.NewExperiment(evaluation.experiment),
 			Summary:         summary,
@@ -420,11 +425,17 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 		}
 		if baseline != nil {
 			var baselineScore *float64
+			baselineMetricScores := make(map[ulid.ULID]float64)
 			for _, ranking := range rankings {
 				if ranking.Experiment.ID.Equals(baseline.ID) {
 					ranking.IsBaseline = true
 					score := ranking.Score
 					baselineScore = &score
+					for _, metricSummary := range ranking.Summary.MetricSummaries {
+						if metricSummary != nil && metricSummary.Score != "" {
+							baselineMetricScores[metricSummary.Metric.ID] = metricSummary.RawScore
+						}
+					}
 					break
 				}
 			}
@@ -432,6 +443,12 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				for _, ranking := range rankings {
 					comparisonScore := ranking.Score - *baselineScore
 					ranking.BaselineComparisonScore = &comparisonScore
+					for _, metricSummary := range ranking.Summary.MetricSummaries {
+						if baselineMetricScore, ok := baselineMetricScores[metricSummary.Metric.ID]; ok && metricSummary.Score != "" {
+							metricComparisonScore := metricSummary.RawScore - baselineMetricScore
+							metricSummary.BaselineComparisonScore = &metricComparisonScore
+						}
+					}
 				}
 			}
 		}
