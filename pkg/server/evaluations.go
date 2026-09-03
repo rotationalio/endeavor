@@ -124,7 +124,7 @@ func (s *Server) ListEvaluationsSummary(htmlName string) HandlerFunc {
 		var (
 			err         error
 			in          *api.EvaluationLeaderboardQuery
-			out         *api.EvaluationLeaderboard
+			out         *api.EvaluationSummaryList
 			taskID      ulid.ULID
 			experiments []*models.Experiment
 		)
@@ -156,7 +156,7 @@ func (s *Server) ListEvaluationsSummary(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Evaluation)
 		}
 
-		out = &api.EvaluationLeaderboard{
+		out = &api.EvaluationSummaryList{
 			TaskID:       taskID,
 			ExperimentID: in.ExperimentID,
 			Ranking:      make([]*api.EvaluationLeaderboardEntry, 0, len(experiments)),
@@ -164,17 +164,6 @@ func (s *Server) ListEvaluationsSummary(htmlName string) HandlerFunc {
 
 		if out.Ranking, err = s.rankEvaluations(ctx, experiments); err != nil {
 			return s.ReplyStoreError(err, resource.Evaluation)
-		}
-
-		for _, ranking := range out.Ranking {
-			summary, summaryErr := s.store.EvaluationSummary(ctx, ranking.Experiment.ID)
-			if summaryErr != nil {
-				return s.ReplyStoreError(summaryErr, resource.Evaluation)
-			}
-			ranking.Summary, summaryErr = api.NewEvaluationSummary(summary)
-			if summaryErr != nil {
-				return api.Error(http.StatusInternalServerError, summaryErr, "could not create evaluation summary")
-			}
 		}
 
 		c.HTML(http.StatusOK, htmlName, scene.New(c).WithAPIData(out))
@@ -395,8 +384,13 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				metricWinsCount++
 			}
 		}
+		summary, err := api.NewEvaluationSummary(evaluation.summary)
+		if err != nil {
+			return nil, err
+		}
 		rankings = append(rankings, &api.EvaluationLeaderboardEntry{
 			Experiment:      api.NewExperiment(evaluation.experiment),
+			Summary:         summary,
 			Score:           evaluation.score,
 			FeedbackCount:   evaluation.feedbackCount,
 			MetricWinsCount: metricWinsCount,

@@ -351,7 +351,7 @@ func (q *EvaluationLeaderboardQuery) Validate() (err error) {
 	return err
 }
 
-type EvaluationLeaderboard struct {
+type EvaluationSummaryList struct {
 	TaskID       ulid.ULID                     `json:"task_id"`
 	ExperimentID ulid.ULID                     `json:"-"`
 	Ranking      []*EvaluationLeaderboardEntry `json:"ranking"`

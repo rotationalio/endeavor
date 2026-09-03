@@ -1,4 +1,4 @@
-{{ with .EvaluationLeaderboard }}
+{{ with .EvaluationSummaryList }}
   {{ $experimentID := .ExperimentID }}
   {{ range .Ranking }}
     {{ if eq .Experiment.ID $experimentID }}

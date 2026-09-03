@@ -388,9 +388,9 @@ func (s Scene) EvaluationList() *api.EvaluationList {
 	return nil
 }
 
-func (s Scene) EvaluationSummaryList() *api.EvaluationSummary {
+func (s Scene) EvaluationSummaryList() *api.EvaluationSummaryList {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.EvaluationSummary); ok {
+		if out, ok := data.(*api.EvaluationSummaryList); ok {
 			return out
 		}
 	}
@@ -400,15 +400,6 @@ func (s Scene) EvaluationSummaryList() *api.EvaluationSummary {
 func (s Scene) EvaluationComparison() *api.EvaluationComparison {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.EvaluationComparison); ok {
-			return out
-		}
-	}
-	return nil
-}
-
-func (s Scene) EvaluationLeaderboard() *api.EvaluationLeaderboard {
-	if data, ok := s[APIData]; ok {
-		if out, ok := data.(*api.EvaluationLeaderboard); ok {
 			return out
 		}
 	}
