@@ -4418,6 +4418,62 @@
         }
       }
     },
+    "/v2/releases/horizon/export": {
+      "post": {
+        "tags": [
+          "Releases"
+        ],
+        "summary": "Export releases to Horizon",
+        "description": "Exports the requested releases as a Horizon-compatible ZIP archive. The optional filename path suffix may be used to control the download filename.",
+        "operationId": "exportV2Releases",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseHorizonExport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Horizon ZIP archive",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Archive download filename",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/v2/releases/{id}": {
       "get": {
         "tags": [
@@ -5906,7 +5962,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Quarterdeck access token (JWT) with audience configured for this Endeavor instance.\nAuthenticated state-changing requests (`POST`, `PUT`, `PATCH`, and `DELETE`)\nalso require the `X-Endeavor-CSRF-Token` header and matching CSRF cookies.\n`GET`, `HEAD`, and `OPTIONS` requests do not require the CSRF header."
+        "description": "Quarterdeck access token (JWT) with audience configured for this Endeavor instance.\nAuthenticated state-changing requests (`POST`, `PUT`, `PATCH`, and `DELETE`)\nalso require the `X-Endeavor-CSRF-Token` header and matching CSRF cookies.\n`GET`, `HEAD`, and `OPTIONS` requests do not require the CSRF header.\n"
       }
     },
     "parameters": {
@@ -9048,6 +9104,22 @@
             "type": "string",
             "format": "date-time",
             "readOnly": true
+          }
+        }
+      },
+      "ReleaseHorizonExport": {
+        "type": "object",
+        "required": [
+          "release_ids"
+        ],
+        "properties": {
+          "release_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "description": "Release ULID"
+            }
           }
         }
       },
