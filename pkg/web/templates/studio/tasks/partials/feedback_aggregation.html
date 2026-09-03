@@ -7,7 +7,7 @@
 
         {{ if .HasEvaluations }}
             <div class="mb-4" id="task-best-evaluation">
-                <div id="best-evaluation" hx-get="/v2/evaluations/best_evaluation?task_id={{ $taskID }}"
+                <div id="best-evaluation" hx-get="/v2/evaluations/best?task_id={{ $taskID }}"
                 hx-trigger="load" hx-swap="innerHTML">
                     <div class="d-flex justify-content-center">
                         <div class="spinner-border text-primary" role="status">

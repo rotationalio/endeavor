@@ -374,7 +374,7 @@ func (s *Server) setupRoutes() (err error) {
 			evaluations.GET("/summary", Handler("api.v2.retrieveEvaluationSummary", s.ListEvaluationsSummary(evaluationsSummaryTemplate)))
 			evaluations.GET("/compare", Handler("api.v2.compareEvaluations", s.CompareEvaluations))
 			evaluations.GET("/leaderboard", Handler("api.v2.retrieveEvaluationLeaderboard", s.ListEvaluationsSummary(evaluationsLeaderboardTemplate)))
-			evaluations.GET("/best_evaluation", Handler("api.v2.getBestEvaluation", s.GetBestEvaluation))
+			evaluations.GET("/best", Handler("api.v2.listEvaluationsSummary", s.ListEvaluationsSummary(bestEvaluationTemplate)))
 		}
 
 		generations := v2a.Group("/generations")
