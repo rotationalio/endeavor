@@ -1,6 +1,5 @@
 {{ with .EvaluationLeaderboard }}
-{{ if .Ranking }}
-  {{ with index .Ranking 0 }}
+{{ with index .Ranking 0 }}
   <div class="row g-3 align-items-stretch">
     <div class="col-12 col-md-4">
       <div class="card h-100 border-warning">
@@ -63,11 +62,6 @@
         </div>
       </div>
     </div>
-  </div>
-  {{ end }}
-{{ else }}
-  <div class="alert alert-info alert-outline mb-0">
-    No experiments have received feedback yet.
   </div>
 {{ end }}
 {{ end }}

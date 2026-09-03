@@ -32,10 +32,18 @@ type MetricScore struct {
 }
 
 type EvaluationSummary struct {
-	HasFeedback bool                `json:"has_feedback"`
-	CanCompare  bool                `json:"can_compare"`
-	Metrics     []*Metric           `json:"metrics"`
-	Generations []*GenerationScores `json:"generations,omitempty"`
+	HasFeedback     bool                       `json:"has_feedback"`
+	CanCompare      bool                       `json:"can_compare"`
+	Metrics         []*Metric                  `json:"metrics"`
+	MetricSummaries []*EvaluationMetricSummary `json:"metric_summaries,omitempty"`
+	Generations     []*GenerationScores        `json:"generations,omitempty"`
+}
+
+type EvaluationMetricSummary struct {
+	Metric                  *Metric  `json:"metric"`
+	Score                   string   `json:"score,omitempty"`
+	RawScore                float64  `json:"-"`
+	BaselineComparisonScore *float64 `json:"baseline_comparison_score,omitempty"`
 }
 
 type GenerationScores struct {
@@ -191,18 +199,6 @@ func NewEvaluationList(
 	return out
 }
 
-type EvaluationSummaryQuery struct {
-	ExperimentID ulid.ULID `json:"experiment_id" form:"experiment_id,parser=encoding.TextUnmarshaler"`
-}
-
-func (q *EvaluationSummaryQuery) Validate() (err error) {
-	if q.ExperimentID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("experiment_id"))
-	}
-
-	return err
-}
-
 func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSummary, err error) {
 	out = &EvaluationSummary{}
 
@@ -229,11 +225,36 @@ func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSum
 	}
 
 	out.Metrics = make([]*Metric, 0, len(summary.Metrics))
+	out.MetricSummaries = make([]*EvaluationMetricSummary, 0, len(summary.Metrics))
 	for _, metric := range summary.Metrics {
 		if metric == nil {
 			continue
 		}
-		out.Metrics = append(out.Metrics, NewMetric(metric))
+		apiMetric := NewMetric(metric)
+		out.Metrics = append(out.Metrics, apiMetric)
+		var total float64
+		var count int64
+		counts := make(map[string]int64)
+		for _, scoreSummary := range summary.MetricScores[metric.ID] {
+			if scoreSummary == nil || scoreSummary.Total <= 0 {
+				continue
+			}
+			total += scoreSummary.RawAverage * float64(scoreSummary.Total)
+			count += scoreSummary.Total
+			for value, occurrences := range scoreSummary.Counts {
+				counts[value] += occurrences
+			}
+		}
+		metricSummary := &EvaluationMetricSummary{Metric: apiMetric}
+		if count > 0 {
+			metricSummary.RawScore = total / float64(count)
+			metricSummary.Score = metric.Scoring.FormatScores(scoring.FormatSummary, scoring.Input{
+				Total:      count,
+				RawAverage: total / float64(count),
+				Counts:     counts,
+			})
+		}
+		out.MetricSummaries = append(out.MetricSummaries, metricSummary)
 	}
 
 	out.Generations = make([]*GenerationScores, 0, len(summary.Generations))
@@ -319,7 +340,8 @@ type EvaluationCompareQuery struct {
 }
 
 type EvaluationLeaderboardQuery struct {
-	TaskID ulid.ULID `json:"task_id" form:"task_id,parser=encoding.TextUnmarshaler"`
+	TaskID       ulid.ULID `json:"task_id" form:"task_id,parser=encoding.TextUnmarshaler"`
+	ExperimentID ulid.ULID `json:"experiment_id" form:"experiment_id,parser=encoding.TextUnmarshaler"`
 }
 
 func (q *EvaluationLeaderboardQuery) Validate() (err error) {
@@ -330,20 +352,22 @@ func (q *EvaluationLeaderboardQuery) Validate() (err error) {
 }
 
 type EvaluationLeaderboard struct {
-	TaskID  ulid.ULID                     `json:"task_id"`
-	Ranking []*EvaluationLeaderboardEntry `json:"ranking"`
+	TaskID       ulid.ULID                     `json:"task_id"`
+	ExperimentID ulid.ULID                     `json:"-"`
+	Ranking      []*EvaluationLeaderboardEntry `json:"ranking"`
 }
 
 type EvaluationLeaderboardEntry struct {
-	Experiment              *Experiment `json:"experiment"`
-	Score                   float64     `json:"score"`
-	BaselineComparisonScore *float64    `json:"baseline_comparison_score,omitempty"`
-	IsBaseline              bool        `json:"is_baseline"`
-	FeedbackCount           int64       `json:"feedback_count"`
-	MetricWinsCount         int64       `json:"metric_wins_count"`
-	TotalMetrics            int64       `json:"total_metrics"`
-	NumTestCases            int64       `json:"num_test_cases"`
-	ComparisonsCount        int64       `json:"comparisons_count"`
+	Experiment              *Experiment        `json:"experiment"`
+	Summary                 *EvaluationSummary `json:"-"`
+	Score                   float64            `json:"score"`
+	BaselineComparisonScore *float64           `json:"baseline_comparison_score,omitempty"`
+	IsBaseline              bool               `json:"is_baseline"`
+	FeedbackCount           int64              `json:"feedback_count"`
+	MetricWinsCount         int64              `json:"metric_wins_count"`
+	TotalMetrics            int64              `json:"total_metrics"`
+	NumTestCases            int64              `json:"num_test_cases"`
+	ComparisonsCount        int64              `json:"comparisons_count"`
 }
 
 func (q *EvaluationCompareQuery) Validate() (err error) {

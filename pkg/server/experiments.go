@@ -116,6 +116,36 @@ func (s *Server) ListTaskFeedbackAggregation(ctx context.Context, c *gin.Context
 
 	data := scene.New(c)
 	data["TaskID"] = taskULID
+	data["HasEvaluations"] = false
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		cursor, err := tx.ListExperiments(filter.Where("task_id", filter.Eq, taskULID))
+		if err != nil {
+			return err
+		}
+		defer cursor.CloseRows()
+
+		experiments, err := cursor.List()
+		if err != nil {
+			return err
+		}
+		for _, experiment := range experiments {
+			summary, err := tx.EvaluationSummary(experiment.ID)
+			if err != nil {
+				return err
+			}
+			for _, metricSummaries := range summary.MetricScores {
+				for _, metricSummary := range metricSummaries {
+					if metricSummary != nil && metricSummary.Total > 0 {
+						data["HasEvaluations"] = true
+						return nil
+					}
+				}
+			}
+		}
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
 	c.HTML(http.StatusOK, feedbackAggregationTemplate, data)
 	return nil
 }

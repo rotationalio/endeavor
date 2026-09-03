@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -115,37 +114,6 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 
 	out = api.NewEvaluationList(metrics, generations, metricScores)
 	c.HTML(http.StatusOK, evaluationsListTemplate, scene.New(c).WithAPIData(out))
-	return nil
-}
-
-// ListEvaluationsSummary is an HTMX endpoint that proivdes a summary of feedback
-// scores for all generations on an experiment.
-func (s *Server) ListEvaluationsSummary(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err     error
-		in      *api.EvaluationSummaryQuery
-		out     *api.EvaluationSummary
-		summary *models.EvaluationSummary
-	)
-
-	in = &api.EvaluationSummaryQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse evaluation summary list query")
-	}
-
-	if err = in.Validate(); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation summary list query")
-	}
-
-	if summary, err = s.store.EvaluationSummary(ctx, in.ExperimentID); err != nil {
-		return s.ReplyStoreError(err, resource.Evaluation)
-	}
-
-	if out, err = api.NewEvaluationSummary(summary); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not create evaluation summary list")
-	}
-
-	c.HTML(http.StatusOK, evaluationsSummaryTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }
 
@@ -292,6 +260,16 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 		numTestCases = int64(len(testCases))
 	}
 
+	type evaluatedExperiment struct {
+		experiment     *models.Experiment
+		summary        *models.EvaluationSummary
+		score          float64
+		feedbackCount  int64
+		metricAverages map[ulid.ULID]float64
+	}
+
+	evaluated := make([]evaluatedExperiment, 0, len(experiments))
+	bestMetricScores := make(map[ulid.ULID]float64)
 	for _, experiment := range experiments {
 		summary, err := s.store.EvaluationSummary(ctx, experiment.ID)
 		if err != nil {
@@ -313,7 +291,7 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 			continue
 		}
 
-		var metricWinsCount int64
+		metricAverages := make(map[ulid.ULID]float64)
 		for _, metric := range summary.Metrics {
 			if metric == nil {
 				continue
@@ -327,17 +305,37 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				metricTotal += metricSummary.RawAverage * float64(metricSummary.Total)
 				metricCount += metricSummary.Total
 			}
-			if metricCount > 0 && metricTotal/float64(metricCount) > metricWinThreshold(metric) {
-				metricWinsCount++
+			if metricCount > 0 {
+				metricAverage := metricTotal / float64(metricCount)
+				metricAverages[metric.ID] = metricAverage
+				if currentBest, ok := bestMetricScores[metric.ID]; !ok || metricAverage > currentBest {
+					bestMetricScores[metric.ID] = metricAverage
+				}
 			}
 		}
 
+		evaluated = append(evaluated, evaluatedExperiment{
+			experiment:     experiment,
+			summary:        summary,
+			score:          total / float64(feedbackCount),
+			feedbackCount:  feedbackCount,
+			metricAverages: metricAverages,
+		})
+	}
+
+	for _, evaluation := range evaluated {
+		var metricWinsCount int64
+		for metricID, metricAverage := range evaluation.metricAverages {
+			if metricAverage == bestMetricScores[metricID] {
+				metricWinsCount++
+			}
+		}
 		rankings = append(rankings, &api.EvaluationLeaderboardEntry{
-			Experiment:      api.NewExperiment(experiment),
-			Score:           total / float64(feedbackCount),
-			FeedbackCount:   feedbackCount,
+			Experiment:      api.NewExperiment(evaluation.experiment),
+			Score:           evaluation.score,
+			FeedbackCount:   evaluation.feedbackCount,
 			MetricWinsCount: metricWinsCount,
-			TotalMetrics:    int64(len(summary.Metrics)),
+			TotalMetrics:    int64(len(evaluation.summary.Metrics)),
 			NumTestCases:    numTestCases,
 		})
 	}
@@ -380,67 +378,67 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 	return rankings, nil
 }
 
-func metricWinThreshold(metric *models.Metric) float64 {
-	switch metric.Scoring {
-	case scoring.ThreePointLikert, scoring.FivePointLikert:
-		return 0
-	case scoring.Boolean, scoring.Numeric:
-		return 0.5
-	default:
-		if metric.MaxScore > metric.MinScore {
-			return (metric.MinScore + metric.MaxScore) / 2
+func (s *Server) RetrieveEvaluationRanking(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err         error
+			in          *api.EvaluationLeaderboardQuery
+			out         *api.EvaluationLeaderboard
+			taskID      ulid.ULID
+			experiments []*models.Experiment
+		)
+
+		in = &api.EvaluationLeaderboardQuery{}
+		if err = c.BindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse evaluation ranking query")
 		}
-		return 0.5
-	}
-}
-
-func (s *Server) RetrieveEvaluationRanking(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err         error
-		in          *api.EvaluationLeaderboardQuery
-		out         *api.EvaluationLeaderboard
-		taskID      ulid.ULID
-		experiments []*models.Experiment
-	)
-
-	in = &api.EvaluationLeaderboardQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse evaluation ranking query")
-	}
-	if err = in.Validate(); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation ranking query")
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		if taskID, err = tx.TaskExists(in.TaskID); err != nil {
-			return err
+		if err = in.Validate(); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation ranking query")
 		}
 
-		var cursor tidal.Cursor[*models.Experiment]
-		if cursor, err = tx.ListExperiments(filter.New().Where("task_id", filter.Eq, taskID)); err != nil {
-			return err
-		}
-		defer cursor.CloseRows()
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+			if taskID, err = tx.TaskExists(in.TaskID); err != nil {
+				return err
+			}
 
-		if experiments, err = cursor.List(); err != nil {
-			return err
+			var cursor tidal.Cursor[*models.Experiment]
+			if cursor, err = tx.ListExperiments(filter.New().Where("task_id", filter.Eq, taskID)); err != nil {
+				return err
+			}
+			defer cursor.CloseRows()
+
+			if experiments, err = cursor.List(); err != nil {
+				return err
+			}
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Evaluation)
 		}
+
+		out = &api.EvaluationLeaderboard{
+			TaskID:       taskID,
+			ExperimentID: in.ExperimentID,
+			Ranking:      make([]*api.EvaluationLeaderboardEntry, 0, len(experiments)),
+		}
+
+		if out.Ranking, err = s.rankEvaluations(ctx, experiments); err != nil {
+			return s.ReplyStoreError(err, resource.Evaluation)
+		}
+
+		for _, ranking := range out.Ranking {
+			summary, summaryErr := s.store.EvaluationSummary(ctx, ranking.Experiment.ID)
+			if summaryErr != nil {
+				return s.ReplyStoreError(summaryErr, resource.Evaluation)
+			}
+			ranking.Summary, summaryErr = api.NewEvaluationSummary(summary)
+			if summaryErr != nil {
+				return api.Error(http.StatusInternalServerError, summaryErr, "could not create evaluation summary")
+			}
+		}
+
+		c.HTML(http.StatusOK, htmlName, scene.New(c).WithAPIData(out))
 		return nil
-	}); err != nil {
-		return s.ReplyStoreError(err, resource.Evaluation)
 	}
-
-	out = &api.EvaluationLeaderboard{
-		TaskID:  taskID,
-		Ranking: make([]*api.EvaluationLeaderboardEntry, 0, len(experiments)),
-	}
-
-	if out.Ranking, err = s.rankEvaluations(ctx, experiments); err != nil {
-		return s.ReplyStoreError(err, resource.Evaluation)
-	}
-
-	c.HTML(http.StatusOK, evaluationsLeaderboardTemplate, scene.New(c).WithAPIData(out))
-	return nil
 }
 
 func (s *Server) GetBestEvaluation(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
