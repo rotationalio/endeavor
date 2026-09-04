@@ -52,6 +52,7 @@ const (
 	Prediction         = "prediction" // TODO: should we support this?
 	ResponseFormat     = "response_format"
 	Tools              = "tools"
+	MaxToolTurns       = "max_tool_turns"
 	WebSearchOptions   = "web_search_options"
 	Background         = "background"
 	Instructions       = "instructions"
@@ -317,6 +318,12 @@ func (p *Params) MaxOutputTokens() (int64, bool) {
 // ignored.
 func (p *Params) MaxToolCalls() (int64, bool) {
 	return p.Int(MaxToolCalls)
+}
+
+// The maximum number of tool turns for the horizon tool loop, rather than on each
+// individual model request.
+func (p *Params) MaxToolTurns() (int64, bool) {
+	return p.Int(MaxToolTurns)
 }
 
 // The truncation strategy to use for the model response.

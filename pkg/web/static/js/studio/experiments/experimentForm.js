@@ -221,3 +221,12 @@ $(document).on("experiment-updated", function (event) {
     $("#toolsForm .availableTool:checked").length > 0 ? "tools" : ""
   );
 });
+
+// Handle enabled/disabled parameters. If a parameter is disabled, it should be omitted
+// from the payload so the value is cleared.
+$(document).on("change", ".param-enable", function () {
+  const tag = this.dataset.paramTag;
+  const input = document.getElementById(`parameters.${tag}`);
+  if (!input) return;
+  input.disabled = !this.checked;
+});

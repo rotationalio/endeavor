@@ -7,8 +7,18 @@ type Widget uint8
 
 const (
 	WidgetUnknown Widget = iota
+	WidgetText
+	WidgetTextArea
+	WidgetNumber
+	WidgetSelect
+	WidgetCheckbox
 )
 
 var widgetNames = []string{
 	"unknown",
+	"text",
+	"text-area",
+	"number",
+	"select",
+	"checkbox",
 }

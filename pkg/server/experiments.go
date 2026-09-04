@@ -775,6 +775,48 @@ func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Contex
 	return nil
 }
 
+// RetrieveModelParameters is an HTMX only endpoint that returns the supported
+// parameters for the experiment's configured model.
+func (s *Server) RetrieveModelParameters(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         any
+		model      *models.Model
+		experiment *models.Experiment
+		out        api.ModelParameters
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if experiment, err = tx.RetrieveExperiment(id); err != nil {
+			return err
+		}
+
+		// Retrieve the supported model parameters
+		if !experiment.ModelID.Valid {
+			return nil
+		}
+
+		if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	if out, err = api.NewModelParameters(model, experiment); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not parse model parameters")
+	}
+
+	c.HTML(http.StatusOK, "studio/experiments/partials/parameters.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
 //=============================================================================
 // Horizon Archive
 //=============================================================================

@@ -19,11 +19,7 @@ import (
 // Performs a tool calling loop if tools are configured for this request, otherwise
 // just does a single generation.
 func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (response *Response, usage Usage, err error) {
-	// Configure tool loop.
-	maxToolTurns := DefaultMaxToolTurns
-	if conf, confErr := GetConfig(); confErr == nil {
-		maxToolTurns = conf.MaxToolTurns
-	}
+	maxToolTurns := maxToolTurns(request)
 
 	var capabilityProvider capabilities.Provider
 	if capabilityRunner, ok := runner.(CapabilityRunner); ok {
@@ -32,7 +28,7 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 
 	// Inference with tools tracing span.
 	ctx, loopSpan, loopEnd := teltrace.StartSpan(ctx, tracer, "horizon.inference_with_tools", trace.WithAttributes(
-		attribute.Int("horizon.max_tool_turns", maxToolTurns),
+		attribute.Int64("horizon.max_tool_turns", maxToolTurns),
 		attribute.Bool("horizon.tool_loop.enabled", maxToolTurns > 0 && capabilityProvider != nil),
 		attribute.Bool("horizon.capability_provider.available", capabilityProvider != nil),
 	))
@@ -118,7 +114,7 @@ func inferenceWithTools(ctx context.Context, request *Request, runner Runner) (r
 			attribute.Int("horizon.tool_call_count", len(response.ToolCalls)),
 		)
 
-		if turn >= maxToolTurns {
+		if int64(turn) >= maxToolTurns {
 			// We've exceeded the max tool turns, return an error.
 			return nil, usage, errors.ErrMaxToolTurns
 		}
@@ -215,6 +211,18 @@ func accumulateInferenceUsage(total *Usage, current Usage) {
 	total.TotalTokens += current.TotalTokens
 	total.APICost += current.APICost
 	total.EnergyCost += current.EnergyCost
+}
+
+// Return the configured number of tool turns. The tool turns on the request takes
+// precedence, followed by the configured or default value.
+func maxToolTurns(request *Request) int64 {
+	if maxTurns, ok := request.Params.MaxToolTurns(); ok {
+		return maxTurns
+	}
+	if conf, confErr := GetConfig(); confErr == nil {
+		return conf.MaxToolTurns
+	}
+	return DefaultMaxToolTurns
 }
 
 // Checks the model call against the advertised tool snapshot and attaches the
