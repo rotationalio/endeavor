@@ -44,7 +44,7 @@ var statusNames = [][]string{
 	// Font Awesome icon classes (full class strings; far vs fas matches bundled FA subset)
 	{
 		"far fa-fw fa-question-circle",
-		"far fa-fw fa-clock",
+		"fas fa-fw fa-hourglass-start",
 		"fas fa-fw fa-ban",
 		"fas fa-fw fa-plug",
 		"fas fa-fw fa-spinner",
@@ -55,15 +55,15 @@ var statusNames = [][]string{
 	},
 	// English UI labels ([IntegrationStatus.Label])
 	{
-		"Unknown status",
-		"Pending connection",
+		"Unknown Status",
+		"Pending",
 		"Disabled",
 		"Disconnected",
-		"Initializing connection",
+		"Initializing",
 		"Connected",
-		"Error connecting",
-		"Sign-in required",
-		"Application registration required",
+		"Error Connecting",
+		"Sign-In Required",
+		"Application Registration Required",
 	},
 }
 

@@ -2,8 +2,14 @@ package server
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -14,8 +20,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store"
+	horizonexperiments "go.rtnl.ai/endeavor/pkg/store/horizon/experiment"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
@@ -806,5 +814,124 @@ func (s *Server) RetrieveModelParameters(ctx context.Context, c *gin.Context) (h
 	}
 
 	c.HTML(http.StatusOK, "studio/experiments/partials/parameters.html", scene.New(c).WithAPIData(out))
+	return nil
+}
+
+//=============================================================================
+// Horizon Archive
+//=============================================================================
+
+type exportExperimentsRequest struct {
+	ExperimentIDs []string `json:"experiment_ids"`
+}
+
+// Exports the requested Experiments as a Horizon ZIP archive.
+func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var req exportExperimentsRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse experiment export request")
+	}
+	if len(req.ExperimentIDs) == 0 {
+		return api.Error(http.StatusUnprocessableEntity, errors.ErrMissingID, "at least one experiment ID is required")
+	}
+
+	ids := make([]ulid.ULID, 0, len(req.ExperimentIDs))
+	for i, value := range req.ExperimentIDs {
+		id, err := ulid.Parse(value)
+		if err != nil {
+			return api.Error(http.StatusUnprocessableEntity, fmt.Errorf("experiment_ids[%d]: %w", i, err), "could not parse experiment ID")
+		}
+		ids = append(ids, id)
+	}
+
+	exporter, err := horizonexperiments.Export(ctx, s.store, ids)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
+	defer os.Remove(tmpFile)
+
+	output, err := archive.Open(tmpFile, archive.ModeWrite)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
+	}
+
+	if err = horizon.Transfer(exporter, output); err != nil {
+		_ = output.Close()
+		return api.Error(http.StatusInternalServerError, err, "could not write Horizon archive")
+	}
+
+	if err = output.Close(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not close Horizon archive")
+	}
+
+	input, err := os.Open(tmpFile)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not open Horizon archive")
+	}
+	defer input.Close()
+
+	filename := path.Base(strings.TrimSpace(c.Param("filename")))
+	if filename == "." || filename == "/" || filename == "" {
+		filename = fmt.Sprintf("horizon_%s.zip", time.Now().Format("20060102_150405"))
+	}
+	c.Header("Content-Type", "application/zip")
+	c.Header("Content-Disposition", contentDispositionAttachment(filename))
+	if _, err = io.Copy(c.Writer, input); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not write Horizon archive response")
+	}
+	return nil
+}
+
+const experimentHorizonOptionsTemplate = "studio/experiments/partials/horizon_options.html"
+
+type experimentHorizonOption struct {
+	ID   ulid.ULID
+	Name string
+}
+
+// Renders the exportable Experiments that match the supplied filters and are in
+// a final status.
+func (s *Server) ListExperimentHorizonOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	query := &api.ExperimentListQuery{}
+	if err := c.ShouldBindQuery(query); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse experiment export query")
+	}
+
+	if len(query.AgentIDs) > 0 {
+		tasks, err := s.store.ListTasks(ctx, filter.Where("agent_id", filter.In, query.AgentIDs))
+		if err != nil {
+			return s.ReplyStoreError(err, resource.Experiment)
+		}
+		for _, task := range tasks {
+			if task != nil {
+				query.TaskIDs = append(query.TaskIDs, task.ID)
+			}
+		}
+	}
+
+	// With this status AND, we only allow review and completed statuses in
+	// addition to any filtering that the user wants; if the user asks for
+	// other status filters then this may result in zero experiments being
+	// returned.
+	experimentFilter := query.Filter(DefaultListOrder)
+	experimentFilter = experimentFilter.And("status", filter.In, []enum.ExperimentStatus{
+		enum.ExperimentStatusReview,
+		enum.ExperimentStatusCompleted,
+	})
+
+	experiments, err := s.store.ListExperiments(ctx, experimentFilter)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	data := make([]experimentHorizonOption, 0, len(experiments))
+	for _, experiment := range experiments {
+		if experiment != nil {
+			data = append(data, experimentHorizonOption{ID: experiment.ID, Name: experiment.Name})
+		}
+	}
+	c.HTML(http.StatusOK, experimentHorizonOptionsTemplate, scene.New(c).WithAPIData(data))
 	return nil
 }

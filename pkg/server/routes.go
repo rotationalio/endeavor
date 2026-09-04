@@ -331,6 +331,9 @@ func (s *Server) setupRoutes() (err error) {
 		// TODO: add list generations endpoint for the experiment
 		experiments := v2a.Group("/experiments")
 		{
+			experiments.POST("/horizon/export", Handler("api.v2.exportExperiments", s.ExportExperiments))
+			experiments.POST("/horizon/export/:filename", Handler("api.v2.exportExperiments", s.ExportExperiments))
+			experiments.GET("/horizon/export", htmx.Only, Handler("ui.v2.listExperimentHorizonOptions", s.ListExperimentHorizonOptions))
 			experiments.GET("/:id/tokens", Handler("api.v2.tokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
@@ -494,6 +497,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.PATCH("/:id", Handler("api.v2.patchProvider", s.PatchProvider))
+			providers.GET("/:id/status", htmx.Only, Handler("api.v2.providerStatus", s.ProviderStatus))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 
