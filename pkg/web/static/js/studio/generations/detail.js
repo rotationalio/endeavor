@@ -3,7 +3,6 @@
 // --------------------------------------------------------------------------------
 
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
-import BiggerPicture from "../../vendor/bigger-picture.min.js";
 
 function toggleOutput() {
   const richOutput = document.getElementById("outputRich");
