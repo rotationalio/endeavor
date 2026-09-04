@@ -177,6 +177,7 @@ var expectedGPT4Params = []string{
 	"tools",
 	"top_logprobs",
 	"top_p",
+	"max_tool_turns",
 }
 
 // assertExampleGPT4Model checks that model matches the example GPT-4 fixture.

@@ -26,7 +26,7 @@ func TestMaxToolTurnsConfiguration(t *testing.T) {
 		conf, err := horizon.NewConfig()
 
 		require.NoError(t, err)
-		require.Equal(t, horizon.DefaultMaxToolTurns, conf.MaxToolTurns)
+		require.Equal(t, int64(horizon.DefaultMaxToolTurns), conf.MaxToolTurns)
 	})
 
 	t.Run("explicit zero disables tools", func(t *testing.T) {

@@ -105,6 +105,10 @@ var parameterValues = map[string]Value{
 		Type: Int,
 		Max:  128,
 	},
+	MaxToolTurns: {
+		Type: Int,
+		Max:  128,
+	},
 	Truncation: {
 		Type: String,
 		Options: []string{

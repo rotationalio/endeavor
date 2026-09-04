@@ -3,23 +3,26 @@
   Configure model parameters for your experiment.
 </p>
 {{ range .ModelParameters }}
-<div class="mb-3">
-  <label for="parameter_{{ .Tag }}">{{ .Display }}</label>
-  {{ if eq .Widget.String "select" }}
-  <select id="parameter_{{ .Tag }}" name="parameter_{{ .Tag }}">
-    <option value="">Select an option</option>
-    {{ range .Options }}
-    <option value="{{ . }}">{{ . }}</option>
+<div class="mb-3 d-flex align-items-start gap-2">
+  <input type="checkbox" class="form-check-input mt-2 param-enable" data-param-tag="{{ .Tag }}" {{ if .Enabled }}checked{{ end }}>
+  <div class="flex-grow-1">
+    <label for="parameters.{{ .Tag }}">{{ .Display }}</label>
+    {{ if eq .Widget.String "select" }}
+    <select id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}">
+      <option value="">Select an option</option>
+      {{ range .Options }}
+      <option value="{{ . }}">{{ . }}</option>
+      {{ end }}
+    </select>
+    {{ else if eq .Widget.String "checkbox" }}
+    <input type="checkbox" id="parameter.{{ .Tag }}" name="parameter.{{ .Tag }}">
+    {{ else if eq .Widget.String "number" }}
+    <input type="number" id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}" value="{{ .Value }}" min="{{ .Min }}" max="{{ .Max }}" step="{{ .Step }}" {{ if not .Enabled }}disabled{{ end }}>
+    {{ else if eq .Widget.String "text-area" }}
+    <textarea id="parameter.{{ .Tag }}" name="parameter.{{ .Tag }}"></textarea>
+    {{ else }}
+    <input type="text" id="parameter.{{ .Tag }}" name="parameter.{{ .Tag }}">
     {{ end }}
-  </select>
-  {{ else if eq .Widget.String "checkbox" }}
-  <input type="checkbox" id="parameter_{{ .Tag }}" name="parameter_{{ .Tag }}">
-  {{ else if eq .Widget.String "number" }}
-  <input type="number" id="parameter_{{ .Tag }}" name="parameter_{{ .Tag }}" value="{{ .Value }}" min="{{ .Min }}" max="{{ .Max }}" step="{{ .Step }}">
-  {{ else if eq .Widget.String "text-area" }}
-  <textarea id="parameter_{{ .Tag }}" name="parameter_{{ .Tag }}"></textarea>
-  {{ else }}
-  <input type="text" id="parameter_{{ .Tag }}" name="parameter_{{ .Tag }}">
-  {{ end }}
+  </div>
 </div>
 {{ end }}

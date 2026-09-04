@@ -73,6 +73,7 @@ type ModelUsage struct {
 type ModelParameter struct {
 	Tag     string      `json:"tag"`
 	Display string      `json:"display"`
+	Enabled bool        `json:"enabled"`
 	Widget  enum.Widget `json:"widget,omitempty"`
 	Min     float64     `json:"min,omitempty"`
 	Max     float64     `json:"max,omitempty"`
@@ -364,7 +365,7 @@ func NewModelParameters(model *models.Model, experiment *models.Experiment) (out
 		return nil, err
 	}
 
-	var configured map[string]any
+	configured := make(map[string]any)
 	experimentParams := jsonValue(experiment.Parameters)
 	if !experimentParams.IsZero() {
 		if err = json.Unmarshal(experimentParams, &configured); err != nil {
@@ -375,10 +376,11 @@ func NewModelParameters(model *models.Model, experiment *models.Experiment) (out
 	for _, param := range values.Parameters {
 		// TODO: Returning only a few parameters for now since there are quite a few
 		// and it makes the UI very busy.
-		if param.Category == "parameter" && (param.Tag == params.Temperature || param.Tag == params.MaxTokens || param.Tag == params.TopP) {
+		if param.Category == "parameter" && (param.Tag == params.Temperature || param.Tag == params.MaxTokens || param.Tag == params.TopP || param.Tag == params.MaxToolTurns) {
 			mp := NewModelParameter(param)
 			if value, ok := configured[param.Tag]; ok {
 				mp.Value = value
+				mp.Enabled = true
 			}
 			out = append(out, mp)
 		}
