@@ -504,3 +504,9 @@ textarea {
     opacity: 1;
     transform: scale(1);
 }
+
+.attachment-media {
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+}
