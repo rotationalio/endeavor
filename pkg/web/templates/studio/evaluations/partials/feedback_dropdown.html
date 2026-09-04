@@ -1,8 +1,0 @@
-{{ with .FeedbackAggregationList }}
-  {{ $experimentID := .ExperimentID }}
-  {{ range .Ranking }}
-    {{ if eq .Experiment.ID $experimentID }}
-      {{ template "evaluation_summary_card" . }}
-    {{ end }}
-  {{ end }}
-{{ end }}
