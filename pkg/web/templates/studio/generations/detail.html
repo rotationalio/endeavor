@@ -1,4 +1,5 @@
 {{ define "appstyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/bigger-picture.min.css" }}'>
 <style>
   .btn-outline-success-dark {
     color: #2a9858;
@@ -26,5 +27,6 @@
 {{ end }}
 
 {{ define "studio_appcode" }}
+<script src='{{ static "/js/vendor/bigger-picture.min.js" }}'></script>
 <script type="module" src='{{ static "/js/studio/generations/detail.js" }}'></script>
 {{ end }}

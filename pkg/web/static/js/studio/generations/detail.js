@@ -3,6 +3,7 @@
 // --------------------------------------------------------------------------------
 
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import BiggerPicture from "../../vendor/bigger-picture.min.js";
 
 function toggleOutput() {
   const richOutput = document.getElementById("outputRich");
@@ -99,3 +100,12 @@ document.body.addEventListener("htmx:afterRequest", function (e) {
     editor.root.innerHTML = "";
   }
 });
+
+// Initialize BiggerPicture
+let bp = BiggerPicture({
+  target: document.body,
+})
+
+bp.open({
+  items: document.querySelectorAll
+})
