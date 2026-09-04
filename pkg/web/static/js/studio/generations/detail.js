@@ -100,12 +100,3 @@ document.body.addEventListener("htmx:afterRequest", function (e) {
     editor.root.innerHTML = "";
   }
 });
-
-// Initialize BiggerPicture
-let bp = BiggerPicture({
-  target: document.body,
-})
-
-bp.open({
-  items: document.querySelectorAll
-})
