@@ -42,46 +42,47 @@
             processes the request. connectServer.js handles validation and
             enables only the OAuth fields selected by the user.
           */}}
-          <form id="connectServerForm" hx-post="/v2/integrations" hx-ext="form-json" hx-swap="none" hx-validate="true">
+        <form id="connectServerForm" hx-post="/v2/integrations" hx-ext="form-json" hx-swap="none" hx-validate="true">
             <div class="mb-3">
-              <label for="endpoint" class="form-label fw-semibold">Server URL<span class="text-danger">*</span></label>
-              <input type="url" class="form-control" id="endpoint" name="endpoint"
+            <label for="endpoint" class="form-label fw-semibold">Server URL<span class="text-danger">*</span></label>
+            <input type="url" class="form-control" id="endpoint" name="endpoint"
                 placeholder="https://mcp.slack.com/mcp" required>
             </div>
             <div class="mb-3">
-              <label for="name" class="form-label fw-semibold">Server Name<span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="name" name="name" placeholder="Slack" required>
+            <label for="name" class="form-label fw-semibold">Server Name<span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="name" name="name" placeholder="Slack" required>
             </div>
             {{/* Optional client credentials for servers requiring registration. */}}
             <details class="mb-3">
-              <summary class="fw-semibold">OAuth client registration (optional)</summary>
-              <div class="border rounded p-3 mt-2">
-                <p class="text-muted small mb-3">Provide an existing OAuth client when this server requires manual registration.</p>
+            <summary class="fw-semibold">OAuth client registration (optional)</summary>
+            <div class="border rounded p-3 mt-2">
+                <p class="text-muted mb-3">Provide an existing OAuth client when you know that this server requires manual
+                    registration. If you are unsure, leave this set as "Default".</p>
                 <label for="oauth-client-type" class="form-label">OAuth client type</label>
                 <select id="oauth-client-type" class="form-select" name="oauthClientType">
-                  <option value="none" selected>None</option>
-                  <option value="public">Public OAuth client</option>
-                  <option value="confidential">Confidential OAuth client</option>
+                <option value="none" selected>Default (use dynamic client registration)</option>
+                <option value="public">Public OAuth client</option>
+                <option value="confidential">Confidential OAuth client</option>
                 </select>
                 <div class="mt-3 d-none" data-oauth-client-fields>
-                  <label for="oauth-client-id" class="form-label">Client ID</label>
-                  <input type="text" class="form-control" id="oauth-client-id" name="credentials.clientId"
+                <label for="oauth-client-id" class="form-label">Client ID</label>
+                <input type="text" class="form-control" id="oauth-client-id" name="credentials.clientId"
                     autocomplete="off" disabled>
-                  <div class="mt-3 d-none" data-oauth-client-secret>
+                <div class="mt-3 d-none" data-oauth-client-secret>
                     <label for="oauth-client-secret" class="form-label">Client secret</label>
                     <input type="password" class="form-control" id="oauth-client-secret" name="credentials.clientSecret"
-                      autocomplete="new-password" disabled>
-                  </div>
+                    autocomplete="new-password" disabled>
                 </div>
-              </div>
+                </div>
+            </div>
             </details>
             <div class="d-flex justify-content-end gap-2">
-              <a href="/tools/new" class="btn btn-outline-secondary">
+            <a href="/tools/new" class="btn btn-outline-secondary">
                 Cancel
-              </a>
-              <button type="submit" class="btn btn-primary">Add Server</button>
+            </a>
+            <button type="submit" class="btn btn-primary">Add Server</button>
             </div>
-          </form>
+        </form>
         </div>
       </div>
     </div>
