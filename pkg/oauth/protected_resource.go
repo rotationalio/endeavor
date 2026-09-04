@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 
@@ -121,15 +122,25 @@ func (p *ProtectedResourceProbe) Challenge(ctx context.Context) (*ProtectedResou
 	if err != nil {
 		return nil, false, fmt.Errorf("oauth: parse protected-resource challenge: %w", err)
 	}
+
+	var fallback bool
+	var scopes []string
 	for _, challenge := range challenges {
 		if !strings.EqualFold(challenge.Scheme, "bearer") {
 			continue
 		}
 		metadataURL := strings.TrimSpace(challenge.Params["resource_metadata"])
 		if metadataURL == "" {
+			// Capture information for fallback to RFC 9728 well-known URI
+			// discovery in the case that the metadata URL is not provided.
+			if !fallback {
+				scopes = strings.Fields(challenge.Params["scope"])
+			}
+			fallback = true
 			continue
 		}
 
+		// Get the protected-resource metadata from the header-advertised metadata URL.
 		metadata, err := oauthex.GetProtectedResourceMetadata(ctx, metadataURL, observed.resourceURL, p.metadata)
 		if err != nil {
 			return nil, false, fmt.Errorf("oauth: load protected-resource metadata: %w", err)
@@ -144,5 +155,60 @@ func (p *ProtectedResourceProbe) Challenge(ctx context.Context) (*ProtectedResou
 			Scopes:   normalizeScopes(scopes),
 		}, true, nil
 	}
-	return nil, false, nil
+
+	if !fallback {
+		// No valid challenge was found.
+		return nil, false, nil
+	}
+
+	// We found a valid challenge, but no metadata URL was found, so we need to
+	// fallback to RFC 9728 well-known URI discovery.
+	metadata, err := discoverProtectedResourceMetadata(ctx, observed.resourceURL, p.metadata)
+	if err != nil {
+		return nil, false, fmt.Errorf("oauth: discover protected-resource metadata: %w", err)
+	}
+	if len(metadata.AuthorizationServers) == 0 {
+		return nil, false, errors.New("oauth: protected resource has no authorization server")
+	}
+	return &ProtectedResource{
+		Issuer:   metadata.AuthorizationServers[0],
+		Resource: metadata.Resource,
+		Scopes:   normalizeScopes(scopes),
+	}, true, nil
+}
+
+// Discovers protected-resource metadata using the RFC 9728 well-known URI
+// fallback.
+func discoverProtectedResourceMetadata(ctx context.Context, resourceURL string, client *http.Client) (*oauthex.ProtectedResourceMetadata, error) {
+	resource, err := url.Parse(resourceURL)
+	if err != nil || resource.Scheme == "" || resource.Host == "" {
+		if err == nil {
+			err = errors.New("resource URL must be absolute")
+		}
+		return nil, fmt.Errorf("invalid resource URL: %w", err)
+	}
+
+	base := *resource
+	base.RawQuery = ""
+	base.Fragment = ""
+	base.RawPath = ""
+	pathURL := base
+	pathURL.Path = "/.well-known/oauth-protected-resource" + resource.EscapedPath()
+	rootURL := base
+	rootURL.Path = "/.well-known/oauth-protected-resource"
+
+	candidates := []string{pathURL.String()}
+	if rootURL.String() != pathURL.String() {
+		candidates = append(candidates, rootURL.String())
+	}
+
+	var lastErr error
+	for _, metadataURL := range candidates {
+		metadata, metadataErr := oauthex.GetProtectedResourceMetadata(ctx, metadataURL, resourceURL, client)
+		if metadataErr == nil {
+			return metadata, nil
+		}
+		lastErr = metadataErr
+	}
+	return nil, lastErr
 }

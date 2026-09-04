@@ -43,17 +43,20 @@ func (c *Client) DiscoverCatalog(ctx context.Context) (snapshot *catalog.Snapsho
 
 	session, err := c.newSession(ctx)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.new_session_failed")
 		return nil, mapOAuthError(err)
 	}
 	defer session.Close()
 
 	result := session.InitializeResult()
 	if result == nil {
+		teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.initialize_result_nil")
 		return nil, fmt.Errorf("mcp: server returned no discovery result")
 	}
 
 	integration, err := catalogIntegration(result)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.catalog_integration_failed")
 		return nil, err
 	}
 
@@ -63,32 +66,38 @@ func (c *Client) DiscoverCatalog(ctx context.Context) (snapshot *catalog.Snapsho
 	if integration.Capabilities != nil && integration.Capabilities.Tools != nil {
 		tools, err = listTools(ctx, session)
 		if err != nil {
+			teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.list_tools_failed")
 			return nil, mapOAuthError(err)
 		}
 	}
 	if integration.Capabilities != nil && integration.Capabilities.Resources != nil {
 		resources, err = listResources(ctx, session)
 		if err != nil {
+			teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.list_resources_failed")
 			return nil, mapOAuthError(err)
 		}
 	}
 	if integration.Capabilities != nil && integration.Capabilities.Prompts != nil {
 		prompts, err = listPrompts(ctx, session)
 		if err != nil {
+			teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.list_prompts_failed")
 			return nil, mapOAuthError(err)
 		}
 	}
 
 	catalogTools, err := catalogTools(tools)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.catalog_tools_failed")
 		return nil, err
 	}
 	catalogResources, err := catalogResources(resources)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.catalog_resources_failed")
 		return nil, err
 	}
 	catalogPrompts, err := catalogPrompts(prompts)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.catalog_discovery.catalog_prompts_failed")
 		return nil, err
 	}
 
