@@ -266,6 +266,7 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 	return nil
 }
 
+// baselineExperiment returns the oldest experiment for a task that has been evaluated.
 func (s *Server) baselineExperiment(ctx context.Context, taskID ulid.ULID) (*models.Experiment, error) {
 	var baseline *models.Experiment
 
@@ -313,6 +314,7 @@ func (s *Server) baselineExperiment(ctx context.Context, taskID ulid.ULID) (*mod
 	return nil, nil
 }
 
+// rankEvaluations ranks the experiments in the leaderboard by score.
 func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Experiment) ([]*api.EvaluationLeaderboardEntry, error) {
 	rankings := make([]*api.EvaluationLeaderboardEntry, 0, len(experiments))
 	var numTestCases int64
@@ -543,6 +545,7 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 		}
 	}
 
+	// Sort rankings by score and name (in the case of a tie)
 	sort.SliceStable(rankings, func(i, j int) bool {
 		if rankings[i].Score == rankings[j].Score {
 			return rankings[i].Experiment.Name < rankings[j].Experiment.Name
