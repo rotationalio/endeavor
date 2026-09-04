@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -13,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -47,6 +49,42 @@ type ExperimentList struct {
 
 type ExperimentListQuery struct {
 	paging.PageQuery
+
+	AgentIDs []ulid.ULID             `form:"agent_ids,parser=encoding.TextUnmarshaler"`
+	TaskIDs  []ulid.ULID             `form:"task_ids,parser=encoding.TextUnmarshaler"`
+	Statuses []enum.ExperimentStatus `form:"status,parser=encoding.TextUnmarshaler"`
+
+	CreatedAfter   time.Time `form:"created_after"`
+	CreatedBefore  time.Time `form:"created_before"`
+	ModifiedAfter  time.Time `form:"modified_after"`
+	ModifiedBefore time.Time `form:"modified_before"`
+}
+
+// Filter converts Experiment list query parameters into a database filter.
+func (q *ExperimentListQuery) Filter(defaultOrder ...string) *filter.Filter {
+	f := q.PageQuery.Filter(defaultOrder...)
+
+	// TODO: add AgentIDs filter once we can do a subquery with tidal.Filter.
+
+	if len(q.TaskIDs) > 0 {
+		f = f.And("task_id", filter.In, q.TaskIDs)
+	}
+	if len(q.Statuses) > 0 {
+		f = f.And("status", filter.In, q.Statuses)
+	}
+	if !q.CreatedAfter.IsZero() {
+		f = f.And("created", filter.Gte, q.CreatedAfter)
+	}
+	if !q.CreatedBefore.IsZero() {
+		f = f.And("created", filter.Lte, q.CreatedBefore)
+	}
+	if !q.ModifiedAfter.IsZero() {
+		f = f.And("modified", filter.Gte, q.ModifiedAfter)
+	}
+	if !q.ModifiedBefore.IsZero() {
+		f = f.And("modified", filter.Lte, q.ModifiedBefore)
+	}
+	return f
 }
 
 type ExperimentInfo struct {
@@ -60,6 +98,19 @@ type ExperimentCapabilities []*ExperimentCapability
 type ExperimentCapability struct {
 	Type resource.Resource `json:"type"`
 	ID   ulid.ULID         `json:"id"`
+}
+
+func (e *ExperimentCapabilities) HasTool() bool {
+	if e == nil {
+		return false
+	}
+
+	for _, capability := range *e {
+		if capability.Type == resource.IntegrationTool {
+			return true
+		}
+	}
+	return false
 }
 
 // Converts [Experiment.Capabilities] to a [models.ExperimentCapabilities]. Returns

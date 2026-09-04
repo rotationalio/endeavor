@@ -307,10 +307,10 @@ go.opentelemetry.io/proto/otlp v1.11.0 h1:5rrYs0Ykyj50sdU/JU0x8etU+LubXWb+gED6Tb
 go.opentelemetry.io/proto/otlp v1.11.0/go.mod h1:SmVizdCOAm3XBtG1g1NnOdhW6jtddT72hLMhv8VwA8E=
 go.rtnl.ai/confire v1.2.0 h1:Q/UexW6tdaNwulwNOrzSFhgHEYMugg1jFPxWA6u1K7w=
 go.rtnl.ai/confire v1.2.0/go.mod h1:g1rNOgKnnC0eHPU4kNKzPvxZmkeexU0cbvgO/SHDoSU=
-go.rtnl.ai/enumify v1.1.0 h1:+YP67XiTFQEB9Oi+7N3ainpJ+UdF1DaLeKuTAThr5f4=
-go.rtnl.ai/enumify v1.1.0/go.mod h1:ExQlUwdR5dZV2N2Q0ugI4B+7mucBevkazQptgXWsoaI=
-go.rtnl.ai/gimlet v1.8.0 h1:2gEmAvJftRKvu7SZu1aMJ7weS6Bv4YJvzVnfgphVr+Q=
-go.rtnl.ai/gimlet v1.8.0/go.mod h1:1t8ortO9JwwS2DeSZ5U7Iw0Qa/WLjN854AeG2uPw3Js=
+go.rtnl.ai/enumify v1.1.1 h1:KvIqN0B7UEGtHCYmZM7EPJZ/d4pis77T6QbHe5gr99E=
+go.rtnl.ai/enumify v1.1.1/go.mod h1:ocGL37vp1Xx9+OvsESkCYaZW/7Tb4GA5SGqHJinVWwU=
+go.rtnl.ai/gimlet v1.9.0 h1:UIwpwxdj5GOp2d1GO8264ttCokjeZBMml05lE+k70hs=
+go.rtnl.ai/gimlet v1.9.0/go.mod h1:1t8ortO9JwwS2DeSZ5U7Iw0Qa/WLjN854AeG2uPw3Js=
 go.rtnl.ai/radish v1.4.0 h1:0rFXkuQSkUQZWCAWiG9CTPjJHq4GLtESoBkH/TRoOU8=
 go.rtnl.ai/radish v1.4.0/go.mod h1:i9r/EXlDu0mxFqiQUUcN94OGPINXwSb8dV5Ux0JZ4KI=
 go.rtnl.ai/tidal v1.9.0 h1:lbs4VZU8/LHamlLgkRZcY/8GNaE9vGmPzReLpAQqE3o=

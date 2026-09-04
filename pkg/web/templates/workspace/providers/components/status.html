@@ -1,0 +1,31 @@
+{{ with .ProviderDetail }}
+{{ template "provider_status_poll" . }}
+{{ template "provider_status_badge" (dict "Provider" . "OOB" true) }}
+<div id="provider-action-items-{{ .ID }}" hx-swap-oob="innerHTML">
+  {{ template "provider_action_items" . }}
+</div>
+{{ end }}
+
+{{ define "provider_status_poll" }}
+{{ $polling := or (eq .Status.String "pending") (eq .Status.String "initializing") (eq .Status.String "unknown") }}
+{{ if $polling }}
+<div id="provider-status-poll-{{ .ID }}" hx-get="/v2/providers/{{ .ID }}/status"
+  hx-trigger="every 2s, provider-refresh-started from:body"
+  hx-swap="outerHTML"></div>
+{{ else }}
+<div id="provider-status-poll-{{ .ID }}" hx-get="/v2/providers/{{ .ID }}/status"
+  hx-trigger="provider-refresh-started from:body"
+  hx-swap="outerHTML"></div>
+{{ end }}
+{{ end }}
+
+{{ define "provider_status_badge" }}
+<span id="provider-status-{{ .Provider.ID }}" class="badge {{ .Provider.Status.BadgeColor }}"{{ if .OOB }} hx-swap-oob="outerHTML"{{ end }}>
+  {{ if eq .Provider.Status.String "pending" }}
+  <span class="provider-status-hourglass fas fa-fw fa-hourglass-start" aria-hidden="true"></span>
+  {{ else }}
+  <i class="{{ .Provider.Status.Icon }}{{ if eq .Provider.Status.String "initializing" }} fa-spin{{ end }}" aria-hidden="true"></i>
+  {{ end }}
+  {{ .Provider.Status.Label }}
+</span>
+{{ end }}
