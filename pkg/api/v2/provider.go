@@ -671,6 +671,7 @@ func (o *ProviderDefaultOptions) APIModel() *Provider {
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
 		AuthType:     o.AuthTypes[0],
+		Status:       types.StatusInitializing,
 	}
 }
 
