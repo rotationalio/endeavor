@@ -63,50 +63,50 @@
             </thead>
             <tbody>
               {{ range .Generations }}
-              <tr>
-                <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
-                <td class="text-center">
-                  {{ if .Generation.Latency }}
-                  {{ roundDecimals .Generation.LatencySeconds 1 }}s
-                  {{ if not (isNil .BaselineComparisonLatency) }}
-                  {{ $comparison := float64Value .BaselineComparisonLatency }}
-                  <div class="small {{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-                    {{ printf "%+.1fs" $comparison }} vs baseline
-                  </div>
+                <tr>
+                  <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
+                  <td class="text-center">
+                    {{ if .Generation.Latency }}
+                      {{ roundDecimals .Generation.LatencySeconds 1 }}s
+                      {{ if not (isNil .BaselineComparisonLatency) }}
+                        {{ $comparison := float64Value .BaselineComparisonLatency }}
+                        <div class="small {{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+                          {{ printf "%+.1fs" $comparison }} vs baseline
+                        </div>
+                      {{ end }}
+                    {{ else }}
+                      <span class="text-muted">&mdash;</span>
+                    {{ end }}
+                  </td>
+                  <td class="text-center">
+                    {{ if .Generation.APICost }}
+                      ${{ roundDecimals (float64Value .Generation.APICost) 2 }}
+                      {{ if not (isNil .BaselineComparisonCost) }}
+                        {{ $comparison := float64Value .BaselineComparisonCost }}
+                        <div class="small {{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+                          (${{ printf "%+.2f" $comparison }}) vs baseline
+                        </div>
+                      {{ end }}
+                    {{ else }}
+                    <span class="text-muted">&mdash;</span>
+                    {{ end }}
+                  </td>
+                  {{ range .Scores }}
+                  <td class="text-center">
+                    {{ if .Score }}
+                      <span class="badge {{ .Badge }} fw-bold">{{ .Score }}</span>
+                        {{ if not (isNil .BaselineComparisonScore) }}
+                          {{ $comparison := float64Value .BaselineComparisonScore }}
+                          <div class="small {{ if gt $comparison 0.0 }}text-success{{ else if lt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+                            {{ printf "%+.1f%%" (percentage $comparison) }} vs baseline
+                          </div>
+                        {{ end }}
+                      {{ else }}
+                      <span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
+                    {{ end }}
+                  </td>
                   {{ end }}
-                  {{ else }}
-                  <span class="text-muted">&mdash;</span>
-                  {{ end }}
-                </td>
-                <td class="text-center">
-                  {{ if .Generation.APICost }}
-                  ${{ roundDecimals (float64Value .Generation.APICost) 2 }}
-                  {{ if not (isNil .BaselineComparisonCost) }}
-                  {{ $comparison := float64Value .BaselineComparisonCost }}
-                  <div class="small {{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-                    (${{ printf "%+.2f" $comparison }}) vs baseline
-                  </div>
-                  {{ end }}
-                  {{ else }}
-                  <span class="text-muted">&mdash;</span>
-                  {{ end }}
-                </td>
-                {{ range .Scores }}
-                <td class="text-center">
-                  {{ if .Score }}
-                  <span class="badge {{ .Badge }} fw-bold">{{ .Score }}</span>
-                  {{ if not (isNil .BaselineComparisonScore) }}
-                  {{ $comparison := float64Value .BaselineComparisonScore }}
-                  <div class="small {{ if gt $comparison 0.0 }}text-success{{ else if lt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-                    {{ printf "%+.1f%%" (percentage $comparison) }} vs baseline
-                  </div>
-                  {{ end }}
-                  {{ else }}
-                  <span class="badge badge-subtle-info fw-bold">Awaiting Feedback</span>
-                  {{ end }}
-                </td>
-                {{ end }}
-              </tr>
+                </tr>
               {{ end }}
             </tbody>
           </table>

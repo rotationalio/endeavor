@@ -65,39 +65,39 @@
         </tr>
         <tr>
           {{ range $metricIndex, $metric := .Metrics }}
-          <th scope="col" class="border-start text-center text-muted small fw-semibold">Experiment A</th>
-          <th scope="col" class="text-center text-muted small fw-semibold">Comparison</th>
-          <th scope="col" class="text-center text-muted small fw-semibold">Experiment B</th>
+            <th scope="col" class="border-start text-center text-muted small fw-semibold">Experiment A</th>
+            <th scope="col" class="text-center text-muted small fw-semibold">Comparison</th>
+            <th scope="col" class="text-center text-muted small fw-semibold">Experiment B</th>
           {{ end }}
         </tr>
       </thead>
       <tbody>
         {{ if .Generations }}
-        {{ range .Generations }}
-        <tr>
-          <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
-          {{ range $metricIndex, $metric := .Metrics }}
-          {{ template "evaluation_a_score" dict "Feedback" $metric.Experiment }}
-          <td class="text-center">
-            {{ if not (isNil $metric.NormalizedDifference) }}
-            {{ $difference := float64Value $metric.NormalizedDifference }}
-            <span class="{{ if gt $difference 0.0 }}text-success{{ else if lt $difference 0.0 }}text-danger{{ else }}text-body{{ end }}">
-              {{ printf "%+.1f%%" (percentage $difference) }}
-            </span>
-            {{ else }}
-            <span class="text-muted">&mdash;</span>
-            {{ end }}
-          </td>
-          {{ template "evaluation_b_score" dict "Feedback" $metric.ComparedTo }}
+          {{ range .Generations }}
+            <tr>
+              <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
+              {{ range $metricIndex, $metric := .Metrics }}
+                {{ template "evaluation_a_score" dict "Feedback" $metric.Experiment }}
+                <td class="text-center">
+                  {{ if not (isNil $metric.NormalizedDifference) }}
+                    {{ $difference := float64Value $metric.NormalizedDifference }}
+                    <span class="{{ if gt $difference 0.0 }}text-success{{ else if lt $difference 0.0 }}text-danger{{ else }}text-body{{ end }}">
+                      {{ printf "%+.1f%%" (percentage $difference) }}
+                    </span>
+                  {{ else }}
+                    <span class="text-muted">&mdash;</span>
+                  {{ end }}
+                </td>
+                {{ template "evaluation_b_score" dict "Feedback" $metric.ComparedTo }}
+              {{ end }}
+            </tr>
           {{ end }}
-        </tr>
-        {{ end }}
         {{ else }}
-        <tr>
-          <td colspan="{{ add (add (add (len .Metrics) (len .Metrics)) (len .Metrics)) 1 }}" class="text-center py-4">
-            <span class="text-muted ms-2">No feedback has been provided for the selected experiments. Collect feedback for both experiments to compare evaluation results.</span>
-          </td>
-        </tr>
+          <tr>
+            <td colspan="{{ add (add (add (len .Metrics) (len .Metrics)) (len .Metrics)) 1 }}" class="text-center py-4">
+              <span class="text-muted ms-2">No feedback has been provided for the selected experiments. Collect feedback for both experiments to compare evaluation results.</span>
+            </td>
+          </tr>
         {{ end }}
       </tbody>
     </table>

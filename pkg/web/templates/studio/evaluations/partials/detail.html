@@ -47,14 +47,14 @@
                 <h5 class="card-title d-flex align-items-center gap-2 mb-1">
                   {{ .Metric.Name }}
                   {{ if .IsWin }}
-                  <span class="badge bg-warning text-dark">Win</span>
+                    <span class="badge bg-warning text-dark">Win</span>
                   {{ end }}
                 </h5>
                 {{ if .Score }}
-                <div class="d-flex align-items-baseline gap-2 mt-1">
-                  <div class="fs-3 fw-bold">{{ .Score }}</div>
-                  <div class="text-muted">({{ printf "%.1f%%" (percentage .RawScore) }})</div>
-                </div>
+                  <div class="d-flex align-items-baseline gap-2 mt-1">
+                    <div class="fs-3 fw-bold">{{ .Score }}</div>
+                    <div class="text-muted">({{ printf "%.1f%%" (percentage .RawScore) }})</div>
+                  </div>
                 {{ else }}
                   <div class="text-muted mt-1">Awaiting Feedback</div>
                 {{ end }}
@@ -79,22 +79,22 @@
         <div class="mt-3 text-muted small">
           {{ $entry.Experiment.ModelName }}
           {{ with $entry.Experiment.Usage }}
-          <span class="mx-1">&middot;</span>
-          {{ roundDecimals .AvgLatencySeconds 1 }}s
-          {{ if not (isNil $entry.BaselineComparisonLatency) }}
-            {{ $comparison := float64Value $entry.BaselineComparisonLatency }}
-            <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-              ({{ printf "%+.1fs" $comparison }} vs baseline)
-            </span>
-          {{ end }}
-          <span class="mx-1">&middot;</span>
-          ${{ roundDecimals .APICost.Total 2 }}
-          {{ if not (isNil $entry.BaselineComparisonCost) }}
-            {{ $comparison := float64Value $entry.BaselineComparisonCost }}
-            <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-              (${{ printf "%+.2f" $comparison }} vs baseline)
-            </span>
-          {{ end }}
+            <span class="mx-1">&middot;</span>
+            {{ roundDecimals .AvgLatencySeconds 1 }}s
+            {{ if not (isNil $entry.BaselineComparisonLatency) }}
+              {{ $comparison := float64Value $entry.BaselineComparisonLatency }}
+              <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+                ({{ printf "%+.1fs" $comparison }} vs baseline)
+              </span>
+            {{ end }}
+            <span class="mx-1">&middot;</span>
+            ${{ roundDecimals .APICost.Total 2 }}
+            {{ if not (isNil $entry.BaselineComparisonCost) }}
+              {{ $comparison := float64Value $entry.BaselineComparisonCost }}
+              <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
+                (${{ printf "%+.2f" $comparison }} vs baseline)
+              </span>
+            {{ end }}
           {{ end }}
         </div>
       </div>
