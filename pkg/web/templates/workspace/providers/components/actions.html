@@ -1,0 +1,37 @@
+{{ define "provider_actions" }}
+{{ $provider := .Provider }}
+<div class="card-actions">
+  <div id="provider-actions-menu-{{ $provider.ID }}" class="dropdown position-relative" hx-preserve>
+    <a href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Provider actions">
+      <i class="fas fa-fw fa-gear"></i>
+    </a>
+    <div class="dropdown-menu dropdown-menu-end">
+      <div id="provider-action-items-{{ $provider.ID }}">
+        {{ template "provider_action_items" $provider }}
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
+
+{{ define "provider_action_items" }}
+<button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/test-connectivity"
+  hx-target="#testConnectionResult" hx-swap="innerHTML" hx-disabled-elt="this">
+  <i class="fas fa-fw fa-plug-circle-check"></i> Test Connection
+</button>
+<button type="button" class="dropdown-item" hx-post="/v2/providers/{{ .ID }}/refresh-catalog"
+  hx-swap="none" hx-disabled-elt="this">
+  <i class="fas fa-fw fa-sync"></i> Refresh Models
+</button>
+{{ if eq .Status.String "disabled" }}
+<button type="button" class="dropdown-item" hx-patch="/v2/providers/{{ .ID }}/status/pending"
+  hx-swap="none" hx-disabled-elt="this">
+  <i class="fas fa-fw fa-plug-circle-check"></i> Enable Provider
+</button>
+{{ else }}
+<button type="button" class="dropdown-item" hx-patch="/v2/providers/{{ .ID }}/status/disabled"
+  hx-swap="none" hx-disabled-elt="this">
+  <i class="fas fa-fw fa-ban text-danger"></i> Disable Provider
+</button>
+{{ end }}
+{{ end }}

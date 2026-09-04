@@ -1,4 +1,5 @@
 {{ with .ProviderList }}
+{{ if .Providers }}
 <table class="table" id="model-providers-table">
     <thead>
         <tr>
@@ -9,24 +10,18 @@
         </tr>
     </thead>
     <tbody>
-        {{ if .Providers }}
         {{ range .Providers }}
         <tr>
-            <!-- Model Provider Name -->
             <td>
                 <a href="/providers/{{ .Slug }}">{{ .Name }}</a>
                 {{ if .IsDefault }}
                 <span class="ms-1 badge badge-subtle-secondary text-uppercase">Default</span>
                 {{ end }}
             </td>
-            <!-- Status -->
             <td>
-                <span class="badge {{ .Status.BadgeColor }}">
-                    <i class="{{ .Status.Icon }}"></i>
-                    {{ .Status.Label }}
-                </span>
+                {{ template "provider_status_badge" (dict "Provider" .) }}
+                {{ template "provider_status_poll" . }}
             </td>
-            <!-- Last Synced -->
             <td>
                 {{ if not .CatalogCached.IsZero }}
                 {{ .CatalogCached.Local.Format "Jan 02, 2006 15:04" }}
@@ -34,7 +29,6 @@
                 &mdash;
                 {{ end }}
             </td>
-            <!-- Actions -->
             <td>
                 <div class="card-actions">
                     <div class="dropdown position-relative">
@@ -44,11 +38,34 @@
                         </a>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a href="/providers/{{ .Slug }}" class="dropdown-item">
-                                <i class="align-middle far fa-fw fa-edit"></i>
+                                <i class="align-middle far fa-fw fa-eye"></i>
                                 <span class="align-middle">
-                                    Manage
+                                    View
                                 </span>
                             </a>
+                            {{ $status := .Status.String }}
+                            {{ if not (or (eq $status "connected") (eq $status "pending") (eq $status "initializing")) }}
+                            <button type="button" class="dropdown-item"
+                              hx-patch="/v2/providers/{{ .ID }}/status/pending"
+                              hx-swap="none"
+                              hx-disabled-elt="this">
+                                <i class="align-middle fas fa-fw fa-plug-circle-check"></i>
+                                <span class="align-middle">
+                                    Enable
+                                </span>
+                            </button>
+                            {{ end }}
+                            {{ if not (eq $status "disabled") }}
+                            <button type="button" class="dropdown-item"
+                              hx-post="/v2/providers/{{ .ID }}/refresh-catalog"
+                              hx-swap="none"
+                              hx-disabled-elt="this">
+                                <i class="align-middle fas fa-fw fa-sync"></i>
+                                <span class="align-middle">
+                                    Refresh Models
+                                </span>
+                            </button>
+                            {{ end }}
                             {{ if not .IsDefault }}
                             <button type="button" class="dropdown-item"
                                 hx-patch="/v2/providers/{{ .ID }}"
@@ -59,7 +76,7 @@
                                 Set as Default
                             </button>
                             {{ end }}
-                            {{ if not .IsDefault }}
+                            {{ if or (not .IsDefault) (eq $status "disabled") }}
                             <button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/delete"
                                 data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                                 <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
@@ -74,11 +91,9 @@
             </td>
         </tr>
         {{ end }}
-        {{ else }}
-        <tr>
-            <td colspan="4" class="text-center">Add a new provider to get started.</td>
-        </tr>
-        {{ end }}
     </tbody>
 </table>
+{{ else }}
+{{ template "alert_message" dict "class" "mb-0 alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "No model providers have been added. Click the 'Add' button above to add your first provider!" }}
+{{ end }}
 {{ end }}
