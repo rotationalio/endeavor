@@ -303,9 +303,10 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		if len(e.Prompts) > 0 {
 			experiment.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
 		}
-		if !e.Parameters.IsZero() {
-			experiment.Parameters = nullJSON(e.Parameters)
-		}
+
+		// Note: An empty parameters object clears parameters from the experiment which
+		// is inconsistent with the PATCH behavior of the other fields.
+		experiment.Parameters = nullJSON(e.Parameters)
 	}
 
 	if e.Capabilities != nil {

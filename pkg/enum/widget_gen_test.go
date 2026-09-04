@@ -8,7 +8,7 @@ import (
 
 func TestWidget(t *testing.T) {
 	suite := enumify.TestSuite[Widget, []string]{
-		Values: []Widget{WidgetUnknown},
+		Values: []Widget{WidgetUnknown, WidgetText, WidgetTextArea, WidgetNumber, WidgetSelect, WidgetCheckbox},
 		Names:  widgetNames,
 		ICase:  true,
 		ISpace: true,

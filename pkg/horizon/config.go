@@ -14,8 +14,8 @@ const DefaultMaxToolTurns = 8
 
 // Config contains Horizon execution and rendering settings.
 type Config struct {
-	RendererCacheSize int `split_words:"true" default:"128" desc:"the size of the renderer cache"`
-	MaxToolTurns      int `split_words:"true" default:"8" desc:"the maximum number of model/tool turns; 0 disables tool calling"`
+	RendererCacheSize int   `split_words:"true" default:"128" desc:"the size of the renderer cache"`
+	MaxToolTurns      int64 `split_words:"true" default:"8" desc:"the maximum number of model/tool turns; 0 disables tool calling"`
 }
 
 func (c Config) Validate() (err error) {

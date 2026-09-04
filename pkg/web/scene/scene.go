@@ -643,6 +643,15 @@ func (s Scene) ModelUsage() *api.ModelUsage {
 	return nil
 }
 
+func (s Scene) ModelParameters() api.ModelParameters {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(api.ModelParameters); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) MediaThumbnail() *api.MediaThumbnail {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.MediaThumbnail); ok {

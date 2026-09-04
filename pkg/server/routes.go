@@ -346,8 +346,8 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
-
 			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
+			experiments.GET("/:id/parameters", Handler("api.v2.retrieveModelParameters", s.RetrieveModelParameters))
 
 			comments := experiments.Group("/:id/comments")
 			{
