@@ -22,7 +22,6 @@ const (
 	evaluationsListTemplate     = "studio/evaluations/partials/list.html"
 	evaluationsSummaryTemplate  = "studio/evaluations/partials/summary.html"
 	evaluationsCompareTemplate  = "studio/evaluations/partials/compare.html"
-	feedbackDropdownTemplate    = "studio/evaluations/partials/feedback_dropdown.html"
 	feedbackLeaderboardTemplate = "studio/evaluations/partials/feedback_leaderboard.html"
 	bestEvaluationTemplate      = "studio/evaluations/partials/best_evaluation.html"
 )
