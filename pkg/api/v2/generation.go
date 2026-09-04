@@ -47,6 +47,13 @@ type Generation struct {
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 }
 
+func (g *Generation) LatencySeconds() float64 {
+	if g == nil || g.Latency == nil {
+		return 0
+	}
+	return float64(*g.Latency) / 1e9
+}
+
 // GenerationList is the paginated list response for generations.
 type GenerationList struct {
 	Page         *paging.Page  `json:"page"`

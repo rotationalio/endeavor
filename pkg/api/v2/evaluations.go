@@ -32,10 +32,11 @@ type MetricScore struct {
 }
 
 type EvaluationSummary struct {
-	HasFeedback bool                `json:"has_feedback"`
-	CanCompare  bool                `json:"can_compare"`
-	Metrics     []*Metric           `json:"metrics"`
-	Generations []*GenerationScores `json:"generations,omitempty"`
+	HasFeedback     bool                         `json:"has_feedback"`
+	CanCompare      bool                         `json:"can_compare"`
+	Metrics         []*Metric                    `json:"metrics"`
+	MetricSummaries []*FeedbackAggregationMetric `json:"metric_summaries,omitempty"`
+	Generations     []*GenerationScores          `json:"generations,omitempty"`
 }
 
 type GenerationScores struct {
@@ -54,6 +55,48 @@ type EvaluationListQuery struct {
 	ExperimentID ulid.ULID `json:"experiment_id" form:"experiment_id,parser=encoding.TextUnmarshaler"`
 	GenerationID ulid.ULID `json:"generation_id" form:"generation_id,parser=encoding.TextUnmarshaler"`
 	ReviewerID   ulid.ULID `json:"reviewer_id" form:"reviewer_id,parser=encoding.TextUnmarshaler"`
+}
+
+type FeedbackAggregationLeaderboardQuery struct {
+	TaskID       ulid.ULID `json:"task_id" form:"task_id,parser=encoding.TextUnmarshaler"`
+	ExperimentID ulid.ULID `json:"experiment_id" form:"experiment_id,parser=encoding.TextUnmarshaler"`
+}
+
+func (q *FeedbackAggregationLeaderboardQuery) Validate() (err error) {
+	if q.TaskID.IsZero() && q.ExperimentID.IsZero() {
+		return errors.ValidationError(err, errors.MissingField("task_id"))
+	}
+	return nil
+}
+
+type FeedbackAggregationMetric struct {
+	Metric                  *Metric  `json:"metric"`
+	Score                   string   `json:"score,omitempty"`
+	RawScore                float64  `json:"-"`
+	IsWin                   bool     `json:"is_win"`
+	BaselineComparisonScore *float64 `json:"baseline_comparison_score,omitempty"`
+}
+
+type FeedbackAggregationExperiment struct {
+	Experiment                *Experiment        `json:"experiment"`
+	Summary                   *EvaluationSummary `json:"-"`
+	Score                     float64            `json:"score"`
+	BaselineComparisonScore   *float64           `json:"baseline_comparison_score,omitempty"`
+	BaselineComparisonLatency *float64           `json:"baseline_comparison_latency,omitempty"`
+	BaselineComparisonCost    *float64           `json:"baseline_comparison_cost,omitempty"`
+	IsBaseline                bool               `json:"is_baseline"`
+	IsTopResult               bool               `json:"is_top_result"`
+	FeedbackCount             int64              `json:"feedback_count"`
+	MetricWinsCount           int64              `json:"metric_wins_count"`
+	TotalMetrics              int64              `json:"total_metrics"`
+	NumTestCases              int64              `json:"num_test_cases"`
+	ComparisonsCount          int64              `json:"comparisons_count"`
+}
+
+type FeedbackAggregationList struct {
+	TaskID       ulid.ULID                        `json:"task_id"`
+	ExperimentID ulid.ULID                        `json:"-"`
+	Ranking      []*FeedbackAggregationExperiment `json:"ranking"`
 }
 
 func (q *EvaluationListQuery) Validate() (err error) {
@@ -272,6 +315,52 @@ func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSum
 
 	out.HasFeedback = len(out.Generations) > 0
 	out.CanCompare = len(out.Generations) > 1
+
+	return out, nil
+}
+
+// NewAggregatedFeedback creates an evaluation summary with aggregate metric
+// feedback for the experiment-level feedback aggregation views.
+func NewAggregatedFeedback(summary *models.EvaluationSummary) (out *EvaluationSummary, err error) {
+	if out, err = NewEvaluationSummary(summary); err != nil {
+		return nil, err
+	}
+
+	out.MetricSummaries = make([]*FeedbackAggregationMetric, 0, len(summary.Metrics))
+	for _, metric := range summary.Metrics {
+		if metric == nil {
+			continue
+		}
+
+		apiMetric := NewMetric(metric)
+		var (
+			total    int64
+			rawTotal float64
+			counts   = make(map[string]int64)
+		)
+		for _, scoreSummary := range summary.MetricScores[metric.ID] {
+			if scoreSummary == nil || scoreSummary.Total <= 0 {
+				continue
+			}
+			total += scoreSummary.Total
+			rawTotal += scoreSummary.RawAverage * float64(scoreSummary.Total)
+			for value, count := range scoreSummary.Counts {
+				counts[value] += count
+			}
+		}
+
+		metricSummary := &FeedbackAggregationMetric{Metric: apiMetric}
+		if total > 0 {
+			rawAverage := rawTotal / float64(total)
+			metricSummary.RawScore = metric.Scoring.Normalize(rawAverage)
+			metricSummary.Score = metric.Scoring.FormatScores(scoring.FormatSummary, scoring.Input{
+				Total:      total,
+				RawAverage: rawAverage,
+				Counts:     counts,
+			})
+		}
+		out.MetricSummaries = append(out.MetricSummaries, metricSummary)
+	}
 
 	return out, nil
 }

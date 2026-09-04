@@ -397,6 +397,15 @@ func (s Scene) EvaluationSummaryList() *api.EvaluationSummary {
 	return nil
 }
 
+func (s Scene) FeedbackAggregationList() *api.FeedbackAggregationList {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.FeedbackAggregationList); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) EvaluationComparison() *api.EvaluationComparison {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.EvaluationComparison); ok {

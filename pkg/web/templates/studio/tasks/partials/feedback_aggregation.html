@@ -1,0 +1,36 @@
+{{ $taskID := .TaskID }}
+<div class="card">
+    <div class="card-body">
+        <div class="mb-3 d-flex align-items-center justify-content-between">
+            <h3 class="card-title mb-0">Feedback Aggregation</h3>
+        </div>
+
+        {{ if .HasEvaluations }}
+            <div class="mb-4" id="task-best-evaluation">
+                <div id="best-evaluation" hx-get="/v2/evaluations/best?task_id={{ $taskID }}"
+                hx-trigger="load" hx-swap="innerHTML">
+                    <div class="d-flex justify-content-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading best evaluation...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4" id="task-leaderboard">
+                <div id="leaderboard" hx-get="/v2/evaluations/leaderboard?task_id={{ $taskID }}"
+                hx-trigger="load" hx-swap="innerHTML">
+                    <div class="d-flex justify-content-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading leaderboard...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {{ else }}
+            <div class="alert alert-info alert-outline mb-0">
+                No evaluations have been completed yet.
+            </div>
+        {{ end }}
+    </div>
+</div>

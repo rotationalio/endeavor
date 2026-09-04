@@ -376,6 +376,10 @@ func (s *Server) setupRoutes() (err error) {
 			evaluations.GET("", Handler("api.v2.listEvaluations", s.ListEvaluations))
 			evaluations.GET("/summary", Handler("api.v2.listEvaluationsSummary", s.ListEvaluationsSummary))
 			evaluations.GET("/compare", Handler("api.v2.compareEvaluations", s.CompareEvaluations))
+			evaluations.GET("/dropdown_summary", Handler("api.v2.listEvaluationSummaries", s.ListFeedbackAggregation(feedbackDropdownTemplate)))
+			evaluations.GET("/leaderboard", Handler("api.v2.retrieveEvaluationLeaderboard", s.ListFeedbackAggregation(feedbackLeaderboardTemplate)))
+			evaluations.GET("/best", Handler("api.v2.listEvaluationsSummary", s.ListFeedbackAggregation(bestEvaluationTemplate)))
+
 		}
 
 		generations := v2a.Group("/generations")
@@ -558,6 +562,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments(experimentsListTemplate)))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
 			tasks.GET("/:id/experiments/options", htmx.Only, Handler("api.v2.listTaskExperimentsOptions", s.ListExperiments(experimentsOptionsTemplate)))
+			tasks.GET("/:id/feedback_aggregation", Handler("api.v2.listTaskFeedbackAggregation", s.ListTaskFeedbackAggregation))
 
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))
 			tasks.GET("/:id/testcases/options", htmx.Only, Handler("api.v2.listTaskTestCasesOptions", s.ListTaskTestCasesOptions))

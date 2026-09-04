@@ -1,0 +1,7 @@
+{{ with .FeedbackAggregationList }}
+<div>
+  {{ range .Ranking }}
+    {{ template "evaluation_summary_card" . }}
+  {{ end }}
+</div>
+{{ end }}

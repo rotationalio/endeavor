@@ -43,17 +43,17 @@ func TestScoring_FormatScores(t *testing.T) {
 		in := Input{
 			Counts: map[string]int64{"-1": 1, "0": 2, "1": 5},
 		}
-		require.Equal(t, "Positive", ThreePointLikert.FormatScores(FormatSummary, in))
+		require.Equal(t, "2/2 - Positive", ThreePointLikert.FormatScores(FormatSummary, in))
 		require.Equal(t, "badge-subtle-success", ThreePointLikert.Badge(FormatSummary, in))
 	})
 
 	t.Run("FivePointLikertSummary", func(t *testing.T) {
 		in := Input{RawAverage: 1.3}
-		require.Equal(t, "4.3 - Positive", FivePointLikert.FormatScores(FormatSummary, in))
+		require.Equal(t, "3.3/4 - Positive", FivePointLikert.FormatScores(FormatSummary, in))
 		require.Equal(t, "badge-subtle-success", FivePointLikert.Badge(FormatSummary, in))
 
 		in.RawAverage = -2.3
-		require.Equal(t, "1.0 - Very Negative", FivePointLikert.FormatScores(FormatSummary, in))
+		require.Equal(t, "0.0/4 - Very Negative", FivePointLikert.FormatScores(FormatSummary, in))
 		require.Equal(t, "badge-subtle-danger", FivePointLikert.Badge(FormatSummary, in))
 	})
 
@@ -73,8 +73,8 @@ func TestScoring_FormatScores(t *testing.T) {
 	})
 
 	t.Run("NormalizeFivePointLikertDisplay", func(t *testing.T) {
-		require.Equal(t, 1.0, normalizeFivePointLikertDisplay(-2))
-		require.Equal(t, 3.0, normalizeFivePointLikertDisplay(0))
-		require.Equal(t, 5.0, normalizeFivePointLikertDisplay(2))
+		require.Equal(t, 0.0, normalizeFivePointLikertDisplay(-2))
+		require.Equal(t, 2.0, normalizeFivePointLikertDisplay(0))
+		require.Equal(t, 4.0, normalizeFivePointLikertDisplay(2))
 	})
 }
