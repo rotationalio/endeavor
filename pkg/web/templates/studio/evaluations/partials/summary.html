@@ -64,7 +64,7 @@
             <tbody>
               {{ range .Generations }}
                 <tr>
-                  <td class="text-wrap" style="max-width: 30ch;">{{ .Generation.Title }}</td>
+                  <td class="text-wrap">{{ .Generation.Title }}</td>
                   <td class="text-center">
                     {{ if .Generation.Latency }}
                       {{ roundDecimals .Generation.LatencySeconds 1 }}s
