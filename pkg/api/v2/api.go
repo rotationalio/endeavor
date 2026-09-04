@@ -45,3 +45,25 @@ func (d *DTO) Validate(method string) (err error) {
 func (d *DTO) IsZero() bool {
 	return d == nil || (d.ID.IsZero() && d.Created.IsZero() && d.Modified.IsZero())
 }
+
+// Merges a single ULID and a slice of ULIDs, removing duplicates.
+func mergeIDs(single ulid.ULID, multiple []ulid.ULID) []ulid.ULID {
+	ids := make([]ulid.ULID, 0, len(multiple)+1)
+	seen := make(map[ulid.ULID]struct{}, len(multiple)+1)
+	add := func(id ulid.ULID) {
+		if id.IsZero() {
+			return
+		}
+		if _, ok := seen[id]; ok {
+			return
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+
+	add(single)
+	for _, id := range multiple {
+		add(id)
+	}
+	return ids
+}

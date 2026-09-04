@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/gimlet/auth"
 )
 
 //=============================================================================
@@ -73,6 +74,7 @@ func (s *ServerTestSuite) TestV2Auth() {
 		"/v2/forgot-password":        true,
 		"/v2/reset-password":         true,
 		"/v2/oauth/callback":         true,
+		"/v2/media/secure":           true,
 		"/v2/media/secure/:filename": true,
 	}
 
@@ -111,7 +113,7 @@ func (s *ServerTestSuite) TestV2Auth() {
 
 			s.Run("CSRF", func() {
 				req := httptest.NewRequest(route.Method, testRoutePath(route.Path), nil)
-				req.Header.Set("Authorization", "Bearer "+s.Token)
+				req.AddCookie(&http.Cookie{Name: auth.AccessTokenCookie, Value: s.Token})
 				csrfRec := httptest.NewRecorder()
 				s.Srv.HTTPHandler().ServeHTTP(csrfRec, req)
 				s.Equal(http.StatusForbidden, csrfRec.Code, "authenticated mutation must require CSRF")
