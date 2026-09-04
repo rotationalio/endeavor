@@ -407,9 +407,10 @@ type EvaluationGenerationComparison struct {
 }
 
 type EvaluationMetricComparison struct {
-	Metric     *Metric        `json:"metric"`
-	Experiment *MetricSummary `json:"experiment"`
-	ComparedTo *MetricSummary `json:"compared_to"`
+	Metric               *Metric        `json:"metric"`
+	Experiment           *MetricSummary `json:"experiment"`
+	ComparedTo           *MetricSummary `json:"compared_to"`
+	NormalizedDifference *float64       `json:"normalized_difference,omitempty"`
 }
 
 func NewEvaluationComparison(taskID ulid.ULID, experiment, comparedTo *Experiment, experiments []*Experiment, summaryModel, comparedSummaryModel *models.EvaluationSummary) (out *EvaluationComparison, err error) {
@@ -490,11 +491,16 @@ func NewEvaluationComparison(taskID ulid.ULID, experiment, comparedTo *Experimen
 			}
 
 			key := scoreKey{generationName: generation.Generation.Title, metricID: metric.ID}
-			comparison.Metrics = append(comparison.Metrics, &EvaluationMetricComparison{
+			metricComparison := &EvaluationMetricComparison{
 				Metric:     metric,
 				Experiment: experimentScores[key],
 				ComparedTo: comparedScores[key],
-			})
+			}
+			if metricComparison.Experiment != nil && metricComparison.ComparedTo != nil {
+				difference := metricComparison.ComparedTo.RawScore - metricComparison.Experiment.RawScore
+				metricComparison.NormalizedDifference = &difference
+			}
+			comparison.Metrics = append(comparison.Metrics, metricComparison)
 		}
 
 		out.Generations = append(out.Generations, comparison)
