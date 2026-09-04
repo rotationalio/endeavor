@@ -459,6 +459,7 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 				cost       float64
 				hasLatency bool
 				hasCost    bool
+				scores     map[ulid.ULID]float64
 			}
 			baselineGenerationUsage := make(map[string]generationUsage)
 			for _, ranking := range rankings {
@@ -476,7 +477,7 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 						if generation == nil || generation.Generation == nil {
 							continue
 						}
-						usage := generationUsage{}
+						usage := generationUsage{scores: make(map[ulid.ULID]float64)}
 						if generation.Generation.Latency != nil {
 							usage.latency = generation.Generation.LatencySeconds()
 							usage.hasLatency = true
@@ -484,6 +485,11 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 						if generation.Generation.APICost != nil {
 							usage.cost = *generation.Generation.APICost
 							usage.hasCost = true
+						}
+						for _, score := range generation.Scores {
+							if score != nil && score.Score != "" {
+								usage.scores[score.MetricID] = score.RawScore
+							}
 						}
 						baselineGenerationUsage[generation.Generation.Title] = usage
 					}
@@ -521,6 +527,15 @@ func (s *Server) rankEvaluations(ctx context.Context, experiments []*models.Expe
 						if baselineUsage.hasCost && generation.Generation.APICost != nil {
 							comparison := *generation.Generation.APICost - baselineUsage.cost
 							generation.BaselineComparisonCost = &comparison
+						}
+						for _, score := range generation.Scores {
+							if score == nil || score.Score == "" {
+								continue
+							}
+							if baselineScore, ok := baselineUsage.scores[score.MetricID]; ok {
+								comparison := score.RawScore - baselineScore
+								score.BaselineComparisonScore = &comparison
+							}
 						}
 					}
 				}

@@ -25,6 +25,7 @@
                 {{ $comparison := float64Value .BaselineComparisonScore }}
                 <div class="small {{ if gt $comparison 0.0 }}text-success{{ else if lt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
                   {{ printf "%+.1f%%" (percentage $comparison) }}
+                  <span class="text-muted">vs baseline</span>
                 </div>
               {{ else }}
                 <div class="small text-muted">&mdash;</div>
@@ -83,7 +84,7 @@
           {{ if not (isNil $entry.BaselineComparisonLatency) }}
             {{ $comparison := float64Value $entry.BaselineComparisonLatency }}
             <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-              ({{ printf "%+.1fs" $comparison }})
+              ({{ printf "%+.1fs" $comparison }} vs baseline)
             </span>
           {{ end }}
           <span class="mx-1">&middot;</span>
@@ -91,7 +92,7 @@
           {{ if not (isNil $entry.BaselineComparisonCost) }}
             {{ $comparison := float64Value $entry.BaselineComparisonCost }}
             <span class="{{ if lt $comparison 0.0 }}text-success{{ else if gt $comparison 0.0 }}text-danger{{ else }}text-body{{ end }}">
-              (${{ printf "%+.2f" $comparison }})
+              (${{ printf "%+.2f" $comparison }} vs baseline)
             </span>
           {{ end }}
           {{ end }}

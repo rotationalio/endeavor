@@ -55,9 +55,11 @@ type GenerationScores struct {
 }
 
 type MetricSummary struct {
-	MetricID ulid.ULID `json:"metric_id"`
-	Score    string    `json:"score,omitempty"`
-	Badge    string    `json:"badge,omitempty"`
+	MetricID                ulid.ULID `json:"metric_id"`
+	Score                   string    `json:"score,omitempty"`
+	Badge                   string    `json:"badge,omitempty"`
+	RawScore                float64   `json:"-"`
+	BaselineComparisonScore *float64  `json:"baseline_comparison_score,omitempty"`
 }
 
 type EvaluationListQuery struct {
@@ -310,6 +312,7 @@ func NewMetricSummary(summary *models.ScoreSummary, metric *models.Metric) (out 
 		MetricID: metric.ID,
 		Score:    metric.Scoring.FormatScores(scoring.FormatSummary, scores),
 		Badge:    metric.Scoring.Badge(scoring.FormatSummary, scores),
+		RawScore: metric.Scoring.Normalize(summary.RawAverage),
 	}
 }
 
