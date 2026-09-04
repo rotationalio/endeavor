@@ -189,42 +189,7 @@
                       }'
                       hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
                     </div>
-                    {{/* <div class="row">
-                      <p class="form-label fw-semibold">Model Parameters</p>
-                      <div class="col-4">
-                        <div class="mb-4">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="temperature" class="form-label fw-semibold">Temperature</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="Controls randomness. Lower values (0) are deterministic, higher values increase creativity."></i>
-                          </div>
-                          <input type="text" class="model-selection form-control" id="temperature"
-                            name="parameters.temperature">
-                        </div>
-                      </div>
-                      <div class="col-4">
-                        <div class="mb-4">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="max_tokens" class="form-label fw-semibold">Max Tokens</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="Maximum number of tokens in the response. Controls output length."></i>
-                          </div>
-                          <input type="text" class="model-selection form-control" id="max_tokens"
-                            name="parameters.max_tokens">
-                        </div>
-                      </div>
-                      <div class="col-4">
-                        <div class="mb-4">
-                          <div class="d-flex align-items-center gap-1">
-                            <label for="top_p" class="form-label fw-semibold">Top P</label>
-                            <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
-                              title="A filter that controls for the most probable words. A higher top-p value results in more diverse text; a lower value results in more predictable text."></i>
-                          </div>
-                          <input type="text" class="model-selection form-control" id="top_p" name="parameters.top_p">
-                        </div>
-                      </div>
-                    </div>
-                    */}}
+                    <div id="model-parameters" hx-get="/v2/experiments/{{ .ID }}/parameters" hx-trigger="load, change from:#model-options" hx-swap="innerHTML" hx-target="this"></div>
                   </div>
                 </form>
               </div>
