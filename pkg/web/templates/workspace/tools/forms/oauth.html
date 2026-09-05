@@ -11,7 +11,8 @@
 <div class="modal-header">
   <div>
     <h3 class="modal-title" id="editModalLabel">OAuth client</h3>
-    <p class="mb-0">Register or replace the OAuth client used by this integration.</p>
+    <p class="mb-0">Register or replace the OAuth client used by this integration.
+        If you are unsure, leave this set as "Default".</p>
   </div>
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
@@ -23,7 +24,7 @@
       <label for="integration-oauth-client-type" class="form-label fw-semibold">OAuth client type</label>
       <select id="integration-oauth-client-type" class="form-select" name="oauthClientType"
         data-oauth-client-type>
-        <option value="none" selected>None (use dynamic registration)</option>
+        <option value="none" selected>Default (use dynamic client registration)</option>
         <option value="public">Public OAuth client</option>
         <option value="confidential">Confidential OAuth client</option>
       </select>
