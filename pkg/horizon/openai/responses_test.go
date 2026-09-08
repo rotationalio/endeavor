@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	openaisdk "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/packages/param"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/stretchr/testify/require"
@@ -568,7 +569,7 @@ func TestResponsesToolMapping(t *testing.T) {
 	require.Equal(t, "lookup", messages.OfInputItemList[0].OfMessage.Content.OfInputItemContentList[0].OfInputText.Text)
 	require.Equal(t, "call-1", messages.OfInputItemList[1].OfFunctionCall.CallID)
 	require.Equal(t, "lookup", messages.OfInputItemList[1].OfFunctionCall.Name)
-	require.Equal(t, "call-1", messages.OfInputItemList[2].OfFunctionCallOutput.CallID)
+	require.Equal(t, openaisdk.String("call-1"), messages.OfInputItemList[2].OfFunctionCallOutput.CallID)
 	require.Equal(t, "42", messages.OfInputItemList[2].OfFunctionCallOutput.Output.OfString.Value)
 
 	body, err := openai.ResponsesBody(&horizon.Request{
