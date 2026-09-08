@@ -56,10 +56,11 @@
             <details class="mb-3">
               <summary class="fw-semibold">OAuth client registration (optional)</summary>
               <div class="border rounded p-3 mt-2">
-                <p class="text-muted small mb-3">Provide an existing OAuth client when this server requires manual registration.</p>
+                <p class="text-muted mb-3">Provide an existing OAuth client when you know that this server requires manual
+                  registration. If you are unsure, leave this set as "Default".</p>
                 <label for="oauth-client-type" class="form-label">OAuth client type</label>
                 <select id="oauth-client-type" class="form-select" name="oauthClientType">
-                  <option value="none" selected>None</option>
+                  <option value="none" selected>Default (use dynamic client registration)</option>
                   <option value="public">Public OAuth client</option>
                   <option value="confidential">Confidential OAuth client</option>
                 </select>

@@ -9,28 +9,39 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
 )
 
 // Connects with the persisted authentication method. Unknown and anonymous
 // integrations receive one probe before their authentication method is known.
 func (g *Gateway) discoverCatalog(ctx context.Context, integration *models.Integration) (*catalog.Snapshot, error) {
+	ctx, _, end := teltrace.StartSpan(ctx, tracer, "mcp.gateway.discover_catalog")
+	defer end("finished catalog discovery", nil)
+
 	protected, snapshot, discoverErr, err := g.probeProtectedResource(ctx, integration)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.discover_catalog.probe_failed")
 		return nil, err
 	}
 	if protected == nil {
+		teltrace.AddSpanEvent(ctx, "mcp.discover_catalog.protected_nil")
 		return snapshot, discoverErr
 	}
+
 	if g.oauth == nil {
+		teltrace.AddSpanEvent(ctx, "mcp.discover_catalog.oauth_unavailable")
 		return nil, ErrOAuthUnavailable
 	}
+
 	configErr := g.configureOAuth(ctx, integration, protected, nil)
 	if configErr != nil && oauth.ActionFor(configErr) != oauth.ActionRegistration {
+		teltrace.AddSpanEvent(ctx, "mcp.discover_catalog.configure_oauth_failed")
 		return nil, configErr
 	}
 
 	if err := g.storage.SetIntegrationAuthType(ctx, integration.ID, auth.TypeOAuth2Token); err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.discover_catalog.integration_set_auth_type_failed")
 		return nil, fmt.Errorf("mcp: set OAuth integration authentication type: %w", err)
 	}
 
@@ -48,8 +59,12 @@ func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 	integrationID ulid.ULID,
 	credentials *oauth.ClientCredentials,
 ) error {
+	ctx, _, end := teltrace.StartSpan(ctx, tracer, "mcp.gateway.configure_integration_oauth")
+	defer end("finished oauth integration configuration", nil)
+
 	integration, err := g.storage.RetrieveIntegration(ctx, integrationID)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.configure_integration_oauth.retrieve_integration_failed")
 		return err
 	}
 
@@ -57,6 +72,7 @@ func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 	probeIntegration.AuthType = auth.TypeUnknown
 	protected, _, discoverErr, err := g.probeProtectedResource(ctx, &probeIntegration)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.probe_failed")
 		return err
 	}
 
@@ -68,6 +84,7 @@ func (g *Gateway) configureIntegrationOAuth(ctx context.Context,
 	}
 
 	if err = g.configureOAuth(ctx, integration, protected, credentials); err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.configure_integration_oauth.configure_oauth_failed")
 		return err
 	}
 	return g.storage.SetIntegrationAuthType(ctx, integration.ID, auth.TypeOAuth2Token)
@@ -109,6 +126,9 @@ func (g *Gateway) probeProtectedResource(
 	ctx context.Context,
 	integration *models.Integration,
 ) (protected *oauth.ProtectedResource, snapshot *catalog.Snapshot, discoverErr error, err error) {
+	ctx, _, end := teltrace.StartSpan(ctx, tracer, "mcp.gateway.probe_protected_resource")
+	defer end("finished protected resource probe", nil)
+
 	connection := ConnectionConfig{
 		IntegrationID: integration.ID,
 		Endpoint:      integration.Endpoint.String,
@@ -128,6 +148,7 @@ func (g *Gateway) probeProtectedResource(
 	if err == nil && integration.AuthType != auth.TypeUnknown && integration.AuthType != auth.TypeNone {
 		client, clientErr := NewClient(ctx, connection, httpClient)
 		if clientErr != nil {
+			teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.new_client_failed")
 			return nil, nil, nil, clientErr
 		}
 		snapshot, discoverErr = client.DiscoverCatalog(ctx)
@@ -140,21 +161,27 @@ func (g *Gateway) probeProtectedResource(
 	}
 	client, err := NewClient(ctx, connection, probe.Client())
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.new_client_failed")
 		return nil, nil, nil, err
 	}
 
 	snapshot, discoverErr = client.DiscoverCatalog(ctx)
 	if discoverErr == nil {
+		teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.discover_catalog.success")
 		return nil, snapshot, nil, nil
 	}
 
 	var found bool
 	protected, found, err = probe.Challenge(ctx)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.challenge_failed")
 		return nil, nil, nil, err
 	}
 	if !found {
+		teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.challenge_not_found")
 		return nil, nil, discoverErr, nil
 	}
+
+	teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.discover_catalog.failed")
 	return protected, nil, discoverErr, nil
 }

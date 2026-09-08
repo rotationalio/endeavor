@@ -310,11 +310,12 @@ func ResponsesMessages(in []horizon.Message, attachments []*horizon.Attachment) 
 	for _, msg := range in {
 		if msg.Role == horizon.RoleTool {
 			for _, result := range msg.ToolResults {
-				items = append(items, responses.ResponseInputItemParamOfFunctionCallOutput(
-					result.CallID,
-					toolResultText(result),
-				))
+				item := responses.ResponseInputItemParamOfFunctionCallOutput(toolResultText(result))
+				item.OfFunctionCallOutput.CallID = openai.String(result.CallID)
+
+				items = append(items, item)
 			}
+
 			if len(msg.ToolResults) > 0 {
 				continue
 			}
