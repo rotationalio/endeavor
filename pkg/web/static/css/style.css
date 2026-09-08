@@ -505,6 +505,12 @@ textarea {
     transform: scale(1);
 }
 
+.attachment-media {
+    width: 100px;
+    height: 100px;
+    flex-shrink: 0;
+}
+
 /* Provider status badge icon. */
 .provider-status-hourglass::before {
     content: "\f251";

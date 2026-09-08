@@ -52,7 +52,7 @@ type Media struct {
 	// download URL generation. Only populated when retrieving media metadata
 	// via JSON, not accepted via the multipart form.
 	//
-	// Example: https://endeavor.example.com/v2/media/{id}/download/{filename}
+	// Example: /v2/media/{id}/download/{filename}
 	DownloadURL string `json:"download_url,omitempty"`
 }
 
@@ -112,7 +112,7 @@ func NewMedia(m *models.Media, baseURL *url.URL) *Media {
 		Checksum:      hex.EncodeToString(m.Checksum),
 		CreatedBy:     ulidValue(m.CreatedBy),
 		ConvertedFrom: ulidValue(m.ConvertedFrom),
-		DownloadURL:   baseURL.ResolveReference(&url.URL{Path: fmt.Sprintf(apiMediaPrefix+mediaDLPathTempl, m.ID, url.PathEscape(m.Name))}).String(),
+		DownloadURL:   fmt.Sprintf(apiMediaPrefix+mediaDLPathTempl, m.ID, url.PathEscape(m.Name)),
 	}
 }
 

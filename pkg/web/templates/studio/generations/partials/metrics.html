@@ -67,10 +67,11 @@
           <button id="feedback-submit-btn" type="submit" class="btn btn-primary w-100">Submit</button>
         </form>
         {{ else }}
-          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No user feedback metrics are available for this generation." }}
+        {{/* TODO: Make add metrics modal accessible from the generation detail page. */}}
+          {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "Add metrics to provide feedback for this generation." }}
         {{ end }} <!--end $hasFeedbackMetrics-->
       {{ else }}
-        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "No user feedback metrics are available for this generation." }}
+        {{ template "alert_message" dict "class" "alert-info alert-outline" "icon" "fas fa-fw fa-info-circle" "msg" "Add metrics to provide feedback for this generation." }}
       {{ end }} <!--end .MetricsList-->
     </div>
   </div>
