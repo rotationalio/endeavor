@@ -1,0 +1,3 @@
+# Dynamic routing workload event logs
+*.log
+*.jsonl
