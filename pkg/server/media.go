@@ -243,7 +243,7 @@ func (s *Server) RetrieveMediaThumbnail(htmlName string) HandlerFunc {
 
 			// Save the thumbnail to the blob store
 			var uri string
-			if uri, err = s.blobs.Put(ctx, bytes.NewReader(data)); err != nil {
+			if uri, err = s.blobs.Put(ctx, bytes.NewReader(data)); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 				return api.Error(http.StatusInternalServerError, err, "could not store thumbnail")
 			}
 

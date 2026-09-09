@@ -43,7 +43,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
-	"go.rtnl.ai/gimlet/csrf"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -114,7 +113,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 	s.authHandlers = append(s.authHandlers, authenticate)
 	s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
-	s.authHandlers = append(s.authHandlers, csrf.DoubleCookie(s.csrf))
+	s.authHandlers = append(s.authHandlers, csrfProtection(s.csrf))
 
 	// NotFound and NotAllowed routes
 	s.router.NoRoute(s.NotFound)
@@ -268,6 +267,7 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.GET(strings.TrimPrefix(mcp.OAuthCallbackPath, "/v2"), s.OAuthCallback)
 
 		// Temporary signed download links for Media rows
+		v2o.GET("/media/secure", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
 		v2o.GET("/media/secure/:filename", Handler("api.v2.serveSecureMedia", ServeSecureMedia))
 	}
 
@@ -331,6 +331,9 @@ func (s *Server) setupRoutes() (err error) {
 		// TODO: add list generations endpoint for the experiment
 		experiments := v2a.Group("/experiments")
 		{
+			experiments.POST("/horizon/export", Handler("api.v2.exportExperiments", s.ExportExperiments))
+			experiments.POST("/horizon/export/:filename", Handler("api.v2.exportExperiments", s.ExportExperiments))
+			experiments.GET("/horizon/export", htmx.Only, Handler("ui.v2.listExperimentHorizonOptions", s.ListExperimentHorizonOptions))
 			experiments.GET("/:id/tokens", Handler("api.v2.tokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
@@ -343,8 +346,8 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/clone", Handler("api.v2.cloneExperiment", s.CloneExperiment))
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
-
 			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
+			experiments.GET("/:id/parameters", Handler("api.v2.retrieveModelParameters", s.RetrieveModelParameters))
 
 			comments := experiments.Group("/:id/comments")
 			{
@@ -400,6 +403,9 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			releases.GET("", Handler("api.v2.listReleases", s.ListReleases))
 			releases.POST("", Handler("api.v2.createRelease", s.CreateRelease))
+			releases.POST("/horizon/export", Handler("api.v2.exportReleases", s.ExportReleases))
+			releases.POST("/horizon/export/:filename", Handler("api.v2.exportReleases", s.ExportReleases))
+			releases.GET("/horizon/export", htmx.Only, Handler("ui.v2.listReleaseHorizonOptions", s.ListReleaseHorizonOptions))
 			releases.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteReleaseModal", s.RetrieveRelease(taskDeleteTemplate)))
 			releases.GET("/:id/test", htmx.Only, Handler("api.v2.testReleaseModal", s.RetrieveRelease(testReleaseTemplate)))
 			releases.POST("/:id/test", Handler("api.v2.testRelease", s.TestRelease(testReleaseOutput)))
@@ -491,6 +497,7 @@ func (s *Server) setupRoutes() (err error) {
 			providers.POST("/:id/refresh-catalog", Handler("api.v2.refreshProviderCatalog", s.RefreshProviderCatalog))
 			providers.PUT("/:id", Handler("api.v2.updateProvider", s.UpdateProvider))
 			providers.PATCH("/:id", Handler("api.v2.patchProvider", s.PatchProvider))
+			providers.GET("/:id/status", htmx.Only, Handler("api.v2.providerStatus", s.ProviderStatus))
 			providers.PATCH("/:id/status/:status", Handler("api.v2.updateProviderStatus", s.UpdateProviderStatus))
 			providers.DELETE("/:id", Handler("api.v2.deleteProvider", s.DeleteProvider))
 

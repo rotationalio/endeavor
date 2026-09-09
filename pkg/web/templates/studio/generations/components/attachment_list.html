@@ -1,0 +1,9 @@
+{{ define "attachment-list" }}
+  <ul class="media-attachments row g-3 list-unstyled">
+    {{ range . }}
+    <li class="col-4">
+      {{ template "attachment-item" . }}
+    </li>
+    {{ end }}
+  </ul>
+{{ end }}

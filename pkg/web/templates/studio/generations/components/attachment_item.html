@@ -1,0 +1,7 @@
+{{ define "attachment-item" }}
+{{ if .Modality.IsImage }}
+  {{ template "attachment-image" . }}
+{{ else }}
+  {{ template "attachment-file" . }}
+{{ end }}
+{{ end }}

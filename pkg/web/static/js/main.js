@@ -14,18 +14,11 @@ import {
   initializeProviderEvents,
 } from "./events/workspace/providers.js";
 import { bindTruncateToggles } from "./utils/text.js";
+import { installCSRFRecovery } from "./security/csrf.js";
 
 document.body.addEventListener("htmx:configRequest", (e) => {
   // Ensure the accept type for all HTMX requests is HTML partials.
   e.detail.headers["Accept"] = "text/html";
-
-  // Ensure that any CSRF token is included in HTMX requests.
-  // TODO: set up HTTPS for local development and remove this 'endeavor_csrf_token' fallback.
-  const csrfToken =
-    getCookie("__Host-endeavor_csrf_token") || getCookie("endeavor_csrf_token");
-  if (csrfToken) {
-    e.detail.headers["X-Endeavor-CSRF-Token"] = csrfToken;
-  }
 });
 
 // Initialize and set Notyf config to display toast notifications.
@@ -34,9 +27,17 @@ const notyf = new Notyf({
   ripple: false,
 });
 
+// Install before the shared HTMX error handler so recovered requests do not
+// also produce the generic error notification.
+installCSRFRecovery();
+
 // Ensure that all 500 errors redirect to the error page; otherwise display a toast
 // notification with the error message.
 document.body.addEventListener("htmx:responseError", (e) => {
+  if (e.defaultPrevented) {
+    return;
+  }
+
   switch (e.detail.xhr.status) {
     case 500:
       window.location.href = "/error";

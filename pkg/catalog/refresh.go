@@ -12,6 +12,10 @@ func shouldQueueProviderSync(provider *models.Provider, interval time.Duration, 
 	if provider == nil || provider.Status == types.StatusDisabled {
 		return false
 	}
+	switch provider.Status {
+	case types.StatusUnknown, types.StatusPending, types.StatusInitializing:
+		return true
+	}
 	if startup {
 		return true
 	}

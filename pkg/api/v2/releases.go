@@ -11,6 +11,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 )
@@ -46,15 +48,123 @@ type ReleaseList struct {
 	Releases []*Release   `json:"releases"`
 }
 
-// ReleaseListQuery contains filters for listing Releases.
+// ReleaseListQuery contains filters for listing Releases. Singular IDs and ID
+// lists will be merged. If an exact Version is set, then the min/max version
+// filtering will be ignored.
 type ReleaseListQuery struct {
 	paging.PageQuery
+
+	AgentID       ulid.ULID `form:"agent_id,parser=encoding.TextUnmarshaler"`
 	TaskID        ulid.ULID `form:"task_id,parser=encoding.TextUnmarshaler"`
 	EnvironmentID ulid.ULID `form:"environment_id,parser=encoding.TextUnmarshaler"`
 	ExperimentID  ulid.ULID `form:"experiment_id,parser=encoding.TextUnmarshaler"`
-	Version       string    `form:"version"`
-	Deployed      *bool     `form:"deployed"`
+
+	AgentIDs       []ulid.ULID `form:"agent_ids,parser=encoding.TextUnmarshaler"`
+	TaskIDs        []ulid.ULID `form:"task_ids,parser=encoding.TextUnmarshaler"`
+	EnvironmentIDs []ulid.ULID `form:"environment_ids,parser=encoding.TextUnmarshaler"`
+	ExperimentIDs  []ulid.ULID `form:"experiment_ids,parser=encoding.TextUnmarshaler"`
+
+	Version    string `form:"version"`
+	VersionMin string `form:"version_min"`
+	VersionMax string `form:"version_max"`
+
+	CreatedAfter   time.Time `form:"created_after"`
+	CreatedBefore  time.Time `form:"created_before"`
+	ModifiedAfter  time.Time `form:"modified_after"`
+	ModifiedBefore time.Time `form:"modified_before"`
+
+	Deployed       *bool     `form:"deployed"`
+	DeployedAfter  time.Time `form:"deployed_after"`
+	DeployedBefore time.Time `form:"deployed_before"`
+
 	Retired       *bool     `form:"retired"`
+	RetiredAfter  time.Time `form:"retired_after"`
+	RetiredBefore time.Time `form:"retired_before"`
+}
+
+// Filter converts Release list query parameters into a database filter.
+func (q *ReleaseListQuery) Filter(defaultOrder ...string) *filter.Filter {
+	f := q.PageQuery.Filter(defaultOrder...)
+
+	// Merge singular and plural identifiers, removing duplicates.
+	q.AgentIDs = mergeIDs(q.AgentID, q.AgentIDs)
+	q.TaskIDs = mergeIDs(q.TaskID, q.TaskIDs)
+	q.EnvironmentIDs = mergeIDs(q.EnvironmentID, q.EnvironmentIDs)
+	q.ExperimentIDs = mergeIDs(q.ExperimentID, q.ExperimentIDs)
+
+	// TODO: add AgentIDs filter once we can do a subquery with tidal.Filter
+
+	if len(q.TaskIDs) > 0 {
+		f = f.And("task_id", filter.In, q.TaskIDs)
+	}
+	if len(q.EnvironmentIDs) > 0 {
+		f = f.And("environment_id", filter.In, q.EnvironmentIDs)
+	}
+	if len(q.ExperimentIDs) > 0 {
+		f = f.And("experiment_id", filter.In, q.ExperimentIDs)
+	}
+
+	// Versions filtering; if we have a version, use equality, otherwise use range
+	if q.Version != "" {
+		f = f.And("version", filter.Eq, q.Version)
+	} else {
+		if q.VersionMin != "" {
+			if version, err := semver.Parse(q.VersionMin); err == nil {
+				f = f.And("version", filter.Gte, version)
+			}
+		}
+		if q.VersionMax != "" {
+			if version, err := semver.Parse(q.VersionMax); err == nil {
+				f = f.And("version", filter.Lte, version)
+			}
+		}
+	}
+
+	// Created/modified timestamp filtering
+	if !q.CreatedAfter.IsZero() {
+		f = f.And("created", filter.Gte, q.CreatedAfter)
+	}
+	if !q.CreatedBefore.IsZero() {
+		f = f.And("created", filter.Lte, q.CreatedBefore)
+	}
+	if !q.ModifiedAfter.IsZero() {
+		f = f.And("modified", filter.Gte, q.ModifiedAfter)
+	}
+	if !q.ModifiedBefore.IsZero() {
+		f = f.And("modified", filter.Lte, q.ModifiedBefore)
+	}
+
+	// Deployed state and timestamp filtering
+	if q.Deployed != nil {
+		if *q.Deployed {
+			f = f.And("deployed_on", tidal.IsNot, tidal.Null)
+		} else {
+			f = f.And("deployed_on", tidal.Is, tidal.Null)
+		}
+	}
+	if !q.DeployedAfter.IsZero() {
+		f = f.And("deployed_on", filter.Gte, q.DeployedAfter)
+	}
+	if !q.DeployedBefore.IsZero() {
+		f = f.And("deployed_on", filter.Lte, q.DeployedBefore)
+	}
+
+	// Retired state and timestamp filtering
+	if q.Retired != nil {
+		if *q.Retired {
+			f = f.And("retired_on", tidal.IsNot, tidal.Null)
+		} else {
+			f = f.And("retired_on", tidal.Is, tidal.Null)
+		}
+	}
+	if !q.RetiredAfter.IsZero() {
+		f = f.And("retired_on", filter.Gte, q.RetiredAfter)
+	}
+	if !q.RetiredBefore.IsZero() {
+		f = f.And("retired_on", filter.Lte, q.RetiredBefore)
+	}
+
+	return f
 }
 
 // ReleasesOptions contains experiments and environments available for Release creation.

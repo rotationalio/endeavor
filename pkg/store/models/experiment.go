@@ -80,6 +80,20 @@ type ExperimentCapability struct {
 	ID   ulid.ULID
 }
 
+// Check if any of the capabilities are tools for validation checking.
+func (e *ExperimentCapabilities) HasTool() bool {
+	if e == nil {
+		return false
+	}
+
+	for _, capability := range *e {
+		if capability.Type == resource.IntegrationTool {
+			return true
+		}
+	}
+	return false
+}
+
 var (
 	_ tidal.Model     = (*Experiment)(nil)
 	_ tidal.Preparer  = (*Experiment)(nil)

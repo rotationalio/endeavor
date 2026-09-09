@@ -2,25 +2,39 @@
 <div class="mb-4">
   <div class="row">
     <div class="{{ if .ExperimentID.IsZero }}col-12{{ else }}col-16 col-md-8 col-lg-9{{ end }}">
-      <div class="card">
+      {{ if .OutputText }}
+      <div class="card mb-3">
         <div class="card-body">
-          {{ if .OutputText }}
-            <div class="d-flex align-items-center justify-content-between">
-              <h4>Model Output</h4>
-              <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
-            </div>
-            <div class="mt-3" id="output">
-              <div id="outputRich" class="llm-io">{{ autoformat .OutputText }}</div>
-              <pre id="outputRaw" class="llm-io d-none">{{ .OutputText }}</pre>
-            </div>
-          {{ else }}
-            {{ template "alert_message" dict "class" "alert-danger alert-outline" "icon" "fas fa-fw fa-exclamation-triangle" "msg" (printf "Generation failed: %s" .Error) }}
-          {{ end }}
+          <div class="d-flex align-items-center justify-content-between">
+            <h4 class="mb-4">Model Output</h4>
+            <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
+          </div>
+          <div class="mt-3" id="output">
+            <div id="outputRich" class="llm-io">{{ autoformat .OutputText }}</div>
+            <pre id="outputRaw" class="llm-io d-none">{{ .OutputText }}</pre>
+          </div>
         </div>
       </div>
+      {{ end }}
+      {{ if .Attachments }}
+      <div class="card mb-3">
+        <div class="card-body">
+          <h4 class="mb-4">Attachments</h4>
+          {{ template "attachment-list" .Attachments }}
+        </div>
+      </div>
+      {{ end }}
+      {{ if .Error }}
+      <div class="card mb-3">
+        <div class="card-body">
+          {{ template "alert_message" dict "class" "mb-0 alert-danger alert-outline" "icon" "fas fa-fw fa-exclamation-triangle" "msg" (printf "Generation failed: %s" .Error) }}
+        </div>
+      </div>
+      {{ end }}
     </div>
     {{ if not .ExperimentID.IsZero }}
-    <div class="col-8 col-md-4 col-lg-3" hx-get="/v2/generations/{{ .ID }}/metrics" hx-trigger="load, feedback-updated from:body">
+    <div class="col-8 col-md-4 col-lg-3" hx-get="/v2/generations/{{ .ID }}/metrics"
+      hx-trigger="load, feedback-updated from:body">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
       </div>

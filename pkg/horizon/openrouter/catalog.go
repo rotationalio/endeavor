@@ -8,12 +8,14 @@ import (
 	"strings"
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/horizon/http"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/endeavor/pkg/horizon/params"
 )
 
 //=============================================================================
@@ -180,6 +182,7 @@ func (c *CatalogClient) ModelFromWire(wire WireModel) (catalog.Model, error) {
 		ContextSize:    contextSize(wire.ContextLength, wire.TopProvider.ContextLength),
 		Architecture:   architectureFromWire(wire.Architecture),
 		Parameters:     parametersFromWire(wire.SupportedParameters),
+		Capabilities:   wireCapabilities(wire.SupportedParameters),
 		Pricing:        pricingFromWire(wire.Pricing),
 		Limits:         limitsFromWire(wire.PerRequestLimits, wire.TopProvider),
 		Links:          c.linksFromWire(wire.Links, wire.HuggingFaceID),
@@ -196,6 +199,15 @@ func (c *CatalogClient) ModelFromWire(wire WireModel) (catalog.Model, error) {
 		return catalog.Model{}, fmt.Errorf("parse completion pricing: %w", err)
 	} else if outputCost != nil {
 		out.OutputCost = outputCost
+	}
+
+	// Include tool turns parameter if the model supports tool calling.
+	if out.Capabilities&capabilities.Tools != 0 {
+		out.Parameters.Parameters = append(out.Parameters.Parameters, catalog.Parameter{
+			Tag:      params.MaxToolTurns,
+			Display:  "Max Tool Turns",
+			Category: "parameter",
+		})
 	}
 
 	return out, nil
@@ -316,6 +328,30 @@ func parseWireModality(value string) (modality.Modality, bool) {
 	default:
 		m, err := modality.Parse(value)
 		return m, err == nil
+	}
+}
+
+//=============================================================================
+// Capabilities conversion
+//=============================================================================
+
+func wireCapabilities(values []string) capabilities.ModelCapability {
+	var out capabilities.ModelCapability
+	for _, value := range values {
+		if c, ok := parseWireCapability(value); ok {
+			out |= c
+		}
+	}
+	return out
+}
+
+func parseWireCapability(value string) (capabilities.ModelCapability, bool) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "web_search_options":
+		return capabilities.WebSearch, true
+	default:
+		c, err := capabilities.Parse(value)
+		return c, err == nil
 	}
 }
 
