@@ -271,7 +271,6 @@ func NewEvaluationSummary(summary *models.EvaluationSummary) (out *EvaluationSum
 	}
 
 	out.HasFeedback = len(out.Generations) > 0
-	out.CanCompare = len(out.Generations) > 1
 
 	return out, nil
 }
