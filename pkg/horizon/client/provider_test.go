@@ -150,7 +150,8 @@ func TestCheckConnectivity_OpenRouter(t *testing.T) {
 	require.NoError(t, err)
 
 	status, err = provider.CheckConnectivity(ctx)
-	require.EqualError(t, err, "provider generate: 401 Unauthorized")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "generate: 401:")
 	require.Equal(t, types.StatusAuthRequired, status)
 }
 

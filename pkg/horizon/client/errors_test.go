@@ -3,47 +3,51 @@ package client
 import (
 	"context"
 	"errors"
-	"net/http"
+	"strings"
 	"testing"
 
 	openaigo "github.com/openai/openai-go/v3"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	horizonerrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 )
 
-// TestSafeErrorPreservesHTTPStatus verifies that OpenAI-style API errors are
-// reduced to a safe "NNN StatusText" message without leaking response bodies.
-func TestSafeErrorPreservesHTTPStatus(t *testing.T) {
+// Verifies API errors retain their status code prefix.
+func TestProviderErrorPrefixesOpenAIStatus(t *testing.T) {
 	t.Parallel()
 
-	apiErr := &openaigo.Error{StatusCode: http.StatusUnauthorized, Message: "Unauthorized"}
-	got := safeScopedError(context.Background(), apiErr, horizonerrors.ErrCatalogConnectivity, "catalog")
-	require.EqualError(t, got, "catalog: 401 Unauthorized")
+	got := newProviderError(&openaigo.Error{
+		StatusCode: 422,
+		Message:    "validation error: model is required",
+	}, "catalog")
+
+	require.EqualError(t, got, "catalog: 422: validation error: model is required")
 }
 
-// TestSafeErrorReturnsFallbackForOpaqueErrors verifies that errors without an
-// extractable HTTP status are replaced with the configured fallback sentinel.
-func TestSafeErrorReturnsFallbackForOpaqueErrors(t *testing.T) {
+// Verifies bounded output and full diagnostics.
+func TestProviderErrorTruncatesReturnedMessage(t *testing.T) {
 	t.Parallel()
 
-	inner := errors.New("dial tcp: connection refused")
-	got := safeScopedError(context.Background(), inner, horizonerrors.ErrCatalogConnectivity, "catalog")
-	require.ErrorIs(t, got, horizonerrors.ErrCatalogConnectivity)
-	require.EqualError(t, got, "catalog: catalog connectivity check failed")
+	message := strings.Repeat("x", providerErrorLimit+20)
+	got := newProviderError(errors.New(message), "generate")
+
+	require.Len(t, got.Error(), providerErrorLimit)
+	require.Equal(t, "generate: error: "+message, fullErrorString(got))
 }
 
-// TestSafeErrorPassThroughNil verifies that a nil input error stays nil.
-func TestSafeErrorPassThroughNil(t *testing.T) {
+// Verifies 401 detection continues through wrapping.
+func TestProviderErrorPreservesUnderlyingErrorForAuthDetection(t *testing.T) {
 	t.Parallel()
-	require.NoError(t, safeScopedError(context.Background(), nil, horizonerrors.ErrCatalogConnectivity, "catalog"))
+
+	underlying := &openaigo.Error{StatusCode: 401, Message: "invalid API key"}
+	got := newProviderError(underlying, "generate")
+
+	require.True(t, authRequired(got))
+	require.Equal(t, "generate: 401: invalid API key", got.Error())
 }
 
-// TestSafeErrorRecordsSpanEventOnSanitize verifies that substituting a fallback
-// error emits a horizon.provider.error.sanitized span event with both values.
-func TestSafeErrorRecordsSpanEventOnSanitize(t *testing.T) {
+// Verifies tracing retains the complete message.
+func TestLogProviderErrorRecordsFullMessage(t *testing.T) {
 	t.Parallel()
 
 	rec := tracetest.NewSpanRecorder()
@@ -51,24 +55,14 @@ func TestSafeErrorRecordsSpanEventOnSanitize(t *testing.T) {
 	tr := tp.Tracer("test")
 	ctx, span := tr.Start(context.Background(), "test")
 
-	inner := errors.New("secret response body")
-	got := safeScopedError(ctx, inner, horizonerrors.ErrCatalogConnectivity, "catalog")
-	require.ErrorIs(t, got, horizonerrors.ErrCatalogConnectivity)
+	message := strings.Repeat("x", providerErrorLimit+20)
+	logProviderError(ctx, newProviderError(errors.New(message), "generate"))
 	span.End()
 
 	ended := rec.Ended()
 	require.Len(t, ended, 1)
 	events := ended[0].Events()
 	require.Len(t, events, 1)
-	require.Equal(t, "horizon.provider.error.sanitized", events[0].Name)
-}
-
-// TestStatusFromErrorAuthRequired verifies that sanitized 401 errors map to
-// types.StatusAuthRequired for provider status persistence.
-func TestStatusFromErrorAuthRequired(t *testing.T) {
-	t.Parallel()
-
-	apiErr := &openaigo.Error{StatusCode: http.StatusUnauthorized, Message: "Unauthorized"}
-	err := safeScopedError(context.Background(), apiErr, horizonerrors.ErrCatalogConnectivity, "catalog")
-	require.Equal(t, types.StatusAuthRequired, StatusFromError(err))
+	require.Equal(t, "horizon.provider.error", events[0].Name)
+	require.Equal(t, "generate: error: "+message, events[0].Attributes[0].Value.AsString())
 }

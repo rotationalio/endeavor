@@ -2,107 +2,91 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"net/http"
-	"slices"
-	"strings"
+	"unicode/utf8"
 
 	openaigo "github.com/openai/openai-go/v3"
-	"go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
-var safeSentinels = []error{
-	errors.ErrCatalogConnectivity,
-	errors.ErrCatalogEndpointRequired,
-	errors.ErrCatalogRequired,
-	errors.ErrInferenceConnectivity,
-	errors.ErrInferenceRequired,
-	errors.ErrInvalidCatalogEndpoint,
-	errors.ErrInvalidCredentials,
-	errors.ErrInvalidDefaultModel,
-	errors.ErrInvalidID,
-	errors.ErrInvalidInferenceEndpoint,
-	errors.ErrModelSlugRequired,
-	errors.ErrNoCatalogModels,
-	errors.ErrNoModelOutput,
-	errors.ErrRequestFailed,
-	errors.ErrUnsupportedAPIType,
-	errors.ErrUnsupportedCredentialType,
-	errors.ErrUnsupportedProviderType,
+// The max length of a provider error message returned to the user.
+const providerErrorLimit = 64
+
+// Preserves the full Provider failure while exposing a bounded message to
+// callers and retaining the original error chain.
+type providerError struct {
+	err  error
+	full string
 }
 
-// safeScopedError returns a client-safe version of err for API responses and persisted status.
-// HTTP status codes are preserved; opaque errors are replaced with fallback.
-func safeScopedError(ctx context.Context, err, fallback error, scope string) error {
+// Error returns the bounded Provider failure message.
+func (e *providerError) Error() string {
+	return truncateError(e.full, providerErrorLimit)
+}
+
+// Returns the complete Provider failure message for diagnostics.
+func (e *providerError) FullString() string {
+	return e.full
+}
+
+// Exposes the original Provider failure for errors.Is and errors.As.
+func (e *providerError) Unwrap() error {
+	return e.err
+}
+
+// Wraps a Provider failure with an operation and status-prefixed full message.
+func newProviderError(err error, operation string) error {
 	if err == nil {
 		return nil
 	}
 
-	if isSafeSentinel(err) {
-		return scopedError(scope, err)
+	var apiErr *openaigo.Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode != 0 {
+		return &providerError{
+			err:  err,
+			full: fmt.Sprintf("%s: %d: %s", operation, apiErr.StatusCode, apiErr.Message),
+		}
 	}
 
-	var safe error
-	if code, ok := httpStatusCode(err); ok {
-		safe = scopedError(scope, fmt.Errorf("%d %s", code, http.StatusText(code)))
-		logSanitizedError(ctx, err, safe)
-		return safe
+	return &providerError{
+		err:  err,
+		full: fmt.Sprintf("%s: error: %s", operation, err.Error()),
+	}
+}
+
+// Limits a message to max Unicode characters without splitting UTF-8.
+func truncateError(message string, max int) string {
+	if utf8.RuneCountInString(message) <= max {
+		return message
 	}
 
-	safe = scopedError(scope, fallback)
-	logSanitizedError(ctx, err, safe)
-	return safe
+	return string([]rune(message)[:max])
 }
 
-// Returns an error with the scope prepended.
-func scopedError(scope string, err error) error {
-	if scope == "" {
-		return err
-	}
-	return fmt.Errorf("%s: %w", scope, err)
-}
-
-// logSanitizedError records the original and substituted errors on the current span.
-func logSanitizedError(ctx context.Context, unsafe, safe error) {
-	teltrace.AddSpanEvent(ctx, "horizon.provider.error.sanitized",
-		attrs.String("horizon.provider.error.unsafe", errorDetail(unsafe)),
-		attrs.String("horizon.provider.error.safe", safe.Error()),
-	)
-}
-
-// errorDetail extracts a log-safe description without calling Error on fragile API types.
-func errorDetail(err error) string {
+// Returns a complete diagnostic message when the error provides one.
+func fullErrorString(err error) string {
 	if err == nil {
 		return ""
 	}
-	var apiErr *openaigo.Error
-	if errors.As(err, &apiErr) {
-		return fmt.Sprintf("%d %s", apiErr.StatusCode, apiErr.Message)
+
+	var full interface{ FullString() string }
+	if errors.As(err, &full) {
+		return full.FullString()
 	}
 	return err.Error()
 }
 
-// isSafeSentinel reports whether err is already safe to return to clients.
-func isSafeSentinel(err error) bool {
-	return slices.ContainsFunc(safeSentinels, func(s error) bool {
-		return errors.Is(err, s)
-	})
-}
-
-// httpStatusCode extracts an HTTP status code from err when present.
-func httpStatusCode(err error) (int, bool) {
-	var apiErr *openaigo.Error
-	if errors.As(err, &apiErr) && apiErr.StatusCode != 0 {
-		return apiErr.StatusCode, true
+// Records both full and caller-visible Provider error messages.
+func logProviderError(ctx context.Context, err error) {
+	if err == nil {
+		return
 	}
 
-	var code int
-	for _, line := range strings.Split(errorDetail(err), "\n") {
-		if n, _ := fmt.Sscanf(line, "%d", &code); n == 1 && code >= 100 && code < 600 {
-			return code, true
-		}
-	}
-	return 0, false
+	full := fullErrorString(err)
+	teltrace.AddSpanEvent(ctx, "horizon.provider.error",
+		attrs.String("horizon.provider.error.full", full),
+		attrs.String("horizon.provider.error.returned", truncateError(full, providerErrorLimit)),
+	)
 }

@@ -30,7 +30,7 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 	if err != nil {
 		rlog.ErrorAttrs(ctx, "provider connectivity catalog request failed",
 			slog.String("phase", "catalog"),
-			slog.Any("error", err),
+			slog.String("error", fullErrorString(err)),
 		)
 		if authRequired(err) {
 			return types.StatusAuthRequired, err
@@ -53,7 +53,7 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 		rlog.ErrorAttrs(ctx, "provider connectivity inference request failed",
 			slog.String("phase", "inference"),
 			slog.String("model", req.Model),
-			slog.Any("error", err),
+			slog.String("error", fullErrorString(err)),
 		)
 		if authRequired(err) {
 			return types.StatusAuthRequired, err
