@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
@@ -13,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -31,11 +35,12 @@ type ReleaseExecutor func(context.Context, *horizon.Input, *models.Release) (*ho
 // with Gyro, and writes the task result to the response.
 func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *endeavorerrors.HTTPError) {
 	var (
-		route   *endpoints.HorizonRoute
-		err     error
-		release *models.Release
-		input   *horizon.Input
-		result  *horizon.Result
+		route       *endpoints.HorizonRoute
+		err         error
+		release     *models.Release
+		input       *horizon.Input
+		result      *horizon.Result
+		attachments []*models.Media
 	)
 
 	if route, err = endpoints.ParseHorizonURL(c.Param("horizonPath")); err != nil {
@@ -46,8 +51,20 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	if input, herr = decodeTaskInput(c); herr != nil {
-		return herr
+	if input, attachments, err = s.decodeTaskInput(ctx, c); err != nil {
+		return s.ReplyHTTPError(err, resource.Release)
+	}
+
+	// Create media attachments if required
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		for _, attachment := range attachments {
+			if _, err = tx.CreateMedia(attachment); err != nil && !endeavorerrors.Is(err, endeavorerrors.ErrAlreadyExists) {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
 	}
 
 	// Name the persisted generation with the gimlet request ID so it can be
@@ -139,37 +156,74 @@ func resolveEnvironment(tx *store.Txn, name string) (ulid.ULID, error) {
 	return ulid.Zero, tidal.ErrNotFound
 }
 
-// decodeTaskInput turns a JSON request context into the Horizon input structure.
-func decodeTaskInput(c *gin.Context) (*horizon.Input, *endeavorerrors.HTTPError) {
+// decodeTaskInput turns a JSON request context into the Horizon input structure,
+// uploading media objects to the blob store as needed.
+func (s *Server) decodeTaskInput(ctx context.Context, c *gin.Context) (input *horizon.Input, attachments []*models.Media, err error) {
 	var (
 		data []byte
-		err  error
 	)
 
-	// TODO: Support multipart/mime messages for deserializing attachments.
 	// TODO: Validate context types and JSON schemas before execution.
 	// TODO: Validate declared input types for context and attachments.
-
+	input = &horizon.Input{}
 	if c.Request.Method == http.MethodGet {
 		data = []byte(c.Query(horizon.DefaultKey))
-		if len(data) == 0 {
-			data = []byte("{}")
-		}
 	} else {
-		data, err = c.GetRawData()
-		if err != nil {
-			return nil, api.Error(http.StatusBadRequest, err, "unable to read task context")
-		}
-		if len(data) == 0 {
-			data = []byte("{}")
+		if strings.HasPrefix(c.ContentType(), media.MultipartFormData.String()) {
+			// Multipart form data can contain both text context and attachments.
+			var form *multipart.Form
+			if form, err = c.MultipartForm(); err != nil {
+				return nil, nil, err
+			}
+
+			data = []byte(c.PostForm(horizon.DefaultKey))
+			attachments = make([]*models.Media, 0)
+			for _, headers := range form.File {
+				for _, header := range headers {
+					var media *models.Media
+					if media, err = s.storeMultipartFile(ctx, header); err != nil {
+						return nil, nil, err
+					}
+					attachments = append(attachments, media)
+				}
+			}
+
+			// Add attachments to the horizon input
+			input.Attachments = make([]*horizon.Attachment, 0, len(attachments))
+			for _, media := range attachments {
+				attachment := &horizon.Attachment{
+					MimeType: media.ContentType,
+					Filename: media.Name,
+				}
+
+				// Create the grant URL for external access
+				// TODO: Should this be configurable or standardized with the code in
+				// the experiment executor?
+				req := mediaserve.IssueRequest{
+					MediaID: media.ID,
+					TTL:     time.Minute * 2,
+					MaxUses: 1,
+				}
+				if attachment.URL, err = mediaserve.Issue(ctx, req); err != nil {
+					return nil, nil, err
+				}
+				input.Attachments = append(input.Attachments, attachment)
+			}
+		} else {
+			if data, err = c.GetRawData(); err != nil {
+				return nil, nil, api.Error(http.StatusBadRequest, err, "unable to read task context")
+			}
 		}
 	}
 
-	var context horizon.Context
-	if err = json.Unmarshal(data, &context); err != nil {
-		return nil, api.Error(http.StatusBadRequest, err, "task context must be valid JSON")
+	if len(data) == 0 {
+		data = []byte("{}")
 	}
-	return &horizon.Input{Context: context}, nil
+
+	if err = json.Unmarshal(data, &input.Context); err != nil {
+		return nil, nil, api.Error(http.StatusBadRequest, err, "task context must be valid JSON")
+	}
+	return input, attachments, nil
 }
 
 // writeTaskResult negotiates the two response formats currently emitted by Gyro.

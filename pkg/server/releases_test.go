@@ -53,7 +53,7 @@ func TestListReleaseHorizonOptionsAppliesReleaseFilters(t *testing.T) {
 	engine.HTMLRender = testHTMLRender{}
 	ctx.Request = req
 
-	herr := server.NewHandlerTestServer(st).ListReleaseHorizonOptions(context.Background(), ctx)
+	herr := server.NewHandlerTestServer(st, nil).ListReleaseHorizonOptions(context.Background(), ctx)
 
 	require.Nil(t, herr)
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -93,7 +93,7 @@ func TestListReleaseHorizonOptionsResolvesAgentFiltersThroughTasks(t *testing.T)
 	engine.HTMLRender = testHTMLRender{}
 	ctx.Request = req
 
-	herr := server.NewHandlerTestServer(st).ListReleaseHorizonOptions(context.Background(), ctx)
+	herr := server.NewHandlerTestServer(st, nil).ListReleaseHorizonOptions(context.Background(), ctx)
 
 	require.Nil(t, herr)
 	require.Equal(t, http.StatusOK, rec.Code)
