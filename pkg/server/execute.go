@@ -9,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon"
@@ -57,7 +56,7 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 	// Create media attachments if required
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		for _, attachment := range attachments {
-			if _, err = tx.CreateMedia(attachment); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
+			if _, err = tx.CreateMedia(attachment); err != nil && !endeavorerrors.Is(err, endeavorerrors.ErrAlreadyExists) {
 				return err
 			}
 		}

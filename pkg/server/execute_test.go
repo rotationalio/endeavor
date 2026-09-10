@@ -19,7 +19,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -75,7 +74,7 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 		require.Equal(s.T(), "pong", input.Context["ping"])
 		require.NotEmpty(s.T(), gyro.GenerationTitle(ctx), "release generation title should be the request ID")
 		return &horizon.Result{
-			MimeType: media.ApplicationJSON,
+			MimeType: hmedia.ApplicationJSON,
 			Output: map[string]any{
 				"environment_id": release.EnvironmentID.String(),
 				"version":        release.Version.String(),
@@ -308,7 +307,7 @@ func TestWriteTaskResult(t *testing.T) {
 		require.NoError(t, err)
 
 		require.Nil(t, server.WriteTaskResultForTest(c, &horizon.Result{
-			MimeType: media.TextPlain,
+			MimeType: hmedia.TextPlain,
 			Output:   "hello",
 		}))
 		require.Equal(t, http.StatusOK, recorder.Code)
@@ -320,7 +319,7 @@ func TestWriteTaskResult(t *testing.T) {
 		require.NoError(t, err)
 
 		require.Nil(t, server.WriteTaskResultForTest(c, &horizon.Result{
-			MimeType: media.ApplicationJSON,
+			MimeType: hmedia.ApplicationJSON,
 			Output:   map[string]any{"answer": 42},
 		}))
 		require.Equal(t, http.StatusOK, recorder.Code)
