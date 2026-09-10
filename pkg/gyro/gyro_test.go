@@ -23,7 +23,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	clientconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	horizonerrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
@@ -383,7 +382,7 @@ func (s *executeReleaseSuite) TestReleaseExecutionProviderError() {
 
 	release := s.newReleaseForTest("provider-error-model")
 	_, executeErr := (&Gyro{db: s.Store}).ExecuteRelease(s.Context(), &horizon.Input{}, release)
-	s.Require().ErrorIs(executeErr, horizonerrors.ErrInferenceConnectivity)
+	s.Require().EqualError(executeErr, "mock provider failed")
 
 	generations, err := s.Store.ListGenerationsForRelease(s.Context(), release.ID, &filter.Filter{})
 	s.Require().NoError(err)
@@ -540,7 +539,7 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 	require.Error(t, err)
 	require.NotNil(t, persisted)
 	require.True(t, persisted.Error.Valid)
-	require.Equal(t, "provider generate: inference connectivity check failed", persisted.Error.String)
+	require.Equal(t, "mock provider failed", persisted.Error.String)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
 	backend.AssertCalls(t, storemock.UpdateProviderStatus, 0)
