@@ -67,9 +67,9 @@ func main() {
 	allFixtures := allMediaFixtures(repoRoot())
 	cases := []seedCase{
 		{
-			title: titleWithText,
+			title:      titleWithText,
 			outputText: "Synthetic generation with image, text, JSON, video, audio, and PDF attachments.",
-			fixtures: allFixtures,
+			fixtures:   allFixtures,
 		},
 		{
 			title:    titleAttachmentsOnly,

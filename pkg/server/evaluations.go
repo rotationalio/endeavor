@@ -118,10 +118,12 @@ func (s *Server) ListEvaluations(ctx context.Context, c *gin.Context) (herr *err
 // scores for all generations on an experiment.
 func (s *Server) ListEvaluationsSummary(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err     error
-		in      *api.EvaluationSummaryQuery
-		out     *api.EvaluationSummary
-		summary *models.EvaluationSummary
+		err         error
+		in          *api.EvaluationSummaryQuery
+		out         *api.EvaluationSummary
+		summary     *models.EvaluationSummary
+		experiment  *models.Experiment
+		experiments []*models.Experiment
 	)
 
 	in = &api.EvaluationSummaryQuery{}
@@ -140,6 +142,19 @@ func (s *Server) ListEvaluationsSummary(ctx context.Context, c *gin.Context) (he
 	if out, err = api.NewEvaluationSummary(summary); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not create evaluation summary list")
 	}
+
+	// Get the task ID by retrieving the experiment.
+	if experiment, err = s.store.RetrieveExperiment(ctx, in.ExperimentID); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	// Get experiments associated with the task.
+	if experiments, err = s.store.ListExperiments(ctx, filter.New().Where("task_id", filter.Eq, experiment.TaskID)); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	// Set the can compare flag if there is more than 1 experiment associated with the task.
+	out.CanCompare = len(experiments) > 1
 
 	c.HTML(http.StatusOK, evaluationsSummaryTemplate, scene.New(c).WithAPIData(out))
 	return nil
