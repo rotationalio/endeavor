@@ -49,6 +49,7 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 			in          *api.MediaListQuery
 			media       []*models.Media
 			out         *api.MediaList
+			htmlData    scene.Scene
 			queryFilter *filter.Filter
 		)
 
@@ -72,11 +73,13 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		}
 
 		out = api.NewMediaList(media, &in.PageQuery, s.URL())
+		htmlData = scene.New(c).WithAPIData(out)
+		htmlData["MediaIDPrefix"] = c.DefaultQuery("id_prefix", "media")
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: htmlData,
 		})
 		return nil
 	}

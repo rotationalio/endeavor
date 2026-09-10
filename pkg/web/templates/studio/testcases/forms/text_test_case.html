@@ -81,7 +81,7 @@
     </div>
   </form>
 </div>
-<div class="mb-5" hx-get="/v2/media/testcases" hx-trigger="load, media-created from:body" hx-swap="innerHTML"
+<div class="mb-5" hx-get="/v2/media/testcases?id_prefix=create" hx-trigger="load, media-created from:body" hx-swap="innerHTML"
   hx-target="#mediaList"></div>
 <div class="d-flex justify-content-end">
   <button id="addTestCaseBtn" type="submit" class="btn btn-primary" form="testCaseForm">

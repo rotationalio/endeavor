@@ -17,13 +17,12 @@
          hx-trigger="load"
          hx-swap="innerHTML">
     </div>
+    <div id="editMediaList" class="mb-5" hx-get="/v2/media/testcases?id_prefix=edit"
+      hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
     <div class="d-flex justify-content-end">
       <button type="submit" class="btn btn-primary">Save</button>
     </div>
   </form>
-
-  <div id="editMediaList" class="mb-5" hx-get="/v2/media/testcases"
-    hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
 
   <div class="mb-4">
     <form id="editUploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
