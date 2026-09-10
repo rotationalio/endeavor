@@ -28,33 +28,24 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 	// Catalog connectivity check.
 	model, err := connectivityTestModel(p, ctx)
 	if err != nil {
-		rlog.ErrorAttrs(ctx, "provider connectivity catalog request failed",
-			slog.String("phase", "catalog"),
-			slog.String("error", fullErrorString(err)),
-		)
+		err = fmt.Errorf("model fetch error: %w", err)
 		if authRequired(err) {
 			return types.StatusAuthRequired, err
 		}
 		return types.StatusError, err
 	}
 
-	req := &horizon.Request{
+	// Inference connectivity check.
+	rep, err := p.Generate(ctx, &horizon.Request{
 		Model:  model.Slug,
 		Params: params.New(map[string]any{params.MaxTokens: int64(10)}),
 		Input: []horizon.Message{
 			{Role: horizon.RoleSystem, Content: "respond with one word"},
 			{Role: horizon.RoleUser, Content: "ping"},
 		},
-	}
-
-	// Inference connectivity check.
-	rep, err := p.Generate(ctx, req)
+	})
 	if err != nil {
-		rlog.ErrorAttrs(ctx, "provider connectivity inference request failed",
-			slog.String("phase", "inference"),
-			slog.String("model", req.Model),
-			slog.String("error", fullErrorString(err)),
-		)
+		err = fmt.Errorf("generate error: %w", err)
 		if authRequired(err) {
 			return types.StatusAuthRequired, err
 		}
@@ -63,7 +54,7 @@ func (p *Provider) CheckConnectivity(ctx context.Context) (types.Status, error) 
 	if rep == nil {
 		rlog.ErrorAttrs(ctx, "provider connectivity inference returned no output",
 			slog.String("phase", "inference"),
-			slog.String("model", req.Model),
+			slog.String("model", model.Slug),
 			slog.Any("error", errors.ErrNoModelOutput),
 		)
 		return types.StatusError, errors.ErrNoModelOutput

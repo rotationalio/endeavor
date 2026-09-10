@@ -113,8 +113,7 @@ func (p *Provider) Generate(ctx context.Context, req *horizon.Request) (*horizon
 	}
 	rep, err := p.inference.Generate(ctx, req)
 	if err != nil {
-		err = newProviderError(err, "generate")
-		logProviderError(ctx, err)
+		err = newProviderError(err)
 	}
 	return rep, err
 }
@@ -126,8 +125,7 @@ func (p *Provider) FetchCatalog(ctx context.Context, policies ...governance.Poli
 	}
 	models, err := p.catalog.Fetch(ctx, policies...)
 	if err != nil {
-		err = newProviderError(err, "catalog")
-		logProviderError(ctx, err)
+		err = newProviderError(err)
 	}
 	return models, err
 }
@@ -139,8 +137,7 @@ func (p *Provider) RetrieveModel(ctx context.Context, modelID string, policies .
 	}
 	model, err := p.catalog.Retrieve(ctx, modelID, policies...)
 	if err != nil {
-		err = newProviderError(err, "catalog")
-		logProviderError(ctx, err)
+		err = newProviderError(err)
 	}
 	return model, err
 }

@@ -382,7 +382,7 @@ func (s *executeReleaseSuite) TestReleaseExecutionProviderError() {
 
 	release := s.newReleaseForTest("provider-error-model")
 	_, executeErr := (&Gyro{db: s.Store}).ExecuteRelease(s.Context(), &horizon.Input{}, release)
-	s.Require().EqualError(executeErr, "generate: error: mock provider failed")
+	s.Require().EqualError(executeErr, "mock provider failed")
 
 	generations, err := s.Store.ListGenerationsForRelease(s.Context(), release.ID, &filter.Filter{})
 	s.Require().NoError(err)
@@ -539,7 +539,7 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 	require.Error(t, err)
 	require.NotNil(t, persisted)
 	require.True(t, persisted.Error.Valid)
-	require.Equal(t, "generate: error: mock provider failed", persisted.Error.String)
+	require.Equal(t, "mock provider failed", persisted.Error.String)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
 	backend.AssertCalls(t, storemock.UpdateProviderStatus, 0)
