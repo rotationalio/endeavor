@@ -2,12 +2,37 @@ import { initializeMediaTable } from "./datatables.js";
 
 htmx.onLoad((content) => {
   initializeMediaTable(content);
+  initializeMediaDropzone(content);
 });
 
-export function initializeMediaDropzone() {
-  const fileInput = document.querySelector("#file");
-  const fileDropzone = document.querySelector("#dropzone");
-  if (!fileInput || !fileDropzone) return;
+export function initializeMediaDropzone(content = document) {
+  // Text form file input and dropzone.
+  const textFileInput = content.querySelector("#file");
+  const textFileDropzone = content.querySelector("#dropzone");
+  
+  // Edit form file input and dropzone.
+  const editFileInput = content.querySelector("#editFile");
+  const editFileDropzone = content.querySelector("#editDropzone");
+  
+
+  let fileInput;
+  let fileDropzone;
+  if (textFileInput && textFileDropzone) {
+    fileInput = textFileInput;
+    fileDropzone = textFileDropzone;
+  }
+  if (editFileInput && editFileDropzone) {
+    fileInput = editFileInput;
+    fileDropzone = editFileDropzone;
+  }
+  
+  if (!fileInput || !fileDropzone) {
+    console.error("File input or file dropzone not found");
+    return;
+  }
+
+  console.log(fileInput.name);
+  console.log(fileDropzone.name);
 
   // Listen for when a user clicks to upload a file and display
   // the selected file name.
@@ -53,7 +78,12 @@ export function initializeMediaDropzone() {
 
 function showSelectedFile(file) {
   const filename = document.getElementById("dropzone-filename");
-  if (filename) filename.textContent = file.name;
+  const editFilename = document.getElementById("edit-dropzone-filename");
+  if (filename) {
+    filename.textContent = file.name;
+  }
+  if (editFilename) {
+    editFilename.textContent = file.name;
+  }
+  console.log(file.name);
 }
-
-initializeMediaDropzone();
