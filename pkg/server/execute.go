@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -167,12 +169,16 @@ func (s *Server) decodeTaskInput(ctx context.Context, c *gin.Context) (input *ho
 	if c.Request.Method == http.MethodGet {
 		data = []byte(c.Query(horizon.DefaultKey))
 	} else {
-		switch c.Request.Header.Get("Content-Type") {
-		case media.MultipartFormData.String():
+		if strings.HasPrefix(c.ContentType(), media.MultipartFormData.String()) {
 			// Multipart form data can contain both text context and attachments.
-			data = []byte(c.Request.PostFormValue(horizon.DefaultKey))
+			var form *multipart.Form
+			if form, err = c.MultipartForm(); err != nil {
+				return nil, nil, err
+			}
+
+			data = []byte(c.PostForm(horizon.DefaultKey))
 			attachments = make([]*models.Media, 0)
-			for _, headers := range c.Request.MultipartForm.File {
+			for _, headers := range form.File {
 				for _, header := range headers {
 					var media *models.Media
 					if media, err = s.storeMultipartFile(ctx, header); err != nil {
@@ -203,7 +209,7 @@ func (s *Server) decodeTaskInput(ctx context.Context, c *gin.Context) (input *ho
 				}
 				input.Attachments = append(input.Attachments, attachment)
 			}
-		default:
+		} else {
 			if data, err = c.GetRawData(); err != nil {
 				return nil, nil, api.Error(http.StatusBadRequest, err, "unable to read task context")
 			}
