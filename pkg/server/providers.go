@@ -473,7 +473,7 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		Credentials:       creds,
 	}
 
-	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true); herr != nil {
+	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true, true); herr != nil {
 		return herr
 	}
 
@@ -621,7 +621,7 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 		Credentials:       creds,
 	}
 
-	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true); herr != nil {
+	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, false, true); herr != nil {
 		return herr
 	}
 
@@ -669,7 +669,7 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 		Credentials:       in.Credential.Credentials,
 	}
 
-	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, false); herr != nil {
+	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, false, false); herr != nil {
 		return herr
 	}
 
@@ -683,14 +683,15 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 }
 
 // checkProviderConnectivity runs catalog and inference checks for the given provider
-// and credential. When updateStatus is true, persisted provider and credential status
-// values are updated when they differ from the check result.
+// and credential. It does not persist either status; callers choose explicitly which
+// persisted records should be updated for the kind of connectivity check being run.
 func (s *Server) checkProviderConnectivity(
 	ctx context.Context,
 	provider *models.Provider,
 	providerCred *models.ProviderCredential,
 	conf config.Provider,
-	updateStatus bool,
+	updateProviderStatus bool,
+	updateCredentialStatus bool,
 ) (api.ProviderStatusResponse, *errors.HTTPError) {
 	providerClient, err := client.NewProvider(conf)
 	if err != nil {
@@ -699,17 +700,15 @@ func (s *Server) checkProviderConnectivity(
 
 	status, serr := providerClient.CheckConnectivity(ctx)
 
-	if updateStatus {
-		if provider.Status != status {
-			if err = s.store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
-				return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.Provider)
-			}
+	if updateProviderStatus && provider.Status != status {
+		if err = s.store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
+			return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.Provider)
 		}
+	}
 
-		if providerCred.Status != status {
-			if err = s.store.UpdateProviderCredentialStatus(ctx, provider.ID, providerCred.SecretID, status); err != nil {
-				return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.ProviderCredential)
-			}
+	if updateCredentialStatus && providerCred.Status != status {
+		if err = s.store.UpdateProviderCredentialStatus(ctx, provider.ID, providerCred.SecretID, status); err != nil {
+			return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.ProviderCredential)
 		}
 	}
 

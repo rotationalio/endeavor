@@ -507,6 +507,14 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 		require.Equal(t, "model", model)
 		return nil
 	}
+	backend.OnUpdateProviderStatus = func(sql.NamedArg, types.Status) error {
+		t.Errorf("generation failure must not update provider status")
+		return nil
+	}
+	backend.OnUpdateProviderCredentialStatus = func(ulid.ULID, ulid.ULID, types.Status) error {
+		t.Errorf("generation failure must not update provider credential status")
+		return nil
+	}
 
 	provider, err := client.NewProvider(clientconfig.Provider{
 		ID:                ulid.Make(),
@@ -535,6 +543,8 @@ func TestRunnerGenerateRecordsErrorUsage(t *testing.T) {
 	require.Equal(t, "provider generate: inference connectivity check failed", persisted.Error.String)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
+	backend.AssertCalls(t, storemock.UpdateProviderStatus, 0)
+	backend.AssertCalls(t, storemock.UpdateProviderCredentialStatus, 0)
 }
 
 // Verifies that a terminal inference failure after an earlier turn persists
