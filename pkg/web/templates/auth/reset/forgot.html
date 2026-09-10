@@ -3,6 +3,8 @@
 
 {{ define "htmxConfig" }}
 <meta name="htmx-config" content='{
+    "selfRequestsOnly": false,
+    "withCredentials": true,
     "responseHandling":[
       {"code":"204", "swap": false},
       {"code":"[23]..", "swap": true},
@@ -22,7 +24,7 @@
   </div>
 
   <div class="mb-3">
-    <form hx-post="/v2/forgot-password" hx-ext='form-json' hx-headers='{"Accept": "text/html"}'>
+    <form hx-post="{{ .QuarterdeckURL }}/v1/forgot-password" hx-ext='form-json' hx-headers='{"Accept": "text/html"}'>
       <div class="mb-3">
         <label class="form-label" for="email">Email</label>
         <input class="form-control form-control-lg" id="email" type="email" name="email" placeholder="Enter your email"

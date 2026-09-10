@@ -25,6 +25,12 @@
   />
   {{- end }}
 
+  {{ if .QuarterdeckURL }}
+  <meta name="quarterdeck-origin" content="{{ .QuarterdeckURL }}">
+  <meta name="quarterdeck-csrf-cookie" content="{{ .QuarterdeckCSRFCookie }}">
+  <meta name="quarterdeck-csrf-header" content="{{ .QuarterdeckCSRFHeader }}">
+  {{ end }}
+
   <title>{{ block "title" . }}Endeavor{{ end }}</title>
 
   <!-- Favicon -->

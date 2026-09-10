@@ -105,6 +105,7 @@ func Unmarked() config.Config {
 			Audience:       authtest.Audience,
 		},
 		CSRF: config.CSRFConfig{
+			Disable:   false,
 			CookieTTL: 15 * time.Minute,
 			Secret:    "",
 		},

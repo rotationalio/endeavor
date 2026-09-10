@@ -220,7 +220,11 @@ func accessToken(origin string) (string, error) {
 		return "", fmt.Errorf("set ENDEAVOR_ACCESS_TOKEN or ENDEAVOR_CLIENT_ID and ENDEAVOR_CLIENT_SECRET")
 	}
 	payload := fmt.Sprintf(`{"client_id":%q,"client_secret":%q}`, clientID, clientSecret)
-	resp, err := http.Post(origin+"/v2/authenticate", "application/json", strings.NewReader(payload))
+	authOrigin := os.Getenv("ENDEAVOR_AUTH_ORIGIN")
+	if authOrigin == "" {
+		authOrigin = "http://localhost:8888"
+	}
+	resp, err := http.Post(strings.TrimRight(authOrigin, "/")+"/v1/authenticate", "application/json", strings.NewReader(payload))
 	if err != nil {
 		return "", err
 	}

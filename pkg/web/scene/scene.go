@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/csrf"
 )
 
 var (
@@ -29,21 +30,24 @@ var (
 
 // Keys for default Scene context items
 const (
-	Version         = "Version"
-	ShortVersion    = "ShortVersion"
-	Revision        = "Revision"
-	BuildDate       = "BuildDate"
-	Page            = "Page"
-	IsAuthenticated = "IsAuthenticated"
-	User            = "User"
-	LogoutURL       = "LogoutURL"
-	APIData         = "APIData"
-	SessionData     = "SessionData"
-	Path            = "Path"
-	UserID          = "UserID"
-	Resource        = "Resource"
-	Name            = "Name"
-	ResourceURL     = "ResourceURL"
+	Version               = "Version"
+	ShortVersion          = "ShortVersion"
+	Revision              = "Revision"
+	BuildDate             = "BuildDate"
+	Page                  = "Page"
+	IsAuthenticated       = "IsAuthenticated"
+	User                  = "User"
+	LogoutURL             = "LogoutURL"
+	APIData               = "APIData"
+	SessionData           = "SessionData"
+	Path                  = "Path"
+	UserID                = "UserID"
+	Resource              = "Resource"
+	Name                  = "Name"
+	ResourceURL           = "ResourceURL"
+	QuarterdeckURL        = "QuarterdeckURL"
+	QuarterdeckCSRFCookie = "QuarterdeckCSRFCookie"
+	QuarterdeckCSRFHeader = "QuarterdeckCSRFHeader"
 )
 
 type Scene map[string]any
@@ -101,6 +105,23 @@ func (s Scene) WithAPIData(data any) Scene {
 
 func (s Scene) ForPage(page string) Scene {
 	s[Page] = page
+	return s
+}
+
+// Configures the public Quarterdeck browser origin and CSRF request names.
+func (s Scene) WithQuarterdeck(origin, namespace string) Scene {
+	// HACK: gimlet/csrf has no namespace helper, so we create a throwaway
+	// handler to get the names for now.
+	// TODO: add `csrf.NewNamespace(namespace string) csrf.Namespace` to gimlet then use here.
+	handler, err := csrf.NewTokenHandlerWithNamespace(0, "/", nil, nil, namespace)
+	if err != nil {
+		panic(err)
+	}
+
+	names := handler.(csrf.Namespacer).Namespace()
+	s[QuarterdeckURL] = origin
+	s[QuarterdeckCSRFCookie] = names.Cookie
+	s[QuarterdeckCSRFHeader] = names.Header
 	return s
 }
 
