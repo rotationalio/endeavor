@@ -17,11 +17,9 @@
          hx-trigger="load"
          hx-swap="innerHTML">
     </div>
+    <p class="text-muted mb-2">Selected input files are highlighted below.</p>
     <div id="editMediaList" class="mb-5" hx-get="/v2/media/testcases?id_prefix=edit"
       hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
-    <div class="d-flex justify-content-end">
-      <button type="submit" class="btn btn-primary">Save</button>
-    </div>
   </form>
 
   <div class="mb-4">
@@ -49,5 +47,8 @@
     </form>
   </div>
 
+  <div class="d-flex justify-content-end">
+    <button type="submit" class="btn btn-primary" form="editTestCaseForm">Save</button>
+  </div>
 </div>
 {{ end }}

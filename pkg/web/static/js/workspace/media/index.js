@@ -3,6 +3,7 @@ import { initializeMediaTable } from "./datatables.js";
 htmx.onLoad((content) => {
   initializeMediaTable(content);
   initializeMediaDropzone(content);
+  syncSelectedEditMedia();
 });
 
 export function initializeMediaDropzone(content = document) {
@@ -86,4 +87,16 @@ function showSelectedFile(file) {
     editFilename.textContent = file.name;
   }
   console.log(file.name);
+}
+
+export function syncSelectedEditMedia() {
+  const selectedIDs = new Set();
+
+  for (const span of document.querySelectorAll('[data-selected-media-id]')) {
+    selectedIDs.add(span.dataset.selectedMediaId);
+  }
+
+  for (const input of document.querySelectorAll('#editMediaList input[name="attachments[]"]')) {
+    input.checked = selectedIDs.has(input.value);
+  }
 }
