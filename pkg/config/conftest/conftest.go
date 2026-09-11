@@ -106,6 +106,7 @@ func Unmarked() config.Config {
 		},
 		CSRF: config.CSRFConfig{
 			Disable:   false,
+			Namespace: "endeavor",
 			CookieTTL: 15 * time.Minute,
 			Secret:    "",
 		},

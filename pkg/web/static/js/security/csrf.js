@@ -1,26 +1,328 @@
-// Endeavor CSRF contract.
-const ENDEAVOR_CSRF_HEADER = "X-Endeavor-CSRF-Token";
-const ENDEAVOR_CSRF_ERROR_HEADER = "X-Endeavor-CSRF-Error";
-const ENDEAVOR_CSRF_ERROR_VALUE = "csrf_token_invalid";
-const ENDEAVOR_CSRF_RETRY_HEADER = "X-Endeavor-CSRF-Retry";
-const ENDEAVOR_CSRF_BOOTSTRAP_PATH = "/csrf";
-const ENDEAVOR_CSRF_COOKIE = "__Host-endeavor_csrf_token";
-// TODO: remove the legacy cookie name once HTTPS is set up for development.
-const ENDEAVOR_LEGACY_CSRF_COOKIE = "endeavor_csrf_token";
+// -----------------------------------------------------------------------------
+// CSRF contract and namespace configuration
+// -----------------------------------------------------------------------------
 
-// Quarterdeck CSRF contract supplied by the page template.
-const QUARTERDECK_ORIGIN_META = "quarterdeck-origin";
-const QUARTERDECK_CSRF_COOKIE_META = "quarterdeck-csrf-cookie";
-const QUARTERDECK_CSRF_HEADER_META = "quarterdeck-csrf-header";
-const QUARTERDECK_CSRF_BOOTSTRAP_PATH = "/csrf";
+// Each entry names one service's metadata prefix, origin, and other
+// configuration.
+const CSRF_NAMESPACE_DEFINITIONS = [
+  {
+    namespace: "endeavor",
+    origin: () => window.location.origin,
+    bootstrapPath: "/csrf",
+    eager: false,
+    deriveHTTPFallbackCookie: true,
+  },
+  {
+    namespace: "quarterdeck",
+    origin: (namespace) => getMetaContent(`${namespace}-origin`),
+    bootstrapPath: "/csrf",
+    eager: true,
+  },
+];
 
 // Methods that can change server state and therefore require CSRF protection.
 const MUTATING_METHODS = new Set(["post", "put", "patch", "delete"]);
 
-// Share in-flight work across both entry points and concurrent requests.
-let endeavorBootstrapPromise = null;
-let quarterdeckBootstrapPromise = null;
+// -----------------------------------------------------------------------------
+// Module state
+// -----------------------------------------------------------------------------
+
+// If two requests discover an expired token at the same time, they share one
+// refresh request instead of both requesting new cookies independently.
+const bootstrapPromises = new Map();
+
+// Prevent installing duplicate event listeners if this function is called more
+// than once.
 let installed = false;
+
+// -----------------------------------------------------------------------------
+// Public API
+// -----------------------------------------------------------------------------
+
+// Install the shared HTMX CSRF integration on the supplied event root, defaulting
+// to the document body if no root is provided.
+export function installCSRF(root = document.body) {
+  if (installed) {
+    return;
+  }
+
+  if (!root) {
+    throw new Error("Cannot install CSRF handlers without a root element");
+  }
+
+  const namespaces = CSRF_NAMESPACE_DEFINITIONS.map(
+    getNamespaceFromDefinition,
+  ).filter(Boolean);
+
+  // Add the token for the request's origin and remove tokens belonging to
+  // other origins before HTMX sends the request.
+  root.addEventListener("htmx:configRequest", (event) => {
+    const { headers, path } = event.detail;
+    removeForeignCSRFHeaders(headers, path, namespaces);
+
+    const namespace = getNamespaceForPath(path, namespaces);
+    if (namespace && headers[namespace.headers.retry] === "true") {
+      // Mark the replay so a second CSRF response will not cause another retry.
+      event.detail.csrfRetried = true;
+    }
+
+    setCSRFHeader(headers, path, namespaces);
+  });
+
+  // Intercept failed HTMX responses only when they identify a recoverable
+  // CSRF failure for the request's namespace.
+  root.addEventListener("htmx:responseError", (event) => {
+    retryAfterCSRFRefresh(event, namespaces);
+  });
+
+  // Some namespaces need to be bootstrapped eagerly, others are bootstrapped
+  // on page navigations.
+  for (const namespace of namespaces.filter(({ eager }) => eager)) {
+    bootstrapCSRF(namespace).catch(() => {
+      // Do not log or expose CSRF token/bootstrap details to the page.
+    });
+  }
+
+  // Set this only after the handlers and bootstrap scheduling completed so a
+  // failed installation can be attempted again.
+  installed = true;
+}
+
+// Refresh the failed namespace and replay the failed mutation once.
+function retryAfterCSRFRefresh(event, namespaces) {
+  const requestConfig = event.detail?.requestConfig;
+  const namespace = isCSRFError(
+    event.detail?.xhr,
+    requestConfig?.path,
+    namespaces,
+  );
+
+  if (!namespace) {
+    return;
+  }
+
+  // Do not retry indefinitely or expose the low-level CSRF response.
+  if (requestConfig?.csrfRetried) {
+    event.preventDefault();
+    showCSRFSaveError(
+      "Your changes could not be saved after refreshing. Please reload the page fully and try again. Contact support if you continue to experience issues.",
+    );
+    return;
+  }
+
+  // Don't retry on non-mutating requests.
+  if (
+    !requestConfig ||
+    !MUTATING_METHODS.has(requestConfig.verb?.toLowerCase())
+  ) {
+    return;
+  }
+
+  // Stop HTMX's normal error handling while the token is refreshed and the
+  // original mutation is replayed.
+  requestConfig.csrfRetried = true;
+  event.preventDefault();
+
+  // Bootstrap the CSRF token for the request's origin, then replay the original
+  // mutation with the updated headers.
+  bootstrapCSRF(namespace)
+    .then(() => {
+      // Add a retry header to the original request's headers.
+      const headers = { ...(requestConfig.headers || {}) };
+      headers[namespace.headers.retry] = "true";
+      setCSRFHeader(headers, requestConfig.path, namespaces);
+
+      // Replay the same method, path, values, target, and swap behavior.
+      htmx.ajax(requestConfig.verb, requestConfig.path, {
+        source: event.detail.elt,
+        target: requestConfig.target,
+        swap: requestConfig.swap,
+        values: requestConfig.parameters,
+        headers,
+      });
+    })
+    .catch(() => {
+      showCSRFSaveError(
+        "Your changes could not be saved. Please reload the page and try again.",
+      );
+    });
+}
+
+// -----------------------------------------------------------------------------
+// Internal configuration, request, bootstrap, and browser helpers.
+// -----------------------------------------------------------------------------
+
+// Read one namespace from its page metadata and convert it into the common
+// runtime shape used by request handling and retry logic. The definition's
+// namespace is the metadata prefix; the actual CSRF namespace value comes from
+// the rendered namespace metadata.
+function getNamespaceFromDefinition(definition) {
+  const metaPrefix = `${definition.namespace}-csrf`;
+  const namespace = getMetaContent(`${metaPrefix}-namespace`);
+  const cookieName = getMetaContent(`${metaPrefix}-cookie`);
+  const tokenHeader = getMetaContent(`${metaPrefix}-header`);
+  const origin = definition.origin(definition.namespace);
+
+  // Require all CSRF metadata to be present.
+  if (!namespace || !cookieName || !tokenHeader || !origin) {
+    return null;
+  }
+
+  try {
+    // Require the origin to be a valid HTTP[S] URL.
+    const parsedOrigin = new URL(origin);
+    if (!["http:", "https:"].includes(parsedOrigin.protocol)) {
+      return null;
+    }
+
+    // For http, we cannot use host cookies, so we fall back to the non-host
+    // cookie name, if configured as such.
+    const httpFallbackCookie =
+      definition.deriveHTTPFallbackCookie && cookieName.startsWith("__Host-")
+        ? cookieName.slice("__Host-".length)
+        : null;
+
+    return createCSRFNamespace({
+      name: namespace,
+      origin: parsedOrigin.origin,
+      cookieNames: [cookieName, httpFallbackCookie].filter(Boolean),
+      bootstrapPath: definition.bootstrapPath,
+      tokenHeader,
+      eager: definition.eager,
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+// Convert service settings into the common shape used by the request and
+// retry code.
+function createCSRFNamespace({
+  name,
+  origin,
+  cookieNames,
+  bootstrapPath,
+  tokenHeader,
+  eager = false,
+}) {
+  const headers = getCSRFHeaders(name);
+
+  return {
+    name,
+    origin,
+    cookieNames,
+    bootstrapPath,
+    eager,
+    headers: {
+      ...headers,
+      token: tokenHeader || headers.token,
+    },
+    errorValue: "csrf_token_invalid",
+  };
+}
+
+// Generate all headers from the namespace so future namespaces can use the
+// same contract without duplicating header constants.
+function getCSRFHeaders(namespace) {
+  const prefix = `X-${namespace}-CSRF`;
+  return {
+    token: `${prefix}-Token`,
+    error: `${prefix}-Error`,
+    retry: `${prefix}-Retry`,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Request and header helpers
+// -----------------------------------------------------------------------------
+
+// Find the namespace whose exact origin matches an HTMX request path.
+function getNamespaceForPath(path, namespaces) {
+  const origin = getRequestOrigin(path);
+  return namespaces.find((namespace) => namespace.origin === origin) || null;
+}
+
+// Add only the CSRF header belonging to the request's exact origin.
+function setCSRFHeader(headers, path, namespaces) {
+  const namespace = getNamespaceForPath(path, namespaces);
+  const token = namespace && getNamespaceToken(namespace);
+
+  if (namespace && token) {
+    headers[namespace.headers.token] = token;
+  }
+}
+
+// Remove known CSRF headers that do not belong on this request origin.
+function removeForeignCSRFHeaders(headers, path, namespaces) {
+  const namespace = getNamespaceForPath(path, namespaces);
+
+  for (const candidate of namespaces) {
+    if (candidate !== namespace) {
+      delete headers[candidate.headers.token];
+      delete headers[candidate.headers.retry];
+    }
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Bootstrap and error-recovery helpers
+// -----------------------------------------------------------------------------
+
+// Refresh one namespace's CSRF cookies, sharing concurrent refresh requests.
+function bootstrapCSRF(namespace) {
+  if (!namespace) {
+    return Promise.resolve();
+  }
+
+  // If no bootstrap promise is currently in progress, make a new one.
+  if (!bootstrapPromises.has(namespace.name)) {
+    const endpoint = new URL(namespace.bootstrapPath, namespace.origin);
+    const promise = fetch(endpoint, {
+      method: "GET",
+      credentials: "include",
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `${namespace.name} CSRF bootstrap failed with status ${response.status}`,
+          );
+        }
+      })
+      .finally(() => {
+        bootstrapPromises.delete(namespace.name);
+      });
+
+    bootstrapPromises.set(namespace.name, promise);
+  }
+
+  return bootstrapPromises.get(namespace.name);
+}
+
+// Identify a recoverable CSRF failure for the request's exact namespace.
+function isCSRFError(xhr, path, namespaces) {
+  const namespace = getNamespaceForPath(path, namespaces);
+
+  if (!namespace || xhr?.status !== 403) {
+    return null;
+  }
+
+  if (xhr.getResponseHeader(namespace.headers.error) !== namespace.errorValue) {
+    return null;
+  }
+
+  return namespace;
+}
+
+// Show a user-facing message when a recovered request still cannot be saved.
+function showCSRFSaveError(message) {
+  if (typeof notyf !== "undefined") {
+    notyf.error(message);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Browser and display helpers
+// -----------------------------------------------------------------------------
 
 // Read a content value from a named metadata element.
 function getMetaContent(name) {
@@ -52,220 +354,7 @@ function getRequestOrigin(path) {
   }
 }
 
-// Read and validate the public Quarterdeck origin and CSRF names.
-function getQuarterdeckConfig() {
-  const origin = getMetaContent(QUARTERDECK_ORIGIN_META);
-  const cookieName = getMetaContent(QUARTERDECK_CSRF_COOKIE_META);
-  const headerName = getMetaContent(QUARTERDECK_CSRF_HEADER_META);
-
-  if (!origin || !cookieName || !headerName) {
-    return null;
-  }
-
-  try {
-    const parsedOrigin = new URL(origin);
-    if (!["http:", "https:"].includes(parsedOrigin.protocol)) {
-      return null;
-    }
-
-    return {
-      origin: parsedOrigin.origin,
-      cookieName,
-      headerName,
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
-// Add only the CSRF header belonging to the request's exact origin.
-function setCSRFHeader(headers, path, quarterdeck) {
-  const requestOrigin = getRequestOrigin(path);
-
-  if (requestOrigin === window.location.origin) {
-    // TODO: set up HTTPS for local development and remove the legacy fallback.
-    const token =
-      getCookie(ENDEAVOR_CSRF_COOKIE) || getCookie(ENDEAVOR_LEGACY_CSRF_COOKIE);
-    if (token) {
-      headers[ENDEAVOR_CSRF_HEADER] = token;
-    }
-    return;
-  }
-
-  if (quarterdeck && requestOrigin === quarterdeck.origin) {
-    const token = getCookie(quarterdeck.cookieName);
-    if (token) {
-      headers[quarterdeck.headerName] = token;
-    }
-  }
-}
-
-// Remove known CSRF headers that do not belong on this request origin.
-function removeForeignCSRFHeaders(headers, path, quarterdeck) {
-  const requestOrigin = getRequestOrigin(path);
-
-  if (requestOrigin !== window.location.origin) {
-    delete headers[ENDEAVOR_CSRF_HEADER];
-    delete headers[ENDEAVOR_CSRF_RETRY_HEADER];
-  }
-
-  if (quarterdeck && requestOrigin !== quarterdeck.origin) {
-    delete headers[quarterdeck.headerName];
-  }
-}
-
-// Refresh Endeavor's CSRF cookies and reject non-successful responses.
-function bootstrapEndeavorCSRF() {
-  if (!endeavorBootstrapPromise) {
-    endeavorBootstrapPromise = fetch(ENDEAVOR_CSRF_BOOTSTRAP_PATH, {
-      method: "GET",
-      credentials: "include",
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(
-            `Endeavor CSRF bootstrap failed with status ${response.status}`,
-          );
-        }
-      })
-      .finally(() => {
-        endeavorBootstrapPromise = null;
-      });
-  }
-
-  return endeavorBootstrapPromise;
-}
-
-// Request Quarterdeck's CSRF cookies from its exact configured origin.
-function bootstrapQuarterdeckCSRF(quarterdeck) {
-  if (!quarterdeck) {
-    return Promise.resolve();
-  }
-
-  if (!quarterdeckBootstrapPromise) {
-    const endpoint = new URL(
-      QUARTERDECK_CSRF_BOOTSTRAP_PATH,
-      quarterdeck.origin,
-    );
-
-    quarterdeckBootstrapPromise = fetch(endpoint, {
-      method: "GET",
-      credentials: "include",
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(
-            `Quarterdeck CSRF bootstrap failed with status ${response.status}`,
-          );
-        }
-      })
-      .finally(() => {
-        quarterdeckBootstrapPromise = null;
-      });
-  }
-
-  return quarterdeckBootstrapPromise;
-}
-
-// Identify recoverable Endeavor CSRF failures without retrying Quarterdeck responses.
-function isEndeavorCSRFError(xhr, path) {
-  if (
-    getRequestOrigin(path) !== window.location.origin ||
-    xhr?.status !== 403
-  ) {
-    return false;
-  }
-
-  return (
-    xhr.getResponseHeader(ENDEAVOR_CSRF_ERROR_HEADER) ===
-    ENDEAVOR_CSRF_ERROR_VALUE
-  );
-}
-
-// Show a user-facing message when a recovered request still cannot be saved.
-function showCSRFSaveError(message) {
-  if (typeof notyf !== "undefined") {
-    notyf.error(message);
-  }
-}
-
-// Refresh the Endeavor token and replay the failed same-origin mutation once.
-function retryAfterCSRFRefresh(event) {
-  const requestConfig = event.detail?.requestConfig;
-  const csrfError = isEndeavorCSRFError(event.detail?.xhr, requestConfig?.path);
-
-  if (requestConfig?.csrfRetried && csrfError) {
-    // Do not retry indefinitely or expose the low-level CSRF response.
-    event.preventDefault();
-    showCSRFSaveError(
-      "Your changes could not be saved after refreshing. Please reload the page fully and try again. Contact support if you continue to experience issues.",
-    );
-    return;
-  }
-
-  if (
-    !requestConfig ||
-    requestConfig.csrfRetried ||
-    !MUTATING_METHODS.has(requestConfig.verb?.toLowerCase()) ||
-    !csrfError
-  ) {
-    return;
-  }
-
-  requestConfig.csrfRetried = true;
-  event.preventDefault();
-
-  bootstrapEndeavorCSRF()
-    .then(() => {
-      const headers = { ...(requestConfig.headers || {}) };
-      headers[ENDEAVOR_CSRF_RETRY_HEADER] = "true";
-      setCSRFHeader(headers, requestConfig.path, null);
-
-      // Retry the exact same request after the Endeavor token is refreshed.
-      htmx.ajax(requestConfig.verb, requestConfig.path, {
-        source: event.detail.elt,
-        target: requestConfig.target,
-        swap: requestConfig.swap,
-        values: requestConfig.parameters,
-        headers,
-      });
-    })
-    .catch(() => {
-      showCSRFSaveError(
-        "Your changes could not be saved. Please reload the page and try again.",
-      );
-    });
-}
-
-// Add origin-aware headers and the Endeavor-only response recovery handler.
-export function installCSRF() {
-  if (installed) {
-    return;
-  }
-  installed = true;
-
-  const quarterdeck = getQuarterdeckConfig();
-  if (quarterdeck) {
-    // Bootstrap failure intentionally leaves requests without a CSRF header.
-    bootstrapQuarterdeckCSRF(quarterdeck).catch(() => {
-      // Do not log or expose CSRF token/bootstrap details to the page.
-    });
-  }
-
-  document.body.addEventListener("htmx:configRequest", (event) => {
-    const { headers, path } = event.detail;
-
-    // HTMX requests render HTML fragments unless a caller explicitly handles JSON.
-    headers["Accept"] = "text/html";
-    removeForeignCSRFHeaders(headers, path, quarterdeck);
-
-    if (headers[ENDEAVOR_CSRF_RETRY_HEADER] === "true") {
-      event.detail.csrfRetried = true;
-    }
-    setCSRFHeader(headers, path, quarterdeck);
-  });
-
-  document.body.addEventListener("htmx:responseError", (event) => {
-    retryAfterCSRFRefresh(event);
-  });
+// Return the first readable token cookie for a namespace.
+function getNamespaceToken(namespace) {
+  return namespace.cookieNames.map(getCookie).find(Boolean) || null;
 }

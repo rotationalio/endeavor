@@ -133,11 +133,11 @@ func New() (s *Server, err error) {
 			"/",
 			[]string{s.conf.CookieDomain()},
 			s.conf.CSRF.GetSecret(),
-			"endeavor",
+			s.conf.CSRF.Namespace,
 		); err != nil {
 			return nil, err
 		}
-	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), "endeavor"); err != nil {
+	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), s.conf.CSRF.Namespace); err != nil {
 		return nil, err
 	}
 	if signed, ok := s.csrf.(*csrf.SignedCSRFTokens); ok {

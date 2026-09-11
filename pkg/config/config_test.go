@@ -50,6 +50,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_AUTH_QUARTERDECK_CSRF_NAMESPACE":            "quarterdeck",
 	"ENDEAVOR_AUTH_AUDIENCE":                              "https://example.com",
 	"ENDEAVOR_CSRF_DISABLE":                               "false",
+	"ENDEAVOR_CSRF_NAMESPACE":                             "endeavor",
 	"ENDEAVOR_CSRF_COOKIE_TTL":                            "15m",
 	"ENDEAVOR_CSRF_SECRET":                                "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
 	"ENDEAVOR_SECURE_CONTENT_TYPE_NOSNIFF":                "false",
@@ -129,6 +130,7 @@ var validConfig = config.Config{
 	},
 	CSRF: config.CSRFConfig{
 		Disable:   false,
+		Namespace: "endeavor",
 		CookieTTL: 15 * time.Minute,
 		Secret:    "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
 	},

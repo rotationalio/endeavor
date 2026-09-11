@@ -7,6 +7,7 @@ package scene
 
 import (
 	"maps"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
@@ -21,14 +22,23 @@ import (
 
 var (
 	// Compute the version of the package at runtime so it is static for all contexts.
-	version               = pkg.Version(false)
-	shortVersion          = pkg.Version(true)
-	revision              = pkg.GitVersion
-	buildDate             = pkg.BuildDate
-	logoutURL             = "#"
-	quarterdeckURL        = ""
+	version      = pkg.Version(false)
+	shortVersion = pkg.Version(true)
+	revision     = pkg.GitVersion
+	buildDate    = pkg.BuildDate
+
+	// Set quarterdeck-related URLs
+	logoutURL      = "#"
+	quarterdeckURL = ""
+
+	// CSRF namespaces and cookie names
+	csrfNameCache         sync.Map
+	quarterdeckNamespace  = "quarterdeck"
 	quarterdeckCSRFCookie = ""
 	quarterdeckCSRFHeader = ""
+	endeavorNamespace     = "endeavor"
+	endeavorCSRFCookie    = ""
+	endeavorCSRFHeader    = ""
 )
 
 // Keys for default Scene context items
@@ -49,8 +59,12 @@ const (
 	Name                  = "Name"
 	ResourceURL           = "ResourceURL"
 	QuarterdeckURL        = "QuarterdeckURL"
+	QuarterdeckNamespace  = "QuarterdeckNamespace"
 	QuarterdeckCSRFCookie = "QuarterdeckCSRFCookie"
 	QuarterdeckCSRFHeader = "QuarterdeckCSRFHeader"
+	EndeavorCSRFNamespace = "EndeavorCSRFNamespace"
+	EndeavorCSRFCookie    = "EndeavorCSRFCookie"
+	EndeavorCSRFHeader    = "EndeavorCSRFHeader"
 )
 
 type Scene map[string]any
@@ -64,8 +78,12 @@ func New(c *gin.Context) Scene {
 			BuildDate:             buildDate,
 			LogoutURL:             logoutURL,
 			QuarterdeckURL:        quarterdeckURL,
+			QuarterdeckNamespace:  quarterdeckNamespace,
 			QuarterdeckCSRFCookie: quarterdeckCSRFCookie,
 			QuarterdeckCSRFHeader: quarterdeckCSRFHeader,
+			EndeavorCSRFNamespace: endeavorNamespace,
+			EndeavorCSRFCookie:    endeavorCSRFCookie,
+			EndeavorCSRFHeader:    endeavorCSRFHeader,
 			SessionData:           &Session{},
 		}
 	}
@@ -78,8 +96,12 @@ func New(c *gin.Context) Scene {
 		BuildDate:             buildDate,
 		LogoutURL:             logoutURL,
 		QuarterdeckURL:        quarterdeckURL,
+		QuarterdeckNamespace:  quarterdeckNamespace,
 		QuarterdeckCSRFCookie: quarterdeckCSRFCookie,
 		QuarterdeckCSRFHeader: quarterdeckCSRFHeader,
+		EndeavorCSRFNamespace: endeavorNamespace,
+		EndeavorCSRFCookie:    endeavorCSRFCookie,
+		EndeavorCSRFHeader:    endeavorCSRFHeader,
 	}
 
 	// Set path from the gin context
@@ -119,8 +141,9 @@ func (s Scene) ForPage(page string) Scene {
 
 // Configures the public Quarterdeck browser origin and CSRF request names.
 func (s Scene) WithQuarterdeck(origin, namespace string) Scene {
-	cookie, header := quarterdeckCSRFNames(namespace)
+	cookie, header := cachedCSRFNames(namespace)
 	s[QuarterdeckURL] = origin
+	s[QuarterdeckNamespace] = namespace
 	s[QuarterdeckCSRFCookie] = cookie
 	s[QuarterdeckCSRFHeader] = header
 	return s
@@ -688,12 +711,35 @@ func (s Scene) TokenCountResult() *api.TokenCountResult {
 //===========================================================================
 
 func Configure(c config.Config) {
+	// Configure the quarterdeck-related URLs.
 	logoutURL = c.Auth.LogoutURL()
 	quarterdeckURL = c.Auth.QuarterdeckURL
-	quarterdeckCSRFCookie, quarterdeckCSRFHeader = quarterdeckCSRFNames(c.Auth.QuarterdeckCSRFNamespace)
+
+	// Configure the quarterdeck CSRF namespace and cookies.
+	quarterdeckNamespace = c.Auth.QuarterdeckCSRFNamespace
+	quarterdeckCSRFCookie, quarterdeckCSRFHeader = cachedCSRFNames(quarterdeckNamespace)
+
+	// Configure the endeavor CSRF namespace and cookies.
+	endeavorNamespace = c.CSRF.Namespace
+	endeavorCSRFCookie, endeavorCSRFHeader = cachedCSRFNames(endeavorNamespace)
 }
 
-func quarterdeckCSRFNames(namespace string) (string, string) {
+// Cache the names derived from Gimlet because the same namespace is used while
+// rendering many pages. Safe to use concurrently.
+func cachedCSRFNames(namespace string) (string, string) {
+	if cached, ok := csrfNameCache.Load(namespace); ok {
+		names := cached.([2]string)
+		return names[0], names[1]
+	}
+
+	cookie, header := csrfNames(namespace)
+	cached, _ := csrfNameCache.LoadOrStore(namespace, [2]string{cookie, header})
+	names := cached.([2]string)
+	return names[0], names[1]
+}
+
+// Returns the CSRF cookie and header names for the given namespace.
+func csrfNames(namespace string) (string, string) {
 	// HACK: gimlet/csrf has no namespace helper, so we create a throwaway
 	// handler to get the names for now.
 	// TODO: add `csrf.NewNamespace(namespace string) csrf.Namespace` to gimlet then use here.
