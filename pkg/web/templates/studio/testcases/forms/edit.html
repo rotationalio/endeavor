@@ -17,9 +17,11 @@
          hx-trigger="load"
          hx-swap="innerHTML">
     </div>
-    <p class="text-muted mb-2">Selected input files are highlighted below.</p>
-    <div id="editMediaList" class="mb-5" hx-get="/v2/media/testcases?id_prefix=edit"
-      hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
+    <div class="mb-4">
+      <h6 class="fw-semibold mb-2">Media Files</h6>
+      <p class="text-muted fs-5">Select, upload, or remove media files associated with this test case.</p>
+      <div id="editMediaList" class="mb-5" hx-get="/v2/media/testcases?id_prefix=edit" hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
+    </div>
   </form>
 
   <div class="mb-4">
