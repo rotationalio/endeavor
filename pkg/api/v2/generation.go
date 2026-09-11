@@ -4,6 +4,7 @@ package api
 
 import (
 	"net/url"
+	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -51,6 +52,7 @@ type Generation struct {
 type TestCaseConvertRequest struct {
 	FromInput bool      `json:"from_input,omitempty"`
 	TaskID    ulid.ULID `json:"task_id,omitzero"`
+	Name      string    `json:"name,omitempty"`
 }
 
 // GenerationList is the paginated list response for generations.
@@ -169,7 +171,12 @@ func (g *Generation) URL(deleted bool) string {
 	}
 }
 
+func (t *TestCaseConvertRequest) Normalize() {
+	t.Name = strings.TrimSpace(t.Name)
+}
+
 func (t *TestCaseConvertRequest) Validate() (err error) {
+	t.Normalize()
 	if t.TaskID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("task_id"))
 	}

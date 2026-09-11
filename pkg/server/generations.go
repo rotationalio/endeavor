@@ -198,6 +198,10 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		// Create the test case from the generation
 		// TODO: Add attachments for the input case.
 		form = api.NewTestCaseForm(generation, in.FromInput)
+		if in.Name != "" {
+			form.Title = in.Name
+		}
+
 		if tc, tv, err = form.Models(); err != nil {
 			return err
 		}
