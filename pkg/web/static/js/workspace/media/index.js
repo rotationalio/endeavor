@@ -2,18 +2,19 @@ import { initializeMediaTable } from "./datatables.js";
 
 htmx.onLoad((content) => {
   initializeMediaTable(content);
-  initializeMediaDropzone(content);
+  initializeMediaDropzone();
   syncSelectedEditMedia();
 });
 
-export function initializeMediaDropzone(content = document) {
+
+export function initializeMediaDropzone() {
   // Text form file input and dropzone.
-  const textFileInput = content.querySelector("#file");
-  const textFileDropzone = content.querySelector("#dropzone");
+  const textFileInput = document.querySelector("#file");
+  const textFileDropzone = document.querySelector("#dropzone");
   
   // Edit form file input and dropzone.
-  const editFileInput = content.querySelector("#editFile");
-  const editFileDropzone = content.querySelector("#editDropzone");
+  const editFileInput = document.querySelector("#editFile");
+  const editFileDropzone = document.querySelector("#editDropzone");
   
 
   let fileInput;
@@ -31,9 +32,6 @@ export function initializeMediaDropzone(content = document) {
     console.error("File input or file dropzone not found");
     return;
   }
-
-  console.log(fileInput.name);
-  console.log(fileDropzone.name);
 
   // Listen for when a user clicks to upload a file and display
   // the selected file name.
@@ -86,7 +84,6 @@ function showSelectedFile(file) {
   if (editFilename) {
     editFilename.textContent = file.name;
   }
-  console.log(file.name);
 }
 
 export function syncSelectedEditMedia() {

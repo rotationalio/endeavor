@@ -359,6 +359,7 @@ func (t *TestCaseVersion) Equal(other *TestCaseVersion) bool {
 func (t *TestCaseVersion) Changed(other *TestCaseVersion) bool {
 	return !t.Context.Equal(other.Context) ||
 		t.ContextType != other.ContextType ||
+		t.InputModality != other.InputModality ||
 		CompareNullULID(t.GenerationID, other.GenerationID) != 0 ||
 		CompareAttachments(t.Attachments, other.Attachments) != 0
 }
