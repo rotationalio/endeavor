@@ -14,7 +14,6 @@
       <thead>
         <tr>
           <th scope="col">Name</th>
-          <th scope="col">Version</th>
           <th scope="col">Description</th>
           <th scope="col">Input Context</th>
           <th scope="col">Actions</th>
@@ -24,7 +23,6 @@
         {{ range .TestCases }}
         <tr>
           <td>{{ .Title }}</td>
-          <td>{{ if .Latest }}version {{ .Latest.Version }}{{ else }}&mdash;{{ end }}</td>
           <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
           <td>
             <div hx-get="/v2/testcases/{{ .ID }}/versions/latest"
