@@ -31,12 +31,12 @@ var (
 	logoutURL      = "#"
 	quarterdeckURL = ""
 
-	// CSRF namespaces and cookie names
+	// CSRF namespaces and cookie names (will be set upon scene configuration)
 	csrfNameCache         sync.Map
-	quarterdeckNamespace  = "quarterdeck"
+	quarterdeckNamespace  = ""
 	quarterdeckCSRFCookie = ""
 	quarterdeckCSRFHeader = ""
-	endeavorNamespace     = "endeavor"
+	endeavorNamespace     = ""
 	endeavorCSRFCookie    = ""
 	endeavorCSRFHeader    = ""
 )
