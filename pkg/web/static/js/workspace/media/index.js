@@ -8,81 +8,60 @@ htmx.onLoad((content) => {
 
 
 export function initializeMediaDropzone() {
-  // Text form file input and dropzone.
-  const textFileInput = document.querySelector("#file");
-  const textFileDropzone = document.querySelector("#dropzone");
-  
-  // Edit form file input and dropzone.
-  const editFileInput = document.querySelector("#editFile");
-  const editFileDropzone = document.querySelector("#editDropzone");
-  
-
-  let fileInput;
-  let fileDropzone;
-  if (textFileInput && textFileDropzone) {
-    fileInput = textFileInput;
-    fileDropzone = textFileDropzone;
-  }
-  if (editFileInput && editFileDropzone) {
-    fileInput = editFileInput;
-    fileDropzone = editFileDropzone;
-  }
-  
-  if (!fileInput || !fileDropzone) {
+  const fileInputs = document.querySelectorAll(".media-file");
+  if (fileInputs.length === 0) {
     console.error("File input or file dropzone not found");
     return;
   }
 
-  // Listen for when a user clicks to upload a file and display
-  // the selected file name.
-  fileInput.addEventListener("change", (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-    showSelectedFile(file);
-  });
+  for (const fileInput of fileInputs) {
+    const fileDropzone = fileInput.closest("form")?.querySelector(".media-dropzone");
+    if (!fileDropzone) continue;
 
-  // Give users the ability to upload files via drag and drop.
-  ["dragenter", "dragover", "dragleave", "drop"].forEach((eventName) => {
-    fileDropzone.addEventListener(eventName, (event) => {
-      if (eventName === "dragenter" && fileInput && fileDropzone) {
-        event.preventDefault();
-        event.stopPropagation();
-        fileDropzone.classList.add("file-dropzone-active");
-      }
-
-      if (eventName === "dragover" && fileInput && fileDropzone) {
-        event.preventDefault();
-        event.stopPropagation();
-        fileDropzone.classList.add("file-dropzone-active");
-      }
-
-      if (eventName === "dragleave" && fileInput && fileDropzone) {
-        event.preventDefault();
-        event.stopPropagation();
-        fileDropzone.classList.remove("file-dropzone-active");
-      }
-
-      if (eventName === "drop" && fileInput && fileDropzone) {
-        event.preventDefault();
-        event.stopPropagation();
-        fileDropzone.classList.remove("file-dropzone-active");
-        const file = event.dataTransfer.files[0];
-        if (!file) return;
-        fileInput.files = event.dataTransfer.files;
-        showSelectedFile(file);
-      }
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      showSelectedFile(file);
     });
-  });
+
+    ["dragenter", "dragover", "dragleave", "drop"].forEach((eventName) => {
+      fileDropzone.addEventListener(eventName, (event) => {
+        if (eventName === "dragenter" && fileInput && fileDropzone) {
+          event.preventDefault();
+          event.stopPropagation();
+          fileDropzone.classList.add("file-dropzone-active");
+        }
+
+        if (eventName === "dragover" && fileInput && fileDropzone) {
+          event.preventDefault();
+          event.stopPropagation();
+          fileDropzone.classList.add("file-dropzone-active");
+        }
+
+        if (eventName === "dragleave" && fileInput && fileDropzone) {
+          event.preventDefault();
+          event.stopPropagation();
+          fileDropzone.classList.remove("file-dropzone-active");
+        }
+
+        if (eventName === "drop" && fileInput && fileDropzone) {
+          event.preventDefault();
+          event.stopPropagation();
+          fileDropzone.classList.remove("file-dropzone-active");
+          const file = event.dataTransfer.files[0];
+          if (!file) return;
+          fileInput.files = event.dataTransfer.files;
+          showSelectedFile(file);
+        }
+      });
+    });
+  }
 }
 
 function showSelectedFile(file) {
-  const filename = document.getElementById("dropzone-filename");
-  const editFilename = document.getElementById("edit-dropzone-filename");
-  if (filename) {
+  const filenames = document.querySelectorAll(".media-dropzone-text");
+  for (const filename of filenames) {
     filename.textContent = file.name;
-  }
-  if (editFilename) {
-    editFilename.textContent = file.name;
   }
 }
 

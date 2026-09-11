@@ -10,13 +10,9 @@ export function initializeMediaModalEvents() {
     elt.reset();
     clearFormErrors(elt);
 
-    const filename = document.getElementById("dropzone-filename");
-    const editFilename = document.getElementById("edit-dropzone-filename");
-    if (filename) {
+    const filenames = document.querySelectorAll(".media-dropzone-text");
+    for (const filename of filenames) {
       filename.textContent = "Select a file from your device";
-    }
-    if (editFilename) {
-      editFilename.textContent = "Select a file from your device";
     }
   });
 
