@@ -4,16 +4,20 @@ package server
 // so symbols defined here cannot leak into production builds.
 
 import (
+	"context"
+	"mime/multipart"
 	"net/http"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	serverhorizon "go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/gimlet/csrf"
 )
 
@@ -89,13 +93,13 @@ func RegisterHorizonRoutes(s *Server) error {
 }
 
 // NewHandlerTestServer creates a minimal server for release handler tests.
-func NewHandlerTestServer(st *store.Store) *Server {
-	return &Server{store: st}
+func NewHandlerTestServer(st *store.Store, blobs blobs.Store) *Server {
+	return &Server{store: st, blobs: blobs}
 }
 
-// DecodeTaskInputForTest exposes task input decoding to external tests.
-func DecodeTaskInputForTest(c *gin.Context) (*horizon.Input, *errors.HTTPError) {
-	return decodeTaskInput(c)
+// StoreMultipartFileForTest exposes multipart file storage to external tests.
+func StoreMultipartFileForTest(ctx context.Context, s *Server, header *multipart.FileHeader) (*models.Media, error) {
+	return s.storeMultipartFile(ctx, header)
 }
 
 // WriteTaskResultForTest exposes task result writing to external tests.

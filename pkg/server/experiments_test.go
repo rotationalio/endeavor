@@ -147,7 +147,7 @@ func TestListExperimentHorizonOptionsAppliesFilters(t *testing.T) {
 	engine.HTMLRender = testHTMLRender{}
 	ctx.Request = req
 
-	herr := server.NewHandlerTestServer(st).ListExperimentHorizonOptions(context.Background(), ctx)
+	herr := server.NewHandlerTestServer(st, nil).ListExperimentHorizonOptions(context.Background(), ctx)
 
 	require.Nil(t, herr)
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -174,7 +174,7 @@ func TestListExperimentHorizonOptionsEmpty(t *testing.T) {
 	engine.HTMLRender = testHTMLRender{}
 	ctx.Request = req
 
-	herr := server.NewHandlerTestServer(st).ListExperimentHorizonOptions(context.Background(), ctx)
+	herr := server.NewHandlerTestServer(st, nil).ListExperimentHorizonOptions(context.Background(), ctx)
 
 	require.Nil(t, herr)
 	require.Equal(t, http.StatusOK, rec.Code)

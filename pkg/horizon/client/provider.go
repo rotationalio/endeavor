@@ -112,7 +112,10 @@ func (p *Provider) Generate(ctx context.Context, req *horizon.Request) (*horizon
 		return nil, errors.ErrInferenceRequired
 	}
 	rep, err := p.inference.Generate(ctx, req)
-	return rep, safeScopedError(ctx, err, errors.ErrInferenceConnectivity, "provider generate")
+	if err != nil {
+		err = newProviderError(err)
+	}
+	return rep, err
 }
 
 // FetchCatalog returns models from the provider catalog.
@@ -121,7 +124,10 @@ func (p *Provider) FetchCatalog(ctx context.Context, policies ...governance.Poli
 		return nil, errors.ErrCatalogRequired
 	}
 	models, err := p.catalog.Fetch(ctx, policies...)
-	return models, safeScopedError(ctx, err, errors.ErrCatalogConnectivity, "provider fetch catalog")
+	if err != nil {
+		err = newProviderError(err)
+	}
+	return models, err
 }
 
 // RetrieveModel retrieves a model from the provider catalog.
@@ -130,7 +136,10 @@ func (p *Provider) RetrieveModel(ctx context.Context, modelID string, policies .
 		return nil, errors.ErrCatalogRequired
 	}
 	model, err := p.catalog.Retrieve(ctx, modelID, policies...)
-	return model, safeScopedError(ctx, err, errors.ErrCatalogConnectivity, "provider retrieve model")
+	if err != nil {
+		err = newProviderError(err)
+	}
+	return model, err
 }
 
 //===============================================

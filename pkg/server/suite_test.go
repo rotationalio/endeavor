@@ -90,7 +90,7 @@ func (s *ServerTestSuite) SetupSuite() {
 
 	s.Srv = server.NewForTest(s.T(), server.WithStore(s.DBStore))
 	s.Require().NoError(s.Srv.SyncAuth())
-	logger.Testing(s.T())
+	logger.Discard()
 
 	s.HTTPServer = httptest.NewServer(s.Srv.HTTPHandler())
 	s.T().Cleanup(s.HTTPServer.Close)

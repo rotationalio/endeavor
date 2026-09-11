@@ -94,10 +94,6 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		claims      *auth.Claims
 		subjectType auth.SubjectType
 		subjectID   ulid.ULID
-		f           multipart.File
-		h           = sha256.New()
-		fileHead    bytes.Buffer
-		stream      io.Reader
 	)
 
 	in = &api.Media{}
@@ -133,39 +129,9 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusForbidden, errors.ErrWrongSubjectType, "unsupported auth subject for media creation")
 	}
 
-	if f, err = in.File.Open(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not load media file")
+	if media, err = s.storeMultipartFile(ctx, in.File); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not process media file")
 	}
-	defer f.Close()
-
-	// We need to get the head of the file for later content-type detection, so we
-	// copy those bytes then make a multireader to re-attach them to the head of
-	// the file stream and tee 2 readers: one for hashing and one for storing.
-	if _, err = io.Copy(&fileHead, io.LimitReader(f, mediaSniffLen)); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not read media file")
-	}
-	stream = io.TeeReader(io.MultiReader(bytes.NewReader(fileHead.Bytes()), f), h)
-
-	// Blob storage is content-addressed; duplicate bytes reuse the existing URI.
-	if media.URI, err = s.blobs.Put(ctx, stream); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
-		return api.Error(http.StatusInternalServerError, err, "could not store media file")
-	}
-
-	media.Checksum = h.Sum(nil)
-	media.FileSize = in.File.Size
-	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
-		media.ContentType = hmedia.DetectType(fileHead.Bytes())
-		// Normalize detected content types by removing optional parameters before deriving the media modality.
-		// Ex. `text/plain; charset=utf-8` -> `text/plain`
-		if detected, parseErr := hmedia.Parse(media.ContentType.String()); parseErr == nil {
-			media.ContentType = detected.Type
-		}
-		// Certain media types such as MP4 and STL show up as Application rather than Video and Model respectively
-		if media.ContentType == hmedia.ApplicationOctetStream {
-			media.ContentType = hmedia.TypeByExtension(in.File.Filename)
-		}
-	}
-	media.Modality = media.ContentType.Modality()
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
@@ -478,6 +444,55 @@ func (s *Server) resolveMediaCreatedBy(ctx context.Context, claims *auth.Claims,
 		return ulid.NullULID{}, nil
 	}
 	return createdBy, nil
+}
+
+// storeMultipartFile stores a multipart file into the blob store and returns a media object.
+func (s *Server) storeMultipartFile(ctx context.Context, header *multipart.FileHeader) (media *models.Media, err error) {
+	var (
+		f      multipart.File
+		buffer bytes.Buffer
+		stream io.Reader
+	)
+
+	if f, err = header.Open(); err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	// We need to get the head of the file for later content-type detection, so we
+	// copy those bytes then make a multireader to re-attach them to the head of
+	// the file stream and tee 2 readers: one for hashing and one for storing.
+	if _, err = io.Copy(&buffer, io.LimitReader(f, mediaSniffLen)); err != nil {
+		return nil, err
+	}
+	h := sha256.New()
+	stream = io.TeeReader(io.MultiReader(bytes.NewReader(buffer.Bytes()), f), h)
+
+	// Blob storage is content-addressed; duplicate bytes reuse the existing URI.
+	media = &models.Media{
+		Name:     header.Filename,
+		Checksum: h.Sum(nil),
+		FileSize: header.Size,
+	}
+	if media.URI, err = s.blobs.Put(ctx, stream); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
+		return nil, err
+	}
+
+	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
+		media.ContentType = hmedia.DetectType(buffer.Bytes())
+		// Normalize detected content types by removing optional parameters before deriving the media modality.
+		// Ex. `text/plain; charset=utf-8` -> `text/plain`
+		if detected, parseErr := hmedia.Parse(media.ContentType.String()); parseErr == nil {
+			media.ContentType = detected.Type
+		}
+		// Certain media types such as MP4 and STL show up as Application rather than Video and Model respectively
+		if media.ContentType == hmedia.ApplicationOctetStream {
+			media.ContentType = hmedia.TypeByExtension(header.Filename)
+		}
+	}
+	media.Modality = media.ContentType.Modality()
+
+	return media, nil
 }
 
 // contentDispositionAttachment builds an attachment Content-Disposition value when a
