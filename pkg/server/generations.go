@@ -155,6 +155,97 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 	return nil
 }
 
+// TestCaseFromGeneration creates a new test case from a generation.
+func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err      error
+		id       ulid.ULID
+		in       *api.TestCaseConvertRequest
+		testCase *models.TestCase
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.TestCaseConvertRequest{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case convert request")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not validate test case convert request")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		var (
+			generation *models.Generation
+			tc         *models.TestCase
+			tv         *models.TestCaseVersion
+			form       *api.TestCaseForm
+		)
+
+		if generation, err = tx.RetrieveGeneration(id); err != nil {
+			return err
+		}
+
+		// Input cannot be used for experiment generations because the test case
+		// already exists.
+		if generation.ExperimentID.Valid && in.FromInput {
+			return api.Error(http.StatusBadRequest, errors.New("from_input is not allowed for experiment generations"), "from_input is not allowed for experiment generations")
+		}
+
+		// Create the test case from the generation
+		// TODO: Add attachments for the input case.
+		form = api.NewTestCaseForm(generation, in.FromInput)
+		if tc, tv, err = form.Models(); err != nil {
+			return err
+		}
+
+		if _, err = tx.CreateTestCase(tc); err != nil {
+			return err
+		}
+
+		tv.TestCaseID = tc.ID
+		if _, err = tx.CreateTestCaseVersion(tv); err != nil {
+			return err
+		}
+
+		for _, attachment := range form.Attachments {
+			if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
+				TestCaseVersionID: tv.ID,
+				MediaID:           attachment,
+			}); err != nil {
+				return err
+			}
+		}
+
+		if _, err = tx.CreateTaskTestCase(&models.TaskTestCase{
+			TaskID:     in.TaskID,
+			TestCaseID: tc.ID,
+		}); err != nil {
+			return err
+		}
+
+		// Retrieve the test case to return to the frontend.
+		if testCase, err = tx.RetrieveTestCase(tc.ID); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyHTTPError(err, resource.Generation)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerCreateEvent(c, resource.TestCase)
+		return nil
+	}
+
+	c.JSON(http.StatusCreated, api.NewTestCase(testCase))
+	return nil
+}
+
 //=============================================================================
 // Generation Media Handlers
 //=============================================================================

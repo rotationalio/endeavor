@@ -47,6 +47,12 @@ type Generation struct {
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 }
 
+// TestCaseConvertRequest is the request body for converting a resource to a test case.
+type TestCaseConvertRequest struct {
+	FromInput bool      `json:"from_input,omitempty"`
+	TaskID    ulid.ULID `json:"task_id,omitzero"`
+}
+
 // GenerationList is the paginated list response for generations.
 type GenerationList struct {
 	Page         *paging.Page  `json:"page"`
@@ -161,6 +167,14 @@ func (g *Generation) URL(deleted bool) string {
 	default:
 		return "#undef"
 	}
+}
+
+func (t *TestCaseConvertRequest) Validate() (err error) {
+	if t.TaskID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("task_id"))
+	}
+
+	return err
 }
 
 //=============================================================================
