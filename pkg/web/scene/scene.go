@@ -21,11 +21,14 @@ import (
 
 var (
 	// Compute the version of the package at runtime so it is static for all contexts.
-	version      = pkg.Version(false)
-	shortVersion = pkg.Version(true)
-	revision     = pkg.GitVersion
-	buildDate    = pkg.BuildDate
-	logoutURL    = "#"
+	version               = pkg.Version(false)
+	shortVersion          = pkg.Version(true)
+	revision              = pkg.GitVersion
+	buildDate             = pkg.BuildDate
+	logoutURL             = "#"
+	quarterdeckURL        = ""
+	quarterdeckCSRFCookie = ""
+	quarterdeckCSRFHeader = ""
 )
 
 // Keys for default Scene context items
@@ -55,22 +58,28 @@ type Scene map[string]any
 func New(c *gin.Context) Scene {
 	if c == nil {
 		return Scene{
-			Version:      version,
-			ShortVersion: shortVersion,
-			Revision:     revision,
-			BuildDate:    buildDate,
-			LogoutURL:    logoutURL,
-			SessionData:  &Session{},
+			Version:               version,
+			ShortVersion:          shortVersion,
+			Revision:              revision,
+			BuildDate:             buildDate,
+			LogoutURL:             logoutURL,
+			QuarterdeckURL:        quarterdeckURL,
+			QuarterdeckCSRFCookie: quarterdeckCSRFCookie,
+			QuarterdeckCSRFHeader: quarterdeckCSRFHeader,
+			SessionData:           &Session{},
 		}
 	}
 
 	// Create the basic context
 	context := Scene{
-		Version:      version,
-		ShortVersion: shortVersion,
-		Revision:     revision,
-		BuildDate:    buildDate,
-		LogoutURL:    logoutURL,
+		Version:               version,
+		ShortVersion:          shortVersion,
+		Revision:              revision,
+		BuildDate:             buildDate,
+		LogoutURL:             logoutURL,
+		QuarterdeckURL:        quarterdeckURL,
+		QuarterdeckCSRFCookie: quarterdeckCSRFCookie,
+		QuarterdeckCSRFHeader: quarterdeckCSRFHeader,
 	}
 
 	// Set path from the gin context
@@ -110,18 +119,10 @@ func (s Scene) ForPage(page string) Scene {
 
 // Configures the public Quarterdeck browser origin and CSRF request names.
 func (s Scene) WithQuarterdeck(origin, namespace string) Scene {
-	// HACK: gimlet/csrf has no namespace helper, so we create a throwaway
-	// handler to get the names for now.
-	// TODO: add `csrf.NewNamespace(namespace string) csrf.Namespace` to gimlet then use here.
-	handler, err := csrf.NewTokenHandlerWithNamespace(0, "/", nil, nil, namespace)
-	if err != nil {
-		panic(err)
-	}
-
-	names := handler.(csrf.Namespacer).Namespace()
+	cookie, header := quarterdeckCSRFNames(namespace)
 	s[QuarterdeckURL] = origin
-	s[QuarterdeckCSRFCookie] = names.Cookie
-	s[QuarterdeckCSRFHeader] = names.Header
+	s[QuarterdeckCSRFCookie] = cookie
+	s[QuarterdeckCSRFHeader] = header
 	return s
 }
 
@@ -688,4 +689,19 @@ func (s Scene) TokenCountResult() *api.TokenCountResult {
 
 func Configure(c config.Config) {
 	logoutURL = c.Auth.LogoutURL()
+	quarterdeckURL = c.Auth.QuarterdeckURL
+	quarterdeckCSRFCookie, quarterdeckCSRFHeader = quarterdeckCSRFNames(c.Auth.QuarterdeckCSRFNamespace)
+}
+
+func quarterdeckCSRFNames(namespace string) (string, string) {
+	// HACK: gimlet/csrf has no namespace helper, so we create a throwaway
+	// handler to get the names for now.
+	// TODO: add `csrf.NewNamespace(namespace string) csrf.Namespace` to gimlet then use here.
+	handler, err := csrf.NewTokenHandlerWithNamespace(0, "/", nil, nil, namespace)
+	if err != nil {
+		panic(err)
+	}
+
+	names := handler.(csrf.Namespacer).Namespace()
+	return names.Cookie, names.Header
 }
