@@ -10,19 +10,21 @@ htmx.onLoad((content) => {
 });
 
 function initializeMediaSelection(content) {
-  for (const label of content.querySelectorAll("label.btn-selectable")) {
-    label.addEventListener("click", (event) => {
-      // The checkbox has no id/for pair because create and edit lists can share media IDs.
-      event.preventDefault();
-      const checkbox = label.parentElement.querySelector(".media-checkbox");
-      if (checkbox?.matches(".media-checkbox")) {
-        checkbox.checked = !checkbox.checked;
-        if (label.closest("#editMediaList, #editMediaAttachments")) {
-          moveSelectedEditMedia(checkbox);
-        }
-      }
-    });
-  }
+  if (document.body.dataset.mediaSelectionInitialized) return;
+  document.body.dataset.mediaSelectionInitialized = "true";
+
+  document.body.addEventListener("click", (event) => {
+    const label = event.target.closest("label.btn-selectable");
+    if (!label || !label.closest("#editMediaList, #editMediaAttachments")) return;
+
+    // The checkbox has no id/for pair because create and edit lists can share media IDs.
+    event.preventDefault();
+    const checkbox = label.parentElement.querySelector(".media-checkbox");
+    if (!checkbox) return;
+
+    checkbox.checked = !checkbox.checked;
+    moveSelectedEditMedia(checkbox);
+  });
 }
 
 function moveSelectedEditMedia(checkbox) {

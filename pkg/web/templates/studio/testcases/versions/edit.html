@@ -35,12 +35,14 @@
   <ul id="editMediaAttachments" class="row g-3 list-unstyled">
     {{ range .Attachments }}
     <li class="col-4" data-media-id="{{ .ID }}">
-      <div
-        class="d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
+      <input type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox" checked>
+      <label
+        class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
         data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
         <i class="{{ .ContentType.Icon }}"></i>
         <span class="d-block">{{ truncate .Name 20 }}</span>
-      </div>
+        <span class="check-badge">&#10003;</span>
+      </label>
     </li>
     {{ end }}
   </ul>
