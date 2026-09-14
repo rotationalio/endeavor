@@ -3,8 +3,21 @@ import { initializeMediaTable } from "./datatables.js";
 htmx.onLoad((content) => {
   initializeMediaTable(content);
   initializeMediaDropzone();
+  initializeMediaSelection(content);
   syncSelectedEditMedia();
 });
+
+function initializeMediaSelection(content) {
+  for (const label of content.querySelectorAll("label.btn-selectable")) {
+    label.addEventListener("click", (event) => {
+      event.preventDefault();
+      const checkbox = label.previousElementSibling;
+      if (checkbox?.matches(".media-checkbox")) {
+        checkbox.checked = !checkbox.checked;
+      }
+    });
+  }
+}
 
 
 export function initializeMediaDropzone() {
@@ -72,7 +85,7 @@ export function syncSelectedEditMedia() {
     selectedIDs.add(span.dataset.selectedMediaId);
   }
 
-  for (const input of document.querySelectorAll('#editMediaList input[name="attachments[]"]')) {
+  for (const input of document.querySelectorAll("#editMediaList .media-checkbox")) {
     input.checked = selectedIDs.has(input.value);
   }
 }
