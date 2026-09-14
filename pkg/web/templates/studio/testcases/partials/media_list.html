@@ -2,7 +2,7 @@
 {{ if .Media }}
 <ul class="row g-3 list-unstyled">
   {{ range .Media }}
-  <li class="col-4">
+  <li class="col-4" data-media-id="{{ .ID }}">
     <input type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox">
     <label
       class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"

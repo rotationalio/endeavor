@@ -14,9 +14,29 @@ function initializeMediaSelection(content) {
       const checkbox = label.previousElementSibling;
       if (checkbox?.matches(".media-checkbox")) {
         checkbox.checked = !checkbox.checked;
+        if (label.closest("#editMediaList")) {
+          moveSelectedEditMedia(checkbox);
+        }
       }
     });
   }
+}
+
+function moveSelectedEditMedia(checkbox) {
+  const item = checkbox.closest("[data-media-id]");
+  const target = document.querySelector("#editMediaAttachments");
+  const sourceList = document.querySelector("#editMediaList ul");
+  if (!item || !target || !sourceList) return;
+
+  if (checkbox.checked) {
+    target.querySelector(`[data-media-id="${checkbox.value}"]`)?.remove();
+    item.querySelector("label")?.classList.remove("btn-selectable");
+    target.append(item);
+    return;
+  }
+
+  item.querySelector("label")?.classList.add("btn-selectable");
+  sourceList.append(item);
 }
 
 
@@ -87,5 +107,8 @@ export function syncSelectedEditMedia() {
 
   for (const input of document.querySelectorAll("#editMediaList .media-checkbox")) {
     input.checked = selectedIDs.has(input.value);
+    if (input.checked) {
+      moveSelectedEditMedia(input);
+    }
   }
 }

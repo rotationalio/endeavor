@@ -32,9 +32,9 @@
 <div class="mb-4">
   <h6 class="fw-semibold mb-2">Media Attachments</h6>
   <p class="text-muted">The media files associated with this test case version.</p>
-  <ul class="row g-3 list-unstyled">
+  <ul id="editMediaAttachments" class="row g-3 list-unstyled">
     {{ range .Attachments }}
-    <li class="col-4">
+    <li class="col-4" data-media-id="{{ .ID }}">
       <div
         class="d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
         data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
