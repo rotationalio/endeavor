@@ -29,22 +29,24 @@
     <span data-selected-media-id="{{ .ID }}"></span>
   {{ end }}
 </div>
-<div class="mb-4">
-  <h6 class="fw-semibold mb-2">Media Attachments</h6>
-  <p class="text-muted">The media files associated with this test case version.</p>
-  <ul id="editMediaAttachments" class="row g-3 list-unstyled">
-    {{ range .Attachments }}
-    <li class="col-4" data-media-id="{{ .ID }}">
-      <input type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox" checked>
-      <label
-        class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
-        data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
-        <i class="{{ .ContentType.Icon }}"></i>
-        <span class="d-block">{{ truncate .Name 20 }}</span>
-        <span class="check-badge">&#10003;</span>
-      </label>
-    </li>
-    {{ end }}
-  </ul>
-</div>
+{{ if .Attachments }}
+  <div class="mb-4">
+    <h6 class="fw-semibold mb-2">Media Attachments</h6>
+    <p class="text-muted">The media files associated with this test case version.</p>
+    <ul id="editMediaAttachments" class="row g-3 list-unstyled">
+      {{ range .Attachments }}
+      <li class="col-4" data-media-id="{{ .ID }}">
+        <input type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox" checked>
+        <label
+          class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
+          data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
+          <i class="{{ .ContentType.Icon }}"></i>
+          <span class="d-block">{{ truncate .Name 20 }}</span>
+          <span class="check-badge">&#10003;</span>
+        </label>
+      </li>
+      {{ end }}
+    </ul>
+  </div>
+{{ end }}
 {{ end }}

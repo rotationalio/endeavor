@@ -27,13 +27,17 @@ function initializeMediaSelection(content) {
   });
 }
 
-function moveSelectedEditMedia(checkbox) {
+function moveSelectedEditMedia(checkbox, moveToAttachments = false) {
   const item = checkbox.closest("[data-media-id]");
   const target = document.querySelector("#editMediaAttachments");
   const sourceList = document.querySelector("#editMediaList ul");
   if (!item || !target || !sourceList) return;
 
   if (checkbox.checked) {
+    // Newly selected files remain in the picker until the edit form is saved.
+    // Existing attachments are explicitly moved here during initialization.
+    if (!moveToAttachments) return;
+
     // Remove the server-rendered copy before moving the picker item into attachments.
     target.querySelector(`[data-media-id="${checkbox.value}"]`)?.remove();
     // Keep the checked input in the form, but place it after the label so the
@@ -122,7 +126,7 @@ export function syncSelectedEditMedia() {
   for (const input of document.querySelectorAll("#editMediaList .media-checkbox")) {
     input.checked = selectedIDs.has(input.value);
     if (input.checked) {
-      moveSelectedEditMedia(input);
+      moveSelectedEditMedia(input, true);
     }
   }
 }
