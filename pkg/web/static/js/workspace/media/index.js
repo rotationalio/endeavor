@@ -5,8 +5,7 @@ htmx.onLoad((content) => {
   initializeMediaDropzone();
   // Media lists are loaded with HTMX, so bind selection behavior after each swap.
   initializeMediaSelection(content);
-  // Restore existing version attachments after the media list is rendered.
-  syncSelectedEditMedia();
+  filterAttachedMedia();
 });
 
 function initializeMediaSelection(content) {
@@ -23,34 +22,34 @@ function initializeMediaSelection(content) {
     if (!checkbox) return;
 
     checkbox.checked = !checkbox.checked;
-    moveSelectedEditMedia(checkbox);
+    updateAttachmentState(checkbox);
   });
 }
 
-function moveSelectedEditMedia(checkbox, moveToAttachments = false) {
+function updateAttachmentState(checkbox) {
   const item = checkbox.closest("[data-media-id]");
-  const target = document.querySelector("#editMediaAttachments");
-  const sourceList = document.querySelector("#editMediaList ul");
-  if (!item || !target || !sourceList) return;
+  if (!item?.classList.contains("media-attachment")) return;
 
-  if (checkbox.checked) {
-    // Newly selected files remain in the picker until the edit form is saved.
-    // Existing attachments are explicitly moved here during initialization.
-    if (!moveToAttachments) return;
+  const deleted = !checkbox.checked;
+  const badge = item.querySelector(".check-badge");
 
-    // Remove the server-rendered copy before moving the picker item into attachments.
-    target.querySelector(`[data-media-id="${checkbox.value}"]`)?.remove();
-    // Keep the checked input in the form, but place it after the label so the
-    // checked-state CSS does not make an attachment appear selected.
-    item.append(checkbox);
-    target.append(item);
-    return;
+  item.classList.toggle("media-attachment-selected", !deleted);
+  item.classList.toggle("media-attachment-deleted", deleted);
+  if (badge) badge.textContent = deleted ? "X" : "✓";
+}
+
+function filterAttachedMedia() {
+  const attachedIDs = new Set(
+    [...document.querySelectorAll("[data-selected-media-id]")].map(
+      (media) => media.dataset.selectedMediaId,
+    ),
+  );
+
+  for (const item of document.querySelectorAll("#editMediaList [data-media-id]")) {
+    if (attachedIDs.has(item.dataset.mediaId)) {
+      item.remove();
+    }
   }
-
-  // Restore the original picker structure so its hover and selected styles work.
-  item.prepend(checkbox);
-  item.querySelector("label")?.classList.add("btn-selectable");
-  sourceList.append(item);
 }
 
 
@@ -111,22 +110,5 @@ function showSelectedFile(file) {
   // Update each active dropzone because create and edit forms can coexist.
   for (const filename of filenames) {
     filename.textContent = file.name;
-  }
-}
-
-export function syncSelectedEditMedia() {
-  const selectedIDs = new Set();
-
-  // Existing attachments are exposed by the version editor as data attributes.
-  for (const span of document.querySelectorAll('[data-selected-media-id]')) {
-    selectedIDs.add(span.dataset.selectedMediaId);
-  }
-
-  // Check existing attachments and move them into the edit attachment list.
-  for (const input of document.querySelectorAll("#editMediaList .media-checkbox")) {
-    input.checked = selectedIDs.has(input.value);
-    if (input.checked) {
-      moveSelectedEditMedia(input, true);
-    }
   }
 }
