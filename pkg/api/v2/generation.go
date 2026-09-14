@@ -4,6 +4,7 @@ package api
 
 import (
 	"net/url"
+	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
@@ -45,6 +46,13 @@ type Generation struct {
 	APICost        *float64          `json:"api_cost,omitempty"`
 	EnergyCost     *float64          `json:"energy_cost,omitempty"`
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
+}
+
+// TestCaseConvertRequest is the request body for converting a resource to a test case.
+type TestCaseConvertRequest struct {
+	FromInput bool      `json:"from_input,omitempty"`
+	TaskID    ulid.ULID `json:"task_id,omitzero"`
+	Name      string    `json:"name,omitempty"`
 }
 
 // GenerationList is the paginated list response for generations.
@@ -161,6 +169,19 @@ func (g *Generation) URL(deleted bool) string {
 	default:
 		return "#undef"
 	}
+}
+
+func (t *TestCaseConvertRequest) Normalize() {
+	t.Name = strings.TrimSpace(t.Name)
+}
+
+func (t *TestCaseConvertRequest) Validate() (err error) {
+	t.Normalize()
+	if t.TaskID.IsZero() {
+		err = errors.ValidationError(err, errors.MissingField("task_id"))
+	}
+
+	return err
 }
 
 //=============================================================================

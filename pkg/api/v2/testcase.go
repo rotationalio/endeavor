@@ -244,6 +244,48 @@ func (t *TestCaseVersion) ContextString() (_ string, err error) {
 // TestCaseForm Methods
 //============================================================================
 
+func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
+	if g == nil {
+		return nil
+	}
+
+	out := &TestCaseForm{}
+
+	if g.Title.Valid {
+		out.Title = g.Title.String
+	}
+
+	if fromInput {
+		if g.Context.Valid {
+			// TODO: Set the context type correctly rather than assuming
+			// application/json.
+			out.ContextJSON = NestedJSON(g.Context.JSONB)
+			out.ContextType = media.ApplicationJSON
+		}
+
+		if g.InputModality.Valid {
+			out.InputModality = g.InputModality.Modality
+		}
+	} else {
+		if g.OutputText.Valid {
+			// TODO: Set the context type correctly rather than assuming
+			// text/plain.
+			out.Context = g.OutputText.String
+			out.ContextType = media.TextPlain
+		}
+
+		if g.OutputModality.Valid {
+			out.InputModality = g.OutputModality.Modality
+		}
+
+		for _, attachment := range g.Attachments {
+			out.Attachments = append(out.Attachments, attachment.ID)
+		}
+	}
+
+	return out
+}
+
 func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
 	if t == nil {
 		return nil, nil, nil
@@ -286,6 +328,10 @@ func (t *TestCaseForm) Normalize() {
 }
 
 func (t *TestCaseForm) encodeContext() (data json.RawMessage, err error) {
+	if !t.ContextJSON.IsZero() {
+		return json.RawMessage(t.ContextJSON), nil
+	}
+
 	if t.ContextType.IsApplication() {
 		if !json.Valid([]byte(t.Context)) {
 			return nil, errors.New("expected a valid JSON object")
