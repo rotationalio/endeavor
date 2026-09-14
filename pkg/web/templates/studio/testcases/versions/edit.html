@@ -36,7 +36,9 @@
     <ul id="editMediaAttachments" class="row g-3 list-unstyled">
       {{ range .Attachments }}
       <li class="col-4 media-attachment media-attachment-selected" data-media-id="{{ .ID }}">
+        <input id="media-attachment-{{ .ID }}" type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox" checked>
         <label
+          for="media-attachment-{{ .ID }}"
           class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
           data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
           <i class="{{ .ContentType.Icon }}"></i>
@@ -45,7 +47,6 @@
             <i class="far fa-fw fa-trash-alt" aria-hidden="true"></i>
           </span>
         </label>
-        <input type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox" checked>
       </li>
       {{ end }}
     </ul>
