@@ -43,6 +43,15 @@
         {{ else }}
         <p class="text-muted">No prompts added yet.</p>
         {{ end }}
+
+        <div class="mt-4">
+          <h4 class="mb-3">Attachments</h4>
+          {{ if .Attachments }}
+          {{ template "attachment-list" .Attachments }}
+          {{ else }}
+          <p class="text-muted mb-0">No attachments included.</p>
+          {{ end }}
+        </div>
       </div>
     </div>
   </div>
