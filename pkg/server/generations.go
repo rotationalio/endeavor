@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -205,6 +206,10 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		if tc, tv, err = form.Models(); err != nil {
 			return err
 		}
+
+		// For generated test cases, store the prompt and model info
+		tc.Prompt = fields.NullJSONB(generation.Prompt)
+		tc.GeneratedBy = fields.NullJSONB(generation.Model)
 
 		if _, err = tx.CreateTestCase(tc); err != nil {
 			return err
