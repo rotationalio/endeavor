@@ -20,12 +20,12 @@ func MimeTypeOptions() []Type {
 		/* ApplicationPDF,
 		ApplicationXML,
 		ApplicationYAML, */
-		/* 		AudioMP4,
-		   		ImageHEIC,
-		   		ImageJPEG,
-		   		ImagePNG,
-		   		ImageTIFF,
-		   		MultipartFormData, */
+		/* 		AudioMP4, */
+		ImageHEIC,
+		ImageJPEG,
+		ImagePNG,
+		ImageTIFF,
+		/* MultipartFormData, */
 		/* TextCalendar,
 		TextCSV,
 		TextHTML, */

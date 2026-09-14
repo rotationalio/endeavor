@@ -4,6 +4,13 @@
 
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 
+// Initialize GLightBox to display media.
+const lightbox = GLightbox({ selector: ".glightbox" });
+
+htmx.onLoad(() => {
+  lightbox.reload();
+})
+
 function toggleOutput() {
   const richOutput = document.getElementById("outputRich");
   const rawOutput = document.getElementById("outputRaw");
