@@ -11,10 +11,10 @@ function initializeMediaSelection(content) {
   for (const label of content.querySelectorAll("label.btn-selectable")) {
     label.addEventListener("click", (event) => {
       event.preventDefault();
-      const checkbox = label.previousElementSibling;
+      const checkbox = label.parentElement.querySelector(".media-checkbox");
       if (checkbox?.matches(".media-checkbox")) {
         checkbox.checked = !checkbox.checked;
-        if (label.closest("#editMediaList")) {
+        if (label.closest("#editMediaList, #editMediaAttachments")) {
           moveSelectedEditMedia(checkbox);
         }
       }
@@ -30,11 +30,12 @@ function moveSelectedEditMedia(checkbox) {
 
   if (checkbox.checked) {
     target.querySelector(`[data-media-id="${checkbox.value}"]`)?.remove();
-    item.querySelector("label")?.classList.remove("btn-selectable");
+    item.append(checkbox);
     target.append(item);
     return;
   }
 
+  item.prepend(checkbox);
   item.querySelector("label")?.classList.add("btn-selectable");
   sourceList.append(item);
 }
