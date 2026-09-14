@@ -515,10 +515,19 @@ textarea {
     text-decoration: line-through;
 }
 
+.media-attachment-selected .check-badge,
 .media-attachment-deleted .check-badge {
-    background: var(--bs-danger);
     opacity: 1;
     transform: scale(1);
+}
+
+.media-attachment-selected .check-badge {
+    background: var(--bs-danger);
+    color: var(--bs-white);
+}
+
+.media-attachment-deleted .check-badge {
+    background: var(--bs-secondary);
 }
 
 .attachment-media {

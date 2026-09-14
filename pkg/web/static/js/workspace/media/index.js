@@ -35,7 +35,11 @@ function updateAttachmentState(checkbox) {
 
   item.classList.toggle("media-attachment-selected", !deleted);
   item.classList.toggle("media-attachment-deleted", deleted);
-  if (badge) badge.textContent = deleted ? "X" : "✓";
+  if (badge) {
+    badge.innerHTML = deleted
+      ? '<i class="fas fa-fw fa-undo" aria-hidden="true"></i>'
+      : '<i class="far fa-fw fa-trash-alt" aria-hidden="true"></i>';
+  }
 }
 
 function filterAttachedMedia() {
