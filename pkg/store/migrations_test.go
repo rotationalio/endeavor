@@ -28,6 +28,7 @@ var expectedSQLiteMigrations = []expectedMigration{
 	{8, "migrations/0008_capability_usage.sql", "Capability Usage"},
 	{9, "migrations/0009_media_modality.sql", "Media Modality"},
 	{10, "migrations/0010_model_capabilities.sql", "Model Capabilities"},
+	{11, "migrations/0011_test_case_prompts.sql", "Test Case Prompts"},
 }
 
 var expectedPostgresMigrations = []expectedMigration{
@@ -41,6 +42,7 @@ var expectedPostgresMigrations = []expectedMigration{
 	{8, "migrations/0008_capability_usage.sql", "Capability Usage"},
 	{9, "migrations/0009_media_modality.sql", "Media Modality"},
 	{10, "migrations/0010_model_capabilities.sql", "Model Capabilities"},
+	{11, "migrations/0011_test_case_prompts.sql", "Test Case Prompts"},
 }
 
 type migrationSuite struct {
