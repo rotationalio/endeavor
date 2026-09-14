@@ -31,7 +31,6 @@ type Generation struct {
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`
 	Prompt         []*Message        `json:"prompt,omitzero"`
-	Attachments    []*Media          `json:"attachments,omitempty"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	OutputText     string            `json:"output_text,omitzero"`
@@ -46,6 +45,10 @@ type Generation struct {
 	APICost        *float64          `json:"api_cost,omitempty"`
 	EnergyCost     *float64          `json:"energy_cost,omitempty"`
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
+
+	// Associations
+	Attachments []*Media    `json:"attachments,omitempty"`
+	Examples    []*TestCase `json:"examples,omitempty"`
 }
 
 // TestCaseConvertRequest is the request body for converting a resource to a test case.
@@ -101,6 +104,10 @@ func NewGeneration(g *models.Generation) *Generation {
 	}
 
 	out.Prompt, _ = UnmarshalMessages(g.Prompt)
+
+	for _, example := range g.Examples {
+		out.Examples = append(out.Examples, NewTestCase(example))
+	}
 
 	return out
 }
@@ -169,6 +176,18 @@ func (g *Generation) URL(deleted bool) string {
 	default:
 		return "#undef"
 	}
+}
+
+// ExampleOf returns the test case that this generation is an example of. Generations
+// can be golden examples for multiple test cases, but this helper returns the first
+// one for consistency with the frontend.
+func (g *Generation) ExampleOf() *TestCase {
+	for _, example := range g.Examples {
+		if !example.GoldenExample.IsZero() {
+			return example
+		}
+	}
+	return nil
 }
 
 func (t *TestCaseConvertRequest) Normalize() {

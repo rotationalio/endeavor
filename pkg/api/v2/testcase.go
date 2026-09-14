@@ -175,6 +175,14 @@ func (t *TestCase) VersionURL(version any) string {
 	}
 }
 
+// Return the URL of the golden example for this test case.
+func (t *TestCase) GoldenExampleURL() string {
+	if !t.GoldenExample.IsZero() {
+		return "/v2/generations/" + t.GoldenExample.String()
+	}
+	return "#undef"
+}
+
 //============================================================================
 // TestCaseVersion Methods
 //============================================================================
