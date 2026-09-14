@@ -3,8 +3,8 @@
 <ul class="row g-3 list-unstyled">
   {{ range .Media }}
   <li class="col-4" data-media-id="{{ .ID }}">
-    <input type="checkbox" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox">
-    <label
+    <input type="checkbox" id="media-{{ .ID }}" name="attachments[]" value="{{ .ID }}" class="btn-check media-checkbox">
+    <label for="media-{{ .ID }}"
       class="btn-selectable d-flex flex-column align-items-center justify-content-center gap-2 w-100 border rounded-3 p-2 text-center"
       data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Name }}">
       <i class="{{ .ContentType.Icon }}"></i>
