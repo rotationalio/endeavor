@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/images"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -143,17 +144,51 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 }
 
 // RetrieveMedia returns the metadata for a single media object by ID.
-func (s *Server) RetrieveMedia(htmlName string) HandlerFunc {
+func (s *Server) RetrieveMedia(htmlName string, delete bool) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err   error
-			id    ulid.ULID
-			media *models.Media
-			out   *api.Media
+			err        error
+			id         ulid.ULID
+			media      *models.Media
+			out        *api.Media
+			references []resource.Reference
 		)
 
 		if id, herr = ParseULID(c, "id"); herr != nil {
 			return herr
+		}
+
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+			if media, err = tx.RetrieveMedia(id); err != nil {
+				return err
+			}
+
+			// Include test cases for delete modals
+			if delete {
+				query := filter.Where("media_id", filter.Eq, id)
+
+				var cursor tidal.Cursor[*models.TestCaseAttachment]
+				if cursor, err = tx.ListTestCaseAttachments(query); err != nil {
+					return err
+				}
+				defer cursor.Close()
+
+				for cursor.Next() {
+					var attachment *models.TestCaseAttachment
+					if attachment, err = cursor.Model(); err != nil {
+						return err
+					}
+
+					references = append(references, resource.Reference{
+						Resource: resource.TestCaseVersion,
+						ID:       attachment.TestCaseVersionID,
+					})
+				}
+			}
+
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Media)
 		}
 
 		if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
@@ -165,7 +200,7 @@ func (s *Server) RetrieveMedia(htmlName string) HandlerFunc {
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(resource.Media, out.Name, out.URL()).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Media, out.Name, out.URL(), references...).WithAPIData(out),
 		})
 		return nil
 	}
@@ -350,8 +385,14 @@ func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusInternalServerError, err, "could not check media checksum usage")
 	}
 	if count == 0 {
-		if err = s.blobs.Delete(ctx, media.URI); err != nil {
+		if err = s.blobs.Delete(ctx, media.URI); err != nil && !errors.Is(err, errors.ErrBlobNotFound) {
 			return api.Error(http.StatusInternalServerError, err, "could not delete media file")
+		}
+
+		if media.ThumbsURI.Valid {
+			if err = s.blobs.Delete(ctx, media.ThumbsURI.String); err != nil && !errors.Is(err, errors.ErrBlobNotFound) {
+				return api.Error(http.StatusInternalServerError, err, "could not delete media file")
+			}
 		}
 	}
 

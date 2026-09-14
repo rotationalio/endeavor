@@ -1,16 +1,19 @@
 {{ define "attachment-image" }}
 <div class="attachment-card card text-center p-2 border rounded h-100 d-flex flex-column">
-  <div id="thumbnail-img-{{ .ID }}" class="attachment-media mb-3 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto placeholder-glow" 
-    hx-get="/v2/media/{{.ID}}/thumbnail"
-    hx-trigger="revealed">
-    <span class="placeholder w-100 h-100"></span>
-  </div>
+  <a href="{{ .DownloadURL }}" class="glightbox" data-type="image">
+    <div id="thumbnail-img-{{ .ID }}"
+      class="attachment-media mb-3 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto placeholder-glow"
+      hx-get="/v2/media/{{.ID}}/thumbnail" hx-trigger="revealed">
+      <span class="placeholder w-100 h-100"></span>
+    </div>
+  </a>
   <div class="mb-3">
     <span class="d-block text-truncate">{{ .Name }}</span>
     <span class="d-block text-muted small">{{ formatFileSize .FileSize }}</span>
   </div>
-  <a href="{{ .DownloadURL }}" class="btn btn-sm btn-secondary align-self-center" download data-bs-toggle="tooltip" data-bs-placement="top" title="Download">
-    <i class="fas fa-fw fa-download"></i> 
+  <a href="{{ .DownloadURL }}" class="btn btn-sm btn-secondary align-self-center" download data-bs-toggle="tooltip"
+    data-bs-placement="top" title="Download">
+    <i class="fas fa-fw fa-download"></i>
     <span class="visually-hidden">Download</span>
   </a>
 </div>
