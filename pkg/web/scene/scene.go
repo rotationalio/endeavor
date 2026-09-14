@@ -44,6 +44,7 @@ const (
 	Resource        = "Resource"
 	Name            = "Name"
 	ResourceURL     = "ResourceURL"
+	References      = "References"
 )
 
 type Scene map[string]any
@@ -107,10 +108,11 @@ func (s Scene) ForPage(page string) Scene {
 // WithResource sets the type of object and the name, usually for generic modals like
 // the delete modal where there is just a confirmation message. Note that the resource
 // should implement a URL() method to return the URL of the object.
-func (s Scene) WithResource(resource resource.Resource, name, url string) Scene {
+func (s Scene) WithResource(resource resource.Resource, name, url string, references ...resource.Reference) Scene {
 	s[Resource] = resource
 	s[Name] = name
 	s[ResourceURL] = url
+	s[References] = references
 	return s
 }
 
