@@ -32,7 +32,8 @@
                 {{ end }}
                 <span class="text-uppercase fs-5 fw-bold text-muted">{{ $prompt.Role }}</span>
               </div>
-              <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button" title="Copy Prompt" data-bs-toggle="tooltip" data-bs-placement="bottom">
+              <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button" title="Copy Prompt"
+                data-bs-toggle="tooltip" data-bs-placement="bottom">
                 <i class="copy-prompt-icon fas fa-fw fa-copy"></i>
               </button>
             </div>
@@ -43,6 +44,18 @@
         {{ else }}
         <p class="text-muted">No prompts added yet.</p>
         {{ end }}
+
+        {{/* TODO: Display input attachments */}}
+        {{/*
+        <div class="mt-4">
+          <h4 class="mb-3">Attachments</h4>
+          {{ /* TODO: Display input attachments }}
+          {{ if .Attachments }}
+          {{ template "attachment-list" .Attachments }}
+          <p class="text-muted mb-0">No attachments included.</p>
+          {{ end }}
+        </div>
+        */}}
       </div>
     </div>
   </div>
