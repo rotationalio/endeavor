@@ -29,22 +29,29 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+const (
+	testcasesListTemplate   = "studio/testcases/partials/list.html"
+	testcasesGoldenTemplate = "studio/testcases/forms/golden_example.html"
+)
+
 // List test cases implements the global list testcases endpoint that can be filtered
 // by agent ID, task ID, and experiment ID using query parameters.
-func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// List the test cases.
-	var out *api.TestCaseList
-	if out, herr = s.listTestCases(ctx, c, nil); herr != nil {
-		return herr
-	}
+func (s *Server) ListTestCases(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		// List the test cases.
+		var out *api.TestCaseList
+		if out, herr = s.listTestCases(ctx, c, nil); herr != nil {
+			return herr
+		}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+		return nil
+	}
 }
 
 // List test cases specifically for an agent (no other filters are allowed).
