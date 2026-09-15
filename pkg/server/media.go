@@ -51,7 +51,6 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 			media         []*models.Media
 			out           *api.MediaList
 			queryFilter   *filter.Filter
-			selectedMedia map[string]bool
 		)
 
 		// Parse URL parameters from the input request.
@@ -80,7 +79,7 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		// the media available for selection. Keep this filtering specific to
 		// that partial so the general media list remains unchanged.
 		if htmlName == mediaTestCasesTemplate {
-			selectedMedia = make(map[string]bool)
+			selectedMedia := make(map[string]bool)
 			if testcaseID, parseErr := ulid.Parse(c.Query("test_case_id")); parseErr == nil && !testcaseID.IsZero() {
 				var version *models.TestCaseVersion
 				if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {

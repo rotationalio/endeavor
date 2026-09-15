@@ -7,6 +7,8 @@ htmx.onLoad((content) => {
   initializeMediaSelection(content);
 });
 
+// Media lists are replaced by HTMX, so use one delegated listener to handle
+// selection for both existing and newly loaded media items.
 function initializeMediaSelection(content) {
   if (document.body.dataset.mediaSelectionInitialized) return;
   document.body.dataset.mediaSelectionInitialized = "true";
@@ -25,6 +27,8 @@ function initializeMediaSelection(content) {
   });
 }
 
+// Track whether an existing attachment should be retained or removed when the
+// test case form is submitted.
 function updateAttachmentState(checkbox) {
   // This state only applies to attachments already associated with the
   // test-case version. Files in the available-media list are unaffected.
