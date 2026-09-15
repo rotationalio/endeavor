@@ -17,9 +17,40 @@
          hx-trigger="load"
          hx-swap="innerHTML">
     </div>
-    <div class="d-flex justify-content-end">
-      <button type="submit" class="btn btn-primary">Save</button>
+    <div class="mb-4">
+      <h6 class="fw-semibold mb-2">Media Files</h6>
+      <p class="text-muted fs-5">Select media files to add to this test case.</p>
+      <div id="editMediaList" class="mb-4" hx-get="/v2/media/testcases?test_case_id={{ .ID }}" hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
     </div>
   </form>
+
+  <div class="mb-4">
+    <form id="editUploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
+      hx-disabled-elt="#editUploadMediaButton">
+      <div class="mb-4">
+        <input type="file" id="editFile" name="file" class="d-none media-file"
+          accept="image/*,audio/*,application/pdf,.pdf,text/plain,.txt,text/markdown,.md">
+        <!-- Dropzone -->
+        <label for="editFile" class="w-100 mb-0">
+          <div id="editDropzone" class="file-dropzone media-dropzone text-center p-4 rounded">
+            <!-- Icon -->
+            <div class="mb-3 text-muted">
+              <i class="align-middle fas fa-fw fa-upload fs-3"></i>
+            </div>
+            <p class="fw-semibold">Drag and drop a file here or click to select a file from your device</p>
+            <p id="edit-dropzone-filename" class="mb-0 media-dropzone-text">Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio
+              (.mp3, .wav), Document (.md, .pdf, .txt)</p>
+          </div>
+        </label>
+      </div>
+      <div class="d-flex justify-content-end">
+        <button id="editUploadMediaButton" type="submit" class="btn btn-secondary">Upload Media</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="d-flex justify-content-end">
+    <button type="submit" class="btn btn-primary" form="editTestCaseForm">Save</button>
+  </div>
 </div>
 {{ end }}
