@@ -79,6 +79,11 @@ type TestCaseForm struct {
 	ExperimentID ulid.ULID `json:"experiment_id,omitzero"` // optional experiment ID to associate with the test case (only on create)
 }
 
+// GoldenExampleRequest is the request body for setting a generation as a golden example.
+type GoldenExampleRequest struct {
+	GenerationID ulid.ULID `json:"generation_id,omitzero"`
+}
+
 type TestCaseList struct {
 	Page      *paging.Page `json:"page"`
 	TestCases []*TestCase  `json:"testcases"`
@@ -173,6 +178,14 @@ func (t *TestCase) VersionURL(version any) string {
 	default:
 		return "#undef"
 	}
+}
+
+// Return the URL of the golden example for this test case.
+func (t *TestCase) GoldenExampleURL() string {
+	if !t.GoldenExample.IsZero() {
+		return "/v2/generations/" + t.GoldenExample.String()
+	}
+	return "#undef"
 }
 
 //============================================================================
