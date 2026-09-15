@@ -40,6 +40,31 @@ func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, erro
 	return crud.Generations.Create(tx.Tx, generation)
 }
 
+// Helper to retrieve associated media for a generation.
+func (tx *Txn) retrieveGenerationMedia(generationID ulid.ULID, isOutput bool) (out []*models.Media, err error) {
+	var query *filter.Filter
+	if isOutput {
+		query = filter.New().Where("gm.is_output", filter.Eq, true)
+	} else {
+		query = filter.New().Where("gm.is_output", filter.Eq, false)
+	}
+
+	var cursor tidal.Cursor[*models.Media]
+	if cursor, err = tx.ListMediaForGeneration(generationID, query); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	for cursor.Next() {
+		var media *models.Media
+		if media, err = cursor.Model(); err != nil {
+			return nil, err
+		}
+		out = append(out, media)
+	}
+	return out, nil
+}
+
 func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, err error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.RetrieveGeneration(id)
@@ -49,31 +74,25 @@ func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, 
 		return nil, err
 	}
 
-	// Retrieve attachments
-	var mediaCursor tidal.Cursor[*models.Media]
-	if mediaCursor, err = tx.ListMediaForGeneration(id, filter.New()); err != nil {
+	// Retrieve media attachments
+	if generation.InputAttachments, err = tx.retrieveGenerationMedia(id, false); err != nil {
 		return nil, err
 	}
 
-	for mediaCursor.Next() {
-		var media *models.Media
-		if media, err = mediaCursor.Model(); err != nil {
-			return nil, err
-		}
-		generation.Attachments = append(generation.Attachments, media)
+	if generation.OutputAttachments, err = tx.retrieveGenerationMedia(id, true); err != nil {
+		return nil, err
 	}
-	mediaCursor.CloseRows()
 
 	// Retrieve test cases that this generation is an example of
-	var testCasesCursor tidal.Cursor[*models.TestCase]
-	if testCasesCursor, err = tx.ListTestCases(filter.New().Where("golden_example", filter.Eq, generation.ID)); err != nil {
+	var cursor tidal.Cursor[*models.TestCase]
+	if cursor, err = tx.ListTestCases(filter.New().Where("golden_example", filter.Eq, generation.ID)); err != nil {
 		return nil, err
 	}
-	defer testCasesCursor.CloseRows()
+	defer cursor.CloseRows()
 
-	for testCasesCursor.Next() {
+	for cursor.Next() {
 		var testCase *models.TestCase
-		if testCase, err = testCasesCursor.Model(); err != nil {
+		if testCase, err = cursor.Model(); err != nil {
 			return nil, err
 		}
 		generation.Examples = append(generation.Examples, testCase)
