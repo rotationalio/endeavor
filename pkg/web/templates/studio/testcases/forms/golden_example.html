@@ -1,0 +1,16 @@
+{{ with .TestCaseList }}
+<form id="goldenExampleForm" hx-put="/v2/testcases/golden">
+  <div class="mb-4">
+    <label for="goldenExampleSelect" class="form-label fw-semibold">Test Case</label>
+    <select id="goldenExampleSelect" class="form-select select2" name="testcase_id" data-placeholder="Select a test case">
+      <option></option>
+      {{ range .TestCases }}
+      <option value="{{ .ID }}">{{ .Title }}</option>
+      {{ end }}
+    </select>
+  </div>
+  <div class="mb-2 d-flex justify-content-end">
+    <button type="submit" class="btn btn-primary">Set Golden Example</button>
+  </div>
+</form>
+{{ end }}

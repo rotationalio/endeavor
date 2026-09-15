@@ -622,6 +622,10 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 		}
 	}
 
+	if session := scene.GetSession(c); session != nil {
+		out["AgentID"] = session.AgentID
+	}
+
 	c.HTML(http.StatusOK, "studio/generations/detail.html", out)
 }
 
