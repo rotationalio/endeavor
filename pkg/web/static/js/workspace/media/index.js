@@ -8,7 +8,6 @@ htmx.onLoad((content) => {
 });
 
 function initializeMediaSelection(content) {
-  removeAttachedMediaFromList();
   if (document.body.dataset.mediaSelectionInitialized) return;
   document.body.dataset.mediaSelectionInitialized = "true";
 
@@ -24,22 +23,6 @@ function initializeMediaSelection(content) {
     checkbox.checked = !checkbox.checked;
     updateAttachmentState(checkbox);
   });
-}
-
-function removeAttachedMediaFromList() {
-  // Keep files already attached to the test-case version out of the
-  // selectable media list to avoid showing the same file twice.
-  const attachedIDs = new Set(
-    [...document.querySelectorAll("#editMediaAttachments [data-media-id]")].map(
-      (media) => media.dataset.mediaId,
-    ),
-  );
-
-  for (const item of document.querySelectorAll("#editMediaList [data-media-id]")) {
-    if (attachedIDs.has(item.dataset.mediaId)) {
-      item.remove();
-    }
-  }
 }
 
 function updateAttachmentState(checkbox) {
