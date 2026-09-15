@@ -291,7 +291,9 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 			out.InputModality = g.OutputModality.Modality
 		}
 
-		for _, attachment := range g.Attachments {
+		// If the test case is being created from the generation output, the
+		// attachments are used as the test case input.
+		for _, attachment := range g.OutputAttachments {
 			out.Attachments = append(out.Attachments, attachment.ID)
 		}
 	}

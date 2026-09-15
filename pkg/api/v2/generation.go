@@ -47,8 +47,9 @@ type Generation struct {
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 
 	// Associations
-	Attachments []*Media    `json:"attachments,omitempty"`
-	Examples    []*TestCase `json:"examples,omitempty"`
+	InputAttachments  []*Media    `json:"input_attachments,omitempty"`
+	OutputAttachments []*Media    `json:"output_attachments,omitempty"`
+	Examples          []*TestCase `json:"examples,omitempty"`
 }
 
 // TestCaseConvertRequest is the request body for converting a resource to a test case.
@@ -138,13 +139,13 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 }
 
 // NewAttachments builds a list of attachments for a generation API response.
-func NewAttachments(generation *models.Generation, baseURL *url.URL) []*Media {
-	if generation == nil {
+func NewAttachments(attachments []*models.Media, baseURL *url.URL) []*Media {
+	if attachments == nil {
 		return nil
 	}
 
-	out := make([]*Media, 0, len(generation.Attachments))
-	for _, attachment := range generation.Attachments {
+	out := make([]*Media, 0, len(attachments))
+	for _, attachment := range attachments {
 		out = append(out, NewMedia(attachment, baseURL))
 	}
 
@@ -182,18 +183,6 @@ func (g *Generation) URL(deleted bool) string {
 	default:
 		return "#undef"
 	}
-}
-
-// ExampleOf returns the test case that this generation is an example of. Generations
-// can be golden examples for multiple test cases, but this helper returns the first
-// one for consistency with the frontend.
-func (g *Generation) ExampleOf() *TestCase {
-	for _, example := range g.Examples {
-		if !example.GoldenExample.IsZero() {
-			return example
-		}
-	}
-	return nil
 }
 
 func (t *TestCaseConvertRequest) Normalize() {
