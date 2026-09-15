@@ -44,6 +44,7 @@ type Generation struct {
 	// Attachments may be available on retrieval
 	InputAttachments  []*Media
 	OutputAttachments []*Media
+	Examples          []*TestCase
 }
 
 var _ tidal.Model = (*Generation)(nil)

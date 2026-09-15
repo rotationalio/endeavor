@@ -47,8 +47,9 @@ type Generation struct {
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
 
 	// Associations
-	InputAttachments  []*Media `json:"input_attachments,omitempty"`
-	OutputAttachments []*Media `json:"output_attachments,omitempty"`
+	InputAttachments  []*Media    `json:"input_attachments,omitempty"`
+	OutputAttachments []*Media    `json:"output_attachments,omitempty"`
+	Examples          []*TestCase `json:"examples,omitempty"`
 }
 
 // TestCaseConvertRequest is the request body for converting a resource to a test case.
@@ -58,9 +59,10 @@ type TestCaseConvertRequest struct {
 	Name      string    `json:"name,omitempty"`
 }
 
-// GoldenExampleRequest is the request body for setting a generation as a golden example.
-type GoldenExampleRequest struct {
-	TestCaseID ulid.ULID `json:"test_case_id,omitzero"`
+// SetGoldenExamplesRequest is the request body for setting golden examples for a list
+// of test cases.
+type SetGoldenExamplesRequest struct {
+	TestCaseIDs []ulid.ULID `json:"test_case_ids"`
 }
 
 // GenerationList is the paginated list response for generations.
@@ -109,6 +111,10 @@ func NewGeneration(g *models.Generation) *Generation {
 	}
 
 	out.Prompt, _ = UnmarshalMessages(g.Prompt)
+
+	for _, example := range g.Examples {
+		out.Examples = append(out.Examples, NewTestCase(example))
+	}
 
 	return out
 }
@@ -192,9 +198,11 @@ func (t *TestCaseConvertRequest) Validate() (err error) {
 	return err
 }
 
-func (g *GoldenExampleRequest) Validate() (err error) {
-	if g.TestCaseID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("test_case_id"))
+func (t *SetGoldenExamplesRequest) Validate() (err error) {
+	for _, testCaseID := range t.TestCaseIDs {
+		if testCaseID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("test_case_ids", "test case ID must be a non-zero ULID"))
+		}
 	}
 
 	return err

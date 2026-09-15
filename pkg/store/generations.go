@@ -44,9 +44,9 @@ func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, erro
 func (tx *Txn) retrieveGenerationMedia(generationID ulid.ULID, isOutput bool) (out []*models.Media, err error) {
 	var query *filter.Filter
 	if isOutput {
-		query = filter.Where("gm.is_output", tidal.Is, tidal.True)
+		query = filter.New().Where("gm.is_output", filter.Eq, true)
 	} else {
-		query = filter.Where("gm.is_output", tidal.Is, tidal.False)
+		query = filter.New().Where("gm.is_output", filter.Eq, false)
 	}
 
 	var cursor tidal.Cursor[*models.Media]
@@ -81,6 +81,21 @@ func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, 
 
 	if generation.OutputAttachments, err = tx.retrieveGenerationMedia(id, true); err != nil {
 		return nil, err
+	}
+
+	// Retrieve test cases that this generation is an example of
+	var cursor tidal.Cursor[*models.TestCase]
+	if cursor, err = tx.ListTestCases(filter.New().Where("golden_example", filter.Eq, generation.ID)); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	for cursor.Next() {
+		var testCase *models.TestCase
+		if testCase, err = cursor.Model(); err != nil {
+			return nil, err
+		}
+		generation.Examples = append(generation.Examples, testCase)
 	}
 
 	return generation, nil

@@ -188,6 +188,31 @@ func (s *storeSuite) TestGenerationRetrievePrevNextForRelease() {
 	require.True(t, next.ID.Equals(first.ID))
 }
 
+// Test that golden examples are retrieved for a generation.
+func (s *storeSuite) TestGenerationRetrieveGoldenExample() {
+	ctx := s.Context()
+	t := s.T()
+
+	testCase := suite.NewTestCase()
+	require.NoError(t, s.Store.CreateTestCase(ctx, testCase))
+	require.False(t, testCase.ID.IsZero())
+
+	generation := suite.NewGeneration()
+	generation.Examples = append(generation.Examples, testCase)
+	require.NoError(t, s.Store.CreateGeneration(ctx, generation))
+	require.False(t, generation.ID.IsZero())
+
+	// Update the golden example for the test case.
+	testCase.GoldenExample = ulid.NullULID{ULID: generation.ID, Valid: true}
+	require.NoError(t, s.Store.UpdateTestCase(ctx, testCase))
+
+	generation, err := s.Store.RetrieveGeneration(ctx, generation.ID)
+	require.NoError(t, err)
+	require.NotNil(t, generation)
+	require.Len(t, generation.Examples, 1)
+	require.True(t, generation.Examples[0].ID.Equals(testCase.ID))
+}
+
 // TestGenerationDeleteCascadesScores verifies child score rows are removed when a
 // generation is deleted (ON DELETE CASCADE on scores.generation_id).
 func (s *storeSuite) TestGenerationDeleteCascadesScores() {

@@ -29,22 +29,29 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+const (
+	testcasesListTemplate   = "studio/testcases/partials/list.html"
+	testcasesGoldenTemplate = "studio/testcases/forms/golden_example.html"
+)
+
 // List test cases implements the global list testcases endpoint that can be filtered
 // by agent ID, task ID, and experiment ID using query parameters.
-func (s *Server) ListTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	// List the test cases.
-	var out *api.TestCaseList
-	if out, herr = s.listTestCases(ctx, c, nil); herr != nil {
-		return herr
-	}
+func (s *Server) ListTestCases(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		// List the test cases.
+		var out *api.TestCaseList
+		if out, herr = s.listTestCases(ctx, c, nil); herr != nil {
+			return herr
+		}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/testcases/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+		return nil
+	}
 }
 
 // List test cases specifically for an agent (no other filters are allowed).
@@ -567,6 +574,55 @@ func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	c.JSON(http.StatusOK, api.NewTestCase(tc))
+	return nil
+}
+
+// Mark a generation as a golden example for a test case. A test case can only have one
+// golden example, so this endpoint will overwrite the previous golden example.
+func (s *Server) UpdateGoldenExample(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+		in  *api.GoldenExampleRequest
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	in = &api.GoldenExampleRequest{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse golden example request")
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		// Retrieve the test case for the update.
+		var testCase *models.TestCase
+		if testCase, err = tx.RetrieveTestCase(id); err != nil {
+			return err
+		}
+
+		// Set the golden example for the test case.
+		if in.GenerationID.IsZero() {
+			testCase.GoldenExample = ulid.NullULID{}
+		} else {
+			testCase.GoldenExample = ulid.NullULID{ULID: in.GenerationID, Valid: true}
+		}
+		if err = tx.UpdateTestCase(testCase); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, resource.TestCase)
+		return nil
+	}
+
+	c.Status(http.StatusNoContent)
 	return nil
 }
 

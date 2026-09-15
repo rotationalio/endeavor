@@ -93,7 +93,7 @@ document.body.addEventListener("htmx:confirm", (e) => {
 });
 
 document.body.addEventListener("htmx:configRequest", (e) => {
-  if (e.detail.elt?.id === "uploadMediaButton") {
+  if (e.detail.elt?.id === "uploadMediaButton" || e.detail.elt?.id === "editUploadMediaButton") {
     // Set the name of the upload to the file name
     e.detail.parameters.name = e.detail.elt.files[0].name;
   }
