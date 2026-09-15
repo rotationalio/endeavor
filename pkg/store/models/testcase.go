@@ -23,6 +23,8 @@ type TestCase struct {
 	Title         string
 	Description   sql.NullString
 	GoldenExample ulid.NullULID
+	Prompt        fields.NullJSONB
+	GeneratedBy   fields.NullJSONB
 
 	// Associations may or may not be present, caller should check and verify.
 	Versions []*TestCaseVersion // Will only contain the version ID and version number
@@ -34,11 +36,13 @@ var (
 	_ tidal.Validator = (*TestCase)(nil)
 )
 
-var testCaseFields = [6]string{
+var testCaseFields = [8]string{
 	"id",
 	"title",
 	"description",
 	"golden_example",
+	"prompt",
+	"generated_by",
 	"created",
 	"modified",
 }
@@ -49,6 +53,8 @@ func (t *TestCase) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 		&t.Title,
 		&t.Description,
 		&t.GoldenExample,
+		&t.Prompt,
+		&t.GeneratedBy,
 		&t.Created,
 		&t.Modified,
 	)
@@ -74,6 +80,8 @@ func (t *TestCase) Params(op tidal.Operation) []sql.NamedArg {
 			{Name: "title", Value: t.Title},
 			{Name: "description", Value: t.Description},
 			{Name: "golden_example", Value: t.GoldenExample},
+			{Name: "prompt", Value: t.Prompt},
+			{Name: "generated_by", Value: t.GeneratedBy},
 			{Name: "created", Value: t.Created},
 			{Name: "modified", Value: t.Modified},
 		}
@@ -290,6 +298,12 @@ func (t *TestCase) Compare(other *TestCase) int {
 		return c
 	}
 	if c := CompareNullULID(t.GoldenExample, other.GoldenExample); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(t.Prompt, other.Prompt); c != 0 {
+		return c
+	}
+	if c := CompareNullJSONB(t.GeneratedBy, other.GeneratedBy); c != 0 {
 		return c
 	}
 	if c := t.Created.Compare(other.Created); c != 0 {

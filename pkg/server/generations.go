@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
 
@@ -206,6 +207,10 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 			return err
 		}
 
+		// For generated test cases, store the prompt and model info
+		tc.Prompt = fields.NullJSONB(generation.Prompt)
+		tc.GeneratedBy = fields.NullJSONB(generation.Model)
+
 		if _, err = tx.CreateTestCase(tc); err != nil {
 			return err
 		}
@@ -247,6 +252,41 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 	}
 
 	c.JSON(http.StatusCreated, api.NewTestCase(testCase))
+	return nil
+}
+
+// Mark a generation as a golden example for a test case. A test case can only have one
+// golden example, so this endpoint will overwrite the previous golden example.
+func (s *Server) UpdateGoldenExample(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		id  ulid.ULID
+		in  *api.GoldenExampleRequest
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		// Retrieve the test case for the update.
+		var testCase *models.TestCase
+		if testCase, err = tx.RetrieveTestCase(in.TestCaseID); err != nil {
+			return err
+		}
+
+		// Set the golden example for the test case.
+		testCase.GoldenExample = ulid.NullULID{ULID: id, Valid: true}
+		if err = tx.UpdateTestCase(testCase); err != nil {
+			return err
+		}
+
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	c.Status(http.StatusNoContent)
 	return nil
 }
 
