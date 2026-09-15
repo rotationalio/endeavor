@@ -24,11 +24,6 @@
     {{ template "modalities" .InputModality }}
   </select>
 </div>
-<div class="d-none" aria-hidden="true">
-  {{ range .Attachments }}
-    <span data-selected-media-id="{{ .ID }}"></span>
-  {{ end }}
-</div>
 {{ if .Attachments }}
   <div class="mb-4">
     <h6 class="fw-semibold mb-2">Media Attachments</h6>

@@ -5,10 +5,10 @@ htmx.onLoad((content) => {
   initializeMediaDropzone();
   // Media lists are loaded with HTMX, so bind selection behavior after each swap.
   initializeMediaSelection(content);
-  filterAttachedMedia();
 });
 
 function initializeMediaSelection(content) {
+  removeAttachedMediaFromList();
   if (document.body.dataset.mediaSelectionInitialized) return;
   document.body.dataset.mediaSelectionInitialized = "true";
 
@@ -16,7 +16,7 @@ function initializeMediaSelection(content) {
     const label = event.target.closest("label.btn-selectable");
     if (!label || !label.closest("#editMediaList, #editMediaAttachments")) return;
 
-    // The checkbox has no id/for pair because create and edit lists can share media IDs.
+    // Keep attachment toggling in sync with the visual delete/restore state.
     event.preventDefault();
     const checkbox = label.parentElement.querySelector(".media-checkbox");
     if (!checkbox) return;
@@ -26,26 +26,12 @@ function initializeMediaSelection(content) {
   });
 }
 
-function updateAttachmentState(checkbox) {
-  const item = checkbox.closest("[data-media-id]");
-  if (!item?.classList.contains("media-attachment")) return;
-
-  const deleted = !checkbox.checked;
-  const badge = item.querySelector(".check-badge");
-
-  item.classList.toggle("media-attachment-selected", !deleted);
-  item.classList.toggle("media-attachment-deleted", deleted);
-  if (badge) {
-    badge.innerHTML = deleted
-      ? '<i class="fas fa-fw fa-undo" aria-hidden="true"></i>'
-      : '<i class="far fa-fw fa-trash-alt" aria-hidden="true"></i>';
-  }
-}
-
-function filterAttachedMedia() {
+function removeAttachedMediaFromList() {
+  // Keep files already attached to the test-case version out of the
+  // selectable media list to avoid showing the same file twice.
   const attachedIDs = new Set(
-    [...document.querySelectorAll("[data-selected-media-id]")].map(
-      (media) => media.dataset.selectedMediaId,
+    [...document.querySelectorAll("#editMediaAttachments [data-media-id]")].map(
+      (media) => media.dataset.mediaId,
     ),
   );
 
@@ -56,6 +42,25 @@ function filterAttachedMedia() {
   }
 }
 
+function updateAttachmentState(checkbox) {
+  // This state only applies to attachments already associated with the
+  // test-case version. Files in the available-media list are unaffected.
+  const item = checkbox.closest("[data-media-id]");
+  if (!item?.classList.contains("media-attachment")) return;
+
+  const deleted = !checkbox.checked;
+  const badge = item.querySelector(".check-badge");
+
+  // Preserve the attachment in the form while showing whether it will be
+  // removed or restored when the test case is saved.
+  item.classList.toggle("media-attachment-selected", !deleted);
+  item.classList.toggle("media-attachment-deleted", deleted);
+  if (badge) {
+    badge.innerHTML = deleted
+      ? '<i class="fas fa-fw fa-undo" aria-hidden="true"></i>'
+      : '<i class="far fa-fw fa-trash-alt" aria-hidden="true"></i>';
+  }
+}
 
 export function initializeMediaDropzone() {
   const fileInputs = document.querySelectorAll(".media-file");
