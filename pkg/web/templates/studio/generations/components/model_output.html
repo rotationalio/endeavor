@@ -11,10 +11,6 @@
             </div>
             <div>
             <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
-            <button id="saveAsTestCaseBtn" class="btn btn-sm btn-outline-secondary" type="button"
-              hx-get="/v2/generations/{{ .ID }}/testcase" hx-target="#generationTestCaseModalContent"
-              data-bs-toggle="modal" data-bs-target="#generationTestCaseModal">
-              Save as Test Case</button>
             </div>
           </div>
           <div class="mt-3" id="output">
