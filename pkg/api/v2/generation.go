@@ -31,7 +31,6 @@ type Generation struct {
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`
 	Prompt         []*Message        `json:"prompt,omitzero"`
-	Attachments    []*Media          `json:"attachments,omitempty"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	OutputText     string            `json:"output_text,omitzero"`
@@ -46,6 +45,10 @@ type Generation struct {
 	APICost        *float64          `json:"api_cost,omitempty"`
 	EnergyCost     *float64          `json:"energy_cost,omitempty"`
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
+
+	// Associations
+	InputAttachments  []*Media `json:"input_attachments,omitempty"`
+	OutputAttachments []*Media `json:"output_attachments,omitempty"`
 }
 
 // TestCaseConvertRequest is the request body for converting a resource to a test case.
@@ -130,13 +133,13 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 }
 
 // NewAttachments builds a list of attachments for a generation API response.
-func NewAttachments(generation *models.Generation, baseURL *url.URL) []*Media {
-	if generation == nil {
+func NewAttachments(attachments []*models.Media, baseURL *url.URL) []*Media {
+	if attachments == nil {
 		return nil
 	}
 
-	out := make([]*Media, 0, len(generation.Attachments))
-	for _, attachment := range generation.Attachments {
+	out := make([]*Media, 0, len(attachments))
+	for _, attachment := range attachments {
 		out = append(out, NewMedia(attachment, baseURL))
 	}
 

@@ -21,6 +21,26 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateGeneration(ctx, generation))
 	require.False(s.T(), generation.ID.IsZero())
 
+	inputMedia := suite.NewMedia()
+	require.NoError(s.T(), s.Store.CreateMedia(ctx, inputMedia))
+	require.False(s.T(), inputMedia.ID.IsZero())
+
+	gm := suite.NewGenerationMedia()
+	gm.GenerationID = generation.ID
+	gm.MediaID = inputMedia.ID
+	gm.IsOutput = false
+	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, gm))
+
+	outputMedia := suite.NewMedia()
+	require.NoError(s.T(), s.Store.CreateMedia(ctx, outputMedia))
+	require.False(s.T(), outputMedia.ID.IsZero())
+
+	gm = suite.NewGenerationMedia()
+	gm.GenerationID = generation.ID
+	gm.MediaID = outputMedia.ID
+	gm.IsOutput = true
+	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, gm))
+
 	rows, err := s.Store.ListGenerations(ctx, filter.Where("id", filter.Eq, generation.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
@@ -29,6 +49,12 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	retrieved, err := s.Store.RetrieveGeneration(ctx, generation.ID)
 	require.NoError(s.T(), err)
 	require.True(s.T(), generation.Equal(retrieved))
+
+	// Ensure attachments are retrieved
+	require.Len(s.T(), retrieved.InputAttachments, 1)
+	require.True(s.T(), retrieved.InputAttachments[0].ID.Equals(inputMedia.ID))
+	require.Len(s.T(), retrieved.OutputAttachments, 1)
+	require.True(s.T(), retrieved.OutputAttachments[0].ID.Equals(outputMedia.ID))
 
 	suite.UpdateGeneration(retrieved)
 	require.NoError(s.T(), s.Store.UpdateGeneration(ctx, retrieved))

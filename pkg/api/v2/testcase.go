@@ -278,7 +278,7 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 			out.InputModality = g.OutputModality.Modality
 		}
 
-		for _, attachment := range g.Attachments {
+		for _, attachment := range g.OutputAttachments {
 			out.Attachments = append(out.Attachments, attachment.ID)
 		}
 	}

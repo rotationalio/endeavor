@@ -42,7 +42,8 @@ type Generation struct {
 	EnergyUsage    fields.NullJSONB
 
 	// Attachments may be available on retrieval
-	Attachments []*Media
+	InputAttachments  []*Media
+	OutputAttachments []*Media
 }
 
 var _ tidal.Model = (*Generation)(nil)
