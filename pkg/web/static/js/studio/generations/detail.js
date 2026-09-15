@@ -2,12 +2,14 @@
 // HTMX Event Listeners
 // --------------------------------------------------------------------------------
 
+import { initializeSelect2 } from "../../ui/select2.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 
 // Initialize GLightBox to display media.
 const lightbox = GLightbox({ selector: ".glightbox" });
 
-htmx.onLoad(() => {
+htmx.onLoad((content) => {
+  initializeSelect2(content);
   lightbox.reload();
 })
 
