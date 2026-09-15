@@ -3,14 +3,17 @@ import { clearFormErrors } from "../../main.js";
 export function initializeMediaModalEvents() {
   document.body.addEventListener("media-created", (e) => {
     const elt = e.detail?.elt;
-    if (elt?.id !== "uploadMediaForm") return;
+    if (elt?.id !== "uploadMediaForm" && elt?.id !== "editUploadMediaForm") return;
 
-    bootstrap.Modal.getInstance(document.getElementById("uploadMediaModal"))?.hide();
+    const modal = elt?.id === "uploadMediaForm" ? "uploadMediaModal" : "editMediaModal";
+    bootstrap.Modal.getInstance(document.getElementById(modal))?.hide();
     elt.reset();
     clearFormErrors(elt);
 
-    const filename = document.getElementById("dropzone-filename");
-    if (filename) filename.textContent = "Select a file from your device";
+    const filenames = document.querySelectorAll(".media-dropzone-text");
+    for (const filename of filenames) {
+      filename.textContent = "Select a file from your device";
+    }
   });
 
   document.body.addEventListener("media-updated", (e) => {
