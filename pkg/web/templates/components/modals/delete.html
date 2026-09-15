@@ -6,9 +6,13 @@
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
+  {{ if .References }}
+  <p class="fs-4">This {{ .Resource.DisplayName }} is used by {{ len .References }} resources. You must delete those resources before deleting this one.</p>
+  {{ else }}
   <p class="fs-4">Are you sure you want to delete {{ .Resource.DisplayName }} <strong>{{ .Name }}</strong>?</p>
+  {{ end }}
 </div>
 <div class="modal-footer">
   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-  <button id="deleteButton" type="button" class="btn btn-danger" hx-delete="{{ .ResourceURL }}">Delete</button>
+  <button id="deleteButton" type="button" class="btn btn-danger" hx-delete="{{ .ResourceURL }}" {{ if .References }}disabled{{ end }}>Delete</button>
 </div>

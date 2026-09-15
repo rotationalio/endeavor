@@ -383,6 +383,7 @@ func (s *Server) setupRoutes() (err error) {
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 			generations.POST("/:id/testcase", Handler("api.v2.testCaseFromGeneration", s.TestCaseFromGeneration))
+			generations.POST("/:id/golden", Handler("api.v2.setGoldenExamples", s.SetGoldenExamples))
 
 			comments := generations.Group("/:id/comments")
 			{
@@ -454,8 +455,8 @@ func (s *Server) setupRoutes() (err error) {
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
 			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
 			media.GET("/:id/thumbnail", htmx.Only, Handler("api.v2.retrieveMediaThumbnail", s.RetrieveMediaThumbnail(mediaThumbnailTemplate)))
-			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate)))
-			media.GET("/:id/delete", Handler("api.v2.deleteMediaModal", s.RetrieveMedia(mediaDeleteTemplate)))
+			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate, false)))
+			media.GET("/:id/delete", Handler("api.v2.deleteMediaModal", s.RetrieveMedia(mediaDeleteTemplate, true)))
 			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
 			media.PATCH("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
 			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
@@ -590,6 +591,7 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
 			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
+			testcases.PUT("/:id/golden", Handler("api.v2.updateGoldenExample", s.UpdateGoldenExample))
 		}
 
 		metrics := v2a.Group("/metrics")

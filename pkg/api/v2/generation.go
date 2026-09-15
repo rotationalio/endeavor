@@ -31,7 +31,6 @@ type Generation struct {
 	Error          string            `json:"error,omitzero"`
 	Context        NestedJSON        `json:"context,omitempty"`
 	Prompt         []*Message        `json:"prompt,omitzero"`
-	Attachments    []*Media          `json:"attachments,omitempty"`
 	InputModality  modality.Modality `json:"input_modality,omitzero"`
 	OutputModality modality.Modality `json:"output_modality,omitzero"`
 	OutputText     string            `json:"output_text,omitzero"`
@@ -46,6 +45,10 @@ type Generation struct {
 	APICost        *float64          `json:"api_cost,omitempty"`
 	EnergyCost     *float64          `json:"energy_cost,omitempty"`
 	EnergyUsage    NestedJSON        `json:"energy_usage,omitempty"`
+
+	// Associations
+	Attachments []*Media    `json:"attachments,omitempty"`
+	Examples    []*TestCase `json:"examples,omitempty"`
 }
 
 // TestCaseConvertRequest is the request body for converting a resource to a test case.
@@ -53,6 +56,12 @@ type TestCaseConvertRequest struct {
 	FromInput bool      `json:"from_input,omitempty"`
 	TaskID    ulid.ULID `json:"task_id,omitzero"`
 	Name      string    `json:"name,omitempty"`
+}
+
+// SetGoldenExamplesRequest is the request body for setting golden examples for a list
+// of test cases.
+type SetGoldenExamplesRequest struct {
+	TestCaseIDs []ulid.ULID `json:"test_case_ids"`
 }
 
 // GenerationList is the paginated list response for generations.
@@ -101,6 +110,10 @@ func NewGeneration(g *models.Generation) *Generation {
 	}
 
 	out.Prompt, _ = UnmarshalMessages(g.Prompt)
+
+	for _, example := range g.Examples {
+		out.Examples = append(out.Examples, NewTestCase(example))
+	}
 
 	return out
 }
@@ -171,6 +184,18 @@ func (g *Generation) URL(deleted bool) string {
 	}
 }
 
+// ExampleOf returns the test case that this generation is an example of. Generations
+// can be golden examples for multiple test cases, but this helper returns the first
+// one for consistency with the frontend.
+func (g *Generation) ExampleOf() *TestCase {
+	for _, example := range g.Examples {
+		if !example.GoldenExample.IsZero() {
+			return example
+		}
+	}
+	return nil
+}
+
 func (t *TestCaseConvertRequest) Normalize() {
 	t.Name = strings.TrimSpace(t.Name)
 }
@@ -179,6 +204,16 @@ func (t *TestCaseConvertRequest) Validate() (err error) {
 	t.Normalize()
 	if t.TaskID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("task_id"))
+	}
+
+	return err
+}
+
+func (t *SetGoldenExamplesRequest) Validate() (err error) {
+	for _, testCaseID := range t.TestCaseIDs {
+		if testCaseID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("test_case_ids", "test case ID must be a non-zero ULID"))
+		}
 	}
 
 	return err
