@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -16,7 +17,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -255,35 +258,80 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 	return nil
 }
 
-// Mark a generation as a golden example for a test case. A test case can only have one
-// golden example, so this endpoint will overwrite the previous golden example.
-func (s *Server) UpdateGoldenExample(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+// SetGoldenExamples sets the golden examples for the given test cases to the
+// generation in the URL.
+func (s *Server) SetGoldenExamples(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
 		id  ulid.ULID
-		in  *api.GoldenExampleRequest
+		in  *api.SetGoldenExamplesRequest
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
+	in = &api.SetGoldenExamplesRequest{}
+	if err = c.BindJSON(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse set golden examples request")
+	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not validate set golden examples request")
+	}
+
 	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		// Retrieve the test case for the update.
-		var testCase *models.TestCase
-		if testCase, err = tx.RetrieveTestCase(in.TestCaseID); err != nil {
+		// Materialize the set of test case IDs with this generation.
+		var cursor tidal.Cursor[*models.TestCase]
+		if cursor, err = tx.ListTestCases(filter.Where("golden_example", filter.Eq, id)); err != nil {
 			return err
 		}
 
-		// Set the golden example for the test case.
-		testCase.GoldenExample = ulid.NullULID{ULID: id, Valid: true}
-		if err = tx.UpdateTestCase(testCase); err != nil {
+		exists := make(map[ulid.ULID]*models.TestCase)
+		for cursor.Next() {
+			var tc *models.TestCase
+			if tc, err = cursor.Model(); err != nil {
+				return err
+			}
+			exists[tc.ID] = tc
+		}
+
+		if err = cursor.Err(); err != nil {
 			return err
 		}
 
+		// Add golden examples not in the set
+		for _, testCaseID := range in.TestCaseIDs {
+			if _, ok := exists[testCaseID]; !ok {
+				var tc *models.TestCase
+				if tc, err = tx.RetrieveTestCase(testCaseID); err != nil {
+					return err
+				}
+
+				tc.GoldenExample = ulid.NullULID{ULID: id, Valid: true}
+				if err = tx.UpdateTestCase(tc); err != nil {
+					return err
+				}
+			}
+		}
+
+		// Remove golden examples not in the request
+		for testCaseID, tc := range exists {
+			if !slices.Contains(in.TestCaseIDs, testCaseID) {
+				tc.GoldenExample = ulid.NullULID{}
+				if err = tx.UpdateTestCase(tc); err != nil {
+					return err
+				}
+			}
+		}
 		return nil
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, resource.TestCase)
+		return nil
 	}
 
 	c.Status(http.StatusNoContent)

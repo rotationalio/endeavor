@@ -50,18 +50,33 @@ func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, 
 	}
 
 	// Retrieve attachments
-	var cursor tidal.Cursor[*models.Media]
-	if cursor, err = tx.ListMediaForGeneration(id, filter.New()); err != nil {
+	var mediaCursor tidal.Cursor[*models.Media]
+	if mediaCursor, err = tx.ListMediaForGeneration(id, filter.New()); err != nil {
 		return nil, err
 	}
-	defer cursor.CloseRows()
 
-	for cursor.Next() {
+	for mediaCursor.Next() {
 		var media *models.Media
-		if media, err = cursor.Model(); err != nil {
+		if media, err = mediaCursor.Model(); err != nil {
 			return nil, err
 		}
 		generation.Attachments = append(generation.Attachments, media)
+	}
+	mediaCursor.CloseRows()
+
+	// Retrieve test cases that this generation is an example of
+	var testCasesCursor tidal.Cursor[*models.TestCase]
+	if testCasesCursor, err = tx.ListTestCases(filter.New().Where("golden_example", filter.Eq, generation.ID)); err != nil {
+		return nil, err
+	}
+	defer testCasesCursor.CloseRows()
+
+	for testCasesCursor.Next() {
+		var testCase *models.TestCase
+		if testCase, err = testCasesCursor.Model(); err != nil {
+			return nil, err
+		}
+		generation.Examples = append(generation.Examples, testCase)
 	}
 
 	return generation, nil
