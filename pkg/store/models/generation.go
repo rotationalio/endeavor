@@ -41,9 +41,10 @@ type Generation struct {
 	EnergyCost     sql.NullFloat64
 	EnergyUsage    fields.NullJSONB
 
-	// Associations that may be available on retrieval
-	Attachments []*Media
-	Examples    []*TestCase
+	// Attachments may be available on retrieval
+	InputAttachments  []*Media
+	OutputAttachments []*Media
+	Examples          []*TestCase
 }
 
 var _ tidal.Model = (*Generation)(nil)
