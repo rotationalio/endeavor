@@ -46,11 +46,11 @@ const (
 func (s *Server) ListMedia(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err         error
-			in          *api.MediaListQuery
-			media       []*models.Media
-			out         *api.MediaList
-			queryFilter *filter.Filter
+			err           error
+			in            *api.MediaListQuery
+			media         []*models.Media
+			out           *api.MediaList
+			queryFilter   *filter.Filter
 		)
 
 		// Parse URL parameters from the input request.
@@ -73,11 +73,30 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		}
 
 		out = api.NewMediaList(media, &in.PageQuery, s.URL())
+		data := scene.New(c).WithAPIData(out)
+
+		// The test case edit form renders existing attachments separately from
+		// the media available for selection. Keep this filtering specific to
+		// that partial so the general media list remains unchanged.
+		if htmlName == mediaTestCasesTemplate {
+			selectedMedia := make(map[string]bool)
+			if testcaseID, parseErr := ulid.Parse(c.Query("test_case_id")); parseErr == nil && !testcaseID.IsZero() {
+				var version *models.TestCaseVersion
+				if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {
+					return s.ReplyStoreError(err, resource.TestCaseVersion)
+				}
+				for _, attachment := range version.Attachments {
+					selectedMedia[attachment.ID.String()] = true
+				}
+			}
+			data["SelectedMedia"] = selectedMedia
+		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: data,
 		})
 		return nil
 	}
