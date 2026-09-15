@@ -1,23 +1,25 @@
 {{ define "generation_testcase" }}
 <div class="modal-header">
-  <h3 class="modal-title" id="generationTestCaseModalLabel">Save as Test Case</h3>
+  <h3 class="modal-title" id="generationTestCaseModalLabel">Save Output as Test Case</h3>
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
   <form id="generationTestCaseForm" hx-post="/v2/generations/{{ .ID }}/testcase"
     hx-ext="form-json" hx-swap="none">
     <div class="mb-3">
-      <label for="testcase-name" class="form-label">Name</label>
-      <input type="text" id="testcase-name" name="name" class="form-control" value="{{ .Name }}">
+      <label for="testcase-name" class="form-label">Name (optional)</label>
+      <input type="text" id="testcase-name" name="name" class="form-control">
+      <div class="form-text">If left blank, the name will be {{ .Name }}</div>
     </div>
     <fieldset class="mb-3">
-      <legend class="form-label fs-6">Tasks</legend>
+      <legend class="form-label fs-6">Tasks<span class="text-danger">*</span></legend>
+      <!-- TODO: Support submitting multiple selected tasks once the backend accepts multiple task IDs. -->
       {{ if .Tasks }}
         <div id="testcase-tasks">
           {{ range .Tasks }}
             <div class="form-check">
-              <input type="radio" id="testcase-task-{{ .ID }}" name="task_id"
-                value="{{ .ID }}" class="form-check-input" required>
+              <input type="checkbox" id="testcase-task-{{ .ID }}" name="task_id"
+                value="{{ .ID }}" class="form-check-input">
               <label for="testcase-task-{{ .ID }}" class="form-check-label">
                 {{ .Name }}
               </label>
