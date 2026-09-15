@@ -1,0 +1,38 @@
+{{ define "generation_testcase" }}
+<div class="modal-header">
+  <h3 class="modal-title" id="generationTestCaseModalLabel">Save as Test Case</h3>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <form id="generationTestCaseForm" hx-post="/v2/generations/{{ .ID }}/testcase"
+    hx-ext="form-json" hx-swap="none">
+    <div class="mb-3">
+      <label for="testcase-name" class="form-label">Name</label>
+      <input type="text" id="testcase-name" name="name" class="form-control" value="{{ .Name }}">
+    </div>
+    <fieldset class="mb-3">
+      <legend class="form-label fs-6">Tasks</legend>
+      {{ if .Tasks }}
+        <div id="testcase-tasks">
+          {{ range .Tasks }}
+            <div class="form-check">
+              <input type="radio" id="testcase-task-{{ .ID }}" name="task_id"
+                value="{{ .ID }}" class="form-check-input" required>
+              <label for="testcase-task-{{ .ID }}" class="form-check-label">
+                {{ .Name }}
+              </label>
+            </div>
+          {{ end }}
+        </div>
+      {{ else }}
+        <p class="text-muted mb-0">No tasks are available for this agent.</p>
+      {{ end }}
+    </fieldset>
+    <div class="d-flex justify-content-end gap-2">
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save as Test Case</button>
+    </div>
+  </form>
+</div>
+{{ end }}
+{{ template "generation_testcase" . }}

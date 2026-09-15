@@ -386,6 +386,7 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id/metrics", Handler("api.v2.listGenerationMetrics", s.ListGenerationMetrics))
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
+			generations.GET("/:id/testcase", htmx.Only, Handler("api.v2.testcaseFromGenerationModal", s.TestCaseFromGenerationModal))
 			generations.POST("/:id/testcase", Handler("api.v2.testCaseFromGeneration", s.TestCaseFromGeneration))
 
 			comments := generations.Group("/:id/comments")

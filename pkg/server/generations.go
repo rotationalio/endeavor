@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -156,6 +157,65 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 	return nil
 }
 
+// TestCaseFromGenerationModal renders the modal for creating a new test case from a generation.
+func (s *Server) TestCaseFromGenerationModal(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         ulid.ULID
+		generation *models.Generation
+		experiment *models.Experiment
+		task       *models.Task
+		tasks      []*models.Task
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if generation, err = tx.RetrieveGeneration(id); err != nil {
+			return err
+		}
+		if !generation.ExperimentID.Valid || generation.ExperimentID.ULID.IsZero() {
+			return api.Error(http.StatusBadRequest, errors.New("test cases can only be created from experiment generations"), "test cases can only be created from experiment generations")
+		}
+		if experiment, err = tx.RetrieveExperiment(generation.ExperimentID.ULID); err != nil {
+			return err
+		}
+		if task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
+			return err
+		}
+		tasks, err = tx.MaterializeTasks(filter.OrderBy("name").And("agent_id", filter.Eq, task.AgentID))
+		return err
+	}); err != nil {
+		if herr, ok := err.(*errors.HTTPError); ok {
+			return herr
+		}
+		return s.ReplyStoreError(err, resource.Generation)
+	}
+
+	name := generation.Title.String
+	if name == "" {
+		name = generation.ID.String()
+	}
+
+	data := struct {
+		ID    ulid.ULID
+		Name  string
+		Tasks []*api.Task
+	}{
+		ID:    generation.ID,
+		Name:  name,
+		Tasks: make([]*api.Task, 0, len(tasks)),
+	}
+	for _, task := range tasks {
+		data.Tasks = append(data.Tasks, api.NewTask(task))
+	}
+
+	c.HTML(http.StatusOK, "studio/generations/partials/testcase.html", data)
+	return nil
+}
+
 // TestCaseFromGeneration creates a new test case from a generation.
 func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -178,7 +238,7 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusBadRequest, err, "could not validate test case convert request")
 	}
 
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		var (
 			generation *models.Generation
 			tc         *models.TestCase
