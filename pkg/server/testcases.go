@@ -480,6 +480,10 @@ func (s *Server) RetrieveTestCaseVersion(htmlName string) HandlerFunc {
 	}
 }
 
+// TODO: Removing media from a test case must be done by sending the complete
+// test case data to PUT /v2/testcases/:id with the attachment omitted. Add a
+// follow-up flow for removing multiple attachments in one action.
+//
 // Update TestCase is a single endpoint for both updating a test case and creating a
 // new test case version where appropriate. If only the test case name, description,
 // etc. is being updated, a new version is not created. If the test case version has

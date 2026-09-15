@@ -356,10 +356,6 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 	return nil
 }
 
-// TODO: Removing media from a test case must be done by sending the complete
-// test case data to PUT /v2/testcases/:id with the attachment omitted. Add a
-// follow-up flow for removing multiple attachments in one action.
-
 // DeleteMedia deletes a media object by ID.
 func (s *Server) DeleteMedia(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
