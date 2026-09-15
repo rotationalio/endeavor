@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -16,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -166,6 +168,8 @@ func (s *Server) TestCaseFromGenerationModal(ctx context.Context, c *gin.Context
 		experiment *models.Experiment
 		task       *models.Task
 		tasks      []*models.Task
+		versions   []*models.TestCaseVersion
+		usedTasks  map[ulid.ULID]struct{}
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -185,7 +189,45 @@ func (s *Server) TestCaseFromGenerationModal(ctx context.Context, c *gin.Context
 		if task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
 			return err
 		}
+
+		// A task may only receive one test case for a generation. Find any
+		// tasks that already have a test case version for this generation and
+		// omit them from the task selector.
+		var cursor tidal.Cursor[*models.TestCaseVersion]
+		if cursor, err = tx.ListTestCaseVersions(filter.Where("generation_id", filter.Eq, id)); err != nil {
+			return err
+		}
+		if versions, err = cursor.List(); err != nil {
+			cursor.CloseRows()
+			return err
+		}
+		cursor.CloseRows()
+
+		usedTasks = make(map[ulid.ULID]struct{})
+		for _, version := range versions {
+			var taskCaseCursor tidal.Cursor[*models.TaskTestCase]
+			if taskCaseCursor, err = tx.ListTaskTestCases(filter.Where("test_case_id", filter.Eq, version.TestCaseID)); err != nil {
+				return err
+			}
+			var taskCases []*models.TaskTestCase
+			if taskCases, err = taskCaseCursor.List(); err != nil {
+				taskCaseCursor.CloseRows()
+				return err
+			}
+			taskCaseCursor.CloseRows()
+			for _, taskCase := range taskCases {
+				usedTasks[taskCase.TaskID] = struct{}{}
+			}
+		}
+
 		tasks, err = tx.MaterializeTasks(filter.OrderBy("name").And("agent_id", filter.Eq, task.AgentID))
+		if err != nil {
+			return err
+		}
+		tasks = slices.DeleteFunc(tasks, func(task *models.Task) bool {
+			_, used := usedTasks[task.ID]
+			return used
+		})
 		return err
 	}); err != nil {
 		if herr, ok := err.(*errors.HTTPError); ok {
@@ -256,6 +298,36 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 			return api.Error(http.StatusBadRequest, errors.New("from_input is not allowed for experiment generations"), "from_input is not allowed for experiment generations")
 		}
 
+		// Prevent duplicate submissions to this task when the modal was opened
+		// before another request submitted this generation.
+		var versions []*models.TestCaseVersion
+		var cursor tidal.Cursor[*models.TestCaseVersion]
+		if cursor, err = tx.ListTestCaseVersions(filter.Where("generation_id", filter.Eq, id)); err != nil {
+			return err
+		}
+		if versions, err = cursor.List(); err != nil {
+			cursor.CloseRows()
+			return err
+		}
+		cursor.CloseRows()
+		for _, version := range versions {
+			var taskCaseCursor tidal.Cursor[*models.TaskTestCase]
+			if taskCaseCursor, err = tx.ListTaskTestCases(filter.
+				Where("task_id", filter.Eq, in.TaskID).
+				And("test_case_id", filter.Eq, version.TestCaseID)); err != nil {
+				return err
+			}
+			var taskCases []*models.TaskTestCase
+			if taskCases, err = taskCaseCursor.List(); err != nil {
+				taskCaseCursor.CloseRows()
+				return err
+			}
+			taskCaseCursor.CloseRows()
+			if len(taskCases) > 0 {
+				return api.Error(http.StatusConflict, errors.New("generation has already been submitted as a test case for this task"), "generation has already been submitted as a test case for this task")
+			}
+		}
+
 		// Create the test case from the generation
 		// TODO: Add attachments for the input case.
 		form = api.NewTestCaseForm(generation, in.FromInput)
@@ -266,6 +338,7 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		if tc, tv, err = form.Models(); err != nil {
 			return err
 		}
+		tv.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
 
 		// For generated test cases, store the prompt and model info
 		tc.Prompt = fields.NullJSONB(generation.Prompt)
