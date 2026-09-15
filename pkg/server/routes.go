@@ -387,6 +387,7 @@ func (s *Server) setupRoutes() (err error) {
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 			generations.POST("/:id/testcase", Handler("api.v2.testCaseFromGeneration", s.TestCaseFromGeneration))
+			generations.POST("/:id/golden", Handler("api.v2.setGoldenExamples", s.SetGoldenExamples))
 
 			comments := generations.Group("/:id/comments")
 			{

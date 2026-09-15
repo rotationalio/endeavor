@@ -610,6 +610,11 @@ func (s *Server) UpdateGoldenExample(ctx context.Context, c *gin.Context) (herr 
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
+	if htmx.IsHTMXRequest(c) {
+		htmx.TriggerUpdateEvent(c, resource.TestCase)
+		return nil
+	}
+
 	c.Status(http.StatusNoContent)
 	return nil
 }

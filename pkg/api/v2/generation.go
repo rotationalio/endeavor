@@ -58,6 +58,12 @@ type TestCaseConvertRequest struct {
 	Name      string    `json:"name,omitempty"`
 }
 
+// SetGoldenExamplesRequest is the request body for setting golden examples for a list
+// of test cases.
+type SetGoldenExamplesRequest struct {
+	TestCaseIDs []ulid.ULID `json:"test_case_ids"`
+}
+
 // GenerationList is the paginated list response for generations.
 type GenerationList struct {
 	Page         *paging.Page  `json:"page"`
@@ -198,6 +204,16 @@ func (t *TestCaseConvertRequest) Validate() (err error) {
 	t.Normalize()
 	if t.TaskID.IsZero() {
 		err = errors.ValidationError(err, errors.MissingField("task_id"))
+	}
+
+	return err
+}
+
+func (t *SetGoldenExamplesRequest) Validate() (err error) {
+	for _, testCaseID := range t.TestCaseIDs {
+		if testCaseID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("test_case_ids", "test case ID must be a non-zero ULID"))
+		}
 	}
 
 	return err
