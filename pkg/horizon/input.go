@@ -59,6 +59,7 @@ func (i *Input) LoadText(s string) (err error) {
 // Load a multipart-mime encoded message into the input context. If a JSON or plain
 // text part is found, it will be loaded into the context using the LoadJSON or LoadText
 // methods respectively. All other parts will be loaded as attachments.
+// TODO: Chris - let's discuss this method.
 func (i *Input) LoadMultipart(m *multipart.Reader) (err error) {
 	// TODO: Handle forms more effectively here.
 	var part *multipart.Part
