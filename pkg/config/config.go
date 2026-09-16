@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/x/rlog"
@@ -55,6 +56,7 @@ type Config struct {
 	Backup            BackupConfig
 	Coffer            CofferConfig
 	Compass           CompassConfig
+	Images            images.Config
 	cookieDomain      string
 	processed         bool
 }

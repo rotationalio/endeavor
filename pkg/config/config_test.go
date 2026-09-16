@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/radish/backoff"
@@ -92,6 +93,8 @@ var testEnv = contest.Env{
 	"GIMLET_OTEL_SERVICE_ADDR":                                       "example.com:8000",
 	"ENDEAVOR_COFFER_ENABLED":                                        "true",
 	"ENDEAVOR_COFFER_KEYS":                                           ":" + conftest.TestCofferDefaultPEM,
+	"ENDEAVOR_IMAGES_THUMBNAIL_WIDTH":                                "100",
+	"ENDEAVOR_IMAGES_THUMBNAIL_HEIGHT":                               "100",
 }
 
 // This config should always pass validation and should match the testEnv.
@@ -209,6 +212,12 @@ var validConfig = config.Config{
 		Enabled: true,
 		Keys: map[string]config.CofferKey{
 			"": config.CofferKey(conftest.TestCofferDefaultPEM),
+		},
+	},
+	Images: images.Config{
+		Thumbnail: images.ThumbnailConfig{
+			Width:  100,
+			Height: 100,
 		},
 	},
 }
