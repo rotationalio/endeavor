@@ -16,11 +16,11 @@
         </div>
       </div>
       {{ end }}
-      {{ if .Attachments }}
+      {{ if .OutputAttachments }}
       <div class="card mb-3">
         <div class="card-body">
           <h4 class="mb-4">Attachments</h4>
-          {{ template "attachment-list" .Attachments }}
+          {{ template "attachment-list" .OutputAttachments }}
         </div>
       </div>
       {{ end }}
