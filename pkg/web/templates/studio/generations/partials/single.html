@@ -7,7 +7,7 @@
         <button type="button" class="btn btn-outline-warning rounded-pill" data-bs-toggle="modal"
           data-bs-target="#goldenExampleModal">
           <i class="fas fa-fw fa-star"></i>
-          Set as Golden Example
+          {{ if not .Examples }}Set as Golden Example{{ else }}Manage Golden Example{{ end }}
         </button>
         <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Select this generation as the example you consider representative of
         the output you expect for a test case."></i>
