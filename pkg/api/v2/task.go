@@ -44,7 +44,6 @@ type TaskList struct {
 
 type TaskListQuery struct {
 	paging.PageQuery
-	AgentID ulid.ULID `form:"agent_id,parser=encoding.TextUnmarshaler"`
 }
 
 func NewTask(t *models.Task) *Task {

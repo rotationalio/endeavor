@@ -27,20 +27,27 @@ import (
 //============================================================================
 
 const (
-	tasksListTemplate           = "studio/tasks/partials/list.html"
+	tasksListTemplate        = "studio/tasks/partials/list.html"
 	generationsTasksTemplate = "studio/generations/partials/tasks.html"
 )
 
 func (s *Server) ListTasks(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err        error
-			in         *api.TaskListQuery
-			out        *api.TaskList
-			tasks      []*models.Task
-			agentID    any
-			generationID ulid.ULID
+			err     error
+			in      *api.TaskListQuery
+			out     *api.TaskList
+			tasks   []*models.Task
+			agentID any
 		)
+
+		// Parse the agent ID from the URL parameters
+		if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
+			return herr
+		}
+
+		// Set the agent ID on the span
+		trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
 
 		// Parse the task list query
 		in = &api.TaskListQuery{}
@@ -48,80 +55,18 @@ func (s *Server) ListTasks(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "could not parse task list query")
 		}
 
-		// Agent-scoped routes use the path ID. Other callers, such as the
-		// generation test case modal, provide the agent ID as a query value
-		// because the path ID is the generation ID.
-		if in.AgentID.IsZero() {
-			if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
-				return herr
-			}
-		} else {
-			agentID = in.AgentID
-		}
-
-		// Set the agent ID on the span
-		trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
-
 		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 			var agentULID ulid.ULID
 			if agentULID, err = tx.AgentExists(agentID); err != nil {
 				return err
 			}
 
-			taskFilter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, agentULID)
-			if !in.AgentID.IsZero() {
-				if generationID, err = ulid.Parse(c.Param("id")); err != nil {
-					return api.Error(http.StatusNotFound, err, "unknown generation id")
-				}
-			}
-			if cursor, err := tx.ListTasks(taskFilter); err != nil {
+			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, agentULID)
+			if cursor, err := tx.ListTasks(filter); err != nil {
 				return err
 			} else {
 				if tasks, err = cursor.List(); err != nil {
 					return err
-				}
-			}
-
-			// Do not offer tasks that already contain a test case generated
-			// from this generation in the conversion modal.
-			if !generationID.IsZero() && len(tasks) > 0 {
-				var versionCursor tidal.Cursor[*models.TestCaseVersion]
-				if versionCursor, err = tx.ListTestCaseVersions(filter.Where("generation_id", filter.Eq, generationID)); err != nil {
-					return err
-				}
-				versions, listErr := versionCursor.List()
-				versionCursor.CloseRows()
-				if listErr != nil {
-					return listErr
-				}
-
-				generatedTestCaseIDs := make([]ulid.ULID, 0, len(versions))
-				for _, version := range versions {
-					generatedTestCaseIDs = append(generatedTestCaseIDs, version.TestCaseID)
-				}
-				if len(generatedTestCaseIDs) > 0 {
-					var taskCaseCursor tidal.Cursor[*models.TaskTestCase]
-					if taskCaseCursor, err = tx.ListTaskTestCases(filter.Where("test_case_id", filter.In, generatedTestCaseIDs)); err != nil {
-						return err
-					}
-					taskCases, listErr := taskCaseCursor.List()
-					taskCaseCursor.CloseRows()
-					if listErr != nil {
-						return listErr
-					}
-
-					existingTaskIDs := make(map[ulid.ULID]struct{}, len(taskCases))
-					for _, taskCase := range taskCases {
-						existingTaskIDs[taskCase.TaskID] = struct{}{}
-					}
-
-					filteredTasks := tasks[:0]
-					for _, task := range tasks {
-						if _, exists := existingTaskIDs[task.ID]; !exists {
-							filteredTasks = append(filteredTasks, task)
-						}
-					}
-					tasks = filteredTasks
 				}
 			}
 			return nil

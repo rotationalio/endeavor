@@ -5,15 +5,11 @@ export function initializeTestCaseModalEvents() {
   document.body.addEventListener("test_case-created", (e) => {
     const elt = e.detail?.elt;
     // Close the create test case modal and reset the form.
-    if (elt.id === "testCaseForm" || elt.id === "testCaseUploadForm" || elt.id === "generationTestCaseForm") {
-      const modalID = elt.id === "generationTestCaseForm"
-        ? "generationTestCaseModal"
-        : "createTestCaseModal";
-      const createTestCaseModal = bootstrap.Modal.getInstance(document.getElementById(modalID));
-      createTestCaseModal?.hide();
-      elt.reset();
-      clearFormErrors(elt);
-    }
+    const createModalID = elt.closest(".modal").id;
+    const createModal = bootstrap.Modal.getInstance(document.getElementById(createModalID));
+    createModal?.hide();
+    elt.reset();
+    clearFormErrors(elt);
   });
 
   // Test Case Deleted Event Listener

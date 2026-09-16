@@ -16,7 +16,7 @@
             <div class="form-text">If left blank, the name will be {{ .Name }}</div>
           </div>
           <div id="generationTestCaseTasks"
-            hx-get="/v2/generations/{{ .ID }}/testcase{{ with .AgentID }}?agent_id={{ . }}{{ end }}"
+            hx-get="/v2/agents/{{ $.AgentID }}/tasks/testcase"
             hx-trigger="shown.bs.modal from:#generationTestCaseModal"
             hx-target="this" hx-swap="innerHTML">
             <div class="text-muted">Loading tasks...</div>
