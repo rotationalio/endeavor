@@ -44,11 +44,23 @@ func (s *Server) ListTestCases(htmlName string) HandlerFunc {
 			return herr
 		}
 
+		htmlData := scene.New(c).WithAPIData(out)
+		if htmlName == testcasesGoldenTemplate {
+			if generationID, err := ulid.Parse(c.Query("generation_id")); err == nil && !generationID.IsZero() {
+				for _, tc := range out.TestCases {
+					if tc != nil && tc.GoldenExample.Equals(generationID) {
+						tc.HasGolden = true
+						out.HasGolden = true
+					}
+				}
+			}
+		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: htmlData,
 		})
 		return nil
 	}

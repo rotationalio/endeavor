@@ -256,7 +256,7 @@ $(document).on("hidden.bs.modal", ".modal", function () {
     });
 
     // Clear jQuery Validation errors.
-    const validator = $form.validate();
+    const validator = $form.data("validator");
     if (validator) {
       validator.resetForm();
     }
