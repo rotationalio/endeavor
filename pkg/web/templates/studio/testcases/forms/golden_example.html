@@ -10,10 +10,19 @@
   </select>
 </div>
 
-{{/* Out of Band Swap Updates to the Modal Title and Submit Button Text */}}
+{{/* Out of Band Swap Updates to the Modal Title, Body Text, and Submit Button Text */}}
 <div hx-swap-oob="innerHTML:#goldenExampleModalLabel">
   {{ if .HasGolden }}Manage Golden Example{{ else }}Set as Golden Example{{ end }}
 </div>
+
+<div hx-swap-oob="innerHTML:#goldenExampleModalBody">
+  {{ if .HasGolden }}
+  <p class="text-muted">Manage the golden example(s) for this generation by adding or removing test cases from the list below.</p>
+  {{ else }}
+  <p class="text-muted">Select a test case or test cases this generation should be set as the golden example for.</p>
+  {{ end }}
+</div>
+
 <div hx-swap-oob="innerHTML:#goldenExampleSubmitBtn">
   {{ if .HasGolden }}Update Golden Example{{ else }}Set as Golden Example{{ end }}
 </div>

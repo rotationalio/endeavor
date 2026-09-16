@@ -1,19 +1,19 @@
 {{ define "goldenExampleModal" }}
+{{/* Modal title, body text, and submit button text are set via HTMX Out of Band Swap in golden_example.html */}}
 <div class="modal fade" id="goldenExampleModal" tabindex="-1" aria-labelledby="goldenExampleModalLabel"
   aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 class="modal-title" id="goldenExampleModalLabel">Set as Golden Example</h3>
+        <h3 class="modal-title" id="goldenExampleModalLabel"></h3>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="mb-2 text-muted">Select a test case or test cases this generation should be set as the golden example for.</p>
-        <p class="text-muted">If you would like to remove the output of this generation as a golden example from a test case, unselect the test case from the list below.</p>
+        <div id="goldenExampleModalBody"></div>
         <form id="goldenExampleForm" hx-post="/v2/generations/{{ $.ID }}/golden" hx-ext="form-json" hx-swap="none" hx-validate="true">
           <div hx-get="/v2/testcases/golden?agent_id={{ $.AgentID }}&generation_id={{ $.ID }}" hx-trigger="show.bs.modal from:#goldenExampleModal" hx-swap="innerHTML"></div>
           <div class="mb-2 d-flex justify-content-end">
-            <button type="submit" class="btn btn-primary" id="goldenExampleSubmitBtn">Set as Golden Example</button>
+            <button type="submit" class="btn btn-primary" id="goldenExampleSubmitBtn"></button>
           </div>
         </form>
       </div>
