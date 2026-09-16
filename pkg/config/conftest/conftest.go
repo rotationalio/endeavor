@@ -67,6 +67,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon"
+	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/secure"
 	"go.rtnl.ai/radish/backoff"
@@ -148,6 +149,12 @@ func Unmarked() config.Config {
 			Enabled: true,
 			Keys: map[string]config.CofferKey{
 				"": config.CofferKey(TestCofferDefaultPEM),
+			},
+		},
+		Images: images.Config{
+			Thumbnail: images.ThumbnailConfig{
+				Width:  100,
+				Height: 100,
 			},
 		},
 	}
