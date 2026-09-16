@@ -11,7 +11,7 @@
       <div class="modal-body">
         <div id="goldenExampleModalBody"></div>
         <form id="goldenExampleForm" hx-post="/v2/generations/{{ $.ID }}/golden" hx-ext="form-json" hx-swap="none" hx-validate="true">
-          <div hx-get="/v2/testcases/golden?agent_id={{ $.AgentID }}&generation_id={{ $.ID }}" hx-trigger="show.bs.modal from:#goldenExampleModal" hx-swap="innerHTML"></div>
+          <div hx-get="/v2/testcases/golden?task_id={{ $.TaskID }}&generation_id={{ $.ID }}" hx-trigger="show.bs.modal from:#goldenExampleModal" hx-swap="innerHTML"></div>
           <div class="mb-2 d-flex justify-content-end">
             <button type="submit" class="btn btn-primary" id="goldenExampleSubmitBtn"></button>
           </div>

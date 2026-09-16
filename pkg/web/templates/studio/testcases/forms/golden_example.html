@@ -12,7 +12,7 @@
 
 {{/* Out of Band Swap Updates to the Modal Title, Body Text, and Submit Button Text */}}
 <div hx-swap-oob="innerHTML:#goldenExampleModalLabel">
-  {{ if .HasGolden }}Manage Golden Example{{ else }}Set as Golden Example{{ end }}
+  {{ if .HasGolden }}Manage Golden Example{{ else }}Set Golden Example{{ end }}
 </div>
 
 <div hx-swap-oob="innerHTML:#goldenExampleModalBody">
@@ -24,6 +24,6 @@
 </div>
 
 <div hx-swap-oob="innerHTML:#goldenExampleSubmitBtn">
-  {{ if .HasGolden }}Update Golden Example{{ else }}Set as Golden Example{{ end }}
+  {{ if .HasGolden }}Update Golden Example{{ else }}Set Golden Example{{ end }}
 </div>
 {{ end }}
