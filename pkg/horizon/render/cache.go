@@ -4,7 +4,7 @@ import (
 	"sync"
 
 	"github.com/cespare/xxhash/v2"
-	"go.rtnl.ai/endeavor/pkg/cache"
+	"go.rtnl.ai/x/cache"
 )
 
 // A factory function for creating a [Renderer] from a renderer [Type] and a
