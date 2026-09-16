@@ -1,0 +1,25 @@
+{{ define "generation_tasks" }}
+<fieldset class="mb-3">
+  <legend class="form-label fs-6">Tasks<span class="text-danger">*</span></legend>
+  <!-- TODO: Support submitting multiple selected tasks once the backend accepts multiple task IDs. -->
+  {{ with .TaskList }}
+    {{ if .Tasks }}
+      <div id="testcase-tasks">
+        {{ range .Tasks }}
+          <div class="form-check">
+            <input type="checkbox" id="testcase-task-{{ .ID }}" name="task_id"
+              value="{{ .ID }}" class="form-check-input">
+            <label for="testcase-task-{{ .ID }}" class="form-check-label">
+              {{ .Name }}
+            </label>
+          </div>
+        {{ end }}
+      </div>
+    {{ else }}
+      <p class="text-muted mb-0">No tasks are available for this generation.</p>
+    {{ end }}
+  {{ end }}
+</fieldset>
+{{ end }}
+
+{{ template "generation_tasks" . }}

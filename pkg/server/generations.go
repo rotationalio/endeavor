@@ -160,105 +160,6 @@ func (s *Server) DeleteGeneration(ctx context.Context, c *gin.Context) (herr *er
 	return nil
 }
 
-// TestCaseFromGenerationModal renders the modal for creating a new test case from a generation.
-func (s *Server) TestCaseFromGenerationModal(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err        error
-		id         ulid.ULID
-		generation *models.Generation
-		experiment *models.Experiment
-		task       *models.Task
-		tasks      []*models.Task
-		versions   []*models.TestCaseVersion
-		usedTasks  map[ulid.ULID]struct{}
-	)
-
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
-		if generation, err = tx.RetrieveGeneration(id); err != nil {
-			return err
-		}
-		if !generation.ExperimentID.Valid || generation.ExperimentID.ULID.IsZero() {
-			return api.Error(http.StatusBadRequest, errors.New("test cases can only be created from experiment generations"), "test cases can only be created from experiment generations")
-		}
-		if experiment, err = tx.RetrieveExperiment(generation.ExperimentID.ULID); err != nil {
-			return err
-		}
-		if task, err = tx.RetrieveTask(experiment.TaskID); err != nil {
-			return err
-		}
-
-		// A task may only receive one test case for a generation. Find any
-		// tasks that already have a test case version for this generation and
-		// omit them from the task selector.
-		var cursor tidal.Cursor[*models.TestCaseVersion]
-		if cursor, err = tx.ListTestCaseVersions(filter.Where("generation_id", filter.Eq, id)); err != nil {
-			return err
-		}
-		if versions, err = cursor.List(); err != nil {
-			cursor.CloseRows()
-			return err
-		}
-		cursor.CloseRows()
-
-		usedTasks = make(map[ulid.ULID]struct{})
-		for _, version := range versions {
-			var taskCaseCursor tidal.Cursor[*models.TaskTestCase]
-			if taskCaseCursor, err = tx.ListTaskTestCases(filter.Where("test_case_id", filter.Eq, version.TestCaseID)); err != nil {
-				return err
-			}
-			var taskCases []*models.TaskTestCase
-			if taskCases, err = taskCaseCursor.List(); err != nil {
-				taskCaseCursor.CloseRows()
-				return err
-			}
-			taskCaseCursor.CloseRows()
-			for _, taskCase := range taskCases {
-				usedTasks[taskCase.TaskID] = struct{}{}
-			}
-		}
-
-		tasks, err = tx.MaterializeTasks(filter.OrderBy("name").And("agent_id", filter.Eq, task.AgentID))
-		if err != nil {
-			return err
-		}
-		tasks = slices.DeleteFunc(tasks, func(task *models.Task) bool {
-			_, used := usedTasks[task.ID]
-			return used
-		})
-		return err
-	}); err != nil {
-		if herr, ok := err.(*errors.HTTPError); ok {
-			return herr
-		}
-		return s.ReplyStoreError(err, resource.Generation)
-	}
-
-	name := generation.Title.String
-	if name == "" {
-		name = generation.ID.String()
-	}
-
-	data := struct {
-		ID    ulid.ULID
-		Name  string
-		Tasks []*api.Task
-	}{
-		ID:    generation.ID,
-		Name:  name,
-		Tasks: make([]*api.Task, 0, len(tasks)),
-	}
-	for _, task := range tasks {
-		data.Tasks = append(data.Tasks, api.NewTask(task))
-	}
-
-	c.HTML(http.StatusOK, "studio/generations/partials/testcase.html", data)
-	return nil
-}
-
 // TestCaseFromGeneration creates a new test case from a generation.
 func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
@@ -299,36 +200,6 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 			return api.Error(http.StatusBadRequest, errors.New("from_input is not allowed for experiment generations"), "from_input is not allowed for experiment generations")
 		}
 
-		// Prevent duplicate submissions to this task when the modal was opened
-		// before another request submitted this generation.
-		var versions []*models.TestCaseVersion
-		var cursor tidal.Cursor[*models.TestCaseVersion]
-		if cursor, err = tx.ListTestCaseVersions(filter.Where("generation_id", filter.Eq, id)); err != nil {
-			return err
-		}
-		if versions, err = cursor.List(); err != nil {
-			cursor.CloseRows()
-			return err
-		}
-		cursor.CloseRows()
-		for _, version := range versions {
-			var taskCaseCursor tidal.Cursor[*models.TaskTestCase]
-			if taskCaseCursor, err = tx.ListTaskTestCases(filter.
-				Where("task_id", filter.Eq, in.TaskID).
-				And("test_case_id", filter.Eq, version.TestCaseID)); err != nil {
-				return err
-			}
-			var taskCases []*models.TaskTestCase
-			if taskCases, err = taskCaseCursor.List(); err != nil {
-				taskCaseCursor.CloseRows()
-				return err
-			}
-			taskCaseCursor.CloseRows()
-			if len(taskCases) > 0 {
-				return api.Error(http.StatusConflict, errors.New("generation has already been submitted as a test case for this task"), "generation has already been submitted as a test case for this task")
-			}
-		}
-
 		// Create the test case from the generation
 		// TODO: Add attachments for the input case.
 		form = api.NewTestCaseForm(generation, in.FromInput)
@@ -339,7 +210,6 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		if tc, tv, err = form.Models(); err != nil {
 			return err
 		}
-		tv.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
 
 		// For generated test cases, store the prompt and model info
 		tc.Prompt = fields.NullJSONB(generation.Prompt)

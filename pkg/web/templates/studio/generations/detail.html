@@ -24,12 +24,7 @@
   </div>
 </div>
 {{ template "goldenExampleModal" . }}
-<div class="modal fade" id="generationTestCaseModal" tabindex="-1"
-  aria-labelledby="generationTestCaseModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div id="generationTestCaseModalContent" class="modal-content"></div>
-  </div>
-</div>
+{{ template "generationTestCaseModal" . }}
 {{ end }}
 
 {{ define "studio_appcode" }}

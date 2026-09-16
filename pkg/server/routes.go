@@ -313,7 +313,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id/delete", Handler("api.v2.deleteAgentModal", s.RetrieveAgent(agentDeleteTemplate)))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
-			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks))
+			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks(tasksListTemplate)))
 			agents.POST("/:id/tasks", Handler("api.v2.createTask", s.CreateTask))
 			agents.GET("/:id/testcases", Handler("api.v2.listAgentTestCases", s.ListAgentTestCases))
 		}
@@ -386,7 +386,7 @@ func (s *Server) setupRoutes() (err error) {
 			generations.GET("/:id/metrics", Handler("api.v2.listGenerationMetrics", s.ListGenerationMetrics))
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
-			generations.GET("/:id/testcase", htmx.Only, Handler("api.v2.testcaseFromGenerationModal", s.TestCaseFromGenerationModal))
+			generations.GET("/:id/testcase", htmx.Only, Handler("api.v2.testcaseFromGenerationModal", s.ListTasks(generationsTasksTemplate)))
 			generations.POST("/:id/testcase", Handler("api.v2.testCaseFromGeneration", s.TestCaseFromGeneration))
 			generations.POST("/:id/golden", Handler("api.v2.setGoldenExamples", s.SetGoldenExamples))
 
