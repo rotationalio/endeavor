@@ -6,12 +6,8 @@
       <div class="card mb-3">
         <div class="card-body">
           <div class="d-flex align-items-center justify-content-between">
-            <div class="d-flex gap-2">
-              <h4 class="mb-4">Model Output</h4>
-            </div>
-            <div>
+            <h4 class="mb-4">Model Output</h4>
             <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
-            </div>
           </div>
           <div class="mt-3" id="output">
             <div id="outputRich" class="llm-io">{{ autoformat .OutputText }}</div>
@@ -20,11 +16,11 @@
         </div>
       </div>
       {{ end }}
-      {{ if .Attachments }}
+      {{ if .OutputAttachments }}
       <div class="card mb-3">
         <div class="card-body">
           <h4 class="mb-4">Attachments</h4>
-          {{ template "attachment-list" .Attachments }}
+          {{ template "attachment-list" .OutputAttachments }}
         </div>
       </div>
       {{ end }}

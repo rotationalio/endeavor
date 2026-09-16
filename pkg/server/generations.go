@@ -210,6 +210,7 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		if tc, tv, err = form.Models(); err != nil {
 			return err
 		}
+		tv.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
 
 		// For generated test cases, store the prompt and model info
 		tc.Prompt = fields.NullJSONB(generation.Prompt)
