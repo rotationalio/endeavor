@@ -29,8 +29,9 @@ export function initializeTestCaseModalEvents() {
   // Test Case Updated Event Listener
   document.body.addEventListener("test_case-updated", (e) => {
     const elt = e.detail?.elt;
-    // Close the edit test case modal and reset the form.
-    const editModal = bootstrap.Modal.getInstance(document.getElementById("editModal"));
+    // Close the modal containing the form that triggered the event and reset the form.
+    const editModalID = elt.closest(".modal").id;
+    const editModal = bootstrap.Modal.getInstance(document.getElementById(editModalID));
     editModal.hide();
     elt.reset();
     clearFormErrors(elt);

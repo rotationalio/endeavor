@@ -31,6 +31,7 @@ type TestCase struct {
 	Versions      []*TestCaseVersionURLs `json:"versions,omitempty,omitzero"`
 	Latest        *TestCaseVersion       `json:"latest,omitempty,omitzero"`
 	Selected      bool                   `json:"selected,omitzero"`
+	HasGolden     bool                   `json:"has_golden,omitzero"`
 }
 
 // Allows versions to be listed for selection.
@@ -87,6 +88,7 @@ type GoldenExampleRequest struct {
 type TestCaseList struct {
 	Page      *paging.Page `json:"page"`
 	TestCases []*TestCase  `json:"testcases"`
+	HasGolden bool         `json:"has_golden,omitzero"`
 }
 
 // Can optionally filter test cases by agent, task, or ID (either ULID or slug) but

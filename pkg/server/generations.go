@@ -282,7 +282,7 @@ func (s *Server) SetGoldenExamples(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusBadRequest, err, "could not validate set golden examples request")
 	}
 
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		// Materialize the set of test case IDs with this generation.
 		var cursor tidal.Cursor[*models.TestCase]
 		if cursor, err = tx.ListTestCases(filter.Where("golden_example", filter.Eq, id)); err != nil {
