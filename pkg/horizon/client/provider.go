@@ -3,7 +3,6 @@ package client
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/cache"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
 	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
@@ -13,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon/mock"
 	"go.rtnl.ai/endeavor/pkg/horizon/openai"
 	"go.rtnl.ai/endeavor/pkg/horizon/openrouter"
+	"go.rtnl.ai/x/cache"
 )
 
 //===============================================
