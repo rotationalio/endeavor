@@ -13,7 +13,7 @@
           <div class="mb-3">
             <label for="testcase-name" class="form-label fw-semibold">Name (optional)</label>
             <input type="text" id="testcase-name" name="name" class="form-control">
-            <p class="form-text">If left blank, the name will be {{ .Name }}</p>
+            <p class="form-text fw-semibold">If left blank, the name will be {{ .Name }}</p>
           </div>
           <div id="generationTestCaseTasks"
             hx-get="/v2/agents/{{ $.AgentID }}/tasks/testcase"
