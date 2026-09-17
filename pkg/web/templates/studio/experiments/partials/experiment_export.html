@@ -1,0 +1,35 @@
+{{ define "experimentExportModal" }}
+<div class="modal fade" id="experimentExportModal" tabindex="-1" aria-labelledby="experimentExportModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="experimentExportModalLabel">Export experiments</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">Export experiments currently under review or already completed.</p>
+        <form id="experiment-export-form">
+          <div>
+            {{ range .Experiments }}
+            {{ if or (eq .Status 4) (eq .Status 5) }}
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <input type="checkbox" class="experiment-export-checkbox" name="experiment_ids[]" value="{{ .ID }}"
+                aria-label="Select {{ .Name }} for export">
+              <span>{{ .Name }}</span>
+            </div>
+            {{ end }}
+            {{ end }}
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="exportExperimentsButton" disabled class="btn btn-primary">
+          <i class="fas fa-fw fa-download"></i>
+          <span>Export selected</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}

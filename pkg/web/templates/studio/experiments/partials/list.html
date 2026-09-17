@@ -11,17 +11,15 @@
           <i class="fas fa-fw fa-plus"></i>
           <span>Experiment</span>
         </button>
-        <button type="button" id="exportExperimentsButton" disabled class="btn btn-secondary">
+        <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#experimentExportModal">
           <i class="fas fa-fw fa-download"></i>
           <span>Export selected</span>
         </button>
       </div>
     </div>
-    <form id="experiment-export-form">
       <table id="experiments-table" class="table">
       <thead>
         <tr>
-          <th>Select</th>
           <th>Name</th>
           <th>Reviewers</th>
           <th>Status</th>
@@ -39,11 +37,6 @@
         {{ $url = printf "/experiments/%s" .Slug }}
         {{ end }}
         <tr>
-          <td>
-            <input type="checkbox" class="experiment-export-checkbox" name="experiment_ids[]" value="{{ .ID }}"
-              aria-label="Select {{ .Name }} for export"
-              {{ if or (eq .Status 4) (eq .Status 5) }}{{ else }}disabled{{ end }}>
-          </td>
           <td>
             <a href="{{ $url }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
@@ -79,9 +72,9 @@
         {{ end }}
       </tbody>
       </table>
-    </form>
   </div>
 </div>
+{{ template "experimentExportModal" . }}
   {{ else }}
   <div class="card">
     <div class="card-body">

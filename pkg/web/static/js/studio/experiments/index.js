@@ -1,6 +1,9 @@
 import { initializeExperimentsTable } from "./datatables.js";
+import { initializeExport } from "../tasks/export.js";
 
 let selectedTaskID = null;
+
+initializeExport();
 
 document.addEventListener('htmx:beforeRequest', (e) => {
   const clickedTaskButton = e.detail.elt;
