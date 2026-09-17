@@ -1,5 +1,27 @@
 {{ with .GenerationDetail }}
 <section>
+  <div class="card">
+    <div class="card-body">
+      <h3 class="card-title mb-3">Generation: {{ .Title }}</h3>
+      <div class="mb-3 d-flex align-items-center gap-1">
+        <button type="button" class="btn btn-outline-warning rounded-pill" data-bs-toggle="modal"
+          data-bs-target="#goldenExampleModal">
+          <i class="fas fa-fw fa-star"></i>
+          {{ if not .Examples }}Set as Golden Example{{ else }}Manage Golden Example{{ end }}
+        </button>
+        <i class="fas fa-circle-info" data-bs-toggle="tooltip" data-bs-placement="top" title="Select this generation as the example you consider representative of
+        the output you expect for a test case."></i>
+      </div>
+      <div class="d-flex align-items-center gap-1 text-muted">
+        <i class="far fa-fw fa-calendar" aria-hidden="true" data-bs-toggle="tooltip" data-bs-placement="top"
+          title="Created Date"></i>
+        <span class="visually-hidden">Created Date:</span>
+        <time datetime="{{ .Created.Format " 2006-01-02T15:04:05Z07:00" }}">{{ .Created.Format "January 02, 2006 15:04" }}</time>
+      </div>
+    </div>
+  </div>
+</section>
+<section>
   <div class="row">
     <div class="col-12">
       <!-- tab content area -->
@@ -26,7 +48,7 @@
         </div>
 
       </div><!-- end tab content -->
-    <!-- end tab content area -->
+      <!-- end tab content area -->
     </div>
   </div>
 
@@ -35,21 +57,21 @@
     <div class="col-12">
       <!-- Comments -->
       {{ if not .ExperimentID.IsZero }}
-        {{ template "generation_comments" . }}
+      {{ template "generation_comments" . }}
       {{ end }}
 
       <div class="d-flex align-items-center justify-content-between">
         {{ if not .PrevID.IsZero }}
-          <a class="btn btn-primary" href="/generations/{{ .PrevID }}">Previous</a>
+        <a class="btn btn-primary" href="/generations/{{ .PrevID }}">Previous</a>
         {{ else }}
-          <button type="button" class="btn btn-primary" disabled>Previous</button>
+        <button type="button" class="btn btn-primary" disabled>Previous</button>
         {{ end }}
         <div class="d-flex align-items-center gap-2">
-        {{ if not .NextID.IsZero }}
+          {{ if not .NextID.IsZero }}
           <a class="btn btn-primary" href="/generations/{{ .NextID }}">Next</a>
-        {{ else }}
+          {{ else }}
           <button type="button" class="btn btn-primary" disabled>Next</button>
-        {{ end }}
+          {{ end }}
         </div>
       </div>
     </div>

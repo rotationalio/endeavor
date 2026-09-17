@@ -387,7 +387,7 @@ func (s *Server) setupRoutes() (err error) {
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))
 			generations.DELETE("/:id", Handler("api.v2.deleteGeneration", s.DeleteGeneration))
 			generations.POST("/:id/testcase", Handler("api.v2.testCaseFromGeneration", s.TestCaseFromGeneration))
-			generations.POST("/:id/golden", Handler("api.v2.updateGoldenExample", s.UpdateGoldenExample))
+			generations.POST("/:id/golden", Handler("api.v2.setGoldenExamples", s.SetGoldenExamples))
 
 			comments := generations.Group("/:id/comments")
 			{
@@ -579,7 +579,7 @@ func (s *Server) setupRoutes() (err error) {
 
 		testcases := v2a.Group("/testcases")
 		{
-			testcases.GET("", Handler("api.v2.listTestCases", s.ListTestCases))
+			testcases.GET("", Handler("api.v2.listTestCases", s.ListTestCases(testcasesListTemplate)))
 			testcases.POST("", Handler("api.v2.createTestCase", s.CreateTestCase))
 			testcases.GET("/:id", Handler("api.v2.retrieveTestCase", s.RetrieveTestCase(testcaseDetailTemplate)))
 			testcases.GET("/:id/edit", Handler("api.v2.editTestCaseForm", s.RetrieveTestCase(testcaseEditTemplate)))
@@ -595,6 +595,9 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
 			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))
 			testcases.DELETE("/:id/versions/:version", Handler("api.v2.deleteTestCaseVersion", s.DeleteTestCaseVersion))
+
+			testcases.GET("/golden", htmx.Only, Handler("api.v2.listGoldenTestCases", s.ListTestCases(testcasesGoldenTemplate)))
+			testcases.PUT("/:id/golden", Handler("api.v2.updateGoldenExample", s.UpdateGoldenExample))
 		}
 
 		metrics := v2a.Group("/metrics")

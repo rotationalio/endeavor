@@ -18,15 +18,16 @@
 {{ define "studio.pageTitle" }}GENERATION FEEDBACK FORM{{ end }}
 {{ define "content" }}
 
-<div hx-get="/v2/generations/{{ .ID }}?view=nav" hx-trigger="load, generation-updated from:body">
+<div hx-get="/v2/generations/{{ .ID }}?view=nav" hx-trigger="load, generation-updated from:body, test_case-updated from:body">
   <div class="spinner-border text-primary" role="status">
     <span class="visually-hidden">Loading...</span>
   </div>
 </div>
-
+{{ template "goldenExampleModal" . }}
 {{ end }}
 
 {{ define "studio_appcode" }}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src='{{ static "/js/vendor/glightbox.min.js" }}'></script>
 <script type="module" src='{{ static "/js/studio/generations/detail.js" }}'></script>
 {{ end }}

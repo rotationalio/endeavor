@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/disintegration/imaging"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -73,11 +74,30 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		}
 
 		out = api.NewMediaList(media, &in.PageQuery, s.URL())
+		data := scene.New(c).WithAPIData(out)
+
+		// The test case edit form renders existing attachments separately from
+		// the media available for selection. Keep this filtering specific to
+		// that partial so the general media list remains unchanged.
+		if htmlName == mediaTestCasesTemplate {
+			selectedMedia := make(map[string]bool)
+			if testcaseID, parseErr := ulid.Parse(c.Query("test_case_id")); parseErr == nil && !testcaseID.IsZero() {
+				var version *models.TestCaseVersion
+				if version, err = s.store.RetrieveLatestTestCaseVersion(ctx, testcaseID); err != nil {
+					return s.ReplyStoreError(err, resource.TestCaseVersion)
+				}
+				for _, attachment := range version.Attachments {
+					selectedMedia[attachment.ID.String()] = true
+				}
+			}
+			data["SelectedMedia"] = selectedMedia
+		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: data,
 		})
 		return nil
 	}
@@ -238,7 +258,7 @@ func (s *Server) RetrieveMediaThumbnail(htmlName string) HandlerFunc {
 			defer img.Close()
 
 			var data []byte
-			if data, err = images.DefaultThumbnail(img, media.ContentType); err != nil {
+			if data, err = images.Thumbnail(img, media.ContentType, s.conf.Images.Thumbnail.Width, s.conf.Images.Thumbnail.Height, imaging.Lanczos); err != nil {
 				return api.Error(http.StatusInternalServerError, err, "could not generate thumbnail")
 			}
 

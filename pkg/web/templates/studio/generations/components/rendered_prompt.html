@@ -44,18 +44,14 @@
         {{ else }}
         <p class="text-muted">No prompts added yet.</p>
         {{ end }}
-
-        {{/* TODO: Display input attachments */}}
-        {{/*
         <div class="mt-4">
           <h4 class="mb-3">Attachments</h4>
-          {{ /* TODO: Display input attachments }}
-          {{ if .Attachments }}
-          {{ template "attachment-list" .Attachments }}
+          {{ if .InputAttachments }}
+          {{ template "attachment-list" .InputAttachments }}
+          {{ else }}
           <p class="text-muted mb-0">No attachments included.</p>
           {{ end }}
         </div>
-        */}}
       </div>
     </div>
   </div>

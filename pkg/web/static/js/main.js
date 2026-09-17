@@ -245,6 +245,11 @@ export function getCookie(name) {
 $(document).on("hidden.bs.modal", ".modal", function () {
   const $form = $(this).find("form");
 
+  const mediaText = document.querySelectorAll(".media-dropzone-text")
+  for (const text of mediaText) {
+    text.textContent = "Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio (.mp3, .wav), Document (.md, .pdf, .txt)";
+  }
+
   if ($form.length > 0) {
     $form[0].reset();
 
@@ -256,7 +261,7 @@ $(document).on("hidden.bs.modal", ".modal", function () {
     });
 
     // Clear jQuery Validation errors.
-    const validator = $form.validate();
+    const validator = $form.data("validator");
     if (validator) {
       validator.resetForm();
     }

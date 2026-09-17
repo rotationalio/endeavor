@@ -21,6 +21,26 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	require.NoError(s.T(), s.Store.CreateGeneration(ctx, generation))
 	require.False(s.T(), generation.ID.IsZero())
 
+	inputMedia := suite.NewMedia()
+	require.NoError(s.T(), s.Store.CreateMedia(ctx, inputMedia))
+	require.False(s.T(), inputMedia.ID.IsZero())
+
+	gm := suite.NewGenerationMedia()
+	gm.GenerationID = generation.ID
+	gm.MediaID = inputMedia.ID
+	gm.IsOutput = false
+	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, gm))
+
+	outputMedia := suite.NewMedia()
+	require.NoError(s.T(), s.Store.CreateMedia(ctx, outputMedia))
+	require.False(s.T(), outputMedia.ID.IsZero())
+
+	gm = suite.NewGenerationMedia()
+	gm.GenerationID = generation.ID
+	gm.MediaID = outputMedia.ID
+	gm.IsOutput = true
+	require.NoError(s.T(), s.Store.CreateGenerationMedia(ctx, gm))
+
 	rows, err := s.Store.ListGenerations(ctx, filter.Where("id", filter.Eq, generation.ID))
 	require.NoError(s.T(), err)
 	require.Len(s.T(), rows, 1)
@@ -29,6 +49,12 @@ func (s *storeSuite) TestGenerationCRUDRoundTrip() {
 	retrieved, err := s.Store.RetrieveGeneration(ctx, generation.ID)
 	require.NoError(s.T(), err)
 	require.True(s.T(), generation.Equal(retrieved))
+
+	// Ensure attachments are retrieved
+	require.Len(s.T(), retrieved.InputAttachments, 1)
+	require.True(s.T(), retrieved.InputAttachments[0].ID.Equals(inputMedia.ID))
+	require.Len(s.T(), retrieved.OutputAttachments, 1)
+	require.True(s.T(), retrieved.OutputAttachments[0].ID.Equals(outputMedia.ID))
 
 	suite.UpdateGeneration(retrieved)
 	require.NoError(s.T(), s.Store.UpdateGeneration(ctx, retrieved))
@@ -160,6 +186,31 @@ func (s *storeSuite) TestGenerationRetrievePrevNextForRelease() {
 	require.True(t, prev.ID.Equals(third.ID))
 	require.NotNil(t, next)
 	require.True(t, next.ID.Equals(first.ID))
+}
+
+// Test that golden examples are retrieved for a generation.
+func (s *storeSuite) TestGenerationRetrieveGoldenExample() {
+	ctx := s.Context()
+	t := s.T()
+
+	testCase := suite.NewTestCase()
+	require.NoError(t, s.Store.CreateTestCase(ctx, testCase))
+	require.False(t, testCase.ID.IsZero())
+
+	generation := suite.NewGeneration()
+	generation.Examples = append(generation.Examples, testCase)
+	require.NoError(t, s.Store.CreateGeneration(ctx, generation))
+	require.False(t, generation.ID.IsZero())
+
+	// Update the golden example for the test case.
+	testCase.GoldenExample = ulid.NullULID{ULID: generation.ID, Valid: true}
+	require.NoError(t, s.Store.UpdateTestCase(ctx, testCase))
+
+	generation, err := s.Store.RetrieveGeneration(ctx, generation.ID)
+	require.NoError(t, err)
+	require.NotNil(t, generation)
+	require.Len(t, generation.Examples, 1)
+	require.True(t, generation.Examples[0].ID.Equals(testCase.ID))
 }
 
 // TestGenerationDeleteCascadesScores verifies child score rows are removed when a

@@ -60,6 +60,7 @@
                 <i class="align-middle far fa-fw fa-edit"></i>
                 <span class="align-middle">Edit</span>
               </button>
+              <!-- TODO: Allow deleting multiple test case attachments in one action. -->
               <button type="button" class="dropdown-item" hx-get="/v2/media/{{ .ID }}/delete" data-bs-toggle="modal" data-bs-target="#deleteModal" hx-target="#deleteModalContent">
                 <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
                 <span class="align-middle">Delete</span>

@@ -505,6 +505,41 @@ textarea {
     transform: scale(1);
 }
 
+.media-attachment.media-attachment-selected .btn-selectable {
+    border-color: var(--bs-border-color-translucent) !important;
+    background-color: var(--bs-white) !important;
+    color: var(--bs-body-color) !important;
+}
+
+.media-attachment.media-attachment-selected .btn-selectable:hover {
+    background-color: var(--bs-secondary-bg-subtle) !important;
+}
+
+.media-attachment-deleted .btn-selectable {
+    border-color: var(--bs-danger) !important;
+    background-color: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger);
+}
+
+.media-attachment-deleted .btn-selectable span.d-block {
+    text-decoration: line-through;
+}
+
+.media-attachment-selected .check-badge,
+.media-attachment-deleted .check-badge {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.media-attachment-selected .check-badge {
+    background: var(--bs-danger);
+    color: var(--bs-white);
+}
+
+.media-attachment-deleted .check-badge {
+    background: var(--bs-secondary);
+}
+
 .attachment-media {
     width: 100px;
     height: 100px;

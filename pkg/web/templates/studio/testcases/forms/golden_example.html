@@ -1,0 +1,29 @@
+{{ with .TestCaseList }}
+<div class="mb-4">
+  <label for="goldenExampleSelect" class="form-label fw-semibold">Test Case</label>
+  <select id="goldenExampleSelect" class="form-select select2" name="test_case_ids[]"
+    data-placeholder="Select test case(s)" multiple>
+    <option></option>
+    {{ range .TestCases }}
+    <option value="{{ .ID }}" {{ if .HasGolden }}selected{{ end }}>{{ .Title }}</option>
+    {{ end }}
+  </select>
+</div>
+
+{{/* Out of Band Swap Updates to the Modal Title, Body Text, and Submit Button Text */}}
+<div hx-swap-oob="innerHTML:#goldenExampleModalLabel">
+  {{ if .HasGolden }}Manage Golden Example{{ else }}Set Golden Example{{ end }}
+</div>
+
+<div hx-swap-oob="innerHTML:#goldenExampleModalBody">
+  {{ if .HasGolden }}
+  <p class="text-muted">Manage the golden example(s) for this generation by adding or removing test cases from the list below.</p>
+  {{ else }}
+  <p class="text-muted">Select a test case or test cases this generation should be set as the golden example for.</p>
+  {{ end }}
+</div>
+
+<div hx-swap-oob="innerHTML:#goldenExampleSubmitBtn">
+  {{ if .HasGolden }}Update Golden Example{{ else }}Set Golden Example{{ end }}
+</div>
+{{ end }}

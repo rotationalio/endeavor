@@ -40,18 +40,17 @@ func (tx *Txn) CreateGeneration(generation *models.Generation) (sql.Result, erro
 	return crud.Generations.Create(tx.Tx, generation)
 }
 
-func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, err error) {
-	if b, ok := tx.Tx.(GenerationStore); ok {
-		return b.RetrieveGeneration(id)
+// Helper to retrieve associated media for a generation.
+func (tx *Txn) retrieveGenerationMedia(generationID ulid.ULID, isOutput bool) (out []*models.Media, err error) {
+	var query *filter.Filter
+	if isOutput {
+		query = filter.New().Where("gm.is_output", filter.Eq, true)
+	} else {
+		query = filter.New().Where("gm.is_output", filter.Eq, false)
 	}
 
-	if generation, err = crud.Generations.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
-		return nil, err
-	}
-
-	// Retrieve attachments
 	var cursor tidal.Cursor[*models.Media]
-	if cursor, err = tx.ListMediaForGeneration(id, filter.New()); err != nil {
+	if cursor, err = tx.ListMediaForGeneration(generationID, query); err != nil {
 		return nil, err
 	}
 	defer cursor.CloseRows()
@@ -61,7 +60,42 @@ func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, 
 		if media, err = cursor.Model(); err != nil {
 			return nil, err
 		}
-		generation.Attachments = append(generation.Attachments, media)
+		out = append(out, media)
+	}
+	return out, nil
+}
+
+func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, err error) {
+	if b, ok := tx.Tx.(GenerationStore); ok {
+		return b.RetrieveGeneration(id)
+	}
+
+	if generation, err = crud.Generations.Retrieve(tx.Tx, sql.Named("id", id)); err != nil {
+		return nil, err
+	}
+
+	// Retrieve media attachments
+	if generation.InputAttachments, err = tx.retrieveGenerationMedia(id, false); err != nil {
+		return nil, err
+	}
+
+	if generation.OutputAttachments, err = tx.retrieveGenerationMedia(id, true); err != nil {
+		return nil, err
+	}
+
+	// Retrieve test cases that this generation is an example of
+	var cursor tidal.Cursor[*models.TestCase]
+	if cursor, err = tx.ListTestCases(filter.New().Where("golden_example", filter.Eq, generation.ID)); err != nil {
+		return nil, err
+	}
+	defer cursor.CloseRows()
+
+	for cursor.Next() {
+		var testCase *models.TestCase
+		if testCase, err = cursor.Model(); err != nil {
+			return nil, err
+		}
+		generation.Examples = append(generation.Examples, testCase)
 	}
 
 	return generation, nil
