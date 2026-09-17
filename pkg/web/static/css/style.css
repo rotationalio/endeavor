@@ -227,16 +227,22 @@ textarea {
     display: block;
 }
 
-/* Collapse Button Chevron Down Icon Toggle Styles */
-/* When a collapsed card is closed, the chevron down icon is rotated -90 degrees to the right. */
-.collapse-btn[aria-expanded="false"] i.fa-chevron-down {
-    transform: rotate(-90deg);
+/* Collapse button chevron: down when closed, up when open. */
+.collapse-btn i.fa-chevron-down {
+    transform: rotate(var(--chevron-rotate, 0deg));
     transition: transform 150ms ease;
 }
 
-.collapse-btn[aria-expanded="true"] i.fa-chevron-down {
-    transform: rotate(0deg);
-    transition: transform 150ms ease;
+.collapse-btn[aria-expanded="false"] {
+    --chevron-rotate: 0deg;
+}
+
+.collapse-btn[aria-expanded="true"] {
+    --chevron-rotate: 180deg;
+}
+
+.testcase-collapse-header {
+    background-color: rgba(236, 237, 239, 0.2);
 }
 
 /* Add responsive styles to embedded videos */

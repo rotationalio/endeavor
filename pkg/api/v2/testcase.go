@@ -32,6 +32,9 @@ type TestCase struct {
 	Latest        *TestCaseVersion       `json:"latest,omitempty,omitzero"`
 	Selected      bool                   `json:"selected,omitzero"`
 	HasGolden     bool                   `json:"has_golden,omitzero"`
+
+	VersionDetails []*TestCaseVersion `json:"-"` // return version details in the htmx response
+	SelectedCount  int                `json:"-"` // return the number of selected versions in the htmx response
 }
 
 // Allows versions to be listed for selection.
@@ -48,6 +51,7 @@ type TestCaseVersion struct {
 	ContextType   media.Type        `json:"context_type,omitempty"`     // must be a text media type if present
 	InputModality modality.Modality `json:"input_modality"`             // support multiple modalities per test case
 	Created       time.Time         `json:"created,omitzero,omitempty"` // readonly field
+	Selected      bool              `json:"selected,omitzero"`          // set when choosing versions for an experiment
 
 	Attachments []*TestCaseAttachment `json:"attachments,omitempty"`
 }

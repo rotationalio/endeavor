@@ -1,5 +1,6 @@
 import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeTestCasesTable } from "../testCases/datatables.js";
+import "../testCases/testCaseSelect.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 
 // For debouncing the prompt preview refresh.
