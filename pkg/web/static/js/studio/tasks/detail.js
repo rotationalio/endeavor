@@ -78,51 +78,42 @@ document.body.addEventListener("htmx:configRequest", (e) => {
 enableSelect2Validation("#testCaseForm");
 initializeMediaDropzone();
 
-document.body.addEventListener("click", async (event) => {
-  const button = event.target.closest("#exportExperimentsButton");
-  if (!button) return;
+const horizonExportConfigs = {
+  exportExperimentsButton: {
+    formID: "experiment-export-form",
+    checkboxSelector: ".experiment-export-checkbox:checked",
+    endpoint: "/v2/experiments/horizon/export",
+    fieldName: "experiment_ids[]",
+    payloadKey: "experiment_ids",
+    fallbackFilename: "horizon-export.zip",
+  },
+  exportReleasesButton: {
+    formID: "release-export-form",
+    checkboxSelector: ".release-export-checkbox:checked",
+    endpoint: "/v2/releases/horizon/export",
+    fieldName: "release_ids[]",
+    payloadKey: "release_ids",
+    fallbackFilename: "release-horizon-export.zip",
+  },
+};
 
-  const form = document.getElementById("experiment-export-form");
-  const experimentIDs = new FormData(form).getAll("experiment_ids[]");
+document.body.addEventListener("click", async (event) => {
+  const button = event.target.closest("#exportExperimentsButton, #exportReleasesButton");
+  const config = button && horizonExportConfigs[button.id];
+  if (!config) return;
+
+  const form = document.getElementById(config.formID);
+  const selectedIDs = new FormData(form).getAll(config.fieldName);
 
   button.disabled = true;
 
   const headers = { "Content-Type": "application/json" };
   setCSRFHeader(headers);
-  const response = await fetch("/v2/experiments/horizon/export", {
+  const response = await fetch(config.endpoint, {
     method: "POST",
     credentials: "include",
     headers,
-    body: JSON.stringify({ experiment_ids: experimentIDs }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Export failed with status ${response.status}`);
-  }
-
-    const download = document.createElement("a");
-    download.href = URL.createObjectURL(await response.blob());
-    download.download = response.headers.get("Content-Disposition")?.split("filename=")[1]?.replaceAll('"', "") || "horizon-export.zip";
-    download.click();
-    URL.revokeObjectURL(download.href);
-});
-
-document.body.addEventListener("click", async (event) => {
-  const button = event.target.closest("#exportReleasesButton");
-  if (!button) return;
-
-  const form = document.getElementById("release-export-form");
-  const releaseIDs = new FormData(form).getAll("release_ids[]");
-
-  button.disabled = true;
-
-  const headers = { "Content-Type": "application/json" };
-  setCSRFHeader(headers);
-  const response = await fetch("/v2/releases/horizon/export", {
-    method: "POST",
-    credentials: "include",
-    headers,
-    body: JSON.stringify({ release_ids: releaseIDs }),
+    body: JSON.stringify({ [config.payloadKey]: selectedIDs }),
   });
 
   if (!response.ok) {
@@ -131,25 +122,16 @@ document.body.addEventListener("click", async (event) => {
 
   const download = document.createElement("a");
   download.href = URL.createObjectURL(await response.blob());
-  download.download = response.headers.get("Content-Disposition")?.split("filename=")[1]?.replaceAll('"', "") || "release-horizon-export.zip";
+  download.download = response.headers.get("Content-Disposition")?.split("filename=")[1]?.replaceAll('"', "") || config.fallbackFilename;
   download.click();
   URL.revokeObjectURL(download.href);
 });
 
 document.body.addEventListener("click", () => {
-  const exportExperimentsButton = document.getElementById("exportExperimentsButton");
-  if (!exportExperimentsButton) return;
+  Object.entries(horizonExportConfigs).forEach(([buttonID, config]) => {
+    const button = document.getElementById(buttonID);
+    if (!button) return;
 
-  exportExperimentsButton.disabled = !document.querySelector(
-    ".experiment-export-checkbox:checked",
-  );
-});
-
-document.body.addEventListener("click", () => {
-  const exportReleasesButton = document.getElementById("exportReleasesButton");
-  if (!exportReleasesButton) return;
-
-  exportReleasesButton.disabled = !document.querySelector(
-    ".release-export-checkbox:checked",
-  );
+    button.disabled = !document.querySelector(config.checkboxSelector);
+  });
 });
