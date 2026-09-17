@@ -14,7 +14,7 @@ function syncVersionSelectionBadges(scope = document) {
     if (!badge) return;
 
     const count = group.querySelectorAll(`${CHECKBOX_SELECTOR}:checked`).length;
-    badge.textContent = String(count);
+    badge.textContent = `${count} selected`;
     badge.classList.toggle("d-none", count === 0);
   });
 }

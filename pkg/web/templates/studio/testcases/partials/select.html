@@ -2,58 +2,68 @@
 {{ with .TestCaseList }}
 <form id="testCasesForm" hx-post="/v2/experiments/{{ $experimentID }}/testcases" hx-ext="form-json"
   hx-trigger="submit" hx-target="#testcases-status" hx-swap="outerHTML">
-  <section>
+  <section aria-label="Experiment test cases">
     {{ if .TestCases }}
     <div id="testCasesSelect" class="d-flex flex-column gap-2" {{ if $.DefaultSelectAll }}data-pending-save="true"{{ end }}>
       {{ range .TestCases }}
       {{ $latestID := "" }}
-      {{ if .Latest }}{{ $latestID = printf "%s" .Latest.ID }}{{ end }}
-      <div class="border rounded" data-testcase-collapse data-testcase-id="{{ .ID }}">
+      {{ if .Latest }}{{ $latestID = .Latest.ID.String }}{{ end }}
+      <div class="border rounded overflow-hidden" data-testcase-collapse data-testcase-id="{{ .ID }}">
         <button type="button"
-          class="btn btn-link text-start text-decoration-none text-body w-100 p-3"
+          class="collapse-btn testcase-collapse-header w-100 text-start border-0 p-3"
           data-bs-toggle="collapse"
           data-bs-target="#tc-versions-{{ .ID }}"
           aria-expanded="false"
           aria-controls="tc-versions-{{ .ID }}">
-          <span class="d-flex align-items-center gap-1">
-            <span class="fw-semibold">{{ .Title }}</span>
-            <span id="tc-selected-badge-{{ .ID }}"
-              class="badge badge-subtle-primary{{ if eq .SelectedCount 0 }} d-none{{ end }}">{{ .SelectedCount }}</span>
-          </span>
-          <span class="d-block text-muted small mt-1">{{ len .AvailableVersions }} versions</span>
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1">
+              <h3 class="h4 mb-0">{{ .Title }}</h3>
+              <p id="tc-selected-badge-{{ .ID }}" role="status"
+                class="badge text-bg-primary mb-0{{ if eq .SelectedCount 0 }} d-none{{ end }}">{{ .SelectedCount }} selected</p>
+            </div>
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
+          </div>
+          <p class="text-muted mb-0 mt-1">{{ len .AvailableVersions }} versions</p>
         </button>
         <div id="tc-versions-{{ .ID }}" class="collapse border-top">
-          <div class="d-flex flex-column gap-2 p-3">
+          <ul class="list-unstyled d-flex flex-column gap-2 p-3 mb-0">
             {{ range .AvailableVersions }}
-            <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-version-{{ .ID }}">
-              <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" name="test_case_version_ids[]"
-                id="testcase-version-{{ .ID }}" value="{{ .ID }}" {{ if .Selected }}checked{{ end }}>
-              <span class="d-flex flex-column min-w-0 flex-grow-1">
-                <span class="d-flex align-items-center gap-1 flex-wrap">
-                  <span class="fw-semibold">Version {{ .Version }}</span>
-                  {{ if eq (printf "%s" .ID) $latestID }}
-                  <span class="badge badge-subtle-success text-uppercase">Latest</span>
+            <li>
+              <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-version-{{ .ID }}">
+                <input class="form-check-input mt-1" type="checkbox" name="test_case_version_ids[]"
+                  id="testcase-version-{{ .ID }}" value="{{ .ID }}" {{ if .Selected }}checked{{ end }}>
+                <div class="d-flex flex-column flex-grow-1">
+                  <header class="d-flex align-items-center mb-1 gap-2 flex-wrap">
+                    <h4 class="h6 mb-0">Version {{ add .Version 1 }}</h4>
+                    {{ if eq .ID.String $latestID }}
+                    <p class="badge badge-subtle-success text-uppercase mb-0">Latest</p>
+                    {{ end }}
+                    {{ if not .Created.IsZero }}
+                    <time class="text-muted" datetime="{{ .Created.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Created.Format "January 02, 2006 15:04" }}</time>
+                    {{ end }}
+                  </header>
+                  {{ $ctx := .ContextString }}
+                  {{ if gt (len $ctx) 180 }}
+                  <div data-truncate-text>
+                    <p class="truncate-text-preview text-break text-muted mb-0">{{ truncate $ctx 180 }}</p>
+                    <p class="truncate-text-full d-none text-break text-muted mb-0">{{ $ctx }}</p>
+                    <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">
+                      Show more
+                    </button>
+                  </div>
+                  {{ else if $ctx }}
+                  <p class="text-muted mb-0 text-break">{{ $ctx }}</p>
                   {{ end }}
-                  {{ if not .Created.IsZero }}
-                  <span class="text-muted small">{{ datetime .Created }}</span>
+                  {{ if .Attachments }}
+                  <p class="text-muted mb-0">{{ len .Attachments }} {{ if eq (len .Attachments) 1 }}attachment{{ else }}attachments{{ end }}</p>
+                  {{ else if not $ctx }}
+                  <p class="text-muted mb-0">&mdash;</p>
                   {{ end }}
-                </span>
-                {{ $ctx := .ContextString }}
-                {{ if gt (len $ctx) 180 }}
-                <div class="truncate-text" data-truncate-text>
-                  <span class="truncate-text-preview text-break">{{ truncate $ctx 180 }}</span>
-                  <span class="truncate-text-full d-none text-break">{{ $ctx }}</span>
-                  <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">
-                    Show more
-                  </button>
                 </div>
-                {{ else }}
-                <span class="text-muted">{{ if $ctx }}{{ $ctx }}{{ else }}&mdash;{{ end }}</span>
-                {{ end }}
-              </span>
-            </label>
+              </label>
+            </li>
             {{ end }}
-          </div>
+          </ul>
         </div>
       </div>
       {{ end }}
