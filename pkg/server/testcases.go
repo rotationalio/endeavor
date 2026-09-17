@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"mime/multipart"
 	"net/http"
@@ -177,32 +176,36 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 		return herr
 	}
 
+	// Load every version of a test case.
+	if herr = s.attachTestCaseVersionsForSelect(ctx, out); herr != nil {
+		return herr
+	}
+
 	data := scene.New(c).WithAPIData(out)
 
-	// Retrieve test case selections for the experiment
+	// Retrieve version selections for the experiment.
 	if experiment := c.Query("experiment"); experiment != "" {
 		var experimentID ulid.ULID
 		if experimentID, err = ulid.Parse(experiment); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse experiment ID")
 		}
 
-		// TODO: Should happen in the same transaction
-		var experimentTestCases []*models.TestCase
-		if experimentTestCases, err = s.store.ListTestCasesForExperiment(ctx, sql.NamedArg{Name: "experiment_id", Value: experimentID}, filter.New()); err != nil {
+		var associations []*models.ExperimentTestCase
+		if associations, err = s.store.ListExperimentTestCases(ctx, filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
 
-		if len(experimentTestCases) == 0 {
+		if len(associations) == 0 {
 			data["DefaultSelectAll"] = true
-		}
-
-		selected := make(map[ulid.ULID]bool)
-		for _, tc := range experimentTestCases {
-			selected[tc.ID] = true
-		}
-
-		for _, tc := range out.TestCases {
-			_, tc.Selected = selected[tc.ID]
+			markLatestTestCaseVersionsSelected(out)
+		} else {
+			selected := make(map[ulid.ULID]bool, len(associations))
+			for _, etc := range associations {
+				if etc != nil {
+					selected[etc.TestCaseVersionID] = true
+				}
+			}
+			markTestCaseVersionsSelected(out, selected)
 		}
 
 		data["ExperimentID"] = experimentID
@@ -215,6 +218,82 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 		HTMLData: data,
 	})
 	return nil
+}
+
+// attachTestCaseVersionsForSelect loads full version rows for each test case in
+// descending created order.
+func (s *Server) attachTestCaseVersionsForSelect(ctx context.Context, out *api.TestCaseList) *errors.HTTPError {
+	if out == nil {
+		return nil
+	}
+
+	for _, tc := range out.TestCases {
+		if tc == nil {
+			continue
+		}
+
+		summaries, err := s.store.ListTestCaseVersions(ctx, filter.Where("test_case_id", filter.Eq, tc.ID).OrderBy("-created"))
+		if err != nil {
+			return s.ReplyStoreError(err, resource.TestCaseVersion)
+		}
+
+		tc.AvailableVersions = make([]*api.TestCaseVersion, 0, len(summaries))
+		for _, summary := range summaries {
+			if summary == nil {
+				continue
+			}
+			var full *models.TestCaseVersion
+			if full, err = s.store.RetrieveTestCaseVersion(ctx, summary.ID); err != nil {
+				return s.ReplyStoreError(err, resource.TestCaseVersion)
+			}
+			tc.AvailableVersions = append(tc.AvailableVersions, api.NewTestCaseVersion(full))
+		}
+	}
+	return nil
+}
+
+func markLatestTestCaseVersionsSelected(out *api.TestCaseList) {
+	if out == nil {
+		return
+	}
+	for _, tc := range out.TestCases {
+		if tc == nil || tc.Latest == nil {
+			continue
+		}
+		count := 0
+		for _, version := range tc.AvailableVersions {
+			if version == nil {
+				continue
+			}
+			version.Selected = version.ID.Equals(tc.Latest.ID)
+			if version.Selected {
+				count++
+			}
+		}
+		tc.SelectedCount = count
+	}
+}
+
+func markTestCaseVersionsSelected(out *api.TestCaseList, selected map[ulid.ULID]bool) {
+	if out == nil {
+		return
+	}
+	for _, tc := range out.TestCases {
+		if tc == nil {
+			continue
+		}
+		count := 0
+		for _, version := range tc.AvailableVersions {
+			if version == nil {
+				continue
+			}
+			version.Selected = selected[version.ID]
+			if version.Selected {
+				count++
+			}
+		}
+		tc.SelectedCount = count
+	}
 }
 
 // List test cases specifically for an experiment (no other filters are allowed).
