@@ -176,31 +176,31 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 		return herr
 	}
 
-	// Load every version of a test case.
-	if herr = s.attachTestCaseVersionsForSelect(ctx, out); herr != nil {
+	// Populate each test case with its version history.
+	if herr = s.populateTestCaseVersions(ctx, out); herr != nil {
 		return herr
 	}
 
 	data := scene.New(c).WithAPIData(out)
 
-	// Retrieve version selections for the experiment.
+	// Mark which versions are already on the experiment.
 	if experiment := c.Query("experiment"); experiment != "" {
 		var experimentID ulid.ULID
 		if experimentID, err = ulid.Parse(experiment); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse experiment ID")
 		}
 
-		var associations []*models.ExperimentTestCase
-		if associations, err = s.store.ListExperimentTestCases(ctx, filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
+		var experimentTestCases []*models.ExperimentTestCase
+		if experimentTestCases, err = s.store.ListExperimentTestCases(ctx, filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
 			return s.ReplyStoreError(err, resource.TestCase)
 		}
 
-		if len(associations) == 0 {
+		if len(experimentTestCases) == 0 {
 			data["DefaultSelectAll"] = true
 			markLatestTestCaseVersionsSelected(out)
 		} else {
-			selected := make(map[ulid.ULID]bool, len(associations))
-			for _, etc := range associations {
+			selected := make(map[ulid.ULID]bool, len(experimentTestCases))
+			for _, etc := range experimentTestCases {
 				if etc != nil {
 					selected[etc.TestCaseVersionID] = true
 				}
@@ -220,9 +220,9 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 	return nil
 }
 
-// attachTestCaseVersionsForSelect loads full version rows for each test case in
-// descending created order.
-func (s *Server) attachTestCaseVersionsForSelect(ctx context.Context, out *api.TestCaseList) *errors.HTTPError {
+// populateTestCaseVersions attaches complete version records to each test case,
+// newest first by created time.
+func (s *Server) populateTestCaseVersions(ctx context.Context, out *api.TestCaseList) *errors.HTTPError {
 	if out == nil {
 		return nil
 	}
@@ -237,7 +237,7 @@ func (s *Server) attachTestCaseVersionsForSelect(ctx context.Context, out *api.T
 			return s.ReplyStoreError(err, resource.TestCaseVersion)
 		}
 
-		tc.AvailableVersions = make([]*api.TestCaseVersion, 0, len(summaries))
+		tc.VersionDetails = make([]*api.TestCaseVersion, 0, len(summaries))
 		for _, summary := range summaries {
 			if summary == nil {
 				continue
@@ -246,7 +246,7 @@ func (s *Server) attachTestCaseVersionsForSelect(ctx context.Context, out *api.T
 			if full, err = s.store.RetrieveTestCaseVersion(ctx, summary.ID); err != nil {
 				return s.ReplyStoreError(err, resource.TestCaseVersion)
 			}
-			tc.AvailableVersions = append(tc.AvailableVersions, api.NewTestCaseVersion(full))
+			tc.VersionDetails = append(tc.VersionDetails, api.NewTestCaseVersion(full))
 		}
 	}
 	return nil
@@ -261,7 +261,7 @@ func markLatestTestCaseVersionsSelected(out *api.TestCaseList) {
 			continue
 		}
 		count := 0
-		for _, version := range tc.AvailableVersions {
+		for _, version := range tc.VersionDetails {
 			if version == nil {
 				continue
 			}
@@ -283,7 +283,7 @@ func markTestCaseVersionsSelected(out *api.TestCaseList, selected map[ulid.ULID]
 			continue
 		}
 		count := 0
-		for _, version := range tc.AvailableVersions {
+		for _, version := range tc.VersionDetails {
 			if version == nil {
 				continue
 			}

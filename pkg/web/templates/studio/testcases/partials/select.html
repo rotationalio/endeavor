@@ -23,11 +23,11 @@
             </div>
             <i class="fas fa-chevron-down" aria-hidden="true"></i>
           </div>
-          <p class="text-muted mb-0 mt-1">{{ len .AvailableVersions }} versions</p>
+          <p class="text-muted mb-0 mt-1">{{ len .VersionDetails }} versions</p>
         </button>
         <div id="tc-versions-{{ .ID }}" class="collapse border-top">
           <ul class="list-unstyled d-flex flex-column gap-2 p-3 mb-0">
-            {{ range .AvailableVersions }}
+            {{ range .VersionDetails }}
             <li>
               <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-version-{{ .ID }}">
                 <input class="form-check-input mt-1" type="checkbox" name="test_case_version_ids[]"

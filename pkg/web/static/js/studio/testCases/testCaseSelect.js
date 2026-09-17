@@ -1,14 +1,16 @@
 const CHECKBOX_SELECTOR = "input[name='test_case_version_ids[]']";
 
-function checkedVersionValues(root) {
-  return [...root.querySelectorAll(`${CHECKBOX_SELECTOR}:checked`)]
+// Stable snapshot of checked version IDs for dirty-checking the save button.
+function checkedVersionValues(testCasesSelect) {
+  return [...testCasesSelect.querySelectorAll(`${CHECKBOX_SELECTOR}:checked`)]
     .map((el) => el.value)
     .sort()
     .join(",");
 }
 
-function syncVersionSelectionBadges(scope = document) {
-  scope.querySelectorAll("[data-testcase-collapse]").forEach((group) => {
+// Update each test case's "N selected" badge from its version checkboxes.
+function syncVersionSelectionBadges(container = document) {
+  container.querySelectorAll("[data-testcase-collapse]").forEach((group) => {
     const id = group.dataset.testcaseId;
     const badge = document.getElementById("tc-selected-badge-" + id);
     if (!badge) return;
@@ -19,36 +21,40 @@ function syncVersionSelectionBadges(scope = document) {
   });
 }
 
+// Enable Save only when the selection differs from the last saved baseline,
+// unless data-pending-save (DefaultSelectAll) forces it enabled until first save.
 function syncSaveTestCasesButton(fromChange = false) {
-  const root = document.getElementById("testCasesSelect");
+  const testCasesSelect = document.getElementById("testCasesSelect");
   const btn = document.getElementById("saveTestCasesButton");
-  if (!root || !btn) return;
+  if (!testCasesSelect || !btn) return;
 
-  const current = checkedVersionValues(root);
+  const current = checkedVersionValues(testCasesSelect);
   if (!current) {
     btn.disabled = true;
     return;
   }
 
-  if (root.dataset.pendingSave === "true") {
+  if (testCasesSelect.dataset.pendingSave === "true") {
     btn.disabled = false;
     return;
   }
 
   if (fromChange) {
-    btn.disabled = current === root.dataset.initial;
+    btn.disabled = current === testCasesSelect.dataset.initial;
   }
 }
 
+// Capture the baseline selection and refresh badges/button after HTMX swaps.
 function initTestCaseSelect() {
-  const root = document.getElementById("testCasesSelect");
-  if (!root) return;
+  const testCasesSelect = document.getElementById("testCasesSelect");
+  if (!testCasesSelect) return;
 
-  if (root.dataset.pendingSave !== "true") {
-    root.dataset.initial = checkedVersionValues(root);
+  // Keep pending-save until a successful POST; don't overwrite that baseline yet.
+  if (testCasesSelect.dataset.pendingSave !== "true") {
+    testCasesSelect.dataset.initial = checkedVersionValues(testCasesSelect);
   }
 
-  syncVersionSelectionBadges(root);
+  syncVersionSelectionBadges(testCasesSelect);
   syncSaveTestCasesButton(false);
 }
 
@@ -71,16 +77,17 @@ document.body.addEventListener("htmx:afterSettle", (event) => {
   initTestCaseSelect();
 });
 
+// After a successful save, treat the current checkboxes as the new baseline.
 document.body.addEventListener("htmx:afterRequest", (event) => {
   const elt = event.detail?.elt;
   const form = elt?.id === "testCasesForm" ? elt : elt?.closest?.("#testCasesForm");
   if (!form || !event.detail?.successful) return;
 
-  const root = document.getElementById("testCasesSelect");
-  if (!root) return;
+  const testCasesSelect = document.getElementById("testCasesSelect");
+  if (!testCasesSelect) return;
 
-  delete root.dataset.pendingSave;
-  root.dataset.initial = checkedVersionValues(root);
+  delete testCasesSelect.dataset.pendingSave;
+  testCasesSelect.dataset.initial = checkedVersionValues(testCasesSelect);
 
   const btn = document.getElementById("saveTestCasesButton");
   if (btn) btn.disabled = true;
