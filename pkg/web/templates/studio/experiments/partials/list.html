@@ -5,15 +5,23 @@
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
       <h3 class="card-title">Task Experiments</h3>
-      <button type="button" hx-post="/v2/tasks/{{ $taskID }}/experiments" hx-ext="form-json" hx-vals="{}"
-        class="btn btn-primary">
-        <i class="fas fa-fw fa-plus"></i>
-        <span>Experiment</span>
-      </button>
+      <div class="d-flex gap-2">
+        <button type="button" hx-post="/v2/tasks/{{ $taskID }}/experiments" hx-ext="form-json" hx-vals="{}"
+          class="btn btn-primary">
+          <i class="fas fa-fw fa-plus"></i>
+          <span>Experiment</span>
+        </button>
+        <button type="button" id="exportExperimentsButton" disabled class="btn btn-secondary">
+          <i class="fas fa-fw fa-download"></i>
+          <span>Export selected</span>
+        </button>
+      </div>
     </div>
-    <table id="experiments-table" class="table">
+    <form id="experiment-export-form">
+      <table id="experiments-table" class="table">
       <thead>
         <tr>
+          <th>Select</th>
           <th>Name</th>
           <th>Reviewers</th>
           <th>Status</th>
@@ -31,6 +39,11 @@
         {{ $url = printf "/experiments/%s" .Slug }}
         {{ end }}
         <tr>
+          <td>
+            <input type="checkbox" class="experiment-export-checkbox" name="experiment_ids[]" value="{{ .ID }}"
+              aria-label="Select {{ .Name }} for export"
+              {{ if or (eq .Status 4) (eq .Status 5) }}{{ else }}disabled{{ end }}>
+          </td>
           <td>
             <a href="{{ $url }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
@@ -65,8 +78,8 @@
         </tr>
         {{ end }}
       </tbody>
-    </table>
-    </div>
+      </table>
+    </form>
   </div>
 </div>
   {{ else }}

@@ -32,7 +32,7 @@ function getCookie(name) {
 }
 
 // Add the current browser CSRF token to an HTMX request.
-function setCSRFHeader(headers) {
+export function setCSRFHeader(headers) {
   // TODO: set up HTTPS for local development and remove the legacy fallback
   const token =
     getCookie(CSRF_COOKIE_NAME) || getCookie(CSRF_LEGACY_COOKIE_NAME);
