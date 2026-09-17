@@ -623,6 +623,7 @@ func (s *Server) GenerationsDetailPage(c *gin.Context) {
 	}
 
 	if session := scene.GetSession(c); session != nil {
+		out["AgentID"] = session.AgentID
 		out["TaskID"] = session.TaskID
 	}
 

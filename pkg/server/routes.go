@@ -309,7 +309,8 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id/delete", Handler("api.v2.deleteAgentModal", s.RetrieveAgent(agentDeleteTemplate)))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
-			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks))
+			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks(tasksListTemplate)))
+			agents.GET("/:id/tasks/testcase", htmx.Only, Handler("api.v2.testcaseFromGenerationModal", s.ListTasks(generationsTasksTemplate)))
 			agents.POST("/:id/tasks", Handler("api.v2.createTask", s.CreateTask))
 			agents.GET("/:id/testcases", Handler("api.v2.listAgentTestCases", s.ListAgentTestCases))
 		}

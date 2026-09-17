@@ -26,57 +26,64 @@ import (
 // Task Management
 //============================================================================
 
-func (s *Server) ListTasks(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err     error
-		in      *api.TaskListQuery
-		out     *api.TaskList
-		tasks   []*models.Task
-		agentID any
-	)
+const (
+	tasksListTemplate        = "studio/tasks/partials/list.html"
+	generationsTasksTemplate = "studio/generations/partials/tasks.html"
+)
 
-	// Parse the agent ID from the URL parameters
-	if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
-		return herr
-	}
+func (s *Server) ListTasks(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err     error
+			in      *api.TaskListQuery
+			out     *api.TaskList
+			tasks   []*models.Task
+			agentID any
+		)
 
-	// Set the agent ID on the span
-	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
-
-	// Parse the task list query
-	in = &api.TaskListQuery{}
-	if err = c.BindQuery(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse task list query")
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
-		var agentULID ulid.ULID
-		if agentULID, err = tx.AgentExists(agentID); err != nil {
-			return err
+		// Parse the agent ID from the URL parameters
+		if agentID, herr = ParseIdentifier(c, "id"); herr != nil {
+			return herr
 		}
 
-		filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, agentULID)
-		if cursor, err := tx.ListTasks(filter); err != nil {
-			return err
-		} else {
-			if tasks, err = cursor.List(); err != nil {
+		// Set the agent ID on the span
+		trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
+
+		// Parse the task list query
+		in = &api.TaskListQuery{}
+		if err = c.BindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse task list query")
+		}
+
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+			var agentULID ulid.ULID
+			if agentULID, err = tx.AgentExists(agentID); err != nil {
 				return err
 			}
+
+			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, agentULID)
+			if cursor, err := tx.ListTasks(filter); err != nil {
+				return err
+			} else {
+				if tasks, err = cursor.List(); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
 		}
+
+		out = api.NewTaskList(tasks, &in.PageQuery)
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
 		return nil
-	}); err != nil {
-		return s.ReplyStoreError(err, resource.Task)
 	}
-
-	out = api.NewTaskList(tasks, &in.PageQuery)
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/tasks/partials/list.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
 }
 
 func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
