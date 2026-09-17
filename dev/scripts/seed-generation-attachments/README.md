@@ -1,24 +1,38 @@
 # Generation attachment styling fixture
 
 `seed-generation-attachments` inserts three generations on an existing experiment
-for studio attachment partial styling:
+for studio attachment partial styling (Prompt tab input attachments and Review
+tab output attachments):
 
-| Title suffix | Output text | Error | Attachments |
-|--------------|-------------|-------|-------------|
-| `(with text)` | yes | no | all six |
-| `(attachments only)` | no | no | all six |
-| `(error)` | no | yes | none |
+| Title suffix | Output text | Error | Input attachments | Output attachments |
+|--------------|-------------|-------|-------------------|--------------------|
+| `(with text)` | yes | no | image + PDF | all six |
+| `(attachments only)` | no | no | image + PDF | all six |
+| `(error)` | no | yes | none | none |
 
-All six attachment types used by the studio partials:
+**Input** (Prompt tab) — a small multimodal pair:
+
+| File | Content type | UI partial |
+|------|--------------|------------|
+| `input-seed-logo.png` | `image/png` | `attachment-image` (lazy thumbnail) |
+| `input-seed-brief.pdf` | `application/pdf` | `attachment-file` |
+
+**Output** (Review tab) — full mixed set for styling coverage:
 
 | File | Content type | UI partial |
 |------|--------------|------------|
 | `seed-logo.png` | `image/png` | `attachment-image` (lazy thumbnail) |
-| `seed-notes.txt` | `text/plain` | `attachment-other` |
-| `seed-config.json` | `application/json` | `attachment-other` |
-| `add-test-case.mp4` | `video/mp4` | `attachment-other` |
-| `seed-sample.wav` | `audio/wav` | `attachment-other` |
-| `seed-brief.pdf` | `application/pdf` | `attachment-other` |
+| `seed-notes.txt` | `text/plain` | `attachment-file` |
+| `seed-config.json` | `application/json` | `attachment-file` |
+| `add-test-case.mp4` | `video/mp4` | `attachment-file` |
+| `seed-sample.wav` | `audio/wav` | `attachment-file` |
+| `seed-brief.pdf` | `application/pdf` | `attachment-file` |
+
+Input copies use an `input-` name prefix so each generation can link the same
+blob bytes as both input (`is_output=false`) and output (`is_output=true`)
+without colliding on the `generation_media` primary key. The PNG still hits
+`/v2/media/:id/thumbnail` on reveal, so Prompt-tab thumbnails work the same as
+Review-tab ones.
 
 Re-running replaces any prior generation whose title starts with
 `Dev Seed Generation Attachments` on that experiment (cascade deletes
@@ -50,4 +64,5 @@ The script prints each generation ID and studio URL when it finishes.
 
 The `(attachments only)` case omits `output_text` so the Model Output section
 is hidden while the Attachments section still renders (`model_output.html`
-gates text on `{{ if .OutputText }}`).
+gates text on `{{ if .OutputText }}`). Open the Prompt tab to review input
+attachments in `rendered_prompt.html`.
