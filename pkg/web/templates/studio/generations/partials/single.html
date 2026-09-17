@@ -2,7 +2,13 @@
 <section>
   <div class="card">
     <div class="card-body">
-      <h3 class="card-title mb-3">Generation: {{ .Title }}</h3>
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h3 class="card-title mb-0">Generation: {{ .Title }}</h3>
+        <button id="saveAsTestCaseBtn" class="btn btn-outline-secondary rounded-pill" type="button"
+          data-bs-toggle="modal" data-bs-target="#generationTestCaseModal">
+          <i class="fas fa-fw fa-flask"></i>
+          Save as Test Case</button>
+      </div>
       <div class="mb-3 d-flex align-items-center gap-1">
         <button type="button" class="btn btn-outline-warning rounded-pill" data-bs-toggle="modal"
           data-bs-target="#goldenExampleModal">
