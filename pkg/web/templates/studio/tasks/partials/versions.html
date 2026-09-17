@@ -2,11 +2,23 @@
 
 <div class="card mb-4">
   <div class="card-body">
-    <h3 class="card-title">Release History</h3>
-    <p class="text-muted">Every release of this task and the environment it is deployed to.</p>
+    <div class="mb-3 d-flex align-items-start justify-content-between">
+        <div>
+            <h3 class="card-title">Release History</h3>
+            <p class="text-muted">Every release of this task and the environment it is deployed to.</p>
+        </div>
+        <div>
+            <button type="button" id="exportReleasesButton" disabled class="btn btn-secondary">
+                <i class="fas fa-fw fa-download"></i>
+                <span>Export selected</span>
+            </button>
+        </div>
+    </div>
+    <form id="release-export-form">
     <table class="table">
             <thead>
                 <tr>
+                    <th scope="col">Select</th>
                     <th scope="col">Version</th>
                     <th scope="col">Status</th>
                     <th scope="col">Experiment</th>
@@ -21,6 +33,10 @@
                 <tbody>
                     {{ range .Releases }}
                         <tr>
+                            <td>
+                                <input type="checkbox" class="release-export-checkbox" name="release_ids[]" value="{{ .ID }}"
+                                  aria-label="Select {{ .Version }} for export">
+                            </td>
                             <td>{{ if .Version }}{{ .Version }}{{ else }}&mdash;{{ end }}</td>
                             <td>
                                 {{ if .IsDeployed }}
@@ -122,11 +138,12 @@
             {{ else }}
                 <tbody>
                     <tr>
-                        <td colspan="8" align="center">No releases have been deployed yet.</td>
+                        <td colspan="9" align="center">No releases have been deployed yet.</td>
                     </tr>
                 </tbody>
             {{ end }}
     </table>
+    </form>
   </div>
 </div>
 
