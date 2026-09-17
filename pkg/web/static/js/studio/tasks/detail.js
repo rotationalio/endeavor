@@ -9,7 +9,6 @@ import { initializeMediaDropzone } from "../../workspace/media/index.js";
 import { initializeExport } from "./export.js";
 
 initializeReleaseModalEvents();
-initializeExport();
 
 
 // Initialize jQuery form validator.
@@ -19,6 +18,7 @@ function validateForm(form) {
 
 // Initialize select2 and datatables.
 htmx.onLoad((content) => {
+  initializeExport(content);
   initializeSelect2(content);
   initializeExperimentsTable(content);
   initializeTestCasesTable(content);

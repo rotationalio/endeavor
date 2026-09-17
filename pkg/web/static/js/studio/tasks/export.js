@@ -1,41 +1,49 @@
-import { setCSRFHeader } from "../../security/csrf.js";
+export function initializeExport(content) {
+  const exportForm = content.querySelector("#experiment-export-form");
+  const exportExperimentsButton = content.querySelector("#exportExperimentsButton");
+  if (!exportForm || !exportExperimentsButton) return;
 
-export function initializeExport() {
-  document.body.addEventListener("click", async (event) => {
-    const button = event.target.closest("#exportExperimentsButton");
-    if (!button) return;
-
-    const form = document.getElementById("experiment-export-form");
-    const experimentIDs = new FormData(form).getAll("experiment_ids[]");
-
-    button.disabled = true;
-
-    const headers = { "Content-Type": "application/json" };
-    setCSRFHeader(headers);
-    const response = await fetch("/v2/experiments/horizon/export", {
-      method: "POST",
-      credentials: "include",
-      headers,
-      body: JSON.stringify({ experiment_ids: experimentIDs }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Export failed with status ${response.status}`);
-    }
-
-    const download = document.createElement("a");
-    download.href = URL.createObjectURL(await response.blob());
-    download.download = response.headers.get("Content-Disposition")?.split("filename=")[1]?.replaceAll('"', "") || "horizon-export.zip";
-    download.click();
-    URL.revokeObjectURL(download.href);
+  exportForm.addEventListener("htmx:configRequest", (event) => {
+    event.detail.headers["Content-Type"] = "application/json";
   });
 
-  document.body.addEventListener("click", () => {
-    const exportExperimentsButton = document.getElementById("exportExperimentsButton");
-    if (!exportExperimentsButton) return;
+  exportForm.addEventListener("htmx:beforeRequest", (event) => {
+    event.detail.xhr.responseType = "blob";
+  });
 
-    exportExperimentsButton.disabled = !document.querySelector(
-      ".experiment-export-checkbox:checked",
-    );
+  exportForm.addEventListener("htmx:beforeSwap", (event) => {
+    const response = event.detail.xhr;
+    if (!(response?.response instanceof Blob)) return;
+
+    const download = document.createElement("a");
+    download.href = URL.createObjectURL(response.response);
+    download.download = response.getResponseHeader("Content-Disposition")?.split("filename=")[1]?.replaceAll('"', "") || "horizon-export.zip";
+    download.click();
+    URL.revokeObjectURL(download.href);
+    event.preventDefault();
+  });
+
+  const checkboxes = [...content.querySelectorAll(".experiment-export-checkbox")];
+  const selectAllCheckbox = content.querySelector("#selectAllExportExperiments");
+
+  const updateSelection = () => {
+    const selectedCount = checkboxes.filter((checkbox) => checkbox.checked).length;
+    exportExperimentsButton.disabled = selectedCount === 0;
+
+    if (selectAllCheckbox) {
+      selectAllCheckbox.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+      selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+    }
+  };
+
+  checkboxes.forEach((checkbox) => {
+    checkbox.addEventListener("change", updateSelection);
+  });
+
+  selectAllCheckbox?.addEventListener("change", () => {
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = selectAllCheckbox.checked;
+    });
+    updateSelection();
   });
 }

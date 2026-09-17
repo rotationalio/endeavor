@@ -3,8 +3,6 @@ import { initializeExport } from "../tasks/export.js";
 
 let selectedTaskID = null;
 
-initializeExport();
-
 document.addEventListener('htmx:beforeRequest', (e) => {
   const clickedTaskButton = e.detail.elt;
   const taskID = clickedTaskButton.getAttribute("data-task-id");
@@ -33,5 +31,6 @@ document.addEventListener('htmx:beforeRequest', (e) => {
 });
 
 htmx.onLoad((content) => {
+  initializeExport(content);
   initializeExperimentsTable(content);
 })

@@ -9,22 +9,45 @@
       </div>
       <div class="modal-body">
         <p class="text-muted">Export experiments currently under review or already completed.</p>
-        <form id="experiment-export-form">
-          <div>
-            {{ range .Experiments }}
-            {{ if or (eq .Status 4) (eq .Status 5) }}
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <input type="checkbox" class="experiment-export-checkbox" name="experiment_ids[]" value="{{ .ID }}"
-                aria-label="Select {{ .Name }} for export">
-              <span>{{ .Name }}</span>
-            </div>
-            {{ end }}
-            {{ end }}
-          </div>
+        <form id="experiment-export-form" hx-post="/v2/experiments/horizon/export" hx-ext="form-json" hx-target="this"
+          hx-swap="none">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <input type="checkbox" id="selectAllExportExperiments"
+                    aria-label="Select all experiments for export">
+                  <span class="visually-hidden">Select</span>
+                </th>
+                <th scope="col">Name</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Last Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+                {{ range .Experiments }}
+                    {{ if or (eq .Status 4) (eq .Status 5) }}
+                        <tr>
+                            <td>
+                                <input type="checkbox" class="experiment-export-checkbox" name="experiment_ids[]" value="{{ .ID }}"
+                                aria-label="Select {{ .Name }} for export">
+                            </td>
+                            <td>{{ .Name }}</td>
+                            <td>
+                                <span class="badge badge-subtle-{{ .Status.Color }} text-uppercase"> {{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</span>
+                            </td>
+                            <td> {{ if .Created }}{{ datetime .Created }}{{ else }}&mdash;{{ end }}</td>
+                            <td> {{ if .Modified }}{{ moment .Modified }}{{ else }}&mdash;{{ end }}</td>
+                        </tr>
+                    {{ end }}
+                {{ end }}
+            </tbody>
+          </table>
         </form>
       </div>
       <div class="modal-footer">
-        <button type="button" id="exportExperimentsButton" disabled class="btn btn-primary">
+        <button type="submit" form="experiment-export-form" id="exportExperimentsButton" disabled class="btn btn-primary">
           <i class="fas fa-fw fa-download"></i>
           <span>Export selected</span>
         </button>
