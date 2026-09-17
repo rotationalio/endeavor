@@ -1,0 +1,32 @@
+{{ define "generationTestCaseModal" }}
+<div class="modal fade" id="generationTestCaseModal" tabindex="-1"
+  aria-labelledby="generationTestCaseModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div id="generationTestCaseModalContent" class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="generationTestCaseModalLabel">Save Output as Test Case</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="generationTestCaseForm" hx-post="/v2/generations/{{ .ID }}/testcase"
+          hx-ext="form-json" hx-swap="none">
+          <div class="mb-3">
+            <label for="testcase-name" class="form-label fw-semibold">Name (optional)</label>
+            <input type="text" id="testcase-name" name="name" class="form-control">
+            <p class="form-text fw-semibold">If left blank, the name will be {{ .Name }}</p>
+          </div>
+          <div id="generationTestCaseTasks"
+            hx-get="/v2/agents/{{ $.AgentID }}/tasks/testcase"
+            hx-trigger="show.bs.modal from:#generationTestCaseModal"
+            hx-target="this" hx-swap="innerHTML">
+            <div class="text-muted">Loading tasks...</div>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">Save as Test Case</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
