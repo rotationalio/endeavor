@@ -182,7 +182,7 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 		return api.Error(http.StatusBadRequest, err, "could not validate test case convert request")
 	}
 
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		var (
 			generation *models.Generation
 			tc         *models.TestCase
