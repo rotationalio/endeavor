@@ -1,5 +1,5 @@
 // Command seed-generation-attachments creates generations with mixed media
-// attachments for studio attachment styling.
+// input and output attachments for studio attachment styling (Prompt + Review).
 //
 // Usage:
 //
@@ -50,10 +50,11 @@ type mediaFixture struct {
 }
 
 type seedCase struct {
-	title      string
-	outputText string
-	errMsg     string
-	fixtures   []mediaFixture
+	title          string
+	outputText     string
+	errMsg         string
+	inputFixtures  []mediaFixture
+	outputFixtures []mediaFixture
 }
 
 func main() {
@@ -64,16 +65,23 @@ func main() {
 		blobsURI = "file://./tmp/endeavor/blobs"
 	}
 
-	allFixtures := allMediaFixtures(repoRoot())
+	root := repoRoot()
+	// Output keeps the full mixed set for Review-tab styling. Input stays small
+	// (image + one file) so the Prompt tab looks like a typical multimodal case.
+	// Distinct input- names avoid generation_media PK collisions with output.
+	outputFixtures := allMediaFixtures(root)
+	inputFixtures := renameFixtures(inputMediaFixtures(root), "input-")
 	cases := []seedCase{
 		{
-			title:      titleWithText,
-			outputText: "Synthetic generation with image, text, JSON, video, audio, and PDF attachments.",
-			fixtures:   allFixtures,
+			title:          titleWithText,
+			outputText:     "Synthetic generation with image, text, JSON, video, audio, and PDF attachments.",
+			inputFixtures:  inputFixtures,
+			outputFixtures: outputFixtures,
 		},
 		{
-			title:    titleAttachmentsOnly,
-			fixtures: allFixtures,
+			title:          titleAttachmentsOnly,
+			inputFixtures:  inputFixtures,
+			outputFixtures: outputFixtures,
 		},
 		{
 			title:  titleError,
@@ -116,11 +124,27 @@ func main() {
 			fatal(err)
 		}
 		fmt.Printf("  %s\n", gen.ID)
-		fmt.Printf("    title:       %s\n", seed.title)
-		fmt.Printf("    attachments: %d\n", len(seed.fixtures))
-		fmt.Printf("    studio:      %s/generations/%s\n", base, gen.ID)
+		fmt.Printf("    title:              %s\n", seed.title)
+		fmt.Printf("    input attachments:  %d\n", len(seed.inputFixtures))
+		fmt.Printf("    output attachments: %d\n", len(seed.outputFixtures))
+		fmt.Printf("    studio:             %s/generations/%s\n", base, gen.ID)
 	}
 	fmt.Printf("  api list:    %s/v2/generations?experiment_id=%s\n", base, expID)
+}
+
+func inputMediaFixtures(root string) []mediaFixture {
+	return []mediaFixture{
+		{
+			name:        "seed-logo.png",
+			contentType: "image/png",
+			data:        mustRead(filepath.Join(root, "pkg/images/testdata/logo.png")),
+		},
+		{
+			name:        "seed-brief.pdf",
+			contentType: "application/pdf",
+			data:        minimalPDF(),
+		},
+	}
 }
 
 func allMediaFixtures(root string) []mediaFixture {
@@ -158,19 +182,40 @@ func allMediaFixtures(root string) []mediaFixture {
 	}
 }
 
+func renameFixtures(fixtures []mediaFixture, prefix string) []mediaFixture {
+	out := make([]mediaFixture, len(fixtures))
+	for i, fx := range fixtures {
+		out[i] = mediaFixture{
+			name:        prefix + fx.name,
+			contentType: fx.contentType,
+			data:        fx.data,
+		}
+	}
+	return out
+}
+
 func seedGeneration(ctx context.Context, st *store.Store, blobStore blobs.Store, expID ulid.ULID, seed seedCase) (*models.Generation, error) {
+	inputModality := modality.Text
+	if len(seed.inputFixtures) > 0 {
+		inputModality |= modality.Image | modality.Document
+	}
+	outputModality := modality.Text
+	if len(seed.outputFixtures) > 0 {
+		outputModality |= modality.Image | modality.Video | modality.Audio | modality.Document
+	}
+
 	gen := &models.Generation{
 		ExperimentID:   ulid.NullULID{ULID: expID, Valid: true},
 		Title:          sql.NullString{String: seed.title, Valid: true},
-		InputModality:  modality.Text.NullModality(),
-		OutputModality: (modality.Text | modality.Image | modality.Video | modality.Audio | modality.Document).NullModality(),
+		InputModality:  inputModality.NullModality(),
+		OutputModality: outputModality.NullModality(),
 		Context: fields.NullJSONB{
 			JSONB: fields.JSONB(`{"seed":true,"source":"seed-generation-attachments"}`),
 			Valid: true,
 		},
 		Started: fields.TimeNow(),
 		Prompt: fields.NullJSONB{
-			JSONB: []byte(`[{"role":"user","content":"Show me mixed output attachments."}]`),
+			JSONB: []byte(`[{"role":"user","content":"Show me mixed input and output attachments."}]`),
 			Valid: true,
 		},
 	}
@@ -185,21 +230,31 @@ func seedGeneration(ctx context.Context, st *store.Store, blobStore blobs.Store,
 		return nil, err
 	}
 
-	for _, fx := range seed.fixtures {
-		media, err := findOrCreateMedia(ctx, st, blobStore, fx.name, fx.contentType, fx.data)
-		if err != nil {
-			return nil, err
-		}
-		if err := st.CreateGenerationMedia(ctx, &models.GenerationMedia{
-			GenerationID: gen.ID,
-			MediaID:      media.ID,
-			IsOutput:     true,
-		}); err != nil {
-			return nil, err
-		}
+	if err := attachFixtures(ctx, st, blobStore, gen.ID, seed.inputFixtures, false); err != nil {
+		return nil, err
+	}
+	if err := attachFixtures(ctx, st, blobStore, gen.ID, seed.outputFixtures, true); err != nil {
+		return nil, err
 	}
 
 	return gen, nil
+}
+
+func attachFixtures(ctx context.Context, st *store.Store, blobStore blobs.Store, generationID ulid.ULID, fixtures []mediaFixture, isOutput bool) error {
+	for _, fx := range fixtures {
+		media, err := findOrCreateMedia(ctx, st, blobStore, fx.name, fx.contentType, fx.data)
+		if err != nil {
+			return err
+		}
+		if err := st.CreateGenerationMedia(ctx, &models.GenerationMedia{
+			GenerationID: generationID,
+			MediaID:      media.ID,
+			IsOutput:     isOutput,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func findOrCreateMedia(ctx context.Context, st *store.Store, blobStore blobs.Store, name, contentType string, data []byte) (*models.Media, error) {
