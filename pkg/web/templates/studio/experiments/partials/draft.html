@@ -63,8 +63,8 @@
             <ul class="nav nav-underline" role="tablist">
               <li class="nav-item">
                 <a class="nav-link active" href="#model" data-bs-toggle="tab" role="tab">
-                  1. Model Selection
-                  {{ template "statusIcon" (.FormSectionStatus "model-selection") }}
+                  1. Modality Setup
+                  {{ template "statusIcon" (.FormSectionStatus "modality-setup") }}
                 </a>
               </li>
               <li class="nav-item">
@@ -84,19 +84,25 @@
                   4. Integrations (Optional)
                 </a>
               </li>
+              <li class="nav-item">
+                <a id="modelSelectionTab" class="nav-link" href="#model-selection" data-bs-toggle="tab" role="tab">
+                  5. Model Selection
+                  {{ template "statusIcon" (.FormSectionStatus "model-selection") }}
+                </a>
+              </li>
             </ul>
 
             <div class="tab-content shadow-none px-0">
               <div class="tab-pane active" id="model" role="tabpanel">
                 <div class="mb-4">
-                  <h2 class="h4 mb-0">Model Selection</h2>
+                  <h2 class="h4 mb-0">Modality Setup</h2>
                   <p class="text-muted mb-0">
-                    Choose a model and configure generation parameters.
+                    Configure the input and output modalities for your experiment.
                   </p>
                 </div>
                 <!-- TODO: Replace w/ call to endpoint for MIME type options -->
-                <form id="modelForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s"
-                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#model-selection-status">
+                <form id="modalityForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s"
+                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#modality-setup-status">
                   <div>
                     <div class="row">
                       <div class="col-6">
@@ -171,24 +177,6 @@
                         <option value="">Select output type</option>
                       </select>
                     </div>
-                    <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
-                    <div class="mb-4" id="model-options"
-                      hx-get="/v2/models/options?page_size=1000"
-                      hx-vals='js:{
-                        input_modality:($("#input_modality").val()||[]).join("|"),
-                        output_modality:($("#output_modality").val()||[]).join("|"),
-                        capabilities: (() => {
-                          const form = document.getElementById("toolsForm");
-                          if (form) {
-                            return form.querySelectorAll(".availableTool:checked").length > 0 ? "tools" : "";
-                          }
-                          return document.getElementById("model-options")?.dataset.capabilities || "{{ if .Capabilities.HasTool }}tools{{ end }}";
-                        })(),
-                        selected_model_id: $("#model_id").val() || "{{ .ModelID }}"
-                      }'
-                      hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
-                    </div>
-                    <div id="model-parameters" hx-get="/v2/experiments/{{ .ID }}/parameters" hx-trigger="load, change from:#model-options" hx-swap="innerHTML" hx-target="this"></div>
                   </div>
                 </form>
               </div>
@@ -302,6 +290,36 @@
                 <!-- MCP Server Options -->
                 <div id="integrationOptionsList"></div>
                 <div id="integrationCardList"></div>
+              </div>
+
+              <div class="tab-pane" id="model-selection" role="tabpanel">
+                <div class="mb-4">
+                  <h2 class="h4 mb-0">Model Selection</h2>
+                  <p class="text-muted mb-0">
+                    Choose a model and configure generation parameters.
+                  </p>
+                </div>
+                <form id="modelForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s"
+                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#model-selection-status">
+                  <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
+                  <div class="mb-4" id="model-options"
+                    hx-get="/v2/models/options?page_size=1000"
+                    hx-vals='js:{
+                      input_modality:($("#input_modality").val()||[]).join("|"),
+                      output_modality:($("#output_modality").val()||[]).join("|"),
+                      capabilities: (() => {
+                        const form = document.getElementById("toolsForm");
+                        if (form) {
+                          return form.querySelectorAll(".availableTool:checked").length > 0 ? "tools" : "";
+                        }
+                        return document.getElementById("model-options")?.dataset.capabilities || "{{ if .Capabilities.HasTool }}tools{{ end }}";
+                      })(),
+                      selected_model_id: $("#model_id").val() || "{{ .ModelID }}"
+                    }'
+                    hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
+                  </div>
+                  <div id="model-parameters" hx-get="/v2/experiments/{{ .ID }}/parameters" hx-trigger="load, change from:#model-options" hx-swap="innerHTML" hx-target="this"></div>
+                </form>
               </div>
             </div>
           </div>
