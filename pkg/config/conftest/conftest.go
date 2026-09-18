@@ -66,6 +66,7 @@ import (
 	"github.com/joho/godotenv"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/auth/authtest"
@@ -155,8 +156,9 @@ func Unmarked() config.Config {
 		},
 		Images: images.Config{
 			Thumbnail: images.ThumbnailConfig{
-				Width:  100,
-				Height: 100,
+				Width:               100,
+				Height:              100,
+				InterpolationFilter: enum.InterpolationFilterNearestNeighbor,
 			},
 		},
 	}

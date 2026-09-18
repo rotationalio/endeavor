@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/disintegration/imaging"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -258,7 +257,7 @@ func (s *Server) RetrieveMediaThumbnail(htmlName string) HandlerFunc {
 			defer img.Close()
 
 			var data []byte
-			if data, err = images.Thumbnail(img, media.ContentType, s.conf.Images.Thumbnail.Width, s.conf.Images.Thumbnail.Height, imaging.Lanczos); err != nil {
+			if data, err = images.Thumbnail(img, media.ContentType, s.conf.Images.Thumbnail.Width, s.conf.Images.Thumbnail.Height, s.conf.Images.Thumbnail.InterpolationFilter); err != nil {
 				return api.Error(http.StatusInternalServerError, err, "could not generate thumbnail")
 			}
 

@@ -5,52 +5,65 @@ import (
 	"image"
 	"io"
 
-	"github.com/disintegration/imaging"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"golang.org/x/image/draw"
 )
 
 const (
 	defaultThumbnailWidth  = 100
 	defaultThumbnailHeight = 100
+	defaultThumbnailFilter = enum.InterpolationFilterNearestNeighbor
 )
 
 func DefaultThumbnail(f io.Reader, imageType media.Type) (data []byte, err error) {
-	return Thumbnail(f, imageType, defaultThumbnailWidth, defaultThumbnailHeight, imaging.Lanczos)
+	return Thumbnail(f, imageType, defaultThumbnailWidth, defaultThumbnailHeight, defaultThumbnailFilter)
 }
 
-func Thumbnail(f io.Reader, imageType media.Type, width int, height int, filter imaging.ResampleFilter) (data []byte, err error) {
-	var src image.Image
-	if src, _, err = image.Decode(f); err != nil {
+func Thumbnail(f io.Reader, imageType media.Type, width int, height int, filter enum.InterpolationFilter) (data []byte, err error) {
+	var codec Codec
+	if codec, err = NewCodec(imageType); err != nil {
 		return nil, err
 	}
 
-	var format imaging.Format
-	if format, err = imageFormat(imageType); err != nil {
+	var src image.Image
+	if src, err = codec.Decode(f); err != nil {
 		return nil, err
 	}
+
+	var interpolator draw.Interpolator
+	if interpolator, err = interpolationFilter(filter); err != nil {
+		return nil, err
+	}
+
+	// Create the thumbnail with the target dimensions
+	dst := image.NewRGBA(image.Rect(0, 0, width, height))
+	interpolator.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Over, nil)
 
 	var writer bytes.Buffer
-	thumb := imaging.Thumbnail(src, width, height, filter)
-	if err = imaging.Encode(&writer, thumb, format); err != nil {
+	if err = codec.Encode(&writer, dst); err != nil {
 		return nil, err
 	}
 
 	return writer.Bytes(), nil
 }
 
-func imageFormat(format media.Type) (imaging.Format, error) {
-	switch format {
-	case media.ImageJPEG:
-		return imaging.JPEG, nil
-	case media.ImagePNG:
-		return imaging.PNG, nil
-	case media.ImageGIF:
-		return imaging.GIF, nil
-	case media.ImageTIFF:
-		return imaging.TIFF, nil
-	case media.ImageBMP:
-		return imaging.BMP, nil
+type EncoderDecoder interface {
+	Encode(w io.Writer, m image.Image) error
+	Decode(r io.Reader) (image.Image, error)
+}
+
+func interpolationFilter(filter enum.InterpolationFilter) (draw.Interpolator, error) {
+	switch filter {
+	case enum.InterpolationFilterNearestNeighbor:
+		return draw.NearestNeighbor, nil
+	case enum.InterpolationFilterBiLinear:
+		return draw.BiLinear, nil
+	case enum.InterpolationFilterApproxBiLinear:
+		return draw.ApproxBiLinear, nil
+	case enum.InterpolationFilterCatmullRom:
+		return draw.CatmullRom, nil
 	default:
-		return 0, ErrUnsupportedFormat
+		return nil, ErrUnsupportedFilter
 	}
 }
