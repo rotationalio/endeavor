@@ -1,4 +1,5 @@
 import { initializeExperimentsTable } from "./datatables.js";
+import { initializeExport } from "../tasks/export.js";
 
 let selectedTaskID = null;
 
@@ -30,5 +31,6 @@ document.addEventListener('htmx:beforeRequest', (e) => {
 });
 
 htmx.onLoad((content) => {
+  initializeExport(content);
   initializeExperimentsTable(content);
 })
