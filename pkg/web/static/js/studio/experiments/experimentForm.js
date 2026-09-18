@@ -7,7 +7,7 @@ import { initializeSelect2 } from "../../ui/select2.js";
 const PROMPT_PREVIEW_DEBOUNCE_MS = 1000;
 const EXPERIMENT_CREATED_ALERT_DISMISS_MS = 5000;
 const FORM_SAVED_INDICATOR_TIMEOUT_MS = 5000;
-const EXPERIMENT_FORMS = ["#overviewForm", "#modelForm", "#promptsForm"];
+const EXPERIMENT_FORMS = ["#overviewForm", "#modalityForm", "#modelForm", "#promptsForm"];
 let promptPreviewRefreshTimer;
 let formSavedIndicatorTimer;
 

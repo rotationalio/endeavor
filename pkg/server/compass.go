@@ -774,6 +774,10 @@ func (s *Server) CreateCompassExperiments(ctx context.Context, c *gin.Context) *
 		}
 		return nil
 	}); err != nil {
+		var modalityMismatch errors.ModalityMismatchError
+		if errors.As(err, &modalityMismatch) {
+			return api.Error(http.StatusUnprocessableEntity, modalityMismatch, "")
+		}
 		var notReady errors.ExperimentNotReady
 		if errors.As(err, &notReady) {
 			return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")

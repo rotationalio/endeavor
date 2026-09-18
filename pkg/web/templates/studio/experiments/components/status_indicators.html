@@ -7,7 +7,7 @@
 
 {{ define "submitButton" }}
 <button id="runExperimentBtn" {{ if not .Ready }}disabled{{ end }} hx-put="/v2/experiments/{{ .ID }}"
-  hx-include="#overviewForm, #modelForm, #promptsForm" hx-ext="form-json"
+  hx-include="#overviewForm, #modalityForm, #modelForm, #promptsForm" hx-ext="form-json"
   hx-vals='js:{renderer:"go","prompts.0.index":0,"prompts.1.index":1,input_types:[document.getElementById("context_type")?.value].filter(Boolean),status:"ready"}'
   hx-swap="none" class="btn btn-primary">Run Experiment</button>
 {{ end }}
