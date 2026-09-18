@@ -1,0 +1,45 @@
+{{ define "experimentExportModal" }}
+<div class="modal fade" id="experimentExportModal" tabindex="-1" aria-labelledby="experimentExportModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="experimentExportModalLabel">Export Experiment(s)</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">Select an experiment or experiments in the <span class="fw-semibold">Review</span> or <span class="fw-semibold">Completed</span> state below to export.</p>
+        <form id="experiment-export-form" hx-post="/v2/experiments/horizon/export" hx-ext="form-json" hx-target="this"
+          hx-swap="none">
+          <div class="mb-2">
+            <input type="checkbox" id="selectAllExportExperiments"
+              aria-label="Select all experiments for export">
+            <label for="selectAllExportExperiments">Select All Experiments</label>
+          </div>
+          <ul class="list-unstyled">
+            {{ range .Experiments }}
+              {{ if and .Status .Name }}
+                {{ if or (eq .Status 4) (eq .Status 5) }}
+                  <li class="mb-2">
+                    <input type="checkbox" class="experiment-export-checkbox" name="experiment_ids[]" value="{{ .ID }}"
+                      id="experiment-export-{{ .ID }}" aria-label="Select {{ .Name }} for export">
+                    <label for="experiment-export-{{ .ID }}">
+                      {{ .Name }}
+                      <span class="badge badge-subtle-{{ .Status.Color }} text-uppercase">{{ .Status }}</span>
+                    </label>
+                  </li>
+                {{ end }}
+              {{ end }}
+            {{ end }}
+          </ul>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" form="experiment-export-form" id="exportExperimentsButton" disabled class="btn btn-primary">
+          <span>Export</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
