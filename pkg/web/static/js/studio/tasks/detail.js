@@ -6,6 +6,7 @@ import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeReleaseModalEvents } from "./release.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 import { initializeMediaDropzone } from "../../workspace/media/index.js";
+import { initializeExport } from "./export.js";
 
 initializeReleaseModalEvents();
 
@@ -17,6 +18,7 @@ function validateForm(form) {
 
 // Initialize select2 and datatables.
 htmx.onLoad((content) => {
+  initializeExport(content);
   initializeSelect2(content);
   initializeExperimentsTable(content);
   initializeTestCasesTable(content);

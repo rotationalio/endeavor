@@ -1,42 +1,71 @@
 {{ $experimentID := .ExperimentID }}
 {{ with .TestCaseList }}
-{{/* <div hx-swap-oob="innerHTML:#testCasesButtons">
-  {{ template "testcases_buttons" . }}
-</div> */}}
 <form id="testCasesForm" hx-post="/v2/experiments/{{ $experimentID }}/testcases" hx-ext="form-json"
-  hx-trigger="submit" hx-target="#testcases-status" hx-swap="outerHTML"
-  hx-on::after-request="
-    if (event.detail.successful) {
-      const root = document.getElementById('testCasesSelect');
-      delete root.dataset.pendingSave;
-      root.dataset.initial = [...root.querySelectorAll('input[name=\'test_case_version_ids[]\']:checked')]
-        .map(el => el.value).sort().join(',');
-      document.getElementById('saveTestCasesButton').disabled = true;
-    }
-  ">
-  <section>
+  hx-trigger="submit" hx-target="#testcases-status" hx-swap="outerHTML">
+  <section aria-label="Experiment test cases">
     {{ if .TestCases }}
-    <div id="testCasesSelect" class="d-flex flex-column gap-2" {{ if $.DefaultSelectAll }}data-pending-save="true"{{ end }}
-      hx-on:change="syncSaveTestCasesButton(true)">
+    <div id="testCasesSelect" class="d-flex flex-column gap-2" {{ if $.DefaultSelectAll }}data-pending-save="true"{{ end }}>
       {{ range .TestCases }}
-      <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-{{ .Latest.ID }}">
-        <input class="form-check-input mt-1 flex-shrink-0" type="checkbox" name="test_case_version_ids[]"
-          id="testcase-{{ .Latest.ID }}" value="{{ .Latest.ID }}" {{ if or .Selected $.DefaultSelectAll }}checked{{ end }}>
-        <span class="d-flex flex-column min-w-0">
-          <span class="fw-semibold">{{ .Title }}</span>
-          {{ if gt (len .Latest.ContextString) 180 }}
-          <div class="truncate-text" data-truncate-text>
-            <span class="truncate-text-preview text-break">{{ truncate .Latest.ContextString 180 }}</span>
-            <span class="truncate-text-full d-none text-break">{{ .Latest.ContextString }}</span>
-            <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">
-              Show more
-            </button>
+      {{ $latestID := "" }}
+      {{ if .Latest }}{{ $latestID = .Latest.ID.String }}{{ end }}
+      <div class="border rounded overflow-hidden" data-testcase-collapse data-testcase-id="{{ .ID }}">
+        <button type="button"
+          class="collapse-btn testcase-collapse-header w-100 text-start border-0 p-3"
+          data-bs-toggle="collapse"
+          data-bs-target="#tc-versions-{{ .ID }}"
+          aria-expanded="false"
+          aria-controls="tc-versions-{{ .ID }}">
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-1">
+              <h3 class="h4 mb-0">{{ .Title }}</h3>
+              <p id="tc-selected-badge-{{ .ID }}" role="status"
+                class="badge text-bg-primary mb-0{{ if eq .SelectedCount 0 }} d-none{{ end }}">{{ .SelectedCount }} selected</p>
+            </div>
+            <i class="fas fa-chevron-down" aria-hidden="true"></i>
           </div>
-          {{ else }}
-          <span class="text-muted">{{ .Latest.ContextString }}</span>
-          {{ end }}
-        </span>
-      </label>
+          <p class="text-muted mb-0 mt-1">{{ len .VersionDetails }} versions</p>
+        </button>
+        <div id="tc-versions-{{ .ID }}" class="collapse border-top">
+          <ul class="list-unstyled d-flex flex-column gap-2 p-3 mb-0">
+            {{ range .VersionDetails }}
+            <li>
+              <label class="d-flex align-items-start gap-3 border rounded p-3 mb-0" for="testcase-version-{{ .ID }}">
+                <input class="form-check-input mt-1" type="checkbox" name="test_case_version_ids[]"
+                  id="testcase-version-{{ .ID }}" value="{{ .ID }}" {{ if .Selected }}checked{{ end }}>
+                <div class="d-flex flex-column flex-grow-1">
+                  <header class="d-flex align-items-center mb-1 gap-2 flex-wrap">
+                    <h4 class="h6 mb-0">Version {{ add .Version 1 }}</h4>
+                    {{ if eq .ID.String $latestID }}
+                    <p class="badge badge-subtle-success text-uppercase mb-0">Latest</p>
+                    {{ end }}
+                    {{ if not .Created.IsZero }}
+                    <time class="text-muted" datetime="{{ .Created.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Created.Format "January 02, 2006 15:04" }}</time>
+                    {{ end }}
+                  </header>
+                  {{ $ctx := .ContextString }}
+                  {{ if gt (len $ctx) 180 }}
+                  <div data-truncate-text>
+                    <p class="truncate-text-preview text-break text-muted mb-0">{{ truncate $ctx 180 }}</p>
+                    <p class="truncate-text-full d-none text-break text-muted mb-0">{{ $ctx }}</p>
+                    <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">
+                      Show more
+                    </button>
+                  </div>
+                  {{ else if $ctx }}
+                  <p class="text-muted mb-0 text-break">{{ $ctx }}</p>
+                  {{ end }}
+                  {{ if .Attachments }}
+                  <p class="text-muted mb-0">{{ len .Attachments }} {{ if eq (len .Attachments) 1 }}attachment{{ else }}attachments{{ end }}</p>
+                  {{ else if not $ctx }}
+                  <p class="text-muted mb-0">&mdash;</p>
+                  {{ end }}
+                </div>
+              </label>
+            </li>
+            {{ end }}
+          </ul>
+        </div>
+      </div>
       {{ end }}
     </div>
     <div class="d-flex justify-content-end mt-3">
@@ -44,39 +73,6 @@
         Save Test Cases
       </button>
     </div>
-    <script>
-      function syncSaveTestCasesButton(fromChange) {
-        const root = document.getElementById('testCasesSelect');
-        const btn = document.getElementById('saveTestCasesButton');
-        if (!root || !btn) return;
-
-        const current = [...root.querySelectorAll("input[name='test_case_version_ids[]']:checked")]
-          .map(el => el.value).sort().join(',');
-
-        if (!current) {
-          btn.disabled = true;
-          return;
-        }
-
-        if (root.dataset.pendingSave === 'true') {
-          btn.disabled = false;
-          return;
-        }
-
-        if (fromChange) {
-          btn.disabled = current === root.dataset.initial;
-        }
-      }
-
-      (() => {
-        const root = document.getElementById('testCasesSelect');
-        if (!root || root.dataset.pendingSave === 'true') return;
-        root.dataset.initial = [...root.querySelectorAll("input[name='test_case_version_ids[]']:checked")]
-          .map(el => el.value).sort().join(',');
-      })();
-
-      syncSaveTestCasesButton(false);
-    </script>
     {{ else }}
     {{ template "alert_message" dict "class" "alert-primary alert-outline" "icon" "far fa-fw fa-bell" "msg" "Add test cases to provide examples of the kinds of input you expect the agent to handle." }}
     {{ end }}
