@@ -2,10 +2,10 @@ package images_test
 
 import (
 	"bytes"
+	"image/png"
 	"os"
 	"testing"
 
-	"github.com/disintegration/imaging"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/images"
@@ -22,7 +22,7 @@ func TestDefaultThumbnail(t *testing.T) {
 	require.NotNil(t, data)
 
 	// Check the thumbnail is the correct size
-	img, err := imaging.Decode(bytes.NewReader(data))
+	img, err := png.Decode(bytes.NewReader(data))
 	require.NoError(t, err)
 	require.Equal(t, 100, img.Bounds().Dx())
 	require.Equal(t, 100, img.Bounds().Dy())
