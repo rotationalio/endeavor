@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -49,7 +50,12 @@ func (c *CatalogClient) Config() config.Provider {
 
 // Fetch returns models from the OpenRouter catalog.
 func (c *CatalogClient) Fetch(ctx context.Context, policies ...governance.Policy) ([]catalog.Model, error) {
-	body, err := http.CatalogGet(ctx, c.conf.CatalogEndpoint, "", c.conf.Credentials)
+	endpoint, err := catalogEndpointWithAllModalities(c.conf.CatalogEndpoint)
+	if err != nil {
+		return nil, err
+	}
+
+	body, err := http.CatalogGet(ctx, endpoint, "", c.conf.Credentials)
 	if err != nil {
 		return nil, err
 	}
@@ -60,6 +66,21 @@ func (c *CatalogClient) Fetch(ctx context.Context, policies ...governance.Policy
 	}
 
 	return catalog.ApplyAll(models, policies...)
+}
+
+// Specify the modalities explicitly to ensure all models are returned.
+// OpenRouter does not show video and speech generation models in the catalog by default.
+func catalogEndpointWithAllModalities(endpoint string) (string, error) {
+	parsed, err := url.Parse(endpoint)
+	if err != nil {
+		return "", fmt.Errorf("parse catalog endpoint: %w", err)
+	}
+
+	query := parsed.Query()
+	query.Set("output_modalities", "all")
+	query.Set("input_modalities", "all")
+	parsed.RawQuery = query.Encode()
+	return parsed.String(), nil
 }
 
 // Retrieve returns one model from the OpenRouter catalog.

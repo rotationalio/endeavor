@@ -464,6 +464,7 @@ func (e *ExperimentCapability) IsZero() bool {
 //============================================================================
 
 const (
+	FormSectionModality  = "modality-setup"
 	FormSectionModel     = "model-selection"
 	FormSectionPrompts   = "prompts"
 	FormSectionTestCases = "testcases"
@@ -482,8 +483,10 @@ type FormStatus struct {
 // sectionComplete reports whether the given form section is complete.
 func (e *Experiment) sectionComplete(id string) bool {
 	switch id {
+	case FormSectionModality:
+		return !e.InputModality.IsZero() && !e.OutputModality.IsZero() && (!e.InputModality.IsText() || e.ContextType != "") && len(e.OutputTypes) > 0
 	case FormSectionModel:
-		return !e.ModelID.IsZero() && !e.InputModality.IsZero() && !e.OutputModality.IsZero() && (!e.InputModality.IsText() || e.ContextType != "") && len(e.OutputTypes) > 0
+		return !e.ModelID.IsZero()
 	case FormSectionPrompts:
 		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
 	case FormSectionTestCases:
@@ -515,7 +518,8 @@ func (e *Experiment) FormSectionStatus(id string) FormStatus {
 
 // IsButtonReady determines whether or not the Run Experiment button should be disabled.
 func (e *Experiment) IsButtonReady() bool {
-	return e.sectionComplete(FormSectionModel) &&
+	return e.sectionComplete(FormSectionModality) &&
+		e.sectionComplete(FormSectionModel) &&
 		e.sectionComplete(FormSectionPrompts) &&
 		e.sectionComplete(FormSectionTestCases)
 }
