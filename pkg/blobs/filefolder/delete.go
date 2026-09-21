@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -37,6 +38,9 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	sr, err := s.removeBlob(path)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.filefolder.delete_failed",
+			attribute.String("error.message", sr.Error()),
+		)
 	}
 	return err
 }
@@ -75,6 +79,9 @@ func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) 
 	sr, err := s.removeBlob(relPath)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.filefolder.delete_failed",
+			attribute.String("error.message", sr.Error()),
+		)
 	}
 	return err
 }

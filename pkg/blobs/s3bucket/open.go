@@ -52,12 +52,22 @@ func Open(ctx context.Context, d *dsn.DSN) (*Store, error) {
 		return nil, err
 	}
 
+	// Configure the AWS SDK for GCS compatibility if we are using GCS.
+	if isGCS(endpoint) {
+		cfg.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+	}
+
 	// Initialize S3 client, allowing for optional custom endpoint and path-style addressing.
 	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
 		if endpoint != "" {
 			o.BaseEndpoint = aws.String(strings.TrimRight(endpoint, "/"))
 		}
 		o.UsePathStyle = usePathStyle
+
+		// Configure GCS-compatible HTTP signer if we are using GCS.
+		if isGCS(endpoint) {
+			o.HTTPSignerV4 = gcsHTTPSigner{wrapped: o.HTTPSignerV4}
+		}
 	})
 
 	return New(client, bucket, prefix), nil
