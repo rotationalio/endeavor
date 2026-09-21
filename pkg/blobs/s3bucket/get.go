@@ -6,6 +6,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
+	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -38,6 +39,11 @@ func (s *Store) Get(ctx context.Context, uri string) (rc io.ReadCloser, err erro
 	rc, sr, err := s.getObjectStream(ctx, key)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.get_failed",
+			attribute.String("error.message", sr.Error()),
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 	}
 	return rc, err
 }
@@ -75,6 +81,11 @@ func (s *Store) GetByHash(ctx context.Context, sha256Hex string) (rc io.ReadClos
 	rc, sr, err := s.getObjectStream(ctx, key)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.get_failed",
+			attribute.String("error.message", sr.Error()),
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 	}
 	return rc, err
 }

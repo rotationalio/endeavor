@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -39,6 +40,9 @@ func (s *Store) Get(ctx context.Context, uri string) (rc io.ReadCloser, err erro
 	rc, sr, err := s.openBlobReader(path)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.filefolder.get_failed",
+			attribute.String("error.message", sr.Error()),
+		)
 	}
 	return rc, err
 }
@@ -76,6 +80,9 @@ func (s *Store) GetByHash(ctx context.Context, sha256Hex string) (rc io.ReadClos
 	rc, sr, err := s.openBlobReader(relPath)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.filefolder.get_failed",
+			attribute.String("error.message", sr.Error()),
+		)
 	}
 	return rc, err
 }

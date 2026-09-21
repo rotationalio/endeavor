@@ -16,7 +16,7 @@ import (
 // Expected DSN shape:
 //
 //	s3://bucket[/prefix]?region=...&endpoint=...&path_style=true&profile=...
-func Open(ctx context.Context, d *dsn.DSN) (*Store, error) {
+func Open(ctx context.Context, d *dsn.DSN, compat CompatabilityType) (*Store, error) {
 	// Validate that the DSN uses the correct "s3" scheme (must match expected provider).
 	if d.Provider != Scheme {
 		return nil, errors.Join(errors.ErrUnknownScheme, fmt.Errorf("expected provider %q, got %q", Scheme, d.Provider))
@@ -52,12 +52,18 @@ func Open(ctx context.Context, d *dsn.DSN) (*Store, error) {
 		return nil, err
 	}
 
+	// Apply AWS SDK compatability configurations
+	applyAWSSDKConfigCompatability(&cfg, compat)
+
 	// Initialize S3 client, allowing for optional custom endpoint and path-style addressing.
 	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
 		if endpoint != "" {
 			o.BaseEndpoint = aws.String(strings.TrimRight(endpoint, "/"))
 		}
 		o.UsePathStyle = usePathStyle
+
+		// Apply AWS SDK compatability options.
+		applyAWSSDKClientCompatability(o, compat)
 	})
 
 	return New(client, bucket, prefix), nil
