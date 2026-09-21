@@ -6,8 +6,6 @@ package s3bucket
 import (
 	"context"
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -16,10 +14,48 @@ import (
 )
 
 //===========================================
+// Compatability Type
+//===========================================
+
+//go:generate enumify -names compatTypeNames
+type CompatabilityType uint8
+
+const (
+	// The default compatability type; no special configuration for the AWS Go
+	// SDK is performed.
+	CompatabilityTypeDefault CompatabilityType = iota
+	// Google Cloud Storage (GCS) compatability type.
+	CompatabilityTypeGCS
+)
+
+var compatTypeNames = []string{
+	"default",
+	"gcs",
+}
+
+// Applies compatability settings to an AWS SDK config based on the given
+// compatability type.
+func applyAWSSDKConfigCompatability(cfg *aws.Config, compat CompatabilityType) {
+	switch compat {
+	case CompatabilityTypeGCS:
+		cfg.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
+	}
+}
+
+// Applies compatability settings to an AWS SDK client based on the given
+// compatability type.
+func applyAWSSDKClientCompatability(opts *s3.Options, compat CompatabilityType) {
+	switch compat {
+	case CompatabilityTypeGCS:
+		opts.HTTPSignerV4 = gcsHTTPSigner{wrapped: opts.HTTPSignerV4}
+	}
+}
+
+//===========================================
 // Google Cloud Storage (GCS) Compatability
 //===========================================
 
-// HACK: Google Cloud Storage can rewrite Accept-Encoding at its proxy after
+// Google Cloud Storage can rewrite Accept-Encoding at its proxy after
 // SigV4 canonicalization. Excluding it from the signature avoids 403
 // SignatureDoesNotMatch responses.
 //
@@ -37,12 +73,4 @@ func (s gcsHTTPSigner) SignHTTP(ctx context.Context, credentials aws.Credentials
 	req.Header.Del("Accept-Encoding")
 	defer req.Header.Set("Accept-Encoding", acceptEncoding)
 	return s.wrapped.SignHTTP(ctx, credentials, req, payloadHash, service, region, signingTime, optFns...)
-}
-
-// Returns true if the endpoint hostname is "storage.googleapis.com".
-func isGCS(endpoint string) bool {
-	if endpointURL, parseErr := url.Parse(endpoint); parseErr == nil {
-		return strings.EqualFold(endpointURL.Hostname(), "storage.googleapis.com")
-	}
-	return false
 }
