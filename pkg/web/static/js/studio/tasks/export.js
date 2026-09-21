@@ -49,7 +49,7 @@ export function initializeExport(content) {
       updateSelection();
 
       // Close the modal after the browser has started the download.
-      bootstrap.Modal.getInstance(document.getElementById(config.modal))?.hide();
+      bootstrap.Modal.getInstance(document.querySelector(config.modal))?.hide();
 
       // Prevent HTMX from trying to render the ZIP response into the form.
       event.preventDefault();
