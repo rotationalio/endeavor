@@ -2,6 +2,7 @@ package blobs
 
 import (
 	"go.rtnl.ai/confire"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
 )
 
 // Config defines the blob storage backend. [Open] parses [Config.URI] and returns the appropriate
@@ -28,7 +29,8 @@ import (
 //   - Mock for testing:
 //     mock://
 type Config struct {
-	URI string `default:"file:///blobs" desc:"blob store URI (see config doc for examples)"`
+	URI           string                     `default:"file:///blobs" desc:"blob store URI (see config doc for examples)"`
+	Compatability s3bucket.CompatabilityType `default:"default" desc:"s3 compatability type; enables service-specific compatability configs (default, gcs)"`
 }
 
 func (c *Config) Validate() (err error) {
