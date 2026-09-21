@@ -2,8 +2,16 @@
 
 <div class="card mb-4">
   <div class="card-body">
-    <h3 class="card-title">Release History</h3>
-    <p class="text-muted">Every release of this task and the environment it is deployed to.</p>
+    <div class="mb-3 d-flex align-items-center justify-content-between">
+      <div>
+        <h3 class="card-title mb-1">Release History</h3>
+        <p class="text-muted mb-0">Every release of this task and the environment it is deployed to.</p>
+      </div>
+      <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#releaseExportModal">
+        <i class="fas fa-fw fa-file-export"></i>
+        <span>Export</span>
+      </button>
+    </div>
     <table class="table">
             <thead>
                 <tr>
@@ -129,5 +137,7 @@
     </table>
   </div>
 </div>
+
+{{ template "releaseExportModal" . }}
 
 {{ end }}

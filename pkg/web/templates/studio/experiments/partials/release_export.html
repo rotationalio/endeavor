@@ -1,0 +1,46 @@
+{{ define "releaseExportModal" }}
+<div class="modal fade" id="releaseExportModal" tabindex="-1" aria-labelledby="releaseExportModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="releaseExportModalLabel">Export Version(s)</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">Select a version or versions below to export.</p>
+        <form id="release-export-form" hx-post="/v2/releases/horizon/export" hx-ext="form-json" hx-target="this"
+          hx-swap="none">
+          <div class="mb-2">
+            <input type="checkbox" id="selectAllExportReleases"
+              aria-label="Select all versions for export">
+            <label for="selectAllExportReleases">Select All Versions</label>
+          </div>
+          <ul class="list-unstyled">
+            {{ range .Releases }}
+            <li class="mb-2">
+              <input type="checkbox" class="release-export-checkbox" name="release_ids[]" value="{{ .ID }}"
+                id="release-export-{{ .ID }}" aria-label="Select version {{ .Version }} for export">
+              <label for="release-export-{{ .ID }}">
+                {{ .Version }}
+                {{ if and .Task .Task.Name }}
+                  <span class="text-muted">({{ .Task.Name }})</span>
+                {{ end }}
+                {{ if .Environment }}
+                  <span class="text-muted">— {{ .Environment.Name }}</span>
+                {{ end }}
+              </label>
+            </li>
+            {{ end }}
+          </ul>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" form="release-export-form" id="exportReleasesButton" disabled class="btn btn-primary">
+          <span>Export</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
