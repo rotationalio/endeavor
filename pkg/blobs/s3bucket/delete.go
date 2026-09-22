@@ -5,6 +5,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
+	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -36,6 +37,11 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	sr, err := s.deleteObject(ctx, key)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.delete_failed",
+			attribute.String("error.message", sr.Error()),
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 	}
 	return err
 }
@@ -73,6 +79,11 @@ func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) 
 	sr, err := s.deleteObject(ctx, key)
 	if sr != nil {
 		spanErr = sr
+		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.delete_failed",
+			attribute.String("error.message", sr.Error()),
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 	}
 	return err
 }
