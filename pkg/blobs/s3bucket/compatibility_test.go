@@ -10,31 +10,31 @@ import (
 func TestIsGCSEndpoint(t *testing.T) {
 	tcs := []struct {
 		ep   string
-		want bool
+        assert require.BoolAssertionFunc
 	}{
 		{
 			ep:   "https://storage.googleapis.com/",
-			want: true,
+			assert: require.True,
 		},
 		{
 			ep:   "https://storage.googleapis.com",
-			want: true,
+			assert: require.True,
 		},
 		{
 			ep:   "https://not.storage.googleapis.com",
-			want: false,
+			assert: require.False,
 		},
 		{
 			ep:   "https://s3.amazonaws.com",
-			want: false,
+			assert: require.False,
 		},
 		{
 			ep:   "http://localhost",
-			want: false,
+			assert: require.False,
 		},
 	}
 
 	for _, tc := range tcs {
-		require.Equal(t, tc.want, isGCSEndpoint(tc.ep))
+		tc.assert(t, isGCSEndpoint(tc.ep))
 	}
 }
