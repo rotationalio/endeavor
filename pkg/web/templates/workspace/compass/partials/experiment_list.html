@@ -20,9 +20,9 @@
           for="compass-experiment-input-type-{{ $pane }}">Input Type</label>
         <div class="col-12 col-sm">
           <select class="form-select" id="compass-experiment-input-type-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].context_type" required>
-            <option value="application/json" selected>application/json</option>
-            <option value="text/plain">text/plain</option>
-            <option value="text/markdown">text/markdown</option>
+            <option value="application/json" {{ if eq .InputType "application/json" }}selected{{ end }}>application/json</option>
+            <option value="text/plain" {{ if eq .InputType "text/plain" }}selected{{ end }}>text/plain</option>
+            <option value="text/markdown" {{ if eq .InputType "text/markdown" }}selected{{ end }}>text/markdown</option>
           </select>
         </div>
       </li>
@@ -52,9 +52,9 @@
           for="compass-experiment-output-type-{{ $pane }}">Output Type</label>
         <div class="col-12 col-sm">
           <select class="form-select" id="compass-experiment-output-type-{{ $pane }}" name="experiments[{{ $pane }}].experiments[0].output_type" required>
-            <option value="application/json" selected>application/json</option>
-            <option value="text/plain">text/plain</option>
-            <option value="text/markdown">text/markdown</option>
+            <option value="application/json" {{ if eq .OutputType "application/json" }}selected{{ end }}>application/json</option>
+            <option value="text/plain" {{ if eq .OutputType "text/plain" }}selected{{ end }}>text/plain</option>
+            <option value="text/markdown" {{ if eq .OutputType "text/markdown" }}selected{{ end }}>text/markdown</option>
           </select>
         </div>
       </li>

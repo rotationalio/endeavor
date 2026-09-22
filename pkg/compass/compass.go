@@ -163,6 +163,8 @@ type CreateCompassExperimentsTaskGroup struct {
 }
 type GenerateExperimentsResponse struct {
 	Name         string       `json:"name"`
+	InputType    string       `json:"inputType"`
+	OutputType   string       `json:"outputType"`
 	SystemPrompt string       `json:"systemPrompt"`
 	UserPrompt   string       `json:"userPrompt"`
 	LLMSelection LLMSelection `json:"llmSelection"`
