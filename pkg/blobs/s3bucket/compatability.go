@@ -6,48 +6,43 @@ package s3bucket
 import (
 	"context"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	signer "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
 //===========================================
-// Compatability Type
+// AWS SDK Compatability
 //===========================================
 
-//go:generate enumify -names compatTypeNames
-type CompatabilityType uint8
+type Compatability interface {
+	AppendConfigOptions(opts []func(*config.LoadOptions) error)
+	AppendClientOptions(opts []func(*s3.Options))
+}
+
+type ComptatabilityType string
 
 const (
-	// The default compatability type; no special configuration for the AWS Go
-	// SDK is performed.
-	CompatabilityTypeDefault CompatabilityType = iota
-	// Google Cloud Storage (GCS) compatability type.
-	CompatabilityTypeGCS
+	NoCompatabilityType  ComptatabilityType = "none"
+	CompatabilityTypeGCS ComptatabilityType = "gcs"
 )
 
-var compatTypeNames = []string{
-	"default",
-	"gcs",
-}
+type NoCompat struct{}
 
-// Applies compatability settings to an AWS SDK config based on the given
-// compatability type.
-func applyAWSSDKConfigCompatability(cfg *aws.Config, compat CompatabilityType) {
-	switch compat {
-	case CompatabilityTypeGCS:
-		cfg.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
-	}
-}
+func (n *NoCompat) AppendConfigOptions(opts []func(*config.LoadOptions) error) {}
+func (n *NoCompat) AppendClientOptions(opts []func(*s3.Options))               {}
 
-// Applies compatability settings to an AWS SDK client based on the given
-// compatability type.
-func applyAWSSDKClientCompatability(opts *s3.Options, compat CompatabilityType) {
-	switch compat {
+func LoadCompatability(c ComptatabilityType) Compatability {
+	switch c {
 	case CompatabilityTypeGCS:
-		opts.HTTPSignerV4 = gcsHTTPSigner{wrapped: opts.HTTPSignerV4}
+		return &GCSCompatability{}
+	default:
+		return &NoCompat{}
 	}
 }
 
@@ -55,9 +50,28 @@ func applyAWSSDKClientCompatability(opts *s3.Options, compat CompatabilityType) 
 // Google Cloud Storage (GCS) Compatability
 //===========================================
 
-// Google Cloud Storage can rewrite Accept-Encoding at its proxy after
-// SigV4 canonicalization. Excluding it from the signature avoids 403
-// SignatureDoesNotMatch responses.
+type GCSCompatability struct{}
+
+func (g *GCSCompatability) AppendConfigOptions(opts []func(*config.LoadOptions) error) {
+	_ = append(opts, config.WithRequestChecksumCalculation(aws.RequestChecksumCalculationWhenRequired))
+}
+
+func (g *GCSCompatability) AppendClientOptions(opts []func(*s3.Options)) {
+	_ = append(opts, withGCSHTTPSigner())
+}
+
+func isGCSEndpoint(endpoint string) bool {
+	if u, err := url.Parse(endpoint); err == nil {
+		if strings.EqualFold(u.Host, "storage.googleapis.com") {
+			return true
+		}
+	}
+	return false
+}
+
+// Google Cloud Storage can rewrite the Accept-Encoding header at its proxy,
+// which causes signature verification failure and a 403. This signer removes
+// the header before signing the request, then adds it back afterwards.
 //
 // See:
 //   - https://github.com/aws/aws-sdk-go-v2/issues/1816
@@ -66,11 +80,15 @@ type gcsHTTPSigner struct {
 	wrapped s3.HTTPSignerV4
 }
 
-// Temporarily removes the Accept-Encoding header from the request before
-// signing, then restores it after.
 func (s gcsHTTPSigner) SignHTTP(ctx context.Context, credentials aws.Credentials, req *http.Request, payloadHash string, service string, region string, signingTime time.Time, optFns ...func(*signer.SignerOptions)) error {
 	acceptEncoding := req.Header.Get("Accept-Encoding")
 	req.Header.Del("Accept-Encoding")
 	defer req.Header.Set("Accept-Encoding", acceptEncoding)
 	return s.wrapped.SignHTTP(ctx, credentials, req, payloadHash, service, region, signingTime, optFns...)
+}
+
+func withGCSHTTPSigner() func(*s3.Options) {
+	return func(opts *s3.Options) {
+		opts.HTTPSignerV4 = gcsHTTPSigner{wrapped: opts.HTTPSignerV4}
+	}
 }
