@@ -39,12 +39,12 @@ func Open(ctx context.Context, d *dsn.DSN) (_ *Store, err error) {
 	usePathStyle := optionBool(d.Options, "path_style", "use_path_style")
 	profile := strings.TrimSpace(d.Options["profile"])
 
-	// Load compatability
-	ct := NoCompatabilityType
+	// Load compatibility
+	ct := NoCompatibilityType
 	if isGCSEndpoint(endpoint) {
-		ct = CompatabilityTypeGCS
+		ct = CompatibilityTypeGCS
 	}
-	compat := LoadCompatability(ct)
+	compat := LoadCompatibility(ct)
 
 	// Client configuration options
 	cfgOpts := make([]func(*config.LoadOptions) error, 0)
@@ -80,7 +80,7 @@ func Open(ctx context.Context, d *dsn.DSN) (_ *Store, err error) {
 		attribute.String("endpoint", endpoint),
 		attribute.Bool("path_stype", usePathStyle),
 		attribute.String("profile", profile),
-		attribute.String("compatability", string(ct)),
+		attribute.String("compatibility", string(ct)),
 	)
 	client := s3.NewFromConfig(cfg, cliOpts...)
 	return New(client, bucket, prefix), nil

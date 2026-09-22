@@ -1,6 +1,6 @@
 package s3bucket
 
-// This file contains compatability helpers when using the AWS Go SDK with
+// This file contains compatibility helpers when using the AWS Go SDK with
 // non-AWS S3-compatible endpoints.
 
 import (
@@ -17,19 +17,19 @@ import (
 )
 
 //===========================================
-// AWS SDK Compatability
+// AWS SDK Compatibility
 //===========================================
 
-type Compatability interface {
+type Compatibility interface {
 	AppendConfigOptions(opts []func(*config.LoadOptions) error)
 	AppendClientOptions(opts []func(*s3.Options))
 }
 
-type ComptatabilityType string
+type ComptatibilityType string
 
 const (
-	NoCompatabilityType  ComptatabilityType = "none"
-	CompatabilityTypeGCS ComptatabilityType = "gcs"
+	NoCompatibilityType  ComptatibilityType = "none"
+	CompatibilityTypeGCS ComptatibilityType = "gcs"
 )
 
 type NoCompat struct{}
@@ -37,27 +37,28 @@ type NoCompat struct{}
 func (n *NoCompat) AppendConfigOptions(opts []func(*config.LoadOptions) error) {}
 func (n *NoCompat) AppendClientOptions(opts []func(*s3.Options))               {}
 
-func LoadCompatability(c ComptatabilityType) Compatability {
+func LoadCompatibility(c ComptatibilityType) Compatibility {
 	switch c {
-	case CompatabilityTypeGCS:
-		return &GCSCompatability{}
+	case CompatibilityTypeGCS:
+		return &GCSCompatibility{}
 	default:
 		return &NoCompat{}
 	}
 }
 
 //===========================================
-// Google Cloud Storage (GCS) Compatability
+// Google Cloud Storage (GCS) Compatibility
 //===========================================
 
-type GCSCompatability struct{}
+type GCSCompatibility struct{}
 
-func (g *GCSCompatability) AppendConfigOptions(opts []func(*config.LoadOptions) error) {
+func (g *GCSCompatibility) AppendConfigOptions(opts []func(*config.LoadOptions) error) {
 	_ = append(opts, config.WithRequestChecksumCalculation(aws.RequestChecksumCalculationWhenRequired))
 }
 
-func (g *GCSCompatability) AppendClientOptions(opts []func(*s3.Options)) {
+func (g *GCSCompatibility) AppendClientOptions(opts []func(*s3.Options)) {
 	_ = append(opts, withGCSHTTPSigner())
+	_ = append(opts, withUsePathStyle(true)) // GCS should always use path style access
 }
 
 func isGCSEndpoint(endpoint string) bool {
