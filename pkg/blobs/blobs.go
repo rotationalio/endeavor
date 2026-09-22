@@ -69,7 +69,7 @@ func Open(config Config) (_ Store, err error) {
 	case filefolder.Scheme:
 		return filefolder.Open(uri.Host + "/" + uri.Path)
 	case s3bucket.Scheme:
-		return s3bucket.Open(context.Background(), uri)
+		return s3bucket.Open(context.Background(), uri, config.Compatability)
 	case blobmock.Scheme:
 		return blobmock.New(), nil
 	default:

@@ -9,6 +9,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
+	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -66,6 +67,11 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 		return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
 	}
 	if !isNotFound(err) {
+		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.head_object_failed",
+			attribute.String("error.message", err.Error()),
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 		return "", errors.ErrBlobReadFailed
 	}
 
@@ -100,6 +106,11 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 				span.SetAttributes(semconv.URLFull(uri))
 				return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
 			}
+			teltrace.AddSpanEvent(ctx, "blobs.s3bucket.head_object_after_precondition_failed",
+				attribute.String("error.message", headErr.Error()),
+				semconv.AWSS3Bucket(s.bucket),
+				semconv.AWSS3Key(key),
+			)
 		}
 		return "", err
 	}
