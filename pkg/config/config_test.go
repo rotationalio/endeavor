@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/confire/contest"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	"go.rtnl.ai/endeavor/pkg/blobs/s3bucket"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
@@ -45,6 +46,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_IDLE_TIMEOUT":                               "3s",
 	"ENDEAVOR_SHUTDOWN_TIMEOUT":                           "4s",
 	"ENDEAVOR_BLOBS_URI":                                  "file:///blobs",
+	"ENDEAVOR_BLOBS_COMPATABILITY":                        "gcs",
 	"ENDEAVOR_STATIC_SERVE":                               "false",
 	"ENDEAVOR_STATIC_ROOT":                                "../web/static",
 	"ENDEAVOR_STATIC_URL":                                 "https://example.com/static",
@@ -117,7 +119,8 @@ var validConfig = config.Config{
 	IdleTimeout:       3 * time.Second,
 	ShutdownTimeout:   4 * time.Second,
 	Blobs: blobs.Config{
-		URI: "file:///blobs",
+		URI:           "file:///blobs",
+		Compatability: s3bucket.CompatabilityTypeGCS,
 	},
 
 	Static: config.StaticConfig{
