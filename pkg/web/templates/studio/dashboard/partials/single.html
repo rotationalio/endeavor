@@ -75,14 +75,16 @@
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Success Criteria</h3>
+                        <ul class="mb-0 ps-3">
                         {{ range .DecodeKPIs }}
                         {{ if and .Criteria (ne .Criteria "") }}
-                        <p class="mb-0">{{ .Criteria }}</p>
+                        <li class="mb-1 text-break" data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="{{ .Criteria }}">{{ truncate .Criteria 30 }}</li>
                         {{ else }}
-                        <p class="text-muted mb-0">Add success criteria that will be used to evaluate the agent.
-                        </p>
+                        <li class="text-muted">Add success criteria that will be used to evaluate the agent.</li>
                         {{ end }}
                         {{ end }}
+                        </ul>
                       </div>
                       <div class="d-inline-block ms-3">
                         <div class="stat">

@@ -62,14 +62,19 @@
             <input type="text" class="form-control" id="end_users" name="bao.end_users[]" value="{{ $endUsers }}" required>
           </div>
           <div class="mb-4">
-            <label for="kpis" class="form-label fw-semibold">Success Criteria</label>
-            <textarea class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="2" required>
-              {{- range $i, $k := .KPIs -}}
-              {{- if gt $i 0 -}}{{ "\n" }}
-              {{- end -}}
-              - {{ $k.Criteria -}}
-              {{- end -}}
-            </textarea>
+            <label class="form-label fw-semibold">Success Criteria</label>
+            <div id="criteria-container">
+              {{ if gt (len .KPIs) 0 }}
+                {{ range $i, $k := .KPIs }}
+                  <div class="input-group mb-2 criteria-row">
+                    <input type="text" class="form-control" id="criteria-{{ $i }}"
+                      name="bao.kpis[{{ $i }}].criteria" value="{{ $k.Criteria }}" required>
+                  </div>
+                {{ end }}
+              {{ else }}
+                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria" required>
+              {{ end }}
+            </div>
           </div>
           <div class="d-flex justify-content-end">
             <button type="submit" class="btn btn-primary" id="create-agent-submit" disabled>Save Agent</button>
