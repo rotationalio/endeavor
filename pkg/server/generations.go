@@ -233,11 +233,13 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 			}
 		}
 
-		if _, err = tx.CreateTaskTestCase(&models.TaskTestCase{
-			TaskID:     in.TaskID,
-			TestCaseID: tc.ID,
-		}); err != nil {
-			return err
+		for _, taskID := range in.TaskIDs {
+			if _, err = tx.CreateTaskTestCase(&models.TaskTestCase{
+				TaskID:     taskID,
+				TestCaseID: tc.ID,
+			}); err != nil {
+				return err
+			}
 		}
 
 		// Retrieve the test case to return to the frontend.
