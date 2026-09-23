@@ -33,3 +33,20 @@ func TestWithQuarterdeckNoNamespace(t *testing.T) {
 	require.Equal(t, "csrf_token", scene[QuarterdeckCSRFCookie])
 	require.Equal(t, "X-CSRF-Token", scene[QuarterdeckCSRFHeader])
 }
+
+// Uses non-host-only cookies for local HTTP development, while HTTPS and
+// non-local HTTP origins use the secure host-only cookie prefix.
+func TestSecureCSRFCookies(t *testing.T) {
+	require.False(t, secureCSRFCookies("http://localhost:8000"))
+	require.True(t, secureCSRFCookies("http://127.0.0.1:8000"))
+	require.True(t, secureCSRFCookies("https://localhost:8000"))
+	require.True(t, secureCSRFCookies("https://endeavor.example.com"))
+}
+
+// Prefixes the browser-readable CSRF cookie with __Host- when the server uses
+// host-only cookies, while leaving the header name unchanged.
+func TestCSRFNamesHostOnly(t *testing.T) {
+	cookie, header := csrfNames("endeavor", true)
+	require.Equal(t, "__Host-endeavor_csrf_token", cookie)
+	require.Equal(t, "X-Endeavor-CSRF-Token", header)
+}
