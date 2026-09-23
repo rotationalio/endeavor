@@ -1,7 +1,11 @@
 package s3bucket
 
 import (
+	"context"
+
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 )
 
 const Scheme = "s3"
@@ -58,4 +62,12 @@ func trimSlashes(s string) string {
 		s = s[:len(s)-1]
 	}
 	return s
+}
+
+func addFailureEvent(ctx context.Context, operation string, err error, attrs ...attribute.KeyValue) {
+	if err == nil {
+		return
+	}
+	attrs = append(attrs, attribute.String("error.message", err.Error()))
+	teltrace.AddSpanEvent(ctx, "blobs.s3bucket."+operation+"_failed", attrs...)
 }

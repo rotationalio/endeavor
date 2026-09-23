@@ -5,6 +5,7 @@ package s3bucket
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -14,6 +15,9 @@ import (
 	signer "github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"go.opentelemetry.io/otel/attribute"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/x/rlog"
 )
 
 //===========================================
@@ -21,8 +25,8 @@ import (
 //===========================================
 
 type Compatibility interface {
-	AppendConfigOptions(opts []func(*config.LoadOptions) error)
-	AppendClientOptions(opts []func(*s3.Options))
+	AppendConfigOptions(opts []func(*config.LoadOptions) error) []func(*config.LoadOptions) error
+	AppendClientOptions(opts []func(*s3.Options)) []func(*s3.Options)
 }
 
 type ComptatibilityType string
@@ -34,8 +38,13 @@ const (
 
 type NoCompat struct{}
 
-func (n *NoCompat) AppendConfigOptions(opts []func(*config.LoadOptions) error) {}
-func (n *NoCompat) AppendClientOptions(opts []func(*s3.Options))               {}
+func (n *NoCompat) AppendConfigOptions(opts []func(*config.LoadOptions) error) []func(*config.LoadOptions) error {
+	return opts
+}
+
+func (n *NoCompat) AppendClientOptions(opts []func(*s3.Options)) []func(*s3.Options) {
+	return opts
+}
 
 func LoadCompatibility(c ComptatibilityType) Compatibility {
 	switch c {
@@ -52,13 +61,13 @@ func LoadCompatibility(c ComptatibilityType) Compatibility {
 
 type GCSCompatibility struct{}
 
-func (g *GCSCompatibility) AppendConfigOptions(opts []func(*config.LoadOptions) error) {
-	_ = append(opts, config.WithRequestChecksumCalculation(aws.RequestChecksumCalculationWhenRequired))
+func (g *GCSCompatibility) AppendConfigOptions(opts []func(*config.LoadOptions) error) []func(*config.LoadOptions) error {
+	return append(opts, config.WithRequestChecksumCalculation(aws.RequestChecksumCalculationWhenRequired))
 }
 
-func (g *GCSCompatibility) AppendClientOptions(opts []func(*s3.Options)) {
-	_ = append(opts, withGCSHTTPSigner())
-	_ = append(opts, withUsePathStyle(true)) // GCS should always use path style access
+func (g *GCSCompatibility) AppendClientOptions(opts []func(*s3.Options)) []func(*s3.Options) {
+	opts = append(opts, withGCSHTTPSigner())
+	return append(opts, withUsePathStyle(true)) // GCS should always use path style access
 }
 
 func isGCSEndpoint(endpoint string) bool {
@@ -83,9 +92,27 @@ type gcsHTTPSigner struct {
 
 func (s gcsHTTPSigner) SignHTTP(ctx context.Context, credentials aws.Credentials, req *http.Request, payloadHash string, service string, region string, signingTime time.Time, optFns ...func(*signer.SignerOptions)) error {
 	acceptEncoding := req.Header.Get("Accept-Encoding")
+	hadAcceptEncoding := req.Header.Values("Accept-Encoding") != nil
 	req.Header.Del("Accept-Encoding")
-	defer req.Header.Set("Accept-Encoding", acceptEncoding)
-	return s.wrapped.SignHTTP(ctx, credentials, req, payloadHash, service, region, signingTime, optFns...)
+	defer func() {
+		if hadAcceptEncoding {
+			req.Header.Set("Accept-Encoding", acceptEncoding)
+		}
+	}()
+	err := s.wrapped.SignHTTP(ctx, credentials, req, payloadHash, service, region, signingTime, optFns...)
+	if err != nil {
+		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.sign_failed",
+			attribute.String("error.message", err.Error()),
+			attribute.String("service", service),
+			attribute.String("region", region),
+		)
+		rlog.ErrorAttrs(ctx, "s3 blobstore: failed to sign GCS request",
+			slog.Any("error", err),
+			slog.String("service", service),
+			slog.String("region", region),
+		)
+	}
+	return err
 }
 
 func withGCSHTTPSigner() func(*s3.Options) {
