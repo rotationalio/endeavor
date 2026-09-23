@@ -15,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/secure"
@@ -95,6 +96,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_COFFER_KEYS":                                           ":" + conftest.TestCofferDefaultPEM,
 	"ENDEAVOR_IMAGES_THUMBNAIL_WIDTH":                                "100",
 	"ENDEAVOR_IMAGES_THUMBNAIL_HEIGHT":                               "100",
+	"ENDEAVOR_IMAGES_THUMBNAIL_INTERPOLATION_FILTER":                 "nearest_neighbor",
 }
 
 // This config should always pass validation and should match the testEnv.
@@ -216,8 +218,9 @@ var validConfig = config.Config{
 	},
 	Images: images.Config{
 		Thumbnail: images.ThumbnailConfig{
-			Width:  100,
-			Height: 100,
+			Width:               100,
+			Height:              100,
+			InterpolationFilter: enum.InterpolationFilterNearestNeighbor,
 		},
 	},
 }

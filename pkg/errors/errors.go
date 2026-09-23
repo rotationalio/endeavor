@@ -167,3 +167,15 @@ type ExperimentNotReady string
 func (e ExperimentNotReady) Error() string {
 	return string(e)
 }
+
+// ModalityMismatchError describes the specific modality mismatch while
+// retaining ErrModalityMismatch for classification by callers.
+type ModalityMismatchError string
+
+func (e ModalityMismatchError) Error() string {
+	return string(e)
+}
+
+func (e ModalityMismatchError) Unwrap() error {
+	return ErrModalityMismatch
+}

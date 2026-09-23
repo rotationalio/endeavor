@@ -21,8 +21,8 @@ import (
 //     s3://my-bucket/prefix?region=us-west-2
 //   - MinIO:
 //     s3://my-bucket/prefix?endpoint=http://localhost:9000&region=us-east-1&path_style=true
-//   - Cloudflare R2:
-//     s3://my-bucket/prefix?endpoint=https://<account_id>.r2.cloudflarestorage.com&region=auto
+//   - Google GCS:
+//     s3://my-bucket/prefix?endpoint=https://storage.googleapis.com&region=auto&path_style=true
 //   - Local directory backend:
 //     file:///absolute/path
 //   - Mock for testing:

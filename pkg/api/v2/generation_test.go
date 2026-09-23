@@ -76,3 +76,14 @@ func TestGenerationUsageOutput(t *testing.T) {
 	require.Nil(t, out.Invocations)
 	require.Nil(t, out.ToolCalls)
 }
+
+func TestTestCaseConvertRequestValidateTaskIDs(t *testing.T) {
+	require.NoError(t, (&api.TestCaseConvertRequest{
+		TaskIDs: []ulid.ULID{ulid.Make()},
+	}).Validate())
+
+	require.Error(t, (&api.TestCaseConvertRequest{}).Validate())
+	require.Error(t, (&api.TestCaseConvertRequest{
+		TaskIDs: []ulid.ULID{ulid.ULID{}},
+	}).Validate())
+}

@@ -174,6 +174,10 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// in the database layer, not the API layer.
 		if experiment.Status == enum.ExperimentStatusReady {
 			if err = tx.ExperimentReady(experiment.ID); err != nil {
+				var modalityMismatch errors.ModalityMismatchError
+				if errors.As(err, &modalityMismatch) {
+					return api.Error(http.StatusUnprocessableEntity, modalityMismatch, "")
+				}
 				var notReady errors.ExperimentNotReady
 				if errors.As(err, &notReady) {
 					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
@@ -217,10 +221,11 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 }
 
 const (
-	experimentDetailTemplate = "studio/experiments/partials/single.html"
-	experimentEditTemplate   = "studio/experiments/partials/draft.html"
-	experimentDeleteTemplate = "components/modals/delete.html"
-	experimentStatusTemplate = "studio/experiments/components/status_indicators.html"
+	experimentDetailTemplate     = "studio/experiments/partials/single.html"
+	experimentEditTemplate       = "studio/experiments/partials/draft.html"
+	experimentDeleteTemplate     = "components/modals/delete.html"
+	experimentStatusTemplate     = "studio/experiments/components/status_indicators.html"
+	experimentStatusPollTemplate = "studio/experiments/components/status.html"
 )
 
 func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
@@ -277,6 +282,51 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 			HTMLData: data,
 		})
 		return nil
+	}
+}
+
+// ExperimentStatus is an HTMX-only endpoint that renders a status fragment for an
+// experiment. While the experiment is ready or active the response is 200 so
+// hx-trigger="every …" keeps polling. StatusCancelPolling (286) is returned to
+// stop polling per the HTMX docs, and experiment-updated is triggered so the
+// detail page can refresh generations and stats.
+func (s *Server) ExperimentStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		id         any
+		err        error
+		experiment *models.Experiment
+		out        *api.Experiment
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Experiment, id))
+
+	if experiment, err = s.store.RetrieveExperiment(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	out = api.NewExperiment(experiment)
+	statusCode := http.StatusOK
+	if !experimentStatusIsPolling(out.Status) {
+		statusCode = htmx.StatusCancelPolling
+		c.Header(htmx.HXTrigger, "experiment-updated")
+	}
+
+	c.HTML(statusCode, experimentStatusPollTemplate, scene.New(c).WithAPIData(out))
+	return nil
+}
+
+// experimentStatusIsPolling reports whether the status poller should keep
+// issuing requests for the experiment status.
+func experimentStatusIsPolling(status enum.ExperimentStatus) bool {
+	switch status {
+	case enum.ExperimentStatusReady, enum.ExperimentStatusActive:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -369,6 +419,10 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// in the database layer, not the API layer.
 		if experiment.Status == enum.ExperimentStatusReady {
 			if err = tx.ExperimentReady(experiment.ID); err != nil {
+				var modalityMismatch errors.ModalityMismatchError
+				if errors.As(err, &modalityMismatch) {
+					return api.Error(http.StatusUnprocessableEntity, modalityMismatch, "")
+				}
 				var notReady errors.ExperimentNotReady
 				if errors.As(err, &notReady) {
 					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")

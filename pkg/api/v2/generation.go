@@ -54,9 +54,9 @@ type Generation struct {
 
 // TestCaseConvertRequest is the request body for converting a resource to a test case.
 type TestCaseConvertRequest struct {
-	FromInput bool      `json:"from_input,omitempty"`
-	TaskID    ulid.ULID `json:"task_id,omitzero"`
-	Name      string    `json:"name,omitempty"`
+	FromInput bool        `json:"from_input,omitempty"`
+	TaskIDs   []ulid.ULID `json:"task_ids,omitzero"`
+	Name      string      `json:"name,omitempty"`
 }
 
 // SetGoldenExamplesRequest is the request body for setting golden examples for a list
@@ -191,8 +191,13 @@ func (t *TestCaseConvertRequest) Normalize() {
 
 func (t *TestCaseConvertRequest) Validate() (err error) {
 	t.Normalize()
-	if t.TaskID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("task_id"))
+	if len(t.TaskIDs) == 0 {
+		err = errors.ValidationError(err, errors.MissingField("task_ids"))
+	}
+	for _, taskID := range t.TaskIDs {
+		if taskID.IsZero() {
+			err = errors.ValidationError(err, errors.IncorrectField("task_ids", "task ID must be a non-zero ULID"))
+		}
 	}
 
 	return err
