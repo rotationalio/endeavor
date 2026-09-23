@@ -337,6 +337,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/horizon/export", htmx.Only, Handler("ui.v2.listExperimentHorizonOptions", s.ListExperimentHorizonOptions))
 			experiments.GET("/:id/tokens", Handler("api.v2.tokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
+			experiments.GET("/:id/status", htmx.Only, Handler("api.v2.experimentStatus", s.ExperimentStatus))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
 			experiments.PATCH("/:id", Handler("api.v2.patchExperiment", s.UpdateExperiment))

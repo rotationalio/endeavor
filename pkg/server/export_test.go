@@ -122,6 +122,11 @@ func ShouldScheduleExperimentForTest(previous, current enum.ExperimentStatus) bo
 	return shouldScheduleExperiment(previous, current)
 }
 
+// ExperimentStatusIsPollingForTest exposes whether an experiment status should keep polling.
+func ExperimentStatusIsPollingForTest(status enum.ExperimentStatus) bool {
+	return experimentStatusIsPolling(status)
+}
+
 //=============================================================================
 // Auth
 //=============================================================================
