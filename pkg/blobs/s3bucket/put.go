@@ -9,7 +9,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
-	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -23,7 +22,18 @@ import (
 // leaves the existing object unchanged.
 func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.s3bucket.put")
-	defer func() { spanEnd("blob written", err) }()
+	var spanErr error
+	var key string
+	defer func() {
+		if spanErr == nil {
+			spanErr = err
+		}
+		addFailureEvent(ctx, "put", spanErr,
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
+		spanEnd("blob written", spanErr)
+	}()
 
 	if src == nil {
 		return "", errors.ErrBlobPutNilReader
@@ -54,7 +64,7 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 		return "", err
 	}
 	uri = s.canonicalURI(relPath)
-	key := s.objectKey(relPath)
+	key = s.objectKey(relPath)
 	span.SetAttributes(semconv.AWSS3Bucket(s.bucket), semconv.AWSS3Key(key), semconv.FileSizeKey.Int64(n))
 
 	// Refuse Put if this digest is already stored.
@@ -67,11 +77,7 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 		return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
 	}
 	if !isNotFound(err) {
-		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.head_object_failed",
-			attribute.String("error.message", err.Error()),
-			semconv.AWSS3Bucket(s.bucket),
-			semconv.AWSS3Key(key),
-		)
+		spanErr = err
 		return "", errors.ErrBlobReadFailed
 	}
 
@@ -106,11 +112,10 @@ func (s *Store) Put(ctx context.Context, src io.Reader) (uri string, err error) 
 				span.SetAttributes(semconv.URLFull(uri))
 				return uri, errors.Join(errors.ErrAlreadyExists, fmt.Errorf("blob already exists at %q", key))
 			}
-			teltrace.AddSpanEvent(ctx, "blobs.s3bucket.head_object_after_precondition_failed",
-				attribute.String("error.message", headErr.Error()),
-				semconv.AWSS3Bucket(s.bucket),
-				semconv.AWSS3Key(key),
-			)
+			spanErr = headErr
+		}
+		if spanErr == nil {
+			spanErr = err
 		}
 		return "", err
 	}
