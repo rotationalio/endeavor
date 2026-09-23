@@ -65,7 +65,13 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 			s.Contains(body, `hx-swap="outerHTML"`)
 			s.Contains(body, `id="integration-status-content" hx-swap-oob="innerHTML"`)
 			s.Contains(body, `id="integration-action-items-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
-			s.Contains(body, `id="integration-oauth-content-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
+			oauthContentOOB := `id="integration-oauth-content-` + storesuite.IntegrationID.String() + `" hx-swap-oob="innerHTML"`
+			if tc.status == types.StatusAuthRequired {
+				// Active OAuth UI must not be wiped while status stays auth_required.
+				s.NotContains(body, oauthContentOOB)
+			} else {
+				s.Contains(body, oauthContentOOB)
+			}
 			s.Contains(body, `id="integration-last-refresh-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
 		})
 	}
@@ -132,7 +138,7 @@ func (s *ServerTestSuite) TestIntegrationModalRoutes() {
 		{
 			name:    "Edit",
 			path:    "/v2/integrations/" + integrationID + "/edit",
-			content: "Edit integration",
+			content: "Edit Integration",
 		},
 		{
 			name:    "OAuthEdit",

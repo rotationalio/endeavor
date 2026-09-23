@@ -1,25 +1,22 @@
 {{/*
   File: workspace/tools/components/oauth.html
 
-  Purpose: render the controls in the header of one integration's detail view.
-  This file is not a complete page; it defines three templates used by other
-  templates:
+  Purpose: gear menu and OAuth actions in the integration detail header.
 
-  - integration_oauth assembles the gear menu and the current connection
-    controls beside the integration name.
-  - integration_action_items provides the links and buttons inside the gear
-    menu, such as refresh, edit, delete, and reauthorize.
-  - integration_oauth_content provides the status-specific control, such as
-    registering an OAuth client, authorizing access, or retrying a connection.
+  - integration_oauth: gear menu plus the status-specific OAuth UI
+  - integration_action_items: refresh, edit, delete, reauthorize, and so on
+  - integration_initialize_oauth: Authentication needed button; also reused
+    after cancel and expiry
+  - integration_oauth_content: what to show for each integration status
 
-  partials/single.html renders the controls on the initial detail-page load.
-  components/status.html renders the changing portions again in out-of-band
-  HTMX swaps after each status poll, while preserving the gear menu wrapper.
+  partials/single.html renders these on first load. status.html updates them
+  out of band during polling, except while status is auth_required so an
+  in-progress authorization is not replaced.
 */}}
 
 {{ define "integration_oauth" }}
 {{ $integration := .Integration }}
-{{/* Keep the cog and OAuth controls together to the right of the integration name. */}}
+{{/* Keep the cog and OAuth actions together to the right of the name. */}}
 <div class="d-flex align-items-center gap-2 flex-nowrap">
   <div class="card-actions">
     <div id="integration-actions-menu-{{ $integration.ID }}" class="dropdown position-relative" hx-preserve>
@@ -84,14 +81,34 @@
 {{ end }}
 
 {{/*
+  Authentication needed button for auth_required, and after cancel/expiry.
+  Expects .ID (integration ULID). On submit, JS opens /oauth/connecting, then
+  points that window at the authorize URL once the server responds.
+*/}}
+{{ define "integration_initialize_oauth" }}
+<div id="integration-oauth-flow-{{ .ID }}" class="flex-shrink-0" data-oauth-flow
+  data-integration-id="{{ .ID }}">
+  <form data-initialize-oauth data-integration-id="{{ .ID }}" hx-post="/v2/oauth/begin" hx-ext="form-json"
+    hx-target="#integration-oauth-flow-{{ .ID }}" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <input type="hidden" name="owner.kind" value="integration">
+    <input type="hidden" name="owner.id" value="{{ .ID }}">
+    <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill">
+      <i class="fas fa-fw fa-lock-open"></i>
+      <span data-initialize-oauth-label>Authentication needed</span>
+    </button>
+  </form>
+</div>
+{{ end }}
+
+{{/*
   This content changes with the integration status:
   - registration required: open the OAuth client modal;
   - authorization required: start a browser authorization flow;
   - pending/initializing: show that discovery is running;
   - disconnected/error: offer a retry.
 
-  The authorization form swaps only integration-oauth-flow. The status poll
-  is removed when authorization begins so it cannot overwrite the active flow.
+  While status stays auth_required, status.html skips replacing this region so
+  an in-progress OAuth flow is not wiped by the integration status poll.
 */}}
 {{ define "integration_oauth_content" }}
 {{ $integration := .Integration }}
@@ -105,29 +122,17 @@
     <span>Register OAuth client</span>
   </button>
   {{ else if eq $integration.Status.String "auth_required" }}
-  {{/* Start authorization in the flow container. The server replaces this
-       button with the current OAuth flow controls. */}}
   <div class="d-flex align-items-center gap-2 flex-nowrap">
-    <div id="integration-oauth-flow-{{ $integration.ID }}" class="flex-shrink-0">
-      <form hx-post="/v2/oauth/begin" hx-ext="form-json" hx-target="#integration-oauth-flow-{{ $integration.ID }}"
-        hx-swap="outerHTML" hx-disabled-elt="find button">
-        <input type="hidden" name="owner.kind" value="integration">
-        <input type="hidden" name="owner.id" value="{{ $integration.ID }}">
-        <button type="submit" class="btn btn-sm btn-primary">
-          <i class="fas fa-fw fa-lock-open"></i>
-          <span>Authorize access</span>
-        </button>
-      </form>
-    </div>
+    {{ template "integration_initialize_oauth" $integration }}
   </div>
   {{ else if or (eq $integration.Status.String "pending") (eq $integration.Status.String "initializing") }}
-  {{/* Discovery is running, so show its state and disable the refresh action
-       until the current refresh finishes. */}}
-  <span class="text-muted small">The integration is being refreshed.</span>
-  <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
-    <i class="fas fa-fw fa-refresh"></i>
-    <span>Refreshing integration...</span>
-  </button>
+  {{/* Discovery is running; match the awaiting authentication pill, text only. */}}
+  <span class="d-inline-flex align-items-center gap-2 rounded-pill border border-info text-info px-2 py-1">
+    <span class="d-inline-flex align-items-center gap-1 small">
+      <i class="fas fa-fw fa-spinner fa-spin"></i>
+      Refreshing integration...
+    </span>
+  </span>
   {{ else if or (eq $integration.Status.String "disconnected") (eq $integration.Status.String "error") }}
   {{/* The previous connection attempt failed, so offer a new refresh request
        and let the status poll show the resulting state. */}}

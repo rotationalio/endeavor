@@ -5,7 +5,7 @@
 
   The response has one normal swap and four out-of-band swaps. The normal
   swap replaces the poller itself; the OOB fragments update the badge, menu
-  items, sync time, and OAuth controls in the existing detail fragment.
+  items, sync time, and OAuth UI in the existing detail fragment.
 */}}
 {{ with .IntegrationDetail }}
 {{/*
@@ -26,9 +26,15 @@
 <div id="integration-action-items-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_action_items" . }}
 </div>
+{{/*
+  Do not replace the OAuth region while status is still auth_required, or an
+  in-progress authorization would snap back to Authentication needed.
+*/}}
+{{ if ne .Status.String "auth_required" }}
 <div id="integration-oauth-content-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_oauth_content" (dict "Integration" .) }}
 </div>
+{{ end }}
 <p id="integration-last-refresh-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_last_refresh" . }}
 </p>
