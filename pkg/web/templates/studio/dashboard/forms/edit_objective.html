@@ -46,29 +46,30 @@
               {{ $kpis := .BAO.DecodeKPIs }}
               {{ if gt (len $kpis) 0 }}
               {{ range $index, $kpi := $kpis }}
-              <div class="input-group mb-2 criteria-row">
+              <div class="input-group mb-3 criteria-row">
                 <input type="text" class="form-control" id="criteria-{{ $index }}"
-                  name="bao.kpis[{{ $index }}].criteria" value="{{ $kpi.Criteria }}" required
+                  name="bao.kpis[{{ $index }}].criteria" value="{{ $kpi.Criteria }}"
                   placeholder="How will you measure success? (e.g. Reduce time by 50%)">
-                <button type="button" class="btn btn-outline-danger criteria-remove" aria-label="Remove success criterion">
-                  <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
-                </button>
+                {{ if gt $index 0 }}
+                  <button type="button" class="btn btn-outline-danger criteria-remove" aria-label="Remove success criteria">
+                    <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
+                  </button>
+                {{ end }}
               </div>
               {{ end }}
               {{ else }}
-              <div class="input-group mb-2 criteria-row">
-                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria" required
+              <div class="input-group mb-3 criteria-row">
+                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria"
                   placeholder="How will you measure success? (e.g. Reduce time by 50%)">
-                <button type="button" class="btn btn-outline-danger criteria-remove" aria-label="Remove success criterion">
-                  <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
-                </button>
               </div>
               {{ end }}
             </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="criteria-add">
-              <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
-              Add criterion
-            </button>
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="criteria-add">
+                <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
+                Add criteria
+              </button>
+            </div>
           </div>
           <div class="mb-4">
             {{ $endUsers := "" }}

@@ -29,18 +29,17 @@
           <div class="mb-4">
             <label class="form-label" for="criteria-0">Success Criteria</label>
             <div id="criteria-container">
-              <div class="input-group mb-2 criteria-row">
-                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria" required
+              <div class="input-group mb-3 criteria-row">
+                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria"
                   placeholder="How will you measure success? (e.g. Reduce time by 50%)">
-                <button type="button" class="btn btn-outline-danger criteria-remove" aria-label="Remove success criterion">
-                  <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
-                </button>
               </div>
             </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="criteria-add">
-              <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
-              Add criterion
-            </button>
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-secondary btn-sm" id="criteria-add">
+                <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
+                Add criteria
+              </button>
+            </div>
           </div>
           <div class="mb-4">
             <label for="end_users">Target End Users</label>
