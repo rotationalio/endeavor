@@ -370,6 +370,7 @@ type Store struct {
 	OnUpdateTestCase                func(*models.TestCase) error
 	OnDeleteTestCase                func(ulid.ULID) (sql.Result, error)
 	OnCreateCompassTestCase         func(ulid.ULID, *models.TestCase, *models.TestCaseVersion) error
+	OnPopulateTestCaseVersions      func([]*models.TestCase) error
 
 	// TestCaseVersionStore callbacks
 	OnListTestCaseVersions    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)

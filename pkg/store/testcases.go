@@ -223,6 +223,49 @@ func (tx *Txn) CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase
 	return nil
 }
 
+// PopulateTestCaseVersions attaches complete version records to each test case,
+// sorted in descending order by the created timestamp.
+func (tx *Txn) PopulateTestCaseVersions(testCases []*models.TestCase) (err error) {
+	if b, ok := tx.Tx.(TestCaseStore); ok {
+		return b.PopulateTestCaseVersions(testCases)
+	}
+
+	if len(testCases) == 0 {
+		return nil
+	}
+
+	for _, tc := range testCases {
+		if tc == nil {
+			continue
+		}
+
+		var cursor tidal.Cursor[*models.TestCaseVersion]
+		if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, tc.ID).OrderBy("-created")); err != nil {
+			return err
+		}
+
+		var summaries []*models.TestCaseVersion
+		if summaries, err = cursor.List(); err != nil {
+			cursor.CloseRows()
+			return err
+		}
+		cursor.CloseRows()
+
+		tc.Versions = make([]*models.TestCaseVersion, 0, len(summaries))
+		for _, summary := range summaries {
+			if summary == nil {
+				continue
+			}
+			var full *models.TestCaseVersion
+			if full, err = tx.RetrieveTestCaseVersion(summary.ID); err != nil {
+				return err
+			}
+			tc.Versions = append(tc.Versions, full)
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Store Methods
 //===========================================================================
@@ -320,5 +363,11 @@ func (s *Store) DeleteTestCase(ctx context.Context, id ulid.ULID) error {
 func (s *Store) CreateCompassTestCase(ctx context.Context, taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.CreateCompassTestCase(taskID, testCase, testCaseVersion)
+	})
+}
+
+func (s *Store) PopulateTestCaseVersions(ctx context.Context, testCases []*models.TestCase) error {
+	return s.WithReadOnly(ctx, func(tx *Txn) error {
+		return tx.PopulateTestCaseVersions(testCases)
 	})
 }
