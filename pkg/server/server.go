@@ -127,19 +127,21 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the signed, namespaced CSRF token handler.
-	if isLocalHTTPOrigin(s.conf.Origin) {
+	// Initialize the signed, namespaced CSRF token handler unless explicitly disabled.
+	if s.conf.CSRF.Disable {
+		rlog.Warn("csrf protection is disabled")
+	} else if isLocalHTTPOrigin(s.conf.Origin) {
 		// TODO: set up HTTPS for local development and remove this HTTP cookie fallback.
 		if s.csrf, err = csrf.NewTokenHandlerWithNamespace(
 			s.conf.CSRF.CookieTTL,
 			"/",
 			[]string{s.conf.CookieDomain()},
 			s.conf.CSRF.GetSecret(),
-			"endeavor",
+			s.conf.CSRF.Namespace,
 		); err != nil {
 			return nil, err
 		}
-	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), "endeavor"); err != nil {
+	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), s.conf.CSRF.Namespace); err != nil {
 		return nil, err
 	}
 	if signed, ok := s.csrf.(*csrf.SignedCSRFTokens); ok {

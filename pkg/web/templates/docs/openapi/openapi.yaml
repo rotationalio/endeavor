@@ -758,7 +758,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: HTMX authorization status fragment containing a link to continue authorization.
+                description: HTMX authorization status fragment containing a link to continue authorization.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -804,7 +804,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: HTMX authorization status fragment with cancellation state and a retry action.
+                description: HTMX authorization status fragment with cancellation state and a retry action.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -840,7 +840,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: HTMX authorization polling fragment. Successful status also emits an integration update event.
+                description: HTMX authorization polling fragment. Successful status also emits an integration update event.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -913,7 +913,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: HTMX tools-page integration list fragment.
+                description: HTMX tools-page integration list fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -981,7 +981,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: HTMX integration options fragment.
+                description: HTMX integration options fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1020,7 +1020,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: Tools-page integration card fragment.
+                description: Tools-page integration card fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1068,7 +1068,7 @@ paths:
             text/html:
               schema:
                 type: string
-              description: Full tools-page detail or requested HTMX status/modal fragment.
+                description: Full tools-page detail or requested HTMX status/modal fragment.
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2507,137 +2507,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalError"
-    post:
-      tags:
-        - Users
-      summary: Create user (Quarterdeck proxy)
-      description: |
-        Proxies user creation to Quarterdeck and returns Quarterdeck's response.
-      operationId: createV2User
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "200":
-          description: User created by Quarterdeck
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/users/{id}:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    get:
-      tags:
-        - Users
-      summary: Retrieve user (Quarterdeck proxy)
-      description: Proxies user retrieval by ULID to Quarterdeck.
-      operationId: retrieveV2User
-      responses:
-        "200":
-          description: User found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    put:
-      tags:
-        - Users
-      summary: Update user (Quarterdeck proxy)
-      description: Proxies user updates by ULID to Quarterdeck.
-      operationId: updateV2User
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "200":
-          description: User updated
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-    delete:
-      tags:
-        - Users
-      summary: Delete user (Quarterdeck proxy)
-      description: Proxies user deletion by ULID to Quarterdeck.
-      operationId: deleteV2User
-      responses:
-        "204":
-          description: User deleted
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-  /v2/users/{id}/password:
-    parameters:
-      - $ref: "#/components/parameters/resourceId"
-    post:
-      tags:
-        - Users
-      summary: Update user password (Quarterdeck proxy)
-      description: Proxies password updates to Quarterdeck for the user ULID.
-      operationId: updateV2UserPassword
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "200":
-          description: Password updated
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          $ref: "#/components/responses/BadRequest"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
+
   /v2/users/sync:
     post:
       tags:
@@ -2682,50 +2552,7 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/InternalError"
-  /v2/authenticate:
-    get:
-      tags:
-        - Authentication
-      summary: Authenticate
-      description: Quarterdeck authentication proxy. Does not require authentication.
-      operationId: authenticateV2
-      security: []
-      responses:
-        "200":
-          description: OK
-  /v2/reauthenticate:
-    get:
-      tags:
-        - Authentication
-      summary: Reauthenticate
-      description: Quarterdeck reauthentication proxy. Does not require authentication.
-      operationId: reauthenticateV2
-      security: []
-      responses:
-        "200":
-          description: OK
-  /v2/forgot-password:
-    get:
-      tags:
-        - Authentication
-      summary: Forgot password
-      description: Quarterdeck forgot-password proxy. Does not require authentication.
-      operationId: forgotPasswordV2
-      security: []
-      responses:
-        "200":
-          description: OK
-  /v2/reset-password:
-    get:
-      tags:
-        - Authentication
-      summary: Reset password
-      description: Quarterdeck reset-password proxy. Does not require authentication.
-      operationId: resetPasswordV2
-      security: []
-      responses:
-        "200":
-          description: OK
+
   /v2/experiments/{id}/reviews:
     get:
       tags:

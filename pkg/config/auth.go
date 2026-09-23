@@ -10,8 +10,9 @@ import (
 
 // AuthConfig specifies the configuration for authenticating web UI requests
 type AuthConfig struct {
-	QuarterdeckURL string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
-	Audience       string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
+	QuarterdeckURL           string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
+	QuarterdeckCSRFNamespace string `split_words:"true" default:"quarterdeck" desc:"the CSRF namespace used by quarterdeck"`
+	Audience                 string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
 }
 
 func (c *AuthConfig) Validate() (err error) {
@@ -69,18 +70,6 @@ func (c *AuthConfig) baseURL() *url.URL {
 		return v.(*url.URL)
 	}
 	return baseURL
-}
-
-func (c *AuthConfig) ProxyURL() *url.URL {
-	baseURL := c.baseURL()
-	if baseURL == nil {
-		return nil
-	}
-
-	return &url.URL{
-		Scheme: baseURL.Scheme,
-		Host:   baseURL.Host,
-	}
 }
 
 func (c *AuthConfig) ConfigURL() string {
