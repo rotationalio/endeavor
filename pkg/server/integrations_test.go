@@ -66,12 +66,9 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 			s.Contains(body, `id="integration-status-content" hx-swap-oob="innerHTML"`)
 			s.Contains(body, `id="integration-action-items-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
 			oauthContentOOB := `id="integration-oauth-content-` + storesuite.IntegrationID.String() + `" hx-swap-oob="innerHTML"`
-			if tc.status == types.StatusAuthRequired {
-				// Active OAuth UI must not be wiped while status stays auth_required.
-				s.NotContains(body, oauthContentOOB)
-			} else {
-				s.Contains(body, oauthContentOOB)
-			}
+			// Always OOB-swap OAuth content so pending can become auth_required in
+			// the UI; in-progress flows are protected with hx-preserve instead.
+			s.Contains(body, oauthContentOOB)
 			s.Contains(body, `id="integration-last-refresh-`+storesuite.IntegrationID.String()+`" hx-swap-oob="innerHTML"`)
 		})
 	}

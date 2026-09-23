@@ -10,8 +10,8 @@
   - integration_oauth_content: what to show for each integration status
 
   partials/single.html renders these on first load. status.html updates them
-  out of band during polling, except while status is auth_required so an
-  in-progress authorization is not replaced.
+  out of band during polling. detail.js skips that OOB while an authorize
+  flow is active so cancel/expiry can restore Authentication needed.
 */}}
 
 {{ define "integration_oauth" }}
@@ -107,8 +107,8 @@
   - pending/initializing: show that discovery is running;
   - disconnected/error: offer a retry.
 
-  While status stays auth_required, status.html skips replacing this region so
-  an in-progress OAuth flow is not wiped by the integration status poll.
+  While an authorize flow is active, detail.js skips status-poll OOB swaps
+  of this region so the awaiting UI is not wiped mid-flow.
 */}}
 {{ define "integration_oauth_content" }}
 {{ $integration := .Integration }}

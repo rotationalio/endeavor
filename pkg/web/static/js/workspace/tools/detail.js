@@ -55,17 +55,41 @@ function closeOAuthPopup(integrationId) {
   oauthPopups.delete(integrationId);
 }
 
-// Show Open authorization when window.open was blocked.
+// Active authorize UI from oauth_status.html (has the provider URL).
+function activeOAuthFlow(integrationId) {
+  const selector = integrationId
+    ? `[data-oauth-flow][data-integration-id="${integrationId}"][data-authorization-url]`
+    : "[data-oauth-flow][data-authorization-url]";
+  return document.querySelector(selector);
+}
+
+// Show Open authorization when the popup was blocked or closed while still
+// awaiting, so the user can retry without a full page refresh.
 function revealOAuthFallback(integrationId, authorizationUrl) {
-  const flow = document.querySelector(
-    `[data-oauth-flow][data-integration-id="${integrationId}"]`,
-  );
+  const flow = activeOAuthFlow(integrationId);
   const fallback = flow?.querySelector("[data-oauth-open-fallback]");
   if (!fallback || !authorizationUrl) {
     return;
   }
   fallback.href = authorizationUrl;
   fallback.classList.remove("d-none");
+}
+
+// Watch the Connecting window; if it closes while still awaiting, offer the
+// same Open authorization link used when popups are blocked.
+function watchOAuthPopup(integrationId, popup, authorizationUrl) {
+  if (!integrationId || !popup || !authorizationUrl) {
+    return;
+  }
+  const timer = setInterval(() => {
+    if (!popup.closed) {
+      return;
+    }
+    clearInterval(timer);
+    if (activeOAuthFlow(integrationId)?.querySelector("[data-oauth-awaiting]")) {
+      revealOAuthFallback(integrationId, authorizationUrl);
+    }
+  }, 500);
 }
 
 // Open the popup during the click (before the request finishes) so blockers
@@ -90,7 +114,6 @@ document.body.addEventListener("htmx:beforeRequest", (event) => {
   const popup = window.open(
     "/oauth/connecting",
     `oauth-${integrationId}`,
-    "popup,width=600,height=700",
   );
   oauthPopups.set(integrationId, popup);
 });
@@ -107,12 +130,26 @@ document.body.addEventListener("oauth-authorization-ready", (event) => {
   const popup = oauthPopups.get(integrationId);
   if (popup && !popup.closed) {
     popup.location.href = authorizationUrl;
-    oauthPopups.delete(integrationId);
+    watchOAuthPopup(integrationId, popup, authorizationUrl);
     return;
   }
 
   revealOAuthFallback(integrationId, authorizationUrl);
   oauthPopups.delete(integrationId);
+});
+
+// Do not let the integration status poll replace an in-progress authorize UI
+// with Authentication needed. Cancel and expiry still retarget the flow root
+// directly, so the button can return without a full page refresh.
+document.body.addEventListener("htmx:oobBeforeSwap", (event) => {
+  const target = event.detail?.target;
+  if (!target?.id?.startsWith("integration-oauth-content-")) {
+    return;
+  }
+  const integrationId = target.id.slice("integration-oauth-content-".length);
+  if (activeOAuthFlow(integrationId)) {
+    event.detail.shouldSwap = false;
+  }
 });
 
 // Close the popup when cancel or expiry puts Authentication needed back.

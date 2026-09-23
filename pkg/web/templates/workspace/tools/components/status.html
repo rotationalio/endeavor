@@ -27,14 +27,14 @@
   {{ template "integration_action_items" . }}
 </div>
 {{/*
-  Do not replace the OAuth region while status is still auth_required, or an
-  in-progress authorization would snap back to Authentication needed.
+  Always refresh the OAuth region so pending/initializing can become
+  Authentication needed. detail.js skips this OOB while an authorize flow
+  with data-authorization-url is on the page, so cancel/expiry can still
+  restore the Authentication needed button without a full reload.
 */}}
-{{ if ne .Status.String "auth_required" }}
 <div id="integration-oauth-content-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_oauth_content" (dict "Integration" .) }}
 </div>
-{{ end }}
 <p id="integration-last-refresh-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_last_refresh" . }}
 </p>

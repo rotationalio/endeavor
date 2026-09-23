@@ -5,7 +5,8 @@
 
   Replaces Authentication needed with the active flow UI. The authorize URL is
   on the root element for JS; poll responses only replace
-  #integration-oauth-poll-:id.
+  #integration-oauth-poll-:id. detail.js skips status-poll OOB swaps of
+  #integration-oauth-content-:id while this root has data-authorization-url.
 */}}
 <div id="integration-oauth-flow-{{ .IntegrationID }}" class="flex-shrink-0" data-oauth-flow
   data-integration-id="{{ .IntegrationID }}" data-authorization-url="{{ .AuthorizationURL }}">
