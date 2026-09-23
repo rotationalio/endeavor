@@ -3,10 +3,12 @@ package server_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,12 +16,16 @@ import (
 	"github.com/gin-gonic/gin/render"
 	"github.com/stretchr/testify/require"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	tstore "go.rtnl.ai/tidal/store"
@@ -65,6 +71,128 @@ func TestExperimentSchedulingTransition(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			actual := server.ShouldScheduleExperimentForTest(test.previous, test.current)
 			require.Equal(t, test.expected, actual)
+		})
+	}
+}
+
+// TestExperimentStatusIsPolling verifies ready and active keep the status
+// poller running while terminal statuses stop it.
+func TestExperimentStatusIsPolling(t *testing.T) {
+	tests := []struct {
+		status   enum.ExperimentStatus
+		expected bool
+	}{
+		{status: enum.ExperimentStatusUnknown, expected: false},
+		{status: enum.ExperimentStatusDraft, expected: false},
+		{status: enum.ExperimentStatusReady, expected: true},
+		{status: enum.ExperimentStatusActive, expected: true},
+		{status: enum.ExperimentStatusReview, expected: false},
+		{status: enum.ExperimentStatusCompleted, expected: false},
+		{status: enum.ExperimentStatusError, expected: false},
+		{status: enum.ExperimentStatusArchived, expected: false},
+	}
+
+	for _, test := range tests {
+		t.Run(test.status.String(), func(t *testing.T) {
+			require.Equal(t, test.expected, server.ExperimentStatusIsPollingForTest(test.status))
+		})
+	}
+}
+
+// Ensures the experiment status poller returns 200 while generations are
+// pending and 286 with an experiment-updated trigger when polling should stop.
+func TestExperimentStatus(t *testing.T) {
+	t.Cleanup(config.Reset)
+	require.NoError(t, config.Set(conftest.Config()))
+	gin.SetMode(gin.TestMode)
+
+	htmlRender, err := web.NewRender(web.Templates())
+	require.NoError(t, err)
+
+	experimentID := suite.ExperimentID
+	pollerID := `id="experiment-status-poll-` + experimentID.String() + `"`
+
+	for _, tc := range []struct {
+		name       string
+		status     enum.ExperimentStatus
+		code       int
+		trigger    string
+		polling    bool
+		alertClass string
+	}{
+		{
+			name:       "Ready",
+			status:     enum.ExperimentStatusReady,
+			code:       http.StatusOK,
+			polling:    true,
+			alertClass: "alert-info",
+		},
+		{
+			name:       "Active",
+			status:     enum.ExperimentStatusActive,
+			code:       http.StatusOK,
+			polling:    true,
+			alertClass: "alert-info",
+		},
+		{
+			name:    "Review",
+			status:  enum.ExperimentStatusReview,
+			code:    htmx.StatusCancelPolling,
+			trigger: "experiment-updated",
+		},
+		{
+			name:    "Completed",
+			status:  enum.ExperimentStatusCompleted,
+			code:    htmx.StatusCancelPolling,
+			trigger: "experiment-updated",
+		},
+		{
+			name:       "Error",
+			status:     enum.ExperimentStatusError,
+			code:       htmx.StatusCancelPolling,
+			trigger:    "experiment-updated",
+			alertClass: "alert-danger",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st, backend, err := store.OpenMock("mock:///")
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+			backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
+				experiment := suite.NewExperiment()
+				experiment.ID = experimentID
+				experiment.Status = tc.status
+				return experiment, nil
+			}
+
+			req := httptest.NewRequest(http.MethodGet, "/v2/experiments/"+experimentID.String()+"/status", nil)
+			req.Header.Set("HX-Request", "true")
+			req.Header.Set("Accept", "text/html")
+			rec := httptest.NewRecorder()
+			ctx, engine := gin.CreateTestContext(rec)
+			engine.HTMLRender = htmlRender
+			ctx.Request = req
+			ctx.Params = gin.Params{{Key: "id", Value: experimentID.String()}}
+
+			herr := server.NewHandlerTestServer(st, nil).ExperimentStatus(context.Background(), ctx)
+			require.Nil(t, herr)
+			require.Equal(t, tc.code, rec.Code)
+			require.Equal(t, tc.trigger, rec.Header().Get("HX-Trigger"))
+
+			body := rec.Body.String()
+			require.Equal(t, 1, strings.Count(body, pollerID), "status response must contain exactly one poller")
+			require.Contains(t, body, `id="experiment-status-alerts-`+experimentID.String()+`" hx-swap-oob="innerHTML"`)
+			require.Contains(t, body, `id="experiment-status-`+experimentID.String()+`"`)
+			if tc.polling {
+				require.Contains(t, body, `hx-trigger="every 2s"`)
+				require.Contains(t, body, `hx-swap="outerHTML"`)
+			} else {
+				require.NotContains(t, body, `hx-trigger="every 2s"`)
+			}
+			if tc.alertClass != "" {
+				require.Contains(t, body, tc.alertClass)
+			}
 		})
 	}
 }
