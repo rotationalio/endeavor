@@ -12,9 +12,9 @@ import (
 const (
 	VersionMajor         = 1
 	VersionMinor         = 4
-	VersionPatch         = 1
+	VersionPatch         = 2
 	VersionReleaseLevel  = "final"
-	VersionReleaseNumber = 6
+	VersionReleaseNumber = 7
 )
 
 // Set the GitVersion via -ldflags="-X 'go.rtnl.ai/endeavor/pkg.GitVersion=$(git rev-parse --short HEAD)'"
