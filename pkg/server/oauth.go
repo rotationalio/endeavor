@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -21,6 +22,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -50,6 +52,41 @@ type oauthFlowTemplateData struct {
 	Status           oauth.FlowStatus
 	ErrorCode        string
 	ExpiresAt        time.Time
+}
+
+// Holds the integration id for the Authentication needed button.
+type initializeOauthTemplateData struct {
+	ID ulid.ULID
+}
+
+// oauthQuietReset is true when cancel or expiry should bring back the
+// Authentication needed button instead of showing an error.
+func oauthQuietReset(status oauth.FlowStatus, errorCode string) bool {
+	return status == oauth.FlowCanceled || errorCode == "authorization_expired"
+}
+
+// oauthAuthorizationReadyTrigger asks the detail page to point the Connecting
+// popup at the provider authorize URL after the HTMX swap finishes.
+func oauthAuthorizationReadyTrigger(integrationID ulid.ULID, authorizationURL string) string {
+	payload, err := json.Marshal(map[string]any{
+		"oauth-authorization-ready": map[string]string{
+			"integrationId": integrationID.String(),
+			"url":           authorizationURL,
+		},
+	})
+	if err != nil {
+		return ""
+	}
+	return string(payload)
+}
+
+// OAuthConnectingPage is the short holding page shown in the popup while the
+// server creates the authorization URL.
+func (s *Server) OAuthConnectingPage(c *gin.Context) {
+	_, _, spanEnd := newSpan(c, "ui.oauthConnectingPage")
+	defer func() { spanEnd("rendered oauth connecting page", nil) }()
+
+	c.HTML(http.StatusOK, "auth/oauth/connecting.html", scene.New(c))
 }
 
 // Removes the current integration authorization and leaves the configured OAuth
@@ -125,6 +162,7 @@ func (s *Server) OAuthBegin(ctx context.Context, c *gin.Context) *errors.HTTPErr
 	}
 
 	if htmx.IsHTMXRequest(c) {
+		c.Header(htmx.HXTriggerAfterSettle, oauthAuthorizationReadyTrigger(owner.ID, authorization.URL))
 		c.HTML(http.StatusOK, "workspace/tools/components/oauth_status.html", oauthFlowTemplateData{
 			IntegrationID:    owner.ID,
 			FlowID:           authorization.FlowID,
@@ -163,16 +201,9 @@ func (s *Server) OAuthCancel(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		status, statusErr := s.oauth.Status(ctx, owner, flowID)
-		if statusErr != nil {
-			return oauthHTTPError(statusErr, "could not load canceled OAuth authorization")
-		}
-		c.HTML(http.StatusOK, "workspace/tools/components/oauth_status.html", oauthFlowTemplateData{
-			IntegrationID: owner.ID,
-			FlowID:        flowID,
-			Status:        status.Status,
-			ErrorCode:     status.ErrorCode,
-			ExpiresAt:     status.ExpiresAt,
+		// Show Authentication needed again so the user can retry when ready.
+		c.HTML(http.StatusOK, "workspace/tools/components/initialize_oauth.html", initializeOauthTemplateData{
+			ID: owner.ID,
 		})
 		return nil
 	}
@@ -204,9 +235,18 @@ func (s *Server) OAuthStatus(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	}
 
 	if htmx.IsHTMXRequest(c) {
+		if oauthQuietReset(status.Status, status.ErrorCode) {
+			// Swap the whole flow region back to Authentication needed.
+			c.Header(htmx.HXRetarget, "#integration-oauth-flow-"+owner.ID.String())
+			c.Header(htmx.HXReswap, "outerHTML")
+			c.HTML(http.StatusOK, "workspace/tools/components/initialize_oauth.html", initializeOauthTemplateData{
+				ID: owner.ID,
+			})
+			return nil
+		}
 		if status.Status == oauth.FlowSucceeded {
-			// Authorization completion is a background synchronization event;
-			// it must not close an unrelated edit modal.
+			// Tell the detail page to reload after auth finishes, without
+			// closing an unrelated edit modal.
 			c.Header("HX-Trigger", "integration-synced")
 		}
 		c.HTML(http.StatusOK, "workspace/tools/components/oauth_poll.html", oauthFlowTemplateData{
@@ -440,8 +480,7 @@ func flowIDFromRequest(c *gin.Context) (string, error) {
 	return "", errors.New("flowId is required")
 }
 
-// Prevents browsers and intermediaries from retaining or referring sensitive
-// OAuth control-plane responses.
+// Keep OAuth responses out of caches and referrer headers.
 func setOAuthResponseHeaders(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("Referrer-Policy", "no-referrer")
