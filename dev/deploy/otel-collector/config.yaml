@@ -26,12 +26,9 @@ exporters:
       Authorization: ${env:OO_OTLP_AUTHORIZATION}
       organization: ${env:OO_OTLP_ORGANIZATION}
       stream-name: ${env:OO_OTLP_STREAM_NAME}
-  # Same path for all signals so one file can be loaded as mixed JSONL (resourceSpans / resourceLogs / resourceMetrics).
-  file/traces:
-    path: /tmp/telemetry/telemetry-${env:OTEL_RUN_ID}.jsonl
-  file/logs:
-    path: /tmp/telemetry/telemetry-${env:OTEL_RUN_ID}.jsonl
-  file/metrics:
+  # One shared exporter keeps all signals in a single mixed JSONL file
+  # (resourceSpans / resourceLogs / resourceMetrics).
+  file:
     path: /tmp/telemetry/telemetry-${env:OTEL_RUN_ID}.jsonl
 
 service:
@@ -40,12 +37,12 @@ service:
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlphttp, file/traces]
+      exporters: [otlphttp, file]
     logs:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlphttp, file/logs]
+      exporters: [otlphttp, file]
     metrics:
       receivers: [otlp]
       processors: [batch]
-      exporters: [otlphttp, file/metrics]
+      exporters: [otlphttp, file]
