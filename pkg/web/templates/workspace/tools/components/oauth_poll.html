@@ -3,44 +3,46 @@
   Used by: workspace/tools/components/oauth_status.html
   Endpoint: GET /v2/oauth/status (HTMX response)
 
-  Purpose: render the changing part of the OAuth authorization flow. While the
-  user is authorizing, this fragment shows a Cancel button and schedules the
-  next status request one second later. Each response replaces the contents of
-  #integration-oauth-poll-:id, so the flow has only one status request waiting
-  at a time.
-
-  When the flow succeeds or fails, the response also removes the old provider
-  link with an out-of-band delete. A failed or expired flow then shows the
-  error and a Retry authorization button.
-
-  This is a named template, not a standalone page. oauth_status.html provides
-  the surrounding flow container and renders this template into it.
+  While the user is authorizing, show Awaiting authentication with an X to
+  cancel. Real failures show Error connecting / Retry. Cancel and expiry are
+  handled on the server by returning initialize_oauth.html instead.
 */}}
 {{ define "integration_oauth_poll" }}
 {{ if or (eq .Status.String "awaiting") (eq .Status.String "completing") }}
-{{/* Cancel button cancels the OAuth flow and stop the status poll. */}}
-<button type="button" class="btn btn-sm btn-outline-secondary"
-  hx-post="/v2/oauth/cancel?owner_kind=integration&owner_id={{ .IntegrationID }}&flow_id={{ .FlowID }}"
-  hx-target="#integration-oauth-flow-{{ .IntegrationID }}" hx-swap="outerHTML" hx-disabled-elt="this">
-  Cancel
-</button>
-<span class="text-muted small ms-2">Waiting for authorization...</span>
-{{/* Poll the durable flow record again after one second. */}}
+<div class="d-inline-flex align-items-center gap-2 flex-nowrap">
+  <span data-oauth-awaiting
+    class="d-inline-flex align-items-center gap-2 rounded-pill border border-info text-info px-2 py-1">
+    <span class="d-inline-flex align-items-center gap-1 small">
+      <i class="fas fa-fw fa-spinner fa-spin"></i>
+      Awaiting authentication
+    </span>
+    <button type="button" class="border-0 bg-transparent p-0 text-muted"
+      aria-label="Cancel authentication"
+      hx-post="/v2/oauth/cancel?owner_kind=integration&owner_id={{ .IntegrationID }}&flow_id={{ .FlowID }}"
+      hx-target="#integration-oauth-flow-{{ .IntegrationID }}" hx-swap="outerHTML" hx-disabled-elt="this">
+      <i class="fas fa-fw fa-times" style="font-size: 0.85em;"></i>
+    </button>
+  </span>
+  {{/* Shown by JS only when the Connecting popup was blocked. */}}
+  <a class="btn btn-sm btn-outline-primary rounded-pill d-none" data-oauth-open-fallback href="#"
+    target="_blank" rel="noopener noreferrer">Open authorization</a>
+</div>
+{{/* Ask again in one second whether authorization finished. */}}
 <div hx-get="/v2/oauth/status?owner_kind=integration&owner_id={{ .IntegrationID }}&flow_id={{ .FlowID }}"
   hx-trigger="load delay:1s" hx-target="#integration-oauth-poll-{{ .IntegrationID }}" hx-swap="innerHTML"></div>
 {{ else if eq .Status.String "succeeded" }}
-{{/* Remove the provider authentication link after authorization succeeds. */}}
-<div id="integration-oauth-authorization-{{ .IntegrationID }}" hx-swap-oob="delete"></div>
 <span class="text-success small"><i class="fas fa-fw fa-check"></i> Authorization complete.</span>
 {{ else }}
-{{/* On failure or expiry, remove the old link and offer a retry. */}}
-<div id="integration-oauth-authorization-{{ .IntegrationID }}" hx-swap-oob="delete"></div>
-<span class="text-danger small">Authorization {{ .Status.String }}{{ if .ErrorCode }}: {{ .ErrorCode }}{{ end }}.</span>
-<form class="d-inline" hx-post="/v2/oauth/begin" hx-ext="form-json"
+{{/* Something went wrong; retry opens the Connecting popup again. */}}
+<form data-initialize-oauth data-integration-id="{{ .IntegrationID }}" data-initialize-oauth-error="true"
+  hx-post="/v2/oauth/begin" hx-ext="form-json"
   hx-target="#integration-oauth-flow-{{ .IntegrationID }}" hx-swap="outerHTML" hx-disabled-elt="find button">
   <input type="hidden" name="owner.kind" value="integration">
   <input type="hidden" name="owner.id" value="{{ .IntegrationID }}">
-  <button type="submit" class="btn btn-sm btn-outline-primary ms-2">Retry authorization</button>
+  <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">
+    <i class="fas fa-fw fa-exclamation-triangle"></i>
+    <span data-initialize-oauth-label>Error connecting / Retry connection</span>
+  </button>
 </form>
 {{ end }}
 {{ end }}
