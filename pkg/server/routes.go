@@ -143,6 +143,9 @@ func (s *Server) setupRoutes() (err error) {
 		uio.GET("/forgot-password", s.ForgotPasswordPage)
 		uio.GET("/forgot-password/sent", s.ForgotPasswordSentPage)
 		uio.GET("/reset-password", s.ResetPasswordPage)
+
+		// OAuth popup holding page (no secrets; shown while begin runs)
+		uio.GET("/oauth/connecting", s.OAuthConnectingPage)
 	}
 
 	// Web UI routes (authenticated)
