@@ -5,7 +5,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
-	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.rtnl.ai/endeavor/pkg/blobs/internal/contentpath"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -18,16 +17,21 @@ import (
 func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.s3bucket.delete")
 	var spanErr error
+	var key string
 	defer func() {
 		se := spanErr
 		if se == nil {
 			se = err
 		}
+		addFailureEvent(ctx, "delete", se,
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 		spanEnd("blob deleted", se)
 	}()
 
 	// Map uri to the object key for this store.
-	key, err := s.ObjectKeyFromURI(uri)
+	key, err = s.ObjectKeyFromURI(uri)
 	if err != nil {
 		return err
 	}
@@ -37,11 +41,6 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 	sr, err := s.deleteObject(ctx, key)
 	if sr != nil {
 		spanErr = sr
-		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.delete_failed",
-			attribute.String("error.message", sr.Error()),
-			semconv.AWSS3Bucket(s.bucket),
-			semconv.AWSS3Key(key),
-		)
 	}
 	return err
 }
@@ -54,11 +53,16 @@ func (s *Store) Delete(ctx context.Context, uri string) (err error) {
 func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) {
 	_, span, spanEnd := teltrace.StartSpan(ctx, tracer, "blobs.s3bucket.deleteByHash")
 	var spanErr error
+	var key string
 	defer func() {
 		se := spanErr
 		if se == nil {
 			se = err
 		}
+		addFailureEvent(ctx, "deleteByHash", se,
+			semconv.AWSS3Bucket(s.bucket),
+			semconv.AWSS3Key(key),
+		)
 		spanEnd("blob deleted by digest", se)
 	}()
 
@@ -72,18 +76,13 @@ func (s *Store) DeleteByHash(ctx context.Context, sha256Hex string) (err error) 
 	if err != nil {
 		return err
 	}
-	key := s.objectKey(relPath)
+	key = s.objectKey(relPath)
 	span.SetAttributes(semconv.AWSS3Bucket(s.bucket), semconv.AWSS3Key(key))
 
 	// Delete the object from the bucket.
 	sr, err := s.deleteObject(ctx, key)
 	if sr != nil {
 		spanErr = sr
-		teltrace.AddSpanEvent(ctx, "blobs.s3bucket.delete_failed",
-			attribute.String("error.message", sr.Error()),
-			semconv.AWSS3Bucket(s.bucket),
-			semconv.AWSS3Key(key),
-		)
 	}
 	return err
 }

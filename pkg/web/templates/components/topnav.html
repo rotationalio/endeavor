@@ -52,7 +52,14 @@
           <!-- <div class="dropdown-divider"></div> -->
           <!-- <a class="dropdown-item" href="/profile/account">Account Settings</a> -->
           <a class="dropdown-item" href="/docs">Help Center</a>
-          <a class="dropdown-item" href="{{ .LogoutURL }}">Log out</a>
+          <button
+            type="button"
+            class="dropdown-item"
+            id="logout-button"
+            hx-post="{{ .LogoutURL }}"
+            hx-swap="none"
+            hx-on::after-request="if (event.detail.successful) window.location.assign('/login')"
+          >Log out</button>
         </div>
       </li>
     </ul>

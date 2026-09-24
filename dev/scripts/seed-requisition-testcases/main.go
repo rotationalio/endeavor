@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/requisition"
@@ -166,6 +167,11 @@ func main() {
 	if base == "" {
 		base = "http://localhost:8000"
 	}
+	authOrigin := os.Getenv("ENDEAVOR_AUTH_ORIGIN")
+	if authOrigin == "" {
+		authOrigin = "http://localhost:8888"
+	}
+	authOrigin = strings.TrimRight(authOrigin, "/")
 
 	fmt.Println("Seeded requisition dev test cases:")
 	fmt.Printf("  %s  %s\n", singleID, singleTitle)
@@ -176,7 +182,7 @@ func main() {
 	fmt.Println()
 	fmt.Println("set -a && source .env && set +a")
 	fmt.Println()
-	fmt.Printf("export ENDEAVOR_ACCESS_TOKEN=$(curl -sf -X POST '%s/v2/authenticate' \\\n", base)
+	fmt.Printf("export ENDEAVOR_ACCESS_TOKEN=$(curl -sf -X POST '%s/v1/authenticate' \\\n", authOrigin)
 	fmt.Println("  -H 'Content-Type: application/json' \\")
 	fmt.Println(`  -d "{\"client_id\":\"$ENDEAVOR_CLIENT_ID\",\"client_secret\":\"$ENDEAVOR_CLIENT_SECRET\"}" \`)
 	fmt.Println(`  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")`)

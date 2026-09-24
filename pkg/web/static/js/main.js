@@ -14,12 +14,7 @@ import {
   initializeProviderEvents,
 } from "./events/workspace/providers.js";
 import { bindTruncateToggles } from "./utils/text.js";
-import { installCSRFRecovery } from "./security/csrf.js";
-
-document.body.addEventListener("htmx:configRequest", (e) => {
-  // Ensure the accept type for all HTMX requests is HTML partials.
-  e.detail.headers["Accept"] = "text/html";
-});
+import { installCSRF } from "./security/csrf.js";
 
 // Initialize and set Notyf config to display toast notifications.
 const notyf = new Notyf({
@@ -29,7 +24,7 @@ const notyf = new Notyf({
 
 // Install before the shared HTMX error handler so recovered requests do not
 // also produce the generic error notification.
-installCSRFRecovery();
+installCSRF();
 
 // Ensure that all 500 errors redirect to the error page; otherwise display a toast
 // notification with the error message.

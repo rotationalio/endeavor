@@ -66,13 +66,10 @@ func (s *ServerTestSuite) TestV2Auth() {
 	// Gin does not expose route-group middleware through RouteInfo, so the
 	// unauthenticated routes need to be excluded explicitly.
 	public := map[string]bool{
-		"/v2/status":                 true,
-		"/v2/docs":                   true,
-		"/v2/docs/openapi.:ext":      true,
-		"/v2/authenticate":           true,
-		"/v2/reauthenticate":         true,
-		"/v2/forgot-password":        true,
-		"/v2/reset-password":         true,
+		"/v2/status":            true,
+		"/v2/docs":              true,
+		"/v2/docs/openapi.:ext": true,
+
 		"/v2/oauth/callback":         true,
 		"/v2/media/secure":           true,
 		"/v2/media/secure/:filename": true,
