@@ -3,18 +3,18 @@
 sources:
   nws-points:
     kind: http
-    baseUrl: https://api.weather.gov/points
+    baseUrl: https://api.weather.gov
 
   nws-gridpoints:
     kind: http
-    baseUrl: https://api.weather.gov/gridpoints
+    baseUrl: https://api.weather.gov
 
 tools:
   nws-points-detail:
     kind: http
     source: nws-points
     method: GET
-    path: /{{.latitude}},{{.longitude}}
+    path: /points/{{.latitude}},{{.longitude}}
     description: Retrieve details for the NWS location for a latitude/longitude point, including the office and grid points.
     pathParams:
       - name: latitude
@@ -28,7 +28,7 @@ tools:
     kind: http
     source: nws-gridpoints
     method: GET
-    path: /{{.office}}/{{.gridX}},{{.gridY}}/forecast
+    path: /gridpoints/{{.office}}/{{.gridX}},{{.gridY}}/forecast
     description: Retrieve details for an NWS office and grid X/Y points (use the 'nws-points-detail' tool to find the office and X/Y grids for a lat/lon location).
     pathParams:
       - name: office

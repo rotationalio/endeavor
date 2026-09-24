@@ -18,7 +18,7 @@ func (s *Server) AccountPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.accountPage")
 	defer func() { spanEnd("rendered account page", nil) }()
 
-	c.HTML(http.StatusOK, "workspace/profile/account.html", scene.New(c))
+	c.HTML(http.StatusOK, "workspace/profile/account.html", scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
 }
 
 func (s *Server) DeleteAccount(c *gin.Context) {

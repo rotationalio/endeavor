@@ -35,7 +35,7 @@ func (s *Server) LoginPage(c *gin.Context) {
 		prepareURL.RawQuery = params.Encode()
 	}
 
-	ctx := scene.New(c)
+	ctx := scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace)
 	ctx["PrepareLoginURL"] = prepareURL.String()
 	c.HTML(http.StatusOK, "auth/login/login.html", ctx)
 }
@@ -59,7 +59,7 @@ func (s *Server) ForgotPasswordPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.forgotPasswordPage")
 	defer func() { spanEnd("rendered forgot password page", nil) }()
 
-	c.HTML(http.StatusOK, "auth/reset/forgot.html", scene.New(c))
+	c.HTML(http.StatusOK, "auth/reset/forgot.html", scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
 }
 
 // ForgotPasswordSentPage displays the success page for the reset password
@@ -94,7 +94,7 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 	c.SetCookie(ResetPasswordTokenCookie, in.Token, ResetPasswordTokenCookieTTL, "/", s.conf.CookieDomain(), false, false)
 
 	// Render the verify and change page
-	c.HTML(http.StatusOK, "auth/reset/password.html", scene.New(c))
+	c.HTML(http.StatusOK, "auth/reset/password.html", scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
 }
 
 //===========================================================================
@@ -285,7 +285,7 @@ func (s *Server) TeamPage(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/team/index.html", scene.New(c).ForPage("team"))
+	c.HTML(http.StatusOK, "workspace/team/index.html", scene.New(c).ForPage("team").WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
 }
 
 func (s *Server) WorkspaceSettingsPage(c *gin.Context) {

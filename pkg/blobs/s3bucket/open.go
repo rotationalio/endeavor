@@ -3,15 +3,15 @@ package s3bucket
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/x/dsn"
+	"go.rtnl.ai/x/rlog"
 )
 
 // Open loads AWS configuration and builds a [Store] from a parsed s3:// DSN.
@@ -42,9 +42,20 @@ func Open(ctx context.Context, d *dsn.DSN) (_ *Store, err error) {
 	// Load compatibility
 	ct := NoCompatibilityType
 	if isGCSEndpoint(endpoint) {
+		rlog.Info("s3 blobstore: using GCS compatibility")
 		ct = CompatibilityTypeGCS
 	}
 	compat := LoadCompatibility(ct)
+
+	rlog.DebugAttrs(ctx, "s3 blobstore: opening",
+		slog.String("bucket", bucket),
+		slog.String("prefix", prefix),
+		slog.String("region", region),
+		slog.String("endpoint", endpoint),
+		slog.Bool("path_stype", usePathStyle),
+		slog.String("profile", profile),
+		slog.String("compatibility", string(ct)),
+	)
 
 	// Client configuration options
 	cfgOpts := make([]func(*config.LoadOptions) error, 0)
@@ -54,11 +65,17 @@ func Open(ctx context.Context, d *dsn.DSN) (_ *Store, err error) {
 	if profile != "" {
 		cfgOpts = append(cfgOpts, config.WithSharedConfigProfile(profile))
 	}
-	compat.AppendConfigOptions(cfgOpts)
+	cfgOpts = compat.AppendConfigOptions(cfgOpts)
 
 	// Load configuration
 	var cfg aws.Config
 	if cfg, err = config.LoadDefaultConfig(ctx, cfgOpts...); err != nil {
+		rlog.ErrorAttrs(ctx, "s3 blobstore: failed to load S3 configuration",
+			slog.Any("error", err),
+			slog.String("bucket", bucket),
+			slog.String("endpoint", endpoint),
+			slog.String("profile", profile),
+		)
 		return nil, err
 	}
 
@@ -70,18 +87,9 @@ func Open(ctx context.Context, d *dsn.DSN) (_ *Store, err error) {
 	if endpoint != "" {
 		cliOpts = append(cliOpts, withEndpoint(endpoint))
 	}
-	compat.AppendClientOptions(cliOpts)
+	cliOpts = compat.AppendClientOptions(cliOpts)
 
 	// Load client and blobstore
-	teltrace.AddSpanEvent(ctx, "blobs.s3.opened",
-		attribute.String("bucket", bucket),
-		attribute.String("prefix", prefix),
-		attribute.String("region", region),
-		attribute.String("endpoint", endpoint),
-		attribute.Bool("path_stype", usePathStyle),
-		attribute.String("profile", profile),
-		attribute.String("compatibility", string(ct)),
-	)
 	client := s3.NewFromConfig(cfg, cliOpts...)
 	return New(client, bucket, prefix), nil
 }

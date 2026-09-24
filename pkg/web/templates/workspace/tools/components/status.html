@@ -5,7 +5,7 @@
 
   The response has one normal swap and four out-of-band swaps. The normal
   swap replaces the poller itself; the OOB fragments update the badge, menu
-  items, sync time, and OAuth controls in the existing detail fragment.
+  items, sync time, and OAuth UI in the existing detail fragment.
 */}}
 {{ with .IntegrationDetail }}
 {{/*
@@ -26,6 +26,12 @@
 <div id="integration-action-items-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_action_items" . }}
 </div>
+{{/*
+  Always refresh the OAuth region so pending/initializing can become
+  Authentication needed. detail.js skips this OOB while an authorize flow
+  with data-authorization-url is on the page, so cancel/expiry can still
+  restore the Authentication needed button without a full reload.
+*/}}
 <div id="integration-oauth-content-{{ .ID }}" hx-swap-oob="innerHTML">
   {{ template "integration_oauth_content" (dict "Integration" .) }}
 </div>

@@ -82,6 +82,10 @@ func New() (s *Server, err error) {
 	if err = telemetry.Setup(context.Background()); err != nil {
 		return nil, err
 	}
+	_, _, endSpan := teltrace.StartSpan(context.Background(), tracer, "server.init")
+	defer func() {
+		endSpan("server initialized", err)
+	}()
 
 	// Create a new server instance.
 	s = &Server{errc: make(chan error, 1)}
@@ -123,19 +127,21 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize the signed, namespaced CSRF token handler.
-	if isLocalHTTPOrigin(s.conf.Origin) {
+	// Initialize the signed, namespaced CSRF token handler unless explicitly disabled.
+	if s.conf.CSRF.Disable {
+		rlog.Warn("csrf protection is disabled")
+	} else if isLocalHTTPOrigin(s.conf.Origin) {
 		// TODO: set up HTTPS for local development and remove this HTTP cookie fallback.
 		if s.csrf, err = csrf.NewTokenHandlerWithNamespace(
 			s.conf.CSRF.CookieTTL,
 			"/",
 			[]string{s.conf.CookieDomain()},
 			s.conf.CSRF.GetSecret(),
-			"endeavor",
+			s.conf.CSRF.Namespace,
 		); err != nil {
 			return nil, err
 		}
-	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), "endeavor"); err != nil {
+	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), s.conf.CSRF.Namespace); err != nil {
 		return nil, err
 	}
 	if signed, ok := s.csrf.(*csrf.SignedCSRFTokens); ok {
@@ -253,6 +259,11 @@ func New() (s *Server, err error) {
 
 // Serve the compliance and administrative user interfaces in its own go routine.
 func (s *Server) Serve() (err error) {
+	ctx, _, endSpan := teltrace.StartSpan(context.Background(), tracer, "server.start")
+	defer func() {
+		endSpan("server started", err)
+	}()
+
 	// Catch OS signals for graceful shutdowns
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
@@ -300,13 +311,13 @@ func (s *Server) Serve() (err error) {
 	catalog.Start()
 
 	// Start Horizon task archive refresh after the task queue is running.
-	if err = beacon.Start(context.Background()); err != nil {
+	if err = beacon.Start(ctx); err != nil {
 		return err
 	}
 
 	// Wait for Quarterdeck to start
 	if s.conf.Mode != gin.TestMode {
-		if err = s.WaitForReady(context.Background()); err != nil {
+		if err = s.WaitForReady(ctx); err != nil {
 			return err
 		}
 	}
@@ -340,11 +351,16 @@ func (s *Server) serve(sock net.Listener) error {
 
 // Shutdown the web server gracefully.
 func (s *Server) Shutdown() (err error) {
+	spanCtx, _, endSpan := teltrace.StartSpan(context.Background(), tracer, "server.stop")
+	defer func() {
+		endSpan("server stopped", err)
+	}()
+
 	rlog.Info("gracefully shutting down the endeavor server")
 	s.NotReady()
 	defer s.Unhealthy()
 
-	ctx, cancel := context.WithTimeout(context.Background(), s.conf.ShutdownTimeout)
+	ctx, cancel := context.WithTimeout(spanCtx, s.conf.ShutdownTimeout)
 	defer cancel()
 
 	// Shut down the server

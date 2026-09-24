@@ -25,6 +25,8 @@
   />
   {{- end }}
 
+  {{ template "csrf" . }}
+
   <title>{{ block "title" . }}Endeavor{{ end }}</title>
 
   <!-- Favicon -->

@@ -112,8 +112,10 @@ func (s *Server) setupRoutes() (err error) {
 		return err
 	}
 	s.authHandlers = append(s.authHandlers, authenticate)
-	s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
-	s.authHandlers = append(s.authHandlers, csrfProtection(s.csrf))
+	if !s.conf.CSRF.Disable {
+		s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
+		s.authHandlers = append(s.authHandlers, csrfProtection(s.csrf))
+	}
 
 	// NotFound and NotAllowed routes
 	s.router.NoRoute(s.NotFound)
@@ -123,7 +125,9 @@ func (s *Server) setupRoutes() (err error) {
 	s.router.GET("/not-found", s.NotFound)
 	s.router.GET("/not-allowed", s.NotAllowed)
 	s.router.GET("/error", s.InternalError)
-	s.router.GET("/csrf", s.CSRFToken)
+	if !s.conf.CSRF.Disable {
+		s.router.GET("/csrf", s.CSRFToken)
+	}
 
 	// Static Files (if enabled)
 	if s.conf.Static.Serve {
@@ -139,6 +143,9 @@ func (s *Server) setupRoutes() (err error) {
 		uio.GET("/forgot-password", s.ForgotPasswordPage)
 		uio.GET("/forgot-password/sent", s.ForgotPasswordSentPage)
 		uio.GET("/reset-password", s.ResetPasswordPage)
+
+		// OAuth popup holding page (no secrets; shown while begin runs)
+		uio.GET("/oauth/connecting", s.OAuthConnectingPage)
 	}
 
 	// Web UI routes (authenticated)
@@ -255,14 +262,6 @@ func (s *Server) setupRoutes() (err error) {
 		v2o.GET("/docs/openapi.:ext", s.OpenAPI())
 		v2o.GET("/docs", s.APIDocs)
 
-		// Authentication proxy endpoint
-		v2o.Any("/authenticate", Handler("api.v2.authenticate", s.QuarterdeckProxyHandler()))
-		v2o.Any("/reauthenticate", Handler("api.v2.reauthenticate", s.QuarterdeckProxyHandler()))
-
-		// Forgot/Reset password proxy endpoint
-		v2o.Any("/forgot-password", Handler("api.v2.forgotPassword", s.QuarterdeckProxyHandler()))
-		v2o.Any("/reset-password", Handler("api.v2.resetPassword", s.QuarterdeckProxyHandler()))
-
 		// OAuth callback (browser; unauthenticated — validated via OAuth state server-side)
 		v2o.GET(strings.TrimPrefix(mcp.OAuthCallbackPath, "/v2"), s.OAuthCallback)
 
@@ -337,6 +336,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/horizon/export", htmx.Only, Handler("ui.v2.listExperimentHorizonOptions", s.ListExperimentHorizonOptions))
 			experiments.GET("/:id/tokens", Handler("api.v2.tokenCount", s.ExperimentTokenCount))
 			experiments.GET("/:id", Handler("api.v2.retrieveExperiment", s.RetrieveExperiment(experimentDetailTemplate)))
+			experiments.GET("/:id/status", htmx.Only, Handler("api.v2.experimentStatus", s.ExperimentStatus))
 			experiments.GET("/:id/reviews", Handler("api.v2.listExperimentReviews", s.ListExperimentReviews))
 			experiments.PUT("/:id", Handler("api.v2.updateExperiment", s.UpdateExperiment))
 			experiments.PATCH("/:id", Handler("api.v2.patchExperiment", s.UpdateExperiment))
@@ -612,12 +612,11 @@ func (s *Server) setupRoutes() (err error) {
 
 		users := v2a.Group("/users")
 		{
+			// User mutations are owned by Quarterdeck and called directly by the
+			// browser in order to simplify these operations and do proper CSRF handling.
+			//
+			// Endeavor retains only the synchronized local list and webhooks below.
 			users.GET("", Handler("api.v2.listUsers", s.ListUsers))
-			users.POST("", Handler("api.v2.createUser", s.QuarterdeckProxyHandler()))
-			users.GET("/:id", Handler("api.v2.retrieveUser", s.QuarterdeckProxyHandler()))
-			users.PUT("/:id", Handler("api.v2.updateUser", s.QuarterdeckProxyHandler()))
-			users.DELETE("/:id", Handler("api.v2.deleteUser", s.QuarterdeckProxyHandler()))
-			users.POST("/:id/password", Handler("api.v2.updateUserPassword", s.QuarterdeckProxyHandler()))
 
 			// Webhooks for Quarterdeck to sync users
 			users.POST("/sync", Handler("api.v2.syncUser", s.SyncUpdateOrCreateUser))

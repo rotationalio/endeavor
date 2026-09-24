@@ -13,6 +13,9 @@ func TestCSRFConfigValidate(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
 		tests := []config.CSRFConfig{
 			{
+				Disable: true,
+			},
+			{
 				CookieTTL: 20 * time.Minute,
 				Secret:    "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
 			},
@@ -60,6 +63,10 @@ func TestCSRFConfigValidate(t *testing.T) {
 			require.EqualError(t, err, test.errs, "expected csrf config validation error on test case %d", i)
 		}
 	})
+}
+
+func TestCSRFConfigDefaultsToEnabled(t *testing.T) {
+	require.False(t, (config.CSRFConfig{}).Disable)
 }
 
 func TestCSRFGetSecret(t *testing.T) {
