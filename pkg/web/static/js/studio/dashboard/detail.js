@@ -25,16 +25,15 @@ document.body.addEventListener("htmx:afterSettle", () => {
 
 const removeEmptyCriteria = (event) => {
   const parameters = event.detail.parameters;
-  Object.keys(parameters).forEach((key) => {
+  for (const [key, value] of Object.entries(parameters)) {
     if (!key.startsWith("bao.kpis[") || !key.endsWith("].criteria")) {
-      return;
+      continue;
     }
 
-    const value = parameters[key];
     if (value === null || value === undefined || String(value).trim() === "") {
       delete parameters[key];
     }
-  });
+  }
 };
 
 const initializeCriteriaControls = (content) => {

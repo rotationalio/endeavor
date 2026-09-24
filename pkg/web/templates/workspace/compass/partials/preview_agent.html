@@ -68,11 +68,11 @@
                 {{ range $i, $k := .KPIs }}
                   <div class="input-group mb-2 criteria-row">
                     <input type="text" class="form-control" id="criteria-{{ $i }}"
-                      name="bao.kpis[{{ $i }}].criteria" value="{{ $k.Criteria }}" required>
+                      name="bao.kpis[{{ $i }}].criteria" value="{{ $k.Criteria }}">
                   </div>
                 {{ end }}
               {{ else }}
-                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria" required>
+                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria">
               {{ end }}
             </div>
           </div>
