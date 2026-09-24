@@ -15,12 +15,13 @@ import (
 //===========================================================================
 
 const (
-	ListTestCases         = "ListTestCases"
-	CreateTestCase        = "CreateTestCase"
-	RetrieveTestCase      = "RetrieveTestCase"
-	UpdateTestCase        = "UpdateTestCase"
-	DeleteTestCase        = "DeleteTestCase"
-	CreateCompassTestCase = "CreateCompassTestCase"
+	ListTestCases            = "ListTestCases"
+	CreateTestCase           = "CreateTestCase"
+	RetrieveTestCase         = "RetrieveTestCase"
+	UpdateTestCase           = "UpdateTestCase"
+	DeleteTestCase           = "DeleteTestCase"
+	CreateCompassTestCase    = "CreateCompassTestCase"
+	PopulateTestCaseVersions = "PopulateTestCaseVersions"
 )
 
 func (s *Store) ListTestCases(filter filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
@@ -81,4 +82,12 @@ func (s *Store) CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCas
 		return s.OnCreateCompassTestCase(taskID, testCase, testCaseVersion)
 	}
 	panic(errors.Fmt("%s callback is not mocked", CreateCompassTestCase))
+}
+
+func (s *Store) PopulateTestCaseVersions(testCases []*models.TestCase) error {
+	if s.OnPopulateTestCaseVersions != nil {
+		s.calls[PopulateTestCaseVersions]++
+		return s.OnPopulateTestCaseVersions(testCases)
+	}
+	panic(errors.Fmt("%s callback is not mocked", PopulateTestCaseVersions))
 }
