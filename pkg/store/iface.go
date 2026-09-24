@@ -489,6 +489,7 @@ type TestCaseStore interface {
 	UpdateTestCase(*models.TestCase) error
 	DeleteTestCase(ulid.ULID) (sql.Result, error)
 	CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) error
+	PopulateTestCaseVersions(testCases []*models.TestCase) error
 }
 
 type TestCaseVersionStore interface {
