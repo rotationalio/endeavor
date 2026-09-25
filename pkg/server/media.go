@@ -146,8 +146,22 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusForbidden, errors.ErrWrongSubjectType, "unsupported auth subject for media creation")
 	}
 
-	if media, err = s.storeMultipartFile(ctx, in.File); err != nil {
+	var stored *models.Media
+	if stored, err = s.storeMultipartFile(ctx, in.File); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process media file")
+	}
+
+	media.URI = stored.URI
+	media.Checksum = stored.Checksum
+	media.FileSize = stored.FileSize
+	if media.Name == "" {
+		media.Name = stored.Name
+	}
+	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
+		media.ContentType = stored.ContentType
+	}
+	if media.Modality == 0 {
+		media.Modality = stored.Modality
 	}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
