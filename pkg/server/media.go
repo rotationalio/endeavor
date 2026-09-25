@@ -146,23 +146,12 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusForbidden, errors.ErrWrongSubjectType, "unsupported auth subject for media creation")
 	}
 
-	var stored *models.Media
-	if stored, err = s.storeMultipartFile(ctx, in.File); err != nil {
+	if media, err = s.storeMultipartFile(ctx, in.File); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process media file")
 	}
 
-	media.URI = stored.URI
-	media.Checksum = stored.Checksum
-	media.FileSize = stored.FileSize
-	if media.Name == "" {
-		media.Name = stored.Name
-	}
-	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
-		media.ContentType = stored.ContentType
-	}
-	if media.Modality == 0 {
-		media.Modality = stored.Modality
-	}
+	media.Description = sql.NullString{String: in.Description, Valid: in.Description != ""}
+	media.CreatedBy = ulid.NullULID{ULID: subjectID, Valid: true}
 
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
@@ -541,9 +530,10 @@ func (s *Server) storeMultipartFile(ctx context.Context, header *multipart.FileH
 
 	// Blob storage is content-addressed; duplicate bytes reuse the existing URI.
 	media = &models.Media{
-		Name:     header.Filename,
-		Checksum: h.Sum(nil),
-		FileSize: header.Size,
+		Name:        header.Filename,
+		Checksum:    h.Sum(nil),
+		FileSize:    header.Size,
+		Description: sql.NullString{String: header.Filename, Valid: header.Filename != ""},
 	}
 	if media.URI, err = s.blobs.Put(ctx, stream); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 		return nil, err
