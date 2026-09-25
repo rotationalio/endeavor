@@ -1,7 +1,7 @@
 {{ define "generation_model_output" }}
 <div class="mb-4">
   <div class="row">
-    <div class="{{ if .ExperimentID.IsZero }}col-12{{ else }}col-16 col-md-8 col-lg-9{{ end }}">
+    <div class="{{ if or .Error .ExperimentID.IsZero }}col-12{{ else }}col-16 col-md-8 col-lg-9{{ end }}">
       {{ if .OutputText }}
       <div class="card mb-3">
         <div class="card-body">
@@ -32,7 +32,7 @@
       </div>
       {{ end }}
     </div>
-    {{ if not .ExperimentID.IsZero }}
+    {{ if and (not .Error) (not .ExperimentID.IsZero) }}
     <div class="col-8 col-md-4 col-lg-3" hx-get="/v2/generations/{{ .ID }}/metrics"
       hx-trigger="load, feedback-updated from:body">
       <div class="spinner-border text-primary" role="status">
