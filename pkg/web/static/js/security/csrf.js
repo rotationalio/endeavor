@@ -75,6 +75,35 @@ export function installCSRF(root = document.body) {
     retryAfterCSRFRefresh(event, namespaces);
   });
 
+  // Treat binary responses for download forms as a file download.
+  root.addEventListener("htmx:beforeRequest", (event) => {
+    if (event.detail.elt?.hasAttribute("data-csrf-download")) {
+      event.detail.xhr.responseType = "blob";
+    }
+  });
+
+  // Turn binary download responses into browser downloads instead of swapping into the page.
+  root.addEventListener("htmx:beforeSwap", (event) => {
+    if (!event.detail.elt?.hasAttribute("data-csrf-download")) {
+      return;
+    }
+
+    const response = event.detail.xhr;
+    if (!(response?.response instanceof Blob)) {
+      return;
+    }
+
+    const download = document.createElement("a");
+    download.href = URL.createObjectURL(response.response);
+    download.download =
+      response.getResponseHeader("Content-Disposition")?.split("filename=")[1]?.replaceAll('"', "").trim() ||
+      "download";
+    download.click();
+    URL.revokeObjectURL(download.href);
+
+    event.preventDefault();
+  });
+
   // Some namespaces need to be bootstrapped eagerly, others are bootstrapped
   // on page navigations.
   for (const namespace of namespaces.filter(({ eager }) => eager)) {
