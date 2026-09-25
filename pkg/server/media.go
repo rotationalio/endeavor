@@ -150,6 +150,9 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return api.Error(http.StatusInternalServerError, err, "could not process media file")
 	}
 
+	media.Description = sql.NullString{String: in.Description, Valid: in.Description != ""}
+	media.CreatedBy = ulid.NullULID{ULID: subjectID, Valid: true}
+
 	if err = s.store.CreateMedia(ctx, media); err != nil {
 		return s.ReplyStoreError(err, resource.Media)
 	}

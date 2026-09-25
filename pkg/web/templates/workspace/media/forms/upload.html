@@ -13,16 +13,16 @@
                 <form id="uploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
                     hx-disabled-elt="#uploadMediaButton">
                     <div class="mb-4">
-                        <input type="file" id="file" name="file" class="d-none" required>
+                        <input type="file" id="file" name="file" class="d-none media-file" required>
                         <!-- Dropzone -->
                         <label for="file" class="w-100 mb-0">
-                            <div id="dropzone" class="file-dropzone text-center p-4 rounded">
+                            <div id="dropzone" class="file-dropzone media-dropzone text-center p-4 rounded">
                                 <!-- Icon -->
                                 <div class="mb-3 text-muted">
                                     <i class="align-middle fas fa-fw fa-upload fs-1"></i>
                                 </div>
                                 <h4 class="mb-2">Drop file here or click to browse</h4>
-                                <p id="dropzone-filename" class="mb-0">Select a file from your device</p>
+                                <p id="dropzone-filename" class="mb-0 media-dropzone-text">Select a file from your device</p>
                             </div>
                         </label>
                     </div>
