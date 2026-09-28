@@ -44,7 +44,7 @@
         {{ else }}
         <p class="text-muted">No prompts added yet.</p>
         {{ end }}
-        <div class="mt-4">
+        <div class="mt-4 generation-attachments-compact">
           <h4 class="mb-3">Attachments</h4>
           {{ if .InputAttachments }}
           {{ template "attachment-list" .InputAttachments }}
