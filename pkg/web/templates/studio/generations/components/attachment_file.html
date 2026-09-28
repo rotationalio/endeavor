@@ -1,12 +1,12 @@
 {{ define "attachment-file" }}
-<div class="attachment-card card text-center p-2 border rounded h-100 d-flex flex-column">
-  <div class="attachment-media mb-3 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto">
+<div class="generation-attachment-card card text-center border rounded h-100 d-flex flex-column">
+  <div class="generation-attachment-preview mb-1 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto">
     <i class="fs-1 align-middle {{ .ContentType.Icon }}"></i>
   </div>
   <div class="mb-3">
     <span class="d-block text-truncate">{{ .Name }}</span>
   </div>
-  <a href="{{ .DownloadURL }}" class="btn btn-sm btn-secondary align-self-center" download data-bs-toggle="tooltip" data-bs-placement="top" title="Download">
+  <a href="{{ .DownloadURL }}" class="btn btn-sm btn-secondary align-self-center" download data-bs-toggle="tooltip" data-bs-placement="bottom" title="Download">
     <i class="fas fa-fw fa-download"></i>
     <span class="visually-hidden">Download</span>
   </a>
