@@ -546,16 +546,14 @@ textarea {
     background: var(--bs-secondary);
 }
 
-/* Generation Attachment Styles — preview tiles
-   auto-fill keeps empty tracks so items stay left-aligned under the heading;
-   leftover width is shared across columns instead of centering the group. */
+/* Generation Attachment Styles */
 .generation-attachments {
-  --attachment-card-width: 200px; /* Review tab (default) */
+  --attachment-card-width: 200px; /* Review tab */
   --attachment-preview-size: 100px;
 
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--attachment-card-width), 1fr));
-  gap: 1rem; /* Bootstrap gap-3 */
+  gap: 1rem;
 }
 
 .generation-attachments-compact .generation-attachments {
