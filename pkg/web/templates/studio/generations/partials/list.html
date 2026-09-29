@@ -17,8 +17,8 @@
               {{ range .Generations }}
               <tr>
                 <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
-                <td>{{ datetime .Created }}</td>
-                <td>{{ moment .Modified }}</td>
+                <td>{{ template "timestamp" .Created }}</td>
+                <td>{{ template "humanized_timestamp" .Modified }}</td>
                 <td>
                   <div class="card-actions">
                     <div class="dropdown position-relative">

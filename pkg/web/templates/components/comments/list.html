@@ -36,9 +36,11 @@
             </div>
           </div>
         </div>
-        <p class="mb-2"><strong>{{ $c.User.DisplayName }}</strong></p>
+        <p class="mb-2 fw-semibold">{{ $c.User.DisplayName }}</p>
         <div class="comment">{{ $c.RenderedContent }}</div>
-        <small class="text-muted">{{ moment $c.Created }}</small>
+        <div class="text-muted small">
+          {{ template "humanized_timestamp" $c.Created }}
+        </div>
       </div>
     </div>
     {{ if lt $i $last }}

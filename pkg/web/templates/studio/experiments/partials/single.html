@@ -12,24 +12,24 @@
       <div class="card-body">
         <div>
             {{ template "experiment_status_badge" (dict "Experiment" .) }}
-            <div class="d-flex align-items-center gap-3 mt-1">
+            <div class="d-flex align-items-center gap-2 mt-1 mb-2">
               <h1 class="mb-0">{{ .Name }}</h1>
               {{ if $taskID }}
               <div class="flex-shrink-0">
                 {{ if $.ExperimentLiveReleaseID }}
-                <button type="button" class="btn btn-outline-danger"
+                <button type="button" class="btn btn-sm btn-outline-danger rounded"
                   hx-post="/v2/releases/{{ $.ExperimentLiveReleaseID }}/retire"
                   hx-swap="none" hx-disabled-elt="this">
                   <i class="fas fa-fw fa-ban"></i> Retire
                 </button>
                 {{ else if $.ExperimentRedeployReleaseID }}
-                <button type="button" class="btn btn-success"
+                <button type="button" class="btn btn-sm btn-success rounded"
                   hx-post="/v2/releases/{{ $.ExperimentRedeployReleaseID }}/deploy"
                   hx-swap="none" hx-disabled-elt="this">
                   <i class="fas fa-fw fa-rocket"></i> Deploy
                 </button>
                 {{ else }}
-                <button type="button" class="btn btn-success" data-bs-toggle="modal"
+                <button type="button" class="btn btn-sm btn-success rounded" data-bs-toggle="modal"
                   hx-get="/v2/tasks/{{ $taskID }}/releases/options?experiment_id={{ .ID }}"
                   hx-target="#deployTaskModalContent" hx-swap="innerHTML"
                   data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">

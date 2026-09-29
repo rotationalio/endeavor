@@ -1,0 +1,7 @@
+{{ define "timestamp" }}
+<time data-local datetime="{{ .UTC.Format "2006-01-02T15:04:05Z07:00" }}"></time>
+{{ end }}
+
+{{ define "humanized_timestamp" }}
+<time datetime="{{ .UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ moment . }}</time>
+{{ end }}

@@ -24,7 +24,9 @@
         <div class="col-10">
           <h5 class="mb-0">{{ .Title }}</h5>
           <p class="text-muted small mt-1 mb-0">{{ .Message }}</p>
-          <span class="text-muted small mt-1 d-block">{{ moment .Created }}</span>
+          <div class="text-muted small mt-1">
+            {{ template "humanized_timestamp" .Created }}
+          </div>
           {{ if .Reference }}
           <div class="mt-2">
             <a href="/{{ .Reference }}/{{ .ReferenceID.String }}" class="btn btn-secondary btn-sm rounded">View</a>

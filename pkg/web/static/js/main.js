@@ -107,6 +107,23 @@ document.body.addEventListener("htmx:responseError", (e) => {
   }
 });
 
+htmx.onLoad(() => {
+  localizeTimestamps();
+})
+
+// Localize timestamps to the user's locale.
+function localizeTimestamps() {
+  const timestamps = document.querySelectorAll("time[data-local]");
+  timestamps.forEach((timestamp) => {
+    const datetime = new Date(timestamp.getAttribute("datetime"));
+    timestamp.textContent = datetime.toLocaleString(undefined, {
+      localeMatcher: "best fit",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  });
+}
+
 // Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener("htmx:afterRequest", (e) => {
   if (!e.detail.successful) {
