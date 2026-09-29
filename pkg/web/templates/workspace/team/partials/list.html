@@ -15,7 +15,6 @@
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Date Added</th>
-            <th scope="col">Last Update</th>
             {{/* <!-- <th scope="col">Actions</th> --> */}}
           </tr>
         </thead>
@@ -33,7 +32,6 @@
             </td>
             <td>{{ .Email }}</td>
             <td>{{ template "timestamp" .DTO.Created }}</td>
-            <td>{{ template "humanized_timestamp" .DTO.Modified }}</td>
         {{/* <!--     <td>
               <div class="card-actions">
                 <div class="dropdown position-relative">
