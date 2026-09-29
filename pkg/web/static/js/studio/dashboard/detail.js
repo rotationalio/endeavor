@@ -109,18 +109,14 @@ const removeEmptyCriteria = (event) => {
   const parameters = event.detail.parameters;
   const formattedCriteria = formatModalCriteria(event.currentTarget);
 
-  for (const [key, _] of Object.entries(parameters)) {
-    if (!key.startsWith("bao.kpis[") || !key.endsWith("].criteria")) {
-      continue;
+  for (const [key, value] of Object.entries(parameters)) {
+    if (key.startsWith("bao.kpis[") && key.endsWith("].criteria")) {
+      // Remove stale criteria parameters beyond the current non-empty criteria list.
+      const index = Number(key.match(/\[(\d+)\]/)?.[1]);
+      if (value === null || value === undefined || String(value).trim() === "" || index >= formattedCriteria.length) {
+        delete parameters[key];
+      }
     }
-
-    const value = parameters[key];
-    if (value === null || value === undefined || String(value).trim() === "") {
-      delete parameters[key];
-      continue;
-    }
-
-    delete parameters[key];
   }
 
   formattedCriteria.forEach((criteria, index) => {
