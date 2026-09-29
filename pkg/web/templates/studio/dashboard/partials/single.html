@@ -24,12 +24,12 @@
       <div class="d-flex align-items-center gap-1 text-muted">
         <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
           data-bs-original-title="Created Date"></i>
-        <span>{{ .Created.Local.Format "Jan 02, 2006 15:04" }}</span>
+        {{ template "timestamp" .Created }}
       </div>
       <div class="d-flex align-items-center gap-1 text-muted mt-2">
         <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
           data-bs-original-title="Last Updated"></i>
-        <span>{{ moment .Modified.Local }}</span>
+        {{ template "humanized_timestamp" .Modified }}
       </div>
     </div>
   </div>

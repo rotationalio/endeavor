@@ -32,8 +32,8 @@
               </div>
             </td>
             <td>{{ .Email }}</td>
-            <td>{{ datetime .DTO.Created.Local }}</td>
-            <td>{{ moment .DTO.Modified }}</td>
+            <td>{{ template "timestamp" .DTO.Created }}</td>
+            <td>{{ template "humanized_timestamp" .DTO.Modified }}</td>
         {{/* <!--     <td>
               <div class="card-actions">
                 <div class="dropdown position-relative">

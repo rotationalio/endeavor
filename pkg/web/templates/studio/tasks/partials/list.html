@@ -44,7 +44,7 @@
               <span class="{{ .Status.BadgeColor }} text-uppercase mb-2 text-center">{{ .Status.String }}</span>
             </div>
           </td>
-          <td>{{ moment .Modified }}</td>
+          <td>{{ template "humanized_timestamp" .Modified }}</td>
           <td>
             <div class="card-actions">
               <div class="dropdown position-relative">

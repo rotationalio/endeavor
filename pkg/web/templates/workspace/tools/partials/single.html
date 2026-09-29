@@ -60,7 +60,7 @@
           </div>
           <div class="col-6">
             <h5 class="text-muted">Date Added</h5>
-            <p>{{ .Created.Local.Format "January 2, 2006" }}</p>
+            <p>{{ template "timestamp" .Created }}</p>
           </div>
         </div>
       </div>
@@ -144,5 +144,5 @@
 {{ end }}
 
 {{ define "integration_last_refresh" }}
-  {{ if .LastRefresh.IsZero }}N/A{{ else }}{{ moment .LastRefresh }}{{ end }}
+  {{ if .LastRefresh.IsZero }}N/A{{ else }}{{ template "humanized_timestamp" .LastRefresh }}{{ end }}
 {{ end }}

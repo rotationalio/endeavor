@@ -50,7 +50,7 @@
                 </div>
               </td>
               <td>N/A</td>
-              <td>{{ .Created.Local.Format "January 2, 2006" }}</td>
+              <td>{{ template "timestamp" .Created }}</td>
               <td>
                 <div class="card-actions">
                   <div class="dropdown position-relative">

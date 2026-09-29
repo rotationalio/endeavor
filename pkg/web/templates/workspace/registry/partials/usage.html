@@ -154,7 +154,7 @@
         <td>
           <span class="badge badge-subtle-{{ .Status.Color }} text-uppercase">{{ .Status }}</span>
         </td>
-        <td>{{ .Created.Format "Jan 02, 2006" }}</td>
+        <td>{{ template "timestamp" .Created }}</td>
       </tr>
       {{ end }}
     </tbody>
