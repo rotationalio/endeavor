@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/gimlet/auth/authtest"
+	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 	"go.rtnl.ai/gimlet/logger"
 )
 
@@ -65,7 +66,7 @@ func TestHorizonAPIRequiresAuth(t *testing.T) {
 	// Craft a POST request to /api/tasks/probe-task, but without a Bearer token (no Authorization header).
 	req := httptest.NewRequest(http.MethodPost, "/api/tasks/probe-task", bytes.NewBufferString("{}"))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	req.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
 	rec := httptest.NewRecorder()
 	s.HTTPHandler().ServeHTTP(rec, req)
 

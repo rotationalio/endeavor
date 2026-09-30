@@ -13,8 +13,8 @@ import (
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
-// Ensures only verified bearer authentication can use Gimlet's metadata
-// fallback; cookies and explicit cross-site writes cannot.
+// Ensures only verified bearer credentials pass the missing-metadata fallback,
+// while cookies, untrusted origins, and explicit cross-site writes remain rejected.
 func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	conf := config.CSRFConfig{
@@ -88,7 +88,29 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 			bearer: "Bearer verified",
 		},
 		{
-			name:         "invalid bearer fallback",
+			name:    "bearer cannot override untrusted referer",
+			referer: "https://evil.example/path",
+			bearer:  "Bearer verified",
+		},
+		{
+			name:    "trusted referer cannot override untrusted origin",
+			origin:  "https://evil.example",
+			referer: "https://app.example.com/path",
+			bearer:  "Bearer verified",
+		},
+		{
+			name:   "unknown site rejects untrusted origin before fallback",
+			site:   "future-site",
+			origin: "https://evil.example",
+			bearer: "Bearer verified",
+		},
+		{
+			name:    "malformed referer is rejected before fallback",
+			referer: "not a URL",
+			bearer:  "Bearer verified",
+		},
+		{
+			name:         "failed bearer fallback rejects request",
 			bearer:       "Bearer invalid",
 			verifyBearer: true,
 		},
@@ -130,10 +152,10 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 
 			request := httptest.NewRequest(method, "https://auth.example.com/action", nil)
 			for name, value := range map[string]string{
-				"Sec-Fetch-Site": test.site,
-				"Origin":         test.origin,
-				"Referer":        test.referer,
-				"Authorization":  test.bearer,
+				csrf.HeaderSecFetchSite: test.site,
+				csrf.HeaderOrigin:       test.origin,
+				csrf.HeaderReferer:      test.referer,
+				"Authorization":         test.bearer,
 			} {
 				if value != "" {
 					request.Header.Set(name, value)

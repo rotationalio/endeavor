@@ -16,6 +16,7 @@ import (
 	oauthadapter "go.rtnl.ai/endeavor/pkg/store/oauth/adapter"
 	oauthtypes "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
+	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
@@ -205,7 +206,7 @@ func (s *ServerTestSuite) TestDeleteIntegrationRemovesOAuthGrantRetainsClient() 
 	// Request deletion of the integration.
 	req := httptest.NewRequest(http.MethodDelete, "/v2/integrations/"+integrationID.String(), nil)
 	req.Header.Set("Authorization", "Bearer "+s.Token)
-	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	req.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
 	req.Header.Set("HX-Request", "true")
 	req.Header.Set("HX-Current-URL", "/tools")
 	rec := httptest.NewRecorder()

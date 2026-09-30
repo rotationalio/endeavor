@@ -39,7 +39,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.46.0
 	go.rtnl.ai/confire v1.2.0
 	go.rtnl.ai/enumify v1.1.1
-	go.rtnl.ai/gimlet v1.10.0
+	go.rtnl.ai/gimlet v1.11.0
 	go.rtnl.ai/radish v1.4.0
 	go.rtnl.ai/tidal v1.9.0
 	go.rtnl.ai/ulid v1.3.0
@@ -159,6 +159,3 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.58.0 // indirect
 )
-
-// TODO remove this when gimlet has secfetch merged with a new version
-replace go.rtnl.ai/gimlet => ../gimlet

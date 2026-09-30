@@ -22,6 +22,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/authtest"
+	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 	"go.rtnl.ai/gimlet/logger"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
@@ -165,7 +166,7 @@ func (s *ServerTestSuite) RequestRaw(method, path, contentType string, body []by
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
 	} else {
-		req.Header.Set("Sec-Fetch-Site", "same-origin")
+		req.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
 	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
@@ -189,7 +190,7 @@ func (s *ServerTestSuite) requestOpts(method, path string, body any, auth bool) 
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
 	} else {
-		req.Header.Set("Sec-Fetch-Site", "same-origin")
+		req.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

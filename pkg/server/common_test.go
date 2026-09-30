@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
 //=============================================================================
@@ -128,10 +129,10 @@ func (s *ServerTestSuite) TestCSRFGlobalCoverage() {
 // Confirms same-site and metadata-free writes pass only when their Origin is explicitly trusted.
 func (s *ServerTestSuite) TestCSRFTrustedOriginPolicy() {
 	for _, requestHeaders := range []http.Header{
-		{"Origin": []string{"https://app.example.com"}},
+		{csrf.HeaderOrigin: []string{"https://app.example.com"}},
 		{
-			"Origin":         []string{"https://app.example.com"},
-			"Sec-Fetch-Site": []string{"same-site"},
+			csrf.HeaderOrigin:       []string{"https://app.example.com"},
+			csrf.HeaderSecFetchSite: []string{"same-site"},
 		},
 	} {
 		req := httptest.NewRequest(http.MethodPost, "/v1/login", nil)
@@ -143,15 +144,15 @@ func (s *ServerTestSuite) TestCSRFTrustedOriginPolicy() {
 
 	for _, site := range []string{"cross-site", "none"} {
 		req := httptest.NewRequest(http.MethodPost, "/v1/login", nil)
-		req.Header.Set("Origin", "https://app.example.com")
-		req.Header.Set("Sec-Fetch-Site", site)
+		req.Header.Set(csrf.HeaderOrigin, "https://app.example.com")
+		req.Header.Set(csrf.HeaderSecFetchSite, site)
 		rec := httptest.NewRecorder()
 		s.Srv.HTTPHandler().ServeHTTP(rec, req)
 		require.Equal(s.T(), http.StatusForbidden, rec.Code, site)
 	}
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/login", nil)
-	req.Header.Set("Origin", "https://untrusted.example.com")
+	req.Header.Set(csrf.HeaderOrigin, "https://untrusted.example.com")
 	rec := httptest.NewRecorder()
 	s.Srv.HTTPHandler().ServeHTTP(rec, req)
 	require.Equal(s.T(), http.StatusForbidden, rec.Code)
@@ -161,7 +162,7 @@ func (s *ServerTestSuite) TestCSRFTrustedOriginPolicy() {
 func (s *ServerTestSuite) TestCSRFDoesNotReplaceRouteAuthentication() {
 	req := httptest.NewRequest(http.MethodPost, "/v2/agents", nil)
 	req.Header.Set("Authorization", "Bearer invalid-token")
-	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	req.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
 	rec := httptest.NewRecorder()
 	s.Srv.HTTPHandler().ServeHTTP(rec, req)
 	require.Equal(s.T(), http.StatusUnauthorized, rec.Code)
