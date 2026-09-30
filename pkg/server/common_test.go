@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/gimlet/auth"
 )
 
 //=============================================================================
@@ -59,9 +59,8 @@ func (s *ServerTestSuite) TestV2Status() {
 // Auth
 //=============================================================================
 
-// TestV2Auth verifies all registered authenticated APIv2 routes reject
-// unauthenticated requests. Routes are discovered from the Gin router so new
-// authenticated routes are covered automatically.
+// TestV2Auth verifies registered APIv2 routes still require authentication.
+// Routes are discovered from the Gin router so new authenticated routes are covered automatically.
 func (s *ServerTestSuite) TestV2Auth() {
 	// Gin does not expose route-group middleware through RouteInfo, so the
 	// unauthenticated routes need to be excluded explicitly.
@@ -74,18 +73,6 @@ func (s *ServerTestSuite) TestV2Auth() {
 		"/v2/media/secure":           true,
 		"/v2/media/secure/:filename": true,
 	}
-
-	s.Run("Authenticated request bootstraps CSRF cookies", func() {
-		req := httptest.NewRequest(http.MethodGet, "/v2/agents", nil)
-		req.Header.Set("Authorization", "Bearer "+s.Token)
-		rec := httptest.NewRecorder()
-		s.Srv.HTTPHandler().ServeHTTP(rec, req)
-
-		cookies := rec.Result().Cookies()
-		s.Require().Len(cookies, 2)
-		s.Equal("__Host-endeavor_csrf_token", cookies[0].Name)
-		s.Equal("__Host-endeavor_csrf_reference_token", cookies[1].Name)
-	})
 
 	for _, route := range s.Srv.Routes() {
 		if !strings.HasPrefix(route.Path, "/v2") {
@@ -107,21 +94,82 @@ func (s *ServerTestSuite) TestV2Auth() {
 				route.Method == http.MethodOptions {
 				return // don't check for CSRF on non-mutating requests
 			}
-
-			s.Run("CSRF", func() {
-				req := httptest.NewRequest(route.Method, testRoutePath(route.Path), nil)
-				req.AddCookie(&http.Cookie{Name: auth.AccessTokenCookie, Value: s.Token})
-				csrfRec := httptest.NewRecorder()
-				s.Srv.HTTPHandler().ServeHTTP(csrfRec, req)
-				s.Equal(http.StatusForbidden, csrfRec.Code, "authenticated mutation must require CSRF")
-			})
 		})
 	}
 }
 
-var routeParam = regexp.MustCompile(`:[^/]+`)
+// Checks every registered state-changing route, across public and authenticated groups, is protected before its handler runs.
+func (s *ServerTestSuite) TestCSRFGlobalCoverage() {
+	checked := 0
+	for _, route := range s.Srv.Routes() {
+		switch route.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			continue
+		}
 
+		path := testRoutePath(route.Path)
+		req := httptest.NewRequest(route.Method, path, nil)
+		rec := httptest.NewRecorder()
+		s.Srv.HTTPHandler().ServeHTTP(rec, req)
+
+		require.Equal(s.T(), http.StatusForbidden, rec.Code, route.Method+" "+route.Path)
+		require.Equal(s.T(), "csrf_request_rejected", rec.Header().Get("X-Endeavor-CSRF-Error"), route.Method+" "+route.Path)
+		checked++
+	}
+	require.NotZero(s.T(), checked)
+
+	request := httptest.NewRequest(http.MethodPost, "/not-a-registered-route", nil)
+	recorder := httptest.NewRecorder()
+	s.Srv.HTTPHandler().ServeHTTP(recorder, request)
+	require.Equal(s.T(), http.StatusForbidden, recorder.Code)
+	require.Equal(s.T(), "csrf_request_rejected", recorder.Header().Get("X-Endeavor-CSRF-Error"))
+}
+
+// Confirms same-site and metadata-free writes pass only when their Origin is explicitly trusted.
+func (s *ServerTestSuite) TestCSRFTrustedOriginPolicy() {
+	for _, requestHeaders := range []http.Header{
+		{"Origin": []string{"https://app.example.com"}},
+		{
+			"Origin":         []string{"https://app.example.com"},
+			"Sec-Fetch-Site": []string{"same-site"},
+		},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/v1/login", nil)
+		req.Header = requestHeaders
+		rec := httptest.NewRecorder()
+		s.Srv.HTTPHandler().ServeHTTP(rec, req)
+		require.NotEqual(s.T(), http.StatusForbidden, rec.Code)
+	}
+
+	for _, site := range []string{"cross-site", "none"} {
+		req := httptest.NewRequest(http.MethodPost, "/v1/login", nil)
+		req.Header.Set("Origin", "https://app.example.com")
+		req.Header.Set("Sec-Fetch-Site", site)
+		rec := httptest.NewRecorder()
+		s.Srv.HTTPHandler().ServeHTTP(rec, req)
+		require.Equal(s.T(), http.StatusForbidden, rec.Code, site)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/login", nil)
+	req.Header.Set("Origin", "https://untrusted.example.com")
+	rec := httptest.NewRecorder()
+	s.Srv.HTTPHandler().ServeHTTP(rec, req)
+	require.Equal(s.T(), http.StatusForbidden, rec.Code)
+}
+
+// Confirms a same-origin request with an invalid bearer continues to normal route authentication after CSRF passes.
+func (s *ServerTestSuite) TestCSRFDoesNotReplaceRouteAuthentication() {
+	req := httptest.NewRequest(http.MethodPost, "/v2/agents", nil)
+	req.Header.Set("Authorization", "Bearer invalid-token")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	rec := httptest.NewRecorder()
+	s.Srv.HTTPHandler().ServeHTTP(rec, req)
+	require.Equal(s.T(), http.StatusUnauthorized, rec.Code)
+}
+
+var routeParam = regexp.MustCompile(`:[^/]+|\*[^/]+`)
+
+// testRoutePath substitutes path parameters and wildcards with concrete segments for HTTP route probes.
 func testRoutePath(path string) string {
-	// Since the routes are supposed to return 'Unauthorized', replace route params with any test value.
 	return routeParam.ReplaceAllString(path, "this-is-a-test-value")
 }

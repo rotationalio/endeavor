@@ -159,3 +159,6 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 	modernc.org/sqlite v1.58.0 // indirect
 )
+
+// TODO remove this when gimlet has secfetch merged with a new version
+replace go.rtnl.ai/gimlet => ../gimlet

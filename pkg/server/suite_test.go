@@ -71,7 +71,8 @@ func (s *ServerTestSuite) SetupSuite() {
 		Configure: func(conf *config.Config) {
 			conf.BindAddr = "127.0.0.1:0"
 			conf.Origin = "http://127.0.0.1"
-			conf.AllowOrigins = []string{"http://127.0.0.1"}
+			conf.AllowOrigins = []string{"http://127.0.0.1", "https://app.example.com", "https://untrusted.example.com"}
+			conf.CSRF.ExpectedOrigins = []string{"https://app.example.com"}
 			conf.Auth.QuarterdeckURL = s.Auth.URL().String()
 			conf.Auth.Audience = authtest.Audience
 			conf.Blobs.URI = "file://" + s.T().TempDir()
@@ -153,7 +154,7 @@ func (s *ServerTestSuite) Request(method, path string, body any) *httptest.Respo
 	return s.requestOpts(method, path, body, true)
 }
 
-// RequestUnauth sends a request without an Authorization header.
+// RequestUnauth sends a request without credentials but with same-origin browser metadata so route authentication remains observable.
 func (s *ServerTestSuite) RequestUnauth(method, path string, body any) *httptest.ResponseRecorder {
 	return s.requestOpts(method, path, body, false)
 }
@@ -163,7 +164,8 @@ func (s *ServerTestSuite) RequestRaw(method, path, contentType string, body []by
 	req := httptest.NewRequest(method, path, bytes.NewReader(body))
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
-		s.Require().NoError(s.Srv.AddCSRFForTest(req))
+	} else {
+		req.Header.Set("Sec-Fetch-Site", "same-origin")
 	}
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
@@ -186,7 +188,8 @@ func (s *ServerTestSuite) requestOpts(method, path string, body any, auth bool) 
 	req := httptest.NewRequest(method, path, reader)
 	if auth {
 		req.Header.Set("Authorization", "Bearer "+s.Token)
-		s.Require().NoError(s.Srv.AddCSRFForTest(req))
+	} else {
+		req.Header.Set("Sec-Fetch-Site", "same-origin")
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

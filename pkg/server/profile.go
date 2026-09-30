@@ -14,11 +14,12 @@ func (s *Server) ProfilePage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/profile/index.html", scene.New(c))
 }
 
+// AccountPage renders the user's account settings.
 func (s *Server) AccountPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.accountPage")
 	defer func() { spanEnd("rendered account page", nil) }()
 
-	c.HTML(http.StatusOK, "workspace/profile/account.html", scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
+	c.HTML(http.StatusOK, "workspace/profile/account.html", scene.New(c))
 }
 
 func (s *Server) DeleteAccount(c *gin.Context) {

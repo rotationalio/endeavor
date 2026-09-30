@@ -11,7 +11,7 @@ import (
 // AuthConfig specifies the configuration for authenticating web UI requests
 type AuthConfig struct {
 	QuarterdeckURL           string `split_words:"true" default:"http://localhost:8888" desc:"the base authentication endpoint for quarterdeck"`
-	QuarterdeckCSRFNamespace string `split_words:"true" default:"quarterdeck" desc:"the CSRF namespace used by quarterdeck"`
+	QuarterdeckCSRFNamespace string `split_words:"true" default:"quarterdeck" desc:"the namespace Quarterdeck uses for its CSRF rejection header"`
 	Audience                 string `default:"http://localhost:8000" desc:"value for the aud jwt claim"`
 }
 
@@ -114,6 +114,11 @@ func (c *AuthConfig) ProbeURL() string {
 	return baseURL.ResolveReference(&url.URL{
 		Path: "/readyz",
 	}).String()
+}
+
+// CSRFErrorHeader returns the namespaced CSRF rejection header configured by Quarterdeck.
+func (c AuthConfig) CSRFErrorHeader() string {
+	return (CSRFConfig{Namespace: c.QuarterdeckCSRFNamespace}).ErrorHeader()
 }
 
 func (c *AuthConfig) Options() (opts []quarterdeck.Option) {

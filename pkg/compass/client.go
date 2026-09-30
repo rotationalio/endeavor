@@ -9,7 +9,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
-	"net/http/cookiejar"
+
 	"net/url"
 	"time"
 
@@ -40,10 +40,6 @@ func New(endpoint string, opts ...ClientOption) (_ Client, err error) {
 			Timeout:       config.MustGet().Compass.Timeout,
 		}
 
-		// Create cookie jar for CSRF
-		if c.client.Jar, err = cookiejar.New(nil); err != nil {
-			return nil, fmt.Errorf("could not create cookiejar: %w", err)
-		}
 	}
 
 	return c, nil
@@ -167,6 +163,7 @@ func (c *Compassv1) CreateWithBackoff(ctx context.Context, endpoint string, in, 
 	}
 }
 
+// NewRequest constructs a Compass request and applies its explicit bearer credential, if configured.
 func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data any, params *url.Values) (req *http.Request, err error) {
 	// Resolve the URL reference from the path.
 	url := c.endpoint.ResolveReference(&url.URL{Path: path})
@@ -206,21 +203,6 @@ func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data an
 			return nil, err
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	// Add CSRF protection if its available
-	if c.client.Jar != nil {
-		// Set cookies from the request context
-		if requestCookies, ok := cookiesFromContext(ctx); ok {
-			c.client.Jar.SetCookies(url, requestCookies)
-		}
-		cookies := c.client.Jar.Cookies(url)
-
-		for _, cookie := range cookies {
-			if cookie.Name == "endeavor_csrf_token" {
-				req.Header.Add("X-Endeavor-CSRF-Token", cookie.Value)
-			}
-		}
 	}
 
 	return req, nil
@@ -305,24 +287,4 @@ func bearerTokenFromContext(ctx context.Context) (string, bool) {
 	}
 	s, ok := ctx.Value(compassBearerContextKey{}).(string)
 	return s, ok && s != ""
-}
-
-// compassCookiesContextKey is the type for [context.Context] values produced by [ContextWithCookies].
-type compassCookiesContextKey struct{}
-
-// ContextWithCookies returns ctx with the cookies set by [SetCookies].
-func ContextWithCookies(parent context.Context, cookies []*http.Cookie) context.Context {
-	if parent == nil {
-		parent = context.Background()
-	}
-	return context.WithValue(parent, compassCookiesContextKey{}, cookies)
-}
-
-// cookiesFromContext returns the cookies set by [ContextWithCookies], if any.
-func cookiesFromContext(ctx context.Context) ([]*http.Cookie, bool) {
-	if ctx == nil {
-		return nil, false
-	}
-	cookies, ok := ctx.Value(compassCookiesContextKey{}).([]*http.Cookie)
-	return cookies, ok
 }
