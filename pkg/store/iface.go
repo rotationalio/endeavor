@@ -322,6 +322,7 @@ type MediaStore interface {
 	ListMedia(filter.ListFilter) (tidal.Cursor[*models.Media], error)
 	CreateMedia(*models.Media) (sql.Result, error)
 	RetrieveMedia(ulid.ULID) (*models.Media, error)
+	RetrieveMediaByURI(uri string) (*models.Media, error)
 	CountMediaByChecksum([]byte) (int64, error)
 	UpdateMedia(*models.Media) error
 	DeleteMedia(ulid.ULID) (sql.Result, error)
