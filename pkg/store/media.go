@@ -42,6 +42,13 @@ func (tx *Txn) RetrieveMedia(id ulid.ULID) (*models.Media, error) {
 	return crud.Media.Retrieve(tx.Tx, sql.Named("id", id))
 }
 
+func (tx *Txn) RetrieveMediaByURI(uri string) (*models.Media, error) {
+	if b, ok := tx.Tx.(MediaStore); ok {
+		return b.RetrieveMediaByURI(uri)
+	}
+	return crud.Media.Retrieve(tx.Tx, sql.Named("uri", uri))
+}
+
 func (tx *Txn) CountMediaByChecksum(checksum []byte) (int64, error) {
 	if b, ok := tx.Tx.(MediaStore); ok {
 		return b.CountMediaByChecksum(checksum)
@@ -102,6 +109,14 @@ func (s *Store) CreateMedia(ctx context.Context, m *models.Media) error {
 func (s *Store) RetrieveMedia(ctx context.Context, id ulid.ULID) (m *models.Media, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		m, terr = tx.RetrieveMedia(id)
+		return terr
+	})
+	return m, err
+}
+
+func (s *Store) RetrieveMediaByURI(ctx context.Context, uri string) (m *models.Media, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		m, terr = tx.RetrieveMediaByURI(uri)
 		return terr
 	})
 	return m, err

@@ -18,6 +18,7 @@ const (
 	ListMedia            = "ListMedia"
 	CreateMedia          = "CreateMedia"
 	RetrieveMedia        = "RetrieveMedia"
+	RetrieveMediaByURI   = "RetrieveMediaByURI"
 	CountMediaByChecksum = "CountMediaByChecksum"
 	UpdateMedia          = "UpdateMedia"
 	DeleteMedia          = "DeleteMedia"
@@ -49,6 +50,14 @@ func (s *Store) RetrieveMedia(id ulid.ULID) (*models.Media, error) {
 		return s.OnRetrieveMedia(id)
 	}
 	panic(errors.Fmt("%s callback is not mocked", RetrieveMedia))
+}
+
+func (s *Store) RetrieveMediaByURI(uri string) (*models.Media, error) {
+	if s.OnRetrieveMediaByURI != nil {
+		s.calls[RetrieveMediaByURI]++
+		return s.OnRetrieveMediaByURI(uri)
+	}
+	panic(errors.Fmt("%s callback is not mocked", RetrieveMediaByURI))
 }
 
 func (s *Store) CountMediaByChecksum(checksum []byte) (int64, error) {
