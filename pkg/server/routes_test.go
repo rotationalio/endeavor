@@ -21,7 +21,8 @@ import (
 	"go.rtnl.ai/gimlet/logger"
 )
 
-// TestHorizonAPIRequiresAuth verifies POST /api/... rejects requests without a Bearer token.
+// TestHorizonAPIRequiresAuth verifies a same-origin POST without a Bearer
+// token reaches route authentication and is rejected.
 func TestHorizonAPIRequiresAuth(t *testing.T) {
 	// Clean up global and logger state before and after test execution.
 	t.Cleanup(config.Reset)
@@ -64,6 +65,7 @@ func TestHorizonAPIRequiresAuth(t *testing.T) {
 	// Craft a POST request to /api/tasks/probe-task, but without a Bearer token (no Authorization header).
 	req := httptest.NewRequest(http.MethodPost, "/api/tasks/probe-task", bytes.NewBufferString("{}"))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
 	rec := httptest.NewRecorder()
 	s.HTTPHandler().ServeHTTP(rec, req)
 
