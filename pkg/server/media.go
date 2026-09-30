@@ -530,14 +530,15 @@ func (s *Server) storeMultipartFile(ctx context.Context, header *multipart.FileH
 
 	// Blob storage is content-addressed; duplicate bytes reuse the existing URI.
 	media = &models.Media{
-		Name:     header.Filename,
-		Checksum: h.Sum(nil),
-		FileSize: header.Size,
+		Name: header.Filename,
 	}
 	if media.URI, err = s.blobs.Put(ctx, stream); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 		return nil, err
 	}
 
+	// Set media attributes after the file has been read
+	media.Checksum = h.Sum(nil)
+	media.FileSize = header.Size
 	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
 		media.ContentType = hmedia.DetectType(buffer.Bytes())
 		// Normalize detected content types by removing optional parameters before deriving the media modality.
