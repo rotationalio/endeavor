@@ -13,7 +13,8 @@ import (
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
-// Ensures bearer verification is limited to Gimlet's missing-metadata fallback and never permits explicit cross-site writes.
+// Ensures only verified bearer authentication can use Gimlet's metadata
+// fallback; cookies and explicit cross-site writes cannot.
 func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	conf := config.CSRFConfig{
@@ -21,9 +22,10 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 		ExpectedOrigins: []string{"https://app.example.com"},
 	}
 	tests := []struct {
-		name, method, site, origin, referer, bearer string
-		allowed                                     bool
-		verifyBearer                                bool
+		name, method, site, origin, referer, bearer, access string
+		refresh                                             bool
+		allowed                                             bool
+		verifyBearer                                        bool
 	}{
 		{
 			name:    "safe GET",
@@ -94,6 +96,25 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 			name:   "malformed bearer",
 			bearer: "Bearer",
 		},
+		{
+			name:   "access auth cookie cannot use fallback",
+			access: "verified",
+		},
+		{
+			name:    "access and refresh auth cookies cannot use fallback",
+			access:  "verified",
+			refresh: true,
+		},
+		{
+			name:    "refresh auth cookie alone cannot use fallback",
+			refresh: true,
+		},
+		{
+			name:         "refresh cookie cannot rescue invalid bearer",
+			bearer:       "Bearer invalid",
+			refresh:      true,
+			verifyBearer: true,
+		},
 	}
 
 	for _, test := range tests {
@@ -117,6 +138,12 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 				if value != "" {
 					request.Header.Set(name, value)
 				}
+			}
+			if test.access != "" {
+				request.AddCookie(&http.Cookie{Name: auth.AccessTokenCookie, Value: test.access})
+			}
+			if test.refresh {
+				request.AddCookie(&http.Cookie{Name: auth.RefreshTokenCookie, Value: "refresh"})
 			}
 
 			recorder := httptest.NewRecorder()
