@@ -43,6 +43,12 @@ func (s *Server) ListTestCases(htmlName string) HandlerFunc {
 			return herr
 		}
 
+		if htmlName == testcasesListTemplate {
+			if herr = s.ensureLatestTestCaseVersions(ctx, out); herr != nil {
+				return herr
+			}
+		}
+
 		htmlData := scene.New(c).WithAPIData(out)
 		if htmlName == testcasesGoldenTemplate {
 			if generationID, err := ulid.Parse(c.Query("generation_id")); err == nil && !generationID.IsZero() {
@@ -77,6 +83,10 @@ func (s *Server) ListAgentTestCases(ctx context.Context, c *gin.Context) (herr *
 	// List the test cases.
 	var out *api.TestCaseList
 	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
+		return herr
+	}
+
+	if herr = s.ensureLatestTestCaseVersions(ctx, out); herr != nil {
 		return herr
 	}
 
@@ -217,6 +227,30 @@ func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr 
 		HTMLName: "studio/testcases/partials/select.html",
 		HTMLData: data,
 	})
+	return nil
+}
+
+// ensureLatestTestCaseVersions attaches the latest version to each test case when
+// missing so the list table can show Version, Created, and the expand toggle.
+func (s *Server) ensureLatestTestCaseVersions(ctx context.Context, out *api.TestCaseList) *errors.HTTPError {
+	if out == nil {
+		return nil
+	}
+
+	for _, tc := range out.TestCases {
+		if tc == nil || tc.Latest != nil {
+			continue
+		}
+
+		version, err := s.store.RetrieveLatestTestCaseVersion(ctx, tc.ID)
+		if err != nil {
+			if errors.Is(err, tidal.ErrNotFound) {
+				continue
+			}
+			return s.ReplyStoreError(err, resource.TestCaseVersion)
+		}
+		tc.Latest = api.NewTestCaseVersion(version)
+	}
 	return nil
 }
 
@@ -501,6 +535,7 @@ const (
 	testcaseDeleteTemplate        = "components/modals/delete.html"
 	testcaseVersionDetailTemplate = "studio/testcases/versions/single.html"
 	testcaseVersionEditTemplate   = "studio/testcases/versions/edit.html"
+	testcaseVersionsListTemplate  = "studio/testcases/versions/history.html"
 )
 
 // Retrieves the test case by ID and either renders a template or returns a JSON response.
@@ -533,6 +568,57 @@ func (s *Server) RetrieveTestCase(htmlName string) HandlerFunc {
 		})
 		return nil
 	}
+}
+
+// ListTestCaseVersions returns older versions of a test case (excluding the latest)
+// for inline expansion in the test cases table.
+func (s *Server) ListTestCaseVersions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err      error
+		id       ulid.ULID
+		testcase *models.TestCase
+		out      *api.TestCase
+	)
+
+	if id, herr = ParseULID(c, "id"); herr != nil {
+		return herr
+	}
+
+	if testcase, err = s.store.RetrieveTestCase(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
+	}
+
+	out = api.NewTestCase(testcase)
+
+	summaries, err := s.store.ListTestCaseVersions(ctx, filter.Where("test_case_id", filter.Eq, id).OrderBy("-version"))
+	if err != nil {
+		return s.ReplyStoreError(err, resource.TestCaseVersion)
+	}
+
+	out.VersionDetails = make([]*api.TestCaseVersion, 0, len(summaries))
+	for _, summary := range summaries {
+		if summary == nil {
+			continue
+		}
+		// Skip the latest version; it is already shown in the parent table row.
+		if testcase.Latest != nil && summary.ID.Equals(testcase.Latest.ID) {
+			continue
+		}
+
+		var full *models.TestCaseVersion
+		if full, err = s.store.RetrieveTestCaseVersion(ctx, summary.ID); err != nil {
+			return s.ReplyStoreError(err, resource.TestCaseVersion)
+		}
+		out.VersionDetails = append(out.VersionDetails, api.NewTestCaseVersion(full))
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: testcaseVersionsListTemplate,
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
 }
 
 // Retrieves the test case version by testcase ID and version number. Can alternatively

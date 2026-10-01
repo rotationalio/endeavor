@@ -1,0 +1,50 @@
+{{ with .TestCaseDetail }}
+{{ $title := .Title }}
+{{ $description := .Description }}
+{{ if .VersionDetails }}
+{{ range .VersionDetails }}
+<tr class="tc-versions-row">
+  <td>
+    {{ $title }} <span class="text-muted">v{{ add .Version 1 }}</span>
+  </td>
+  <td>{{ if $description }}{{ $description }}{{ else }}&mdash;{{ end }}</td>
+  <td>
+    {{ $ctx := .ContextString }}
+    {{ if $ctx }}
+    {{ if gt (len $ctx) 120 }}
+    <div class="truncate-text" data-truncate-text>
+      <span class="truncate-text-preview text-break">{{ truncate $ctx 120 }}</span>
+      <span class="truncate-text-full d-none text-break">{{ $ctx }}</span>
+      <button type="button"
+              class="btn btn-link btn-sm p-0 truncate-text-toggle"
+              aria-expanded="false">
+        Show more
+      </button>
+    </div>
+    {{ else }}
+    <span class="text-break">{{ $ctx }}</span>
+    {{ end }}
+    {{ else }}
+    &mdash;
+    {{ end }}
+  </td>
+  <td>
+    {{ if not .Created.IsZero }}
+    <time datetime="{{ .Created.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Created.Format "January 02, 2006 15:04" }}</time>
+    {{ else }}
+    &mdash;
+    {{ end }}
+  </td>
+  <td></td>
+</tr>
+{{ end }}
+{{ else }}
+<tr class="tc-versions-row tc-versions-empty">
+  <td><span class="text-muted">No older versions.</span></td>
+  <td></td>
+  <td></td>
+  <td></td>
+  <td></td>
+</tr>
+{{ end }}
+{{ end }}

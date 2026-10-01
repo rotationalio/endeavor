@@ -592,6 +592,7 @@ func (s *Server) setupRoutes() (err error) {
 			testcases.POST("/download", Handler("api.v2.downloadTestCases", s.DownloadTestCases))
 			testcases.POST("/upload", Handler("api.v2.uploadTestCases", s.UploadTestCases))
 
+			testcases.GET("/:id/versions", Handler("api.v2.listTestCaseVersions", s.ListTestCaseVersions))
 			testcases.GET("/:id/versions/:version", Handler("api.v2.retrieveTestCaseVersion", s.RetrieveTestCaseVersion(testcaseVersionDetailTemplate)))
 			testcases.GET("/:id/versions/:version/edit", Handler("api.v2.editTestCaseVersionForm", s.RetrieveTestCaseVersion(testcaseVersionEditTemplate)))
 			testcases.POST("/:id/versions/:version/render", Handler("api.v2.promptRenderTestCaseVersion", s.PromptRenderTestCaseVersion))

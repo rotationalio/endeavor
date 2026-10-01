@@ -16,13 +16,39 @@
           <th scope="col">Name</th>
           <th scope="col">Description</th>
           <th scope="col">Input Context</th>
+          <th scope="col">Created</th>
           <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
         {{ range .TestCases }}
+        {{ $hasOlderVersions := false }}
+        {{ if and .Latest (gt .Latest.Version 0) }}{{ $hasOlderVersions = true }}{{ end }}
         <tr>
-          <td>{{ .Title }}</td>
+          <td>
+            <div>
+              {{ .Title }}{{ if .Latest }} <span class="text-muted">v{{ add .Latest.Version 1 }}</span>{{ end }}
+            </div>
+            {{ if $hasOlderVersions }}
+            <button type="button"
+              class="btn btn-link btn-sm text-decoration-none text-nowrap px-0 mt-1 tc-versions-toggle"
+              data-tc-versions-toggle
+              data-testcase-id="{{ .ID }}"
+              aria-expanded="false"
+              aria-controls="tc-versions-{{ .ID }}"
+              hx-get="/v2/testcases/{{ .ID }}/versions"
+              hx-target="#tc-versions-{{ .ID }}"
+              hx-trigger="click once"
+              hx-swap="innerHTML">
+              <i class="fas fa-chevron-right tc-versions-chevron" aria-hidden="true"></i>
+              <span class="tc-versions-label">View All Versions</span>
+            </button>
+            {{/* Staging tbody keeps <tr> fragments valid until DataTables attaches them as child rows. */}}
+            <table hidden class="tc-versions-staging" aria-hidden="true">
+              <tbody id="tc-versions-{{ .ID }}"></tbody>
+            </table>
+            {{ end }}
+          </td>
           <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
           <td>
             <div hx-get="/v2/testcases/{{ .ID }}/versions/latest"
@@ -30,6 +56,13 @@
                  hx-swap="innerHTML">
               <span class="text-muted">&mdash;</span>
             </div>
+          </td>
+          <td>
+            {{ if and .Latest (not .Latest.Created.IsZero) }}
+            <time datetime="{{ .Latest.Created.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Latest.Created.Format "January 02, 2006 15:04" }}</time>
+            {{ else }}
+            &mdash;
+            {{ end }}
           </td>
           <td>
             <div class="card-actions">

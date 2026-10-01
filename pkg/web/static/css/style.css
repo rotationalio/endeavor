@@ -570,3 +570,24 @@ textarea {
         content: "\f252"; /* fa-hourglass-half */
     }
 }
+
+/* Test case version history: DataTables column-aligned child rows */
+.tc-versions-toggle.is-expanded .tc-versions-chevron {
+    transform: rotate(90deg);
+}
+
+.tc-versions-chevron {
+    display: inline-block;
+    transition: transform 0.15s ease;
+}
+
+#testCases-table > tbody > tr.tc-versions-row > td {
+    color: var(--bs-secondary-color, #6c757d);
+    background-color: var(--bs-tertiary-bg, #f8f9fa);
+    vertical-align: middle;
+}
+
+#testCases-table > tbody > tr.tc-versions-row > td:first-child {
+    padding-left: 1.25rem;
+    border-left: 3px solid var(--bs-border-color, #dee2e6);
+}
