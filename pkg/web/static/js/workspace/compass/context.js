@@ -81,11 +81,6 @@ async function loadTransformersModel() {
 }
 
 async function recordAndTranscribeAudio() {
-  // Lazily load the Transformers.js model.
-  if (!transformersModel) {
-    await loadTransformersModel();
-  }
-
   // Prompt user for permission to use microphone.
   stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 
@@ -151,4 +146,9 @@ async function stopRecording() {
       transcript.value += `[Error: ${err.message}] `;
     }
   }
+}
+
+// Lazily load the Transformers.js model.
+if (!transformersModel) {
+  await loadTransformersModel();
 }

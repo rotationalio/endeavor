@@ -34,7 +34,7 @@
             <!-- Last Modified -->
             <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
               data-bs-original-title="Last Updated"></i>
-            <span>{{ moment .Modified }}</span>
+            {{ template "humanized_timestamp" .Modified }}
           </div>
         </div>
       </div>

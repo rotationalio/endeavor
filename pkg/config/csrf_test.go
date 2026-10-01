@@ -1,102 +1,155 @@
 package config_test
 
 import (
-	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"testing"
-	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
+	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
+// Ensures configured trust origins cannot silently broaden beyond exact HTTP(S) browser origins.
 func TestCSRFConfigValidate(t *testing.T) {
-	t.Run("Valid", func(t *testing.T) {
-		tests := []config.CSRFConfig{
-			{
-				Disable: true,
-			},
-			{
-				CookieTTL: 20 * time.Minute,
-				Secret:    "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
-			},
-			{
-				CookieTTL: 30 * time.Minute,
-				Secret:    "",
-			},
-		}
+	require.NoError(t, (config.CSRFConfig{}).Validate())
+	require.NoError(t, (config.CSRFConfig{
+		ExpectedOrigins: []string{"https://app.example.com", "http://localhost:8000"},
+		SafeHTTPMethods: []string{"GET", "HEAD", "OPTIONS"},
+	}).Validate())
 
-		for i, conf := range tests {
-			require.NoError(t, conf.Validate(), "expected csrf config validation to pass on test case %d", i)
-		}
-	})
-
-	t.Run("Invalid", func(t *testing.T) {
-		tests := []struct {
-			conf config.CSRFConfig
-			errs string
-		}{
-			{
-				conf: config.CSRFConfig{
-					CookieTTL: 0,
-					Secret:    "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
-				},
-				errs: "invalid configuration: csrf.cookieTTL is required but not set",
-			},
-			{
-				conf: config.CSRFConfig{
-					CookieTTL: 20 * time.Minute,
-					Secret:    "invalidhexstring",
-				},
-				errs: "invalid configuration: csrf.secret could not parse secret: encoding/hex: invalid byte: U+0069 'i'",
-			},
-			{
-				conf: config.CSRFConfig{
-					CookieTTL: 20 * time.Minute,
-					Secret:    "000102030405060708090a0b0c0d0e0f",
-				},
-				errs: "invalid configuration: csrf.secret must be at least 32 bytes long",
-			},
-		}
-
-		for i, test := range tests {
-			err := test.conf.Validate()
-			require.EqualError(t, err, test.errs, "expected csrf config validation error on test case %d", i)
-		}
-	})
+	for _, origin := range []string{
+		"https://*.example.com",
+		"https://app.example.com/path",
+		"ftp://app.example.com",
+		"https://user@app.example.com",
+	} {
+		require.Error(t, (config.CSRFConfig{ExpectedOrigins: []string{origin}}).Validate(), "origin %q must be rejected", origin)
+	}
+	require.Error(t, (config.CSRFConfig{SafeHTTPMethods: []string{"POST"}}).Validate())
 }
 
-func TestCSRFConfigDefaultsToEnabled(t *testing.T) {
-	require.False(t, (config.CSRFConfig{}).Disable)
+// Confirms an empty configuration keeps Gimlet's safe-method and metadata policy defaults.
+func TestCSRFConfigDefaultsUseGimletPolicy(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := csrfTestRouter(config.CSRFConfig{Namespace: "endeavor"})
+
+	for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodOptions} {
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, httptest.NewRequest(method, "/", nil))
+		require.Equal(t, http.StatusNoContent, recorder.Code, method)
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
+	request.Header.Set(csrf.HeaderSecFetchMode, "navigate")
+	request.Header.Set(csrf.HeaderSecFetchDest, "document")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusNoContent, recorder.Code)
+
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "cross-site")
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusForbidden, recorder.Code)
+	require.Equal(t, csrf.ErrorRequestRejected, recorder.Header().Get("X-Endeavor-CSRF-Error"))
 }
 
-func TestCSRFGetSecret(t *testing.T) {
-	t.Run("WithSecret", func(t *testing.T) {
-		conf := config.CSRFConfig{
-			CookieTTL: 20 * time.Minute,
-			Secret:    "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-		}
-		require.NoError(t, conf.Validate(), "should be able to validate the csrf config with a secret")
-		require.Equal(t, []byte{
-			0, 1, 2, 3, 4, 5, 6, 7,
-			8, 9, 10, 11, 12, 13, 14, 15,
-			16, 17, 18, 19, 20, 21, 22, 23,
-			24, 25, 26, 27, 28, 29, 30, 31,
-		}, conf.GetSecret())
-	})
+// Verifies all exposed policy options are mapped to Gimlet's middleware behavior.
+func TestCSRFConfigOptionsApplyConfiguredPolicy(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	conf := config.CSRFConfig{
+		Namespace:                "endeavor",
+		SafeHTTPMethods:          []string{"GET"},
+		ExpectedOrigins:          []string{"https://app.example.com"},
+		AllowMissingMetadata:     true,
+		AllowUnknownSite:         true,
+		AllowSiteNone:            true,
+		AllowedFetchModes:        []string{"cors"},
+		AllowedFetchDestinations: []string{"empty"},
+		RequireFetchMode:         true,
+		RequireFetchDestination:  true,
+	}
+	router := csrfTestRouter(conf)
 
-	t.Run("WithoutSecret", func(t *testing.T) {
-		conf := config.CSRFConfig{
-			CookieTTL: 20 * time.Minute,
-			Secret:    "",
-		}
-		require.NoError(t, conf.Validate(), "should be able to validate the csrf config without a secret")
+	request := httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "same-site")
+	request.Header.Set(csrf.HeaderOrigin, "https://app.example.com")
+	request.Header.Set(csrf.HeaderSecFetchMode, "cors")
+	request.Header.Set(csrf.HeaderSecFetchDest, "empty")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusNoContent, recorder.Code)
 
-		// Require secret is 65 characters that aren't all zeros
-		secret := conf.GetSecret()
-		require.Len(t, secret, 65)
-		require.NotEqual(t, bytes.Repeat([]byte{0}, 65), secret)
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "same-site")
+	request.Header.Set(csrf.HeaderOrigin, "https://app.example.com")
+	request.Header.Set(csrf.HeaderSecFetchMode, "navigate")
+	request.Header.Set(csrf.HeaderSecFetchDest, "empty")
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusForbidden, recorder.Code)
 
-		// Require generating a new secret doesn't return the original
-		require.NotEqual(t, secret, conf.GetSecret())
-	})
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "none")
+	request.Header.Set(csrf.HeaderSecFetchMode, "cors")
+	request.Header.Set(csrf.HeaderSecFetchDest, "empty")
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusNoContent, recorder.Code)
+
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "future-site")
+	request.Header.Set(csrf.HeaderSecFetchMode, "cors")
+	request.Header.Set(csrf.HeaderSecFetchDest, "empty")
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusNoContent, recorder.Code)
+
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "same-origin")
+	request.Header.Set(csrf.HeaderSecFetchMode, "cors")
+	recorder = httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusForbidden, recorder.Code)
+}
+
+// Confirms Disabled keeps the middleware installed while recording rejected requests and allowing them through.
+func TestCSRFConfigDisabledUsesLogOnlyMode(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := csrfTestRouter(config.CSRFConfig{Disabled: true, Namespace: "endeavor"})
+	request := httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Header.Set(csrf.HeaderSecFetchSite, "cross-site")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	require.Equal(t, http.StatusNoContent, recorder.Code)
+	require.Empty(t, recorder.Header().Get("X-Endeavor-CSRF-Error"))
+}
+
+// Ensures the configured namespace consistently determines the CSRF rejection header.
+func TestCSRFConfigErrorHeader(t *testing.T) {
+	for namespace, expected := range map[string]string{
+		"":                      "X-CSRF-Error",
+		"endeavor":              "X-Endeavor-CSRF-Error",
+		" Quarterdeck.Service ": "X-Quarterdeck_service-CSRF-Error",
+	} {
+		require.Equal(t, expected, (config.CSRFConfig{Namespace: namespace}).ErrorHeader())
+	}
+}
+
+// Builds a minimal router so policy option tests exercise the same middleware configuration used by the server.
+func csrfTestRouter(conf config.CSRFConfig) *gin.Engine {
+	router := gin.New()
+	router.Use(csrf.Middleware(conf.Options()...))
+	router.Any("/", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	return router
+}
+
+// Ensures cross-origin browser clients can inspect the configured CSRF rejection header.
+func TestCSRFCORSExposesConfiguredErrorHeader(t *testing.T) {
+	conf := config.Config{CSRF: config.CSRFConfig{Namespace: "endeavor"}}
+	corsConfig := conf.CORS()
+	require.Contains(t, corsConfig.ExposeHeaders, "X-Endeavor-CSRF-Error")
 }

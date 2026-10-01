@@ -239,6 +239,7 @@ type Store struct {
 	OnListMedia            func(filter.ListFilter) (tidal.Cursor[*models.Media], error)
 	OnCreateMedia          func(*models.Media) (sql.Result, error)
 	OnRetrieveMedia        func(ulid.ULID) (*models.Media, error)
+	OnRetrieveMediaByURI   func(string) (*models.Media, error)
 	OnCountMediaByChecksum func([]byte) (int64, error)
 	OnUpdateMedia          func(*models.Media) error
 	OnDeleteMedia          func(ulid.ULID) (sql.Result, error)
@@ -370,6 +371,7 @@ type Store struct {
 	OnUpdateTestCase                func(*models.TestCase) error
 	OnDeleteTestCase                func(ulid.ULID) (sql.Result, error)
 	OnCreateCompassTestCase         func(ulid.ULID, *models.TestCase, *models.TestCaseVersion) error
+	OnPopulateTestCaseVersions      func([]*models.TestCase) error
 
 	// TestCaseVersionStore callbacks
 	OnListTestCaseVersions    func(filter.ListFilter) (tidal.Cursor[*models.TestCaseVersion], error)

@@ -103,14 +103,12 @@ func Unmarked() config.Config {
 			URL:   "/static",
 		},
 		Auth: config.AuthConfig{
-			QuarterdeckURL: "http://localhost:8888",
-			Audience:       authtest.Audience,
+			QuarterdeckURL:           "http://localhost:8888",
+			QuarterdeckCSRFNamespace: "quarterdeck",
+			Audience:                 authtest.Audience,
 		},
 		CSRF: config.CSRFConfig{
-			Disable:   false,
 			Namespace: "endeavor",
-			CookieTTL: 15 * time.Minute,
-			Secret:    "",
 		},
 		Secure: secure.Config{
 			ContentTypeNosniff:      false,

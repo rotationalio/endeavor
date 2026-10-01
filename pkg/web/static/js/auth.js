@@ -1,12 +1,32 @@
-import { installCSRF } from "./security/csrf.js";
-
-installCSRF();
-
 // Initialize and set Notyf config to display toast notifications.
 const notyf = new Notyf({
   duration: 5000,
   ripple: false,
 });
+
+const csrfErrorHeaders = [
+  document.querySelector('meta[name="endeavor-csrf-error-header"]')?.content,
+  document.querySelector('meta[name="quarterdeck-csrf-error-header"]')?.content,
+].filter(Boolean);
+
+// Shows a CSRF-specific toast only when the response carries a configured rejection header.
+function showCSRFErrorToast(xhr) {
+  if (xhr?.status !== 403) {
+    return false;
+  }
+
+  const rejected = csrfErrorHeaders.some(
+    (header) => xhr.getResponseHeader(header) === "csrf_request_rejected",
+  );
+  if (!rejected) {
+    return false;
+  }
+
+  notyf.error(
+    "Request blocked by CSRF protection. Please fully reload the page. Contact support if it still fails.",
+  );
+  return true;
+}
 
 // Handle errors when we cannot connect to Quarterdeck or the backend.
 document.body.addEventListener("htmx:sendError", (e) => {
@@ -23,9 +43,13 @@ document.body.addEventListener("htmx:sendError", (e) => {
   `;
 });
 
-// Ensure that all 500 errors redirect to the error page; otherwise display a toast
-// notification with the error message.
+// Handles configured CSRF rejections first, then preserves the existing authentication error behavior.
 document.body.addEventListener("htmx:responseError", (e) => {
+  if (showCSRFErrorToast(e.detail.xhr)) {
+    e.preventDefault();
+    return;
+  }
+
   switch (e.detail.xhr.status) {
     case 500:
       window.location.href = "/error";

@@ -179,6 +179,16 @@ $ docker compose exec quarterdeck \
 
 This command will prompt you to type in your password and confirm it; at which point you should be able to login to Endeavor when you open the UI in a browser!
 
+#### Browser CSRF protection
+
+Endeavor applies Gimlet's Fetch Metadata CSRF middleware globally to application routes. `GET`, `HEAD`, and `OPTIONS` bypass checks; same-origin mutations pass; same-site mutations require an exact trusted `Origin`. Missing or unrecognized metadata requires a trusted `Origin` or `Referer`. Cross-site and `Sec-Fetch-Site: none` mutations are rejected by default. Fetch mode and destination are unrestricted and optional unless explicitly configured.
+
+When `Sec-Fetch-Site`, `Origin`, and `Referer` are all absent, a verified bearer token may pass Gimlet's fallback; bearer credentials never override explicit cross-site or `none` metadata, or an untrusted origin. Merely supplying an `Authorization` header is not sufficient. Cookie authentication and cookie-based refresh remain protected, and route authentication and authorization still run normally. Setting `ENDEAVOR_CSRF_DISABLED=true` keeps the middleware active in log-only mode so would-be rejections are logged without blocking requests.
+
+Configure `ENDEAVOR_CSRF_EXPECTED_ORIGINS` with comma-separated, exact browser-facing HTTP(S) origins, for example `https://app.example.com,https://auth.example.com`. Do not use wildcard domains or URL paths. CSRF trust is separate from `ENDEAVOR_ALLOW_ORIGINS` (CORS); cross-origin clients may need both configured. The error response header defaults to `X-Endeavor-CSRF-Error` and follows `ENDEAVOR_CSRF_NAMESPACE`. Endeavor's UI separately uses `ENDEAVOR_AUTH_QUARTERDECK_CSRF_NAMESPACE` (default `quarterdeck`) to derive the header expected from Quarterdeck, so the two services may use different namespaces.
+
+The remaining policy settings map to Gimlet options: `ENDEAVOR_CSRF_SAFE_HTTP_METHODS`, `ENDEAVOR_CSRF_ALLOW_MISSING_METADATA`, `ENDEAVOR_CSRF_ALLOW_UNKNOWN_SITE`, `ENDEAVOR_CSRF_ALLOW_SITE_NONE`, `ENDEAVOR_CSRF_ALLOWED_FETCH_MODES`, `ENDEAVOR_CSRF_ALLOWED_FETCH_DESTINATIONS`, `ENDEAVOR_CSRF_REQUIRE_FETCH_MODE`, and `ENDEAVOR_CSRF_REQUIRE_FETCH_DESTINATION`. Compatibility relaxations and fetch-mode/destination restrictions are off by default.
+
 ### Integration tests
 
 `conftest.LoadEnv` applies a small **allowlist** from your `.env`: `POSTGRES_DATABASE_URL` (Postgres test DSN on port `6543`), `ENDEAVOR_OPENROUTER_API_KEY`, and `ENDEAVOR_OPENROUTER_ENDPOINT_URL`. It does **not** load `ENDEAVOR_DATABASE_URL`, blobs paths, or other app runtime config.

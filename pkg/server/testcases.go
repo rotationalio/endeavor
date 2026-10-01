@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -158,53 +157,75 @@ func (s *Server) ListTaskTestCasesOptions(ctx context.Context, c *gin.Context) (
 // SelectTaskTestCases returns the test case list HTML used by the task test case select modal.
 func (s *Server) SelectTaskTestCases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err           error
-		contextType   media.Type
-		inputModality modality.Modality
-		out           *api.TestCaseList
+		err                 error
+		in                  *api.TestCaseListQuery
+		testcases           []*models.TestCase
+		experimentTestCases []*models.ExperimentTestCase
+		experimentID        ulid.ULID
+		out                 *api.TestCaseList
 	)
 
-	if contextString := c.Query("context_type"); contextString != "" {
-		if contextType, err = media.ParseMimeType(contextString); err != nil {
-			return api.Error(http.StatusBadRequest, err, "could not parse context type")
+	in = &api.TestCaseListQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case list query")
+	}
+	in.Task = c.Param("id")
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate test case list query")
+	}
+
+	taskParam, ok := in.TaskParam("task_")
+	if !ok {
+		return api.Error(http.StatusBadRequest, nil, "task id is required")
+	}
+
+	experiment := c.Query("experiment")
+	if experiment != "" {
+		if experimentID, err = ulid.Parse(experiment); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse experiment ID")
 		}
 	}
 
-	if modalityString := c.Query("input_modality"); modalityString != "" {
-		if inputModality, err = modality.Parse(modalityString); err != nil {
-			return api.Error(http.StatusBadRequest, err, "could not parse input modality")
+	query := in.Filter(DefaultListOrder)
+	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		var cursor tidal.Cursor[*models.TestCase]
+		if cursor, err = tx.ListTestCasesForTask(taskParam, query, in.ContextType, in.InputModality); err != nil {
+			return err
 		}
-	}
-	fn := func(in *api.TestCaseListQuery) *api.TestCaseListQuery {
-		in.Task = c.Param("id")
-		in.ContextType = contextType
-		in.InputModality = inputModality
-		return in
+		defer cursor.CloseRows()
+
+		if testcases, err = cursor.List(); err != nil {
+			return err
+		}
+
+		for _, testCase := range testcases {
+			if testCase.Latest, err = tx.RetrieveLatestTestCaseVersion(testCase.ID); err != nil {
+				return err
+			}
+		}
+
+		if err = tx.PopulateTestCaseVersions(testcases); err != nil {
+			return err
+		}
+
+		if experiment != "" {
+			if experimentTestCases, err = tx.MaterializeExperimentTestCases(filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return s.ReplyStoreError(err, resource.TestCase)
 	}
 
-	if out, herr = s.listTestCases(ctx, c, fn); herr != nil {
-		return herr
-	}
-
-	// Populate each test case with its version history.
-	if herr = s.populateTestCaseVersions(ctx, out); herr != nil {
-		return herr
-	}
+	out = api.NewTestCaseList(testcases, &in.PageQuery)
+	attachTestCaseVersionDetails(out, testcases)
 
 	data := scene.New(c).WithAPIData(out)
 
 	// Mark which versions are already on the experiment.
-	if experiment := c.Query("experiment"); experiment != "" {
-		var experimentID ulid.ULID
-		if experimentID, err = ulid.Parse(experiment); err != nil {
-			return api.Error(http.StatusBadRequest, err, "could not parse experiment ID")
-		}
-
-		var experimentTestCases []*models.ExperimentTestCase
-		if experimentTestCases, err = s.store.ListExperimentTestCases(ctx, filter.Where("experiment_id", filter.Eq, experimentID)); err != nil {
-			return s.ReplyStoreError(err, resource.TestCase)
-		}
-
+	if experiment != "" {
 		if len(experimentTestCases) == 0 {
 			data["DefaultSelectAll"] = true
 			markLatestTestCaseVersionsSelected(out)
@@ -254,36 +275,24 @@ func (s *Server) ensureLatestTestCaseVersions(ctx context.Context, out *api.Test
 	return nil
 }
 
-// populateTestCaseVersions attaches complete version records to each test case,
-// newest first by created time.
-func (s *Server) populateTestCaseVersions(ctx context.Context, out *api.TestCaseList) *errors.HTTPError {
+// attachTestCaseVersionDetails copies full model versions onto the API list for HTMX select UI.
+func attachTestCaseVersionDetails(out *api.TestCaseList, testcases []*models.TestCase) {
 	if out == nil {
-		return nil
+		return
 	}
-
-	for _, tc := range out.TestCases {
-		if tc == nil {
+	for i, tc := range out.TestCases {
+		if tc == nil || i >= len(testcases) || testcases[i] == nil {
 			continue
 		}
-
-		summaries, err := s.store.ListTestCaseVersions(ctx, filter.Where("test_case_id", filter.Eq, tc.ID).OrderBy("-created"))
-		if err != nil {
-			return s.ReplyStoreError(err, resource.TestCaseVersion)
-		}
-
-		tc.VersionDetails = make([]*api.TestCaseVersion, 0, len(summaries))
-		for _, summary := range summaries {
-			if summary == nil {
+		versions := testcases[i].Versions
+		tc.VersionDetails = make([]*api.TestCaseVersion, 0, len(versions))
+		for _, version := range versions {
+			if version == nil {
 				continue
 			}
-			var full *models.TestCaseVersion
-			if full, err = s.store.RetrieveTestCaseVersion(ctx, summary.ID); err != nil {
-				return s.ReplyStoreError(err, resource.TestCaseVersion)
-			}
-			tc.VersionDetails = append(tc.VersionDetails, api.NewTestCaseVersion(full))
+			tc.VersionDetails = append(tc.VersionDetails, api.NewTestCaseVersion(version))
 		}
 	}
-	return nil
 }
 
 func markLatestTestCaseVersionsSelected(out *api.TestCaseList) {

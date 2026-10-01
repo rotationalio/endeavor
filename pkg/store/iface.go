@@ -322,6 +322,7 @@ type MediaStore interface {
 	ListMedia(filter.ListFilter) (tidal.Cursor[*models.Media], error)
 	CreateMedia(*models.Media) (sql.Result, error)
 	RetrieveMedia(ulid.ULID) (*models.Media, error)
+	RetrieveMediaByURI(uri string) (*models.Media, error)
 	CountMediaByChecksum([]byte) (int64, error)
 	UpdateMedia(*models.Media) error
 	DeleteMedia(ulid.ULID) (sql.Result, error)
@@ -489,6 +490,7 @@ type TestCaseStore interface {
 	UpdateTestCase(*models.TestCase) error
 	DeleteTestCase(ulid.ULID) (sql.Result, error)
 	CreateCompassTestCase(taskID ulid.ULID, testCase *models.TestCase, testCaseVersion *models.TestCaseVersion) error
+	PopulateTestCaseVersions(testCases []*models.TestCase) error
 }
 
 type TestCaseVersionStore interface {

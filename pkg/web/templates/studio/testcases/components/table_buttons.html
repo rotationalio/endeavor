@@ -5,7 +5,7 @@
     <span>Test Case</span>
   </button>
   {{ if and .ShowDownload .ExportName .ExportValue }}
-  <form method="post" action="/v2/testcases/download" target="_blank">
+  <form hx-post="/v2/testcases/download" hx-swap="none" data-file-download>
     <input type="hidden" name="{{ .ExportName }}" value="{{ .ExportValue }}">
     <button type="submit" class="btn btn-secondary mb-0">
       <i class="fas fa-fw fa-file-export"></i>

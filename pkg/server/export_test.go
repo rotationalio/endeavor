@@ -18,7 +18,6 @@ import (
 	serverhorizon "go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/gimlet/csrf"
 )
 
 //=============================================================================
@@ -59,31 +58,11 @@ func (s *Server) HTTPHandler() http.Handler {
 	return s.router
 }
 
-// AddCSRFForTest adds a valid CSRF reference cookie and header to req.
-func (s *Server) AddCSRFForTest(req *http.Request) error {
-	token, err := s.csrf.GenerateCSRFToken()
-	if err != nil {
-		return err
-	}
-
-	names := csrf.Namespace{
-		Cookie:          csrf.Cookie,
-		ReferenceCookie: csrf.ReferenceCookie,
-		Header:          csrf.Header,
-	}
-	if namespacer, ok := s.csrf.(csrf.Namespacer); ok {
-		names = namespacer.Namespace()
-	}
-	req.AddCookie(&http.Cookie{Name: names.ReferenceCookie, Value: token})
-	req.Header.Set(names.Header, token)
-	return nil
-}
-
 // NewHorizonRouteTestServer creates a minimal server for route registration tests.
 func NewHorizonRouteTestServer() *Server {
 	return &Server{
-		router:       gin.New(),
-		authHandlers: []gin.HandlerFunc{func(c *gin.Context) { c.Next() }},
+		router:      gin.New(),
+		authHandler: func(c *gin.Context) { c.Next() },
 	}
 }
 

@@ -27,9 +27,19 @@
             </div>
           </div>
           <div class="mb-4">
-            <label for="kpis">Success Criteria</label>
-            <textarea class="form-control" id="kpis" name="bao.kpis[0].criteria" rows="4"
-            placeholder="How will you measure success? (e.g. Reduce time by 50%, increase accuracy by 25%, save 10 hours/week, improve customer satisfaction by 2 points)"></textarea>
+            <label class="form-label" for="criteria-0">Success Criteria</label>
+            <div id="criteria-container">
+              <div class="input-group mb-3 criteria-row">
+                <input type="text" class="form-control" id="criteria-0" name="bao.kpis[0].criteria"
+                  placeholder="How will you measure success? (e.g. Reduce time by 50%)">
+              </div>
+            </div>
+            <div class="d-flex justify-content-end">
+              <button type="button" class="btn btn-secondary btn-sm" id="criteria-add">
+                <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
+                Add criteria
+              </button>
+            </div>
           </div>
           <div class="mb-4">
             <label for="end_users">Target End Users</label>

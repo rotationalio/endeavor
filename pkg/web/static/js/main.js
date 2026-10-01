@@ -14,7 +14,6 @@ import {
   initializeProviderEvents,
 } from "./events/workspace/providers.js";
 import { bindTruncateToggles } from "./utils/text.js";
-import { installCSRF } from "./security/csrf.js";
 
 // Initialize and set Notyf config to display toast notifications.
 const notyf = new Notyf({
@@ -22,14 +21,73 @@ const notyf = new Notyf({
   ripple: false,
 });
 
-// Install before the shared HTMX error handler so recovered requests do not
-// also produce the generic error notification.
-installCSRF();
+const csrfErrorHeaders = [
+  document.querySelector('meta[name="endeavor-csrf-error-header"]')?.content,
+  document.querySelector('meta[name="quarterdeck-csrf-error-header"]')?.content,
+].filter(Boolean);
 
-// Ensure that all 500 errors redirect to the error page; otherwise display a toast
-// notification with the error message.
+// Shows a CSRF-specific toast only when the response carries a configured rejection header.
+function showCSRFErrorToast(xhr) {
+  if (xhr?.status !== 403) {
+    return false;
+  }
+
+  const rejected = csrfErrorHeaders.some(
+    (header) => xhr.getResponseHeader(header) === "csrf_request_rejected",
+  );
+  if (!rejected) {
+    return false;
+  }
+
+  notyf.error(
+    "Request blocked by CSRF protection. Please fully reload the page. Contact support if it still fails.",
+  );
+  return true;
+}
+
+// Prepares marked HTMX requests to receive binary download responses.
+function configureFileDownload(event) {
+  if (event.detail.elt?.hasAttribute("data-file-download")) {
+    event.detail.xhr.responseType = "blob";
+  }
+}
+
+// Converts marked binary HTMX responses into browser downloads instead of page swaps.
+function handleFileDownloadSwap(event) {
+  if (!event.detail.elt?.hasAttribute("data-file-download")) {
+    return;
+  }
+
+  const response = event.detail.xhr;
+  if (!(response?.response instanceof Blob)) {
+    return;
+  }
+
+  const filename =
+    response
+      .getResponseHeader("Content-Disposition")
+      ?.split("filename=")[1]
+      ?.replaceAll('"', "")
+      .trim() || "download";
+  const download = document.createElement("a");
+  download.href = URL.createObjectURL(response.response);
+  download.download = filename;
+  download.click();
+  URL.revokeObjectURL(download.href);
+  event.preventDefault();
+}
+
+document.body.addEventListener("htmx:beforeRequest", configureFileDownload);
+document.body.addEventListener("htmx:beforeSwap", handleFileDownloadSwap);
+
+// Handles configured CSRF rejections first, then preserves the existing route and API error behavior.
 document.body.addEventListener("htmx:responseError", (e) => {
   if (e.defaultPrevented) {
+    return;
+  }
+
+  if (showCSRFErrorToast(e.detail.xhr)) {
+    e.preventDefault();
     return;
   }
 
@@ -106,6 +164,23 @@ document.body.addEventListener("htmx:responseError", (e) => {
       }
   }
 });
+
+htmx.onLoad(() => {
+  localizeTimestamps();
+});
+
+// Localize timestamps to the user's locale.
+function localizeTimestamps() {
+  const timestamps = document.querySelectorAll("time[data-local]");
+  timestamps.forEach((timestamp) => {
+    const datetime = new Date(timestamp.getAttribute("datetime"));
+    timestamp.textContent = datetime.toLocaleString(undefined, {
+      localeMatcher: "best fit",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  });
+}
 
 // Listen for a successful post, put, or delete request and display a toast notification.
 document.body.addEventListener("htmx:afterRequest", (e) => {
@@ -216,33 +291,14 @@ export function enableSelect2Validation(formSelector) {
   });
 }
 
-export function getCookie(name) {
-  const nameEQ = name + "=";
-  const cookies = document.cookie.split(";");
-
-  for (let cookie of cookies) {
-    // Remove leading whitespace
-    while (cookie.charAt(0) === " ") {
-      cookie = cookie.substring(1);
-    }
-
-    // If cookie starts with the desired name, return its value, less the name part
-    if (cookie.indexOf(nameEQ) === 0) {
-      return cookie.substring(nameEQ.length, cookie.length);
-    }
-  }
-
-  // Cookie not found
-  return null;
-}
-
 // Reset a modal form if a user clicks the close button.
 $(document).on("hidden.bs.modal", ".modal", function () {
   const $form = $(this).find("form");
 
-  const mediaText = document.querySelectorAll(".media-dropzone-text")
+  const mediaText = document.querySelectorAll(".media-dropzone-text");
   for (const text of mediaText) {
-    text.textContent = "Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio (.mp3, .wav), Document (.md, .pdf, .txt)";
+    text.textContent =
+      "Supported file types: Image (.gif, .jpg, .jpeg, .png, .tiff), Audio (.mp3, .wav), Document (.md, .pdf, .txt)";
   }
 
   if ($form.length > 0) {

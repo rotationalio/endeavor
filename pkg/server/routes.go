@@ -48,7 +48,7 @@ import (
 	"go.rtnl.ai/x/rlog"
 )
 
-// Sets up the server's middleware and routes.
+// setupRoutes installs application-wide middleware, including CSRF checks before route authentication, and registers routes.
 func (s *Server) setupRoutes() (err error) {
 	// Setup HTML template renderer.
 	// NOTE: this mut be run before any routes are created to support cached static
@@ -88,6 +88,9 @@ func (s *Server) setupRoutes() (err error) {
 		// CORS configuration allows the front-end to make cross-origin requests
 		cors.New(s.conf.CORS()),
 
+		// CSRF runs globally before route authentication so verified bearers can bypass policy checks.
+		csrfProtection(s.conf.CSRF, s.auth),
+
 		// Session middleware keeps track of application state in cookies
 		scene.Middleware(s.conf.CookieDomain()),
 	}
@@ -104,17 +107,10 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// Instantiate authentication middleware. CSRF protection is applied only
-	// after authentication. The bootstrap middleware issues tokens when the
-	// browser has none; Gimlet skips validation for safe methods.
-	var authenticate gin.HandlerFunc
-	if authenticate, err = auth.Authenticate(s.auth); err != nil {
+	// Instantiate route authentication; the global CSRF middleware has already
+	// checked request metadata or verified an explicitly supplied bearer token.
+	if s.authHandler, err = auth.Authenticate(s.auth); err != nil {
 		return err
-	}
-	s.authHandlers = append(s.authHandlers, authenticate)
-	if !s.conf.CSRF.Disable {
-		s.authHandlers = append(s.authHandlers, s.csrfBootstrap())
-		s.authHandlers = append(s.authHandlers, csrfProtection(s.csrf))
 	}
 
 	// NotFound and NotAllowed routes
@@ -125,9 +121,6 @@ func (s *Server) setupRoutes() (err error) {
 	s.router.GET("/not-found", s.NotFound)
 	s.router.GET("/not-allowed", s.NotAllowed)
 	s.router.GET("/error", s.InternalError)
-	if !s.conf.CSRF.Disable {
-		s.router.GET("/csrf", s.CSRFToken)
-	}
 
 	// Static Files (if enabled)
 	if s.conf.Static.Serve {
@@ -149,7 +142,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Web UI routes (authenticated)
-	ui := s.router.Group("", s.authHandlers...)
+	ui := s.router.Group("", s.authHandler)
 	{
 		ui.GET("/", s.Dashboard)
 		ui.GET("/team", s.TeamPage)
@@ -271,7 +264,7 @@ func (s *Server) setupRoutes() (err error) {
 	}
 
 	// Authenticated APIv2 Routes.
-	v2a := s.router.Group("/v2", s.authHandlers...)
+	v2a := s.router.Group("/v2", s.authHandler)
 	{
 		// TODO: update backup/restore system
 		// v2a.GET("/backup", s.FIXME)
@@ -633,18 +626,7 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// TODO: remove this once we no longer need v1
-	// Keep a compact compatibility response for stale v1 clients and templates.
-	s.router.Any("/v1", s.disabledV1Handler)
-	s.router.Any("/v1/*path", s.disabledV1Handler)
-
 	return nil
-}
-
-// TODO: remove this once we no longer need v1
-// Disables v1 API routes via returning a 503 Service Unavailable error.
-func (s *Server) disabledV1Handler(c *gin.Context) {
-	c.JSON(http.StatusServiceUnavailable, api.Reply{Success: false, Error: "v1 API is disabled"})
 }
 
 // ############################################################################
@@ -668,7 +650,7 @@ func addNoCacheHeaders() gin.HandlerFunc {
 func (s *Server) registerHorizonRoutes() (err error) {
 	// Always register the routes so the default release executor is available
 	// even when the horizon loader is disabled.
-	horizonAPI := s.router.Group("/api", s.authHandlers...)
+	horizonAPI := s.router.Group("/api", s.authHandler)
 	{
 		// Use the body to load context.
 		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)

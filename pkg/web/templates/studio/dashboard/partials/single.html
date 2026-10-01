@@ -24,12 +24,12 @@
       <div class="d-flex align-items-center gap-1 text-muted">
         <i class="align-middle far fa-fw fa-calendar" data-bs-toggle="tooltip" data-bs-placement="top"
           data-bs-original-title="Created Date"></i>
-        <span>{{ .Created.Local.Format "Jan 02, 2006 15:04" }}</span>
+        {{ template "timestamp" .Created }}
       </div>
       <div class="d-flex align-items-center gap-1 text-muted mt-2">
         <i class="align-middle far fa-fw fa-clock" data-bs-toggle="tooltip" data-bs-placement="top"
           data-bs-original-title="Last Updated"></i>
-        <span>{{ moment .Modified.Local }}</span>
+        {{ template "humanized_timestamp" .Modified }}
       </div>
     </div>
   </div>
@@ -75,13 +75,38 @@
                     <div class="d-flex align-items-start">
                       <div class="flex-grow-1">
                         <h3 class="card-title">Success Criteria</h3>
-                        {{ range .DecodeKPIs }}
-                        {{ if and .Criteria (ne .Criteria "") }}
-                        <p class="mb-0">{{ .Criteria }}</p>
+                        {{ $kpis := .DecodeKPIs }}
+                        {{ if eq (len $kpis) 0 }}
+                          <span class="badge badge-subtle-info fw-bold">Add Success Criteria</span>
+                        {{ else if gt (len $kpis) 3 }}
+                          <div data-truncate-text>
+                            <ul class="truncate-text-preview mb-0 ps-3">
+                              {{ range $index, $kpi := $kpis }}
+                                {{ if lt $index 3 }}
+                                  {{ if and $kpi.Criteria (ne $kpi.Criteria "") }}
+                                    <li class="mb-3 text-wrap">{{ $kpi.Criteria }}</li>
+                                  {{ end }}
+                                {{ end }}
+                              {{ end }}
+                            </ul>
+                            <ul class="truncate-text-full d-none mb-0 ps-3">
+                              {{ range $kpi := $kpis }}
+                                {{ if and $kpi.Criteria (ne $kpi.Criteria "") }}
+                                  <li class="mb-3 text-wrap">{{ $kpi.Criteria }}</li>
+                                {{ end }}
+                              {{ end }}
+                            </ul>
+                            <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle"
+                              aria-expanded="false">Show more</button>
+                          </div>
                         {{ else }}
-                        <p class="text-muted mb-0">Add success criteria that will be used to evaluate the agent.
-                        </p>
-                        {{ end }}
+                          <ul class="mb-0 ps-3">
+                            {{ range $kpi := $kpis }}
+                              {{ if and $kpi.Criteria (ne $kpi.Criteria "") }}
+                                <li class="mb-3 text-wrap">{{ $kpi.Criteria }}</li>
+                              {{ end }}
+                            {{ end }}
+                          </ul>
                         {{ end }}
                       </div>
                       <div class="d-inline-block ms-3">

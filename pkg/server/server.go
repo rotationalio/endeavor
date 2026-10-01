@@ -40,7 +40,7 @@ import (
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
-	"go.rtnl.ai/gimlet/csrf"
+
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/rlog"
 )
@@ -58,12 +58,12 @@ var (
 type Server struct {
 	sync.RWMutex
 	probez.Handler
-	auth              *quarterdeck.Quarterdeck
-	authHandlers      []gin.HandlerFunc
-	blobs             blobs.Store
-	compass           compass.Client
-	conf              config.Config
-	csrf              csrf.TokenHandler
+	auth        *quarterdeck.Quarterdeck
+	authHandler gin.HandlerFunc
+	blobs       blobs.Store
+	compass     compass.Client
+	conf        config.Config
+
 	errc              chan error
 	router            *gin.Engine
 	srv               *http.Server
@@ -125,27 +125,6 @@ func New() (s *Server, err error) {
 	// Initialize the claims issuer for JWT tokens.
 	if s.auth, err = quarterdeck.New(s.conf.Auth.ConfigURL(), s.conf.Auth.Audience, s.conf.Auth.Options()...); err != nil {
 		return nil, err
-	}
-
-	// Initialize the signed, namespaced CSRF token handler unless explicitly disabled.
-	if s.conf.CSRF.Disable {
-		rlog.Warn("csrf protection is disabled")
-	} else if isLocalHTTPOrigin(s.conf.Origin) {
-		// TODO: set up HTTPS for local development and remove this HTTP cookie fallback.
-		if s.csrf, err = csrf.NewTokenHandlerWithNamespace(
-			s.conf.CSRF.CookieTTL,
-			"/",
-			[]string{s.conf.CookieDomain()},
-			s.conf.CSRF.GetSecret(),
-			s.conf.CSRF.Namespace,
-		); err != nil {
-			return nil, err
-		}
-	} else if s.csrf, err = csrf.NewSecureTokenHandler(s.conf.CSRF.GetSecret(), s.conf.CSRF.Namespace); err != nil {
-		return nil, err
-	}
-	if signed, ok := s.csrf.(*csrf.SignedCSRFTokens); ok {
-		signed.CookieTTL = s.conf.CSRF.CookieTTL
 	}
 
 	// Initialize the background task queue. Production uses the store connection;

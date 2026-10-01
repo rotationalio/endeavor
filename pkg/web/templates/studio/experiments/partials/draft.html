@@ -329,7 +329,7 @@
         <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
         <!-- TODO: Give user ability to choose renderer -->
         <div>
-          <span id="formSavedIndicator" class="text-muted me-3">Last saved: {{ moment .Modified }}</span>
+          <span id="formSavedIndicator" class="text-muted me-3" role="status">Last saved: {{ template "humanized_timestamp" .Modified }}</span>
           <!-- The container is the target of the out of band swap that refreshes the button as sections are saved. -->
           <span id="runExperimentBtnContainer">
             {{ template "submitButton" dict "ID" .ID "Ready" .IsButtonReady }}

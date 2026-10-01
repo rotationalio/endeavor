@@ -7,8 +7,6 @@ package scene
 
 import (
 	"maps"
-	"net/url"
-	"sync"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg"
@@ -17,9 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
-	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth"
-	"go.rtnl.ai/gimlet/csrf"
 )
 
 var (
@@ -29,82 +25,64 @@ var (
 	revision     = pkg.GitVersion
 	buildDate    = pkg.BuildDate
 
-	// Set quarterdeck-related URLs
-	logoutURL      = "#"
-	quarterdeckURL = ""
-
-	// CSRF namespaces and cookie names (will be set upon scene configuration)
-	csrfNameCache         sync.Map
-	quarterdeckNamespace  = ""
-	quarterdeckCSRFCookie = ""
-	quarterdeckCSRFHeader = ""
-	endeavorNamespace     = ""
-	endeavorCSRFCookie    = ""
-	endeavorCSRFHeader    = ""
+	// Set CSRF response metadata during scene configuration.
+	logoutURL                  = "#"
+	quarterdeckURL             string
+	csrfErrorHeader            = "X-Endeavor-CSRF-Error"
+	quarterdeckCSRFErrorHeader = "X-Quarterdeck-CSRF-Error"
 )
 
 // Keys for default Scene context items
 const (
-	Version               = "Version"
-	ShortVersion          = "ShortVersion"
-	Revision              = "Revision"
-	BuildDate             = "BuildDate"
-	Page                  = "Page"
-	IsAuthenticated       = "IsAuthenticated"
-	User                  = "User"
-	LogoutURL             = "LogoutURL"
-	APIData               = "APIData"
-	SessionData           = "SessionData"
-	Path                  = "Path"
-	UserID                = "UserID"
-	Resource              = "Resource"
-	Name                  = "Name"
-	ResourceURL           = "ResourceURL"
-	References            = "References"
-	QuarterdeckURL        = "QuarterdeckURL"
-	QuarterdeckNamespace  = "QuarterdeckNamespace"
-	QuarterdeckCSRFCookie = "QuarterdeckCSRFCookie"
-	QuarterdeckCSRFHeader = "QuarterdeckCSRFHeader"
-	EndeavorCSRFNamespace = "EndeavorCSRFNamespace"
-	EndeavorCSRFCookie    = "EndeavorCSRFCookie"
-	EndeavorCSRFHeader    = "EndeavorCSRFHeader"
+	Version                    = "Version"
+	ShortVersion               = "ShortVersion"
+	Revision                   = "Revision"
+	BuildDate                  = "BuildDate"
+	Page                       = "Page"
+	IsAuthenticated            = "IsAuthenticated"
+	User                       = "User"
+	LogoutURL                  = "LogoutURL"
+	QuarterdeckURL             = "QuarterdeckURL"
+	APIData                    = "APIData"
+	SessionData                = "SessionData"
+	Path                       = "Path"
+	UserID                     = "UserID"
+	Resource                   = "Resource"
+	Name                       = "Name"
+	ResourceURL                = "ResourceURL"
+	References                 = "References"
+	CSRFErrorHeader            = "CSRFErrorHeader"
+	QuarterdeckCSRFErrorHeader = "QuarterdeckCSRFErrorHeader"
 )
 
 type Scene map[string]any
 
+// New creates a template Scene from shared configuration and, when available, request identity and session data.
 func New(c *gin.Context) Scene {
 	if c == nil {
 		return Scene{
-			Version:               version,
-			ShortVersion:          shortVersion,
-			Revision:              revision,
-			BuildDate:             buildDate,
-			LogoutURL:             logoutURL,
-			QuarterdeckURL:        quarterdeckURL,
-			QuarterdeckNamespace:  quarterdeckNamespace,
-			QuarterdeckCSRFCookie: quarterdeckCSRFCookie,
-			QuarterdeckCSRFHeader: quarterdeckCSRFHeader,
-			EndeavorCSRFNamespace: endeavorNamespace,
-			EndeavorCSRFCookie:    endeavorCSRFCookie,
-			EndeavorCSRFHeader:    endeavorCSRFHeader,
-			SessionData:           &Session{},
+			Version:                    version,
+			ShortVersion:               shortVersion,
+			Revision:                   revision,
+			BuildDate:                  buildDate,
+			LogoutURL:                  logoutURL,
+			QuarterdeckURL:             quarterdeckURL,
+			CSRFErrorHeader:            csrfErrorHeader,
+			QuarterdeckCSRFErrorHeader: quarterdeckCSRFErrorHeader,
+			SessionData:                &Session{},
 		}
 	}
 
 	// Create the basic context
 	context := Scene{
-		Version:               version,
-		ShortVersion:          shortVersion,
-		Revision:              revision,
-		BuildDate:             buildDate,
-		LogoutURL:             logoutURL,
-		QuarterdeckURL:        quarterdeckURL,
-		QuarterdeckNamespace:  quarterdeckNamespace,
-		QuarterdeckCSRFCookie: quarterdeckCSRFCookie,
-		QuarterdeckCSRFHeader: quarterdeckCSRFHeader,
-		EndeavorCSRFNamespace: endeavorNamespace,
-		EndeavorCSRFCookie:    endeavorCSRFCookie,
-		EndeavorCSRFHeader:    endeavorCSRFHeader,
+		Version:                    version,
+		ShortVersion:               shortVersion,
+		Revision:                   revision,
+		BuildDate:                  buildDate,
+		LogoutURL:                  logoutURL,
+		QuarterdeckURL:             quarterdeckURL,
+		CSRFErrorHeader:            csrfErrorHeader,
+		QuarterdeckCSRFErrorHeader: quarterdeckCSRFErrorHeader,
 	}
 
 	// Set path from the gin context
@@ -139,16 +117,6 @@ func (s Scene) WithAPIData(data any) Scene {
 
 func (s Scene) ForPage(page string) Scene {
 	s[Page] = page
-	return s
-}
-
-// Configures the public Quarterdeck browser origin and CSRF request names.
-func (s Scene) WithQuarterdeck(origin, namespace string) Scene {
-	cookie, header := cachedCSRFNames(namespace, false)
-	s[QuarterdeckURL] = origin
-	s[QuarterdeckNamespace] = namespace
-	s[QuarterdeckCSRFCookie] = cookie
-	s[QuarterdeckCSRFHeader] = header
 	return s
 }
 
@@ -714,58 +682,10 @@ func (s Scene) TokenCountResult() *api.TokenCountResult {
 // Configure the Scene from the Environment
 //===========================================================================
 
+// Configure initializes the shared template values for authentication URLs and CSRF error headers.
 func Configure(c config.Config) {
-	// Configure the quarterdeck-related URLs.
 	logoutURL = c.Auth.LogoutURL()
 	quarterdeckURL = c.Auth.QuarterdeckURL
-
-	// Configure the quarterdeck CSRF namespace and cookies.
-	quarterdeckNamespace = c.Auth.QuarterdeckCSRFNamespace
-	quarterdeckCSRFCookie, quarterdeckCSRFHeader = cachedCSRFNames(quarterdeckNamespace, false)
-
-	// Configure the endeavor CSRF namespace and cookies.
-	endeavorNamespace = c.CSRF.Namespace
-	endeavorCSRFCookie, endeavorCSRFHeader = cachedCSRFNames(endeavorNamespace, secureCSRFCookies(c.Origin))
-}
-
-// Cache the names derived from Gimlet because the same namespace is used while
-// rendering many pages. Safe to use concurrently.
-func cachedCSRFNames(namespace string, hostOnly bool) (string, string) {
-	cacheKey := namespace
-	if hostOnly {
-		cacheKey += "|host"
-	}
-	if cached, ok := csrfNameCache.Load(cacheKey); ok {
-		names := cached.([2]string)
-		return names[0], names[1]
-	}
-
-	cookie, header := csrfNames(namespace, hostOnly)
-	cached, _ := csrfNameCache.LoadOrStore(cacheKey, [2]string{cookie, header})
-	names := cached.([2]string)
-	return names[0], names[1]
-}
-
-// Returns the CSRF cookie and header names for the given namespace.
-func csrfNames(namespace string, hostOnly bool) (string, string) {
-	// HACK: gimlet/csrf has no namespace helper, so we create a throwaway
-	// handler to get the names for now.
-	// TODO: add `csrf.NewNamespace(namespace string) csrf.Namespace` to gimlet then use here.
-	handler, err := csrf.NewTokenHandlerWithNamespace(0, "/", nil, nil, namespace)
-	if err != nil {
-		panic(err)
-	}
-
-	names := handler.(csrf.Namespacer).Namespace()
-	if hostOnly {
-		names.Cookie = "__Host-" + names.Cookie
-	}
-	return names.Cookie, names.Header
-}
-
-// The server uses host-only cookies everywhere except local HTTP development,
-// where the __Host- cookie prefix is invalid.
-func secureCSRFCookies(origin string) bool {
-	parsed, err := url.Parse(origin)
-	return err != nil || parsed.Scheme != "http" || !gimlet.IsLocalhost(parsed.Hostname())
+	csrfErrorHeader = c.CSRF.ErrorHeader()
+	quarterdeckCSRFErrorHeader = c.Auth.CSRFErrorHeader()
 }

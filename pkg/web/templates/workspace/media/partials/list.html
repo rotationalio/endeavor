@@ -43,7 +43,7 @@
       <td>
         <span class="text-muted">{{ if .FileSize }}{{ formatFileSize .FileSize }}{{ else }}&mdash;{{ end }}</span>
       </td>
-      <td>{{ moment .Modified }}</td>
+      <td>{{ template "humanized_timestamp" .Modified }}</td>
       <td>
         <div class="card-actions">
           <div class="dropdown position-relative">
