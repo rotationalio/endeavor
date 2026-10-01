@@ -27,6 +27,7 @@ var (
 
 	// Set CSRF response metadata during scene configuration.
 	logoutURL                  = "#"
+	quarterdeckURL             string
 	csrfErrorHeader            = "X-Endeavor-CSRF-Error"
 	quarterdeckCSRFErrorHeader = "X-Quarterdeck-CSRF-Error"
 )
@@ -41,6 +42,7 @@ const (
 	IsAuthenticated            = "IsAuthenticated"
 	User                       = "User"
 	LogoutURL                  = "LogoutURL"
+	QuarterdeckURL             = "QuarterdeckURL"
 	APIData                    = "APIData"
 	SessionData                = "SessionData"
 	Path                       = "Path"
@@ -64,6 +66,7 @@ func New(c *gin.Context) Scene {
 			Revision:                   revision,
 			BuildDate:                  buildDate,
 			LogoutURL:                  logoutURL,
+			QuarterdeckURL:             quarterdeckURL,
 			CSRFErrorHeader:            csrfErrorHeader,
 			QuarterdeckCSRFErrorHeader: quarterdeckCSRFErrorHeader,
 			SessionData:                &Session{},
@@ -77,6 +80,7 @@ func New(c *gin.Context) Scene {
 		Revision:                   revision,
 		BuildDate:                  buildDate,
 		LogoutURL:                  logoutURL,
+		QuarterdeckURL:             quarterdeckURL,
 		CSRFErrorHeader:            csrfErrorHeader,
 		QuarterdeckCSRFErrorHeader: quarterdeckCSRFErrorHeader,
 	}
@@ -681,6 +685,7 @@ func (s Scene) TokenCountResult() *api.TokenCountResult {
 // Configure initializes the shared template values for authentication URLs and CSRF error headers.
 func Configure(c config.Config) {
 	logoutURL = c.Auth.LogoutURL()
+	quarterdeckURL = c.Auth.QuarterdeckURL
 	csrfErrorHeader = c.CSRF.ErrorHeader()
 	quarterdeckCSRFErrorHeader = c.Auth.CSRFErrorHeader()
 }

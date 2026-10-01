@@ -625,18 +625,7 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// TODO: remove this once we no longer need v1
-	// Keep a compact compatibility response for stale v1 clients and templates.
-	s.router.Any("/v1", s.disabledV1Handler)
-	s.router.Any("/v1/*path", s.disabledV1Handler)
-
 	return nil
-}
-
-// TODO: remove this once we no longer need v1
-// Disables v1 API routes via returning a 503 Service Unavailable error.
-func (s *Server) disabledV1Handler(c *gin.Context) {
-	c.JSON(http.StatusServiceUnavailable, api.Reply{Success: false, Error: "v1 API is disabled"})
 }
 
 // ############################################################################
