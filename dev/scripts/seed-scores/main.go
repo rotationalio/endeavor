@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/http/cookiejar"
+
 	"net/url"
 	"os"
 	"strconv"
@@ -376,6 +376,7 @@ func requestJSON(client *http.Client, token, method, url string, payload any, st
 	return nil
 }
 
+// accessToken obtains an API credential using a supplied bearer token or Quarterdeck's authentication endpoints.
 func accessToken(origin string) (string, error) {
 	if token := os.Getenv("ENDEAVOR_ACCESS_TOKEN"); token != "" {
 		return token, nil
@@ -385,35 +386,19 @@ func accessToken(origin string) (string, error) {
 		if authOrigin == "" {
 			authOrigin = "http://localhost:8888"
 		}
-		jar, err := cookiejar.New(nil)
-		if err != nil {
-			return "", err
+		browserOrigin, err := url.Parse(origin)
+		if err != nil || (browserOrigin.Scheme != "http" && browserOrigin.Scheme != "https") || browserOrigin.Host == "" {
+			return "", fmt.Errorf("invalid browser origin %q", origin)
 		}
-		client := &http.Client{Jar: jar}
-		if _, err := client.Get(authOrigin + "/v1/login"); err != nil {
-			return "", err
-		}
-		authURL, err := url.Parse(authOrigin)
-		if err != nil {
-			return "", err
-		}
-		var csrfToken string
-		for _, cookie := range jar.Cookies(authURL) {
-			if cookie.Name == "quarterdeck_csrf_token" {
-				csrfToken = cookie.Value
-				break
-			}
-		}
-		if csrfToken == "" {
-			return "", fmt.Errorf("login response did not set a CSRF token")
-		}
+		browserOriginValue := browserOrigin.Scheme + "://" + browserOrigin.Host
+		client := &http.Client{}
 		payload := fmt.Sprintf(`{"email":%q,"password":%q,"auto_logout":true}`, email, password)
-		req, err := http.NewRequest(http.MethodPost, authOrigin+"/v1/login", strings.NewReader(payload))
+		req, err := http.NewRequest(http.MethodPost, strings.TrimRight(authOrigin, "/")+"/v1/login", strings.NewReader(payload))
 		if err != nil {
 			return "", err
 		}
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("X-Quarterdeck-CSRF-Token", csrfToken)
+		req.Header.Set("Origin", browserOriginValue)
 		resp, err := client.Do(req)
 		if err != nil {
 			return "", err
@@ -443,7 +428,17 @@ func accessToken(origin string) (string, error) {
 	if authOrigin == "" {
 		authOrigin = "http://localhost:8888"
 	}
-	resp, err := http.Post(strings.TrimRight(authOrigin, "/")+"/v1/authenticate", "application/json", strings.NewReader(payload))
+	browserOrigin, err := url.Parse(origin)
+	if err != nil || (browserOrigin.Scheme != "http" && browserOrigin.Scheme != "https") || browserOrigin.Host == "" {
+		return "", fmt.Errorf("invalid browser origin %q", origin)
+	}
+	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(authOrigin, "/")+"/v1/authenticate", strings.NewReader(payload))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", browserOrigin.Scheme+"://"+browserOrigin.Host)
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", err
 	}

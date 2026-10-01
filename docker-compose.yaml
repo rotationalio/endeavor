@@ -51,7 +51,7 @@ services:
       QD_AUTH_ACCESS_TOKEN_TTL: "24h"
       QD_AUTH_REFRESH_TOKEN_TTL: "48h"
       QD_AUTH_TOKEN_OVERLAP: "-12h"
-      QD_CSRF_COOKIE_DOMAIN: ""
+      QD_CSRF_EXPECTED_ORIGINS: "http://localhost:8000,http://localhost:8888"
       QD_APP_NAME: "Endeavor"
       QD_APP_LOGO_URI: "https://rotational.io/img/apps/quarterdeck/rl_email_header.png"
       QD_APP_BASE_URI: "http://localhost:8000/"

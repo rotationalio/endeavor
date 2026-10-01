@@ -25,7 +25,8 @@
   />
   {{- end }}
 
-  {{ template "csrf" . }}
+  <meta name="endeavor-csrf-error-header" content="{{ .CSRFErrorHeader }}">
+  <meta name="quarterdeck-csrf-error-header" content="{{ .QuarterdeckCSRFErrorHeader }}">
 
   <title>{{ block "title" . }}Endeavor{{ end }}</title>
 

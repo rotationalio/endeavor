@@ -855,7 +855,7 @@ func compassRequestContext(c *gin.Context) context.Context {
 			ctx = compass.ContextWithBearer(ctx, s)
 		}
 	}
-	return compass.ContextWithCookies(ctx, c.Request.Cookies())
+	return ctx
 }
 
 // cloneMetricPtrs returns a copy of the metric pointer slice so response tasks

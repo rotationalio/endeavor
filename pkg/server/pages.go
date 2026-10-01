@@ -24,6 +24,7 @@ import (
 // Authentication Pages
 //===========================================================================
 
+// LoginPage renders the page that directs the browser to Quarterdeck for authentication.
 func (s *Server) LoginPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.loginPage")
 	defer func() { spanEnd("rendered login page", nil) }()
@@ -35,7 +36,7 @@ func (s *Server) LoginPage(c *gin.Context) {
 		prepareURL.RawQuery = params.Encode()
 	}
 
-	ctx := scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace)
+	ctx := scene.New(c)
 	ctx["PrepareLoginURL"] = prepareURL.String()
 	c.HTML(http.StatusOK, "auth/login/login.html", ctx)
 }
@@ -59,7 +60,7 @@ func (s *Server) ForgotPasswordPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.forgotPasswordPage")
 	defer func() { spanEnd("rendered forgot password page", nil) }()
 
-	c.HTML(http.StatusOK, "auth/reset/forgot.html", scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
+	c.HTML(http.StatusOK, "auth/reset/forgot.html", scene.New(c))
 }
 
 // ForgotPasswordSentPage displays the success page for the reset password
@@ -94,7 +95,7 @@ func (s *Server) ResetPasswordPage(c *gin.Context) {
 	c.SetCookie(ResetPasswordTokenCookie, in.Token, ResetPasswordTokenCookieTTL, "/", s.conf.CookieDomain(), false, false)
 
 	// Render the verify and change page
-	c.HTML(http.StatusOK, "auth/reset/password.html", scene.New(c).WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
+	c.HTML(http.StatusOK, "auth/reset/password.html", scene.New(c))
 }
 
 //===========================================================================
@@ -278,6 +279,7 @@ func (s *Server) ToolDetailPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "workspace/tools/detail.html", out)
 }
 
+// TeamPage renders the current workspace's team settings.
 func (s *Server) TeamPage(c *gin.Context) {
 	_, _, spanEnd := newSpan(c, "ui.teamPage")
 	defer func() { spanEnd("rendered team page", nil) }()
@@ -285,7 +287,7 @@ func (s *Server) TeamPage(c *gin.Context) {
 	// Clear the session
 	scene.ClearSession(c)
 
-	c.HTML(http.StatusOK, "workspace/team/index.html", scene.New(c).ForPage("team").WithQuarterdeck(s.conf.Auth.QuarterdeckURL, s.conf.Auth.QuarterdeckCSRFNamespace))
+	c.HTML(http.StatusOK, "workspace/team/index.html", scene.New(c).ForPage("team"))
 }
 
 func (s *Server) WorkspaceSettingsPage(c *gin.Context) {

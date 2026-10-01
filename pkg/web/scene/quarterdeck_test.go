@@ -4,49 +4,21 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config"
 )
 
-// Exposes the configured origin and namespaced CSRF request metadata.
-func TestWithQuarterdeckCSRFAuthenticationNames(t *testing.T) {
-	scene := Scene{}
-	scene.WithQuarterdeck("https://auth.example.com", "quarterdeck")
+// Ensures shared template data uses the configured Quarterdeck URL and service-specific CSRF error headers.
+func TestTemplateDataUsesConfiguredQuarterdeckURLAndCSRFHeaders(t *testing.T) {
+	Configure(config.Config{
+		CSRF: config.CSRFConfig{Namespace: "endeavor"},
+		Auth: config.AuthConfig{
+			QuarterdeckURL:           "https://auth.example.com",
+			QuarterdeckCSRFNamespace: "Auth.Guard",
+		},
+	})
 
-	require.Equal(t, "https://auth.example.com", scene[QuarterdeckURL])
-	require.Equal(t, "quarterdeck_csrf_token", scene[QuarterdeckCSRFCookie])
-	require.Equal(t, "X-Quarterdeck-CSRF-Token", scene[QuarterdeckCSRFHeader])
-}
-
-// Normalizes unsafe namespace characters before deriving browser-facing names.
-func TestWithQuarterdeckNormalizesNamespace(t *testing.T) {
-	scene := Scene{}
-	scene.WithQuarterdeck("https://auth.example.com", " Quarterdeck.Service ")
-
-	require.Equal(t, "quarterdeck_service_csrf_token", scene[QuarterdeckCSRFCookie])
-	require.Equal(t, "X-Quarterdeck_service-CSRF-Token", scene[QuarterdeckCSRFHeader])
-}
-
-// Preserves Gimlet's legacy names when no namespace is configured.
-func TestWithQuarterdeckNoNamespace(t *testing.T) {
-	scene := Scene{}
-	scene.WithQuarterdeck("https://auth.example.com", "")
-
-	require.Equal(t, "csrf_token", scene[QuarterdeckCSRFCookie])
-	require.Equal(t, "X-CSRF-Token", scene[QuarterdeckCSRFHeader])
-}
-
-// Uses non-host-only cookies for local HTTP development, while HTTPS and
-// non-local HTTP origins use the secure host-only cookie prefix.
-func TestSecureCSRFCookies(t *testing.T) {
-	require.False(t, secureCSRFCookies("http://localhost:8000"))
-	require.True(t, secureCSRFCookies("http://127.0.0.1:8000"))
-	require.True(t, secureCSRFCookies("https://localhost:8000"))
-	require.True(t, secureCSRFCookies("https://endeavor.example.com"))
-}
-
-// Prefixes the browser-readable CSRF cookie with __Host- when the server uses
-// host-only cookies, while leaving the header name unchanged.
-func TestCSRFNamesHostOnly(t *testing.T) {
-	cookie, header := csrfNames("endeavor", true)
-	require.Equal(t, "__Host-endeavor_csrf_token", cookie)
-	require.Equal(t, "X-Endeavor-CSRF-Token", header)
+	page := New(nil)
+	require.Equal(t, "https://auth.example.com", page[QuarterdeckURL])
+	require.Equal(t, "X-Endeavor-CSRF-Error", page[CSRFErrorHeader])
+	require.Equal(t, "X-Auth_guard-CSRF-Error", page[QuarterdeckCSRFErrorHeader])
 }
