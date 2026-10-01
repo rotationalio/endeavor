@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/gimlet/auth"
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
@@ -194,4 +197,74 @@ func (v *csrfTestVerifier) Verify(token string) (*auth.Claims, error) {
 		return nil, errors.New("invalid test token")
 	}
 	return &auth.Claims{}, nil
+}
+
+// Confirms CSRF rejections and bearer-fallback acceptance are traced, while ordinary policy acceptance is not.
+func TestCSRFProtectionTraceEvents(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	conf := config.CSRFConfig{
+		Namespace:       "endeavor",
+		ExpectedOrigins: []string{"https://app.example.com"},
+	}
+	tests := []struct {
+		name           string
+		fetchSite      string
+		bearer         string
+		expectedEvent  string
+		expectedStatus int
+	}{
+		{
+			name:           "rejected request emits event",
+			expectedEvent:  "csrf.request.rejected",
+			expectedStatus: http.StatusForbidden,
+		},
+		{
+			name:           "verified bearer fallback emits event",
+			bearer:         "Bearer verified",
+			expectedEvent:  "csrf.request.accepted_by_fallback",
+			expectedStatus: http.StatusNoContent,
+		},
+		{
+			name:           "normal policy acceptance emits no event",
+			fetchSite:      "same-origin",
+			expectedStatus: http.StatusNoContent,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			recorder := tracetest.NewSpanRecorder()
+			provider := trace.NewTracerProvider(trace.WithSpanProcessor(recorder))
+			spanCtx, span := provider.Tracer("endeavor/csrf-test").Start(context.Background(), "request")
+
+			router := gin.New()
+			router.Use(csrfProtection(conf, &csrfTestVerifier{}))
+			router.POST("/action", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+			request := httptest.NewRequest(http.MethodPost, "https://auth.example.com/action", nil)
+			request = request.WithContext(spanCtx)
+			if test.fetchSite != "" {
+				request.Header.Set(csrf.HeaderSecFetchSite, test.fetchSite)
+			}
+			if test.bearer != "" {
+				request.Header.Set("Authorization", test.bearer)
+			}
+
+			recorderResponse := httptest.NewRecorder()
+			router.ServeHTTP(recorderResponse, request)
+			require.Equal(t, test.expectedStatus, recorderResponse.Code)
+			span.End()
+			require.NoError(t, provider.Shutdown(context.Background()))
+
+			ended := recorder.Ended()
+			require.Len(t, ended, 1)
+			events := ended[0].Events()
+			if test.expectedEvent == "" {
+				require.Empty(t, events)
+				return
+			}
+			require.Len(t, events, 1)
+			require.Equal(t, test.expectedEvent, events[0].Name)
+		})
+	}
 }
