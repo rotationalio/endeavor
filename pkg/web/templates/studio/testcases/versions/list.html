@@ -1,0 +1,44 @@
+{{ with .TestCaseDetail }}
+{{ $title := .Title }}
+{{ $description := .Description }}
+{{ if .VersionDetails }}
+{{ range .VersionDetails }}
+<tr class="tc-versions-row">
+  <td>
+    {{ $title }} <span class="text-muted">v{{ add .Version 1 }}</span>
+  </td>
+  <td>{{ if $description }}{{ $description }}{{ else }}&mdash;{{ end }}</td>
+  <td>
+    {{ $ctx := .ContextString }}
+    {{ if $ctx }}
+    {{ if gt (len $ctx) 120 }}
+    <div class="truncate-text" data-truncate-text>
+      <span class="truncate-text-preview text-break">{{ truncate $ctx 120 }}</span>
+      <span class="truncate-text-full d-none text-break">{{ $ctx }}</span>
+      <button type="button"
+              class="btn btn-link btn-sm p-0 truncate-text-toggle"
+              aria-expanded="false">
+        Show more
+      </button>
+    </div>
+    {{ else }}
+    <span class="text-break">{{ $ctx }}</span>
+    {{ end }}
+    {{ else }}
+    &mdash;
+    {{ end }}
+  </td>
+  <td>
+    {{ if not .Created.IsZero }}
+      {{ template "humanized_timestamp" .Created }}
+    {{ else }}
+    &mdash;
+    {{ end }}
+  </td>
+  {{/* Empty cell added to match the number of columns in the parent table. */}}
+  <td></td>
+</tr>
+{{ end }}
+{{ end }}
+{{ end }}
+
