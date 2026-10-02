@@ -544,7 +544,7 @@ const (
 	testcaseDeleteTemplate        = "components/modals/delete.html"
 	testcaseVersionDetailTemplate = "studio/testcases/versions/single.html"
 	testcaseVersionEditTemplate   = "studio/testcases/versions/edit.html"
-	testcaseVersionsListTemplate  = "studio/testcases/versions/history.html"
+	testcaseVersionsListTemplate  = "studio/testcases/versions/list.html"
 )
 
 // Retrieves the test case by ID and either renders a template or returns a JSON response.

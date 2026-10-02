@@ -26,12 +26,11 @@
         {{ if and .Latest (gt .Latest.Version 0) }}{{ $hasOlderVersions = true }}{{ end }}
         <tr>
           <td>
-            <div>
-              {{ .Title }}{{ if .Latest }} <span class="text-muted">v{{ add .Latest.Version 1 }}</span>{{ end }}
-            </div>
+            {{ .Title }}{{ if .Latest }} <span class="text-muted">v{{ add .Latest.Version 1 }}</span>{{ end }}
             {{ if $hasOlderVersions }}
+            {{/* Show/hide versions toggle is moved under the parent as a full-width DataTables child row on init. */}}
             <button type="button"
-              class="btn btn-link btn-sm text-decoration-none text-nowrap px-0 mt-1 tc-versions-toggle"
+              class="btn btn-link btn-sm text-decoration-none text-nowrap px-0 tc-versions-toggle"
               data-tc-versions-toggle
               data-testcase-id="{{ .ID }}"
               aria-expanded="false"
@@ -43,7 +42,6 @@
               <i class="fas fa-chevron-right tc-versions-chevron" aria-hidden="true"></i>
               <span class="tc-versions-label">View All Versions</span>
             </button>
-            {{/* Staging tbody keeps <tr> fragments valid until DataTables attaches them as child rows. */}}
             <table hidden class="tc-versions-staging" aria-hidden="true">
               <tbody id="tc-versions-{{ .ID }}"></tbody>
             </table>
@@ -59,7 +57,7 @@
           </td>
           <td>
             {{ if and .Latest (not .Latest.Created.IsZero) }}
-            <time datetime="{{ .Latest.Created.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Latest.Created.Format "January 02, 2006 15:04" }}</time>
+              {{ template "humanized_timestamp" .Latest.Created }}
             {{ else }}
             &mdash;
             {{ end }}

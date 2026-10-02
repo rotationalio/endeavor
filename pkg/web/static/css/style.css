@@ -606,13 +606,33 @@ textarea {
     transition: transform 0.15s ease;
 }
 
+/* Keep the toggle out of the Name cell until JS moves it under the parent row. */
+#testCases-table > tbody > tr:not(.tc-versions-control) > td .tc-versions-toggle {
+    display: none;
+}
+
+/* Drop the parent row's bottom border so the control row reads as part of it. */
+#testCases-table > tbody > tr:has(+ tr.tc-versions-control) > * {
+    border-bottom-width: 0;
+}
+
+#testCases-table > tbody > tr.tc-versions-control > td {
+    padding-top: 0.15rem;
+    padding-bottom: 0.35rem;
+    border-top-width: 0;
+    background-color: transparent;
+}
+
 #testCases-table > tbody > tr.tc-versions-row > td {
-    color: var(--bs-secondary-color, #6c757d);
-    background-color: var(--bs-tertiary-bg, #f8f9fa);
+    /* Set Bootstrap table vars so background-color and the inset accent shadow stay light. */
+    --bs-table-bg: color-mix(in srgb, var(--bs-body-bg, #fff) 97%, var(--bs-emphasis-color, #000) 3%);
+    --bs-table-accent-bg: transparent;
+    --bs-table-color: var(--bs-body-color);
+    color: var(--bs-table-color);
+    background-color: var(--bs-table-bg);
     vertical-align: middle;
 }
 
 #testCases-table > tbody > tr.tc-versions-row > td:first-child {
     padding-left: 1.25rem;
-    border-left: 3px solid var(--bs-border-color, #dee2e6);
 }
