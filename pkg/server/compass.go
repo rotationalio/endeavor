@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass"
 	"go.rtnl.ai/endeavor/pkg/daikon"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/horizon"
@@ -666,10 +667,16 @@ func (s *Server) CreateCompassExperiments(ctx context.Context, c *gin.Context) *
 		in      *compass.CreateCompassExperimentsRequest
 		err     error
 		agentID ulid.ULID
+		userID  ulid.ULID
 	)
 
 	if !htmx.IsHTMXRequest(c) {
 		return api.Error(http.StatusNotAcceptable, errors.ErrHTMXOnly, "HTMX only")
+	}
+	if authenticatedUserID, herr := userFromClaims(c); herr != nil {
+		return herr
+	} else {
+		userID = authenticatedUserID
 	}
 
 	// Get agent ID from the session.
@@ -756,6 +763,13 @@ func (s *Server) CreateCompassExperiments(ctx context.Context, c *gin.Context) *
 
 		for _, experiment := range prepared {
 			if _, terr = tx.CreateExperiment(experiment); terr != nil {
+				return terr
+			}
+			if _, terr = tx.CreateReview(&models.Review{
+				ExperimentID: experiment.ID,
+				UserID:       userID,
+				Status:       enum.ReviewStatusInvited,
+			}); terr != nil {
 				return terr
 			}
 
