@@ -621,12 +621,7 @@ func (s *Server) ListTestCaseVersions(ctx context.Context, c *gin.Context) (herr
 		out.VersionDetails = append(out.VersionDetails, api.NewTestCaseVersion(full))
 	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: testcaseVersionsListTemplate,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
+	c.HTML(http.StatusOK, testcaseVersionsListTemplate, scene.New(c).WithAPIData(out))
 	return nil
 }
 
