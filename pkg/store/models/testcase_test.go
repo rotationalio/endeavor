@@ -7,8 +7,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -34,6 +38,52 @@ func TestTestCase_ValidateInvalid(t *testing.T) {
 //=============================================================================
 // TestCaseVersion
 //=============================================================================
+
+func TestTestCaseVersion_Attachments(t *testing.T) {
+	attachmentA := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAV")
+	attachmentB := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAW")
+
+	base := &TestCaseVersion{
+		ContextType:   media.TextPlain,
+		InputModality: modality.Text,
+		Attachments: []*Media{
+			{BaseModel: tidal.BaseModel{ID: attachmentA}},
+		},
+	}
+
+	t.Run("AttachmentsNotChanged", func(t *testing.T) {
+		other := &TestCaseVersion{
+			ContextType:   base.ContextType,
+			InputModality: base.InputModality,
+			Attachments: []*Media{
+				{BaseModel: tidal.BaseModel{ID: attachmentA}},
+			},
+		}
+		other.Context = base.Context
+		require.False(t, base.Changed(other))
+	})
+
+	t.Run("RemovedAttachmentsCountAsChanged", func(t *testing.T) {
+		other := &TestCaseVersion{
+			ContextType:   base.ContextType,
+			InputModality: base.InputModality,
+		}
+		other.Context = base.Context
+		require.True(t, base.Changed(other))
+	})
+
+	t.Run("DifferentAttachmentsCountAsChanged", func(t *testing.T) {
+		other := &TestCaseVersion{
+			ContextType:   base.ContextType,
+			InputModality: base.InputModality,
+			Attachments: []*Media{
+				{BaseModel: tidal.BaseModel{ID: attachmentB}},
+			},
+		}
+		other.Context = base.Context
+		require.True(t, base.Changed(other))
+	})
+}
 
 // TestTestCaseVersionCRUDConformance verifies TestCaseVersion satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestTestCaseVersionCRUDConformance() {

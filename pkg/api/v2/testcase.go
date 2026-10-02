@@ -330,6 +330,17 @@ func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion
 	}
 	tv.Context = nullJSON(NestedJSON(data))
 
+	// Attachments on the form are media IDs. Changed() compares []*Media by ID, so map
+	// those IDs to stubs for a fair comparison.
+	tv.Attachments = make([]*models.Media, len(t.Attachments))
+	for i, mediaID := range t.Attachments {
+		tv.Attachments[i] = &models.Media{}
+		tv.Attachments[i].ID = mediaID
+	}
+	slices.SortFunc(tv.Attachments, func(a, b *models.Media) int {
+		return a.ID.Compare(b.ID)
+	})
+
 	return tc, tv, nil
 }
 
