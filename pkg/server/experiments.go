@@ -114,10 +114,14 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		in         *api.Experiment
 		experiment *models.Experiment
 		taskID     any
+		userID     ulid.ULID
 	)
 
 	// Parse the task ID from the URL parameters
 	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+	if userID, herr = userFromClaims(c); herr != nil {
 		return herr
 	}
 
@@ -157,6 +161,13 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		// TODO: need to handle ErrDBReference for Model slugs/IDs.
 		if _, err = tx.CreateExperiment(experiment); err != nil {
+			return err
+		}
+		if _, err = tx.CreateReview(&models.Review{
+			ExperimentID: experiment.ID,
+			UserID:       userID,
+			Status:       enum.ReviewStatusInvited,
+		}); err != nil {
 			return err
 		}
 
@@ -538,10 +549,14 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		id       any
 		original *models.Experiment
 		clone    *models.Experiment
+		userID   ulid.ULID
 	)
 
 	// Parse the experiment ID from the URL parameters
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+	if userID, herr = userFromClaims(c); herr != nil {
 		return herr
 	}
 
@@ -564,6 +579,13 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 		clone.UsageID = ulid.NullULID{ULID: usage.ID}
 
 		if _, terr = tx.CreateExperiment(clone); terr != nil {
+			return terr
+		}
+		if _, terr = tx.CreateReview(&models.Review{
+			ExperimentID: clone.ID,
+			UserID:       userID,
+			Status:       enum.ReviewStatusInvited,
+		}); terr != nil {
 			return terr
 		}
 
