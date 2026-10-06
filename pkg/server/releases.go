@@ -146,6 +146,7 @@ func (s *Server) ListReleaseGenerations(ctx context.Context, c *gin.Context) (he
 		err         error
 		releaseID   ulid.ULID
 		generations []*models.Generation
+		out         *api.GenerationList
 	)
 
 	if releaseID, herr = ParseULID(c, "id"); herr != nil {
@@ -162,7 +163,14 @@ func (s *Server) ListReleaseGenerations(ctx context.Context, c *gin.Context) (he
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGenerationList(generations, query))
+	out = api.NewGenerationList(generations, query)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/releases/partials/generations_list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 

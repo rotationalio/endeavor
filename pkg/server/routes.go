@@ -152,6 +152,7 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/providers/:id", s.ProviderDetailPage)
 		ui.GET("/activity", s.ActivityPage)
 		ui.GET("/data", s.DataPage)
+		ui.GET("/releases/:id/generations", s.TaskReleaseGenerationsPage)
 
 		profile := ui.Group("/profile")
 		{
