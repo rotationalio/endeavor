@@ -716,6 +716,25 @@ func (s *Server) TaskReleaseGenerationsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/releases/index.html", out)
 }
 
+func (s *Server) TaskReleaseGenerationsDetailPage(c *gin.Context) {
+	var (
+		err          error
+		generationID ulid.ULID
+	)
+	_, span, spanEnd := newSpan(c, "ui.taskReleaseGenerationsDetailPage")
+	defer func() { spanEnd("rendered task release generations detail page", err) }()
+
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		s.NotFound(c)
+		return
+	}
+	span.SetAttributes(attrs.ULID(resource.Generation, generationID))
+
+	out := scene.New(c).ForPage("releases")
+	out["GenerationID"] = generationID
+	c.HTML(http.StatusOK, "studio/releases/generation_detail.html", out)
+}
+
 func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error

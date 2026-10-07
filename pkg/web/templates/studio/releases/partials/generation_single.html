@@ -1,0 +1,51 @@
+{{ with .GenerationDetail }}
+<section>
+  <div class="card">
+    <div class="card-body">
+      <h3 class="card-title">Generation: {{ .Title }}</h3>
+      <div class="d-flex align-items-center gap-1 text-muted">
+        <i class="far fa-fw fa-calendar" aria-hidden="true" data-bs-toggle="tooltip" data-bs-placement="top"
+          title="Created Date"></i>
+        <span class="visually-hidden">Created Date:</span>
+        {{ template "timestamp" .Created }}
+      </div>
+    </div>
+  </div>
+</section>
+<section>
+  <div class="row">
+    <div class="col-12">
+      <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" href="#tab-review" data-bs-toggle="tab" role="tab">Review</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="#tab-prompt" data-bs-toggle="tab" role="tab">Prompt</a>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- Model Output Tab -->
+        <div class="tab-pane active" id="tab-review" role="tabpanel">
+          {{ template "generation_model_output" . }}
+        </div>
+
+        <!-- Prompt Tab -->
+        <div class="tab-pane" id="tab-prompt" role="tabpanel">
+          {{ template "generation_rendered_prompt" . }}
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Comments-->
+  <div class="row">
+    <div class="col-12">
+      {{ if not .ExperimentID.IsZero }}
+      {{ template "generation_comments" . }}
+      {{ end }}
+    </div>
+  </div>
+</section>
+{{ end }}

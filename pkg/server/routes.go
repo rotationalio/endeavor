@@ -214,6 +214,7 @@ func (s *Server) setupRoutes() (err error) {
 			{
 				generations.GET("", s.GenerationsPage)
 				generations.GET("/:id", s.GenerationsDetailPage)
+				generations.GET("/:id/release", s.TaskReleaseGenerationsDetailPage)
 			}
 
 			tasks := studio.Group("/tasks")
@@ -380,7 +381,8 @@ func (s *Server) setupRoutes() (err error) {
 		generations := v2a.Group("/generations")
 		{
 			generations.GET("", Handler("api.v2.listGenerations", s.ListGenerations))
-			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration))
+			generations.GET("/:id", Handler("api.v2.retrieveGeneration", s.RetrieveGeneration(generationDetailTemplate)))
+			generations.GET("/:id/release", htmx.Only, Handler("api.v2.retrieveGeneration", s.RetrieveGeneration(releaseGenerationDetailTemplate)))
 			generations.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteGenerationModal", s.DeleteGenerationModal))
 			generations.GET("/:id/metrics", Handler("api.v2.listGenerationMetrics", s.ListGenerationMetrics))
 			generations.POST("/:id/feedback", Handler("api.v2.submitGenerationFeedback", s.SubmitGenerationFeedback))

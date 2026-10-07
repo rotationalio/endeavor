@@ -1,0 +1,13 @@
+{{ template "studio.html" . }}
+
+{{ define "studio.pageTitle" }}GENERATION REVIEW{{ end }}
+{{ define "content" }}
+
+<div hx-get="/v2/generations/{{ .GenerationID }}/release" hx-trigger="load">
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+{{ end }}
+
+{{/* TODO: Add appcode for Show/Hide Raw button to function properly. Make comments visible. */}}
