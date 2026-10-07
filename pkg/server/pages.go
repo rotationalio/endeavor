@@ -711,9 +711,9 @@ func (s *Server) TaskReleaseGenerationsPage(c *gin.Context) {
 	}
 	span.SetAttributes(attrs.ULID(resource.Release, releaseID))
 
-	out := scene.New(c).ForPage("taskReleaseGenerations")
+	out := scene.New(c).ForPage("releases")
 	out["ReleaseID"] = releaseID
-	c.HTML(http.StatusOK, "studio/releases/generations.html", out)
+	c.HTML(http.StatusOK, "studio/releases/index.html", out)
 }
 
 func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {

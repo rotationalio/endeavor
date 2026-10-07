@@ -152,7 +152,6 @@ func (s *Server) setupRoutes() (err error) {
 		ui.GET("/providers/:id", s.ProviderDetailPage)
 		ui.GET("/activity", s.ActivityPage)
 		ui.GET("/data", s.DataPage)
-		ui.GET("/releases/:id/generations", s.TaskReleaseGenerationsPage)
 
 		profile := ui.Group("/profile")
 		{
@@ -221,6 +220,11 @@ func (s *Server) setupRoutes() (err error) {
 			{
 				tasks.GET("", s.TasksPage)
 				tasks.GET("/:id", s.TasksDetailPage)
+			}
+
+			releases := studio.Group("/releases")
+			{
+				releases.GET("/:id/generations", s.TaskReleaseGenerationsPage)
 			}
 
 			studio.GET("/test-cases", Handler("ui.testCasesPage", s.TestCasesPage))

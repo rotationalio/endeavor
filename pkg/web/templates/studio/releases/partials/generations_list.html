@@ -9,7 +9,7 @@
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Created</th>
-                <th scope="col">Modified</th>
+                <th scope="col">Total Tokens</th>
                 <th scope="col">Actions</th>
               </tr>
             </thead>
@@ -18,7 +18,7 @@
               <tr>
                 <td class="text-nowrap"><a href="/generations/{{ .ID }}">{{ .Title }}</a></td>
                 <td>{{ template "timestamp" .Created }}</td>
-                <td>{{ template "humanized_timestamp" .Modified }}</td>
+                <td>{{ if .TotalTokens }}{{ compact .TotalTokens }}{{ else }}&mdash;{{ end }}</td>
                 <td>
                   <div class="card-actions">
                     <div class="dropdown position-relative">
@@ -31,13 +31,6 @@
                           <i class="align-middle far fa-fw fa-eye"></i>
                           <span class="align-middle">View</span>
                         </a>
-                        <button type="button" class="dropdown-item"
-                          hx-get="/v2/generations/{{ .ID }}/delete"
-                          data-bs-toggle="modal" data-bs-target="#deleteModal"
-                          hx-target="#deleteModalContent">
-                          <i class="align-middle far fa-fw fa-trash-alt text-danger"></i>
-                          <span class="align-middle">Delete</span>
-                        </button>
                       </div>
                     </div>
                   </div>

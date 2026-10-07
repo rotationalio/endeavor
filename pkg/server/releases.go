@@ -41,7 +41,7 @@ import (
 )
 
 const (
-	releaseDetailTemplate = "studio/tasks/partials/version.html"
+	releaseDetailTemplate = "studio/releases/partials/detail.html"
 )
 
 // ListReleases returns Releases matching the requested filters.
@@ -474,6 +474,12 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 
 		if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		// TODO: Fix NAN error in stats package.
+		// This is a temporary workaround to avoid the NAN error.
+		if release.Task != nil {
+			release.Task.Usage = nil
 		}
 
 		out := api.NewRelease(release)
