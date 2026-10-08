@@ -243,7 +243,7 @@ func (s Scene) TaskDetail() *api.Task {
 	return nil
 }
 
-func (s Scene) Release() *api.Release {
+func (s Scene) ReleaseDetail() *api.Release {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.Release); ok {
 			return out

@@ -1,5 +1,4 @@
 {{ with .ReleaseList }}
-
 <div class="card mb-4">
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
@@ -32,11 +31,11 @@
                             <td>{{ if .Version }}{{ .Version }}{{ else }}&mdash;{{ end }}</td>
                             <td>
                                 {{ if .IsDeployed }}
-                                    <span class="badge badge-subtle-success">{{ .Status }}</span>
+                                    <span class="badge badge-subtle-success text-uppercase">{{ .Status }}</span>
                                 {{ else if .IsRetired }}
-                                    <span class="badge badge-subtle-secondary">{{ .Status }}</span>
+                                    <span class="badge badge-subtle-secondary text-uppercase">{{ .Status }}</span>
                                 {{ else }}
-                                    <span class="badge badge-subtle-secondary">{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</span>
+                                    <span class="badge badge-subtle-secondary text-uppercase">{{ if .Status }}{{ .Status }}{{ else }}&mdash;{{ end }}</span>
                                 {{ end }}
                             </td>
                             <td>
@@ -87,22 +86,22 @@
                                         </a>
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <a class="dropdown-item"
-                                                href="/generations?release_id={{ .ID }}">
-                                                <i class="align-middle fas fa-fw fa-list"></i>
+                                                href="/releases/{{ .ID }}/generations">
+                                                <i class="align-middle far fa-fw fa-eye"></i>
                                                 <span class="align-middle">View Generations</span>
                                             </a>
                                             <button type="button" class="dropdown-item"
                                                 hx-get="/v2/releases/{{ .ID }}/test"
                                                 data-bs-toggle="modal" data-bs-target="#testDeploymentModal"
                                                 hx-target="#testDeploymentModalContent">
-                                                <i class="align-middle fas fa-fw fa-list-ul"></i>
+                                                <i class="align-middle fas fa-fw fa-flask-vial"></i>
                                                 <span class="align-middle">Test Deployment</span>
                                             </button>
                                             {{ if .IsDeployed }}
                                             <button type="button" class="dropdown-item"
                                                 hx-post="/v2/releases/{{ .ID }}/retire"
                                                 hx-swap="none">
-                                                <i class="align-middle fas fa-fw fa-ban text-danger"></i>
+                                                <i class="align-middle fas fa-fw fa-box-archive"></i>
                                                 <span class="align-middle">Retire</span>
                                             </button>
                                             {{ else }}

@@ -1,0 +1,11 @@
+{{ template "studio.html" . }}
+
+{{ define "studio.pageTitle" }}TASK RELEASE GENERATIONS{{ end }}
+{{ define "content" }}
+
+<div hx-get="/v2/releases/{{ .ReleaseID }}" hx-trigger="load">
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+{{ end }}

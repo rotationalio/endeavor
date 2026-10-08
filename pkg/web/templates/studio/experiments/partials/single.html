@@ -20,7 +20,7 @@
                 <button type="button" class="btn btn-sm btn-outline-danger rounded"
                   hx-post="/v2/releases/{{ $.ExperimentLiveReleaseID }}/retire"
                   hx-swap="none" hx-disabled-elt="this">
-                  <i class="fas fa-fw fa-ban"></i> Retire
+                  <i class="fas fa-fw fa-box-archive"></i> Retire
                 </button>
                 {{ else if $.ExperimentRedeployReleaseID }}
                 <button type="button" class="btn btn-sm btn-success rounded"

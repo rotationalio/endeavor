@@ -1,0 +1,38 @@
+{{ with .ReleaseDetail }}
+<section class="card mb-4">
+  <div class="card-body">
+    <div>
+      <div class="mb-2 d-flex align-items-center gap-2">
+        <h3 class="card-title mb-0">{{ .Environment.Name }} v{{ .Version }}</h3>
+        {{ $badgeClass := ""}}
+        {{ if .IsDeployed }}
+          {{ $badgeClass = "badge-subtle-success" }}
+        {{ else if .IsRetired }}
+          {{ $badgeClass = "badge-subtle-secondary" }}
+        {{ else }}
+          {{ $badgeClass = "badge-subtle-primary" }}
+        {{ end }}
+        <span class="badge {{ $badgeClass }} text-uppercase">{{ .Status }}</span>
+      </div>
+      {{ if .IsDeployed }}
+      <p class="text-muted">Deployed: {{ template "timestamp" .DeployedOn }}</p>
+      {{ end }}
+    </div>
+    {{ with .Experiment }}
+    <div class="border px-3 py-2">
+      <p class="fw-semibold">Experiment Overview</p>
+      <h4 class="h5">
+        <a href="/experiments/{{ .Slug }}">{{ .Name }}</a>
+      </h4>
+      <p class="text-muted mb-2">{{ .Description }}</p>
+      <p class="text-muted mb-0">Created: {{ template "timestamp" .Created }}</p>
+    {{ end }}
+  </div>
+</section>
+
+<div hx-get="/v2/releases/{{ .ID }}/generations" hx-trigger="load">
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Loading...</span>
+  </div>
+</div>
+{{ end }}

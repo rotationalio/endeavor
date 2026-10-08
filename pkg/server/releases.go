@@ -41,7 +41,7 @@ import (
 )
 
 const (
-	releaseDetailTemplate = "studio/tasks/partials/version.html"
+	releaseDetailTemplate = "studio/releases/partials/detail.html"
 )
 
 // ListReleases returns Releases matching the requested filters.
@@ -146,6 +146,7 @@ func (s *Server) ListReleaseGenerations(ctx context.Context, c *gin.Context) (he
 		err         error
 		releaseID   ulid.ULID
 		generations []*models.Generation
+		out         *api.GenerationList
 	)
 
 	if releaseID, herr = ParseULID(c, "id"); herr != nil {
@@ -162,7 +163,14 @@ func (s *Server) ListReleaseGenerations(ctx context.Context, c *gin.Context) (he
 		return s.ReplyStoreError(err, resource.Generation)
 	}
 
-	c.JSON(http.StatusOK, api.NewGenerationList(generations, query))
+	out = api.NewGenerationList(generations, query)
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: "studio/releases/partials/generations_list.html",
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
 	return nil
 }
 
@@ -466,6 +474,12 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 
 		if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		// TODO: Fix NAN error in stats package.
+		// This is a temporary workaround to avoid the NAN error.
+		if release.Task != nil {
+			release.Task.Usage = nil
 		}
 
 		out := api.NewRelease(release)
