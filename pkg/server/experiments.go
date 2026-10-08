@@ -234,6 +234,7 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 const (
 	experimentDetailTemplate     = "studio/experiments/partials/single.html"
 	experimentEditTemplate       = "studio/experiments/partials/draft.html"
+	experimentEditFormTemplate   = "studio/experiments/forms/edit.html"
 	experimentDeleteTemplate     = "components/modals/delete.html"
 	experimentStatusTemplate     = "studio/experiments/components/status_indicators.html"
 	experimentStatusPollTemplate = "studio/experiments/components/status.html"
@@ -354,6 +355,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		in             *api.Experiment
 		experiment     *models.Experiment
 		oldSlug        string
+		previousStatus enum.ExperimentStatus
 		shouldSchedule bool
 	)
 
@@ -379,7 +381,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
-		previousStatus := experiment.Status
+		previousStatus = experiment.Status
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -478,7 +480,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// If we're no longer in draft state, redirect to the experiment detail view.
-		if experiment.Status != enum.ExperimentStatusDraft {
+		if previousStatus == enum.ExperimentStatusDraft && experiment.Status != enum.ExperimentStatusDraft {
 			htmx.Redirect(c, http.StatusSeeOther, redirectTo)
 			return nil
 		}

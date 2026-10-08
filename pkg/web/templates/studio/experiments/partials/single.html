@@ -7,136 +7,149 @@
 {{ template "experiment_status_poll" . }}
 
 <section class="mb-4">
-  <div>
-    <div class="card mb-3">
-      <div class="card-body">
-        <div>
-            {{ template "experiment_status_badge" (dict "Experiment" .) }}
-            <div class="d-flex align-items-center gap-2 mt-1 mb-2">
-              <h1 class="mb-0">{{ .Name }}</h1>
-              {{ if $taskID }}
-              <div class="flex-shrink-0">
-                {{ if $.ExperimentLiveReleaseID }}
-                <button type="button" class="btn btn-sm btn-outline-danger rounded"
-                  hx-post="/v2/releases/{{ $.ExperimentLiveReleaseID }}/retire"
-                  hx-swap="none" hx-disabled-elt="this">
-                  <i class="fas fa-fw fa-ban"></i> Retire
-                </button>
-                {{ else if $.ExperimentRedeployReleaseID }}
-                <button type="button" class="btn btn-sm btn-success rounded"
-                  hx-post="/v2/releases/{{ $.ExperimentRedeployReleaseID }}/deploy"
-                  hx-swap="none" hx-disabled-elt="this">
-                  <i class="fas fa-fw fa-rocket"></i> Deploy
-                </button>
-                {{ else }}
-                <button type="button" class="btn btn-sm btn-success rounded" data-bs-toggle="modal"
-                  hx-get="/v2/tasks/{{ $taskID }}/releases/options?experiment_id={{ .ID }}"
-                  hx-target="#deployTaskModalContent" hx-swap="innerHTML"
-                  data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
-                  <i class="fas fa-fw fa-rocket"></i> Deploy
-                </button>
-                {{ end }}
-              </div>
-              {{ end }}
-            </div>
-            <p class="mb-0">{{ .Description }}</p>
-          </div>
-      </div>
-    </div>
-
-    <!-- Stat Cards Row -->
-    {{ if gt .Status 3 }}
-    {{ with .Usage }}
-    <div class="d-flex flex-row align-items-center justify-content-between">
-      <!-- Estimated Cost -->
-      <div class="flex-fill d-flex">
-        <div class="card flex-fill border-0 shadow-none">
-          <div class="card-body py-4">
-            <div class="d-flex align-items-start">
-              <div class="flex-grow-1">
-                <h3 class="mb-2">${{ .APICost.Total }}</h3>
-                <p class="mb-2">Estimated Cost</p>
-              </div>
-              <div class="d-inline-block ms-3">
-                <div class="stat">
-                  <i class="align-middle text-primary fas fa-fw fa-dollar-sign"></i>
-                </div>
-              </div>
-            </div>
+  <div class="card mb-3">
+    <div class="card-header">
+      <div class="card-actions float-end">
+        <div class="dropdown position-relative">
+          <a href="#" data-bs-toggle="dropdown" data-bs-display="static">
+            <i class="align-middle fas fa-fw fa-ellipsis-h"></i>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end">
+            <button class="dropdown-item" type="button" hx-get="/v2/experiments/{{ .ID }}/edit/form" data-bs-toggle="modal"
+              data-bs-target="#editModal" hx-target="#editModalContent">
+              <i class="align-middle far fa-fw fa-edit"></i>
+              <span class="align-middle">Edit</span>
+            </button>
           </div>
         </div>
       </div>
-
-      <!-- Vertical Divider 1 -->
-      <div class="vr mx-3" style="height: 80px;"></div>
-
-      <!-- Run Duration -->
-      <div class="flex-fill d-flex">
-        <div class="card flex-fill border-0 shadow-none">
-          <div class="card-body py-4">
-            <div class="d-flex align-items-start">
-              <div class="flex-grow-1">
-                <h3 class="mb-2">{{ roundDecimals .AvgLatencyMS 2 }}ms</h3>
-                <p class="mb-2">Avg. Latency</p>
-              </div>
-              <div class="d-inline-block ms-3">
-                <div class="stat">
-                  <i class="align-middle text-primary fas fa-fw fa-stopwatch"></i>
-                </div>
-              </div>
-            </div>
+      <div>
+        {{ template "experiment_status_badge" (dict "Experiment" .) }}
+        <div class="d-flex align-items-center gap-2">
+          <h1 class="card-title fs-3 mb-0">{{ .Name }}</h1>
+          {{ if $taskID }}
+          <div class="flex-shrink-0">
+            {{ if $.ExperimentLiveReleaseID }}
+            <button type="button" class="btn btn-sm btn-outline-danger rounded"
+              hx-post="/v2/releases/{{ $.ExperimentLiveReleaseID }}/retire" hx-swap="none" hx-disabled-elt="this">
+              <i class="fas fa-fw fa-ban"></i> Retire
+            </button>
+            {{ else if $.ExperimentRedeployReleaseID }}
+            <button type="button" class="btn btn-sm btn-success rounded"
+              hx-post="/v2/releases/{{ $.ExperimentRedeployReleaseID }}/deploy" hx-swap="none" hx-disabled-elt="this">
+              <i class="fas fa-fw fa-rocket"></i> Deploy
+            </button>
+            {{ else }}
+            <button type="button" class="btn btn-sm btn-success rounded" data-bs-toggle="modal"
+              hx-get="/v2/tasks/{{ $taskID }}/releases/options?experiment_id={{ .ID }}" hx-target="#deployTaskModalContent"
+              hx-swap="innerHTML" data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
+              <i class="fas fa-fw fa-rocket"></i> Deploy
+            </button>
+            {{ end }}
           </div>
-        </div>
-      </div>
-
-      <!-- Vertical Divider 2 -->
-      <div class="vr mx-3" style="height: 80px;"></div>
-
-      <!-- # of Generations -->
-      <div class="flex-fill d-flex">
-        <div class="card flex-fill border-0 shadow-none">
-          <div class="card-body py-4">
-            <div class="d-flex align-items-start">
-              <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .Invocations }}</h3>
-                <p class="mb-2"># of Generations</p>
-              </div>
-              <div class="d-inline-block ms-3">
-                <div class="stat">
-                  <i class="align-middle text-primary fas fa-fw fa-pen-nib"></i>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Vertical Divider 2 -->
-      <div class="vr mx-3" style="height: 80px;"></div>
-
-      <!-- # of Tokens -->
-      <div class="flex-fill d-flex">
-        <div class="card flex-fill border-0 shadow-none">
-          <div class="card-body py-4">
-            <div class="d-flex align-items-start">
-              <div class="flex-grow-1">
-                <h3 class="mb-2">{{ .TotalTokens.Total }}</h3>
-                <p class="mb-2"># of Tokens</p>
-              </div>
-              <div class="d-inline-block ms-3">
-                <div class="stat">
-                  <i class="align-middle text-primary fas fa-fw fa-font"></i>
-                </div>
-              </div>
-            </div>
-          </div>
+          {{ end }}
         </div>
       </div>
     </div>
-    {{ end }}
-    {{ end }}
-    <!-- end Stat Cards Row -->
+    <div class="card-body">
+      <div>
+        <p class="mb-0">{{ .Description }}</p>
+      </div>
+    </div>
   </div>
+
+  <!-- Stat Cards Row -->
+  {{ if gt .Status 3 }}
+  {{ with .Usage }}
+  <div class="d-flex flex-row align-items-center justify-content-between">
+    <!-- Estimated Cost -->
+    <div class="flex-fill d-flex">
+      <div class="card flex-fill border-0 shadow-none">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">${{ .APICost.Total }}</h3>
+              <p class="mb-2">Estimated Cost</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-primary fas fa-fw fa-dollar-sign"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vertical Divider 1 -->
+    <div class="vr mx-3" style="height: 80px;"></div>
+
+    <!-- Run Duration -->
+    <div class="flex-fill d-flex">
+      <div class="card flex-fill border-0 shadow-none">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">{{ roundDecimals .AvgLatencyMS 2 }}ms</h3>
+              <p class="mb-2">Avg. Latency</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-primary fas fa-fw fa-stopwatch"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vertical Divider 2 -->
+    <div class="vr mx-3" style="height: 80px;"></div>
+
+    <!-- # of Generations -->
+    <div class="flex-fill d-flex">
+      <div class="card flex-fill border-0 shadow-none">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">{{ .Invocations }}</h3>
+              <p class="mb-2"># of Generations</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-primary fas fa-fw fa-pen-nib"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vertical Divider 2 -->
+    <div class="vr mx-3" style="height: 80px;"></div>
+
+    <!-- # of Tokens -->
+    <div class="flex-fill d-flex">
+      <div class="card flex-fill border-0 shadow-none">
+        <div class="card-body py-4">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <h3 class="mb-2">{{ .TotalTokens.Total }}</h3>
+              <p class="mb-2"># of Tokens</p>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle text-primary fas fa-fw fa-font"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {{ end }}
+  {{ end }}
+  <!-- end Stat Cards Row -->
 </section>
 
 {{ if not (or (eq .Status 1) (eq .Status 2) (eq .Status 3)) }}
@@ -184,7 +197,8 @@
                 {{ end }}
                 <span class="text-uppercase fs-5 fw-bold text-muted">{{ $prompt.Role }}</span>
               </div>
-              <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button" title="Copy Prompt" data-bs-toggle="tooltip" data-bs-placement="bottom">
+              <button class="copy-prompt-btn btn btn-outline-secondary border-0" type="button" title="Copy Prompt"
+                data-bs-toggle="tooltip" data-bs-placement="bottom">
                 <i class="copy-prompt-icon fas fa-fw fa-copy"></i>
               </button>
             </div>
@@ -209,22 +223,22 @@
         <h3 class="card-title mb-4">Model</h3>
         <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#modelParams">Collapse</button>
       </div>
-      <div hx-get="/v2/models/{{ .ModelID }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link" hx-swap="innerHTML">
+      <div hx-get="/v2/models/{{ .ModelID }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link"
+        hx-swap="innerHTML">
         <a id="model-link" href="/registry/{{ .ModelID }}" class="btn btn-outline-secondary mb-3"></a>
       </div>
-        <div id="modelParams" class="mt-4 collapse show">
-          <h4 class="mb-3">Generation Parameters</h4>
-          {{ if .Parameters }}
-          <pre
-            style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .Parameters }}</code>
+      <div id="modelParams" class="mt-4 collapse show">
+        <h4 class="mb-3">Generation Parameters</h4>
+        {{ if .Parameters }}
+        <pre style="white-space: pre-wrap; font-family:'Poppins', sans-serif"><code class="language-json fs-5">{{ indentjson .Parameters }}</code>
           </pre>
-          {{ else }}
-          <p class="text-muted">No model parameters configured for this experiment.</p>
-          {{ end }}
-        </div>
+        {{ else }}
+        <p class="text-muted">No model parameters configured for this experiment.</p>
+        {{ end }}
       </div>
     </div>
   </div>
+</div>
 </div>
 {{ end }}
 
