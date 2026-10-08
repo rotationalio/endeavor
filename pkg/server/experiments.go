@@ -480,6 +480,8 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// If we're no longer in draft state, redirect to the experiment detail view.
+		// Check the previous status along with the current status to ensure edits to the name, description, or slug
+		// do not result in a redirect unless a slug is changed, which is handled above.
 		if previousStatus == enum.ExperimentStatusDraft && experiment.Status != enum.ExperimentStatusDraft {
 			htmx.Redirect(c, http.StatusSeeOther, redirectTo)
 			return nil
