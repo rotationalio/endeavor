@@ -1,0 +1,34 @@
+{{ with .ExperimentDetail }}
+<div class="modal-header">
+  <h3 class="modal-title">Edit Experiment</h3>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<div class="modal-body">
+  <form id="editForm" hx-patch="/v2/experiments/{{ .ID }}" hx-ext="form-json" hx-swap="none">
+    <div id="editExperimentForm">
+      <div class="mb-4">
+        <label for="experiment_name" class="form-label fw-semibold">
+          Experiment Name<span class="text-danger">*</span>
+        </label>
+        <input type="text" id="experiment_name" name="name" class="form-control" value="{{ .Name }}" required>
+      </div>
+      <div class="mb-4">
+        <label for="experiment_description" class="form-label fw-semibold">
+          Experiment Description<span class="text-danger">*</span>
+        </label>
+        <textarea class="textarea-overview form-control" id="experiment_description" name="description" rows="3"
+          required>{{ if .Description }}{{ .Description }}{{ end }}</textarea>
+      </div>
+      <div class="mb-4">
+        <label for="experiment_slug" class="form-label fw-semibold">
+          Experiment Slug<span class="text-danger">*</span>
+        </label>
+        <input type="text" id="experiment_slug" name="slug" class="form-control" value="{{ .Slug }}" required>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end">
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+{{ end }}
