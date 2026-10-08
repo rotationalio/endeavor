@@ -222,6 +222,11 @@ func (s *Server) setupRoutes() (err error) {
 				tasks.GET("/:id", s.TasksDetailPage)
 			}
 
+			releases := studio.Group("/releases")
+			{
+				releases.GET("/:id/generations", s.TaskReleaseGenerationsPage)
+			}
+
 			studio.GET("/test-cases", Handler("ui.testCasesPage", s.TestCasesPage))
 			studio.GET("/workflows", s.WorkflowsPage)
 			studio.GET("/environments", s.EnvironmentsPage)

@@ -1,6 +1,7 @@
-{{ with .Release }}
+{{ with .ReleaseDetail }}
 <div class="modal-header">
     <h3 class="modal-title" id="testDeploymentModalLabel">Test Version {{ .Version }}</h3>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
     <div class="row g-4">
@@ -25,8 +26,5 @@
             </div>
         </div>
     </div>
-</div>
-<div class="modal-footer">
-    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
 </div>
 {{ end }}

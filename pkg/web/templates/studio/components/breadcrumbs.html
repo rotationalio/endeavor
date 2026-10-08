@@ -1,6 +1,6 @@
 {{ define "breadcrumbs" }}
 <!-- Display breadcrumbs on the task, experiment, and generation detail pages. -->
-{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID (ne .Path (printf "/experiments/%s/edit" .Slug))) (eq .Page "generations") }}
+{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID (ne .Path (printf "/experiments/%s/edit" .Slug))) (eq .Page "generations") (and (eq .Page "releases") .ReleaseID) }}
 {{ if $showBreadcrumbs }}
 <nav style="--bs-breadcrumb-divider: '»';" aria-label="breadcrumb">
   <ol class="breadcrumb">
@@ -11,6 +11,16 @@
         {{ .Session.Task }}
       {{ else }}
         <a href="/tasks/{{ .Session.TaskSlug }}">{{ .Session.Task }}</a>
+      {{ end }}
+    </li>
+    {{ end }}
+
+    {{ if and (eq .Page "releases") .ReleaseID }}
+    <li class="breadcrumb-item{{ if and (eq .Page "releases") .ReleaseID }} active{{ end }}">
+      {{ if and (eq .Page "releases") .ReleaseID }}
+      {{ .ReleaseID }}
+      {{ else }}
+        <a href="/releases/{{ .ReleaseID }}/generations/">{{ .ReleaseID }}</a>
       {{ end }}
     </li>
     {{ end }}
