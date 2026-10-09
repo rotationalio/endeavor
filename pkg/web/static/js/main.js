@@ -242,7 +242,7 @@ export function addValidationMethods(methods) {
 
 export function formValidation(formID) {
   $(formID).validate({
-    // Select2 hides the native <select>; still validate it so required errors show.
+    // Select2 hides the native <select>, but it needs to be validated to display required errors.
     ignore: ":hidden:not(.select2-hidden-accessible)",
     errorElement: "span",
     errorClass: "invalid-feedback",

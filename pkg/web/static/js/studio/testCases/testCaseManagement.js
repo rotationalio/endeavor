@@ -75,7 +75,7 @@ document.body.addEventListener("htmx:afterSettle", () => {
 });
 
 document.body.addEventListener("htmx:confirm", (e) => {
-  // Check the request and id to ensure prevent default is only run when the create task or test case form is submitted.
+  // Run jquery-validate before task/test-case create or update requests.
   const isTestCasePost = e.detail.path.includes("/v2/testcases") && e.detail.verb === "post";
   const isTestCasePut = e.detail.path.includes("/v2/testcases") && e.detail.verb === "put";
   const isTaskPost = e.detail.path.includes("/v2/tasks") && e.detail.verb === "post";
@@ -83,31 +83,17 @@ document.body.addEventListener("htmx:confirm", (e) => {
     return;
   }
 
-  // HTMX sets elt to the element with hx-* (usually the form); submit buttons may also trigger.
-  const eltId = e.detail.elt?.id;
-  if (
-    eltId !== "createTaskBtn" &&
-    eltId !== "createTaskForm" &&
-    eltId !== "addTestCaseBtn" &&
-    eltId !== "testCaseForm" &&
-    eltId !== "editTestCaseBtn" &&
-    eltId !== "editTestCaseForm"
-  ) {
+  const validatedFormIds = ["createTaskForm", "testCaseForm", "editTestCaseForm"];
+  if (!validatedFormIds.includes(e.detail.elt?.id)) {
     return;
   }
 
   e.preventDefault();
 
-  const form =
-    e.detail.elt?.tagName === "FORM"
-      ? e.detail.elt
-      : e.detail.elt?.form || e.detail.elt?.closest("form");
-  if (form) {
-    const formSelector = `#${form.id}`;
-    formValidation(formSelector);
-    if ($(formSelector).valid()) {
-      e.detail.issueRequest();
-    }
+  const formSelector = `#${e.detail.elt.id}`;
+  formValidation(formSelector);
+  if ($(formSelector).valid()) {
+    e.detail.issueRequest();
   }
 });
 

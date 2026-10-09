@@ -85,34 +85,24 @@ enableSelect2Validation("#testCaseForm");
 enableSelect2Validation("#editTestCaseForm");
 
 document.body.addEventListener("htmx:confirm", (e) => {
+  // Run jquery-validate before test-case create or update requests.
   const isTestCasePost = e.detail.path.includes("/v2/testcases") && e.detail.verb === "post";
   const isTestCasePut = e.detail.path.includes("/v2/testcases") && e.detail.verb === "put";
   if (!isTestCasePost && !isTestCasePut) {
     return;
   }
 
-  const eltId = e.detail.elt?.id;
-  if (
-    eltId !== "addTestCaseBtn" &&
-    eltId !== "testCaseForm" &&
-    eltId !== "editTestCaseBtn" &&
-    eltId !== "editTestCaseForm"
-  ) {
+  const validatedFormIds = ["testCaseForm", "editTestCaseForm"];
+  if (!validatedFormIds.includes(e.detail.elt?.id)) {
     return;
   }
 
   e.preventDefault();
 
-  const form =
-    e.detail.elt?.tagName === "FORM"
-      ? e.detail.elt
-      : e.detail.elt?.form || e.detail.elt?.closest("form");
-  if (form) {
-    const formSelector = `#${form.id}`;
-    formValidation(formSelector);
-    if ($(formSelector).valid()) {
-      e.detail.issueRequest();
-    }
+  const formSelector = `#${e.detail.elt.id}`;
+  formValidation(formSelector);
+  if ($(formSelector).valid()) {
+    e.detail.issueRequest();
   }
 });
 
