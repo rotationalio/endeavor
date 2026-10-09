@@ -63,6 +63,11 @@ document.body.addEventListener("htmx:afterSettle", () => {
     formValidation(testCaseForm);
   }
 
+  const editTestCaseForm = "#editTestCaseForm";
+  if (document.querySelector(editTestCaseForm)) {
+    formValidation(editTestCaseForm);
+  }
+
   const testCaseUploadForm = "#testCaseUploadForm";
   if (document.querySelector(testCaseUploadForm)) {
     formValidation(testCaseUploadForm);
@@ -72,17 +77,31 @@ document.body.addEventListener("htmx:afterSettle", () => {
 document.body.addEventListener("htmx:confirm", (e) => {
   // Check the request and id to ensure prevent default is only run when the create task or test case form is submitted.
   const isTestCasePost = e.detail.path.includes("/v2/testcases") && e.detail.verb === "post";
+  const isTestCasePut = e.detail.path.includes("/v2/testcases") && e.detail.verb === "put";
   const isTaskPost = e.detail.path.includes("/v2/tasks") && e.detail.verb === "post";
-  if (!isTestCasePost && !isTaskPost) {
+  if (!isTestCasePost && !isTestCasePut && !isTaskPost) {
     return;
   }
 
-  if (e.detail.elt?.id !== "createTaskBtn" && e.detail.elt?.id !== "addTestCaseBtn") return;
+  // HTMX sets elt to the element with hx-* (usually the form); submit buttons may also trigger.
+  const eltId = e.detail.elt?.id;
+  if (
+    eltId !== "createTaskBtn" &&
+    eltId !== "createTaskForm" &&
+    eltId !== "addTestCaseBtn" &&
+    eltId !== "testCaseForm" &&
+    eltId !== "editTestCaseBtn" &&
+    eltId !== "editTestCaseForm"
+  ) {
+    return;
+  }
 
   e.preventDefault();
 
-  // Find the form that contains the submit button.
-  const form = e.detail.elt.closest('form');
+  const form =
+    e.detail.elt?.tagName === "FORM"
+      ? e.detail.elt
+      : e.detail.elt?.form || e.detail.elt?.closest("form");
   if (form) {
     const formSelector = `#${form.id}`;
     formValidation(formSelector);
@@ -101,4 +120,5 @@ document.body.addEventListener("htmx:configRequest", (e) => {
 
 
 enableSelect2Validation("#testCaseForm");
+enableSelect2Validation("#editTestCaseForm");
 initializeMediaDropzone();

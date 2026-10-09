@@ -37,8 +37,13 @@ document.body.addEventListener("htmx:afterSettle", () => {
   }
 
   const addTestCaseForm = "#testCaseForm";
-  if (addTestCaseForm) {
+  if (document.querySelector(addTestCaseForm)) {
     formValidation(addTestCaseForm);
+  }
+
+  const editTestCaseForm = "#editTestCaseForm";
+  if (document.querySelector(editTestCaseForm)) {
+    formValidation(editTestCaseForm);
   }
 
   const copyEndpointBtn = document.querySelectorAll(".copy-endpoint-btn");
@@ -77,4 +82,38 @@ document.body.addEventListener("htmx:configRequest", (e) => {
 });
 
 enableSelect2Validation("#testCaseForm");
+enableSelect2Validation("#editTestCaseForm");
+
+document.body.addEventListener("htmx:confirm", (e) => {
+  const isTestCasePost = e.detail.path.includes("/v2/testcases") && e.detail.verb === "post";
+  const isTestCasePut = e.detail.path.includes("/v2/testcases") && e.detail.verb === "put";
+  if (!isTestCasePost && !isTestCasePut) {
+    return;
+  }
+
+  const eltId = e.detail.elt?.id;
+  if (
+    eltId !== "addTestCaseBtn" &&
+    eltId !== "testCaseForm" &&
+    eltId !== "editTestCaseBtn" &&
+    eltId !== "editTestCaseForm"
+  ) {
+    return;
+  }
+
+  e.preventDefault();
+
+  const form =
+    e.detail.elt?.tagName === "FORM"
+      ? e.detail.elt
+      : e.detail.elt?.form || e.detail.elt?.closest("form");
+  if (form) {
+    const formSelector = `#${form.id}`;
+    formValidation(formSelector);
+    if ($(formSelector).valid()) {
+      e.detail.issueRequest();
+    }
+  }
+});
+
 initializeMediaDropzone();

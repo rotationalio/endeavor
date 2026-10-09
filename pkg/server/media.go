@@ -64,6 +64,9 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		if in.ContentType != "" {
 			queryFilter.And("content_type", filter.Eq, in.ContentType)
 		}
+		if !in.Modality.IsZero() {
+			queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Ne, 0)
+		}
 		if !in.CreatedBy.IsZero() {
 			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
 		}
