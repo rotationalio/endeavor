@@ -15,9 +15,7 @@
                 <select id="experiment" name="experiment_id" class="form-select select2" required data-toggle="select2" data-placeholder="Select an experiment">
                     <option></option>
                     {{ range .Experiments }}
-                      {{ if ne .Status 6 }}
-                        <option value="{{ .ID }}">{{ .Name }}</option>
-                      {{ end }}
+                    <option value="{{ .ID }}">{{ .Name }}</option>
                     {{ end }}
                 </select>
             </div>
