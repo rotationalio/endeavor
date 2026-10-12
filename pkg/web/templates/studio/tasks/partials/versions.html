@@ -6,10 +6,12 @@
         <h3 class="card-title mb-1">Release History</h3>
         <p class="text-muted mb-0">Every release of this task and the environment it is deployed to.</p>
       </div>
+      {{ if .Releases }}
       <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#releaseExportModal">
         <i class="fas fa-fw fa-file-export"></i>
         <span>Export</span>
       </button>
+      {{ end }}
     </div>
     <table class="table">
             <thead>

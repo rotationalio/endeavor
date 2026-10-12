@@ -28,7 +28,7 @@ type Task struct {
 	Counts       *TaskCounts    `json:"counts,omitempty"`       // readonly field
 	Metrics      []*Metric      `json:"metrics,omitempty"`      // optional field on create to directly assign metrics; readonly on update.
 	Usage        *Usage         `json:"usage,omitempty"`        // readonly field
-	IsDeployable bool           `json:"-"`                      // readonly field
+	IsDeployable bool           `json:"-"`                      // return if task has at least one experiment that can be deployed in htmx response
 }
 
 type TaskCounts struct {

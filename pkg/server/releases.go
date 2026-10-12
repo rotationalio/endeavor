@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -372,6 +373,80 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 	return nil
 }
 
+// ListTaskSandboxOptions renders the sandbox tab with live release choices.
+// Options are sorted by experiment name, then environment name, so the same
+// experiment's deployments appear grouped in the select.
+func (s *Server) ListTaskSandboxOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		taskID   any
+		releases []*models.Release
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if releases, herr = s.listLiveTaskReleases(ctx, taskID); herr != nil {
+		return herr
+	}
+
+	apiReleases := make([]*api.Release, 0, len(releases))
+	for _, release := range releases {
+		if release == nil || release.Experiment == nil || release.Environment == nil {
+			continue
+		}
+		apiReleases = append(apiReleases, api.NewRelease(release))
+	}
+
+	slices.SortFunc(apiReleases, func(a, b *api.Release) int {
+		if cmp := strings.Compare(a.Experiment.Name, b.Experiment.Name); cmp != 0 {
+			return cmp
+		}
+		return strings.Compare(a.Environment.Name, b.Environment.Name)
+	})
+
+	c.HTML(http.StatusOK, taskSandboxTemplate, scene.New(c).WithAPIData(&api.TaskSandboxOptions{
+		TaskID:   c.Param("id"),
+		Releases: apiReleases,
+	}))
+	return nil
+}
+
+func (s *Server) listLiveTaskReleases(ctx context.Context, taskID any) (releases []*models.Release, herr *errors.HTTPError) {
+	deployed := true
+	retired := false
+	query := &api.ReleaseListQuery{
+		Deployed: &deployed,
+		Retired:  &retired,
+	}
+
+	if err := s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if _, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, err = tx.ListReleasesForTask(taskID, query.Filter()); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+		defer cursor.CloseRows()
+
+		if releases, err = cursor.List(); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		for _, release := range releases {
+			if err = attachReleaseAssociations(tx, release); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, s.ReplyHTTPError(err, resource.Release)
+	}
+	return releases, nil
+}
+
 // CreateTaskRelease creates one environment-scoped Release for each requested
 // environment, promoting the selected Experiment for the task in the URL.
 func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
@@ -456,6 +531,7 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 const (
 	testReleaseTemplate = "studio/tasks/forms/test.html"
 	testReleaseOutput   = "studio/tasks/partials/test_output.html"
+	taskSandboxTemplate = "studio/tasks/partials/sandbox.html"
 )
 
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
@@ -498,13 +574,10 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 func (s *Server) TestRelease(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err      error
-			id       ulid.ULID
-			rep      *http.Response
-			in       *api.ReleaseTestForm
-			release  *models.Release
-			endpoint string
-			data     []byte
+			err     error
+			id      ulid.ULID
+			in      *api.ReleaseTestForm
+			release *models.Release
 		)
 
 		if id, herr = ParseULID(c, "id"); herr != nil {
@@ -524,58 +597,67 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
-		// Make the horizon request to the release endpoint.
-		if endpoint, err = release.Endpoint(); err != nil {
-			return api.Error(http.StatusNotFound, err, "could not get release endpoint")
-		}
-
-		if endpoint == "" {
-			return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
-		}
-
-		// Ensure the request is authenticated with the request credentials.
-		if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
-			if s, ok := tok.(string); ok && s != "" {
-				ctx = httpc.ContextWithBearer(ctx, s)
-			}
-		}
-
-		// Marshal the input as JSON.
-		if data, err = json.Marshal(in); err != nil {
-			return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
-		}
-
-		if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
-			return api.Error(http.StatusInternalServerError, err, "could not test release")
-		}
-		defer rep.Body.Close()
-
-		out := &api.ReleaseTestResponse{}
-		if rep.StatusCode != http.StatusOK {
-			out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
-		} else {
-			// Handle the response body.
-			switch rep.Header.Get("Content-Type") {
-			case media.ApplicationJSON.String():
-				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
-					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
-				}
-			default:
-				if data, err = io.ReadAll(rep.Body); err != nil {
-					return api.Error(http.StatusInternalServerError, err, "could not read release test response")
-				}
-				out.OutputText = string(data)
-			}
-		}
-
-		c.Negotiate(http.StatusOK, gin.Negotiate{
-			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     out,
-			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
-		})
-		return nil
+		return s.respondReleaseTest(ctx, c, release, in, htmlName)
 	}
+}
+
+// respondReleaseTest posts the input to the release endpoint and returns the result.
+func (s *Server) respondReleaseTest(ctx context.Context, c *gin.Context, release *models.Release, in *api.ReleaseTestForm, htmlName string) (herr *errors.HTTPError) {
+	var (
+		err      error
+		rep      *http.Response
+		endpoint string
+		data     []byte
+	)
+
+	if endpoint, err = release.Endpoint(); err != nil {
+		return api.Error(http.StatusNotFound, err, "could not get release endpoint")
+	}
+
+	if endpoint == "" {
+		return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
+	}
+
+	// Ensure the request is authenticated with the request credentials.
+	if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+		if s, ok := tok.(string); ok && s != "" {
+			ctx = httpc.ContextWithBearer(ctx, s)
+		}
+	}
+
+	if data, err = json.Marshal(in); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
+	}
+
+	if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not test release")
+	}
+	defer rep.Body.Close()
+
+	out := &api.ReleaseTestResponse{}
+	if rep.StatusCode != http.StatusOK {
+		out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
+	} else {
+		switch rep.Header.Get("Content-Type") {
+		case media.ApplicationJSON.String():
+			if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
+			}
+		default:
+			if data, err = io.ReadAll(rep.Body); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not read release test response")
+			}
+			out.OutputText = string(data)
+		}
+	}
+
+	c.Negotiate(http.StatusOK, gin.Negotiate{
+		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+		Data:     out,
+		HTMLName: htmlName,
+		HTMLData: scene.New(c).WithAPIData(out),
+	})
+	return nil
 }
 
 // UpdateRelease updates mutable Release deployment metadata.

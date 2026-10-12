@@ -44,14 +44,16 @@
   <div class="tab">
     <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist" aria-label="Task sections">
       <li class="nav-item" role="presentation">
-        <a class="nav-link {{ if or (eq .Status 1) (eq .Status 2) }}active{{ end }}" href="#task-experimentation" data-bs-toggle="tab" role="tab" aria-controls="task-experimentation">
+        <a class="nav-link {{ if or (eq .Status 1) (eq .Status 2) }}active{{ end }}" id="task-experimentation-tab"
+          href="#task-experimentation" data-bs-toggle="tab" role="tab" aria-controls="task-experimentation">
           <i class="fas fa-fw fa-flask"></i>
           Task Experimentation
         </a>
       </li>
       {{ if ge .Status 2 }}
       <li class="nav-item" role="presentation">
-        <a class="nav-link {{ if eq .Status 3 }}active{{ end }}" href="#task-deployment" data-bs-toggle="tab" role="tab" aria-controls="task-deployment">
+        <a class="nav-link {{ if eq .Status 3 }}active{{ end }}" id="task-deployment-tab"
+          href="#task-deployment" data-bs-toggle="tab" role="tab" aria-controls="task-deployment">
           <i class="fas fa-fw fa-chart-line"></i>
           Task Deployment &amp; Monitoring
         </a>
@@ -59,7 +61,8 @@
       {{ end }}
       {{ if eq .Status 3 }}
       <li class="nav-item" role="presentation">
-        <a class="nav-link" href="#task-sandbox" data-bs-toggle="tab" role="tab" aria-controls="task-sandbox">
+        <a class="nav-link" id="task-sandbox-tab" href="#task-sandbox" data-bs-toggle="tab" role="tab"
+          aria-controls="task-sandbox">
           <i class="fas fa-fw fa-code"></i>
           Task Sandbox
         </a>
