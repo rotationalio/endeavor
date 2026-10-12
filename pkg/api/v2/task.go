@@ -18,16 +18,17 @@ import (
 
 type Task struct {
 	DTO
-	AgentID     ulid.ULID      `json:"agent_id,omitzero"`      // readonly field
-	Name        string         `json:"name"`                   // required field
-	Slug        string         `json:"slug"`                   // optional field, computed from name if omitted
-	Agent       string         `json:"agent,omitzero"`         // readonly field
-	Description string         `json:"description"`            // required field
-	Status      enum.TaskState `json:"status"`                 // readonly field
-	BAO         *BAO           `json:"bao,omitempty,omitzero"` // field currently unused
-	Counts      *TaskCounts    `json:"counts,omitempty"`       // readonly field
-	Metrics     []*Metric      `json:"metrics,omitempty"`      // optional field on create to directly assign metrics; readonly on update.
-	Usage       *Usage         `json:"usage,omitempty"`        // readonly field
+	AgentID      ulid.ULID      `json:"agent_id,omitzero"`      // readonly field
+	Name         string         `json:"name"`                   // required field
+	Slug         string         `json:"slug"`                   // optional field, computed from name if omitted
+	Agent        string         `json:"agent,omitzero"`         // readonly field
+	Description  string         `json:"description"`            // required field
+	Status       enum.TaskState `json:"status"`                 // readonly field
+	BAO          *BAO           `json:"bao,omitempty,omitzero"` // field currently unused
+	Counts       *TaskCounts    `json:"counts,omitempty"`       // readonly field
+	Metrics      []*Metric      `json:"metrics,omitempty"`      // optional field on create to directly assign metrics; readonly on update.
+	Usage        *Usage         `json:"usage,omitempty"`        // readonly field
+	IsDeployable bool           `json:"-"`                      // readonly field
 }
 
 type TaskCounts struct {

@@ -172,6 +172,11 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
+		// TODO: Delete after NaN error for task usage is resolved.
+		if task != nil {
+			task.Usage = nil
+		}
+
 		// NOTE: the handling for the delete modal is handled the same way as edit.
 		out = api.NewTask(task)
 		data := scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out)
@@ -183,10 +188,7 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			}); err != nil {
 				return s.ReplyStoreError(err, resource.Experiment)
 			}
-			data["HasDeployableExperiments"] = len(deployable) > 0
-			if c.Query("tab") == "deployment" {
-				data["ActiveTaskTab"] = "deployment"
-			}
+			out.IsDeployable = len(deployable) > 0
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{

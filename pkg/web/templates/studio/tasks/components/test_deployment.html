@@ -1,0 +1,26 @@
+{{ define "task_test_deployment" }}
+<div class="row g-4">
+  <div class="col-md-6">
+      <form id="testDeploymentForm" hx-post="/v2/releases/{{ .ID }}/test" hx-ext="form-json" hx-target="#testDeploymentResults" hx-swap="innerHTML" hx-indicator="#testDeploymentSpinner" hx-disabled-elt="#testDeploymentSubmit">
+          <label for="input" class="form-label">Input Context<span class="text-danger">*</span></label>
+          <textarea class="form-control" id="input" name="input" rows="3" required></textarea>
+          <div class="d-flex justify-content-end">
+            <button id="testDeploymentSubmit" type="submit" class="btn btn-primary mt-3">Test</button>
+          </div>
+      </form>
+  </div>
+  <div class="col-md-6">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+          <h4 class="mb-0">Output</h4>
+      </div>
+      <div id="testDeploymentResults">
+          <p class="text-muted">Generate example output for this release</p>
+          <div id="testDeploymentSpinner" class="htmx-indicator d-flex justify-content-center my-3">
+              <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Generating output...</span>
+              </div>
+          </div>
+      </div>
+  </div>
+</div>
+{{ end }}
