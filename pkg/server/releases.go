@@ -574,10 +574,13 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 func (s *Server) TestRelease(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err     error
-			id      ulid.ULID
-			in      *api.ReleaseTestForm
-			release *models.Release
+			err      error
+			id       ulid.ULID
+			rep      *http.Response
+			in       *api.ReleaseTestForm
+			release  *models.Release
+			endpoint string
+			data     []byte
 		)
 
 		if id, herr = ParseULID(c, "id"); herr != nil {
@@ -597,67 +600,58 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
-		return s.respondReleaseTest(ctx, c, release, in, htmlName)
-	}
-}
-
-// respondReleaseTest posts the input to the release endpoint and returns the result.
-func (s *Server) respondReleaseTest(ctx context.Context, c *gin.Context, release *models.Release, in *api.ReleaseTestForm, htmlName string) (herr *errors.HTTPError) {
-	var (
-		err      error
-		rep      *http.Response
-		endpoint string
-		data     []byte
-	)
-
-	if endpoint, err = release.Endpoint(); err != nil {
-		return api.Error(http.StatusNotFound, err, "could not get release endpoint")
-	}
-
-	if endpoint == "" {
-		return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
-	}
-
-	// Ensure the request is authenticated with the request credentials.
-	if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
-		if s, ok := tok.(string); ok && s != "" {
-			ctx = httpc.ContextWithBearer(ctx, s)
+		// Make the horizon request to the release endpoint.
+		if endpoint, err = release.Endpoint(); err != nil {
+			return api.Error(http.StatusNotFound, err, "could not get release endpoint")
 		}
-	}
 
-	if data, err = json.Marshal(in); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
-	}
-
-	if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not test release")
-	}
-	defer rep.Body.Close()
-
-	out := &api.ReleaseTestResponse{}
-	if rep.StatusCode != http.StatusOK {
-		out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
-	} else {
-		switch rep.Header.Get("Content-Type") {
-		case media.ApplicationJSON.String():
-			if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
-			}
-		default:
-			if data, err = io.ReadAll(rep.Body); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not read release test response")
-			}
-			out.OutputText = string(data)
+		if endpoint == "" {
+			return api.Error(http.StatusPreconditionFailed, errors.New("release is not deployed"), "release is not deployed")
 		}
-	}
 
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: htmlName,
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
+		// Ensure the request is authenticated with the request credentials.
+		if tok, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+			if s, ok := tok.(string); ok && s != "" {
+				ctx = httpc.ContextWithBearer(ctx, s)
+			}
+		}
+
+		// Marshal the input as JSON.
+		if data, err = json.Marshal(in); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
+		}
+
+		if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not test release")
+		}
+		defer rep.Body.Close()
+
+		out := &api.ReleaseTestResponse{}
+		if rep.StatusCode != http.StatusOK {
+			out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
+		} else {
+			// Handle the response body.
+			switch rep.Header.Get("Content-Type") {
+			case media.ApplicationJSON.String():
+				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
+				}
+			default:
+				if data, err = io.ReadAll(rep.Body); err != nil {
+					return api.Error(http.StatusInternalServerError, err, "could not read release test response")
+				}
+				out.OutputText = string(data)
+			}
+		}
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
+		return nil
+	}
 }
 
 // UpdateRelease updates mutable Release deployment metadata.

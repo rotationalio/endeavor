@@ -172,7 +172,8 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
-		// TODO: Delete after NaN error for task usage is resolved.
+		// TODO: Fix NaN error in stats package.
+		// This is a temporary workaround to avoid the NaN error.
 		if task != nil {
 			task.Usage = nil
 		}
