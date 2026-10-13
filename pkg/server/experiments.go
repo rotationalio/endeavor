@@ -31,6 +31,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/tokens"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -114,6 +115,7 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		in         *api.Experiment
 		experiment *models.Experiment
 		taskID     any
+		claims     *auth.Claims
 		userID     ulid.ULID
 	)
 
@@ -121,8 +123,21 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
-	if userID, herr = userFromClaims(c); herr != nil {
-		return herr
+
+	// Retrieve the claims from the request context.
+	if claims, err = auth.GetClaims(c); err != nil {
+		return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+	}
+
+	// Only user and API key subjects are allowed
+	switch claims.SubjectType() {
+	case auth.SubjectUser:
+		if _, userID, err = claims.SubjectID(); err != nil {
+			return api.Error(http.StatusUnauthorized, err, "unable to determine user identity")
+		}
+	case auth.SubjectAPIKey:
+	default:
+		return api.Error(http.StatusForbidden, errors.ErrWrongSubjectType, "unsupported auth subject for experiment creation")
 	}
 
 	// Set the task ID on the span
@@ -163,12 +178,16 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		if _, err = tx.CreateExperiment(experiment); err != nil {
 			return err
 		}
-		if _, err = tx.CreateReview(&models.Review{
-			ExperimentID: experiment.ID,
-			UserID:       userID,
-			Status:       enum.ReviewStatusInvited,
-		}); err != nil {
-			return err
+
+		// If this is a user, create a review for the experiment.
+		if !userID.IsZero() {
+			if _, err = tx.CreateReview(&models.Review{
+				ExperimentID: experiment.ID,
+				UserID:       userID,
+				Status:       enum.ReviewStatusInvited,
+			}); err != nil {
+				return err
+			}
 		}
 
 		// If there are capabilities, reconcile them with the database.
@@ -234,6 +253,7 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 const (
 	experimentDetailTemplate     = "studio/experiments/partials/single.html"
 	experimentEditTemplate       = "studio/experiments/partials/draft.html"
+	experimentEditFormTemplate   = "studio/experiments/forms/edit.html"
 	experimentDeleteTemplate     = "components/modals/delete.html"
 	experimentStatusTemplate     = "studio/experiments/components/status_indicators.html"
 	experimentStatusPollTemplate = "studio/experiments/components/status.html"
@@ -354,6 +374,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		in             *api.Experiment
 		experiment     *models.Experiment
 		oldSlug        string
+		previousStatus enum.ExperimentStatus
 		shouldSchedule bool
 	)
 
@@ -379,7 +400,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
-		previousStatus := experiment.Status
+		previousStatus = experiment.Status
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -478,7 +499,9 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// If we're no longer in draft state, redirect to the experiment detail view.
-		if experiment.Status != enum.ExperimentStatusDraft {
+		// Check the previous status along with the current status to ensure edits to the name, description, or slug
+		// do not result in a redirect unless a slug is changed, which is handled above.
+		if previousStatus == enum.ExperimentStatusDraft && experiment.Status != enum.ExperimentStatusDraft {
 			htmx.Redirect(c, http.StatusSeeOther, redirectTo)
 			return nil
 		}

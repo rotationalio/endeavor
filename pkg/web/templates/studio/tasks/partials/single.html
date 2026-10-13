@@ -1,7 +1,5 @@
 {{ with .TaskDetail }}
 {{ $taskID := .ID }}
-{{ $hasReleases := and .Counts (gt .Counts.ReleaseCount 0) }}
-{{ $deploymentTab := eq $.ActiveTaskTab "deployment" }}
 <!-- Task Details -->
 <section>
   <div class="card mb-4">
@@ -46,280 +44,36 @@
   <div class="tab">
     <ul class="nav nav-pills nav-fill mb-3 border rounded" role="tablist" aria-label="Task sections">
       <li class="nav-item" role="presentation">
-        <button class="nav-link{{ if not $deploymentTab }} active{{ end }}" id="task-experimentation-tab" data-bs-toggle="tab"
-          data-bs-target="#task-experimentation" type="button" role="tab" aria-controls="task-experimentation"
-          aria-selected="{{ if $deploymentTab }}false{{ else }}true{{ end }}">
+        <a class="nav-link {{ if or (eq .Status 1) (eq .Status 2) }}active{{ end }}" id="task-experimentation-tab"
+          href="#task-experimentation" data-bs-toggle="tab" role="tab" aria-controls="task-experimentation">
           <i class="fas fa-fw fa-flask"></i>
           Task Experimentation
-        </button>
+        </a>
       </li>
+      {{ if ge .Status 2 }}
       <li class="nav-item" role="presentation">
-        <button class="nav-link{{ if $deploymentTab }} active{{ end }}" id="task-deployment-tab" data-bs-toggle="tab" data-bs-target="#task-deployment"
-          type="button" role="tab" aria-controls="task-deployment"
-          aria-selected="{{ if $deploymentTab }}true{{ else }}false{{ end }}">
+        <a class="nav-link {{ if eq .Status 3 }}active{{ end }}" id="task-deployment-tab"
+          href="#task-deployment" data-bs-toggle="tab" role="tab" aria-controls="task-deployment">
           <i class="fas fa-fw fa-chart-line"></i>
           Task Deployment &amp; Monitoring
-        </button>
+        </a>
       </li>
+      {{ end }}
+      {{ if eq .Status 3 }}
+      <li class="nav-item" role="presentation">
+        <a class="nav-link" id="task-sandbox-tab" href="#task-sandbox" data-bs-toggle="tab" role="tab"
+          aria-controls="task-sandbox">
+          <i class="fas fa-fw fa-code"></i>
+          Task Sandbox
+        </a>
+      </li>
+      {{ end }}
     </ul>
 
     <div class="tab-content bg-transparent p-0 shadow-none">
-      <!-- Task Experimentation -->
-      <section class="tab-pane fade{{ if not $deploymentTab }} show active{{ end }}" id="task-experimentation" role="tabpanel"
-        aria-labelledby="task-experimentation-tab" tabindex="0">
-        <div id="taskDashboard" class="card mb-4">
-          <div class="card-body">
-            <h3 class="card-title">Task Experiment Management</h3>
-            <div class="row g-4">
-              <!-- Task State -->
-              <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3 h-100">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <span class="text-muted">Task State</span>
-                      <div class="mt-1">
-                        {{ if .Status }}
-                        <span class="{{ .Status.BadgeColor }} text-uppercase">{{ .Status.String }}</span>
-                        {{ else }}
-                        <span class="badge badge-subtle-secondary text-uppercase">N/A</span>
-                        {{ end }}
-                      </div>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-bars-progress text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Task Release Count -->
-              <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3 h-100">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <span class="text-muted">Release Count</span>
-                      <h3 class="h2 mb-0">{{ if .Counts.ReleaseCount }}{{ .Counts.ReleaseCount }}{{ else }} 0 {{ end }}</h3>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-code-branch text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Task Experiments Count -->
-              <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3 h-100">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <span class="text-muted">Experiments</span>
-                      <h3 class="h2 mb-0">{{ if .Counts.ExperimentCount }}{{ .Counts.ExperimentCount }}{{ else }} 0 {{ end }}</h3>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-flask text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Task Test Cases Count -->
-              <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3 h-100">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <span class="text-muted">Test Cases</span>
-                      <h3 class="h2 mb-0">{{ if .Counts.TestCaseCount }}{{ .Counts.TestCaseCount }}{{ else }} 0 {{ end }}</h3>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-vials text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Task Metrics Count -->
-              <div class="col-12 col-sm-6 col-xl">
-                <div class="border p-3 h-100">
-                  <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                      <span class="text-muted">Metrics</span>
-                      <h3 class="h2 mb-0">{{ if .Counts.MetricCount }}{{ .Counts.MetricCount }}{{ else }} 0 {{ end }}</h3>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                      <div class="stat">
-                        <i class="align-middle fas fa-fw fa-chart-line text-primary"></i>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Experiments -->
-        <section id="task-experiments">
-          <div id="experiments" hx-get="/v2/tasks/{{ $taskID }}/experiments"
-          hx-trigger="load, experiment-created from:body, experiment-updated from:body, experiment-deleted from:body">
-            <div class="d-flex justify-content-center">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Test Cases -->
-        <div class="mb-4" id="task-testcases">
-          <div id="testCases" data-task-id="{{ $taskID }}" hx-get="/v2/tasks/{{ $taskID }}/testcases?page_size=1000"
-            hx-trigger="load, test_case-created from:body, test_case-deleted from:body, test_case-updated from:body">
-            <div class="d-flex justify-content-center">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Metrics -->
-        <div class="mb-4" id="task-metrics">
-          <div id="metrics" hx-get="/v2/tasks/{{ $taskID }}/metrics?page_size=1000"
-            hx-trigger="load, metric-created from:body, metric-deleted from:body, metric-updated from:body">
-            <div class="d-flex justify-content-center">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      
-      <!-- Task Deployment & Monitoring -->
-      <section class="tab-pane fade{{ if $deploymentTab }} show active{{ end }}" id="task-deployment" role="tabpanel" aria-labelledby="task-deployment-tab"
-      tabindex="0">
-        <div id="taskDeploymentContent">
-          <!-- Traffic & Usage -->
-          <div hx-get="/v2/tasks/{{ $taskID }}/usage" hx-trigger="{{ if $deploymentTab }}load, {{ end }}shown.bs.tab from:#task-deployment-tab, usage-updated from:body">
-              <div class="d-flex justify-content-center">
-                <div class="spinner-border text-primary" role="status">
-                  <span class="visually-hidden">Loading...</span>
-                </div>
-              </div>
-          </div>
-
-          <!-- Deploy -->
-          <div class="card mb-4 {{ if $hasReleases }}bg-success-subtle border-success{{ end }}">
-            <div class="card-body d-flex align-items-center justify-content-between gap-3">
-              {{ if eq .Counts.ExperimentCount 0 }}
-                <div>
-                  <h3 class="card-title">No task experiments to deploy</h3>
-                  <p class="text-muted mb-0">There are no experiments for this task yet. Create and evaluate at least one experiment before deploying.</p>
-                </div>
-                <div>
-                  <button type="button" class="btn btn-primary" hx-post="/v2/tasks/{{ $taskID }}/experiments" hx-ext="form-json" hx-vals="{}">
-                    <i class="fas fa-fw fa-plus"></i>
-                    <span>Start Experiment</span>
-                  </button>
-                </div>
-              {{ else }}
-                <div id="deploymentBanner">
-                  <h3 class="card-title">This task is not yet deployed</h3>
-                  <p class="text-muted mb-0">Click the Deploy button to configure deployment to staging or production environments.</p>
-                </div>
-                <div>
-                  {{ if $.HasDeployableExperiments }}
-                    <button type="button" class="btn btn-success" data-bs-toggle="modal" hx-get="/v2/tasks/{{ $taskID }}/releases/options" hx-target="#deployTaskModalContent" hx-swap="innerHTML"
-                      data-bs-target="#deployTaskModal" aria-controls="deployTaskModal">
-                      <i class="fas fa-fw fa-rocket"></i> Deploy
-                    </button>
-                  {{ else }}
-                    <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="left"
-                      title="All experiments for this task have already been deployed">
-                      <button type="button" class="btn btn-success" disabled aria-disabled="true" style="pointer-events: none;">
-                        <i class="fas fa-fw fa-rocket"></i> Deploy
-                      </button>
-                    </span>
-                  {{ end }}
-                </div>
-              {{ end }}
-            </div>
-          </div>
-
-          <div id="deployTaskModal" class="modal fade" tabindex="-1" aria-labelledby="deployTaskModalLabel" aria-hidden="true">
-            <div class="modal-dialog">
-              <div id="deployTaskModalContent" class="modal-content"></div>
-            </div>
-          </div>
-
-          <!-- Latest Environment Deployments -->
-          {{ if eq .Counts.ExperimentCount 0 }}
-          <div class="card mb-4">
-            <div class="card-body">
-              <h3 class="card-title">Latest Environment Deployments</h3>
-              <p class="text-muted">The latest live version deployed to each environment.</p>
-              <div class="text-center text-muted">
-                <i class="fas fa-fw fa-rocket"></i>
-                <h4>No deployment configured</h4>
-                <p>Complete at least one experiment before configuring a deployment.</p>
-              </div>
-            </div>
-          </div>
-          {{ else }}
-            <div id="latestEnvironmentDeployments" hx-get="/v2/tasks/{{ $taskID }}/deployment?page_size=1000" hx-trigger="{{ if $deploymentTab }}load, {{ end }}shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
-              <div class="d-flex justify-content-center">
-                <div class="spinner-border text-primary" role="status">
-                  <span class="visually-hidden">Loading...</span>
-                </div>
-              </div>
-            </div>
-          {{ end }}
-
-          <!-- Release History -->
-          <div id="releaseHistory" hx-get="/v2/tasks/{{ $taskID }}/releases?page_size=1000" hx-trigger="{{ if $deploymentTab }}load, {{ end }}shown.bs.tab from:#task-deployment-tab, release-created from:body, release-deleted from:body, release-updated from:body">
-            <div class="d-flex justify-content-center">
-              <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Loading...</span>
-              </div>
-            </div>
-          </div>
-
-          {{/*
-          <!-- Production Generations -->
-          <div class="card">
-            <div class="card-body">
-              <h3 class="card-title">Production Generations</h3>
-              <p class="text-muted mb-0">Responses generated by the live production API, not tied to any experiment.</p>
-              {{ if $hasDeployedVersion }}
-                <!-- Best-guess endpoint; generation routes are not available yet.
-                <div id="productionGenerations" hx-get="/v2/tasks/{{ $taskID }}/generations"
-                  hx-trigger="load, generation-created from:body, generation-deleted from:body, generation-updated from:body"
-                  hx-swap="innerHTML"></div>
-                -->
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>Task production generations will appear here</h4>
-                  <p>Generation data will appear when the production generations endpoint is available.</p>
-                </div>
-              {{ else }}
-                <div class="text-center text-muted">
-                  <i class="fas fa-fw fa-history"></i>
-                  <h4>No production generations yet</h4>
-                  <p>Production generations will appear here once the task is deployed and receives traffic.</p>
-                </div>
-              {{ end }}
-            </div>
-          </div>
-          */}}
-        </div>
-      </section>
+      {{ template "task_experimentation" . }}
+      {{ template "task_monitoring" . }}
+      {{ template "task_sandbox" . }}
     </div>
   </div>
 </section>

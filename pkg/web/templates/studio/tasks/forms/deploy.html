@@ -12,11 +12,10 @@
                 <label for="experiment" class="form-label fw-semibold">
                     Experiment<span class="text-danger">*</span>
                 </label>
-                {{ $selected := .ExperimentID }}
                 <select id="experiment" name="experiment_id" class="form-select select2" required data-toggle="select2" data-placeholder="Select an experiment">
                     <option></option>
                     {{ range .Experiments }}
-                        <option value="{{ .ID }}"{{ if eq .ID.String $selected }} selected{{ end }}>{{ .Name }}</option>
+                    <option value="{{ .ID }}">{{ .Name }}</option>
                     {{ end }}
                 </select>
             </div>
