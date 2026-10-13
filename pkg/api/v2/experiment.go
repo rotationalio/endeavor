@@ -265,9 +265,8 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 	if e.Slug != "" {
 		experiment.Slug = e.Slug
 	}
-	if e.Description != "" {
-		experiment.Description = nullString(e.Description)
-	}
+	// Empty strings should be accepted for when the user PATCHES a page
+	experiment.Description = nullString(e.Description)
 
 	// Handle other fields only if the status is still draft mode.
 	if experiment.Status == enum.ExperimentStatusDraft {
