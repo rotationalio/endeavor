@@ -15,16 +15,21 @@
     </div>
     <div hx-get="/v2/testcases/{{ .ID }}/versions/latest/edit"
          hx-trigger="load"
-         hx-swap="innerHTML">
+         hx-swap="innerHTML"
+         hx-on::after-swap="htmx.trigger('#editMediaList', 'media-refresh'); $('#edit_tc_input_modality').trigger('change')">
     </div>
-    <div class="mb-4">
+    <div class="tc-media d-none mb-4">
       <h6 class="fw-semibold mb-2">Media Files</h6>
       <p class="text-muted fs-5">Select media files to add to this test case.</p>
-      <div id="editMediaList" class="mb-4" hx-get="/v2/media/testcases?test_case_id={{ .ID }}" hx-trigger="load, media-created from:body" hx-swap="innerHTML"></div>
+      <div id="editMediaList" class="mb-4" hx-get="/v2/media/testcases?test_case_id={{ .ID }}" hx-vals='js:{
+        modality: ($("#edit_tc_input_modality").val() || [])
+          .filter(m => m && m !== "text")
+          .join("|")
+      }' hx-trigger="media-refresh, media-created from:body" hx-swap="innerHTML"></div>
     </div>
   </form>
 
-  <div class="mb-4">
+  <div class="tc-media d-none mb-4">
     <form id="editUploadMediaForm" hx-post="/v2/media" hx-encoding="multipart/form-data" hx-swap="none"
       hx-disabled-elt="#editUploadMediaButton">
       <div class="mb-4">
@@ -50,7 +55,7 @@
   </div>
 
   <div class="d-flex justify-content-end">
-    <button type="submit" class="btn btn-primary" form="editTestCaseForm">Save</button>
+    <button id="editTestCaseBtn" type="submit" class="btn btn-primary" form="editTestCaseForm">Save</button>
   </div>
 </div>
 {{ end }}

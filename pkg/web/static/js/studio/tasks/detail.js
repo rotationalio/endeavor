@@ -41,6 +41,11 @@ document.body.addEventListener("htmx:afterSettle", () => {
     formValidation(addTestCaseForm);
   }
 
+  const editTestCaseForm = "#editTestCaseForm";
+  if (document.querySelector(editTestCaseForm)) {
+    formValidation(editTestCaseForm);
+  }
+
   const sandboxTestForm = "#sandboxTestForm";
   if (document.querySelector(sandboxTestForm)) {
     formValidation(sandboxTestForm);
@@ -82,4 +87,28 @@ document.body.addEventListener("htmx:configRequest", (e) => {
 });
 
 enableSelect2Validation("#testCaseForm");
+enableSelect2Validation("#editTestCaseForm");
+
+document.body.addEventListener("htmx:confirm", (e) => {
+  // Run jquery-validate before test-case create or update requests.
+  const isTestCasePost = e.detail.path.includes("/v2/testcases") && e.detail.verb === "post";
+  const isTestCasePut = e.detail.path.includes("/v2/testcases") && e.detail.verb === "put";
+  if (!isTestCasePost && !isTestCasePut) {
+    return;
+  }
+
+  const validatedFormIds = ["testCaseForm", "editTestCaseForm"];
+  if (!validatedFormIds.includes(e.detail.elt?.id)) {
+    return;
+  }
+
+  e.preventDefault();
+
+  const formSelector = `#${e.detail.elt.id}`;
+  formValidation(formSelector);
+  if ($(formSelector).valid()) {
+    e.detail.issueRequest();
+  }
+});
+
 initializeMediaDropzone();

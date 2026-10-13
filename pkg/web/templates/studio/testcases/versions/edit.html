@@ -1,31 +1,34 @@
 {{ with .TestCaseVersionDetail }}
 <div class="mb-4">
-  <label for="context" class="form-label fw-semibold">Input Context</label>
-  <textarea class="form-control" id="context" name="context" rows="3">{{ .ContextString }}</textarea>
-  <p class="error text-danger mt-1" data-error></p>
-</div>
-<div class="mb-4">
-  <label for="context_type" class="form-label fw-semibold input-label">Input Context Type</label>
-  <select id="context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type"
-    hx-get="/components/mimetypes/select" hx-trigger="load" hx-swap="beforeend" hx-params="none" hx-target="this"
-    data-selected="{{ .ContextType }}" data-toggle="select2"
-    hx-on::after-swap="if(this.dataset.selected) { this.value = this.dataset.selected; $(this).trigger('change.select2'); }">
-    <option value="">Select a context type</option>
-  </select>
-</div>
-<div class="mb-4">
   <div class="d-flex align-items-center gap-1">
-    <label for="input_modality" class="form-label fw-semibold">Input Modality</label>
+    <label for="edit_tc_input_modality" class="form-label fw-semibold">Input Modality <span class="text-danger">*</span></label>
     <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
       title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
   </div>
-  <select id="input_modality" name="input_modality" class="model-selection form-select select2" multiple
-    data-omit-empty data-toggle="select2" data-placeholder="Select input modality">
+  <select id="edit_tc_input_modality" name="input_modality" class="model-selection form-select select2" multiple
+    data-omit-empty data-toggle="select2" data-placeholder="Select input modality"
+    hx-on:change="htmx.trigger('#editMediaList', 'media-refresh')">
     {{ template "modalities" .InputModality }}
   </select>
 </div>
-{{ if .Attachments }}
+<div id="edit-input-context-container" class="tc-input-context d-none">
   <div class="mb-4">
+    <label for="context" class="form-label fw-semibold">Input Context <span class="tc-required-indicator text-danger d-none">*</span></label>
+    <textarea class="form-control" id="context" name="context" rows="3">{{ .ContextString }}</textarea>
+  </div>
+  <div class="mb-4">
+    <label for="context_type" class="form-label fw-semibold input-label">Input Context Type <span class="tc-required-indicator text-danger d-none">*</span></label>
+    <select id="context_type" name="context_type" class="form-select select2" data-placeholder="Select a context type"
+      data-toggle="select2">
+      <option></option>
+      <option value="application/json" {{ if eq .ContextType "application/json" }}selected{{ end }}>application/json</option>
+      <option value="text/plain" {{ if eq .ContextType "text/plain" }}selected{{ end }}>text/plain</option>
+      <option value="text/markdown" {{ if eq .ContextType "text/markdown" }}selected{{ end }}>text/markdown</option>
+    </select>
+  </div>
+</div>
+{{ if .Attachments }}
+  <div class="tc-media d-none mb-4">
     <h6 class="fw-semibold mb-2">Media Attachments</h6>
     <p class="text-muted">The media files associated with this test case version. Click to remove.</p>
     <ul id="editMediaAttachments" class="row g-3 list-unstyled">
