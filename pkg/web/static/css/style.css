@@ -135,6 +135,17 @@ textarea {
     overflow-y: auto;
 }
 
+/* Match form-control textarea look for sandbox/modal test results */
+.test-output-results {
+    overflow-y: auto;
+}
+
+.test-output-results .llm-io {
+    min-height: 0;
+    max-height: none;
+    line-height: 1.5;
+}
+
 /* Experiment draft prompt preview: compact messages, no forced empty height */
 #previewContent {
     overflow-y: auto;

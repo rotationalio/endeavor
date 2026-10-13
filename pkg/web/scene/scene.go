@@ -279,6 +279,15 @@ func (s Scene) ReleasesOptions() *api.ReleasesOptions {
 	return nil
 }
 
+func (s Scene) TaskSandboxOptions() *api.TaskSandboxOptions {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.TaskSandboxOptions); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) TaskDeployment() *api.TaskEnvironments {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.TaskEnvironments); ok {

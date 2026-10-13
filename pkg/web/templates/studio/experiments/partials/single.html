@@ -27,7 +27,7 @@
         {{ template "experiment_status_badge" (dict "Experiment" .) }}
         <div class="d-flex align-items-center gap-2">
           <h1 class="card-title fs-3 mb-0">{{ .Name }}</h1>
-          {{ if $taskID }}
+          {{ if and $taskID (not (ge .Status 6)) }}
           <div class="flex-shrink-0">
             {{ if $.ExperimentLiveReleaseID }}
             <button type="button" class="btn btn-sm btn-outline-danger rounded"

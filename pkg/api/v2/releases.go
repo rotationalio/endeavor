@@ -180,6 +180,13 @@ type ReleasesOptions struct {
 	NextVersion string `json:"next_version,omitempty"`
 }
 
+// TaskSandboxOptions holds live release choices for sandbox testing.
+// Each Release option value is the release ID used by POST /v2/releases/:id/test.
+type TaskSandboxOptions struct {
+	TaskID   string     `json:"task_id"`
+	Releases []*Release `json:"releases,omitempty"`
+}
+
 // NewRelease converts a store Release model to its API representation.
 func NewRelease(v *models.Release) *Release {
 	if v == nil {

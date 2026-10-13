@@ -1,0 +1,13 @@
+{{ define "task_sandbox" }}
+{{ $taskID := .ID }}
+<section class="tab-pane" id="task-sandbox" role="tabpanel" aria-labelledby="task-sandbox-tab" tabindex="0">
+  <div id="taskSandboxContent" hx-get="/v2/tasks/{{ $taskID }}/releases/sandbox"
+    hx-trigger="load, shown.bs.tab from:#task-sandbox-tab" hx-swap="innerHTML">
+    <div class="d-flex justify-content-center py-5">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}

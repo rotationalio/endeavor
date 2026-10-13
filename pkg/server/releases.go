@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -372,6 +373,80 @@ func (s *Server) ListTaskReleasesOptions(ctx context.Context, c *gin.Context) (h
 	return nil
 }
 
+// ListTaskSandboxOptions renders the sandbox tab with live release choices.
+// Options are sorted by experiment name, then environment name, so the same
+// experiment's deployments appear grouped in the select.
+func (s *Server) ListTaskSandboxOptions(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		taskID   any
+		releases []*models.Release
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if releases, herr = s.listLiveTaskReleases(ctx, taskID); herr != nil {
+		return herr
+	}
+
+	apiReleases := make([]*api.Release, 0, len(releases))
+	for _, release := range releases {
+		if release == nil || release.Experiment == nil || release.Environment == nil {
+			continue
+		}
+		apiReleases = append(apiReleases, api.NewRelease(release))
+	}
+
+	slices.SortFunc(apiReleases, func(a, b *api.Release) int {
+		if cmp := strings.Compare(a.Experiment.Name, b.Experiment.Name); cmp != 0 {
+			return cmp
+		}
+		return strings.Compare(a.Environment.Name, b.Environment.Name)
+	})
+
+	c.HTML(http.StatusOK, taskSandboxTemplate, scene.New(c).WithAPIData(&api.TaskSandboxOptions{
+		TaskID:   c.Param("id"),
+		Releases: apiReleases,
+	}))
+	return nil
+}
+
+func (s *Server) listLiveTaskReleases(ctx context.Context, taskID any) (releases []*models.Release, herr *errors.HTTPError) {
+	deployed := true
+	retired := false
+	query := &api.ReleaseListQuery{
+		Deployed: &deployed,
+		Retired:  &retired,
+	}
+
+	if err := s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
+		if _, err = tx.TaskExists(taskID); err != nil {
+			return s.ReplyStoreError(err, resource.Task)
+		}
+
+		var cursor tidal.Cursor[*models.Release]
+		if cursor, err = tx.ListReleasesForTask(taskID, query.Filter()); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+		defer cursor.CloseRows()
+
+		if releases, err = cursor.List(); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		for _, release := range releases {
+			if err = attachReleaseAssociations(tx, release); err != nil {
+				return s.ReplyStoreError(err, resource.Release)
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, s.ReplyHTTPError(err, resource.Release)
+	}
+	return releases, nil
+}
+
 // CreateTaskRelease creates one environment-scoped Release for each requested
 // environment, promoting the selected Experiment for the task in the URL.
 func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
@@ -456,6 +531,7 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 const (
 	testReleaseTemplate = "studio/tasks/forms/test.html"
 	testReleaseOutput   = "studio/tasks/partials/test_output.html"
+	taskSandboxTemplate = "studio/tasks/partials/sandbox.html"
 )
 
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
