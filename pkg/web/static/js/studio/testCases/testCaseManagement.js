@@ -63,6 +63,11 @@ document.body.addEventListener("htmx:afterSettle", () => {
     formValidation(testCaseForm);
   }
 
+  const editTestCaseForm = "#editTestCaseForm";
+  if (document.querySelector(editTestCaseForm)) {
+    formValidation(editTestCaseForm);
+  }
+
   const testCaseUploadForm = "#testCaseUploadForm";
   if (document.querySelector(testCaseUploadForm)) {
     formValidation(testCaseUploadForm);
@@ -70,25 +75,25 @@ document.body.addEventListener("htmx:afterSettle", () => {
 });
 
 document.body.addEventListener("htmx:confirm", (e) => {
-  // Check the request and id to ensure prevent default is only run when the create task or test case form is submitted.
+  // Run jquery-validate before task/test-case create or update requests.
   const isTestCasePost = e.detail.path.includes("/v2/testcases") && e.detail.verb === "post";
+  const isTestCasePut = e.detail.path.includes("/v2/testcases") && e.detail.verb === "put";
   const isTaskPost = e.detail.path.includes("/v2/tasks") && e.detail.verb === "post";
-  if (!isTestCasePost && !isTaskPost) {
+  if (!isTestCasePost && !isTestCasePut && !isTaskPost) {
     return;
   }
 
-  if (e.detail.elt?.id !== "createTaskBtn" && e.detail.elt?.id !== "addTestCaseBtn") return;
+  const validatedFormIds = ["createTaskForm", "testCaseForm", "editTestCaseForm"];
+  if (!validatedFormIds.includes(e.detail.elt?.id)) {
+    return;
+  }
 
   e.preventDefault();
 
-  // Find the form that contains the submit button.
-  const form = e.detail.elt.closest('form');
-  if (form) {
-    const formSelector = `#${form.id}`;
-    formValidation(formSelector);
-    if ($(formSelector).valid()) {
-      e.detail.issueRequest();
-    }
+  const formSelector = `#${e.detail.elt.id}`;
+  formValidation(formSelector);
+  if ($(formSelector).valid()) {
+    e.detail.issueRequest();
   }
 });
 
@@ -101,4 +106,5 @@ document.body.addEventListener("htmx:configRequest", (e) => {
 
 
 enableSelect2Validation("#testCaseForm");
+enableSelect2Validation("#editTestCaseForm");
 initializeMediaDropzone();

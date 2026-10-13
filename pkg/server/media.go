@@ -64,6 +64,12 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 		if in.ContentType != "" {
 			queryFilter.And("content_type", filter.Eq, in.ContentType)
 		}
+		// Filter media by modality bitmask. Modalities are stored as bit flags, so
+		// multiple values can be combined in one query (e.g. image|audio).
+		// (modality & mask) != 0 matches rows that include any of the requested bits.
+		if !in.Modality.IsZero() {
+			queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Ne, 0)
+		}
 		if !in.CreatedBy.IsZero() {
 			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
 		}
