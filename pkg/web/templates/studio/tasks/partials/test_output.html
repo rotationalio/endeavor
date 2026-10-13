@@ -1,11 +1,12 @@
 {{ with .ReleaseTestOutput }}
 {{ if .OutputText }}
-    <div class="d-flex align-items-center justify-content-between">
-        <span class="visually-hidden">Release Test Output</span>
-        <button id="toggleOutputBtn" class="btn btn-sm btn-outline-secondary" type="button">Show Raw</button>
+<div class="llm-output">
+    <div class="d-flex justify-content-end mb-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary toggle-output-btn">Show Raw</button>
     </div>
-    <div id="outputRich" class="llm-io">{{ autoformat .OutputText }}</div>
-    <pre id="outputRaw" class="llm-io d-none">{{ .OutputText }}</pre>
+    <div class="llm-io output-rich">{{ autoformat .OutputText }}</div>
+    <pre class="llm-io output-raw d-none">{{ .OutputText }}</pre>
+</div>
 {{ else }}
     {{ template "alert_message" dict "class" "alert-danger alert-outline" "icon" "fas fa-fw fa-exclamation-triangle" "msg" (printf "Generation failed: %s" .Error) }}
 {{ end }}

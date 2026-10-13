@@ -79,6 +79,7 @@ var (
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
+	ErrNoSubjectID      = errors.New("no subject ID found")
 	ErrWrongSubjectType = errors.New("wrong claims subject type for this operation")
 
 	// Experiment Run Errors

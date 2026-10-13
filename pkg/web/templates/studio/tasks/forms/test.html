@@ -6,22 +6,34 @@
 <div class="modal-body">
     <div class="row g-4">
         <div class="col-md-6">
-            <form id="testDeploymentForm" hx-post="/v2/releases/{{ .ID }}/test" hx-ext="form-json" hx-target="#testDeploymentResults" hx-swap="innerHTML" hx-indicator="#testDeploymentSpinner" hx-disabled-elt="#testDeploymentSubmit">
-                <label for="input" class="form-label">Input Context<span class="text-danger">*</span></label>
-                <textarea class="form-control" id="input" name="input" rows="3" required></textarea>
-                <button id="testDeploymentSubmit" type="submit" class="btn btn-primary mt-3">Test</button>
+            <form id="testDeploymentForm" class="test-release-form" data-input="testDeploymentInput"
+                hx-post="/v2/releases/{{ .ID }}/test" hx-ext="form-json" hx-target="#testDeploymentResults"
+                hx-swap="innerHTML" hx-indicator="#testDeploymentSpinner" hx-disabled-elt="#testDeploymentSubmit">
+                <label for="testDeploymentInput" class="form-label fw-semibold">Input Context<span
+                        class="text-danger">*</span></label>
+                <textarea class="form-control" id="testDeploymentInput" name="input" rows="8" required
+                    style="height: 12rem; min-height: 12rem;"
+                    placeholder="Enter input context to test this deployment"></textarea>
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-outline-secondary clear-test-input-btn d-none">Clear</button>
+                    <button id="testDeploymentSubmit" type="submit" class="btn btn-primary">Test</button>
+                </div>
             </form>
         </div>
         <div class="col-md-6">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-                <h4 class="mb-0">Output</h4>
-            </div>
-            <div id="testDeploymentResults">
-                <p class="text-muted">Generate example output for this release</p>
-                <div id="testDeploymentSpinner" class="htmx-indicator d-flex justify-content-center my-3">
+            <label for="testDeploymentOutput" class="form-label fw-semibold">Output</label>
+            <div class="test-output-panel position-relative">
+                <textarea class="form-control test-output-placeholder" id="testDeploymentOutput" rows="8" readonly
+                    style="height: 12rem; min-height: 12rem;"
+                    placeholder="Generate example output for this release"></textarea>
+                <div id="testDeploymentResults" class="test-output-results form-control d-none"
+                    style="height: 12rem; min-height: 12rem;"></div>
+                <div id="testDeploymentSpinner"
+                    class="htmx-indicator pe-none position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center gap-2 rounded bg-body bg-opacity-75">
                     <div class="spinner-border text-primary" role="status">
                         <span class="visually-hidden">Generating output...</span>
                     </div>
+                    <span class="text-muted">Generating output...</span>
                 </div>
             </div>
         </div>
