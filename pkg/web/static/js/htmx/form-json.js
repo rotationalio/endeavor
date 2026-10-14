@@ -20,18 +20,18 @@
       let object = {}
       xhr.overrideMimeType('text/json')
 
+      // A multi-select with nothing selected sends no entries, so start it as an empty
+      // array when it has data-omit-empty so the server can clear the field. Selected
+      // values are pushed onto this array by the loop below.
+      elt.querySelectorAll('select[multiple][data-omit-empty]').forEach(function(select) {
+        object[select.name] = []
+      })
+
       for (const [key, value] of parameters.entries()) {
         const input = elt.querySelector(`[name="${key}"]`)
         
         // Skip empty values for inputs with the data-omit-empty attribute.
         if (input && input.dataset.omitEmpty !== undefined && value === '') {
-          continue
-        }
-
-        // Send null for empty values on inputs with the data-null-empty attribute so
-        // the server can clear the field (e.g. an unselected model).
-        if (input && input.dataset.nullEmpty !== undefined && value === '') {
-          object[key] = null
           continue
         }
 
@@ -45,14 +45,6 @@
           object[key] = transformedValue
         }
       }
-
-      // A multi-select with nothing selected sends no entries, so send an empty array
-      // for it when it has data-null-empty so the server can clear the field.
-      elt.querySelectorAll('select[multiple][data-null-empty]').forEach(function(select) {
-        if (!Object.hasOwn(object, select.name)) {
-          object[select.name] = []
-        }
-      })
 
       // FormData encodes values as strings, restore hx-vals/hx-vars with their initial types
       const vals = api.getExpressionVars(elt)
