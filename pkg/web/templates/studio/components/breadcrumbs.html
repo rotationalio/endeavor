@@ -1,6 +1,6 @@
 {{ define "breadcrumbs" }}
 <!-- Display breadcrumbs on the task, experiment, and generation detail pages. -->
-{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID (ne .Path (printf "/experiments/%s/edit" .Slug))) (eq .Page "generations") (and (eq .Page "releases") .ReleaseID) }}
+{{ $showBreadcrumbs := or (and (eq .Page "tasks") .ID) (and (eq .Page "experiments") .ID (ne .Path (printf "/experiments/%s/edit" .Slug))) (eq .Page "generations") (and (eq .Page "releases") .ReleaseID) (eq .Page "generation-release") }}
 {{ if $showBreadcrumbs }}
 <nav style="--bs-breadcrumb-divider: '»';" aria-label="breadcrumb">
   <ol class="breadcrumb">
@@ -15,14 +15,18 @@
     </li>
     {{ end }}
 
-    {{ if and (eq .Page "releases") .ReleaseID }}
-    <li class="breadcrumb-item{{ if and (eq .Page "releases") .ReleaseID }} active{{ end }}">
-      {{ if and (eq .Page "releases") .ReleaseID }}
-      {{ .ReleaseID }}
+    {{ if and .ReleaseID (or (eq .Page "releases") (eq .Page "generation-release")) }}
+    <li class="breadcrumb-item{{ if eq .Page "releases" }} active{{ end }}">
+      {{ if eq .Page "releases" }}
+        {{ .ReleaseID }}
       {{ else }}
-        <a href="/releases/{{ .ReleaseID }}/generations/">{{ .ReleaseID }}</a>
+        <a href="/releases/{{ .ReleaseID }}/generations">{{ .ReleaseID }}</a>
       {{ end }}
     </li>
+    {{ end }}
+
+    {{ if eq .Page "generation-release" }}
+    <li class="breadcrumb-item active">{{ if .Name }}{{ .Name }}{{ else }}{{ .GenerationID }}{{ end }}</li>
     {{ end }}
 
     {{ if and (or (and (eq .Page "experiments") .ID) (eq .Page "generations")) .Session.Experiment }}
