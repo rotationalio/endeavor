@@ -4,6 +4,7 @@
 
 import { initializeSelect2 } from "../../ui/select2.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import "../../utils/output.js";
 
 // Initialize GLightBox to display media.
 const lightbox = GLightbox({ selector: ".glightbox" });
@@ -12,25 +13,6 @@ htmx.onLoad((content) => {
   initializeSelect2(content);
   lightbox.reload();
 })
-
-function toggleOutput() {
-  const richOutput = document.getElementById("outputRich");
-  const rawOutput = document.getElementById("outputRaw");
-  const toggleBtn = document.getElementById("toggleOutputBtn");
-
-  if (!richOutput || !rawOutput || !toggleBtn) return;
-
-  const showingRaw = !rawOutput.classList.contains("d-none");
-  richOutput.classList.toggle("d-none", !showingRaw);
-  rawOutput.classList.toggle("d-none", showingRaw);
-  toggleBtn.textContent = showingRaw ? "Show Raw" : "Show Rich";
-}
-
-document.body.addEventListener("click", (event) => {
-  if (event.target.closest("#toggleOutputBtn")) {
-    toggleOutput();
-  }
-});
 
 document.body.addEventListener("feedback-updated", () => {
   const successMessage = document.getElementById("success-message");

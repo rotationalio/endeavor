@@ -1,5 +1,5 @@
 import { clearFormErrors } from "../../main.js";
-import { toggleOutput } from "../../utils/output.js";
+import "../../utils/output.js";
 
 export function initializeReleaseModalEvents() {
   document.body.addEventListener("release-deleted", (e) => {
@@ -79,13 +79,6 @@ function clearTestForm(form) {
 }
 
 document.body.addEventListener("click", (event) => {
-  // Toggle rich/raw output inside a test result.
-  const toggleBtn = event.target.closest(".toggle-output-btn");
-  if (toggleBtn) {
-    toggleOutput(toggleBtn);
-    return;
-  }
-
   // Clear is shared by the sandbox and the test deployment modal.
   const clearBtn = event.target.closest(".clear-test-input-btn");
   if (!clearBtn) return;

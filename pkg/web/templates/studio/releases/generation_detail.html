@@ -1,6 +1,6 @@
 {{ template "studio.html" . }}
 
-{{ define "studio.pageTitle" }}GENERATION REVIEW{{ end }}
+{{ define "studio.pageTitle" }}TASK GENERATION REVIEW{{ end }}
 {{ define "content" }}
 
 <div hx-get="/v2/generations/{{ .GenerationID }}/release" hx-trigger="load">
@@ -10,4 +10,6 @@
 </div>
 {{ end }}
 
-{{/* TODO: Add appcode for Show/Hide Raw button to function properly. Make comments visible. */}}
+{{ define "studio_appcode" }}
+<script src='{{ static "/js/studio/releases/generationDetail.js" }}' type="module"></script>
+{{ end }}

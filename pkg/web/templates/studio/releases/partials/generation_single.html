@@ -39,13 +39,20 @@
     </div>
   </div>
 
-  <!-- Comments-->
-  <div class="row">
-    <div class="col-12">
-      {{ if not .ExperimentID.IsZero }}
-      {{ template "generation_comments" . }}
+  <div class="d-flex align-items-center justify-content-between">
+    {{ if not .PrevID.IsZero }}
+    <a class="btn btn-primary" href="/generations/{{ .PrevID }}/release">Previous</a>
+    {{ else }}
+    <button type="button" class="btn btn-primary" disabled>Previous</button>
+    {{ end }}
+    <div class="d-flex align-items-center gap-2">
+      {{ if not .NextID.IsZero }}
+      <a class="btn btn-primary" href="/generations/{{ .NextID }}/release">Next</a>
+      {{ else }}
+      <button type="button" class="btn btn-primary" disabled>Next</button>
       {{ end }}
     </div>
   </div>
+
 </section>
 {{ end }}
