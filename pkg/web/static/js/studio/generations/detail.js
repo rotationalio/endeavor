@@ -12,6 +12,7 @@ const lightbox = GLightbox({ selector: ".glightbox" });
 // Module-scoped Quill instance used by comment form handlers.
 let editor;
 
+// TODO: Make export function and move to js/ui dir.
 function initializeQuill() {
   const quillEditor = document.getElementById("quill-editor");
   if (!quillEditor) return;
