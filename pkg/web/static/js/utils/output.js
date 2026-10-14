@@ -12,3 +12,10 @@ export function toggleOutput(toggleBtn) {
   rawOutput.classList.toggle("d-none", showingRaw);
   toggleBtn.textContent = showingRaw ? "Show Raw" : "Show Rich";
 }
+
+document.body.addEventListener("click", (event) => {
+  const toggleBtn = event.target.closest(".toggle-output-btn");
+  if (toggleBtn) {
+    toggleOutput(toggleBtn);
+  }
+});

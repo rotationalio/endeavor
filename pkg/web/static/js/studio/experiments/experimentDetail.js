@@ -9,6 +9,7 @@ htmx.onLoad((content) => {
   initializeSelect2(content);
 })
 
+// TODO: Initialize quill editor inside onload
 // Initialize Quill editor. This is a workaround for theme switch re-initialization issue per the AppStack documentation.
 let isQuillInitialized = false;
 let editor;
