@@ -8,9 +8,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	apilog "go.opentelemetry.io/otel/log"
-	"go.opentelemetry.io/otel/log/global"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	"go.rtnl.ai/x/rlog"
 )
@@ -32,10 +32,10 @@ func TestOtelslogBridgeRecordShape(t *testing.T) {
 	)
 	t.Cleanup(func() { _ = provider.Shutdown(context.Background()) })
 
-	// otelslog.NewHandler uses global.GetLoggerProvider(); swap in our test provider for the test only.
-	prev := global.GetLoggerProvider()
-	global.SetLoggerProvider(provider)
-	t.Cleanup(func() { global.SetLoggerProvider(prev) })
+	// otelslog.NewHandler uses otel.GetLoggerProvider(); swap in our test provider for the test only.
+	prev := otel.GetLoggerProvider()
+	otel.SetLoggerProvider(provider)
+	t.Cleanup(func() { otel.SetLoggerProvider(prev) })
 
 	// Logger name becomes the OTEL logger scope; records flow through the bridge into sdklog.Record.
 	h := otelslog.NewHandler("telemetry-test")
