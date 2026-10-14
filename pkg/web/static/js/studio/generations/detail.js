@@ -4,33 +4,48 @@
 
 import { initializeSelect2 } from "../../ui/select2.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import "../../utils/output.js";
 
 // Initialize GLightBox to display media.
 const lightbox = GLightbox({ selector: ".glightbox" });
 
-htmx.onLoad((content) => {
-  initializeSelect2(content);
-  lightbox.reload();
-})
+// Module-scoped Quill instance used by comment form handlers.
+let editor;
 
-function toggleOutput() {
-  const richOutput = document.getElementById("outputRich");
-  const rawOutput = document.getElementById("outputRaw");
-  const toggleBtn = document.getElementById("toggleOutputBtn");
+// TODO: Make export function and move to js/ui dir.
+function initializeQuill() {
+  const quillEditor = document.getElementById("quill-editor");
+  if (!quillEditor) return;
 
-  if (!richOutput || !rawOutput || !toggleBtn) return;
+  // Already initialized (Quill rewrites the container DOM).
+  if (quillEditor.classList.contains("ql-container") || quillEditor.querySelector(".ql-editor")) return;
 
-  const showingRaw = !rawOutput.classList.contains("d-none");
-  richOutput.classList.toggle("d-none", !showingRaw);
-  rawOutput.classList.toggle("d-none", showingRaw);
-  toggleBtn.textContent = showingRaw ? "Show Raw" : "Show Rich";
+  const toolbarOptions = [
+    [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
+    ['blockquote', 'code-block'],
+    ['link'],
+    [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
+    [{ 'indent': '-1' }, { 'indent': '+1' }],
+    ['clean']
+  ];
+
+  editor = new Quill(quillEditor, {
+    theme: "snow",
+    modules: {
+      toolbar: toolbarOptions
+    },
+    placeholder: "Add a review note...",
+    bounds: quillEditor
+  });
+  editor.root.style.minHeight = "100px";
 }
 
-document.body.addEventListener("click", (event) => {
-  if (event.target.closest("#toggleOutputBtn")) {
-    toggleOutput();
-  }
-});
+htmx.onLoad((content) => {
+  initializeSelect2(content);
+  initializeQuill();
+  lightbox.reload();
+})
 
 document.body.addEventListener("feedback-updated", () => {
   const successMessage = document.getElementById("success-message");
@@ -53,35 +68,7 @@ document.body.addEventListener("feedback-updated", () => {
   }, 3000);
 });
 
-// Initialize Quill editor. This is a workaround for theme switch re-initialization issue per the AppStack documentation.
-let isQuillInitialized = false;
-let editor;
-
 document.addEventListener("htmx:afterSettle", () => {
-  if (isQuillInitialized) return;
-
-  isQuillInitialized = true;
-
-  const toolbarOptions = [
-    [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    ['blockquote', 'code-block'],
-    ['link'],
-    [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'list': 'check' }],
-    [{ 'indent': '-1' }, { 'indent': '+1' }],
-    ['clean']
-  ];
-
-  editor = new Quill("#quill-editor", {
-    theme: "snow",
-    modules: {
-      toolbar: toolbarOptions
-    },
-    placeholder: "Add a review note...",
-    bounds: "#quill-editor"
-  })
-  editor.root.style.minHeight = "100px";
-
   const copyPromptBtn = document.querySelectorAll('.copy-prompt-btn');
   copyPromptBtn.forEach(btn => {
     const prompt = btn.parentElement?.nextElementSibling;
@@ -97,14 +84,14 @@ document.body.addEventListener("htmx:configRequest", function (e) {
   if (e.detail.target.id === "comment-form") {
     const form = e.detail.parameters;
     const commentInput = document.getElementById("comment-input");
-    if (commentInput) {
+    if (commentInput && editor) {
       form.content = editor.root.innerHTML;
     }
   }
 });
 
 document.body.addEventListener("htmx:afterRequest", function (e) {
-  if (e.detail.target.id === "comment-form" && e.detail.successful) {
+  if (e.detail.target.id === "comment-form" && e.detail.successful && editor) {
     editor.root.innerHTML = "";
   }
 });

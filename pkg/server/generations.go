@@ -60,53 +60,60 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 	return nil
 }
 
+const (
+	generationDetailTemplate        = "studio/generations/partials/single.html"
+	releaseGenerationDetailTemplate = "studio/releases/partials/generation_single.html"
+)
+
 // RetrieveGeneration returns a single generation by ID.
-func (s *Server) RetrieveGeneration(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var (
-		err        error
-		id         ulid.ULID
-		generation *models.Generation
-		prev       *models.Generation
-		next       *models.Generation
-		out        *api.Generation
-	)
+func (s *Server) RetrieveGeneration(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err        error
+			id         ulid.ULID
+			generation *models.Generation
+			prev       *models.Generation
+			next       *models.Generation
+			out        *api.Generation
+		)
 
-	if id, herr = ParseULID(c, "id"); herr != nil {
-		return herr
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		if generation, err = tx.RetrieveGeneration(id); err != nil {
-			return err
+		if id, herr = ParseULID(c, "id"); herr != nil {
+			return herr
 		}
 
-		if prev, next, err = tx.RetrievePrevNextGenerations(generation); err != nil {
-			return err
+		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+			if generation, err = tx.RetrieveGeneration(id); err != nil {
+				return err
+			}
+
+			if prev, next, err = tx.RetrievePrevNextGenerations(generation); err != nil {
+				return err
+			}
+			return nil
+		}); err != nil {
+			return s.ReplyStoreError(err, resource.Generation)
 		}
+
+		out = api.NewGeneration(generation)
+		if prev != nil {
+			out.PrevID = prev.ID
+		}
+		if next != nil {
+			out.NextID = next.ID
+		}
+
+		// Add attachments to the generation
+		out.InputAttachments = api.NewAttachments(generation.InputAttachments, s.URL())
+		out.OutputAttachments = api.NewAttachments(generation.OutputAttachments, s.URL())
+
+		c.Negotiate(http.StatusOK, gin.Negotiate{
+			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
+			Data:     out,
+			HTMLName: htmlName,
+			HTMLData: scene.New(c).WithAPIData(out),
+		})
 		return nil
-	}); err != nil {
-		return s.ReplyStoreError(err, resource.Generation)
 	}
-
-	out = api.NewGeneration(generation)
-	if prev != nil {
-		out.PrevID = prev.ID
-	}
-	if next != nil {
-		out.NextID = next.ID
-	}
-
-	// Add attachments to the generation
-	out.InputAttachments = api.NewAttachments(generation.InputAttachments, s.URL())
-	out.OutputAttachments = api.NewAttachments(generation.OutputAttachments, s.URL())
-
-	c.Negotiate(http.StatusOK, gin.Negotiate{
-		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-		Data:     out,
-		HTMLName: "studio/generations/partials/single.html",
-		HTMLData: scene.New(c).WithAPIData(out),
-	})
-	return nil
 }
 
 const generationDeleteTemplate = "components/modals/delete.html"

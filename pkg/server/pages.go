@@ -716,6 +716,35 @@ func (s *Server) TaskReleaseGenerationsPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "studio/releases/index.html", out)
 }
 
+func (s *Server) TaskReleaseGenerationsDetailPage(c *gin.Context) {
+	var (
+		err          error
+		generationID ulid.ULID
+	)
+	ctx, span, spanEnd := newSpan(c, "ui.taskReleaseGenerationsDetailPage")
+	defer func() { spanEnd("rendered task release generations detail page", err) }()
+
+	if generationID, err = ulid.Parse(c.Param("id")); err != nil {
+		s.NotFound(c)
+		return
+	}
+	span.SetAttributes(attrs.ULID(resource.Generation, generationID))
+
+	// Bind session before scene.New so breadcrumbs see the task/agent context.
+	generation, genErr := s.store.RetrieveGeneration(ctx, generationID)
+	if genErr == nil && generation != nil {
+		s.bindGenerationSession(c, generation)
+	}
+
+	out := scene.New(c).ForPage("generation-release")
+	out["GenerationID"] = generationID
+	out["Name"] = generation.Title.String
+	if genErr == nil && generation != nil && generation.ReleaseID.Valid && !generation.ReleaseID.ULID.IsZero() {
+		out["ReleaseID"] = generation.ReleaseID.ULID
+	}
+	c.HTML(http.StatusOK, "studio/releases/generation_detail.html", out)
+}
+
 func (s *Server) TestCasesPage(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err   error
