@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/gimlet/o11y"
 
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/log/global"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/metric"
@@ -152,7 +151,7 @@ func setup(ctx context.Context) {
 		return
 	}
 	shutdown = append(shutdown, shutdownFn{name: "logger provider", fn: evLoggerProvider.Shutdown})
-	global.SetLoggerProvider(evLoggerProvider)
+	otel.SetLoggerProvider(evLoggerProvider)
 
 	installAppLogging()
 }
