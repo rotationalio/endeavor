@@ -24,7 +24,7 @@
       <h4 class="h5">
         <a href="/experiments/{{ .Slug }}">{{ .Name }}</a>
       </h4>
-      <p class="text-muted mb-2">{{ .Description }}</p>
+      <p class="text-muted mb-2">{{ .DescriptionValue }}</p>
       <p class="text-muted mb-0">Created: {{ template "timestamp" .Created }}</p>
     {{ end }}
   </div>

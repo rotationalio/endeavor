@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -19,20 +18,22 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+// Optional fields that PATCH must distinguish between omitted and empty are pointers:
+// nil means the field was omitted, while a pointer to an empty value clears it.
 type Experiment struct {
 	DTO
 	Name           string                `json:"name"`
 	Slug           string                `json:"slug"`
-	Description    string                `json:"description"`
+	Description    *string               `json:"description"`
 	Status         enum.ExperimentStatus `json:"status"`
-	ContextType    string                `json:"context_type"`
-	InputTypes     []string              `json:"input_types"`
-	InputModality  modality.Modality     `json:"input_modality"`
-	OutputTypes    []string              `json:"output_types"`
+	ContextType    *string               `json:"context_type"`
+	InputTypes     *[]string             `json:"input_types"`
+	InputModality  *modality.Modality    `json:"input_modality"`
+	OutputTypes    *[]string             `json:"output_types"`
 	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
-	OutputModality modality.Modality     `json:"output_modality"`
+	OutputModality *modality.Modality    `json:"output_modality"`
 	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
-	ModelID        ulid.ULID             `json:"model_id,omitzero"`
+	ModelID        *string               `json:"model_id,omitzero"`
 	ModelName      string                `json:"model_name,omitzero"`
 	Renderer       render.Type           `json:"renderer"`
 	Prompts        []*Prompt             `json:"prompts"`
@@ -41,32 +42,6 @@ type Experiment struct {
 	Info           *ExperimentInfo       `json:"info,omitempty"`
 	// Capabilities are replaced on PUT; nil leaves them unchanged on PATCH.
 	Capabilities *ExperimentCapabilities `json:"capabilities,omitempty"`
-
-	// present records the top-level JSON fields sent in the request body. It is set
-	// only when decoding so that Patch can distinguish omitted fields from empty ones.
-	present map[string]bool
-}
-
-// UnmarshalJSON decodes the experiment and records which top-level fields were
-// present in the request body.
-func (e *Experiment) UnmarshalJSON(data []byte) error {
-	type alias Experiment
-	var a alias
-	if err := json.Unmarshal(data, &a); err != nil {
-		return err
-	}
-
-	var keys map[string]json.RawMessage
-	if err := json.Unmarshal(data, &keys); err != nil {
-		return err
-	}
-
-	*e = Experiment(a)
-	e.present = make(map[string]bool, len(keys))
-	for k := range keys {
-		e.present[k] = true
-	}
-	return nil
 }
 
 type ExperimentList struct {
@@ -188,17 +163,22 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		DTO:            DTO{ID: e.ID, Created: e.Created.Time(), Modified: e.Modified.Time()},
 		Name:           e.Name,
 		Slug:           e.Slug,
-		Description:    stringValue(e.Description),
+		Description:    ptrTo(stringValue(e.Description)),
 		Status:         e.Status,
-		ContextType:    stringValue(e.ContextType),
-		InputTypes:     stringArrayValue(e.InputTypes),
-		InputModality:  e.InputModality,
-		OutputTypes:    stringArrayValue(e.OutputTypes),
-		OutputModality: e.OutputModality,
-		ModelID:        ulidValue(e.ModelID),
+		ContextType:    ptrTo(stringValue(e.ContextType)),
+		InputTypes:     ptrTo(stringArrayValue(e.InputTypes)),
+		InputModality:  ptrTo(e.InputModality),
+		OutputTypes:    ptrTo(stringArrayValue(e.OutputTypes)),
+		OutputModality: ptrTo(e.OutputModality),
 		Renderer:       e.Renderer,
 		Parameters:     jsonValue(e.Parameters),
 		Usage:          NewUsage(e.Usage),
+	}
+
+	// The model ID is omitted from the response when it is not set.
+	if modelID := ulidValue(e.ModelID); !modelID.IsZero() {
+		id := modelID.String()
+		out.ModelID = &id
 	}
 
 	if e.Info != nil {
@@ -260,14 +240,14 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 	out = &models.Experiment{
 		Name:           e.Name,
 		Slug:           e.Slug,
-		Description:    nullString(e.Description),
+		Description:    nullString(valueOf(e.Description)),
 		Status:         e.Status,
-		ContextType:    nullString(e.ContextType),
-		InputTypes:     nullStringArray(e.InputTypes),
-		InputModality:  e.InputModality,
-		OutputTypes:    nullStringArray(e.OutputTypes),
-		OutputModality: e.OutputModality,
-		ModelID:        nullULID(e.ModelID),
+		ContextType:    nullString(valueOf(e.ContextType)),
+		InputTypes:     nullStringArray(valueOf(e.InputTypes)),
+		InputModality:  valueOf(e.InputModality),
+		OutputTypes:    nullStringArray(valueOf(e.OutputTypes)),
+		OutputModality: valueOf(e.OutputModality),
+		ModelID:        nullULID(e.modelID()),
 		Renderer:       e.Renderer,
 		Parameters:     nullJSON(e.Parameters),
 		Capabilities:   e.Capabilities.Model(),
@@ -292,9 +272,9 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 	if e.Slug != "" {
 		experiment.Slug = e.Slug
 	}
-	// Description is cleared by an empty string, but only when it is in the request body.
-	if e.present["description"] {
-		experiment.Description = nullString(e.Description)
+	// Description is cleared by an empty string, but only when it is set in the request body.
+	if e.Description != nil {
+		experiment.Description = nullString(*e.Description)
 	}
 
 	// Handle other fields only if the status is still draft mode.
@@ -306,27 +286,27 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 
 		// Set context type when it is in the request body, even when empty, so that the
 		// modality form can clear it. Non-text input modalities never have a context type.
-		if e.present["context_type"] {
-			experiment.ContextType = nullString(e.ContextType)
-		} else if !e.InputModality.IsZero() && !e.InputModality.IsText() {
+		if e.ContextType != nil {
+			experiment.ContextType = nullString(*e.ContextType)
+		} else if inputModality := valueOf(e.InputModality); !inputModality.IsZero() && !inputModality.IsText() {
 			experiment.ContextType = nullString("")
 		}
 		// Fields sent in the request body, even when empty, replace the stored value so
 		// that the modality form can clear them. Omitted fields are left unchanged.
-		if e.present["input_types"] {
-			experiment.InputTypes = nullStringArray(e.InputTypes)
+		if e.InputTypes != nil {
+			experiment.InputTypes = nullStringArray(*e.InputTypes)
 		}
-		if e.present["input_modality"] {
-			experiment.InputModality = e.InputModality
+		if e.InputModality != nil {
+			experiment.InputModality = *e.InputModality
 		}
-		if e.present["output_types"] {
-			experiment.OutputTypes = nullStringArray(e.OutputTypes)
+		if e.OutputTypes != nil {
+			experiment.OutputTypes = nullStringArray(*e.OutputTypes)
 		}
-		if e.present["output_modality"] {
-			experiment.OutputModality = e.OutputModality
+		if e.OutputModality != nil {
+			experiment.OutputModality = *e.OutputModality
 		}
-		if e.present["model_id"] {
-			experiment.ModelID = nullULID(e.ModelID)
+		if e.ModelID != nil {
+			experiment.ModelID = nullULID(e.modelID())
 		}
 		if e.Renderer != render.Unknown {
 			experiment.Renderer = e.Renderer
@@ -372,22 +352,22 @@ func (e *Experiment) Validate(method string) (err error) {
 
 	// Handle required fields on PUT requests only.
 	if method == http.MethodPut {
-		if e.InputModality.IsZero() {
+		if valueOf(e.InputModality).IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("input_modality"))
 		}
-		if e.InputModality.IsText() {
-			if e.ContextType == "" {
+		if valueOf(e.InputModality).IsText() {
+			if valueOf(e.ContextType) == "" {
 				err = errors.ValidationError(err, errors.MissingField("context_type"))
 			}
 
-			if len(e.InputTypes) == 0 {
+			if len(valueOf(e.InputTypes)) == 0 {
 				err = errors.ValidationError(err, errors.MissingField("input_types"))
 			}
 		}
-		if len(e.OutputTypes) == 0 {
+		if len(valueOf(e.OutputTypes)) == 0 {
 			err = errors.ValidationError(err, errors.MissingField("output_types"))
 		}
-		if e.OutputModality.IsZero() {
+		if valueOf(e.OutputModality).IsZero() {
 			err = errors.ValidationError(err, errors.MissingField("output_modality"))
 		}
 		if e.Renderer == render.Unknown {
@@ -395,6 +375,13 @@ func (e *Experiment) Validate(method string) (err error) {
 		}
 		if len(e.Prompts) == 0 {
 			err = errors.ValidationError(err, errors.MissingField("prompts"))
+		}
+	}
+
+	// The model ID must be a valid ULID when set. An empty string clears the model.
+	if e.ModelID != nil {
+		if _, perr := ulid.Parse(*e.ModelID); perr != nil {
+			err = errors.ValidationError(err, errors.IncorrectField("model_id", "must be a valid ULID"))
 		}
 	}
 
@@ -422,19 +409,19 @@ func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStat
 		if e.Status != enum.ExperimentStatusUnknown {
 			err = errors.ReadOnlyField("status")
 		}
-		if e.ContextType != "" {
+		if valueOf(e.ContextType) != "" {
 			err = errors.ReadOnlyField("context_type")
 		}
-		if len(e.InputTypes) > 0 {
+		if len(valueOf(e.InputTypes)) > 0 {
 			err = errors.ReadOnlyField("input_types")
 		}
-		if !e.InputModality.IsZero() {
+		if !valueOf(e.InputModality).IsZero() {
 			err = errors.ReadOnlyField("input_modality")
 		}
-		if len(e.OutputTypes) > 0 {
+		if len(valueOf(e.OutputTypes)) > 0 {
 			err = errors.ReadOnlyField("output_type")
 		}
-		if !e.OutputModality.IsZero() {
+		if !valueOf(e.OutputModality).IsZero() {
 			err = errors.ReadOnlyField("output_modality")
 		}
 		if e.Renderer != render.Unknown {
@@ -461,7 +448,9 @@ func (e *Experiment) Normalize() {
 
 	e.Name = strings.TrimSpace(e.Name)
 	e.Slug = strings.TrimSpace(e.Slug)
-	e.Description = strings.TrimSpace(e.Description)
+	if e.Description != nil {
+		*e.Description = strings.TrimSpace(*e.Description)
+	}
 
 	if e.Capabilities != nil {
 		*e.Capabilities = slices.DeleteFunc(*e.Capabilities, func(c *ExperimentCapability) bool {
@@ -469,6 +458,29 @@ func (e *Experiment) Normalize() {
 		})
 	}
 }
+
+//============================================================================
+// Experiment Template Accessors
+//============================================================================
+
+// modelID returns the model ID as a ULID. An empty or missing model ID is the zero ULID.
+// The format is checked by Validate, so parse errors are ignored here.
+func (e *Experiment) modelID() ulid.ULID {
+	id, _ := ulid.Parse(valueOf(e.ModelID))
+	return id
+}
+
+// The optional fields are pointers so PATCH can detect omitted values, but templates
+// cannot dereference pointers or compare them to zero values. These accessors return
+// the value (or zero value when nil) for use in HTML templates.
+
+func (e *Experiment) DescriptionValue() string               { return valueOf(e.Description) }
+func (e *Experiment) ContextTypeValue() string               { return valueOf(e.ContextType) }
+func (e *Experiment) InputTypesValue() []string              { return valueOf(e.InputTypes) }
+func (e *Experiment) InputModalityValue() modality.Modality  { return valueOf(e.InputModality) }
+func (e *Experiment) OutputTypesValue() []string             { return valueOf(e.OutputTypes) }
+func (e *Experiment) OutputModalityValue() modality.Modality { return valueOf(e.OutputModality) }
+func (e *Experiment) ModelIDValue() ulid.ULID                { return e.modelID() }
 
 //============================================================================
 // Experiment Capability
@@ -515,9 +527,10 @@ type FormStatus struct {
 func (e *Experiment) sectionComplete(id string) bool {
 	switch id {
 	case FormSectionModality:
-		return !e.InputModality.IsZero() && !e.OutputModality.IsZero() && (!e.InputModality.IsText() || e.ContextType != "") && len(e.OutputTypes) > 0
+		inputModality := valueOf(e.InputModality)
+		return !inputModality.IsZero() && !valueOf(e.OutputModality).IsZero() && (!inputModality.IsText() || valueOf(e.ContextType) != "") && len(valueOf(e.OutputTypes)) > 0
 	case FormSectionModel:
-		return !e.ModelID.IsZero()
+		return !e.modelID().IsZero()
 	case FormSectionPrompts:
 		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
 	case FormSectionTestCases:

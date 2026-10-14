@@ -53,7 +53,7 @@
     </div>
     <div class="card-body">
       <div>
-        <p class="mb-0">{{ .Description }}</p>
+        <p class="mb-0">{{ .DescriptionValue }}</p>
       </div>
     </div>
   </div>
@@ -215,7 +215,7 @@
 </div>
 
 <!-- Model -->
-{{ if not .ModelID.IsZero }}
+{{ if not .ModelIDValue.IsZero }}
 <div id="model">
   <div class="card">
     <div class="card-body">
@@ -223,9 +223,9 @@
         <h3 class="card-title mb-4">Model</h3>
         <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#modelParams">Collapse</button>
       </div>
-      <div hx-get="/v2/models/{{ .ModelID }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link"
+      <div hx-get="/v2/models/{{ .ModelIDValue }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link"
         hx-swap="innerHTML">
-        <a id="model-link" href="/registry/{{ .ModelID }}" class="btn btn-outline-secondary mb-3"></a>
+        <a id="model-link" href="/registry/{{ .ModelIDValue }}" class="btn btn-outline-secondary mb-3"></a>
       </div>
       <div id="modelParams" class="mt-4 collapse show">
         <h4 class="mb-3">Generation Parameters</h4>

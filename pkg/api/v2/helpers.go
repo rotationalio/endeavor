@@ -184,6 +184,24 @@ func boolPtr(value sql.NullBool) *bool {
 }
 
 //=============================================================================
+// Optional Value Helpers
+//=============================================================================
+
+// ptrTo returns a pointer to a copy of the value.
+func ptrTo[T any](value T) *T {
+	return &value
+}
+
+// valueOf returns the value pointed to by an optional field or the zero value if nil.
+func valueOf[T any](value *T) T {
+	if value == nil {
+		var zero T
+		return zero
+	}
+	return *value
+}
+
+//=============================================================================
 // Pointer to Nullable Helpers
 //=============================================================================
 

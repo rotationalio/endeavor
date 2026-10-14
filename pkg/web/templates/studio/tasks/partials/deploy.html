@@ -48,8 +48,8 @@
                                     </td>
                                     <td>
                                         {{ if and .Release.Experiment .Release.Experiment.ModelName }}
-                                            {{ if not .Release.Experiment.ModelID.IsZero }}
-                                                <a href="/registry/{{ .Release.Experiment.ModelID }}" class="text-decoration-none">{{ .Release.Experiment.ModelName }}</a>
+                                            {{ if not .Release.Experiment.ModelIDValue.IsZero }}
+                                                <a href="/registry/{{ .Release.Experiment.ModelIDValue }}" class="text-decoration-none">{{ .Release.Experiment.ModelName }}</a>
                                             {{ else }}
                                                 {{ .Release.Experiment.ModelName }}
                                             {{ end }}
