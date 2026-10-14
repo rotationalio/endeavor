@@ -102,7 +102,7 @@
                 </div>
                 <!-- TODO: Replace w/ call to endpoint for MIME type options -->
                 <form id="modalityForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s"
-                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#modality-setup-status">
+                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#modality-setup-status" novalidate>
                   <div>
                     <div class="row">
                       <div class="col-6">
@@ -114,7 +114,7 @@
                               title="The type of content in your inputs (e.g. text, image, audio). Helps filter compatible models for your use case."></i>
                           </div>
                           <select id="input_modality" name="input_modality" class="model-selection form-select select2"
-                            required multiple data-omit-empty data-toggle="select2"
+                            required multiple data-null-empty data-toggle="select2"
                             data-placeholder="Select input modality">
                             {{ template "modalities" .InputModality }}
                           </select>
@@ -129,7 +129,7 @@
                               title="Type of content the model will generate (e.g. text, image, audio). Ensures the model matches your output requirements."></i>
                           </div>
                           <select id="output_modality" name="output_modality" required
-                            class="model-selection form-select select2" multiple data-omit-empty data-toggle="select2"
+                            class="model-selection form-select select2" multiple data-null-empty data-toggle="select2"
                             data-placeholder="Select output modality">
                             {{ template "modalities" .OutputModality }}
                           </select>
@@ -166,7 +166,7 @@
                         <i class="mb-2 fas fa-fw fa-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
                           title="MIME type of model responses. Affects how results are displayed and validated."></i>
                       </div>
-                      <select id="output_types" name="output_types[]" class="form-select select2" multiple required
+                      <select id="output_types" name="output_types[]" class="form-select select2" multiple required data-null-empty
                         data-placeholder="Select output type" data-toggle="select2"
                         data-selected="{{ join .OutputTypes " ," }}" hx-get="/components/mimetypes/select"
                         hx-trigger="load" hx-swap="beforeend" hx-params="none" hx-target="this" hx-on::after-swap="
@@ -300,7 +300,7 @@
                   </p>
                 </div>
                 <form id="modelForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="change delay:1s"
-                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#model-selection-status">
+                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#model-selection-status" novalidate>
                   <!-- Set the target and swap explicitly to prevent this element from inheriting them from the form. -->
                   <div class="mb-4" id="model-options"
                     hx-get="/v2/models/options?page_size=1000"
@@ -314,7 +314,7 @@
                         }
                         return document.getElementById("model-options")?.dataset.capabilities || "{{ if .Capabilities.HasTool }}tools{{ end }}";
                       })(),
-                      selected_model_id: $("#model_id").val() || "{{ .ModelID }}"
+                      selected_model_id: document.getElementById("model_id") ? ($("#model_id").val() || "") : "{{ .ModelID }}"
                     }'
                     hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
                   </div>

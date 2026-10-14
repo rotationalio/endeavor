@@ -4,7 +4,7 @@
 <div>
   <label for="model_id" class="form-label fw-semibold">Select Model<span class="text-danger">*</span></label>
   <select class="form-select select2" id="model_id" name="model_id" data-toggle="select2"
-    data-placeholder="Select a model" data-omit-empty required>
+    data-placeholder="Select a model" data-null-empty required>
     <option></option>
     {{ range .Models }}
     <option value="{{ .ID }}"{{ if eq .ID $selectedModelID }} selected{{ end }}>{{ .Name }}</option>

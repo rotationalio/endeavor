@@ -28,6 +28,13 @@
           continue
         }
 
+        // Send null for empty values on inputs with the data-null-empty attribute so
+        // the server can clear the field (e.g. an unselected model).
+        if (input && input.dataset.nullEmpty !== undefined && value === '') {
+          object[key] = null
+          continue
+        }
+
         const transformedValue = input ? convertValue(input, value, input.type) : value
         if (Object.hasOwn(object, key)) {
           if (!Array.isArray(object[key])) {
@@ -38,6 +45,14 @@
           object[key] = transformedValue
         }
       }
+
+      // A multi-select with nothing selected sends no entries, so send an empty array
+      // for it when it has data-null-empty so the server can clear the field.
+      elt.querySelectorAll('select[multiple][data-null-empty]').forEach(function(select) {
+        if (!Object.hasOwn(object, select.name)) {
+          object[select.name] = []
+        }
+      })
 
       // FormData encodes values as strings, restore hx-vals/hx-vars with their initial types
       const vals = api.getExpressionVars(elt)

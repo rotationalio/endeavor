@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -40,6 +41,32 @@ type Experiment struct {
 	Info           *ExperimentInfo       `json:"info,omitempty"`
 	// Capabilities are replaced on PUT; nil leaves them unchanged on PATCH.
 	Capabilities *ExperimentCapabilities `json:"capabilities,omitempty"`
+
+	// present records the top-level JSON fields sent in the request body. It is set
+	// only when decoding so that Patch can distinguish omitted fields from empty ones.
+	present map[string]bool
+}
+
+// UnmarshalJSON decodes the experiment and records which top-level fields were
+// present in the request body.
+func (e *Experiment) UnmarshalJSON(data []byte) error {
+	type alias Experiment
+	var a alias
+	if err := json.Unmarshal(data, &a); err != nil {
+		return err
+	}
+
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(data, &keys); err != nil {
+		return err
+	}
+
+	*e = Experiment(a)
+	e.present = make(map[string]bool, len(keys))
+	for k := range keys {
+		e.present[k] = true
+	}
+	return nil
 }
 
 type ExperimentList struct {
@@ -265,8 +292,10 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 	if e.Slug != "" {
 		experiment.Slug = e.Slug
 	}
-	// Empty strings should be accepted for when the user PATCHES a page
-	experiment.Description = nullString(e.Description)
+	// Description is cleared by an empty string, but only when it is in the request body.
+	if e.present["description"] {
+		experiment.Description = nullString(e.Description)
+	}
 
 	// Handle other fields only if the status is still draft mode.
 	if experiment.Status == enum.ExperimentStatusDraft {
@@ -281,16 +310,18 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		} else if !e.InputModality.IsZero() && !e.InputModality.IsText() {
 			experiment.ContextType = nullString("")
 		}
-		if len(e.InputTypes) > 0 {
+		// Fields sent in the request body, even when empty, replace the stored value so
+		// that the modality form can clear them. Omitted fields are left unchanged.
+		if e.present["input_types"] {
 			experiment.InputTypes = nullStringArray(e.InputTypes)
 		}
-		if !e.InputModality.IsZero() {
+		if e.present["input_modality"] {
 			experiment.InputModality = e.InputModality
 		}
-		if len(e.OutputTypes) > 0 {
+		if e.present["output_types"] {
 			experiment.OutputTypes = nullStringArray(e.OutputTypes)
 		}
-		if !e.OutputModality.IsZero() {
+		if e.present["output_modality"] {
 			experiment.OutputModality = e.OutputModality
 		}
 		if !e.ModelID.IsZero() {
