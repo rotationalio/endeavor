@@ -66,6 +66,26 @@ func TestExperimentPatchPresence(t *testing.T) {
 		require.False(t, experiment.Description.Valid)
 	})
 
+	t.Run("empty context type clears the stored value", func(t *testing.T) {
+		var in Experiment
+		require.NoError(t, json.Unmarshal([]byte(`{"context_type":"","input_modality":["text"]}`), &in))
+
+		experiment := newModel()
+		experiment.ContextType = nullString("application/json")
+		require.NoError(t, in.Patch(experiment))
+		require.False(t, experiment.ContextType.Valid)
+	})
+
+	t.Run("omitted context type is unchanged", func(t *testing.T) {
+		var in Experiment
+		require.NoError(t, json.Unmarshal([]byte(`{"name":"renamed"}`), &in))
+
+		experiment := newModel()
+		experiment.ContextType = nullString("application/json")
+		require.NoError(t, in.Patch(experiment))
+		require.Equal(t, "application/json", experiment.ContextType.String)
+	})
+
 	t.Run("omitted model is unchanged", func(t *testing.T) {
 		var in Experiment
 		require.NoError(t, json.Unmarshal([]byte(`{"name":"renamed"}`), &in))
