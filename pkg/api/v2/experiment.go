@@ -324,7 +324,7 @@ func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
 		if e.present["output_modality"] {
 			experiment.OutputModality = e.OutputModality
 		}
-		if !e.ModelID.IsZero() {
+		if e.present["model_id"] {
 			experiment.ModelID = nullULID(e.ModelID)
 		}
 		if e.Renderer != render.Unknown {
