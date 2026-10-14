@@ -1,0 +1,21 @@
+{{ with .SandboxRelease }}
+<form id="sandboxTestForm" class="test-release-form" data-input="sandboxInput" hx-ext="form-json"
+  hx-post="/v2/releases/{{ .ID }}/test" hx-target="#sandboxTestResults" hx-swap="innerHTML"
+  hx-indicator="#sandboxTestSpinner" hx-disabled-elt="#sandboxTestSubmit">
+  {{ if .HasText }}
+  <label for="sandboxInput" class="form-label fw-semibold">Input Context<span class="text-danger">*</span></label>
+  <textarea class="form-control" id="sandboxInput" name="input" rows="8" required
+    style="height: 12rem; min-height: 12rem;"
+    placeholder="Enter input context to test this deployment"></textarea>
+  {{ end }}
+  <label for="sandboxInputFile" class="form-label fw-semibold">Input File<span class="text-danger">*</span></label>
+  <input type="file" class="form-control" id="sandboxInputFile" name="inputFile"
+    accept="{{ join .Experiment.InputTypes "," }}" required>
+  <div class="d-flex justify-content-end gap-2 mt-3">
+    <button type="button" class="btn btn-outline-secondary clear-test-input-btn d-none">Clear</button>
+    <button id="sandboxTestSubmit" type="submit" class="btn btn-primary">Test</button>
+  </div>
+</form>
+{{ else }}
+<p class="text-muted">Select a deployment to enter input.</p>
+{{ end }}

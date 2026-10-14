@@ -213,6 +213,19 @@ func (m Modality) Kinds() map[Modality]struct{} {
 	return set
 }
 
+// List returns each individual modality set on m as a slice, in declaration order.
+// For example, Text | Image returns []Modality{Text, Image}. A zero modality returns
+// an empty slice.
+func (m Modality) List() []Modality {
+	list := make([]Modality, 0, len(modes))
+	for _, mode := range modes {
+		if m&mode != 0 {
+			list = append(list, mode)
+		}
+	}
+	return list
+}
+
 // --- Conversion Helpers ---
 
 func (m Modality) NullModality() NullModality {

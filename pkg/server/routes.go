@@ -578,6 +578,7 @@ func (s *Server) setupRoutes() (err error) {
 			tasks.POST("/:id/releases", Handler("api.v2.createTaskRelease", s.CreateTaskRelease))
 			tasks.GET("/:id/releases/options", htmx.Only, Handler("api.v2.listTaskReleasesOptions", s.ListTaskReleasesOptions))
 			tasks.GET("/:id/releases/sandbox", htmx.Only, Handler("api.v2.listTaskSandboxOptions", s.ListTaskSandboxOptions))
+			tasks.GET("/:id/releases/sandbox/inputs", htmx.Only, Handler("api.v2.taskSandboxInputs", s.TaskSandboxInputs))
 		}
 
 		testcases := v2a.Group("/testcases")

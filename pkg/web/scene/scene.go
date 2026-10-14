@@ -288,6 +288,16 @@ func (s Scene) TaskSandboxOptions() *api.TaskSandboxOptions {
 	return nil
 }
 
+// SandboxRelease returns the release selected in the task sandbox, or nil when none is.
+func (s Scene) SandboxRelease() *api.Release {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Release); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 func (s Scene) TaskDeployment() *api.TaskEnvironments {
 	if data, ok := s[APIData]; ok {
 		if out, ok := data.(*api.TaskEnvironments); ok {

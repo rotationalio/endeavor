@@ -40,6 +40,8 @@ type Release struct {
 	Experiment  *Experiment  `json:"experiment,omitempty"`
 	Environment *Environment `json:"environment,omitempty"`
 	Endpoint    string       `json:"endpoint,omitempty"`
+
+	HasText bool `json:"has_text"`
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -206,6 +208,9 @@ func NewRelease(v *models.Release) *Release {
 		Task:          NewTask(v.Task),
 		Experiment:    NewExperiment(v.Experiment),
 		Environment:   NewEnvironment(v.Environment),
+	}
+	if v.Experiment != nil {
+		out.HasText = v.Experiment.InputModality.IsText()
 	}
 	if v.DeployedOn.Valid && !v.DeployedOn.Time.IsZero() {
 		out.DeployedOn = v.DeployedOn.Time

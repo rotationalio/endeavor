@@ -24,6 +24,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -412,6 +413,39 @@ func (s *Server) ListTaskSandboxOptions(ctx context.Context, c *gin.Context) (he
 	return nil
 }
 
+// TaskSandboxInputs renders the input fields for the deployment chosen in the sandbox
+// select. The select sends its value as release_id. An empty or unknown ID renders
+// the placeholder instead of a form.
+func (s *Server) TaskSandboxInputs(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		taskID   any
+		releases []*models.Release
+	)
+
+	if taskID, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if releases, herr = s.listLiveTaskReleases(ctx, taskID); herr != nil {
+		return herr
+	}
+
+	var selected *api.Release
+	releaseID := c.Query("release_id")
+	for _, release := range releases {
+		if release == nil || release.Experiment == nil || release.Environment == nil {
+			continue
+		}
+		if release.ID.String() == releaseID {
+			selected = api.NewRelease(release)
+			break
+		}
+	}
+
+	c.HTML(http.StatusOK, taskSandboxInputs, scene.New(c).WithAPIData(selected))
+	return nil
+}
+
 func (s *Server) listLiveTaskReleases(ctx context.Context, taskID any) (releases []*models.Release, herr *errors.HTTPError) {
 	deployed := true
 	retired := false
@@ -532,6 +566,7 @@ const (
 	testReleaseTemplate = "studio/tasks/forms/test.html"
 	testReleaseOutput   = "studio/tasks/partials/test_output.html"
 	taskSandboxTemplate = "studio/tasks/partials/sandbox.html"
+	taskSandboxInputs   = "studio/tasks/partials/sandbox_inputs.html"
 )
 
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
@@ -558,7 +593,24 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 			release.Task.Usage = nil
 		}
 
+		if release.Experiment == nil {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "release experiment not found")
+		}
+
+		if release.Experiment.InputModality.IsZero() {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "release input modality not found")
+		}
+		if len(release.Experiment.InputTypes.StringArray) == 0 {
+			return api.Error(http.StatusNotFound, errors.ErrNotFound, "release input types not found")
+		}
+
+		// All individual input modalities, e.g. [Text, Image] for Text | Image.
+		inputModalities := release.Experiment.InputModality.List()
+
+		hasText := slices.Contains(inputModalities, modality.Text)
+
 		out := api.NewRelease(release)
+		out.HasText = hasText
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
