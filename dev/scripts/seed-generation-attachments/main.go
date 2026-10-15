@@ -26,14 +26,14 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 const titlePrefix = "Dev Seed Generation Attachments"
@@ -265,9 +265,9 @@ func findOrCreateMedia(ctx context.Context, st *store.Store, blobStore blobs.Sto
 		return existing, nil
 	}
 
-	ct := hmedia.Type(contentType)
+	ct := mime.Type(contentType)
 	if ct == "" {
-		ct = hmedia.DetectType(data)
+		ct = mime.DetectType(data)
 	}
 
 	uri, err := blobStore.Put(ctx, bytes.NewReader(data))
@@ -279,7 +279,6 @@ func findOrCreateMedia(ctx context.Context, st *store.Store, blobStore blobs.Sto
 		Name:        name,
 		URI:         uri,
 		ContentType: ct,
-		Modality:    ct.Modality(),
 		FileSize:    int64(len(data)),
 		Checksum:    sum[:],
 	}

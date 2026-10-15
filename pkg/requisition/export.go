@@ -6,10 +6,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -97,13 +97,13 @@ func importTestCase(row TestCaseComplete) *models.TestCase {
 func importTestCaseVersion(testCaseID ulid.ULID, row TestCaseComplete) (*models.TestCaseVersion, error) {
 	contextType := row.ContextType
 	if contextType == "" {
-		contextType = string(media.ApplicationJSON)
+		contextType = string(mime.ApplicationJSON)
 	}
 
 	out := &models.TestCaseVersion{
 		TestCaseID:  testCaseID,
 		Version:     row.Version,
-		ContextType: media.Type(contextType),
+		ContextType: mime.Type(contextType),
 	}
 	if row.Version == 0 {
 		out.Version = 1
@@ -123,7 +123,7 @@ func importMedia(row Attachment, data []byte) (*models.Media, error) {
 	sum := sha256.Sum256(data)
 	out := &models.Media{
 		Name:        row.Name,
-		ContentType: media.Type(row.ContentType),
+		ContentType: mime.Type(row.ContentType),
 		FileSize:    int64(len(data)),
 		Checksum:    sum[:],
 	}
@@ -138,7 +138,7 @@ func importMedia(row Attachment, data []byte) (*models.Media, error) {
 		out.Checksum = checksum
 	}
 	if out.ContentType == "" {
-		out.ContentType = media.DetectType(data)
+		out.ContentType = mime.DetectType(data)
 	}
 	return out, nil
 }

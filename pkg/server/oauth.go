@@ -14,7 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	horizontypes "go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
 	"go.rtnl.ai/endeavor/pkg/oauth"
@@ -23,6 +22,7 @@ import (
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -109,7 +109,7 @@ func (s *Server) OAuthReauthorize(ctx context.Context, c *gin.Context) *errors.H
 		return oauthHTTPError(err, "could not reauthorize integration")
 	}
 
-	if err := s.store.UpdateIntegrationStatus(ctx, id, horizontypes.StatusAuthRequired); err != nil {
+	if err := s.store.UpdateIntegrationStatus(ctx, id, provider.StatusAuthRequired); err != nil {
 		return s.ReplyStoreError(err, resource.Integration)
 	}
 
@@ -398,7 +398,7 @@ func (s *Server) finishIntegrationOAuthFlow(ctx context.Context, owner oauth.Own
 
 	// Update the integration status to pending and enqueue a refresh task so
 	// that the status poller polls faster as the refresh occurs asynchronously.
-	if err := s.store.UpdateIntegrationStatus(ctx, owner.ID, horizontypes.StatusPending); err != nil {
+	if err := s.store.UpdateIntegrationStatus(ctx, owner.ID, provider.StatusPending); err != nil {
 		return err
 	}
 	if _, err := daikon.Enqueue(

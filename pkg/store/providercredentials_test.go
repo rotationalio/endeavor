@@ -5,10 +5,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -22,16 +22,16 @@ func (s *storeSuite) TestProviderCredentialCRUDRoundTrip() {
 	ctx := s.Context()
 	suffix := ulid.MakeSecure().String()
 
-	provider := suite.NewProvider()
-	provider.Name = fmt.Sprintf("Provider Credential CRUD %s", suffix)
-	require.NoError(s.T(), s.Store.CreateProvider(ctx, provider))
+	p := suite.NewProvider()
+	p.Name = fmt.Sprintf("Provider Credential CRUD %s", suffix)
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, p))
 
 	secret := suite.NewCofferSecret(ulid.MakeSecure())
 	secret.Namespace = "provider-credential-crud"
 	require.NoError(s.T(), s.Store.CreateCofferSecret(ctx, secret))
 
 	row := &models.ProviderCredential{
-		ProviderID: provider.ID,
+		ProviderID: p.ID,
 		SecretID:   secret.ID,
 		Name:       "Primary",
 		AuthType:   auth.TypeAPIKey,
@@ -40,28 +40,28 @@ func (s *storeSuite) TestProviderCredentialCRUDRoundTrip() {
 	}
 	require.NoError(s.T(), s.Store.CreateProviderCredential(ctx, row))
 
-	retrieved, err := s.Store.RetrieveProviderCredential(ctx, provider.ID, secret.ID)
+	retrieved, err := s.Store.RetrieveProviderCredential(ctx, p.ID, secret.ID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), row.Name, retrieved.Name)
 	require.Equal(s.T(), row.AuthType, retrieved.AuthType)
 	require.Equal(s.T(), row.IsDefault, retrieved.IsDefault)
 	require.Equal(s.T(), row.SelfHosted, retrieved.SelfHosted)
-	require.Equal(s.T(), types.StatusUnknown, retrieved.Status)
+	require.Equal(s.T(), provider.StatusUnknown, retrieved.Status)
 
 	retrieved.Name = "Secondary"
 	retrieved.IsDefault = false
 	retrieved.SelfHosted = false
 	require.NoError(s.T(), s.Store.UpdateProviderCredential(ctx, retrieved))
 
-	updated, err := s.Store.RetrieveProviderCredential(ctx, provider.ID, secret.ID)
+	updated, err := s.Store.RetrieveProviderCredential(ctx, p.ID, secret.ID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), "Secondary", updated.Name)
 	require.False(s.T(), updated.IsDefault)
 	require.False(s.T(), updated.SelfHosted)
 
-	require.NoError(s.T(), s.Store.DeleteProviderCredential(ctx, provider.ID, secret.ID))
+	require.NoError(s.T(), s.Store.DeleteProviderCredential(ctx, p.ID, secret.ID))
 
-	_, err = s.Store.RetrieveProviderCredential(ctx, provider.ID, secret.ID)
+	_, err = s.Store.RetrieveProviderCredential(ctx, p.ID, secret.ID)
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
@@ -149,9 +149,9 @@ func (s *storeSuite) TestUpdateProviderCredentialStatus() {
 		IsDefault:  true,
 	}))
 
-	require.NoError(s.T(), s.Store.UpdateProviderCredentialStatus(ctx, suite.ProviderID, suite.CofferSecretID, types.StatusConnected))
+	require.NoError(s.T(), s.Store.UpdateProviderCredentialStatus(ctx, suite.ProviderID, suite.CofferSecretID, provider.StatusConnected))
 
 	retrieved, err := s.Store.RetrieveProviderCredential(ctx, suite.ProviderID, suite.CofferSecretID)
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), types.StatusConnected, retrieved.Status)
+	require.Equal(s.T(), provider.StatusConnected, retrieved.Status)
 }

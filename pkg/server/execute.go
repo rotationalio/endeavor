@@ -13,23 +13,25 @@ import (
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/logger"
+	"go.rtnl.ai/horizon/attachments"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 // ReleaseExecutor executes a persisted release and returns its Horizon result.
 // The server uses Gyro by default; tests may replace it to isolate HTTP routing
 // and request/response handling from inference execution.
-type ReleaseExecutor func(context.Context, *horizon.Input, *models.Release) (*horizon.Result, error)
+type ReleaseExecutor func(context.Context, *task.Input, *models.Release) (*task.Output, error)
 
 // ExecuteRelease resolves a persisted release from a Horizon task path, executes it
 // with Gyro, and writes the task result to the response.
@@ -38,8 +40,8 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 		route   *endpoints.HorizonRoute
 		err     error
 		release *models.Release
-		input   *horizon.Input
-		result  *horizon.Result
+		input   *task.Input
+		result  *task.Output
 	)
 
 	if route, err = endpoints.ParseHorizonURL(c.Param("horizonPath")); err != nil {
@@ -145,18 +147,18 @@ func resolveEnvironment(tx *store.Txn, name string) (ulid.ULID, error) {
 
 // prepareTaskInput turns a JSON request context into the Horizon input structure,
 // uploading media objects to the blob store as needed.
-func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *horizon.Input, err error) {
+func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *task.Input, err error) {
 	var (
 		data []byte
 	)
 
 	// TODO: Validate context types and JSON schemas before execution.
 	// TODO: Validate declared input types for context and attachments.
-	input = &horizon.Input{}
+	input = &task.Input{}
 	if c.Request.Method == http.MethodGet {
-		data = []byte(c.Query(horizon.DefaultKey))
+		data = []byte(c.Query(prompts.DefaultContextKey))
 	} else {
-		if strings.HasPrefix(c.ContentType(), media.MultipartFormData.String()) {
+		if strings.HasPrefix(c.ContentType(), mime.MultipartFormData.String()) {
 			// Multipart form data can contain both text context and attachments.
 			var form *multipart.Form
 			if form, err = c.MultipartForm(); err != nil {
@@ -164,8 +166,8 @@ func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *h
 			}
 
 			// Upload the media attachments to the blob store
-			data = []byte(c.PostForm(horizon.DefaultKey))
-			attachments := make([]*models.Media, 0)
+			data = []byte(c.PostForm(prompts.DefaultContextKey))
+			atts := make([]*models.Media, 0)
 			if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 				for _, headers := range form.File {
 					for _, header := range headers {
@@ -186,7 +188,7 @@ func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *h
 						} else {
 							media = exists
 						}
-						attachments = append(attachments, media)
+						atts = append(atts, media)
 					}
 				}
 				return nil
@@ -195,11 +197,11 @@ func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *h
 			}
 
 			// Add attachments to the horizon input
-			input.Attachments = make([]*horizon.Attachment, 0, len(attachments))
-			for _, media := range attachments {
-				attachment := &horizon.Attachment{
-					MimeType: media.ContentType,
-					Filename: media.Name,
+			input.Attachments = make([]*attachments.Attachment, 0, len(atts))
+			for _, media := range atts {
+				attachment := &attachments.Attachment{
+					ContentType: media.ContentType.String(),
+					Filename:    media.Name,
 				}
 
 				// Create the grant URL for external access
@@ -233,11 +235,11 @@ func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *h
 }
 
 // writeTaskResult negotiates the two response formats currently emitted by Gyro.
-func writeTaskResult(c *gin.Context, result *horizon.Result) *endeavorerrors.HTTPError {
+func writeTaskResult(c *gin.Context, result *task.Output) *endeavorerrors.HTTPError {
 	switch result.MimeType {
-	case media.TextPlain:
+	case mime.TextPlain:
 		c.String(http.StatusOK, fmt.Sprint(result.Output))
-	case media.ApplicationJSON:
+	case mime.ApplicationJSON:
 		c.JSON(http.StatusOK, result.Output)
 	default:
 		return api.Error(http.StatusInternalServerError,

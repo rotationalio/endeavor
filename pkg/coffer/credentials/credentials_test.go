@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/horizon/provider/auth"
 	"golang.org/x/oauth2"
 )
 

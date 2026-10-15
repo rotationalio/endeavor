@@ -12,11 +12,11 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 const contextKey = "context"
@@ -48,7 +48,7 @@ type TestCaseVersion struct {
 	ID            ulid.ULID         `json:"id,omitzero,omitempty"`      // readonly field
 	Version       int               `json:"version"`                    // readonly field
 	Context       NestedJSON        `json:"context,omitempty"`          // renders the prompt template, must be empty object
-	ContextType   media.Type        `json:"context_type,omitempty"`     // must be a text media type if present
+	ContextType   mime.Type         `json:"context_type,omitempty"`     // must be a text media type if present
 	InputModality modality.Modality `json:"input_modality"`             // support multiple modalities per test case
 	Created       time.Time         `json:"created,omitzero,omitempty"` // readonly field
 	Selected      bool              `json:"selected,omitzero"`          // set when choosing versions for an experiment
@@ -59,12 +59,12 @@ type TestCaseVersion struct {
 // Description of a file that is associated with a test case version.
 // NOTE: editing attachments must be done through the media API.
 type TestCaseAttachment struct {
-	ID          ulid.ULID  `json:"id,omitzero,omitempty"`      // readonly field
-	Name        string     `json:"name"`                       // the name of the file (readonly)
-	Description string     `json:"description,omitzero"`       // optional description of the file (readonly)
-	URL         string     `json:"url"`                        // link to the media file for rendering (readonly)
-	ContentType media.Type `json:"content_type"`               // the media type of the file (readonly)
-	Created     time.Time  `json:"created,omitzero,omitempty"` // timestamp the attachment was created (readonly)
+	ID          ulid.ULID `json:"id,omitzero,omitempty"`      // readonly field
+	Name        string    `json:"name"`                       // the name of the file (readonly)
+	Description string    `json:"description,omitzero"`       // optional description of the file (readonly)
+	URL         string    `json:"url"`                        // link to the media file for rendering (readonly)
+	ContentType mime.Type `json:"content_type"`               // the media type of the file (readonly)
+	Created     time.Time `json:"created,omitzero,omitempty"` // timestamp the attachment was created (readonly)
 }
 
 // Used to create a new test case with the first version.
@@ -73,7 +73,7 @@ type TestCaseForm struct {
 	Description   string            `json:"description,omitzero"`   // optional description of the test case
 	Context       string            `json:"context,omitzero"`       // renders the prompt template, must be empty object
 	ContextJSON   NestedJSON        `json:"context_json,omitempty"` // renders the prompt template as a JSON object
-	ContextType   media.Type        `json:"context_type,omitempty"` // must be a text media type if present
+	ContextType   mime.Type         `json:"context_type,omitempty"` // must be a text media type if present
 	InputModality modality.Modality `json:"input_modality"`         // must contain text modality if context type is present
 
 	// Attachments must be created using the media API and associated with the test case version.
@@ -102,7 +102,7 @@ type TestCaseListQuery struct {
 	Agent         string            `json:"agent,omitempty" form:"agent_id"`                // optional agent ID or slug to filter by
 	Task          string            `json:"task,omitempty" form:"task_id"`                  // optional task ID or slug to filter by
 	Experiment    string            `json:"experiment,omitempty" form:"experiment_id"`      // optional experiment ID or slug to filter by
-	ContextType   media.Type        `json:"context_type,omitempty" form:"context_type"`     // optional context type to filter by
+	ContextType   mime.Type         `json:"context_type,omitempty" form:"context_type"`     // optional context type to filter by
 	InputModality modality.Modality `json:"input_modality,omitempty" form:"input_modality"` // optional input modality to filter by
 }
 
@@ -207,7 +207,7 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 		ID:            tv.ID,
 		Version:       tv.Version,
 		Context:       NestedJSON(tv.Context.JSONB),
-		ContextType:   media.Type(tv.ContextType),
+		ContextType:   mime.Type(tv.ContextType),
 		InputModality: modality.Modality(tv.InputModality),
 		Created:       tv.Created.Time(),
 	}
@@ -222,7 +222,7 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 					Name:        attachment.Name,
 					Description: stringValue(attachment.Description),
 					URL:         attachment.URI,
-					ContentType: media.Type(attachment.ContentType),
+					ContentType: mime.Type(attachment.ContentType),
 					Created:     attachment.Created.Time(),
 				})
 			}
@@ -279,7 +279,7 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 			// TODO: Set the context type correctly rather than assuming
 			// application/json.
 			out.ContextJSON = NestedJSON(g.Context.JSONB)
-			out.ContextType = media.ApplicationJSON
+			out.ContextType = mime.ApplicationJSON
 		}
 
 		if g.InputModality.Valid {
@@ -290,7 +290,7 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 			// TODO: Set the context type correctly rather than assuming
 			// text/plain.
 			out.Context = g.OutputText.String
-			out.ContextType = media.TextPlain
+			out.ContextType = mime.TextPlain
 		}
 
 		if g.OutputModality.Valid {

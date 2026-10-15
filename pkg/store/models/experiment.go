@@ -3,22 +3,25 @@ package models
 import (
 	"database/sql"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/capabilities"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/params"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/render"
+	"go.rtnl.ai/horizon/schema"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -300,22 +303,17 @@ func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
 // Horizon converts the experiment into a frozen Horizon task for execution and
 // release snapshots. The experiment's associated Model must be loaded so the
 // provider model slug is copied onto the task.
-func (e *Experiment) Horizon() (*horizon.Task, error) {
+func (e *Experiment) Horizon() (*task.Task, error) {
 	// Always use the experiment ID to populate the horizon task ID.
 	// Task Releases will get their own own IDs to link back to the database.
-	task := &horizon.Task{
-		ID: e.ID,
-		Modalities: &horizon.Modalities{
-			Input:   e.InputModality,
-			Output:  e.OutputModality,
-			Context: media.Type(e.ContextType.String),
-		},
-		Input:        &horizon.Schema{},
-		Output:       &horizon.Schema{},
-		Model:        horizon.Model{},
-		Prompts:      horizon.Prompts{},
+	task := &task.Task{
+		ID:           e.ID,
+		Input:        &schema.Input{},
+		Output:       &schema.Output{},
+		Model:        task.Model{},
+		Prompts:      templates.Templates{},
 		Provider:     nil,
-		Capabilities: &horizon.Capabilities{},
+		Capabilities: []capabilities.Name{},
 	}
 
 	// Use the task description, name, and slug to populate the horizon task, falling
@@ -331,17 +329,22 @@ func (e *Experiment) Horizon() (*horizon.Task, error) {
 		task.Description = e.Description.String
 	}
 
-	// The context type should default to application/json if not set.
-	if task.Modalities.Context.IsUnknown() {
-		task.Modalities.Context = media.ApplicationJSON
-	}
-
 	if e.InputSchema != nil {
-		task.Input = e.InputSchema.Horizon()
+		task.Input = &schema.Input{
+			Modality: e.InputModality,
+			Schema:   e.InputSchema.Horizon(),
+		}
+
+		if e.ContextType.Valid {
+			task.Input.Context = mime.Type(e.ContextType.String)
+		}
 	}
 
 	if e.OutputSchema != nil {
-		task.Output = e.OutputSchema.Horizon()
+		task.Output = &schema.Output{
+			Modality: e.OutputModality,
+			Schema:   e.OutputSchema.Horizon(),
+		}
 	}
 
 	if e.Model == nil || strings.TrimSpace(e.Model.Slug) == "" {
@@ -349,8 +352,8 @@ func (e *Experiment) Horizon() (*horizon.Task, error) {
 	}
 	task.Model.Slug = e.Model.Slug
 	if e.Parameters.Valid {
-		task.Model.Params = make(map[string]any)
-		_ = e.Parameters.JSONB.UnmarshalTo(&task.Model.Params)
+		task.Model.Parameters = &params.Params{}
+		_ = e.Parameters.JSONB.UnmarshalTo(&task.Model.Parameters)
 	}
 
 	// NOTE: Prompts should never be nil otherwise horizon will not execute.
@@ -360,40 +363,7 @@ func (e *Experiment) Horizon() (*horizon.Task, error) {
 	}
 
 	// Horizon resolves explicit capability selections by persisted ID.
-	if e.Capabilities != nil {
-		seen := map[resource.Resource]map[string]struct{}{
-			resource.IntegrationPrompt:   {},
-			resource.IntegrationResource: {},
-			resource.IntegrationTool:     {},
-		}
-		for _, capability := range *e.Capabilities {
-			if capability == nil || capability.ID.IsZero() {
-				continue
-			}
-			id := capability.ID.String()
-			switch capability.Type {
-			case resource.IntegrationPrompt:
-				if _, ok := seen[capability.Type][id]; !ok {
-					task.Capabilities.Prompts = append(task.Capabilities.Prompts, id)
-					seen[capability.Type][id] = struct{}{}
-				}
-			case resource.IntegrationResource:
-				if _, ok := seen[capability.Type][id]; !ok {
-					task.Capabilities.Resources = append(task.Capabilities.Resources, id)
-					seen[capability.Type][id] = struct{}{}
-				}
-			case resource.IntegrationTool:
-				if _, ok := seen[capability.Type][id]; !ok {
-					task.Capabilities.Tools = append(task.Capabilities.Tools, id)
-					seen[capability.Type][id] = struct{}{}
-				}
-			}
-		}
-		slices.Sort(task.Capabilities.Prompts)
-		slices.Sort(task.Capabilities.Resources)
-		slices.Sort(task.Capabilities.Tools)
-	}
-
+	// TODO: Add capabilities from the experiment to the horizon task.
 	return task, nil
 }
 

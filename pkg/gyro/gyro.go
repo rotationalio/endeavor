@@ -15,7 +15,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"log/slog"
 	"strings"
 	"sync"
 	"time"
@@ -23,11 +22,6 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -35,9 +29,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon"
+	"go.rtnl.ai/horizon/attachments"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/rlog"
 )
 
 // Global accessors for a gyro singleton.
@@ -85,7 +84,7 @@ func Close() {
 
 // Execute runs a Horizon task with the initialized Gyro singleton. Its runner
 // resolves the persisted default provider when the task has none.
-func Execute(ctx context.Context, input *horizon.Input, task *horizon.Task) (*horizon.Result, error) {
+func Execute(ctx context.Context, input *task.Input, task *task.Task) (*task.Output, error) {
 	gyroMu.RLock()
 	defer gyroMu.RUnlock()
 
@@ -96,7 +95,7 @@ func Execute(ctx context.Context, input *horizon.Input, task *horizon.Task) (*ho
 }
 
 // ExecuteRelease executes a persisted release with the initialized Gyro singleton.
-func ExecuteRelease(ctx context.Context, input *horizon.Input, release *models.Release) (*horizon.Result, error) {
+func ExecuteRelease(ctx context.Context, input *task.Input, release *models.Release) (*task.Output, error) {
 	gyroMu.RLock()
 	defer gyroMu.RUnlock()
 
@@ -137,14 +136,14 @@ type Gyro struct {
 }
 
 // Execute the Horizon task against the input using the gyro runner.
-func (g *Gyro) Execute(ctx context.Context, input *horizon.Input, task *horizon.Task) (result *horizon.Result, err error) {
+func (g *Gyro) Execute(ctx context.Context, input *task.Input, t *task.Task) (result *task.Output, err error) {
 	var (
 		taskID   ulid.ULID
 		taskSlug string
 	)
-	if task != nil {
-		taskID = task.ID
-		taskSlug = task.Slug
+	if t != nil {
+		taskID = t.ID
+		taskSlug = t.Slug
 	}
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.execute", trace.WithAttributes(
 		attrs.ULID(resource.Task, taskID),
@@ -153,7 +152,7 @@ func (g *Gyro) Execute(ctx context.Context, input *horizon.Input, task *horizon.
 
 	defer func() { spanEnd("gyro execution completed", err) }()
 
-	return horizon.Run(ctx, input, task, &Runner{gyro: g})
+	return horizon.Run(ctx, input, t, &Runner{gyro: g})
 }
 
 // Execute the Endeavor experiment against the input using the gyro runner.
@@ -175,8 +174,8 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 
 	// Create the runner with the gyro reference.
 	runner := &Runner{gyro: g}
-	var task *horizon.Task
-	if task, err = etc.Experiment.Horizon(); err != nil {
+	var t *task.Task
+	if t, err = etc.Experiment.Horizon(); err != nil {
 		return nil, err
 	}
 
@@ -190,17 +189,17 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 		runner.generation.Title = sql.NullString{String: etc.TestCase.Title, Valid: true}
 	}
 
-	var input *horizon.Input
+	var input *task.Input
 	if input, err = etc.TestCaseVersion.Horizon(); err != nil {
 		return runner.generation, err
 	}
 
 	if len(etc.TestCaseVersion.Attachments) > 0 {
-		input.Attachments = make([]*horizon.Attachment, 0, len(etc.TestCaseVersion.Attachments))
+		input.Attachments = make([]*attachments.Attachment, 0, len(etc.TestCaseVersion.Attachments))
 		for _, media := range etc.TestCaseVersion.Attachments {
-			attachment := &horizon.Attachment{
-				MimeType: media.ContentType,
-				Filename: media.Name,
+			attachment := &attachments.Attachment{
+				ContentType: media.ContentType.String(),
+				Filename:    media.Name,
 			}
 
 			// Create the grant URL for the media attachment.
@@ -221,14 +220,14 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 	// Gyro runner will save the generation to the database. The ID of the generation
 	// is returned to the caller to allow the ExperimentGenerator to track the
 	// generation. This is returned even on error
-	if _, err = horizon.Run(ctx, input, task, runner); err != nil {
+	if _, err = horizon.Run(ctx, input, t, runner); err != nil {
 		return runner.generation, err
 	}
 	return runner.generation, nil
 }
 
 // Execute the Endeavor [models.Release] against the input using the gyro runner.
-func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release *models.Release) (result *horizon.Result, err error) {
+func (g *Gyro) ExecuteRelease(ctx context.Context, input *task.Input, release *models.Release) (result *task.Output, err error) {
 	var releaseID ulid.ULID
 	if release != nil {
 		releaseID = release.ID
@@ -243,8 +242,8 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 		return nil, errors.ErrNoReleaseID
 	}
 
-	var task *horizon.Task
-	if err = release.Horizon.UnmarshalTo(&task); err != nil {
+	var t *task.Task
+	if err = release.Horizon.UnmarshalTo(&t); err != nil {
 		return nil, err
 	}
 
@@ -252,7 +251,7 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 	// method will resolve the [config.Provider] fields as long as there is an
 	// ID set initially.
 	if release.ProviderID.Valid {
-		task.Provider = &config.Provider{ID: release.ProviderID.ULID}
+		t.Provider = &provider.Config{ID: release.ProviderID.ULID}
 	}
 
 	// Ensure that the generation row is created with the release ID.
@@ -267,7 +266,7 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 		generation: generation,
 	}
 
-	return horizon.Run(ctx, input, task, runner)
+	return horizon.Run(ctx, input, t, runner)
 }
 
 //============================================================================
@@ -275,17 +274,16 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *horizon.Input, release
 //============================================================================
 
 type Runner struct {
-	gyro                *Gyro                 // Reference to parent to access the store.
-	inference           *client.Provider      // The provider client to use for inference.
-	capabilities        capabilities.Provider // The request-scoped capability provider.
-	generation          *models.Generation    // The generation row to save to the database.
-	generationPersisted bool                  // Whether the generation row has already been written.
-	inputContext        horizon.Context       // The API/test-case context used to render prompts.
+	gyro                *Gyro              // Reference to parent to access the store.
+	inference           provider.Provider  // The provider client to use for inference.
+	generation          *models.Generation // The generation row to save to the database.
+	generationPersisted bool               // Whether the generation row has already been written.
+	inputContext        prompts.Context    // The API/test-case context used to render prompts.
 }
 
 var (
-	_ horizon.Runner              = (*Runner)(nil)
-	_ horizon.ContextPreProcessor = (*Runner)(nil)
+	_ horizon.Runner           = (*Runner)(nil)
+	_ horizon.ContextProcessor = (*Runner)(nil)
 )
 
 // The prepare method will always be called first allowing the runner to get access
@@ -295,54 +293,45 @@ var (
 //
 // Gyro prepares the task by getting the provider and credentials from the database if
 // not set on the task itself. It then ensures that a client exists for the provider.
-func (r *Runner) Prepare(ctx context.Context, task *horizon.Task) (err error) {
+func (r *Runner) Prepare(ctx context.Context, t *task.Task) (err error) {
 	var attrOpt trace.SpanStartOption
-	if task != nil {
+	if t != nil {
 		attrOpt = trace.WithAttributes(
-			attrs.ULID(resource.Task, task.ID),
-			attrs.Slug(resource.Task, task.Slug),
+			attrs.ULID(resource.Task, t.ID),
+			attrs.Slug(resource.Task, t.Slug),
 		)
 	}
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.prepare", attrOpt)
 	defer func() { spanEnd("runner preparation completed", err) }()
 
-	if err = task.Validate(); err != nil {
-		return err
-	}
-
-	if task.Provider == nil || task.Provider.IsZero() {
+	if t.Provider == nil || t.Provider.IsZero() {
 		// Lookup the default provider from the database.
-		if task.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx); err != nil {
+		if t.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx); err != nil {
 			return err
 		}
 	} else {
 		// Resolve the provider configuration from the database.
-		if err = r.gyro.ResolveProvider(ctx, task.Provider); err != nil {
+		if err = r.gyro.ResolveProvider(ctx, t.Provider); err != nil {
 			return err
 		}
 	}
 
 	// Add the inference provider to the runner to perform inference tasks.
-	if r.inference, err = client.NewProvider(*task.Provider); err != nil {
-		return err
-	}
-
-	// Prepare the request-scoped provider for integration capabilities.
-	if err = r.resolveCapabilities(ctx, task); err != nil {
+	if r.inference, err = provider.New(*t.Provider); err != nil {
 		return err
 	}
 
 	// Only executions with an explicit Release or experiment association
 	// persist generations.
 	if r.generation != nil {
-		r.generation.InputModality = modality.NullModality{Modality: task.Modalities.Input, Valid: !task.Modalities.Input.IsZero()}
-		r.generation.OutputModality = modality.NullModality{Modality: task.Modalities.Output, Valid: !task.Modalities.Output.IsZero()}
+		r.generation.InputModality = modality.NullModality{Modality: t.Input.Modality, Valid: !t.Input.Modality.IsZero()}
+		r.generation.OutputModality = modality.NullModality{Modality: t.Output.Modality, Valid: !t.Output.Modality.IsZero()}
 	}
 	return nil
 }
 
 // Store and preprocess the context before rendering the prompts.
-func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err error) {
+func (r *Runner) ProcessContext(context prompts.Context) (_ prompts.Context, err error) {
 	r.inputContext = context
 	if r.generation != nil {
 		err = r.generation.Context.MarshalFrom(context)
@@ -353,69 +342,11 @@ func (r *Runner) PreProcess(context horizon.Context) (_ horizon.Context, err err
 	return context, nil
 }
 
-// Execute an LLM generation or model inference request to the runner backend.
-func (r *Runner) Generate(ctx context.Context, request *horizon.Request) (response *horizon.Response, err error) {
-	var modelSlug string
-	if request != nil {
-		modelSlug = request.Model
-	}
-	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.generate", trace.WithAttributes(
-		attrs.Slug(resource.Model, modelSlug),
-	))
-
-	defer func() { spanEnd("runner generation completed", err) }()
-
-	if r.generation != nil && r.generation.ReleaseID.Valid && request != nil {
-		// API callers send JSON that may not match the experiment's {{ .context }}
-		// template. Use the request payload as the user prompt so the generation
-		// page (and the model) see the caller's input.
-		request.Input = fillReleaseUserPrompt(request.Input, r.inputContext)
-	}
-
-	if r.generation != nil {
-		r.generation.Invocations.Int64++
-		r.generation.Invocations.Valid = true
-
-		// Store the rendered prompt on the generation row.
-		if err = r.generation.Prompt.MarshalFrom(request.Input); err != nil {
-			return nil, err
-		}
-	}
-
-	// Execute the generation request.
-	if response, err = r.inference.Generate(ctx, request); err != nil {
-		// If a generation error occurs (and only a generation error), then store that
-		// error on the generation row so that it is visible in the front-end UI.
-		if r.generation != nil {
-			r.generation.Error = sql.NullString{String: err.Error(), Valid: true}
-			if r.generationPersisted || r.generation.Invocations.Int64 > 1 {
-				return response, err
-			}
-
-			persistCtx, _, persistEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.persist_error_generation")
-			dberr := r.gyro.db.CreateGeneration(persistCtx, r.generation)
-			persistEnd("error generation persistence completed", dberr)
-			if dberr != nil {
-				rlog.ErrorAttrs(ctx, "failed to store generation error", slog.Any("error", dberr))
-			} else {
-				r.generationPersisted = true
-				usageCtx, _, usageEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.record_error_usage", trace.WithAttributes(attrs.Slug(resource.Model, request.Model)))
-				uerr := r.gyro.db.RecordUsage(usageCtx, r.generation, r.inference.Config().ID.String(), request.Model)
-				usageEnd("error generation usage recorded", uerr)
-				if uerr != nil {
-					rlog.ErrorAttrs(ctx, "failed to record generation error usage", slog.Any("error", uerr))
-				}
-			}
-		}
-	}
-	return response, err
-}
-
 // The finalize method will always be called last allowing the runner to perform any
 // necessary cleanup or modify the results of the task execution.
 //
 // Gyro saves the generation to the database as part of the finalization process.
-func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err error) {
+func (r *Runner) Finalize(ctx context.Context, result *task.Output, execErr error) (err error) {
 	var (
 		releaseID    ulid.ULID
 		experimentID ulid.ULID
@@ -444,7 +375,7 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 	}
 
 	// Store the model configuration
-	if err = r.generation.Model.MarshalFrom(result.LLM); err != nil {
+	if err = r.generation.Model.MarshalFrom(result.Model); err != nil {
 		return err
 	}
 
@@ -485,15 +416,18 @@ func (r *Runner) Finalize(ctx context.Context, result *horizon.Result) (err erro
 		return err
 	}
 
+	// TODO: Record generation usage.
 	// Record the usage of the generation; we do this in a separate transaction
 	// so that we ensure the generation and its attachments are committed before
 	// we record usage and that a usage recording failure does not cause a
 	// failure to persist the generation.
-	usageCtx, _, usageEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.record_usage",
-		trace.WithAttributes(attrs.Slug(resource.Model, result.LLM.Slug)))
+	/*
+		usageCtx, _, usageEnd := teltrace.StartSpan(ctx, tracer, "gyro.runner.record_usage",
+			trace.WithAttributes(attrs.Slug(resource.Model, result.Model.Slug)))
 
-	err = r.gyro.db.RecordUsage(usageCtx, r.generation, r.inference.Config().ID.String(), result.LLM.Slug)
-	usageEnd("generation usage recorded", err)
+		err = r.gyro.db.RecordUsage(usageCtx, r.generation, r.inference.Config().ID.String(), result.Model.Slug)
+		usageEnd("generation usage recorded", err)
+	*/
 	return err
 }
 
@@ -502,7 +436,7 @@ const missingTemplateValue = "<no value>"
 // fillReleaseUserPrompt uses the API request context as the user prompt when
 // rendering produced an empty or missing user message (common when callers send
 // JSON that does not include the experiment template's "context" key).
-func fillReleaseUserPrompt(messages []horizon.Message, ctx horizon.Context) []horizon.Message {
+func fillReleaseUserPrompt(messages []prompts.Prompt, ctx prompts.Context) []prompts.Prompt {
 	if len(ctx) == 0 {
 		return messages
 	}
@@ -511,11 +445,11 @@ func fillReleaseUserPrompt(messages []horizon.Message, ctx horizon.Context) []ho
 		return messages
 	}
 
-	out := make([]horizon.Message, len(messages))
+	out := make([]prompts.Prompt, len(messages))
 	copy(out, messages)
 	foundUser := false
 	for i := range out {
-		if out[i].Role != horizon.RoleUser {
+		if out[i].Role != prompts.RoleUser {
 			continue
 		}
 		foundUser = true
@@ -524,7 +458,7 @@ func fillReleaseUserPrompt(messages []horizon.Message, ctx horizon.Context) []ho
 		}
 	}
 	if !foundUser {
-		out = append(out, horizon.Message{Role: horizon.RoleUser, Content: text})
+		out = append(out, prompts.Prompt{Role: prompts.RoleUser, Content: text})
 	}
 	return out
 }

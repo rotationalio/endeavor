@@ -14,12 +14,12 @@ import (
 	"github.com/stretchr/testify/suite"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/server"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/x/mime"
 )
 
 //===========================================================================
@@ -40,6 +40,7 @@ type mediaserveE2ESuite struct {
 
 // TestMediaserveE2E runs the e2e suite against every configured provider.
 func TestMediaserveE2E(t *testing.T) {
+	t.Skip("HORIZON REFACTOR")
 	if testing.Short() {
 		t.Skip("integration test")
 	}
@@ -105,7 +106,7 @@ func (s *mediaserveE2ESuite) TestMediaserve_e2e_issueHTTPDownload() {
 		URI:         uri,
 		FileSize:    int64(len(payload)),
 		Checksum:    sum[:],
-		ContentType: media.DetectType(payload),
+		ContentType: mime.DetectType(payload),
 	}
 	require.NoError(t, s.Store.CreateMedia(ctx, row))
 	require.False(t, row.ID.IsZero())

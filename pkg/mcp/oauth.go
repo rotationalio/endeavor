@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"net/http"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/ulid"
 )
 

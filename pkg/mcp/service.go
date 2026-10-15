@@ -3,20 +3,14 @@ package mcp
 import (
 	"context"
 
-	"fmt"
 	"log/slog"
 	"net/http"
 
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -42,6 +36,7 @@ func NewResolver(storage store.Storage, oauth OAuthHTTPClientFactory) *Capabilit
 
 // Loads the persisted selection and returns a provider containing only active
 // tools.
+/*
 func (r *CapabilityResolver) ResolveProvider(ctx context.Context, scope ProviderScope) (provider capabilities.Provider, err error) {
 	scopeAttrs := make([]attribute.KeyValue, 0, 2)
 	if scope.ExperimentID.Valid {
@@ -154,7 +149,7 @@ func (r *CapabilityResolver) ResolveProvider(ctx context.Context, scope Provider
 		attribute.Int("mcp.integration_count", len(clients)),
 	)
 	return provider, nil
-}
+}*/
 
 //=============================================================================
 // OAuth Contracts

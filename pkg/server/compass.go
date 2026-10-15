@@ -15,8 +15,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -24,6 +22,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -592,9 +593,9 @@ func (s *Server) EstimateCompassExperimentTokens(ctx context.Context, c *gin.Con
 		return s.ReplyStoreError(err, resource.TestCase)
 	}
 
-	prompts := horizon.Prompts{
-		{Index: 0, Role: horizon.RoleSystem, Template: in.SystemPrompt, Renderer: render.Go},
-		{Index: 1, Role: horizon.RoleUser, Template: in.UserPrompt, Renderer: render.Go},
+	prompts := templates.Templates{
+		{Index: 0, Role: prompts.RoleSystem, Content: in.SystemPrompt, Renderer: render.Go},
+		{Index: 1, Role: prompts.RoleUser, Content: in.UserPrompt, Renderer: render.Go},
 	}
 
 	tokenCountResult := &api.TokenCountResult{}
@@ -617,9 +618,9 @@ func (s *Server) countCompassExperimentPromptTokens(ctx context.Context, taskID 
 		return 0, err
 	}
 
-	prompts := horizon.Prompts{
-		{Index: 0, Role: horizon.RoleSystem, Template: systemPrompt, Renderer: render.Go},
-		{Index: 1, Role: horizon.RoleUser, Template: userPrompt, Renderer: render.Go},
+	prompts := templates.Templates{
+		{Index: 0, Role: prompts.RoleSystem, Content: systemPrompt, Renderer: render.Go},
+		{Index: 1, Role: prompts.RoleUser, Content: userPrompt, Renderer: render.Go},
 	}
 	return countExperimentPromptTokens(prompts, versions)
 }

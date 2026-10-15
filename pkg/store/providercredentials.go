@@ -7,11 +7,10 @@ import (
 	"database/sql"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/store/crud"
-
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/store/crud"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
@@ -127,7 +126,7 @@ func (tx *Txn) UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, 
 }
 
 // UpdateProviderCredentialStatus sets status and the modified timestamp for providerID+secretID.
-func (tx *Txn) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error {
+func (tx *Txn) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status provider.Status) error {
 	if b, ok := tx.Tx.(ProviderCredentialStore); ok {
 		return b.UpdateProviderCredentialStatus(providerID, secretID, status)
 	}
@@ -247,7 +246,7 @@ func (s *Store) UpdateProviderCredentialLastUsed(ctx context.Context, providerID
 	})
 }
 
-func (s *Store) UpdateProviderCredentialStatus(ctx context.Context, providerID, secretID ulid.ULID, status types.Status) error {
+func (s *Store) UpdateProviderCredentialStatus(ctx context.Context, providerID, secretID ulid.ULID, status provider.Status) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.UpdateProviderCredentialStatus(providerID, secretID, status)
 	})

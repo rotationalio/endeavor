@@ -4,13 +4,13 @@ import (
 	"encoding/json"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -48,7 +48,7 @@ func (s *storeSuite) TestMCPCatalogAdapterAppliesCompleteCatalog() {
 
 	updated, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), types.StatusConnected, updated.Status)
+	require.Equal(s.T(), provider.StatusConnected, updated.Status)
 	require.Equal(s.T(), auth.TypeNone, updated.AuthType)
 	require.Equal(s.T(), discovered.Integration.ProtocolVersion, updated.ProtocolVersion.String)
 	require.False(s.T(), updated.LastRefresh.IsZero())
@@ -71,7 +71,7 @@ func (s *storeSuite) TestMCPCatalogAdapterSetsIntegrationAuthType() {
 	updated, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), auth.TypeOAuth2Token, updated.AuthType)
-	require.Equal(s.T(), types.StatusPending, updated.Status)
+	require.Equal(s.T(), provider.StatusPending, updated.Status)
 }
 
 // A changed tool replaces its schemas while missing unreferenced capabilities

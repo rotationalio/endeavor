@@ -5,10 +5,11 @@ import (
 	"time"
 
 	"go.rtnl.ai/confire"
-	hconfig "go.rtnl.ai/endeavor/pkg/horizon/client/config"
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/radish/backoff"
 )
+
+const DefaultTimeout = 128 * time.Second
 
 // DaikonConfig embeds [radish.Config] for Endeavor's background task queue.
 // Tunables are loaded from Radish environment variables via [LoadDaikonConfig].
@@ -23,7 +24,7 @@ type DaikonConfig struct {
 // constraints that depend on other components.
 func (c DaikonConfig) Validate() error {
 	err := c.Config.Validate()
-	if timeoutErr := EnsureMinRadishTimeout(c.TaskTimeout, hconfig.DefaultTimeout); timeoutErr != nil {
+	if timeoutErr := EnsureMinRadishTimeout(c.TaskTimeout, DefaultTimeout); timeoutErr != nil {
 		err = confire.Join(err, confire.Invalid("radish", "task_timeout", timeoutErr.Error()))
 	}
 	return err

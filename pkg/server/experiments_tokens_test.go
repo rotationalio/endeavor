@@ -4,25 +4,26 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/tokens"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/fields"
 )
 
 func TestCountExperimentPromptTokens(t *testing.T) {
-	prompts := horizon.Prompts{
+	prompts := templates.Templates{
 		{
 			Index:    0,
-			Role:     horizon.RoleSystem,
-			Template: "You are helpful.",
+			Role:     prompts.RoleSystem,
+			Content:  "You are helpful.",
 			Renderer: render.Go,
 		},
 		{
 			Index:    1,
-			Role:     horizon.RoleUser,
-			Template: "Hello, {{ .name }}!",
+			Role:     prompts.RoleUser,
+			Content:  "Hello, {{ .name }}!",
 			Renderer: render.Go,
 		},
 	}

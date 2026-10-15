@@ -6,7 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials/internal"
 	apperrors "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/horizon/provider/auth"
 	"golang.org/x/oauth2"
 	"gopkg.in/yaml.v3"
 )

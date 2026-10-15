@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -26,7 +26,7 @@ type ProviderCredential struct {
 	LastUsed   fields.Timestamp
 	Created    fields.Timestamp
 	Modified   fields.Timestamp
-	Status     types.Status
+	Status     provider.Status
 }
 
 var (

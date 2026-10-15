@@ -3,7 +3,6 @@ package catalog
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -12,17 +11,14 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
-	horizoncatalog "go.rtnl.ai/endeavor/pkg/horizon/catalog"
-	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -66,67 +62,57 @@ func (s *providerSyncer) run(ctx context.Context) error {
 }
 
 // sync fetches the provider catalog and applies create/update/delete changes in the store.
-func (s *providerSyncer) sync(ctx context.Context) (status types.Status, err error) {
+func (s *providerSyncer) sync(ctx context.Context) (status provider.Status, err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, catalogTracer, "catalog.provider.sync",
 		trace.WithAttributes(attrs.ULID(resource.Provider, s.ProviderID)))
 	defer func() { spanEnd("provider catalog sync completed", err) }()
 
 	if s.Store == nil {
-		return types.StatusError, endeavorerrors.ErrStoreRequired
+		return provider.StatusError, errors.ErrStoreRequired
 	}
 
 	var (
-		provider     *models.Provider
+		p            *models.Provider
 		providerCred *models.ProviderCredential
-		creds        *credentials.Credentials
-		policies     []governance.Policy
-		catalog      []horizoncatalog.Model
+		catalog      []catalog.Model
 	)
 
-	if provider, err = s.Store.RetrieveProvider(ctx, s.ProviderID); err != nil {
-		return types.StatusError, err
+	if p, err = s.Store.RetrieveProvider(ctx, s.ProviderID); err != nil {
+		return provider.StatusError, err
 	}
 
-	if providerCred, creds, err = s.loadDefaultCredential(ctx, provider.ID); err != nil {
-		return types.StatusError, err
+	// TODO: Add credentials to the config
+	conf := provider.Config{
+		ID:                p.ID,
+		APIType:           p.APIType,
+		InferenceEndpoint: p.Endpoint,
+		ProviderType:      p.ProviderType,
+		CatalogEndpoint:   p.CatalogURL,
 	}
 
-	conf := config.Provider{
-		ID:                provider.ID,
-		APIType:           provider.APIType,
-		InferenceEndpoint: provider.Endpoint,
-		ProviderType:      provider.ProviderType,
-		CatalogEndpoint:   provider.CatalogURL,
-		Credentials:       creds,
-	}
-
-	var providerClient *client.Provider
-	if providerClient, err = client.NewProvider(conf); err != nil {
-		return types.StatusError, err
-	}
-
-	if policies, err = loadGovernancePolicies(ctx, s.Store, provider.ID); err != nil {
-		return types.StatusError, err
+	var providerClient provider.Provider
+	if providerClient, err = provider.New(conf); err != nil {
+		return provider.StatusError, err
 	}
 
 	// TODO: return an iterator type here instead of a list of models so we can
 	// use pagination or streaming on the catalog fetch client
-	if catalog, err = providerClient.FetchCatalog(ctx, policies...); err != nil {
-		status = client.StatusFromError(err)
-		if perr := s.persistStatus(ctx, provider, providerCred, status); perr != nil {
+	if catalog, err = providerClient.FetchCatalog(ctx); err != nil {
+		// TODO: Handle status from error
+		if perr := s.persistStatus(ctx, p, providerCred, status); perr != nil {
 			return status, perr
 		}
 		return status, &catalogFetchError{status: status, err: err}
 	}
 
-	if err = s.applyCatalog(ctx, provider, catalog); err != nil {
-		return types.StatusError, err
+	if err = s.applyCatalog(ctx, p, catalog); err != nil {
+		return provider.StatusError, err
 	}
 
-	if err = s.persistStatus(ctx, provider, providerCred, types.StatusConnected); err != nil {
-		return types.StatusConnected, err
+	if err = s.persistStatus(ctx, p, providerCred, provider.StatusConnected); err != nil {
+		return provider.StatusConnected, err
 	}
-	return types.StatusConnected, nil
+	return provider.StatusConnected, nil
 }
 
 // loadDefaultCredential loads the provider's is_default credential from coffer.
@@ -144,7 +130,7 @@ func (s *providerSyncer) loadDefaultCredential(ctx context.Context, providerID u
 }
 
 // persistStatus updates provider and default credential status when they differ.
-func (s *providerSyncer) persistStatus(ctx context.Context, provider *models.Provider, providerCred *models.ProviderCredential, status types.Status) error {
+func (s *providerSyncer) persistStatus(ctx context.Context, provider *models.Provider, providerCred *models.ProviderCredential, status provider.Status) error {
 	if provider != nil && provider.Status != status {
 		if err := s.Store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
 			return err
@@ -164,7 +150,7 @@ func (s *providerSyncer) persistStatus(ctx context.Context, provider *models.Pro
 
 // applyCatalog diffs the fetched catalog against stored models in a single write transaction.
 // TODO: make this deal with iterators/cursors instead of loading all models into memory
-func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Provider, catalog []horizoncatalog.Model) error {
+func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Provider, models []catalog.Model) error {
 	return s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		licenses, err := preloadLicenses(tx)
 		if err != nil {
@@ -176,8 +162,8 @@ func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Prov
 			return err
 		}
 
-		desiredBySlug := make(map[string]horizoncatalog.Model, len(catalog))
-		for _, model := range catalog {
+		desiredBySlug := make(map[string]catalog.Model, len(models))
+		for _, model := range models {
 			if slug := catalogSlug(model); slug != "" {
 				desiredBySlug[slug] = model
 			}
@@ -257,7 +243,7 @@ func preloadLicenses(tx *store.Txn) (*licenseCache, error) {
 }
 
 // ensureCatalogLicense creates missing license rows referenced by catalog models.
-func ensureCatalogLicense(tx *store.Txn, licenses *licenseCache, cat horizoncatalog.Model) error {
+func ensureCatalogLicense(tx *store.Txn, licenses *licenseCache, cat catalog.Model) error {
 	if licenses == nil || cat.License == "" {
 		return nil
 	}
@@ -277,7 +263,7 @@ func ensureCatalogLicense(tx *store.Txn, licenses *licenseCache, cat horizoncata
 // Model mutations
 //===============================================
 
-func (s *providerSyncer) createModel(ctx context.Context, tx *store.Txn, provider *models.Provider, cat horizoncatalog.Model, licenses *licenseCache) error {
+func (s *providerSyncer) createModel(ctx context.Context, tx *store.Txn, provider *models.Provider, cat catalog.Model, licenses *licenseCache) error {
 	model, err := FromCatalog(cat, provider, licenses)
 	if err != nil {
 		return err
@@ -288,7 +274,7 @@ func (s *providerSyncer) createModel(ctx context.Context, tx *store.Txn, provide
 	return syncRestrictions(ctx, tx, model, cat)
 }
 
-func (s *providerSyncer) updateModel(ctx context.Context, tx *store.Txn, provider *models.Provider, stored *models.Model, cat horizoncatalog.Model, licenses *licenseCache) error {
+func (s *providerSyncer) updateModel(ctx context.Context, tx *store.Txn, provider *models.Provider, stored *models.Model, cat catalog.Model, licenses *licenseCache) error {
 	desired := *stored
 	MergeFromCatalog(&desired, cat, provider, licenses)
 
@@ -304,7 +290,7 @@ func (s *providerSyncer) updateModel(ctx context.Context, tx *store.Txn, provide
 // deleteModel removes models absent from the catalog. FK-restricted rows are marked restricted instead.
 func (s *providerSyncer) deleteModel(tx *store.Txn, stored *models.Model) error {
 	if _, err := tx.DeleteModel(stored.ID); err != nil {
-		if errors.Is(err, endeavorerrors.ErrDeleteRestricted) || errors.Is(err, endeavorerrors.TidalErrDeleteRestricted) {
+		if errors.Is(err, errors.ErrDeleteRestricted) || errors.Is(err, errors.TidalErrDeleteRestricted) {
 			stored.Restricted = true
 			return tx.UpdateModel(stored)
 		}
@@ -318,7 +304,7 @@ func (s *providerSyncer) deleteModel(tx *store.Txn, stored *models.Model) error 
 //===============================================
 
 // syncRestrictions reconciles model_restrictions with policy IDs from the catalog fetch.
-func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model, cat horizoncatalog.Model) error {
+func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model, cat catalog.Model) error {
 	desired := policyIDsFromCatalog(cat)
 	existing, err := listRestrictionIDs(tx, model.ID)
 	if err != nil {
@@ -349,16 +335,10 @@ func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model, c
 	return nil
 }
 
-// policyIDsFromCatalog collects governance policy IDs attached during catalog fetch.
-func policyIDsFromCatalog(cat horizoncatalog.Model) map[ulid.ULID]struct{} {
-	out := make(map[ulid.ULID]struct{}, len(cat.Policies))
-	for _, policy := range cat.Policies {
-		if policy.ID.IsZero() {
-			continue
-		}
-		out[policy.ID] = struct{}{}
-	}
-	return out
+// policyIDsFromCatalog collects governance policy IDs attached during catalog fetch
+// TODO: Resolve policies from the catalog
+func policyIDsFromCatalog(cat catalog.Model) map[ulid.ULID]struct{} {
+	return make(map[ulid.ULID]struct{})
 }
 
 // listRestrictionIDs returns the policy IDs currently restricting a model.

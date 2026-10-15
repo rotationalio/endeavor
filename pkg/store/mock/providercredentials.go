@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -77,7 +77,7 @@ func (s *Store) UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID,
 	panic(errors.Fmt("%s callback is not mocked", UpdateProviderCredentialLastUsed))
 }
 
-func (s *Store) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error {
+func (s *Store) UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status provider.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}

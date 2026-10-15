@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/catalog"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal/fields"
 )
 
@@ -26,14 +26,14 @@ func TestShouldQueueProviderSync(t *testing.T) {
 	}{
 		{
 			name:     "startup queues non-disabled",
-			provider: &models.Provider{Status: types.StatusError},
+			provider: &models.Provider{Status: provider.StatusError},
 			interval: time.Hour,
 			startup:  true,
 			want:     true,
 		},
 		{
 			name:     "disabled never queues",
-			provider: &models.Provider{Status: types.StatusDisabled},
+			provider: &models.Provider{Status: provider.StatusDisabled},
 			interval: time.Hour,
 			startup:  true,
 			want:     false,
@@ -41,7 +41,7 @@ func TestShouldQueueProviderSync(t *testing.T) {
 		{
 			name: "stale catalog queues",
 			provider: &models.Provider{
-				Status:        types.StatusConnected,
+				Status:        provider.StatusConnected,
 				CatalogCached: fields.Time(stale),
 			},
 			interval: time.Hour,
@@ -51,7 +51,7 @@ func TestShouldQueueProviderSync(t *testing.T) {
 		{
 			name: "fresh catalog skips",
 			provider: &models.Provider{
-				Status:        types.StatusConnected,
+				Status:        provider.StatusConnected,
 				CatalogCached: fields.Time(fresh),
 			},
 			interval: time.Hour,

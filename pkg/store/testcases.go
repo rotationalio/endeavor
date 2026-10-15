@@ -5,20 +5,18 @@ package store
 import (
 	"context"
 	"database/sql"
-
 	"fmt"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
-
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/tidal/model"
 	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 var (
@@ -83,7 +81,7 @@ func (tx *Txn) ListTestCasesForAgent(idOrSlug sql.NamedArg, query *filter.Filter
 	return store.Rows[*models.TestCase](tx.Tx, rows), nil
 }
 
-func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter, contextType media.Type, inputModality modality.Modality) (cursor tidal.Cursor[*models.TestCase], err error) {
+func (tx *Txn) ListTestCasesForTask(idOrSlug sql.NamedArg, query *filter.Filter, contextType mime.Type, inputModality modality.Modality) (cursor tidal.Cursor[*models.TestCase], err error) {
 	if b, ok := tx.Tx.(TaskTestCaseStore); ok {
 		return b.ListTestCasesForTask(idOrSlug, query)
 	}
@@ -296,7 +294,7 @@ func (s *Store) ListTestCasesForAgent(ctx context.Context, idOrSlug sql.NamedArg
 	return out, err
 }
 
-func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter, contextType media.Type, inputModality modality.Modality) (out []*models.TestCase, err error) {
+func (s *Store) ListTestCasesForTask(ctx context.Context, idOrSlug sql.NamedArg, filter *filter.Filter, contextType mime.Type, inputModality modality.Modality) (out []*models.TestCase, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.TestCase]
 		if cursor, terr = tx.ListTestCasesForTask(idOrSlug, filter, contextType, inputModality); terr != nil {

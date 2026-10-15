@@ -16,7 +16,6 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	hmedia "go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -24,10 +23,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	hmime "go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -452,7 +453,7 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Eq, in.Modality)
 	}
 	if in.Unknown != nil && *in.Unknown {
-		queryFilter.And("content_type", filter.Eq, hmedia.UnknownMediaType)
+		queryFilter.And("content_type", filter.Eq, hmime.UnknownMimeType)
 	}
 	if !in.CreatedBy.IsZero() {
 		queryFilter.And("created_by", filter.Eq, in.CreatedBy)
@@ -545,21 +546,38 @@ func (s *Server) storeMultipartFile(ctx context.Context, header *multipart.FileH
 	// Set media attributes after the file has been read
 	media.Checksum = h.Sum(nil)
 	media.FileSize = header.Size
-	if media.ContentType == "" || media.ContentType == hmedia.ApplicationOctetStream {
-		media.ContentType = hmedia.DetectType(buffer.Bytes())
+	if media.ContentType == "" || media.ContentType == hmime.ApplicationOctetStream {
+		media.ContentType = hmime.DetectType(buffer.Bytes())
 		// Normalize detected content types by removing optional parameters before deriving the media modality.
 		// Ex. `text/plain; charset=utf-8` -> `text/plain`
-		if detected, parseErr := hmedia.Parse(media.ContentType.String()); parseErr == nil {
+		if detected, parseErr := hmime.Parse(media.ContentType.String()); parseErr == nil {
 			media.ContentType = detected.Type
 		}
 		// Certain media types such as MP4 and STL show up as Application rather than Video and Model respectively
-		if media.ContentType == hmedia.ApplicationOctetStream {
-			media.ContentType = hmedia.TypeByExtension(header.Filename)
+		if media.ContentType == hmime.ApplicationOctetStream {
+			media.ContentType = hmime.TypeByExtension(header.Filename)
 		}
 	}
-	media.Modality = media.ContentType.Modality()
+
+	// TODO: Better modality detection
+	media.Modality = detectModality(media.ContentType)
 
 	return media, nil
+}
+
+func detectModality(mimeType hmime.Type) modality.Modality {
+	switch {
+	case mimeType.IsText():
+		return modality.Text
+	case mimeType.IsImage():
+		return modality.Image
+	case mimeType.IsVideo():
+		return modality.Video
+	case mimeType.IsAudio():
+		return modality.Audio
+	default:
+		return modality.Document
+	}
 }
 
 // contentDispositionAttachment builds an attachment Content-Disposition value when a

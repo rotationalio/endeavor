@@ -6,8 +6,9 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/fields"
 )
 
@@ -18,7 +19,7 @@ type PromptRenderRequest struct {
 
 type Prompt struct {
 	Index    uint         `json:"index"`    // The index of the prompt in the ordered list.
-	Role     horizon.Role `json:"role"`     // The role of the message sender (e.g. system, user, assistant, tool, developer).
+	Role     prompts.Role `json:"role"`     // The role of the message sender (e.g. system, user, assistant, tool, developer).
 	Template string       `json:"template"` // The template to render for the message.
 }
 
@@ -28,11 +29,11 @@ type RenderedPrompt struct {
 }
 
 type Message struct {
-	Role    horizon.Role `json:"role"`    // The role of the message sender (e.g. system, user, assistant, tool, developer).
+	Role    prompts.Role `json:"role"`    // The role of the message sender (e.g. system, user, assistant, tool, developer).
 	Content string       `json:"content"` // The rendered content of the message.
 }
 
-func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) *RenderedPrompt {
+func NewRenderedPrompt(msgs prompts.Prompts, renderer render.Type) *RenderedPrompt {
 	out := &RenderedPrompt{
 		Messages: make([]Message, len(msgs)),
 		Renderer: renderer,
@@ -48,7 +49,7 @@ func NewRenderedPrompt(msgs []horizon.Message, renderer render.Type) *RenderedPr
 }
 
 func (p *Prompt) IsZero() bool {
-	return p == nil || (p.Index == 0 && p.Role == horizon.RoleUnknown && p.Template == "")
+	return p == nil || (p.Index == 0 && p.Role == prompts.RoleUnknown && p.Template == "")
 }
 
 func (r *PromptRenderRequest) Validate() (err error) {
@@ -69,7 +70,7 @@ func (r *PromptRenderRequest) Validate() (err error) {
 			prev = prompt.Index
 		}
 
-		if prompt.Role == horizon.RoleUnknown {
+		if prompt.Role == prompts.RoleUnknown {
 			err = errors.ValidationError(err, errors.MissingField("role").SubfieldArray("prompts", i))
 		}
 
@@ -91,13 +92,13 @@ func (r *PromptRenderRequest) Normalize() {
 	}
 }
 
-func (r *PromptRenderRequest) Horizon() (out horizon.Prompts) {
-	out = make(horizon.Prompts, len(r.Prompts))
+func (r *PromptRenderRequest) Horizon() (out templates.Templates) {
+	out = make(templates.Templates, len(r.Prompts))
 	for i := range r.Prompts {
-		out[i] = horizon.Prompt{
+		out[i] = &templates.Template{
 			Index:    r.Prompts[i].Index,
 			Role:     r.Prompts[i].Role,
-			Template: r.Prompts[i].Template,
+			Content:  r.Prompts[i].Template,
 			Renderer: r.Renderer,
 		}
 	}
@@ -109,31 +110,31 @@ func (r *PromptRenderRequest) Horizon() (out horizon.Prompts) {
 //============================================================================
 
 // Convert a slice of Horizon prompts to a slice of API prompts.
-func ConvertHorizon(prompts horizon.Prompts) []*Prompt {
+func ConvertHorizon(prompts prompts.Prompts) []*Prompt {
 	out := make([]*Prompt, len(prompts))
 	for i := range prompts {
 		out[i] = &Prompt{
 			Index:    prompts[i].Index,
 			Role:     prompts[i].Role,
-			Template: prompts[i].Template,
+			Template: prompts[i].Content,
 		}
 	}
 	return out
 }
 
 // Ensure the API prompts are serialized as Horizon types for the Horizon runner.
-func HorizonPrompts(prompts []*Prompt, renderer render.Type) horizon.Prompts {
-	out := make(horizon.Prompts, len(prompts))
+func HorizonPrompts(prompts []*Prompt, renderer render.Type) templates.Templates {
+	out := make(templates.Templates, len(prompts))
 	for i := range prompts {
 		// Do not include any zero valued prompts.
 		if prompts[i].IsZero() {
 			continue
 		}
 
-		out[i] = horizon.Prompt{
+		out[i] = &templates.Template{
 			Index:    prompts[i].Index,
 			Role:     prompts[i].Role,
-			Template: prompts[i].Template,
+			Content:  prompts[i].Template,
 			Renderer: renderer,
 		}
 	}
@@ -147,7 +148,7 @@ func UnmarshalHorizon(jsonb fields.NullJSONB) ([]*Prompt, error) {
 		return nil, nil
 	}
 
-	var prompts horizon.Prompts
+	var prompts prompts.Prompts
 	if err := json.Unmarshal(jsonb.JSONB, &prompts); err != nil {
 		return nil, err
 	}
@@ -180,7 +181,7 @@ func UnmarshalMessages(jsonb fields.NullJSONB) (out []*Message, err error) {
 		return nil, nil
 	}
 
-	var messages []horizon.Message
+	var messages []prompts.Prompt
 	if err = json.Unmarshal(jsonb.JSONB, &messages); err != nil {
 		return nil, err
 	}

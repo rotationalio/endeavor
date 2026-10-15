@@ -3,7 +3,7 @@ package catalog
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
+	"go.rtnl.ai/endeavor/pkg/governance"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/filter"

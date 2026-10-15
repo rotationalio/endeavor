@@ -5,10 +5,9 @@ import (
 	"encoding/json"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
@@ -55,7 +54,6 @@ func FromCatalog(src catalog.Model, provider *models.Provider, licenses *license
 		ProviderID: ulid.NullULID{ULID: provider.ID, Valid: true},
 		Name:       src.Name,
 		Slug:       catalogSlug(src),
-		Restricted: src.Restricted,
 	}
 
 	applyCatalogFields(out, src, provider, licenses)
@@ -72,7 +70,7 @@ func MergeFromCatalog(dst *models.Model, src catalog.Model, provider *models.Pro
 
 // applyCatalogFields copies catalog-synced fields onto dst without touching store-owned fields
 // such as credentials, usage, or primary keys.
-func applyCatalogFields(dst *models.Model, src catalog.Model, provider *models.Provider, licenses *licenseCache) {
+func applyCatalogFields(dst *models.Model, src catalog.Model, p *models.Provider, licenses *licenseCache) {
 	dst.Name = src.Name
 	if src.Slug != "" {
 		dst.Slug = src.Slug
@@ -134,17 +132,13 @@ func applyCatalogFields(dst *models.Model, src catalog.Model, provider *models.P
 	dst.Capabilities = src.Capabilities.NullCapability()
 	dst.Pricing = jsonField(src.Pricing)
 	dst.Limits = jsonField(src.Limits)
-	dst.EnergyUsage = src.EnergyUsage
+	dst.EnergyUsage = jsonField(src.EnergyUsage)
 
-	if src.APIType != types.APITypeUnknown {
-		dst.APIType = src.APIType
-	} else if provider != nil {
-		dst.APIType = provider.APIType
+	if p != nil {
+		dst.APIType = p.APIType
 	}
 	dst.Endpoint = nullString(src.Endpoint)
 	dst.AuthType = src.AuthType
-
-	dst.Restricted = src.Restricted
 }
 
 // catalogSlug returns the canonical slug used to reconcile catalog models in the store.
@@ -189,7 +183,7 @@ func jsonField(v any) fields.NullJSONB {
 			return fields.NullJSONB{}
 		}
 	case catalog.Parameters:
-		if len(t.Parameters) == 0 && len(t.Capabilities) == 0 {
+		if len(t) == 0 {
 			return fields.NullJSONB{}
 		}
 	}
