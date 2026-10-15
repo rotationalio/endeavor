@@ -1,12 +1,11 @@
 package mcp
 
 import (
-	"context"
 	"encoding/json"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
+	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/ulid"
 )
 
@@ -37,11 +36,11 @@ type toolRoute struct {
 // contract. It is the only MCP type exposed to Horizon.
 type ToolProvider struct {
 	clients     map[ulid.ULID]*Client
-	definitions []capabilities.ToolDefinition
+	definitions []capabilities.Definition
 	routes      map[string]toolRoute
 }
 
-var _ capabilities.ToolsProvider = (*ToolProvider)(nil)
+//var _ capabilities.ToolsProvider = (*ToolProvider)(nil)
 
 //=================================
 // Client and Connection
@@ -76,5 +75,5 @@ type ProviderScope struct {
 
 // Factory for providers of capabilities.
 type CapabilitiesFactory interface {
-	ResolveProvider(context.Context, ProviderScope) (capabilities.Provider, error)
+	//ResolveProvider(context.Context, ProviderScope) (capabilities.Provider, error)
 }

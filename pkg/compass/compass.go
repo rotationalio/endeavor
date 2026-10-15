@@ -6,9 +6,9 @@ import (
 	"errors"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 // Client defines the client interface for the API.
@@ -220,9 +220,9 @@ func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
 	// Infer if this is a JSON object or a plain text string.
 	form.Context = tc.TestCase
 	if json.Valid([]byte(tc.TestCase)) {
-		form.ContextType = media.ApplicationJSON
+		form.ContextType = mime.ApplicationJSON
 	} else {
-		form.ContextType = media.TextPlain
+		form.ContextType = mime.TextPlain
 	}
 
 	// Only text modality is supported for now.

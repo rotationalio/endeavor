@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/tidal/fields"
@@ -37,25 +37,25 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 		{
 			name: "disabled",
 			integration: &models.Integration{
-				Status: types.StatusDisabled,
+				Status: provider.StatusDisabled,
 			},
 		},
 		{
 			name: "authorization required",
 			integration: &models.Integration{
-				Status: types.StatusAuthRequired,
+				Status: provider.StatusAuthRequired,
 			},
 		},
 		{
 			name: "registration required",
 			integration: &models.Integration{
-				Status: types.StatusRegRequired,
+				Status: provider.StatusRegRequired,
 			},
 		},
 		{
 			name: "unknown status",
 			integration: &models.Integration{
-				Status:      types.StatusUnknown,
+				Status:      provider.StatusUnknown,
 				LastRefresh: fields.Time(now.Add(time.Hour)),
 			},
 			wantQueue: true,
@@ -63,7 +63,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 		{
 			name: "pending status",
 			integration: &models.Integration{
-				Status:      types.StatusPending,
+				Status:      provider.StatusPending,
 				LastRefresh: fields.Time(now.Add(time.Hour)),
 			},
 			wantQueue: true,
@@ -71,7 +71,7 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 		{
 			name: "initializing status",
 			integration: &models.Integration{
-				Status:      types.StatusInitializing,
+				Status:      provider.StatusInitializing,
 				LastRefresh: fields.Time(now.Add(time.Hour)),
 			},
 			wantQueue: true,
@@ -79,14 +79,14 @@ func TestShouldQueueIntegrationRefresh(t *testing.T) {
 		{
 			name: "recently refreshed",
 			integration: &models.Integration{
-				Status:      types.StatusConnected,
+				Status:      provider.StatusConnected,
 				LastRefresh: fields.Time(now.Add(-59 * time.Minute)),
 			},
 		},
 		{
 			name: "refresh interval elapsed",
 			integration: &models.Integration{
-				Status:      types.StatusConnected,
+				Status:      provider.StatusConnected,
 				LastRefresh: fields.Time(now.Add(-time.Hour)),
 			},
 			wantQueue: true,
@@ -117,14 +117,14 @@ func TestControllerWorkerQueuesDueIntegrationsAndSchedulesNextCycle(t *testing.T
 	now := time.Date(2026, time.August, 19, 12, 0, 0, 0, time.UTC)
 	dueID := ulid.MakeSecure()
 	due := &models.Integration{
-		Status:      types.StatusConnected,
+		Status:      provider.StatusConnected,
 		LastRefresh: fields.Time(now.Add(-time.Hour)),
 	}
 	due.ID = dueID
 	integrations := []*models.Integration{
-		{Status: types.StatusDisabled},
+		{Status: provider.StatusDisabled},
 		{
-			Status:      types.StatusConnected,
+			Status:      provider.StatusConnected,
 			LastRefresh: fields.Time(now.Add(-30 * time.Minute)),
 		},
 		due,

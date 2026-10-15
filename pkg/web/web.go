@@ -24,10 +24,10 @@ import (
 	"github.com/yuin/goldmark"
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/web/buildassets"
 	"go.rtnl.ai/endeavor/pkg/web/markdown"
 	"go.rtnl.ai/x/humanize"
+	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/rlog"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -203,13 +203,13 @@ func compassOutputMime(s string) string {
 	s = strings.TrimSpace(strings.ToLower(s))
 	switch s {
 	case "text", "plain", "text/plain":
-		return string(media.TextPlain)
+		return string(mime.TextPlain)
 	case "json", "application/json":
-		return string(media.ApplicationJSON)
+		return string(mime.ApplicationJSON)
 	case "markdown", "text/markdown":
-		return string(media.TextMarkdown)
+		return string(mime.TextMarkdown)
 	default:
-		return string(media.UnknownMediaType)
+		return string(mime.UnknownMimeType)
 	}
 }
 
@@ -308,13 +308,13 @@ func scoreEq(val *float64, cmp float64) bool {
 	return *val == cmp
 }
 
-func asType(s string, mime media.Type) any {
-	switch mime {
-	case media.TextMarkdown:
+func asType(s string, mimeType mime.Type) any {
+	switch mimeType {
+	case mime.TextMarkdown:
 		if md, err := markdown.RenderHTMLWithDefaults(s); err == nil {
 			return md
 		}
-	case media.ApplicationJSON:
+	case mime.ApplicationJSON:
 		if data, err := indentJSON(json.RawMessage(s)); err == nil {
 			return data
 		}

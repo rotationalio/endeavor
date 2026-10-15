@@ -3,7 +3,7 @@ package internal
 import (
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 type CredentialsWire struct {

@@ -6,8 +6,8 @@ import (
 	"net/url"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/oauth"
+	"go.rtnl.ai/horizon/provider"
 )
 
 var (
@@ -42,22 +42,22 @@ func mapOAuthError(err error) error {
 
 // integrationStatus maps a refresh result to the status shown for the
 // integration. It never includes the underlying error in the status value.
-func integrationStatus(err error) types.Status {
+func integrationStatus(err error) provider.Status {
 	if err == nil {
-		return types.StatusConnected
+		return provider.StatusConnected
 	}
 	mapped := mapOAuthError(err)
 	switch {
 	case errors.Is(mapped, ErrOAuthRequired):
-		return types.StatusAuthRequired
+		return provider.StatusAuthRequired
 	case errors.Is(mapped, ErrRegistrationRequired):
-		return types.StatusRegRequired
+		return provider.StatusRegRequired
 	case errors.Is(mapped, context.Canceled),
 		errors.Is(mapped, context.DeadlineExceeded),
 		errors.As(mapped, new(net.Error)),
 		errors.As(mapped, new(*url.Error)):
-		return types.StatusDisconnected
+		return provider.StatusDisconnected
 	default:
-		return types.StatusError
+		return provider.StatusError
 	}
 }

@@ -14,8 +14,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -27,6 +25,8 @@ import (
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -157,16 +157,16 @@ func (s *Server) CreateIntegration(ctx context.Context, c *gin.Context) *errors.
 	if in.Credentials != nil {
 		err = configureIntegrationOAuth(ctx, integration.ID, in.Credentials)
 		if err != nil {
-			if statusErr := s.store.UpdateIntegrationStatus(ctx, integration.ID, types.StatusRegRequired); statusErr != nil {
+			if statusErr := s.store.UpdateIntegrationStatus(ctx, integration.ID, provider.StatusRegRequired); statusErr != nil {
 				return s.ReplyStoreError(statusErr, resource.Integration)
 			}
-			integration.Status = types.StatusRegRequired
+			integration.Status = provider.StatusRegRequired
 		} else {
 			integration.AuthType = auth.TypeOAuth2Token
 		}
 	}
 
-	if in.Credentials == nil || integration.Status != types.StatusRegRequired {
+	if in.Credentials == nil || integration.Status != provider.StatusRegRequired {
 		if herr := s.enqueueIntegrationRefresh(ctx, integration.ID, "createIntegration"); herr != nil {
 			return herr
 		}
@@ -526,7 +526,7 @@ func (s *Server) UpdateOrPatchIntegration(ctx context.Context, c *gin.Context) *
 	}
 	if endpointChanged {
 		integration.AuthType = auth.TypeUnknown
-		integration.Status = types.StatusPending
+		integration.Status = provider.StatusPending
 	}
 
 	if !oauthOnly {
@@ -660,11 +660,11 @@ const (
 // integrationStatusPollingInterval returns a 2-second cadence while an
 // integration is pending or initializing, 16 seconds while connected, and
 // 64 seconds for every other lifecycle state.
-func integrationStatusPollingInterval(status types.Status) time.Duration {
+func integrationStatusPollingInterval(status provider.Status) time.Duration {
 	switch status {
-	case types.StatusPending, types.StatusInitializing:
+	case provider.StatusPending, provider.StatusInitializing:
 		return 2 * time.Second
-	case types.StatusConnected:
+	case provider.StatusConnected:
 		return 16 * time.Second
 	default:
 		// Includes registration and auth required states, error states,
@@ -697,7 +697,7 @@ func (s *Server) RefreshIntegration(ctx context.Context, c *gin.Context) *errors
 		return nil
 	}
 
-	if err = s.store.UpdateIntegrationStatus(ctx, id, types.StatusPending); err != nil {
+	if err = s.store.UpdateIntegrationStatus(ctx, id, provider.StatusPending); err != nil {
 		return s.ReplyStoreError(err, resource.Integration)
 	}
 

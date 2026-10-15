@@ -4,8 +4,8 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -63,7 +63,7 @@ func (s *Store) UpdateIntegration(integration *models.Integration) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateIntegration))
 }
 
-func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status types.Status) error {
+func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status provider.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (s *Store) UpdateIntegrationStatus(id ulid.ULID, status types.Status) error
 	panic(errors.Fmt("%s callback is not mocked", UpdateIntegrationStatus))
 }
 
-func (s *Store) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next types.Status) error {
+func (s *Store) AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next provider.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}

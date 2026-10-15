@@ -23,8 +23,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -203,8 +203,8 @@ type Store struct {
 	OnCreateIntegration             func(*models.Integration) (sql.Result, error)
 	OnRetrieveIntegration           func(ulid.ULID) (*models.Integration, error)
 	OnUpdateIntegration             func(*models.Integration) error
-	OnUpdateIntegrationStatus       func(ulid.ULID, types.Status) error
-	OnAtomicUpdateIntegrationStatus func(ulid.ULID, types.Status, types.Status) error
+	OnUpdateIntegrationStatus       func(ulid.ULID, provider.Status) error
+	OnAtomicUpdateIntegrationStatus func(ulid.ULID, provider.Status, provider.Status) error
 	OnDeleteIntegration             func(ulid.ULID) (sql.Result, error)
 
 	// LicenseStore callbacks
@@ -286,7 +286,7 @@ type Store struct {
 	OnCreateProvider              func(*models.Provider) (sql.Result, error)
 	OnRetrieveProvider            func(sql.NamedArg) (*models.Provider, error)
 	OnUpdateProvider              func(*models.Provider) error
-	OnUpdateProviderStatus        func(sql.NamedArg, types.Status) error
+	OnUpdateProviderStatus        func(sql.NamedArg, provider.Status) error
 	OnUpdateProviderCatalogCached func(sql.NamedArg, time.Time) error
 	OnDeleteProvider              func(sql.NamedArg) (sql.Result, error)
 	OnProviderExists              func(sql.NamedArg) (ulid.ULID, error)
@@ -299,7 +299,7 @@ type Store struct {
 	OnRetrieveProviderCredential        func(ulid.ULID, ulid.ULID) (*models.ProviderCredential, error)
 	OnUpdateProviderCredential          func(*models.ProviderCredential) error
 	OnUpdateProviderCredentialLastUsed  func(ulid.ULID, ulid.ULID, time.Time) error
-	OnUpdateProviderCredentialStatus    func(ulid.ULID, ulid.ULID, types.Status) error
+	OnUpdateProviderCredentialStatus    func(ulid.ULID, ulid.ULID, provider.Status) error
 	OnSetDefaultProviderCredential      func(ulid.ULID, ulid.ULID) error
 	OnRetrieveDefaultProviderCredential func(ulid.ULID) (*models.ProviderCredential, error)
 	OnDeleteProviderCredential          func(ulid.ULID, ulid.ULID) (sql.Result, error)

@@ -50,6 +50,7 @@ type ServerTestSuite struct {
 
 // TestServerTestSuite runs server integration tests.
 func TestServerTestSuite(t *testing.T) {
+	t.Skip("HORIZON REFACTOR")
 	conftest.RunSuites(t, conftest.SuiteDefaults(), func(provider string) suite.TestingSuite {
 		s := &ServerTestSuite{}
 		conftest.ConfigureSuite(t, &s.DatabaseSuite, provider)

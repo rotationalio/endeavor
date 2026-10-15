@@ -1,8 +1,8 @@
 package api
 
 import (
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 //=============================================================================
@@ -34,7 +34,7 @@ var AvailableAuthTypes = [6]auth.Type{
 }
 
 // Returns auth-type select options for a given [types.ProviderType].
-func NewAuthTypeSelectListForProvider(providerType types.ProviderType) *AuthTypeSelectList {
+func NewAuthTypeSelectListForProvider(providerType provider.ProviderType) *AuthTypeSelectList {
 	authTypes := providerType.SupportedAuthTypes()
 	out := &AuthTypeSelectList{AuthTypes: make([]*AuthTypeSelect, 0, len(authTypes))}
 	for _, authType := range authTypes {

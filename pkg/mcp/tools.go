@@ -2,16 +2,10 @@ package mcp
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"maps"
 	"sort"
 
-	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/ulid"
 )
 
@@ -30,7 +24,7 @@ func NewToolProvider(clients map[ulid.ULID]*Client, selected []SelectedTool) *To
 
 // buildToolSnapshot builds a snapshot of the selected capabilities for use in
 // the provider's routes and tool definitions.
-func buildToolSnapshot(selected []SelectedTool) ([]capabilities.ToolDefinition, map[string]toolRoute) {
+func buildToolSnapshot(selected []SelectedTool) ([]capabilities.Definition, map[string]toolRoute) {
 	// Sort the selected capabilities by integration ID and MCP name.
 	selectedCapabilities := append([]SelectedTool(nil), selected...)
 	sort.Slice(selectedCapabilities, func(i, j int) bool {
@@ -47,7 +41,7 @@ func buildToolSnapshot(selected []SelectedTool) ([]capabilities.ToolDefinition, 
 		nameCounts[capability.MCPName]++
 	}
 
-	definitions := make([]capabilities.ToolDefinition, 0, len(selectedCapabilities))
+	definitions := make([]capabilities.Definition, 0, len(selectedCapabilities))
 	routes := make(map[string]toolRoute, len(selectedCapabilities))
 	for _, capability := range selectedCapabilities {
 		// Duplicate names get the integration ID so each route is unambiguous.
@@ -63,13 +57,10 @@ func buildToolSnapshot(selected []SelectedTool) ([]capabilities.ToolDefinition, 
 			MCPName:       capability.MCPName,
 		}
 
-		definitions = append(definitions, capabilities.ToolDefinition{
-			ToolID:        capability.ID,
-			IntegrationID: capability.IntegrationID,
-			Name:          name,
-			Description:   capability.Description,
-			InputSchema:   append(json.RawMessage(nil), capability.InputSchema...),
-			OutputSchema:  append(json.RawMessage(nil), capability.OutputSchema...),
+		// TODO: Include input schema in capability definition.
+		definitions = append(definitions, capabilities.Definition{
+			Name:        capabilities.Name(name),
+			Description: capability.Description,
 		})
 	}
 
@@ -78,11 +69,12 @@ func buildToolSnapshot(selected []SelectedTool) ([]capabilities.ToolDefinition, 
 
 // ListTools returns the tool definitions for this provider that have been cached
 // during initialization.
-func (p *ToolProvider) ListTools(ctx context.Context) (definitions []capabilities.ToolDefinition, err error) {
-	return append([]capabilities.ToolDefinition(nil), p.definitions...), nil
+func (p *ToolProvider) ListTools(ctx context.Context) (definitions []capabilities.Definition, err error) {
+	return append([]capabilities.Definition(nil), p.definitions...), nil
 }
 
 // InvokeTool routes a model-facing name to the integration and original MCP name.
+/*
 func (p *ToolProvider) InvokeTool(ctx context.Context, call capabilities.ToolCall) (result capabilities.ToolResult, err error) {
 	ctx, _, end := teltrace.StartSpan(ctx, tracer, "mcp.provider.invoke", trace.WithAttributes(
 		attribute.String("mcp.tool_name", call.Name),
@@ -123,11 +115,12 @@ func (p *ToolProvider) InvokeTool(ctx context.Context, call capabilities.ToolCal
 		)
 	}
 	return mapped, err
-}
+}*/
 
 // Maps MCP SDK tool results to [capabilities.ToolResult].
 //
 // TODO: refactor this once we know how horizon needs to take image/audio/etc.
+/*
 func mapToolResult(callID string, result *mcpsdk.CallToolResult) (capabilities.ToolResult, error) {
 	if result == nil {
 		return capabilities.ToolResult{CallID: callID}, fmt.Errorf("%w: empty result", ErrToolCallFailed)
@@ -153,11 +146,12 @@ func mapToolResult(callID string, result *mcpsdk.CallToolResult) (capabilities.T
 	}
 
 	return out, nil
-}
+}*/
 
 // Maps MCP SDK tool call content to [capabilities.Content].
 //
 // TODO: refactor this once we know how horizon needs to take image/audio/etc.
+/*
 func mapContent(content mcpsdk.Content) (capabilities.Content, error) {
 	if content == nil {
 		return capabilities.Content{}, fmt.Errorf("nil MCP content")
@@ -176,6 +170,7 @@ func mapContent(content mcpsdk.Content) (capabilities.Content, error) {
 	}
 	return capabilities.Content{Type: wire.Type, Text: wire.Text, Data: append(json.RawMessage(nil), raw...)}, nil
 }
+*/
 
 // Returns a namespaced name for a tool, used for routing.
 func namespacedName(integrationID ulid.ULID, name string) string {

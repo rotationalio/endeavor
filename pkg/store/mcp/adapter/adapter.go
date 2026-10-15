@@ -6,12 +6,12 @@ import (
 	"database/sql"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/store"
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -36,7 +36,7 @@ func (s *Storage) RetrieveIntegration(ctx context.Context, id ulid.ULID) (*model
 	return s.store.RetrieveIntegration(ctx, id)
 }
 
-func (s *Storage) SetIntegrationStatus(ctx context.Context, id ulid.ULID, status types.Status) error {
+func (s *Storage) SetIntegrationStatus(ctx context.Context, id ulid.ULID, status provider.Status) error {
 	return s.store.UpdateIntegrationStatus(ctx, id, status)
 }
 

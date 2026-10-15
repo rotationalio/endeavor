@@ -8,11 +8,11 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
@@ -28,7 +28,7 @@ type Refresher interface {
 type DiscoverCatalog func(context.Context, *models.Integration) (*catalog.Snapshot, error)
 
 // Maps a refresh error to the integration status to persist.
-type StatusMapper func(error) types.Status
+type StatusMapper func(error) provider.Status
 
 // Service synchronizes remote MCP capabilities into the persistence cache.
 type Service struct {
@@ -79,13 +79,13 @@ func (r *Service) Refresh(ctx context.Context, integrationID ulid.ULID) (err err
 
 	discovered, err := r.discover(ctx, integration)
 	if err != nil {
-		status := types.StatusUnknown
+		status := provider.StatusUnknown
 		if r.status != nil {
 			status = r.status(err)
 		}
-		if status == types.StatusAuthRequired || status == types.StatusRegRequired {
+		if status == provider.StatusAuthRequired || status == provider.StatusRegRequired {
 			message := "MCP refresh paused until authorization"
-			if status == types.StatusRegRequired {
+			if status == provider.StatusRegRequired {
 				message = "MCP refresh paused until OAuth client registration"
 			}
 			if statusErr := r.storage.SetIntegrationStatus(ctx, integrationID, status); statusErr != nil {

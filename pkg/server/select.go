@@ -6,8 +6,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/x/mime"
 )
 
 const (
@@ -24,12 +24,51 @@ const (
 func (s *Server) SelectMimeType() HandlerFunc {
 	cached := s.CacheTemplate(
 		mimeTypeOptionsTemplate,
-		scene.New(nil).WithAPIData(media.MimeTypeOptions()),
+		scene.New(nil).WithAPIData(
+			MimeTypeOptions(),
+		),
 	)
 
 	return func(ctx context.Context, c *gin.Context) *errors.HTTPError {
 		// Write the cached template into the response body.
 		c.DataFromReader(http.StatusOK, cached.ContentLength(), cached.ContentType(), cached.Reader(), nil)
 		return nil
+	}
+}
+
+// Returns a list of media types that are allowed as options to be selected in a form.
+// This is not the entire list of media types, but rather the subset that are allowed
+// to be used in inference via Endeavor's API. If new options are required then they
+// should be added to the list of allowed media types.
+//
+// NOTE: This list is cached and rendered as a static HTMX template for the front-end.
+func MimeTypeOptions() []mime.Type {
+	return []mime.Type{
+		/*ApplicationAll,
+		 AudioAll,
+		FontAll,
+		ImageAll, */
+		/* TextAll, */
+		/* VideoAll, */
+		/* ApplicationCalendarJSON,
+		ApplicationGeoJSON, */
+		mime.ApplicationJSON,
+		/* ApplicationPDF,
+		ApplicationXML,
+		ApplicationYAML, */
+		/* 		AudioMP4, */
+		mime.ImageHEIC,
+		mime.ImageJPEG,
+		mime.ImagePNG,
+		mime.ImageTIFF,
+		/* MultipartFormData, */
+		/* TextCalendar,
+		TextCSV,
+		TextHTML, */
+		mime.TextMarkdown,
+		mime.TextPlain,
+		/* 		VideoH264,
+		   		VideoMP4,
+		   		VideoMPEG, */
 	}
 }

@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 // A file that can be uploaded by the user, mostly for use in LLM contexts.
@@ -19,7 +19,7 @@ type Media struct {
 	Description   sql.NullString    // Optional description for the file
 	URI           string            // Location where this file is stored
 	ThumbsURI     sql.NullString    // Location where the thumbnail is stored if available
-	ContentType   media.Type        // MIME type; defaults to 'application/octet-stream'
+	ContentType   mime.Type         // MIME type; defaults to 'application/octet-stream'
 	Modality      modality.Modality // Modality derived from the content type
 	FileSize      int64             // Size of the file in bytes
 	Checksum      []byte            // Cryptographic checksum of the file data
@@ -118,7 +118,7 @@ func (m *Media) Prepare(op tidal.Operation) {
 			m.Name = strings.ToLower(m.ID.String()) + ".bin"
 		}
 		if m.ContentType == "" {
-			m.ContentType = media.ApplicationOctetStream
+			m.ContentType = mime.ApplicationOctetStream
 		}
 	}
 }
@@ -154,7 +154,7 @@ func (m *Media) Compare(other *Media) int {
 	if c := CompareNullString(m.ThumbsURI, other.ThumbsURI); c != 0 {
 		return c
 	}
-	if c := media.Compare(m.ContentType, other.ContentType); c != 0 {
+	if c := mime.Compare(m.ContentType, other.ContentType); c != 0 {
 		return c
 	}
 	if c := CompareInt64(int64(m.Modality), int64(other.Modality)); c != 0 {

@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -122,7 +122,7 @@ func (s *storeSuite) TestListTestCasesForTaskPreservesTaskIDFilter() {
 		ctx,
 		sql.Named("task_id", task.ID),
 		q.Filter(),
-		media.Type(testCaseVersion.ContextType),
+		mime.Type(testCaseVersion.ContextType),
 		testCaseVersion.InputModality,
 	)
 	require.NoError(t, err)
@@ -133,7 +133,7 @@ func (s *storeSuite) TestListTestCasesForTaskPreservesTaskIDFilter() {
 		ctx,
 		sql.Named("task_id", otherTask.ID),
 		q.Filter(),
-		media.Type(otherCaseVersion.ContextType),
+		mime.Type(otherCaseVersion.ContextType),
 		otherCaseVersion.InputModality,
 	)
 	require.NoError(t, err)

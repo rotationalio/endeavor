@@ -13,14 +13,16 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
@@ -434,7 +436,7 @@ func (s *Server) validateTestCaseAttachments(tx *store.Txn, in *api.TestCaseForm
 			return nil, nil, err
 		}
 
-		modality := media.ContentType.Modality()
+		modality := detectModality(media.ContentType)
 		if allowed&modality == 0 {
 			return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("attachment is not compatible with input modality: %s", in.InputModality.String()))
 		}
@@ -1119,8 +1121,8 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	var (
 		err   error
 		in    *api.PromptRenderRequest
-		input *horizon.Input
-		msgs  []horizon.Message
+		input *task.Input
+		msgs  prompts.Prompts
 		out   *api.RenderedPrompt
 	)
 
@@ -1138,7 +1140,7 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 		return api.Error(http.StatusInternalServerError, err, "could not prepare test case context: test case is invalid")
 	}
 
-	if msgs, err = horizon.Render(in.Horizon(), input.Context); err != nil {
+	if msgs, err = templates.Render(in.Horizon(), input.Context); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not render prompts")
 	}
 

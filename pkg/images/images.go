@@ -6,7 +6,7 @@ import (
 	"io"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/x/mime"
 	"golang.org/x/image/draw"
 )
 
@@ -16,11 +16,11 @@ const (
 	defaultThumbnailFilter = enum.InterpolationFilterNearestNeighbor
 )
 
-func DefaultThumbnail(f io.Reader, imageType media.Type) (data []byte, err error) {
+func DefaultThumbnail(f io.Reader, imageType mime.Type) (data []byte, err error) {
 	return Thumbnail(f, imageType, defaultThumbnailWidth, defaultThumbnailHeight, defaultThumbnailFilter)
 }
 
-func Thumbnail(f io.Reader, imageType media.Type, width int, height int, filter enum.InterpolationFilter) (data []byte, err error) {
+func Thumbnail(f io.Reader, imageType mime.Type, width int, height int, filter enum.InterpolationFilter) (data []byte, err error) {
 	var codec Codec
 	if codec, err = NewCodec(imageType); err != nil {
 		return nil, err

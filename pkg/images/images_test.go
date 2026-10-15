@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/images"
+	"go.rtnl.ai/x/mime"
 )
 
 func TestDefaultThumbnail(t *testing.T) {
@@ -17,7 +17,7 @@ func TestDefaultThumbnail(t *testing.T) {
 	require.NoError(t, err)
 	defer f.Close()
 
-	data, err := images.DefaultThumbnail(f, media.ImagePNG)
+	data, err := images.DefaultThumbnail(f, mime.ImagePNG)
 	require.NoError(t, err)
 	require.NotNil(t, data)
 
@@ -33,6 +33,6 @@ func TestUnsupportedFormat(t *testing.T) {
 	require.NoError(t, err)
 	defer f.Close()
 
-	_, err = images.DefaultThumbnail(f, media.ImageIcon)
+	_, err = images.DefaultThumbnail(f, mime.ImageIcon)
 	require.ErrorIs(t, err, images.ErrUnsupportedFormat)
 }

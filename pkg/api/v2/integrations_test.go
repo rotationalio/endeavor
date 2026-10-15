@@ -13,9 +13,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -104,7 +104,7 @@ func TestIntegrationModelRoundTrip(t *testing.T) {
 		},
 		ServerInfo:   mustJSONB(t, map[string]any{"name": "server"}),
 		Instructions: nullableString("Use the tools carefully."),
-		Status:       types.StatusConnected,
+		Status:       provider.StatusConnected,
 		LastRefresh:  created,
 	}
 
@@ -135,7 +135,7 @@ func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
 		Endpoint:        nullableString("https://old.example/mcp"),
 		ProtocolVersion: nullableString("2025-03-26"),
 		Instructions:    nullableString("Keep me"),
-		Status:          types.StatusConnected,
+		Status:          provider.StatusConnected,
 		AuthType:        auth.TypeOAuth2Token,
 		LastRefresh:     fields.TimeNow(),
 	}
@@ -147,7 +147,7 @@ func TestIntegrationRequestMergePreservesInternalState(t *testing.T) {
 	require.Equal(t, "https://old.example/mcp", model.Endpoint.String)
 	require.Equal(t, "2025-03-26", model.ProtocolVersion.String)
 	require.Equal(t, "Keep me", model.Instructions.String)
-	require.Equal(t, types.StatusConnected, model.Status)
+	require.Equal(t, provider.StatusConnected, model.Status)
 	require.Equal(t, auth.TypeOAuth2Token, model.AuthType)
 	require.False(t, model.LastRefresh.IsZero())
 }

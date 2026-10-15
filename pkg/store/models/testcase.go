@@ -4,13 +4,13 @@ import (
 	"database/sql"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -106,7 +106,7 @@ type TestCaseVersion struct {
 	Version       int
 	TestCaseID    ulid.ULID
 	Context       fields.NullJSONB
-	ContextType   media.Type
+	ContextType   mime.Type
 	InputModality modality.Modality
 	GenerationID  ulid.NullULID
 	Created       fields.Timestamp
@@ -205,8 +205,8 @@ func (t *TestCaseVersion) Prepare(op tidal.Operation) {
 // Horizon Handling
 //============================================================================
 
-func (t *TestCaseVersion) Horizon() (out *horizon.Input, err error) {
-	out = &horizon.Input{
+func (t *TestCaseVersion) Horizon() (out *task.Input, err error) {
+	out = &task.Input{
 		Source: "tcv_" + t.ID.String(),
 	}
 
@@ -343,7 +343,7 @@ func (t *TestCaseVersion) Compare(other *TestCaseVersion) int {
 	if c := CompareNullJSONB(t.Context, other.Context); c != 0 {
 		return c
 	}
-	if c := media.Compare(t.ContextType, other.ContextType); c != 0 {
+	if c := mime.Compare(t.ContextType, other.ContextType); c != 0 {
 		return c
 	}
 	if c := CompareNullULID(t.GenerationID, other.GenerationID); c != 0 {

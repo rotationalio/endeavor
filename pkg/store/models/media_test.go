@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
@@ -29,7 +29,7 @@ func TestMedia_Prepare(t *testing.T) {
 		t.Run("PreservesUploadMetadata", func(t *testing.T) {
 			row := &Media{
 				Name:        "test-media.bin",
-				ContentType: media.ImagePNG,
+				ContentType: mime.ImagePNG,
 				FileSize:    42,
 				Checksum:    []byte{0x01, 0x02},
 				GeneratedBy: sql.NullString{String: "test-model", Valid: true},
@@ -37,7 +37,7 @@ func TestMedia_Prepare(t *testing.T) {
 			row.Prepare(tidal.Create)
 			suite.AssertBaseModelPrepared(t, &row.BaseModel, tidal.Create)
 			require.Equal(t, "test-media.bin", row.Name)
-			require.Equal(t, media.ImagePNG, row.ContentType)
+			require.Equal(t, mime.ImagePNG, row.ContentType)
 			require.Equal(t, int64(42), row.FileSize)
 			require.Equal(t, []byte{0x01, 0x02}, row.Checksum)
 			require.Equal(t, sql.NullString{String: "test-model", Valid: true}, row.GeneratedBy)
@@ -53,7 +53,7 @@ func TestMedia_Prepare(t *testing.T) {
 		t.Run("DefaultContentType", func(t *testing.T) {
 			row := &Media{Name: "test.bin"}
 			row.Prepare(tidal.Create)
-			require.Equal(t, media.ApplicationOctetStream, row.ContentType)
+			require.Equal(t, mime.ApplicationOctetStream, row.ContentType)
 		})
 	})
 }
