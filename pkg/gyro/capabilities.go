@@ -1,17 +1,10 @@
 package gyro
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	herrs "go.rtnl.ai/endeavor/pkg/horizon/errors"
-	"go.rtnl.ai/endeavor/pkg/mcp"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/ulid"
 )
 
@@ -19,18 +12,14 @@ import (
 // Horizon Runner CapabilityRunner Implementation
 //===========================================================
 
-var _ horizon.CapabilityRunner = (*Runner)(nil)
-
-// Capabilities returns the request-scoped capability provider prepared for the
-// current generation.
-func (r *Runner) Capabilities() capabilities.Provider {
-	return r.capabilities
-}
+// TODO: Implement LookupCapabilities and ExecuteCapability methods.
+//var _ horizon.CapabilityRunner = (*Runner)(nil)
 
 //===========================================================
 // Horizon Runner ToolUsageRecorder Implementation
 //===========================================================
 
+/*
 var _ horizon.ToolUsageRecorder = (*Runner)(nil)
 
 // RecordToolUsage persists tool usage for an integration.
@@ -50,12 +39,13 @@ func (r *Runner) RecordToolUsage(ctx context.Context, integrationID ulid.ULID, u
 		delta.Latency.Update(latency)
 	}
 	return r.gyro.db.RecordToolUsage(ctx, integrationID, delta)
-}
+}*/
 
 //===========================================================
 // Horizon Runner GenerationFailureRecorder Implementation
 //===========================================================
 
+/*
 var _ horizon.GenerationFailureRecorder = (*Runner)(nil)
 
 // RecordGenerationFailure persists a terminal tool-loop failure when Horizon
@@ -92,6 +82,7 @@ func (r *Runner) RecordGenerationFailure(ctx context.Context, request *horizon.R
 	}
 	return r.gyro.db.RecordUsage(ctx, r.generation, r.inference.Config().ID.String(), model)
 }
+*/
 
 //===========================================================
 // Horizon Runner Capabilities Resolver
@@ -99,6 +90,7 @@ func (r *Runner) RecordGenerationFailure(ctx context.Context, request *horizon.R
 
 // Resolves the request-scoped provider for the current experiment, release, or
 // explicit task capability selection.
+/*
 func (r *Runner) resolveCapabilities(ctx context.Context, task *horizon.Task) error {
 	r.capabilities = nil
 	if r.gyro == nil || r.gyro.capabilities == nil {
@@ -112,14 +104,7 @@ func (r *Runner) resolveCapabilities(ctx context.Context, task *horizon.Task) er
 	case r.generation != nil && r.generation.ReleaseID.Valid:
 		scope.ReleaseID = r.generation.ReleaseID
 	case task != nil && task.Capabilities != nil:
-		selection, err := capabilityIDs(task.Capabilities)
-		if err != nil {
-			return err
-		}
-		if selection == nil {
-			return nil
-		}
-		scope.Capabilities = selection
+		// TODO: Add capabilities to the scope
 	default:
 		return nil
 	}
@@ -130,36 +115,16 @@ func (r *Runner) resolveCapabilities(ctx context.Context, task *horizon.Task) er
 	}
 	r.capabilities = provider
 	return nil
-}
+}*/
 
 // capabilityIDs converts task capability strings into persisted capability
 // identifiers for MCP scope resolution.
-func capabilityIDs(source *horizon.Capabilities) (*store.CapabilityIDs, error) {
+func capabilityIDs(source *capabilities.Name) (*store.CapabilityIDs, error) {
 	if source == nil {
 		return nil, nil
 	}
 	out := &store.CapabilityIDs{}
-	for _, value := range source.Tools {
-		id, err := parseCapabilityID(value)
-		if err != nil {
-			return nil, err
-		}
-		out.Tools = append(out.Tools, id)
-	}
-	for _, value := range source.Resources {
-		id, err := parseCapabilityID(value)
-		if err != nil {
-			return nil, err
-		}
-		out.Resources = append(out.Resources, id)
-	}
-	for _, value := range source.Prompts {
-		id, err := parseCapabilityID(value)
-		if err != nil {
-			return nil, err
-		}
-		out.Prompts = append(out.Prompts, id)
-	}
+	// TODO: Add tools, resources, and prompts to the store.CapabilityIDs.
 	if len(out.Tools) == 0 && len(out.Resources) == 0 && len(out.Prompts) == 0 {
 		return nil, nil
 	}
@@ -171,7 +136,7 @@ func capabilityIDs(source *horizon.Capabilities) (*store.CapabilityIDs, error) {
 func parseCapabilityID(value string) (ulid.ULID, error) {
 	id, err := ulid.Parse(value)
 	if err != nil {
-		return ulid.ULID{}, fmt.Errorf("%w: capability ID %q", herrs.ErrInvalidID, value)
+		return ulid.ULID{}, fmt.Errorf("capability ID %q", value)
 	}
 	return id, nil
 }

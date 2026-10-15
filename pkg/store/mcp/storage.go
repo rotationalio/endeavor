@@ -3,10 +3,10 @@ package mcp
 import (
 	"context"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -31,7 +31,7 @@ type Storage interface {
 	ListIntegrations(context.Context) ([]*models.Integration, error)
 	// Records the connection authentication mechanism.
 	SetIntegrationAuthType(context.Context, ulid.ULID, auth.Type) error
-	SetIntegrationStatus(context.Context, ulid.ULID, types.Status) error
+	SetIntegrationStatus(context.Context, ulid.ULID, provider.Status) error
 
 	// LoadSelection returns the persisted tool, resource, and prompt selections
 	// for exactly one experiment or release scope.

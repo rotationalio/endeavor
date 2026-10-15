@@ -13,9 +13,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/compass"
 	"go.rtnl.ai/endeavor/pkg/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/x/mime"
 )
 
 var (
@@ -624,9 +624,9 @@ func (s Scene) AuthCredentialOptions() *api.AuthCredentialOptions {
 	return nil
 }
 
-func (s Scene) MimeTypeOptions() []media.Type {
+func (s Scene) MimeTypeOptions() []mime.Type {
 	if data, ok := s[APIData]; ok {
-		if out, ok := data.([]media.Type); ok {
+		if out, ok := data.([]mime.Type); ok {
 			return out
 		}
 	}

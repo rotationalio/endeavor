@@ -9,11 +9,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )

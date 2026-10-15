@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -67,7 +67,7 @@ func (s *Store) UpdateProvider(provider *models.Provider) error {
 	panic(errors.Fmt("%s callback is not mocked", UpdateProvider))
 }
 
-func (s *Store) UpdateProviderStatus(id sql.NamedArg, status types.Status) error {
+func (s *Store) UpdateProviderStatus(id sql.NamedArg, status provider.Status) error {
 	if err := s.assertWritable(); err != nil {
 		return err
 	}

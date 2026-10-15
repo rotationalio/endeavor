@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	rootstore "go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -442,7 +442,7 @@ func resourceModel(integrationID ulid.ULID, source catalog.Resource) *models.MCP
 		Name:          source.Name,
 		Title:         source.Title,
 		Description:   nullableString(source.Description),
-		MimeType:      media.Type(source.MimeType),
+		MimeType:      mime.Type(source.MimeType),
 		Size:          source.Size,
 		Annotations:   modelResourceAnnotations(source.Annotations),
 	}
@@ -551,7 +551,7 @@ func newSchema(integrationID ulid.ULID, toolName, direction string, payload json
 	}
 	schema := &models.Schema{
 		Name:     fmt.Sprintf("MCP %s %s schema %s", integrationID, toolName, direction),
-		MimeType: string(media.ApplicationSchemaJSON),
+		MimeType: string(mime.ApplicationSchemaJSON),
 		Version:  "1.0.0",
 	}
 	schema.ID = ulid.MakeSecure()

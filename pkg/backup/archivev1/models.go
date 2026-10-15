@@ -9,11 +9,11 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 const Version = "v1"
@@ -117,7 +117,7 @@ type Scores map[ulid.ULID]float64
 
 type Prompt struct {
 	Index    uint         `json:"index"`
-	Role     horizon.Role `json:"role"`
+	Role     prompts.Role `json:"role"`
 	Template string       `json:"template"`
 	Renderer render.Type  `json:"renderer"`
 }
@@ -125,7 +125,7 @@ type Prompt struct {
 type Prompts []*Prompt
 
 type ChatMessage struct {
-	Role    horizon.Role `json:"role"`
+	Role    prompts.Role `json:"role"`
 	Content string       `json:"content"`
 }
 
@@ -201,8 +201,8 @@ type Task struct {
 	Slug        string
 	Description string
 	State       enum.TaskState
-	InputType   media.Type
-	OutputType  media.Type
+	InputType   mime.Type
+	OutputType  mime.Type
 }
 
 type Criterion struct {
@@ -226,10 +226,10 @@ type TestCase struct {
 	BaseModel
 	TaskID       ulid.ULID       `json:"task_id"`
 	Name         string          `json:"name"`
-	InputContext horizon.Context `json:"input_context"`
-	InputType    media.Type      `json:"input_type,omitempty"`
+	InputContext prompts.Context `json:"input_context"`
+	InputType    mime.Type       `json:"input_type,omitempty"`
 	Expected     string          `json:"expected,omitempty"`
-	OutputType   media.Type      `json:"output_type,omitempty"`
+	OutputType   mime.Type       `json:"output_type,omitempty"`
 }
 
 type BAO struct {
@@ -296,7 +296,7 @@ type Generation struct {
 	ModelParams    ModelParameters
 	RenderedPrompt MessagePrompt
 	Output         string
-	OutputType     media.Type
+	OutputType     mime.Type
 	Error          sql.NullString
 	InputTokens    int64
 	OutputTokens   int64
@@ -339,7 +339,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      JSONB
 	Instructions    sql.NullString
-	Status          types.Status
+	Status          provider.Status
 	LastRefresh     sql.NullTime
 }
 

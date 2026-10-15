@@ -21,23 +21,21 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/archive"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
-	horizonreleases "go.rtnl.ai/endeavor/pkg/store/horizon/releases"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/horizon/archive"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/semver"
 )
 
@@ -632,7 +630,7 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 		} else {
 			// Handle the response body.
 			switch rep.Header.Get("Content-Type") {
-			case media.ApplicationJSON.String():
+			case mime.ApplicationJSON.String():
 				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
 					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
 				}
@@ -894,11 +892,6 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 		ids = append(ids, id)
 	}
 
-	exporter, err := horizonreleases.Export(ctx, s.store, ids)
-	if err != nil {
-		return s.ReplyStoreError(err, resource.Release)
-	}
-
 	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
 	defer os.Remove(tmpFile)
 
@@ -907,10 +900,7 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
 	}
 
-	if err = horizon.Transfer(exporter, output); err != nil {
-		_ = output.Close()
-		return api.Error(http.StatusInternalServerError, err, "could not write Horizon archive")
-	}
+	// TODO: Implement archive export1
 
 	if err = output.Close(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not close Horizon archive")

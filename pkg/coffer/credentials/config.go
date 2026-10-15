@@ -5,7 +5,7 @@ import (
 
 	"go.rtnl.ai/confire"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials/internal"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 // Config allows loading the credentials from an environment variable.

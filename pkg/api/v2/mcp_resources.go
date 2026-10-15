@@ -6,11 +6,11 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -22,7 +22,7 @@ type MCPResource struct {
 	IntegrationID ulid.ULID      `json:"integration_id"`
 	Meta          map[string]any `json:"_meta,omitempty"`
 	Description   string         `json:"description,omitempty"`
-	MimeType      media.Type     `json:"mimeType,omitempty"`
+	MimeType      mime.Type      `json:"mimeType,omitempty"`
 	Name          string         `json:"name"`
 	Size          int64          `json:"size,omitempty"`
 	Title         string         `json:"title,omitempty"`

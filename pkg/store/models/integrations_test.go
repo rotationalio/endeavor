@@ -8,9 +8,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
@@ -37,18 +37,18 @@ func TestIntegration_Prepare(t *testing.T) {
 		integration.Prepare(tidal.Create)
 		suite.AssertBaseModelPrepared(t, &integration.BaseModel, tidal.Create)
 		require.Equal(t, "Test Integration", integration.Name)
-		require.Equal(t, types.StatusPending, integration.Status)
+		require.Equal(t, provider.StatusPending, integration.Status)
 	})
 	t.Run("Update", func(t *testing.T) {
 		integration := &Integration{
 			BaseModel: suite.MockBase,
 			Name:      "Test Integration 2",
-			Status:    types.StatusConnected,
+			Status:    provider.StatusConnected,
 		}
 		integration.Prepare(tidal.Update)
 		suite.AssertBaseModelPrepared(t, &integration.BaseModel, tidal.Update)
 		require.Equal(t, "Test Integration 2", integration.Name)
-		require.Equal(t, types.StatusConnected, integration.Status)
+		require.Equal(t, provider.StatusConnected, integration.Status)
 	})
 }
 

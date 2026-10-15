@@ -14,10 +14,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	serverhorizon "go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/task"
 )
 
 //=============================================================================
@@ -66,11 +65,6 @@ func NewHorizonRouteTestServer() *Server {
 	}
 }
 
-// RegisterHorizonRoutes exposes Horizon route registration to external tests.
-func RegisterHorizonRoutes(s *Server) error {
-	return s.registerHorizonRoutes()
-}
-
 // NewHandlerTestServer creates a minimal server for release handler tests.
 func NewHandlerTestServer(st *store.Store, blobs blobs.Store) *Server {
 	return &Server{store: st, blobs: blobs}
@@ -82,7 +76,7 @@ func StoreMultipartFileForTest(ctx context.Context, s *Server, header *multipart
 }
 
 // WriteTaskResultForTest exposes task result writing to external tests.
-func WriteTaskResultForTest(c *gin.Context, result *horizon.Result) *errors.HTTPError {
+func WriteTaskResultForTest(c *gin.Context, result *task.Output) *errors.HTTPError {
 	return writeTaskResult(c, result)
 }
 
@@ -161,9 +155,4 @@ func ReloadTaskRoutes(s *Server) error {
 // SetTaskZIPPath updates the task fixture archive path for tests.
 func SetTaskZIPPath(s *Server, path string) {
 	s.conf.Tasks.LoaderPath = path
-}
-
-// TaskRouteDispatch returns the current task route dispatch map for tests.
-func TaskRouteDispatch(s *Server) map[string]serverhorizon.Handler {
-	return s.taskRouteDispatch
 }

@@ -2,13 +2,13 @@ package store_test
 
 import (
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/store/suite/testdata"
 	"go.rtnl.ai/tidal"
 	terrors "go.rtnl.ai/tidal/errors"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=============================================================================
@@ -65,7 +65,7 @@ func (s *storeSuite) TestMCPResourceListByMimeType() {
 
 	var found bool
 	for _, row := range rows {
-		require.Equal(t, media.TextPlain, row.MimeType)
+		require.Equal(t, mime.TextPlain, row.MimeType)
 		if row.ID == testdata.ListFilterPlainResourceID {
 			found = true
 			require.Equal(t, "List Filter Plain Resource", row.Name)
@@ -76,7 +76,7 @@ func (s *storeSuite) TestMCPResourceListByMimeType() {
 
 	retrieved, err := s.Store.RetrieveMCPResource(ctx, testdata.ListFilterJSONResourceID)
 	require.NoError(t, err)
-	require.Equal(t, media.ApplicationJSON, retrieved.MimeType)
+	require.Equal(t, mime.ApplicationJSON, retrieved.MimeType)
 }
 
 // TestMCPResourceUpdatePreservesIntegrationID verifies update does not mutate integration_id.

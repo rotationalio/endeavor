@@ -24,8 +24,6 @@ package server
 // above /:id (or the relevant param) and add the segment to pkg/slugify.
 
 import (
-	"context"
-	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -35,9 +33,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
-	"go.rtnl.ai/endeavor/pkg/horizon/archive"
 	"go.rtnl.ai/endeavor/pkg/mcp"
-	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
@@ -45,7 +41,6 @@ import (
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/logger"
 	"go.rtnl.ai/gimlet/secure"
-	"go.rtnl.ai/x/rlog"
 )
 
 // setupRoutes installs application-wide middleware, including CSRF checks before route authentication, and registers routes.
@@ -654,87 +649,11 @@ func addNoCacheHeaders() gin.HandlerFunc {
 	}
 }
 
-// registerHorizonRoutes registers the wildcard API routes and loads Compass
-// task routes from disk if the horizon loader is enabled.
-func (s *Server) registerHorizonRoutes() (err error) {
-	// Always register the routes so the default release executor is available
-	// even when the horizon loader is disabled.
-	horizonAPI := s.router.Group("/api", s.authHandler)
-	{
-		// Use the body to load context.
-		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)
-		// Use the "context" query param to load context.
-		horizonAPI.GET("/*horizonPath", Handler("api.v2.executeRelease", s.ExecuteRelease))
-	}
-
-	if !s.conf.Tasks.EnableLoader {
-		return nil
-	}
-	return s.reloadHorizonLoaderRoutes()
-}
-
 // reloadHorizonLoaderRoutes rebuilds and atomically swaps the Horizon task route
 // dispatch map.
 func (s *Server) reloadHorizonLoaderRoutes() (err error) {
-	rlog.DebugAttrs(context.Background(), "task routes reload: starting")
-
-	// Attempt to load the task routes from the disk-based archive.
-	var loader *archive.File
-	if loader, err = archive.Open(s.conf.Tasks.LoaderPath, archive.ModeRead); err != nil {
-		return err
-	}
-	defer loader.Close()
-
-	// Extract the set of Horizon handlers from the archive.
-	var handlers []horizon.Handler
-	if handlers, err = horizon.Handlers(loader); err != nil {
-		return err
-	}
-
-	// Build a dispatch map of normalized routes to their corresponding handlers.
-	routes := make(map[string]horizon.Handler)
-	for _, handler := range handlers {
-		for route := range handler.Routes() {
-			routes[normalizeHorizonRoute(route)] = handler
-		}
-	}
-
-	// Atomically update the server's task route dispatch map.
-	s.taskRoutesMu.Lock()
-	defer s.taskRoutesMu.Unlock()
-	s.taskRouteDispatch = routes
-
-	rlog.DebugAttrs(context.Background(), "task routes reloaded", slog.String("tasks.zip_path", s.conf.Tasks.LoaderPath))
+	// TODO: Implement or replace with horizon router
 	return nil
-}
-
-// dispatchHorizonRoute dispatches wildcard /api task requests to the correct
-// handler, either the horizon loader handler or the default release executor.
-func (s *Server) dispatchHorizonRoute(c *gin.Context) {
-	// Normalize the task route path.
-	path := normalizeHorizonRoute(c.Param("horizonPath"))
-
-	// Read the handler for the normalized route.
-	s.taskRoutesMu.RLock()
-	handler, ok := s.taskRouteDispatch[path]
-	s.taskRoutesMu.RUnlock()
-
-	// If it's not a compass route, it might be a deployed release.
-	if !ok {
-		/* TODO: Unify Compass task execution with the Gyro engine. Until then,
-		piggyback on this dispatcher for persisted release execution when no
-		Compass task route claims the path. This does mean that compass routes
-		will override any similar routes for releases, but that is unavoidable
-		for now due to how gin routers work with the wildcard routes. */
-		if herr := s.ExecuteRelease(c.Request.Context(), c); herr != nil {
-			c.Error(herr)
-			c.JSON(herr.Status, herr.Reply)
-		}
-		return
-	}
-
-	// Dispatch the request to the handler.
-	handler.Handle(c)
 }
 
 // normalizeHorizonRoute normalizes Horizon task routes for dispatch map lookups.

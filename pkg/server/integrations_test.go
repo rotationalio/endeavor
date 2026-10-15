@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -17,6 +16,7 @@ import (
 	oauthtypes "go.rtnl.ai/endeavor/pkg/store/oauth/types"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )
@@ -28,15 +28,15 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 
 	tests := []struct {
 		name     string
-		status   types.Status
+		status   provider.Status
 		interval string
 	}{
-		{name: "Pending", status: types.StatusPending, interval: "2s"},
-		{name: "Initializing", status: types.StatusInitializing, interval: "2s"},
-		{name: "Connected", status: types.StatusConnected, interval: "16s"},
-		{name: "Error", status: types.StatusError, interval: "64s"},
-		{name: "AuthRequired", status: types.StatusAuthRequired, interval: "64s"},
-		{name: "RegRequired", status: types.StatusRegRequired, interval: "64s"},
+		{name: "Pending", status: provider.StatusPending, interval: "2s"},
+		{name: "Initializing", status: provider.StatusInitializing, interval: "2s"},
+		{name: "Connected", status: provider.StatusConnected, interval: "16s"},
+		{name: "Error", status: provider.StatusError, interval: "64s"},
+		{name: "AuthRequired", status: provider.StatusAuthRequired, interval: "64s"},
+		{name: "RegRequired", status: provider.StatusRegRequired, interval: "64s"},
 	}
 
 	for _, tc := range tests {
@@ -89,7 +89,7 @@ func (s *ServerTestSuite) TestIntegrationStatus() {
 			storesuite.IntegrationID,
 		)
 		s.Require().NoError(err)
-		integration.Status = types.StatusConnected
+		integration.Status = provider.StatusConnected
 		integration.LastRefresh = fields.TimeNow()
 		s.Require().NoError(s.DBStore.UpdateIntegration(context.Background(), integration))
 

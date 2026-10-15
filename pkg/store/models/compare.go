@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
@@ -162,7 +162,7 @@ func CompareNullModality(a, b modality.NullModality) int {
 }
 
 // CompareNullCapability returns -1, 0, or 1 for two NullCapability values.
-func CompareNullCapability(a, b capabilities.NullModelCapability) int {
+func CompareNullCapability(a, b catalog.NullModelCapability) int {
 	if a.Valid != b.Valid {
 		if a.Valid {
 			return 1

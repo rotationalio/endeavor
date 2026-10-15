@@ -4,30 +4,31 @@ import (
 	"context"
 	"time"
 
-	horizoncatalog "go.rtnl.ai/endeavor/pkg/horizon/catalog"
-	"go.rtnl.ai/endeavor/pkg/horizon/catalog/governance"
+	"go.rtnl.ai/endeavor/pkg/governance"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider/catalog"
+	hc "go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/ulid"
 )
 
 // FromCatalogForTest forwards to FromCatalog with a fresh license cache for external tests.
-func FromCatalogForTest(src horizoncatalog.Model, provider *models.Provider) (*models.Model, error) {
+func FromCatalogForTest(src catalog.Model, provider *models.Provider) (*models.Model, error) {
 	return FromCatalog(src, provider, newLicenseCache())
 }
 
 // FromCatalogWithLicenseForTest maps src using a pre-resolved license slug for external tests.
-func FromCatalogWithLicenseForTest(src horizoncatalog.Model, provider *models.Provider, licenseName string, licenseID ulid.ULID) (*models.Model, error) {
+func FromCatalogWithLicenseForTest(src catalog.Model, provider *models.Provider, licenseName string, licenseID ulid.ULID) (*models.Model, error) {
 	cache := newLicenseCache()
 	cache.remember(slugify.Slugify(licenseName), licenseID)
 	return FromCatalog(src, provider, cache)
 }
 
 // MergeFromCatalogForTest forwards to MergeFromCatalog with a fresh license cache for external tests.
-func MergeFromCatalogForTest(dst *models.Model, src horizoncatalog.Model, provider *models.Provider) {
+func MergeFromCatalogForTest(dst *models.Model, src hc.Model, provider *models.Provider) {
 	MergeFromCatalog(dst, src, provider, newLicenseCache())
 }
 
@@ -47,7 +48,7 @@ func StorePolicyToGovernanceForTest(policy *models.ModelGovernancePolicy) govern
 }
 
 // PolicyIDsFromCatalogForTest forwards to policyIDsFromCatalog for external tests.
-func PolicyIDsFromCatalogForTest(cat horizoncatalog.Model) map[ulid.ULID]struct{} {
+func PolicyIDsFromCatalogForTest(cat hc.Model) map[ulid.ULID]struct{} {
 	return policyIDsFromCatalog(cat)
 }
 

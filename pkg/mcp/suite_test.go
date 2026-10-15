@@ -12,12 +12,12 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -202,7 +202,7 @@ type resolverStorage struct {
 	scope     store.ScopeRef
 }
 
-var _ store.Storage = (*resolverStorage)(nil)
+//var _ store.Storage = (*resolverStorage)(nil)
 
 // LoadCatalog returns an empty catalog because resolver tests do not refresh data.
 func (s *resolverStorage) LoadCatalog(context.Context, ulid.ULID) (catalog.Snapshot, error) {
@@ -231,7 +231,7 @@ func (s *resolverStorage) SetIntegrationAuthType(context.Context, ulid.ULID, aut
 }
 
 // SetIntegrationStatus accepts status changes because resolver tests do not refresh data.
-func (s *resolverStorage) SetIntegrationStatus(context.Context, ulid.ULID, types.Status) error {
+func (s *resolverStorage) SetIntegrationStatus(context.Context, ulid.ULID, provider.Status) error {
 	return nil
 }
 
@@ -276,7 +276,7 @@ func (s *applicationStorage) ApplyCatalog(_ context.Context, integrationID ulid.
 	if s.integration.AuthType == auth.TypeUnknown {
 		s.integration.AuthType = auth.TypeNone
 	}
-	s.integration.Status = types.StatusConnected
+	s.integration.Status = provider.StatusConnected
 	return nil
 }
 
@@ -295,7 +295,7 @@ func (s *applicationStorage) SetIntegrationAuthType(_ context.Context, id ulid.U
 	return nil
 }
 
-func (s *applicationStorage) SetIntegrationStatus(_ context.Context, id ulid.ULID, status types.Status) error {
+func (s *applicationStorage) SetIntegrationStatus(_ context.Context, id ulid.ULID, status provider.Status) error {
 	if s.integration == nil || s.integration.ID != id {
 		return fmt.Errorf("test integration %s does not exist", id)
 	}

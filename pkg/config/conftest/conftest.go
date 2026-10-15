@@ -67,10 +67,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/secure"
+	horizon "go.rtnl.ai/horizon/config"
 	"go.rtnl.ai/radish/backoff"
 	tsuite "go.rtnl.ai/tidal/suite"
 )

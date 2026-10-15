@@ -10,13 +10,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	"go.rtnl.ai/endeavor/pkg/horizon/catalog"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
-	"go.rtnl.ai/endeavor/pkg/horizon/params"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/params"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
+	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -28,36 +27,36 @@ import (
 // Model is the API representation of a storev2 LLM model.
 type Model struct {
 	DTO
-	ProviderID     ulid.ULID                    `json:"provider_id"`
-	ProviderName   string                       `json:"provider_name"`
-	Name           string                       `json:"name"`
-	Slug           string                       `json:"slug,omitzero"`
-	Description    string                       `json:"description,omitzero"`
-	Links          NestedJSON                   `json:"links,omitempty"`
-	HuggingFaceURL *string                      `json:"hugging_face_url,omitempty"`
-	Author         string                       `json:"author,omitzero"`
-	Published      time.Time                    `json:"published,omitzero"`
-	LicenseID      ulid.ULID                    `json:"license_id,omitzero"`
-	InputModality  modality.Modality            `json:"input_modality,omitzero"`
-	OutputModality modality.Modality            `json:"output_modality,omitzero"`
-	Architecture   NestedJSON                   `json:"architecture,omitempty"`
-	Size           string                       `json:"size,omitzero"`
-	ContextSize    *int32                       `json:"context_size,omitempty"`
-	Parameters     NestedJSON                   `json:"parameters,omitempty"`
-	Capabilities   capabilities.ModelCapability `json:"capabilities,omitempty"`
-	Pricing        NestedJSON                   `json:"pricing,omitempty"`
-	InputCost      *float64                     `json:"input_cost,omitempty"`
-	OutputCost     *float64                     `json:"output_cost,omitempty"`
-	TPMLimit       *int32                       `json:"tpm_limit,omitempty"`
-	RPMLimit       *int32                       `json:"rpm_limit,omitempty"`
-	Limits         NestedJSON                   `json:"limits,omitempty"`
-	IsModerated    *bool                        `json:"is_moderated,omitempty"`
-	EnergyUsage    NestedJSON                   `json:"energy_usage,omitempty"`
-	APIType        types.APIType                `json:"api_type,omitzero"`
-	Endpoint       string                       `json:"endpoint,omitzero"`
-	AuthType       auth.Type                    `json:"auth_type,omitzero"`
-	Credentials    ulid.ULID                    `json:"credentials,omitzero"`
-	UsageID        ulid.ULID                    `json:"usage_id,omitzero"`
+	ProviderID     ulid.ULID               `json:"provider_id"`
+	ProviderName   string                  `json:"provider_name"`
+	Name           string                  `json:"name"`
+	Slug           string                  `json:"slug,omitzero"`
+	Description    string                  `json:"description,omitzero"`
+	Links          NestedJSON              `json:"links,omitempty"`
+	HuggingFaceURL *string                 `json:"hugging_face_url,omitempty"`
+	Author         string                  `json:"author,omitzero"`
+	Published      time.Time               `json:"published,omitzero"`
+	LicenseID      ulid.ULID               `json:"license_id,omitzero"`
+	InputModality  modality.Modality       `json:"input_modality,omitzero"`
+	OutputModality modality.Modality       `json:"output_modality,omitzero"`
+	Architecture   NestedJSON              `json:"architecture,omitempty"`
+	Size           string                  `json:"size,omitzero"`
+	ContextSize    *int32                  `json:"context_size,omitempty"`
+	Parameters     NestedJSON              `json:"parameters,omitempty"`
+	Capabilities   catalog.ModelCapability `json:"capabilities,omitempty"`
+	Pricing        NestedJSON              `json:"pricing,omitempty"`
+	InputCost      *float64                `json:"input_cost,omitempty"`
+	OutputCost     *float64                `json:"output_cost,omitempty"`
+	TPMLimit       *int32                  `json:"tpm_limit,omitempty"`
+	RPMLimit       *int32                  `json:"rpm_limit,omitempty"`
+	Limits         NestedJSON              `json:"limits,omitempty"`
+	IsModerated    *bool                   `json:"is_moderated,omitempty"`
+	EnergyUsage    NestedJSON              `json:"energy_usage,omitempty"`
+	APIType        provider.APIType        `json:"api_type,omitzero"`
+	Endpoint       string                  `json:"endpoint,omitzero"`
+	AuthType       auth.Type               `json:"auth_type,omitzero"`
+	Credentials    ulid.ULID               `json:"credentials,omitzero"`
+	UsageID        ulid.ULID               `json:"usage_id,omitzero"`
 }
 
 // ModelUsage summarizes usage data for a model.
@@ -94,23 +93,23 @@ type ModelList struct {
 type ModelListQuery struct {
 	paging.PageQuery
 
-	Restricted       *bool                        `json:"restricted,omitzero" form:"restricted"`                                               // Return models that have the matching Restricted flag (default is false).
-	ProviderID       ulid.ULID                    `json:"provider_id,omitzero" form:"provider_id"`                                             // Return models that are associated with this provider ID.
-	Author           string                       `json:"author,omitzero" form:"author"`                                                       // Return models that have this author.
-	PublishedAfter   time.Time                    `json:"published_after,omitzero" form:"published_after"`                                     // Return models published after this time.
-	PublishedBefore  time.Time                    `json:"published_before,omitzero" form:"published_before"`                                   // Return models published before this time.
-	InputModality    modality.Modality            `json:"input_modality,omitzero" form:"input_modality"`                                       // Return models with this exact input modality.
-	OutputModality   modality.Modality            `json:"output_modality,omitzero" form:"output_modality"`                                     // Return models with this exact output modality.
-	ContextSizeAbove int32                        `json:"context_size_above,omitzero" form:"context_size_above"`                               // Return models with a context size greater than this value.
-	Capabilities     capabilities.ModelCapability `json:"capabilities,omitzero" form:"capabilities"`                                           // Return models that support these capabilities.
-	InputCostLimit   float64                      `json:"input_cost_limit,omitzero" form:"input_cost_limit"`                                   // Return models with an input cost less than this value.
-	OutputCostLimit  float64                      `json:"output_cost_limit,omitzero" form:"output_cost_limit"`                                 // Return models with an output cost less than this value.
-	TPMLimit         int32                        `json:"tpm_limit,omitzero" form:"tpm_limit"`                                                 // Return models with a TPM limit greater than this value.
-	RPMLimit         int32                        `json:"rpm_limit,omitzero" form:"rpm_limit"`                                                 // Return models with an RPM limit greater than this value.
-	IsModerated      *bool                        `json:"is_moderated,omitzero" form:"is_moderated"`                                           // Return models that have the matching IsModerated flag (default returns all models).
-	APIType          types.APIType                `json:"api_type,omitzero" form:"api_type"`                                                   // Return models that have this API type.
-	AuthType         auth.Type                    `json:"auth_type,omitzero" form:"auth_type"`                                                 // Return models that have this authentication type.
-	SelectedModelID  ulid.ULID                    `json:"selected_model_id,omitzero" form:"selected_model_id,parser=encoding.TextUnmarshaler"` // Currently selected model ID.
+	Restricted       *bool                   `json:"restricted,omitzero" form:"restricted"`                                               // Return models that have the matching Restricted flag (default is false).
+	ProviderID       ulid.ULID               `json:"provider_id,omitzero" form:"provider_id"`                                             // Return models that are associated with this provider ID.
+	Author           string                  `json:"author,omitzero" form:"author"`                                                       // Return models that have this author.
+	PublishedAfter   time.Time               `json:"published_after,omitzero" form:"published_after"`                                     // Return models published after this time.
+	PublishedBefore  time.Time               `json:"published_before,omitzero" form:"published_before"`                                   // Return models published before this time.
+	InputModality    modality.Modality       `json:"input_modality,omitzero" form:"input_modality"`                                       // Return models with this exact input modality.
+	OutputModality   modality.Modality       `json:"output_modality,omitzero" form:"output_modality"`                                     // Return models with this exact output modality.
+	ContextSizeAbove int32                   `json:"context_size_above,omitzero" form:"context_size_above"`                               // Return models with a context size greater than this value.
+	Capabilities     catalog.ModelCapability `json:"capabilities,omitzero" form:"capabilities"`                                           // Return models that support these capabilities.
+	InputCostLimit   float64                 `json:"input_cost_limit,omitzero" form:"input_cost_limit"`                                   // Return models with an input cost less than this value.
+	OutputCostLimit  float64                 `json:"output_cost_limit,omitzero" form:"output_cost_limit"`                                 // Return models with an output cost less than this value.
+	TPMLimit         int32                   `json:"tpm_limit,omitzero" form:"tpm_limit"`                                                 // Return models with a TPM limit greater than this value.
+	RPMLimit         int32                   `json:"rpm_limit,omitzero" form:"rpm_limit"`                                                 // Return models with an RPM limit greater than this value.
+	IsModerated      *bool                   `json:"is_moderated,omitzero" form:"is_moderated"`                                           // Return models that have the matching IsModerated flag (default returns all models).
+	APIType          provider.APIType        `json:"api_type,omitzero" form:"api_type"`                                                   // Return models that have this API type.
+	AuthType         auth.Type               `json:"auth_type,omitzero" form:"auth_type"`                                                 // Return models that have this authentication type.
+	SelectedModelID  ulid.ULID               `json:"selected_model_id,omitzero" form:"selected_model_id,parser=encoding.TextUnmarshaler"` // Currently selected model ID.
 
 	// TODO: by license slug (can't do it with this filter interface because we need a join or a subquery)
 	// TODO: filter by modality (need to determine how to do so efficiently since modalities are packed integers)
@@ -373,7 +372,7 @@ func NewModelParameters(model *models.Model, experiment *models.Experiment) (out
 		}
 	}
 
-	for _, param := range values.Parameters {
+	for _, param := range values {
 		// TODO: Returning only a few parameters for now since there are quite a few
 		// and it makes the UI very busy.
 		if param.Category == "parameter" && (param.Tag == params.Temperature || param.Tag == params.MaxTokens || param.Tag == params.TopP || param.Tag == params.MaxToolTurns) {

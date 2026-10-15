@@ -6,8 +6,8 @@ import (
 	"io"
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/filter"
@@ -272,7 +272,7 @@ type IntegrationCategoryStore interface {
 type IntegrationStoreBackend interface {
 	// AtomicUpdateIntegrationStatus sets next only when the current status equals expect.
 	// Returns [errors.ErrUnimplemented] if the backend does not implement it.
-	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next types.Status) error
+	AtomicUpdateIntegrationStatus(id ulid.ULID, expect, next provider.Status) error
 }
 
 type IntegrationStore interface {
@@ -281,7 +281,7 @@ type IntegrationStore interface {
 	RetrieveIntegration(ulid.ULID) (*models.Integration, error)
 	UpdateIntegration(*models.Integration) error
 	// UpdateIntegrationStatus sets status and the modified timestamp for id.
-	UpdateIntegrationStatus(id ulid.ULID, status types.Status) error
+	UpdateIntegrationStatus(id ulid.ULID, status provider.Status) error
 	DeleteIntegration(ulid.ULID) (sql.Result, error)
 	IntegrationStoreBackend
 }
@@ -381,7 +381,7 @@ type ProviderStore interface {
 	CreateProvider(*models.Provider) (sql.Result, error)
 	RetrieveProvider(sql.NamedArg) (*models.Provider, error)
 	UpdateProvider(*models.Provider) error
-	UpdateProviderStatus(sql.NamedArg, types.Status) error
+	UpdateProviderStatus(sql.NamedArg, provider.Status) error
 	UpdateProviderCatalogCached(sql.NamedArg, time.Time) error
 	DeleteProvider(sql.NamedArg) (sql.Result, error)
 	ProviderExists(sql.NamedArg) (ulid.ULID, error)
@@ -395,7 +395,7 @@ type ProviderCredentialStore interface {
 	RetrieveProviderCredential(providerID, secretID ulid.ULID) (*models.ProviderCredential, error)
 	UpdateProviderCredential(*models.ProviderCredential) error
 	UpdateProviderCredentialLastUsed(providerID, secretID ulid.ULID, lastUsed time.Time) error
-	UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status types.Status) error
+	UpdateProviderCredentialStatus(providerID, secretID ulid.ULID, status provider.Status) error
 	SetDefaultProviderCredential(providerID, secretID ulid.ULID) error
 	RetrieveDefaultProviderCredential(providerID ulid.ULID) (*models.ProviderCredential, error)
 	DeleteProviderCredential(providerID, secretID ulid.ULID) (sql.Result, error)

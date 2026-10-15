@@ -9,10 +9,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 const (
@@ -30,7 +30,7 @@ const (
 // NOTE: if the template is incorrect then this method will panic when routes are created.
 func (s *Server) ListAuthTypes() HandlerFunc {
 	cached := make(
-		map[types.ProviderType]*web.CachedResponse,
+		map[provider.ProviderType]*web.CachedResponse,
 		len(api.AvailableProviderTypes),
 	)
 
@@ -45,11 +45,11 @@ func (s *Server) ListAuthTypes() HandlerFunc {
 		var (
 			ok           bool
 			err          error
-			providerType types.ProviderType
+			providerType provider.ProviderType
 			options      *web.CachedResponse
 		)
 
-		if providerType, err = types.ParseProviderType(c.Param("provider_type")); err != nil {
+		if providerType, err = provider.ParseProviderType(c.Param("provider_type")); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse provider type")
 		}
 

@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/horizon/provider"
 )
 
 //=============================================================================
@@ -30,11 +30,11 @@ func TestMapOAuthErrorClassifiesRequiredAction(t *testing.T) {
 // provider-specific error text on the integration.
 func TestIntegrationStatusMapsConnectivityAndOAuthFailures(t *testing.T) {
 	// Assert that each refresh failure has the expected persisted status.
-	require.Equal(t, types.StatusConnected, integrationStatus(nil))
-	require.Equal(t, types.StatusRegRequired, integrationStatus(fmt.Errorf("configure: %w", errors.ErrOAuthRegistrationRequired)))
-	require.Equal(t, types.StatusError, integrationStatus(fmt.Errorf("configure: %w", errors.ErrOAuthDynamicRegistration)))
-	require.Equal(t, types.StatusAuthRequired, integrationStatus(fmt.Errorf("token: %w", errors.ErrOAuthTokenRequired)))
-	require.Equal(t, types.StatusDisconnected, integrationStatus(context.DeadlineExceeded))
-	require.Equal(t, types.StatusDisconnected, integrationStatus(&net.DNSError{IsTimeout: true}))
-	require.Equal(t, types.StatusError, integrationStatus(errors.New("invalid remote catalog")))
+	require.Equal(t, provider.StatusConnected, integrationStatus(nil))
+	require.Equal(t, provider.StatusRegRequired, integrationStatus(fmt.Errorf("configure: %w", errors.ErrOAuthRegistrationRequired)))
+	require.Equal(t, provider.StatusError, integrationStatus(fmt.Errorf("configure: %w", errors.ErrOAuthDynamicRegistration)))
+	require.Equal(t, provider.StatusAuthRequired, integrationStatus(fmt.Errorf("token: %w", errors.ErrOAuthTokenRequired)))
+	require.Equal(t, provider.StatusDisconnected, integrationStatus(context.DeadlineExceeded))
+	require.Equal(t, provider.StatusDisconnected, integrationStatus(&net.DNSError{IsTimeout: true}))
+	require.Equal(t, provider.StatusError, integrationStatus(errors.New("invalid remote catalog")))
 }

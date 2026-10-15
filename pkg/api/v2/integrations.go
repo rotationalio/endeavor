@@ -11,8 +11,8 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 )
@@ -23,19 +23,19 @@ import (
 
 type Integration struct {
 	DTO
-	Meta            map[string]any `json:"_meta,omitempty"`
-	Name            string         `json:"name"`
-	Endpoint        string         `json:"endpoint"`
-	ProtocolVersion string         `json:"protocolVersion,omitempty"`
-	Capabilities    *Capability    `json:"capabilities,omitempty"`
-	ServerInfo      map[string]any `json:"serverInfo,omitempty"`
-	Instructions    string         `json:"instructions,omitempty"`
-	Status          types.Status   `json:"status"`
-	LastRefresh     time.Time      `json:"lastRefresh,omitzero,omitempty"`
-	OAuthConfigured bool           `json:"oauthConfigured"`
-	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
-	Resources       []*MCPResource `json:"resources,omitempty"`
-	Tools           []*MCPTool     `json:"tools,omitempty"`
+	Meta            map[string]any  `json:"_meta,omitempty"`
+	Name            string          `json:"name"`
+	Endpoint        string          `json:"endpoint"`
+	ProtocolVersion string          `json:"protocolVersion,omitempty"`
+	Capabilities    *Capability     `json:"capabilities,omitempty"`
+	ServerInfo      map[string]any  `json:"serverInfo,omitempty"`
+	Instructions    string          `json:"instructions,omitempty"`
+	Status          provider.Status `json:"status"`
+	LastRefresh     time.Time       `json:"lastRefresh,omitzero,omitempty"`
+	OAuthConfigured bool            `json:"oauthConfigured"`
+	Prompts         []*MCPPrompt    `json:"prompts,omitempty"`
+	Resources       []*MCPResource  `json:"resources,omitempty"`
+	Tools           []*MCPTool      `json:"tools,omitempty"`
 }
 
 // Contains only user-editable integration fields. Pointer fields preserve the
@@ -297,7 +297,7 @@ func (m *Integration) Validate(method string) (err error) {
 		err = errors.ValidationError(err, errors.MissingField("endpoint"))
 	}
 
-	if method != http.MethodPost && m.Status == types.StatusUnknown {
+	if method != http.MethodPost && m.Status == provider.StatusUnknown {
 		err = errors.ValidationError(err, errors.MissingField("status"))
 	}
 
