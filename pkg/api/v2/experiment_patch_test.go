@@ -1,0 +1,72 @@
+package api_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors/errtest"
+	"go.rtnl.ai/endeavor/pkg/horizon/render"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/tidal/fields"
+)
+
+// A capabilities-only PATCH must not change configuration fields such as parameters,
+// even when the experiment is still in draft mode.
+func TestExperimentPatchCapabilitiesOnlyPreservesParameters(t *testing.T) {
+	experiment := &models.Experiment{
+		Name:   "Original",
+		Status: enum.ExperimentStatusDraft,
+		Parameters: fields.NullJSONB{
+			JSONB: fields.JSONB(`{"temperature":0.2}`),
+			Valid: true,
+		},
+	}
+
+	capabilities := api.ExperimentCapabilities{}
+	patch := api.ExperimentPatch{Capabilities: &capabilities}
+
+	require.NoError(t, patch.ValidateForStatus(experiment.Status))
+	require.NoError(t, patch.Patch(experiment))
+
+	require.True(t, experiment.Parameters.Valid, "parameters must survive a capabilities-only patch")
+	require.Equal(t, "Original", experiment.Name)
+	require.Equal(t, enum.ExperimentStatusDraft, experiment.Status)
+	require.NotNil(t, experiment.Capabilities)
+}
+
+// Validate normalizes the body so that the stored values match what was validated.
+func TestExperimentPatchNormalize(t *testing.T) {
+	name, slug, description := "  Spaced Name  ", "  spaced-slug  ", "  padded  "
+	capabilities := api.ExperimentCapabilities{{}}
+	patch := api.ExperimentPatch{
+		Name:         &name,
+		Slug:         &slug,
+		Description:  &description,
+		Capabilities: &capabilities,
+	}
+
+	require.NoError(t, patch.Validate())
+	require.Equal(t, "Spaced Name", *patch.Name)
+	require.Equal(t, "spaced-slug", *patch.Slug)
+	require.Equal(t, "padded", *patch.Description)
+	require.Empty(t, *patch.Capabilities)
+}
+
+// A whitespace-only name is empty after normalization and must still be rejected.
+func TestExperimentPatchNormalizeRejectsBlankName(t *testing.T) {
+	name := "   "
+	patch := api.ExperimentPatch{Name: &name}
+	errtest.RequireValidationFields(t, patch.Validate(), "name")
+}
+
+// Every read-only field sent on a non-draft experiment must be reported, not just the last.
+func TestExperimentPatchValidateForStatusReportsAllReadOnlyFields(t *testing.T) {
+	renderer := render.Go
+	patch := api.ExperimentPatch{
+		Renderer: &renderer,
+		Prompts:  []*api.Prompt{},
+	}
+	errtest.RequireValidationFields(t, patch.ValidateForStatus(enum.ExperimentStatusReady), "renderer", "prompts")
+}

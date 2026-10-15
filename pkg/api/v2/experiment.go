@@ -275,69 +275,6 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 	return out, nil
 }
 
-// Instead of creating a new experiment model, patch the existing experiment model with
-// the data from the request body unless it is zero valued then ignore it.
-//
-// TODO: move this to the database layer for better SQL performance.
-// It is currently here because that would require an update to tidal.
-func (e *Experiment) Patch(experiment *models.Experiment) (err error) {
-	if e.Name != "" {
-		experiment.Name = e.Name
-	}
-	if e.Slug != "" {
-		experiment.Slug = e.Slug
-	}
-	if e.Description != "" {
-		experiment.Description = nullString(e.Description)
-	}
-
-	// Handle other fields only if the status is still draft mode.
-	if experiment.Status == enum.ExperimentStatusDraft {
-		// Can only set the status to ready if it is currently in draft mode.
-		if e.Status != enum.ExperimentStatusUnknown {
-			experiment.Status = e.Status
-		}
-
-		// Set context type if the input modality is text.
-		if e.ContextType != "" {
-			experiment.ContextType = nullString(e.ContextType)
-		} else if !e.InputModality.IsZero() && !e.InputModality.IsText() {
-			experiment.ContextType = nullString("")
-		}
-		if len(e.InputTypes) > 0 {
-			experiment.InputTypes = nullStringArray(e.InputTypes)
-		}
-		if !e.InputModality.IsZero() {
-			experiment.InputModality = e.InputModality
-		}
-		if len(e.OutputTypes) > 0 {
-			experiment.OutputTypes = nullStringArray(e.OutputTypes)
-		}
-		if !e.OutputModality.IsZero() {
-			experiment.OutputModality = e.OutputModality
-		}
-		if !e.ModelID.IsZero() {
-			experiment.ModelID = nullULID(e.ModelID)
-		}
-		if e.Renderer != render.Unknown {
-			experiment.Renderer = e.Renderer
-		}
-		if len(e.Prompts) > 0 {
-			experiment.Prompts, _ = MarshalHorizon(e.Prompts, e.Renderer)
-		}
-
-		// Note: An empty parameters object clears parameters from the experiment which
-		// is inconsistent with the PATCH behavior of the other fields.
-		experiment.Parameters = nullJSON(e.Parameters)
-	}
-
-	if e.Capabilities != nil {
-		experiment.Capabilities = e.Capabilities.Model()
-	}
-
-	return nil
-}
-
 // Patch applies the PATCH body to the existing experiment model. Fields that are nil
 // in the body are left unchanged. Configuration fields are only changed while the
 // experiment is still in draft mode.
@@ -472,11 +409,12 @@ func (e *Experiment) Validate(method string) (err error) {
 	return err
 }
 
-// Validate checks only the fields present in the PATCH body.
+// Validate checks only the fields present in the PATCH body. It normalizes the body first.
 func (p *ExperimentPatch) Validate() (err error) {
 	if p == nil {
 		return nil
 	}
+	p.Normalize()
 
 	// Only fields that Patch applies are considered; Info, ModelName, and the
 	// schemas are not patched and therefore do not count as provided fields.
@@ -487,13 +425,13 @@ func (p *ExperimentPatch) Validate() (err error) {
 		err = errors.ValidationError(err, errors.MissingField("experiment"))
 	}
 
-	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
+	if p.Name != nil && *p.Name == "" {
 		err = errors.ValidationError(err, errors.MissingField("name"))
 	}
 	if p.Slug != nil {
-		if slug := strings.TrimSpace(*p.Slug); slug == "" {
+		if *p.Slug == "" {
 			err = errors.ValidationError(err, errors.MissingField("slug"))
-		} else if serr := slugify.Validate(slug); serr != nil {
+		} else if serr := slugify.Validate(*p.Slug); serr != nil {
 			err = errors.ValidationError(err, errors.IncorrectField("slug", serr.Error()))
 		}
 	}
@@ -521,48 +459,6 @@ func (p *ExperimentPatch) Validate() (err error) {
 	return err
 }
 
-// If the status is not draft mode and the method is PATCH, then additional validation
-// occurs for read only fields that are immutable.
-func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStatus) (err error) {
-	e.Normalize()
-	err = e.Validate(method)
-
-	if method == http.MethodPatch && status != enum.ExperimentStatusDraft {
-		if e.Status != enum.ExperimentStatusUnknown {
-			err = errors.ReadOnlyField("status")
-		}
-		if e.ContextType != "" {
-			err = errors.ReadOnlyField("context_type")
-		}
-		if len(e.InputTypes) > 0 {
-			err = errors.ReadOnlyField("input_types")
-		}
-		if !e.InputModality.IsZero() {
-			err = errors.ReadOnlyField("input_modality")
-		}
-		if len(e.OutputTypes) > 0 {
-			err = errors.ReadOnlyField("output_type")
-		}
-		if !e.OutputModality.IsZero() {
-			err = errors.ReadOnlyField("output_modality")
-		}
-		if e.Renderer != render.Unknown {
-			err = errors.ReadOnlyField("renderer")
-		}
-		if len(e.Prompts) > 0 {
-			err = errors.ReadOnlyField("prompts")
-		}
-		if !e.Parameters.IsZero() {
-			err = errors.ReadOnlyField("parameters")
-		}
-		if e.Capabilities != nil {
-			err = errors.ReadOnlyField("capabilities")
-		}
-	}
-
-	return err
-}
-
 // ValidateForStatus checks the PATCH body against the experiment's current status.
 // If the experiment is not in draft mode, fields that are immutable outside of draft
 // are rejected as read-only.
@@ -574,34 +470,34 @@ func (p *ExperimentPatch) ValidateForStatus(status enum.ExperimentStatus) (err e
 
 	if status != enum.ExperimentStatusDraft {
 		if p.Status != nil && *p.Status != enum.ExperimentStatusUnknown {
-			err = errors.ReadOnlyField("status")
+			err = errors.ValidationError(err, errors.ReadOnlyField("status"))
 		}
 		if p.ContextType != nil && *p.ContextType != "" {
-			err = errors.ReadOnlyField("context_type")
+			err = errors.ValidationError(err, errors.ReadOnlyField("context_type"))
 		}
 		if len(p.InputTypes) > 0 {
-			err = errors.ReadOnlyField("input_types")
+			err = errors.ValidationError(err, errors.ReadOnlyField("input_types"))
 		}
 		if p.InputModality != nil && !p.InputModality.IsZero() {
-			err = errors.ReadOnlyField("input_modality")
+			err = errors.ValidationError(err, errors.ReadOnlyField("input_modality"))
 		}
 		if len(p.OutputTypes) > 0 {
-			err = errors.ReadOnlyField("output_type")
+			err = errors.ValidationError(err, errors.ReadOnlyField("output_type"))
 		}
 		if p.OutputModality != nil && !p.OutputModality.IsZero() {
-			err = errors.ReadOnlyField("output_modality")
+			err = errors.ValidationError(err, errors.ReadOnlyField("output_modality"))
 		}
 		if p.Renderer != nil && *p.Renderer != render.Unknown {
-			err = errors.ReadOnlyField("renderer")
+			err = errors.ValidationError(err, errors.ReadOnlyField("renderer"))
 		}
 		if p.Prompts != nil {
-			err = errors.ReadOnlyField("prompts")
+			err = errors.ValidationError(err, errors.ReadOnlyField("prompts"))
 		}
 		if !p.Parameters.IsZero() {
-			err = errors.ReadOnlyField("parameters")
+			err = errors.ValidationError(err, errors.ReadOnlyField("parameters"))
 		}
 		if p.Capabilities != nil {
-			err = errors.ReadOnlyField("capabilities")
+			err = errors.ValidationError(err, errors.ReadOnlyField("capabilities"))
 		}
 	}
 
@@ -619,6 +515,32 @@ func (e *Experiment) Normalize() {
 
 	if e.Capabilities != nil {
 		*e.Capabilities = slices.DeleteFunc(*e.Capabilities, func(c *ExperimentCapability) bool {
+			return c.IsZero()
+		})
+	}
+}
+
+// Normalize trims the text fields and removes zero-valued capabilities. Validate calls it
+// first so that validation and patching operate on the same values.
+func (p *ExperimentPatch) Normalize() {
+	if p == nil {
+		return
+	}
+
+	if p.Name != nil {
+		name := strings.TrimSpace(*p.Name)
+		p.Name = &name
+	}
+	if p.Slug != nil {
+		slug := strings.TrimSpace(*p.Slug)
+		p.Slug = &slug
+	}
+	if p.Description != nil {
+		description := strings.TrimSpace(*p.Description)
+		p.Description = &description
+	}
+	if p.Capabilities != nil {
+		*p.Capabilities = slices.DeleteFunc(*p.Capabilities, func(c *ExperimentCapability) bool {
 			return c.IsZero()
 		})
 	}

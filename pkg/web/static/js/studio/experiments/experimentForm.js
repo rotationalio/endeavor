@@ -202,6 +202,36 @@ $(document).on("htmx:beforeRequest", function (evt) {
   xhr.send = () => send(body);
 });
 
+// The modality and model selects are required, and htmx validates required fields before a
+// PATCH is sent, so clearing one would block the request. htmx reads evt.detail.errors after
+// htmx:configRequest fires, so when one of these selects is empty this handler removes its
+// validation error and sends an explicit empty value. The server parses "" as no value,
+// which clears the field.
+const CLEARABLE_SELECTS = {
+  modalityForm: ["#input_modality", "#output_modality"],
+  modelForm: ["#model_id"],
+};
+
+document.body.addEventListener("htmx:configRequest", function (evt) {
+  const form = evt.detail.elt?.closest?.("#modalityForm, #modelForm");
+  if (!form) return;
+
+  (CLEARABLE_SELECTS[form.id] || []).forEach(function (selector) {
+    const select = form.querySelector(selector);
+    if (!select) return;
+
+    const empty = select.multiple ? select.selectedOptions.length === 0 : select.value === "";
+    if (!empty) return;
+
+    evt.detail.parameters.set(select.name, "");
+
+    const errors = evt.detail.errors || [];
+    for (let i = errors.length - 1; i >= 0; i--) {
+      if (errors[i].elt === select) errors.splice(i, 1);
+    }
+  });
+});
+
 // After the form is saved, update the saved indicator.
 $(document).on("experiment-updated", function (event) {
   const elt = $("#formSavedIndicator");

@@ -20,20 +20,11 @@
       let object = {}
       xhr.overrideMimeType('text/json')
 
-      // A multi-select with nothing selected sends no entries, so start it as an empty
-      // array when it has data-omit-empty so the server can clear the field. Values are
-      // pushed onto this array by the loop below.
-      elt.querySelectorAll('select[multiple][data-omit-empty]').forEach(function(select) {
-        object[select.name] = []
-      })
-
       for (const [key, value] of parameters.entries()) {
         const input = elt.querySelector(`[name="${key}"]`)
         
-        // Skip empty values for multi-selects with the data-omit-empty attribute. Single-value
-        // fields send their empty string so the server can clear them; an omitted key would be
-        // left unchanged on PATCH.
-        if (input && input.multiple && input.dataset.omitEmpty !== undefined && value === '') {
+        // Skip empty values for inputs with the data-omit-empty attribute.
+        if (input && input.dataset.omitEmpty !== undefined && value === '') {
           continue
         }
 

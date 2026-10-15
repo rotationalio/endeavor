@@ -848,7 +848,7 @@ func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Contex
 		id           any
 		err          error
 		capabilities api.ExperimentCapabilities
-		patcher      api.Experiment
+		patcher      api.ExperimentPatch
 		experiment   *models.Experiment
 	)
 
@@ -859,7 +859,8 @@ func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Contex
 	if err = c.BindJSON(&capabilities); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment capabilities")
 	}
-	patcher = api.Experiment{Capabilities: &capabilities}
+	// Only the capabilities are patched; all other fields are left unchanged.
+	patcher = api.ExperimentPatch{Capabilities: &capabilities}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
 		if experiment, err = tx.RetrieveExperiment(id); err != nil {
