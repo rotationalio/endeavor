@@ -5,16 +5,26 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 )
 
-// RunExperimentGeneratorForTest executes one experiment generation worker task with
-// st as the temporary Gyro store. It is available only to external package tests.
-func RunExperimentGeneratorForTest(ctx context.Context, st *store.Store, taskID int64, attempts int16, task ExperimentGeneration) error {
+// NewForTest constructs a runtime without registering background workers.
+func NewForTest(st *store.Store, options ...horizon.Option) (*Gyro, error) {
+	g := &Gyro{db: st}
+	var err error
+	g.horizon, err = horizon.New(&runnerFactory{gyro: g}, options...)
+	return g, err
+}
+
+func (g *Gyro) HorizonForTest() *horizon.Horizon { return g.horizon }
+
+// RunExperimentGeneratorForTest runs a worker against the test's shared runtime.
+func RunExperimentGeneratorForTest(ctx context.Context, g *Gyro, taskID int64, attempts int16, task ExperimentGeneration) error {
 	gyroMu.Lock()
 	previous := gyro
-	gyro = &Gyro{db: st}
+	gyro = g
 	gyroMu.Unlock()
 	defer func() {
 		gyroMu.Lock()

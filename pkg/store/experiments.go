@@ -917,6 +917,7 @@ const claimExperimentTestCaseGenerationSQL = `
 		WHERE experiment_id=:experiment_id
 		  AND test_case_version_id=:test_case_version_id
 		  AND (radish_id IS NULL OR radish_id=:claim_task_id)
+		  AND status NOT IN ('succeeded', 'failed')
 	`
 
 // ClaimExperimentTestCaseGeneration records taskID as the sole generation task

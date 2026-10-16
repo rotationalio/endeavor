@@ -81,6 +81,8 @@ func WriteTaskResultForTest(c *gin.Context, result *task.Output) *errors.HTTPErr
 }
 
 // SetReleaseExecutor replaces release execution for HTTP integration tests.
+// TODO(HorizonHandler): Remove this setter when tests use the mounted Horizon
+// handler and register mock providers on the shared Horizon instance.
 func SetReleaseExecutor(s *Server, executor ReleaseExecutor) {
 	s.releaseExecutor = executor
 }
