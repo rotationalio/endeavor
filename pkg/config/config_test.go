@@ -18,7 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/secure"
-	"go.rtnl.ai/horizon"
+
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/radish/backoff"
 	"go.rtnl.ai/x/rlog"
@@ -72,7 +72,6 @@ var testEnv = contest.Env{
 	"ENDEAVOR_SECURE_HSTS_SECONDS":                                   "63244800",
 	"ENDEAVOR_SECURE_HSTS_INCLUDE_SUBDOMAINS":                        "true",
 	"ENDEAVOR_SECURE_HSTS_PRELOAD":                                   "true",
-	"ENDEAVOR_HORIZON_RENDERER_CACHE_SIZE":                           "4",
 	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
 	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1s",
 	"ENDEAVOR_CATALOG_SYNC_CONTROLLER_INTERVAL":                      "10m",
@@ -171,10 +170,7 @@ var validConfig = config.Config{
 			Preload:           true,
 		},
 	},
-	Horizon: horizon.Config{
-		RendererCacheSize: 4,
-		MaxToolTurns:      8,
-	},
+
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",
 		Timeout: 150 * time.Second,

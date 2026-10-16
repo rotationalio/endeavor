@@ -70,7 +70,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/secure"
-	horizon "go.rtnl.ai/horizon/config"
+
 	"go.rtnl.ai/radish/backoff"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
@@ -118,15 +118,7 @@ func Unmarked() config.Config {
 				DefaultSrc: []string{"http:"},
 			},
 		},
-		Horizon: horizon.Config{
-			RendererCacheSize:          4,
-			ProviderCacheSize:          4,
-			AttachmentMaxDownloadBytes: 1 << 20,
-			AttachmentDownloadTimeout:  5 * time.Second,
-			FinalizeTimeout:            5 * time.Second,
-			ProviderRequestTimeout:     5 * time.Second,
-			HTTPClientTimeout:          10 * time.Second,
-		},
+
 		Compass: config.CompassConfig{
 			Base:    "http://localhost:8080",
 			Timeout: 10 * time.Second,

@@ -387,11 +387,7 @@ func (g *Gyro) persistGeneration(ctx context.Context, generation *models.Generat
 		}
 	}
 
-	// TODO: The next tagged Horizon replaces Output.Messages with Messages()
-	// backed by its actions log. Apply Endeavor's message filtering here then;
-	// the pinned version currently filters messages via Horizon configuration
-	// so we need to filter them here instead after that is removed.
-	if err = generation.Prompt.MarshalFrom(result.Messages); err != nil {
+	if err = generation.Prompt.MarshalFrom(result.Messages()); err != nil {
 		return nil, err
 	}
 
