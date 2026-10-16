@@ -33,6 +33,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
@@ -649,6 +650,22 @@ func addNoCacheHeaders() gin.HandlerFunc {
 	}
 }
 
+// registerHorizonRoutes registers the wildcard API routes and loads Compass task
+// routes from disk if the horizon loader is enabled.
+func (s *Server) registerHorizonRoutes() (err error) {
+	horizonAPI := s.router.Group("/api", s.authHandler)
+	{
+		horizonAPI.GET("/*horizonPath", s.dispatchHorizonRoute)
+		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)
+	}
+
+	if !s.conf.Tasks.EnableLoader {
+		return nil
+	}
+
+	return s.reloadHorizonLoaderRoutes()
+}
+
 // reloadHorizonLoaderRoutes rebuilds and atomically swaps the Horizon task route
 // dispatch map.
 func (s *Server) reloadHorizonLoaderRoutes() (err error) {
@@ -656,6 +673,15 @@ func (s *Server) reloadHorizonLoaderRoutes() (err error) {
 	// deployment registration/removal and startup reconciliation on the shared
 	// Horizon handler's router. Remove this hook once callers use that sync path.
 	return nil
+}
+
+// dispatchHorizonRoute dispatches wildcard task requests to the registered handler.
+func (s *Server) dispatchHorizonRoute(c *gin.Context) {
+	// Get the normalized path from the route.
+	c.Request.URL.Path = normalizeHorizonRoute(c.Param("horizonPath"))
+
+	// Use Horizon to handle the request.
+	gyro.HandleHTTP(c.Writer, c.Request)
 }
 
 // normalizeHorizonRoute normalizes Horizon task routes for dispatch map lookups.

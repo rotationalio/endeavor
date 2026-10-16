@@ -21,6 +21,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -31,6 +32,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/horizon/archive"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
@@ -726,9 +728,11 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 // DeployRelease marks a Release as live using the server clock.
 func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err     error
-		id      ulid.ULID
-		release *models.Release
+		err      error
+		id       ulid.ULID
+		release  *models.Release
+		horizon  *task.Task
+		endpoint string
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -739,11 +743,21 @@ func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	if horizon, err = release.Experiment.Horizon(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
+	}
+
+	if endpoint, err = release.Endpoint(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
+	}
+
 	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
 	release.RetiredOn = sql.NullTime{}
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
+
+	gyro.AddTask(endpoint, horizon)
 
 	if htmx.TriggerUpdateEvent(c, resource.Release) {
 		return nil
@@ -756,9 +770,10 @@ func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *error
 // RetireRelease marks a Release as retired using the server clock.
 func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err     error
-		id      ulid.ULID
-		release *models.Release
+		err      error
+		id       ulid.ULID
+		release  *models.Release
+		endpoint string
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -769,10 +784,16 @@ func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	if endpoint, err = release.Endpoint(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not retire release")
+	}
+
 	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
+
+	gyro.RemoveTask(endpoint)
 
 	if htmx.TriggerUpdateEvent(c, resource.Release) {
 		return nil
@@ -785,17 +806,32 @@ func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *error
 // DeleteRelease deletes a Release by ID.
 func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err error
-		id  ulid.ULID
+		err      error
+		id       ulid.ULID
+		release  *models.Release
+		endpoint string
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
+	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return api.Error(http.StatusNotFound, err, "release not found")
+		}
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if endpoint, err = release.Endpoint(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not delete release")
+	}
+
 	if err = s.store.DeleteRelease(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
+
+	gyro.RemoveTask(endpoint)
 
 	if htmx.TriggerDeleteEvent(c, resource.Release) {
 		return nil
