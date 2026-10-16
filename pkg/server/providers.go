@@ -28,6 +28,7 @@ import (
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -239,10 +240,10 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if verr := in.Validate(c.Request.Method); verr != nil {
-		if errList, ok := verr.(errors.ValidationErrors); ok {
+		if errList, ok := verr.(validation.Errors); ok {
 			err = errors.ValidationError(err, errList...)
 		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("provider", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("provider", verr.Error()))
 		}
 	}
 	if err != nil {

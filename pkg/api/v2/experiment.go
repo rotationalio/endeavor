@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 type Experiment struct {
@@ -323,53 +324,53 @@ func (e *Experiment) Validate(method string) (err error) {
 	// Name is required on PUT requests but not on PATCH or POST requests.
 	// On a POST request if there is no name, then a name will be generated.
 	if e.Name == "" && method == http.MethodPut {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 
 	// Validate the slug if provided, otherwise it will be auto-generated
 	if e.Slug != "" {
 		if verr := slugify.Validate(e.Slug); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
 		}
 	}
 
 	// The only status that can be set is "ready" - indicating that the experiment is
 	// ready to be run. All other statuses are read-only.
 	if e.Status != enum.ExperimentStatusUnknown && e.Status != enum.ExperimentStatusReady {
-		err = errors.ValidationError(err, errors.IncorrectField("status", "users may only set the status to 'ready'"))
+		err = validation.Error(err, validation.Incorrect("status", "users may only set the status to 'ready'"))
 	}
 
 	// Handle required fields on PUT requests only.
 	if method == http.MethodPut {
 		if e.InputModality.IsZero() {
-			err = errors.ValidationError(err, errors.MissingField("input_modality"))
+			err = validation.Error(err, validation.Missing("input_modality"))
 		}
 		if e.InputModality.IsText() {
 			if e.ContextType == "" {
-				err = errors.ValidationError(err, errors.MissingField("context_type"))
+				err = validation.Error(err, validation.Missing("context_type"))
 			}
 
 			if len(e.InputTypes) == 0 {
-				err = errors.ValidationError(err, errors.MissingField("input_types"))
+				err = validation.Error(err, validation.Missing("input_types"))
 			}
 		}
 		if len(e.OutputTypes) == 0 {
-			err = errors.ValidationError(err, errors.MissingField("output_types"))
+			err = validation.Error(err, validation.Missing("output_types"))
 		}
 		if e.OutputModality.IsZero() {
-			err = errors.ValidationError(err, errors.MissingField("output_modality"))
+			err = validation.Error(err, validation.Missing("output_modality"))
 		}
 		if e.Renderer == render.Unknown {
-			err = errors.ValidationError(err, errors.MissingField("renderer"))
+			err = validation.Error(err, validation.Missing("renderer"))
 		}
 		if len(e.Prompts) == 0 {
-			err = errors.ValidationError(err, errors.MissingField("prompts"))
+			err = validation.Error(err, validation.Missing("prompts"))
 		}
 	}
 
 	// Usage should be a read-only field.
 	if e.Usage != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
 	// All capabilities must be valid.
 	if e.Capabilities != nil {
@@ -389,34 +390,34 @@ func (e *Experiment) ValidateForStatus(method string, status enum.ExperimentStat
 
 	if method == http.MethodPatch && status != enum.ExperimentStatusDraft {
 		if e.Status != enum.ExperimentStatusUnknown {
-			err = errors.ReadOnlyField("status")
+			err = validation.ReadOnly("status")
 		}
 		if e.ContextType != "" {
-			err = errors.ReadOnlyField("context_type")
+			err = validation.ReadOnly("context_type")
 		}
 		if len(e.InputTypes) > 0 {
-			err = errors.ReadOnlyField("input_types")
+			err = validation.ReadOnly("input_types")
 		}
 		if !e.InputModality.IsZero() {
-			err = errors.ReadOnlyField("input_modality")
+			err = validation.ReadOnly("input_modality")
 		}
 		if len(e.OutputTypes) > 0 {
-			err = errors.ReadOnlyField("output_type")
+			err = validation.ReadOnly("output_type")
 		}
 		if !e.OutputModality.IsZero() {
-			err = errors.ReadOnlyField("output_modality")
+			err = validation.ReadOnly("output_modality")
 		}
 		if e.Renderer != render.Unknown {
-			err = errors.ReadOnlyField("renderer")
+			err = validation.ReadOnly("renderer")
 		}
 		if len(e.Prompts) > 0 {
-			err = errors.ReadOnlyField("prompts")
+			err = validation.ReadOnly("prompts")
 		}
 		if !e.Parameters.IsZero() {
-			err = errors.ReadOnlyField("parameters")
+			err = validation.ReadOnly("parameters")
 		}
 		if e.Capabilities != nil {
-			err = errors.ReadOnlyField("capabilities")
+			err = validation.ReadOnly("capabilities")
 		}
 	}
 
@@ -443,13 +444,13 @@ func (e *Experiment) Normalize() {
 // Experiment Capability
 //============================================================================
 
-func (e *ExperimentCapability) Validate(index int, method string) (err *errors.FieldError) {
+func (e *ExperimentCapability) Validate(index int, method string) (err *validation.FieldError) {
 	if e.Type != resource.IntegrationPrompt && e.Type != resource.IntegrationResource && e.Type != resource.IntegrationTool {
-		return errors.IncorrectField("type", "invalid capability type").SubfieldArray("capabilities", index)
+		return validation.Incorrect("type", "invalid capability type").SubfieldArray("capabilities", index)
 	}
 
 	if e.ID.IsZero() {
-		return errors.MissingField("id").SubfieldArray("capabilities", index)
+		return validation.Missing("id").SubfieldArray("capabilities", index)
 	}
 
 	return nil

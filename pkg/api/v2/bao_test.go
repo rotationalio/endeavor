@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // =============================================================================
@@ -21,14 +21,14 @@ func TestBAOValidate(t *testing.T) {
 			DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Objectives: "Test objectives",
 		}
-		errtest.RequireValidationFields(t, b.Validate(http.MethodPost), "id", "created", "modified")
+		validation.RequireValidationFields(t, b.Validate(http.MethodPost), "id", "created", "modified")
 	})
 	t.Run("create requires objectives", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(http.MethodPost), "objectives")
+		validation.RequireValidationFields(t, (&api.BAO{}).Validate(http.MethodPost), "objectives")
 	})
 
 	t.Run("update requires objectives", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.BAO{}).Validate(http.MethodPut), "objectives")
+		validation.RequireValidationFields(t, (&api.BAO{}).Validate(http.MethodPut), "objectives")
 	})
 }
 

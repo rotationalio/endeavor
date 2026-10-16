@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Business Aligned Objectives (BAOs) are used to align the agent with non-technical
@@ -97,7 +97,7 @@ func (b *BAO) Validate(method string) (err error) {
 	err = b.DTO.Validate(method)
 
 	if b.Objectives == "" {
-		err = errors.ValidationError(err, errors.MissingField("objectives"))
+		err = validation.Error(err, validation.Missing("objectives"))
 	}
 
 	return err

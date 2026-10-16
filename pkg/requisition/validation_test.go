@@ -4,10 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/requisition"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // TestTestCaseRequisitionValidate verifies export filter validation rules.
@@ -52,31 +52,31 @@ func TestTestCaseRequisitionValidate(t *testing.T) {
 	})
 
 	t.Run("no filter", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&requisition.TestCaseRequisition{}).Validate(),
+		validation.RequireValidationFields(t, (&requisition.TestCaseRequisition{}).Validate(),
 			"agent, task, experiment, or testcases")
 	})
 
 	t.Run("multiple filters", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&requisition.TestCaseRequisition{
+		validation.RequireValidationFields(t, (&requisition.TestCaseRequisition{
 			Task:  "fixture-task",
 			Agent: "fixture-agent",
 		}).Validate(), "agent, task, experiment, or testcases")
 	})
 
 	t.Run("invalid agent", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&requisition.TestCaseRequisition{
+		validation.RequireValidationFields(t, (&requisition.TestCaseRequisition{
 			Agent: "not a valid slug!!!",
 		}).Validate(), "agent")
 	})
 
 	t.Run("invalid task", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&requisition.TestCaseRequisition{
+		validation.RequireValidationFields(t, (&requisition.TestCaseRequisition{
 			Task: "not a valid slug!!!",
 		}).Validate(), "task")
 	})
 
 	t.Run("invalid experiment", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&requisition.TestCaseRequisition{
+		validation.RequireValidationFields(t, (&requisition.TestCaseRequisition{
 			Experiment: "not a valid slug!!!",
 		}).Validate(), "experiment")
 	})

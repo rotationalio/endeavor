@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -25,11 +25,11 @@ func TestSchemaValidate(t *testing.T) {
 			MimeType: "application/schema+json",
 			Version:  "v1",
 		}
-		errtest.RequireValidationFields(t, s.Validate(http.MethodPost), "id", "created", "modified")
+		validation.RequireValidationFields(t, s.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
 		err := (&api.Schema{}).Validate(http.MethodPost)
-		errtest.RequireValidationFields(t, err, "name", "mime_type", "version")
+		validation.RequireValidationFields(t, err, "name", "mime_type", "version")
 	})
 }

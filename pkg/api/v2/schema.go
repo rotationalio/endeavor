@@ -6,11 +6,11 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -136,17 +136,17 @@ func (s *Schema) Validate(method string) (err error) {
 	err = s.DTO.Validate(method)
 
 	if s.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if s.MimeType == "" {
-		err = errors.ValidationError(err, errors.MissingField("mime_type"))
+		err = validation.Error(err, validation.Missing("mime_type"))
 	}
 	if s.Version == "" {
-		err = errors.ValidationError(err, errors.MissingField("version"))
+		err = validation.Error(err, validation.Missing("version"))
 	}
 	if s.Slug != "" {
 		if verr := slugify.Validate(s.Slug); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
 		}
 	}
 

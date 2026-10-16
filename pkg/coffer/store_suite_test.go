@@ -4,13 +4,19 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/coffer"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/postgres"
 	"go.rtnl.ai/endeavor/pkg/store/sqlite"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/dsn"
 )
 
@@ -65,6 +71,66 @@ func (s *cofferSuite) SetupTest() {
 // TestSecretHoldConforms runs hold conformance against the suite store.
 func (s *cofferSuite) TestSecretHoldConforms() {
 	runSecretHoldConformsIntegration(s.T(), s.Store)
+}
+
+// TestCredentialsHorizonCompatibility verifies encrypted legacy secrets and new
+// Horizon credentials remain readable through both Coffer storage APIs.
+func (s *cofferSuite) TestCredentialsHorizonCompatibility() {
+	t := s.T()
+	ctx := s.Context()
+	coffer.ResetDefaultPurser()
+	t.Cleanup(coffer.ResetDefaultPurser)
+	require.NoError(t, coffer.Init(ctx, s.Store, defaultTestConfig()))
+
+	// Store the old JSON representation without using the new credential encoder.
+	purser, ok := coffer.Default()
+	require.True(t, ok)
+	legacy, err := purser.Store(ctx, coffer.ProviderCredentialsNamespace,
+		[]byte(`{"type":"api_key","api_key":"legacy-key","expiry":"0001-01-01T00:00:00Z"}`))
+	require.NoError(t, err)
+	legacyID, err := ulid.Parse(legacy.ID)
+	require.NoError(t, err)
+	loaded, err := credentials.Load(ctx, coffer.ProviderCredentialsNamespace, legacyID)
+	require.NoError(t, err)
+	client, err := horizon.NewProvider(provider.Config{
+		ID:           ulid.Make(),
+		APIType:      provider.APITypeMock,
+		ProviderType: provider.ProviderTypeMock,
+		Credentials:  loaded,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, client)
+	key, err := loaded.APIKey()
+	require.NoError(t, err)
+	require.Equal(t, "legacy-key", key)
+
+	// Horizon-created values must work with both ordinary and transactional writes.
+	storedID, err := credentials.Store(ctx, coffer.ProviderCredentialsNamespace, auth.NewAPIKey("stored-key"))
+	require.NoError(t, err)
+	var transactionID ulid.ULID
+	err = s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
+		secrets, err := credentials.NewTransaction(tx.Tx)
+		if err != nil {
+			return err
+		}
+		for _, id := range []ulid.ULID{legacyID, storedID} {
+			loaded, err := secrets.Load(ctx, coffer.ProviderCredentialsNamespace, id)
+			if err != nil {
+				return err
+			}
+			if err := loaded.Validate(); err != nil {
+				return err
+			}
+		}
+		transactionID, err = secrets.Store(ctx, coffer.ProviderCredentialsNamespace, auth.NewAPIKey("transaction-key"))
+		return err
+	})
+	require.NoError(t, err)
+	loaded, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, transactionID)
+	require.NoError(t, err)
+	key, err = loaded.APIKey()
+	require.NoError(t, err)
+	require.Equal(t, "transaction-key", key)
 }
 
 // TestRetireEndToEnd runs dry-run and live retire against the suite store.

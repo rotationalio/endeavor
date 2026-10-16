@@ -3,10 +3,10 @@ package api
 import (
 	"math"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // GenerationFeedback is the v2 payload for generation-scoped feedback.
@@ -23,11 +23,11 @@ type ScoreValidator float64
 func (s ScoreValidator) Validate(metric *models.Metric) error {
 	value := float64(s)
 	if math.IsNaN(value) || math.IsInf(value, 0) {
-		return errors.ValidationError(nil, errors.IncorrectField("scores", "contains a non-finite score"))
+		return validation.Error(nil, validation.Incorrect("scores", "contains a non-finite score"))
 	}
 
 	if metric == nil {
-		return errors.ValidationError(nil, errors.IncorrectField("scores", "metric has an unknown scoring method"))
+		return validation.Error(nil, validation.Incorrect("scores", "metric has an unknown scoring method"))
 	}
 
 	switch metric.Scoring {
@@ -53,23 +53,23 @@ func (s ScoreValidator) Validate(metric *models.Metric) error {
 				}
 			}
 		}
-		return errors.ValidationError(nil, errors.IncorrectField("scores", "value is not valid for metric scoring"))
+		return validation.Error(nil, validation.Incorrect("scores", "value is not valid for metric scoring"))
 	case scoring.Numeric:
 		if metric.MinScore != 0 && value < metric.MinScore {
-			return errors.ValidationError(nil, errors.IncorrectField("scores", "value is below the metric minimum"))
+			return validation.Error(nil, validation.Incorrect("scores", "value is below the metric minimum"))
 		}
 		if metric.MaxScore != 0 && value > metric.MaxScore {
-			return errors.ValidationError(nil, errors.IncorrectField("scores", "value is above the metric maximum"))
+			return validation.Error(nil, validation.Incorrect("scores", "value is above the metric maximum"))
 		}
 		if metric.Step > 0 {
 			origin := metric.MinScore
 			if math.Abs((value-origin)/metric.Step-math.Round((value-origin)/metric.Step)) > 1e-9 {
-				return errors.ValidationError(nil, errors.IncorrectField("scores", "value does not match the metric step"))
+				return validation.Error(nil, validation.Incorrect("scores", "value does not match the metric step"))
 			}
 		}
 		return nil
 	default:
-		return errors.ValidationError(nil, errors.IncorrectField("scores", "metric has an unknown scoring method"))
+		return validation.Error(nil, validation.Incorrect("scores", "metric has an unknown scoring method"))
 	}
 }
 
@@ -77,13 +77,13 @@ func (s ScoreValidator) Validate(metric *models.Metric) error {
 // validated by ScoreValidator after loading the task metrics.
 func (in *GenerationFeedback) Validate() (err error) {
 	if in == nil || len(in.Scores) == 0 {
-		return errors.ValidationError(nil, errors.MissingField("scores"))
+		return validation.Error(nil, validation.Missing("scores"))
 	}
 
 	hasValue := false
 	for metricID, value := range in.Scores {
 		if _, parseErr := ulid.Parse(metricID); parseErr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("scores", "contains an invalid metric ID"))
+			err = validation.Error(err, validation.Incorrect("scores", "contains an invalid metric ID"))
 			continue
 		}
 		if value == nil {
@@ -92,7 +92,7 @@ func (in *GenerationFeedback) Validate() (err error) {
 		hasValue = true
 	}
 	if !hasValue {
-		err = errors.ValidationError(err, errors.MissingField("scores"))
+		err = validation.Error(err, validation.Missing("scores"))
 	}
 	return err
 }
@@ -110,12 +110,12 @@ func (in *GenerationFeedback) ModelScores() (map[ulid.ULID]float64, error) {
 		}
 		id, err := ulid.Parse(metricID)
 		if err != nil {
-			return nil, errors.ValidationError(nil, errors.IncorrectField("scores", "contains an invalid metric ID"))
+			return nil, validation.Error(nil, validation.Incorrect("scores", "contains an invalid metric ID"))
 		}
 		out[id] = float64(*value)
 	}
 	if len(out) == 0 {
-		return nil, errors.ValidationError(nil, errors.MissingField("scores"))
+		return nil, validation.Error(nil, validation.Missing("scores"))
 	}
 	return out, nil
 }

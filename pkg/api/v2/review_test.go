@@ -5,10 +5,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 func TestNewReview(t *testing.T) {
@@ -46,12 +46,12 @@ func TestNewReviewZeroProgress(t *testing.T) {
 func TestInviteReviewersValidate(t *testing.T) {
 	t.Run("missing experiment", func(t *testing.T) {
 		err := (&api.InviteReviewers{Reviewers: []ulid.ULID{ulid.Make()}}).Validate()
-		errtest.RequireValidationFields(t, err, "experiment_id")
+		validation.RequireValidationFields(t, err, "experiment_id")
 	})
 
 	t.Run("empty reviewers", func(t *testing.T) {
 		err := (&api.InviteReviewers{ExperimentID: ulid.Make()}).Validate()
-		errtest.RequireValidationFields(t, err, "reviewers")
+		validation.RequireValidationFields(t, err, "reviewers")
 	})
 
 	t.Run("invalid reviewer", func(t *testing.T) {
@@ -59,7 +59,7 @@ func TestInviteReviewersValidate(t *testing.T) {
 			ExperimentID: ulid.Make(),
 			Reviewers:    []ulid.ULID{{}},
 		}).Validate()
-		errtest.RequireValidationFields(t, err, "reviewers")
+		validation.RequireValidationFields(t, err, "reviewers")
 	})
 
 	t.Run("valid", func(t *testing.T) {

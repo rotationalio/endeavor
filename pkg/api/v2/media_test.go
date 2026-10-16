@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 var testBaseURL = &url.URL{Scheme: "https", Host: "endeavor.example.com"}
@@ -35,12 +35,12 @@ func TestMediaValidate(t *testing.T) {
 			ContentType: "application/octet-stream",
 			File:        &multipart.FileHeader{Filename: "test.bin"},
 		}
-		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "id", "created", "modified")
+		validation.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "id", "created", "modified")
 	})
 
 	t.Run("create requires file", func(t *testing.T) {
 		media := &api.Media{ContentType: "application/octet-stream", Name: "test.bin"}
-		errtest.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "file")
+		validation.RequireValidationFields(t, media.Validate(http.MethodPost, ulid.Null), "file")
 	})
 
 	t.Run("create accepts filename from upload", func(t *testing.T) {
@@ -60,7 +60,7 @@ func TestMediaValidate(t *testing.T) {
 					Description: "Test Description",
 					ContentType: "application/octet-stream",
 				}
-				errtest.RequireValidationFields(t, media.Validate(method, id), "name")
+				validation.RequireValidationFields(t, media.Validate(method, id), "name")
 			})
 		}
 	})
@@ -88,7 +88,7 @@ func TestMediaValidate(t *testing.T) {
 					ContentType: "application/octet-stream",
 					File:        &multipart.FileHeader{Filename: "test.bin"},
 				}
-				errtest.RequireValidationFields(t, media.Validate(method, id), "file")
+				validation.RequireValidationFields(t, media.Validate(method, id), "file")
 			})
 		}
 	})

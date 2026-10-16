@@ -16,6 +16,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // JSON-only APIv2 user routes and handlers.
@@ -68,7 +69,7 @@ func (s *Server) SyncUpdateOrCreateUser(ctx context.Context, c *gin.Context) (he
 	}
 
 	if in.ID.IsZero() {
-		return api.Error(http.StatusBadRequest, errors.MissingField("id"), "missing required field: id")
+		return api.Error(http.StatusBadRequest, validation.Missing("id"), "missing required field: id")
 	}
 
 	if user, err = in.Model(); err != nil {
