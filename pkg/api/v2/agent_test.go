@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -26,11 +26,11 @@ func TestAgentValidate(t *testing.T) {
 			Name:        "Test Agent",
 			Description: "Test Description",
 		}
-		errtest.RequireValidationFields(t, a.Validate(http.MethodPost), "id", "created", "modified")
+		validation.RequireValidationFields(t, a.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("Create requires a name and description", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.Agent{}).Validate(http.MethodPost), "name", "description")
+		validation.RequireValidationFields(t, (&api.Agent{}).Validate(http.MethodPost), "name", "description")
 	})
 
 	t.Run("Create requires a valid slug", func(t *testing.T) {
@@ -39,7 +39,7 @@ func TestAgentValidate(t *testing.T) {
 			Description: "Test Description",
 			Slug:        "invalid/slug",
 		}).Validate(http.MethodPost)
-		errtest.RequireValidationFields(t, err, "slug")
+		validation.RequireValidationFields(t, err, "slug")
 	})
 
 	t.Run("No read only fields on create", func(t *testing.T) {
@@ -54,7 +54,7 @@ func TestAgentValidate(t *testing.T) {
 				TokenCount:        &num,
 			},
 		}
-		errtest.RequireValidationFields(t, a.Validate(http.MethodPost), "usage", "info")
+		validation.RequireValidationFields(t, a.Validate(http.MethodPost), "usage", "info")
 	})
 
 	t.Run("Update rejects read only fields", func(t *testing.T) {
@@ -69,7 +69,7 @@ func TestAgentValidate(t *testing.T) {
 				TokenCount:        &num,
 			},
 		}
-		errtest.RequireValidationFields(t, a.Validate(http.MethodPut), "usage", "info")
+		validation.RequireValidationFields(t, a.Validate(http.MethodPut), "usage", "info")
 	})
 }
 

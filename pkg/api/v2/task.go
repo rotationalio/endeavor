@@ -6,10 +6,10 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //============================================================================
@@ -142,55 +142,55 @@ func (t *Task) Validate(method string) (err error) {
 
 	// Name and Description are required.
 	if t.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if t.Description == "" {
-		err = errors.ValidationError(err, errors.MissingField("description"))
+		err = validation.Error(err, validation.Missing("description"))
 	}
 
 	// Validate the slug if provided, otherwise it will be auto-generated
 	if t.Slug != "" {
 		if verr := slugify.Validate(t.Slug); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
 		}
 	}
 
 	// The agent and status should be read-only fields.
 	if t.Agent != "" {
-		err = errors.ValidationError(err, errors.ReadOnlyField("agent"))
+		err = validation.Error(err, validation.ReadOnly("agent"))
 	}
 	if t.Status != enum.TaskStateUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+		err = validation.Error(err, validation.ReadOnly("status"))
 	}
 
 	// Validate the BAO if provided
 	if t.BAO != nil {
 		if verr := t.BAO.Validate(method); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("bao", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("bao", verr.Error()))
 		}
 	}
 
 	// Counts should be a read-only field.
 	if t.Counts != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("counts"))
+		err = validation.Error(err, validation.ReadOnly("counts"))
 	}
 
 	// Metrics can be provided on create but not on update.
 	if method == http.MethodPost {
 		for i, m := range t.Metrics {
 			if verr := m.Validate(method); verr != nil {
-				err = errors.ValidationError(err, errors.IncorrectFieldAtIndex("metrics", i, verr.Error()))
+				err = validation.Error(err, validation.Incorrect("metrics", verr.Error()).Index(i))
 			}
 		}
 	} else {
 		if len(t.Metrics) > 0 {
-			err = errors.ValidationError(err, errors.ReadOnlyField("metrics"))
+			err = validation.Error(err, validation.ReadOnly("metrics"))
 		}
 	}
 
 	// Usage should be a read-only field.
 	if t.Usage != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
 
 	return err

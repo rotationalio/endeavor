@@ -37,6 +37,7 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/semver"
+	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -703,7 +704,7 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	if !form.HasChanges() {
-		return api.Error(http.StatusUnprocessableEntity, errors.MissingField("deployed_on, retired_on, or provider_id"), "release patch must include at least one mutable field")
+		return api.Error(http.StatusUnprocessableEntity, validation.Missing("deployed_on, retired_on, or provider_id"), "release patch must include at least one mutable field")
 	}
 
 	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {

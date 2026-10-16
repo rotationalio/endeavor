@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Unit tests for APIv2 user types.
@@ -25,7 +25,7 @@ import (
 func TestUserValidate(t *testing.T) {
 	t.Run("requires id and core fields", func(t *testing.T) {
 		for _, method := range []string{http.MethodPost, http.MethodPut} {
-			errtest.RequireValidationFields(t, (&api.User{}).Validate(method), "id", "name", "email")
+			validation.RequireValidationFields(t, (&api.User{}).Validate(method), "id", "name", "email")
 		}
 	})
 
@@ -36,7 +36,7 @@ func TestUserValidate(t *testing.T) {
 			Email: "john.doe@example.com",
 		}
 		for _, method := range []string{http.MethodPost, http.MethodPut} {
-			errtest.RequireValidationFields(t, u.Validate(method), "created", "modified")
+			validation.RequireValidationFields(t, u.Validate(method), "created", "modified")
 		}
 	})
 

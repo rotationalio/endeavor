@@ -9,7 +9,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/provider"
@@ -17,6 +16,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -115,19 +115,19 @@ func (p *Provider) Validate(method string) (err error) {
 	err = p.DTO.Validate(method)
 
 	if p.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.Endpoint == "" {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 	if p.CatalogURL == "" {
-		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+		err = validation.Error(err, validation.Missing("catalog_url"))
 	}
 	if p.Usage != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
 	if p.Status != provider.StatusUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+		err = validation.Error(err, validation.ReadOnly("status"))
 	}
 	return err
 }
@@ -193,25 +193,25 @@ func (p *ProviderPatch) Validate() (err error) {
 	if p.Name == nil && p.Slug == nil && p.Link == nil && p.Description == nil &&
 		p.ProviderType == nil && p.Endpoint == nil && p.APIType == nil &&
 		p.CatalogURL == nil && p.Extra.IsZero() && p.IsDefault == nil {
-		err = errors.ValidationError(err, errors.MissingField("provider"))
+		err = validation.Error(err, validation.Missing("provider"))
 	}
 
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.Endpoint != nil && strings.TrimSpace(*p.Endpoint) == "" {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 	if p.CatalogURL != nil && strings.TrimSpace(*p.CatalogURL) == "" {
-		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+		err = validation.Error(err, validation.Missing("catalog_url"))
 	}
 	if p.Slug != nil {
 		if serr := slugify.Validate(strings.TrimSpace(*p.Slug)); serr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", serr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", serr.Error()))
 		}
 	}
 	if p.IsDefault != nil && !*p.IsDefault {
-		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+		err = validation.Error(err, validation.Incorrect("is_default", "must be true when specified"))
 	}
 
 	return err
@@ -291,20 +291,20 @@ func (p *ProviderCreateForm) Normalize() {
 func (p *ProviderCreateForm) Validate(method string) (err error) {
 	// NOTE: the provider create form is only allowed on POST requests.
 	if method != http.MethodPost {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider"))
+		return validation.Error(err, validation.ReadOnly("provider"))
 	}
 
 	if p == nil {
-		return errors.ValidationError(err, errors.MissingField("provider"))
+		return validation.Error(err, validation.Missing("provider"))
 	}
 
 	p.Normalize()
 	err = p.Provider.Validate(method)
 
 	if p.Credential == nil {
-		err = errors.ValidationError(err, errors.MissingField("credential"))
+		err = validation.Error(err, validation.Missing("credential"))
 	} else {
-		err = errors.SubfieldValidationError(err, p.Credential.Validate(method), "credential")
+		err = validation.SubfieldError(err, p.Credential.Validate(method), "credential")
 	}
 
 	return err
@@ -410,34 +410,34 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
 	// NOTE: the provider credential create form is only allowed on POST requests.
 	if method != http.MethodPost {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+		return validation.Error(err, validation.ReadOnly("provider_credential"))
 	}
 
 	p.Normalize()
 
 	if p.AuthType != auth.TypeUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("auth_type"))
+		err = validation.Error(err, validation.ReadOnly("auth_type"))
 	}
 	if !p.LastUsed.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("last_used"))
+		err = validation.Error(err, validation.ReadOnly("last_used"))
 	}
 	if !p.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
+		err = validation.Error(err, validation.ReadOnly("created"))
 	}
 	if !p.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+		err = validation.Error(err, validation.ReadOnly("modified"))
 	}
 	if p.Status != provider.StatusUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+		err = validation.Error(err, validation.ReadOnly("status"))
 	}
 	if p.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 
 	if p.Credentials == nil {
-		err = errors.ValidationError(err, errors.MissingField("credentials"))
+		err = validation.Error(err, validation.Missing("credentials"))
 	} else {
-		err = errors.SubfieldValidationError(err, p.Credentials.ValidateFor("credentials"), "credentials")
+		err = validation.SubfieldError(err, p.Credentials.ValidateFor("credentials"), "credentials")
 	}
 
 	return err
@@ -478,14 +478,14 @@ func (p *ProviderCredentialUpdate) Apply(credential *models.ProviderCredential) 
 // Validate checks provider credential PUT payload constraints.
 func (p *ProviderCredentialUpdate) Validate(method string) (err error) {
 	if method != http.MethodPut {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+		return validation.Error(err, validation.ReadOnly("provider_credential"))
 	}
 
 	p.Normalize()
 	if p.Name == "" && !p.IsDefault {
-		err = errors.ValidationError(err,
-			errors.MissingField("name"),
-			errors.MissingField("is_default"),
+		err = validation.Error(err,
+			validation.Missing("name"),
+			validation.Missing("is_default"),
 		)
 	}
 	return err
@@ -520,18 +520,18 @@ func (p *ProviderCredentialPatch) Merge(credential *models.ProviderCredential) {
 // Validate checks only the fields present in the PATCH body.
 func (p *ProviderCredentialPatch) Validate(method string) (err error) {
 	if method != http.MethodPatch {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+		return validation.Error(err, validation.ReadOnly("provider_credential"))
 	}
 
 	if p == nil || (p.Name == nil && p.IsDefault == nil) {
-		return errors.ValidationError(err, errors.MissingField("provider_credential"))
+		return validation.Error(err, validation.Missing("provider_credential"))
 	}
 
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.IsDefault != nil && !*p.IsDefault {
-		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+		err = validation.Error(err, validation.Incorrect("is_default", "must be true when specified"))
 	}
 
 	return err

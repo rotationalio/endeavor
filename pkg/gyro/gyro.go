@@ -50,16 +50,18 @@ var (
 // Package Functions
 //============================================================================
 
-// Init the gyro singleton with a store to handle database operations. If the gyro
-// package is already initialized, it will be cleared and the new store will be used.
-func Init(db *store.Store) error {
+// Init the gyro singleton. If initialization fails, the existing singleton is
+// left unchanged.
+func Init(db *store.Store) (err error) {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
-	// Clear the original singleton to ensure the garbage collector can reclaim the memory.
-	gyro = nil
 	capabilities, _ := mcp.GetCapabilitiesFactory()
-	gyro = &Gyro{db: db, capabilities: capabilities}
+	g := &Gyro{db: db, capabilities: capabilities}
+	if g.horizon, err = horizon.New(&runnerFactory{gyro: g}); err != nil {
+		return err
+	}
+	gyro = g
 
 	// Register the gyro task workers (note this will happen the first call using sync.Once)
 	registerWorkers()
@@ -80,6 +82,18 @@ func Shutdown() {
 // Close is a backward-compatible alias for Shutdown.
 func Close() {
 	Shutdown()
+}
+
+// Horizon returns the initialized singleton's shared Horizon for embedded execution
+// and HTTP handling.
+func Horizon() (*horizon.Horizon, error) {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+
+	if gyro == nil {
+		return nil, errors.ErrGyroNotInitialized
+	}
+	return gyro.horizon, nil
 }
 
 // Execute runs a Horizon task with the initialized Gyro singleton. Its runner
@@ -127,11 +141,10 @@ func GenerationTitle(ctx context.Context) string {
 // Gyro
 //============================================================================
 
-// The Gyro type implements the Horizon Runner interface and encapsulates the database
-// handling functionality. It can be tested directory or used through the gyro package
-// level variables if initialized correctly.
+// Gyro owns the shared Horizon and Endeavor's execution dependencies.
 type Gyro struct {
 	db           *store.Store
+	horizon      *horizon.Horizon
 	capabilities mcp.CapabilitiesFactory
 }
 
@@ -267,6 +280,20 @@ func (g *Gyro) ExecuteRelease(ctx context.Context, input *task.Input, release *m
 	}
 
 	return horizon.Run(ctx, input, t, runner)
+}
+
+//============================================================================
+// Gyro Runner Factory
+//============================================================================
+
+type runnerFactory struct {
+	gyro *Gyro
+}
+
+var _ horizon.RunnerFactory = (*runnerFactory)(nil)
+
+func (f *runnerFactory) NewRunner(_ context.Context) (task.Runner, error) {
+	return &Runner{gyro: f.gyro}, nil
 }
 
 //============================================================================

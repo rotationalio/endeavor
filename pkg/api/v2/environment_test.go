@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Unit tests for APIv2 environment types.
@@ -35,14 +35,14 @@ func TestEnvironmentValidate(t *testing.T) {
 			Version:     "1.0.0",
 			Region:      1,
 		}
-		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "id", "created", "modified")
+		validation.RequireValidationFields(t, e.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires name and slug", func(t *testing.T) {
 		p := &api.Provider{}
 		p.ID = ulid.Make()
 		e := &api.Environment{Provider: p}
-		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "name", "slug")
+		validation.RequireValidationFields(t, e.Validate(http.MethodPost), "name", "slug")
 	})
 
 	t.Run("create succeeds without provider", func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestEnvironmentValidate(t *testing.T) {
 			Name:     "Test Environment",
 			Slug:     "test-environment",
 		}
-		errtest.RequireValidationFields(t, e.Validate(http.MethodPost), "provider.id")
+		validation.RequireValidationFields(t, e.Validate(http.MethodPost), "provider.id")
 	})
 
 	t.Run("successful update with provider", func(t *testing.T) {
@@ -199,7 +199,7 @@ func TestEnvironmentPatchMerge(t *testing.T) {
 
 func TestEnvironmentPatchValidate(t *testing.T) {
 	t.Run("requires a field", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.EnvironmentPatch{}).Validate(), "environment")
+		validation.RequireValidationFields(t, (&api.EnvironmentPatch{}).Validate(), "environment")
 	})
 
 	t.Run("allows default-only patch", func(t *testing.T) {
@@ -209,7 +209,7 @@ func TestEnvironmentPatchValidate(t *testing.T) {
 
 	t.Run("rejects clearing default", func(t *testing.T) {
 		clearDefault := false
-		errtest.RequireValidationFields(t, (&api.EnvironmentPatch{IsDefault: &clearDefault}).Validate(), "is_default")
+		validation.RequireValidationFields(t, (&api.EnvironmentPatch{IsDefault: &clearDefault}).Validate(), "is_default")
 	})
 }
 

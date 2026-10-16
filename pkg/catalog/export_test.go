@@ -9,7 +9,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/provider/catalog"
-	hc "go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/ulid"
@@ -28,7 +27,7 @@ func FromCatalogWithLicenseForTest(src catalog.Model, provider *models.Provider,
 }
 
 // MergeFromCatalogForTest forwards to MergeFromCatalog with a fresh license cache for external tests.
-func MergeFromCatalogForTest(dst *models.Model, src hc.Model, provider *models.Provider) {
+func MergeFromCatalogForTest(dst *models.Model, src catalog.Model, provider *models.Provider) {
 	MergeFromCatalog(dst, src, provider, newLicenseCache())
 }
 
@@ -48,7 +47,7 @@ func StorePolicyToGovernanceForTest(policy *models.ModelGovernancePolicy) govern
 }
 
 // PolicyIDsFromCatalogForTest forwards to policyIDsFromCatalog for external tests.
-func PolicyIDsFromCatalogForTest(cat hc.Model) map[ulid.ULID]struct{} {
+func PolicyIDsFromCatalogForTest(cat catalog.Model) map[ulid.ULID]struct{} {
 	return policyIDsFromCatalog(cat)
 }
 

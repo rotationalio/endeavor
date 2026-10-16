@@ -6,9 +6,9 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Review is the API representation of an experiment reviewer assignment.
@@ -80,28 +80,28 @@ func (r *Review) ProgressStyleTag() template.HTMLAttr {
 
 func (r *Review) Validate(method string) (err error) {
 	if r == nil {
-		return errors.MissingField("review")
+		return validation.Missing("review")
 	}
 	err = r.DTO.Validate(method)
 	if r.ExperimentID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("experiment_id"))
+		err = validation.Error(err, validation.Missing("experiment_id"))
 	}
 	if r.UserID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("user_id"))
+		err = validation.Error(err, validation.Missing("user_id"))
 	}
 	return err
 }
 
 func (in *InviteReviewers) Validate() (err error) {
 	if in == nil || in.ExperimentID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("experiment_id"))
+		err = validation.Error(err, validation.Missing("experiment_id"))
 	}
 	if in == nil || len(in.Reviewers) == 0 {
-		err = errors.ValidationError(err, errors.MissingField("reviewers"))
+		err = validation.Error(err, validation.Missing("reviewers"))
 	}
 	for _, reviewerID := range in.Reviewers {
 		if reviewerID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("reviewers", "contains an invalid user ID"))
+			err = validation.Error(err, validation.Incorrect("reviewers", "contains an invalid user ID"))
 			break
 		}
 	}

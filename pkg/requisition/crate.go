@@ -11,7 +11,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/x/randstr"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const testcaseYAML = "testcase.yaml"

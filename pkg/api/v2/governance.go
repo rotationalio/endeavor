@@ -10,13 +10,13 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/utils"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -291,14 +291,14 @@ func (p *ModelGovernancePolicyPatch) Validate() (err error) {
 
 	if p.Name != nil {
 		if strings.TrimSpace(*p.Name) == "" {
-			err = errors.ValidationError(err, errors.MissingField("name"))
+			err = validation.Error(err, validation.Missing("name"))
 		}
 	}
 	if p.PolicyType != nil && *p.PolicyType == enum.PolicyTypeUnknown {
-		err = errors.ValidationError(err, errors.IncorrectField("policy_type", "must be a known policy type"))
+		err = validation.Error(err, validation.Incorrect("policy_type", "must be a known policy type"))
 	}
 	if !p.Constraints.IsZero() && !json.Valid(p.Constraints) {
-		err = errors.ValidationError(err, errors.IncorrectField("constraints", "must be valid JSON"))
+		err = validation.Error(err, validation.Incorrect("constraints", "must be valid JSON"))
 	}
 
 	return err
@@ -310,15 +310,15 @@ func (p *ModelGovernancePolicy) Validate(method string) (err error) {
 	err = p.DTO.Validate(method)
 
 	if p.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.PolicyType == enum.PolicyTypeUnknown {
-		err = errors.ValidationError(err, errors.MissingField("policy_type"))
+		err = validation.Error(err, validation.Missing("policy_type"))
 	}
 	if p.Constraints.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("constraints"))
+		err = validation.Error(err, validation.Missing("constraints"))
 	} else if !json.Valid(p.Constraints) {
-		err = errors.ValidationError(err, errors.IncorrectField("constraints", "must be valid JSON"))
+		err = validation.Error(err, validation.Incorrect("constraints", "must be valid JSON"))
 	}
 
 	return err

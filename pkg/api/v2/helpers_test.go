@@ -38,7 +38,7 @@ func TestParseULID(t *testing.T) {
 	t.Run("Invalid", func(t *testing.T) {
 		_, err := api.ParseULID("id", "not-a-ulid")
 		require.Error(t, err)
-		require.Equal(t, "invalid field id: must be a valid ULID", err.Error())
+		require.Equal(t, "invalid id: must be a valid ULID", err.Error())
 	})
 }
 
@@ -67,6 +67,6 @@ func TestParseOptionalULID(t *testing.T) {
 		_, ok, err := api.ParseOptionalULID("provider_id", "bad")
 		require.Error(t, err)
 		require.False(t, ok)
-		require.Equal(t, "invalid field provider_id: must be a valid ULID", err.Error())
+		require.Equal(t, "invalid provider_id: must be a valid ULID", err.Error())
 	})
 }

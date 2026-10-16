@@ -6,11 +6,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/mime"
+	"go.rtnl.ai/x/validation"
 )
 
 // TODO: impelement tests
@@ -148,7 +147,7 @@ func TestTestCaseForm(t *testing.T) {
 		t.Run("Invalid", func(t *testing.T) {
 			testCases := []struct {
 				input *api.TestCaseForm
-				err   *errors.FieldError
+				err   *validation.FieldError
 			}{
 				{
 					input: &api.TestCaseForm{
@@ -156,21 +155,21 @@ func TestTestCaseForm(t *testing.T) {
 						Context:     `{"color": "red", "style": "line drawing"}`,
 						ContextType: mime.ApplicationJSON,
 					},
-					err: errors.MissingField("title"),
+					err: validation.Missing("title"),
 				},
 				{
 					input: &api.TestCaseForm{
 						Title:       "Red Line Drawing",
 						ContextType: mime.TextPlain,
 					},
-					err: errors.MissingField("context"),
+					err: validation.Missing("context"),
 				},
 				{
 					input: &api.TestCaseForm{
 						Title:   "Red Line Drawing",
 						Context: `{"context": "create a red line drawing"}`,
 					},
-					err: errors.OneOfMissing("context_type", "input_modality"),
+					err: validation.OneOfMissing("context_type", "input_modality"),
 				},
 				{
 					input: &api.TestCaseForm{
@@ -178,13 +177,13 @@ func TestTestCaseForm(t *testing.T) {
 						Context:     `{"context": "create a red line drawing"}`,
 						ContextType: mime.ImagePNG,
 					},
-					err: errors.IncorrectField("context_type", "context type must be text or application"),
+					err: validation.Incorrect("context_type", "context type must be text or application"),
 				},
 				{
 					input: &api.TestCaseForm{
 						Title: "Red Line Drawing",
 					},
-					err: errors.OneOfMissing("context_type", "input_modality"),
+					err: validation.OneOfMissing("context_type", "input_modality"),
 				},
 				{
 					input: &api.TestCaseForm{
@@ -192,14 +191,14 @@ func TestTestCaseForm(t *testing.T) {
 						Context:     `{"color": "red", "style": "line drawing"}`,
 						ContextType: mime.ApplicationJSON,
 					},
-					err: errors.IncorrectField("input_modality", "input modality must contain text if context is present"),
+					err: validation.Incorrect("input_modality", "input modality must contain text if context is present"),
 				},
 			}
 
 			t.Run("MethodPut", func(t *testing.T) {
 				additionalTestCases := []struct {
 					input *api.TestCaseForm
-					err   *errors.FieldError
+					err   *validation.FieldError
 				}{
 					{
 						input: &api.TestCaseForm{
@@ -209,7 +208,7 @@ func TestTestCaseForm(t *testing.T) {
 							InputModality: modality.Text,
 							TaskID:        ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 						},
-						err: errors.IncorrectField("task_id", "task associations are only allowed on create"),
+						err: validation.Incorrect("task_id", "task associations are only allowed on create"),
 					},
 					{
 						input: &api.TestCaseForm{
@@ -219,25 +218,25 @@ func TestTestCaseForm(t *testing.T) {
 							InputModality: modality.Text,
 							ExperimentID:  ulid.MustParse("01KY7Q2ZK7EEBBK94EYS3KHXAS"),
 						},
-						err: errors.IncorrectField("experiment_id", "experiment associations are only allowed on create"),
+						err: validation.Incorrect("experiment_id", "experiment associations are only allowed on create"),
 					},
 				}
 
 				for i, tc := range testCases {
 					err := tc.input.Validate(http.MethodPut)
-					errtest.RequireValidation(t, err, tc.err, "expected validation error for test case %d", i)
+					validation.RequireValidation(t, err, tc.err, "expected validation error for test case %d", i)
 				}
 
 				for i, tc := range additionalTestCases {
 					err := tc.input.Validate(http.MethodPut)
-					errtest.RequireValidation(t, err, tc.err, "expected validation error for additional test case %d", i)
+					validation.RequireValidation(t, err, tc.err, "expected validation error for additional test case %d", i)
 				}
 			})
 
 			t.Run("MethodPost", func(t *testing.T) {
 				for i, tc := range testCases {
 					err := tc.input.Validate(http.MethodPost)
-					errtest.RequireValidation(t, err, tc.err, "expected validation error for test case %d", i)
+					validation.RequireValidation(t, err, tc.err, "expected validation error for test case %d", i)
 				}
 			})
 		})

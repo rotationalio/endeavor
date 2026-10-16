@@ -9,7 +9,6 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/params"
@@ -18,6 +17,7 @@ import (
 	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -204,7 +204,7 @@ type ModelEnvironmentListQuery struct {
 
 func (q *ModelEnvironmentListQuery) Validate() (err error) {
 	if q.ModelID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("model_id"))
+		err = validation.Error(err, validation.Missing("model_id"))
 	}
 	return err
 }

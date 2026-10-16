@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //============================================================================
@@ -259,36 +259,36 @@ func TestExperimentCapabilities_Validate(t *testing.T) {
 	t.Run("InvalidType", func(t *testing.T) {
 		testCases := []struct {
 			capability *api.ExperimentCapability
-			expected   *errors.FieldError
+			expected   *validation.FieldError
 		}{
 			{
 				capability: &api.ExperimentCapability{},
-				expected:   errors.IncorrectField("type", "invalid capability type").SubfieldArray("capabilities", 7),
+				expected:   validation.Incorrect("type", "invalid capability type").SubfieldArray("capabilities", 7),
 			},
 			{
 				capability: &api.ExperimentCapability{
 					Type: resource.Generation,
 					ID:   ulid.MustParse("01M0G0FEE79S3V2RGAJ6EH27G5"),
 				},
-				expected: errors.IncorrectField("type", "invalid capability type").SubfieldArray("capabilities", 7),
+				expected: validation.Incorrect("type", "invalid capability type").SubfieldArray("capabilities", 7),
 			},
 			{
 				capability: &api.ExperimentCapability{
 					Type: resource.IntegrationPrompt,
 				},
-				expected: errors.MissingField("id").SubfieldArray("capabilities", 7),
+				expected: validation.Missing("id").SubfieldArray("capabilities", 7),
 			},
 			{
 				capability: &api.ExperimentCapability{
 					Type: resource.IntegrationResource,
 				},
-				expected: errors.MissingField("id").SubfieldArray("capabilities", 7),
+				expected: validation.Missing("id").SubfieldArray("capabilities", 7),
 			},
 			{
 				capability: &api.ExperimentCapability{
 					Type: resource.IntegrationTool,
 				},
-				expected: errors.MissingField("id").SubfieldArray("capabilities", 7),
+				expected: validation.Missing("id").SubfieldArray("capabilities", 7),
 			},
 		}
 
