@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 	bmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/gyro"
+
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -67,12 +67,14 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	require.NoError(s.T(), s.DBStore.CreateRelease(ctx, stagingOlderRelease))
 
 	// -------------------------------------------------------------------------
-	// Replace Gyro only at the execution boundary. The existing Gyro tests cover
-	// inference and persistence; this test focuses on HTTP routing and payloads.
+	// TODO(HorizonHandler): Replace this injected executor with the real shared
+	// Horizon handler and a mock provider. Register deployed task definitions from
+	// these fixtures, retaining the environment/version and payload assertions.
+	// Until then this test covers only HTTP routing and payloads.
 	// -------------------------------------------------------------------------
 	server.SetReleaseExecutor(s.Srv, func(ctx context.Context, input *task.Input, release *models.Release) (*task.Output, error) {
 		require.Equal(s.T(), "pong", input.Context["ping"])
-		require.NotEmpty(s.T(), gyro.GenerationTitle(ctx), "release generation title should be the request ID")
+
 		return &task.Output{
 			MimeType: mime.ApplicationJSON,
 			Output: map[string]any{
@@ -200,8 +202,10 @@ func TestTaskRoutesAlwaysRegistered(t *testing.T) {
 }
 
 // A missing agent should be translated into the standard API not-found error
-// before input decoding or Gyro execution is attempted.
+// before input decoding or release execution is attempted.
 func TestExecuteTaskLookupFailure(t *testing.T) {
+	// TODO(HorizonHandler): Exercise an unregistered task path through the mounted
+	// Horizon handler instead of mocking per-request agent/database lookups.
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, st.Close()) })
@@ -219,8 +223,10 @@ func TestExecuteTaskLookupFailure(t *testing.T) {
 }
 
 // A valid task path with no deployed release should remain a not-found
-// response and must not attempt to decode input or execute Gyro.
+// response and must not attempt to decode input or execute the release.
 func TestExecuteTaskMissingRelease(t *testing.T) {
+	// TODO(HorizonHandler): Verify that an undeployed release has no router entry;
+	// replace this LatestRelease database mock when deployment sync owns routing.
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, st.Close()) })

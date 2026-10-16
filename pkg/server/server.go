@@ -63,16 +63,19 @@ type Server struct {
 	compass     compass.Client
 	conf        config.Config
 
-	errc              chan error
-	router            *gin.Engine
-	srv               *http.Server
-	started           time.Time
-	store             *store.Store
+	errc    chan error
+	router  *gin.Engine
+	srv     *http.Server
+	started time.Time
+	store   *store.Store
+	// TODO(HorizonHandler): Replace the legacy dispatch table with the shared
+	// Horizon handler's router (if needed), then remove this table and its mutex.
 	taskRouteDispatch map[string]horizon.Handler
 	taskRoutesMu      sync.RWMutex
-	releaseExecutor   ReleaseExecutor
-	oauth             OAuthManager
-	url               *url.URL
+	// TODO(HorizonHandler): Remove this test seam after HTTP tests use Horizon directly.
+	releaseExecutor ReleaseExecutor
+	oauth           OAuthManager
+	url             *url.URL
 }
 
 // Create a new web server that serves the Endeavor API and UI.

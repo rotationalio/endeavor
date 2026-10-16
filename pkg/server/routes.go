@@ -652,7 +652,9 @@ func addNoCacheHeaders() gin.HandlerFunc {
 // reloadHorizonLoaderRoutes rebuilds and atomically swaps the Horizon task route
 // dispatch map.
 func (s *Server) reloadHorizonLoaderRoutes() (err error) {
-	// TODO: Implement or replace with horizon router
+	// TODO(HorizonHandler): Replace the old loader/dispatch-map rebuild with
+	// deployment registration/removal and startup reconciliation on the shared
+	// Horizon handler's router. Remove this hook once callers use that sync path.
 	return nil
 }
 

@@ -12,13 +12,13 @@ import (
 	"github.com/gin-gonic/gin"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	endeavorerrors "go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/gyro"
+
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
-	"go.rtnl.ai/gimlet/logger"
+
 	"go.rtnl.ai/horizon/attachments"
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/task"
@@ -29,12 +29,22 @@ import (
 )
 
 // ReleaseExecutor executes a persisted release and returns its Horizon result.
-// The server uses Gyro by default; tests may replace it to isolate HTTP routing
-// and request/response handling from inference execution.
+// Tests inject it to exercise HTTP routing and payload handling while production
+// execution waits for Horizon handler/deployment synchronization.
+// TODO(HorizonHandler): Remove this injection contract once HTTP tests exercise
+// the mounted Horizon handler with registered tasks and mock providers.
 type ReleaseExecutor func(context.Context, *task.Input, *models.Release) (*task.Output, error)
 
-// ExecuteRelease resolves a persisted release from a Horizon task path, executes it
-// with Gyro, and writes the task result to the response.
+// TODO(HorizonHandler): Remove this temporary executor after deployed releases
+// are synchronized into the shared Horizon handler's task router.
+func executeReleasePendingHandler(context.Context, *task.Input, *models.Release) (*task.Output, error) {
+	return nil, endeavorerrors.ErrNotImplemented
+}
+
+// ExecuteRelease resolves a persisted release and handles its request/response.
+// Production execution returns HTTP 501 until the Horizon handler migration.
+// TODO(HorizonHandler): Replace this controller with the mounted Horizon handler,
+// retaining Endeavor's authorization, request tracing, and media access controls.
 func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *endeavorerrors.HTTPError) {
 	var (
 		route   *endpoints.HorizonRoute
@@ -56,18 +66,15 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 		return s.ReplyHTTPError(err, resource.Release)
 	}
 
-	// Name the persisted generation with the gimlet request ID so it can be
-	// linked back to the logging and tracing system for this API call.
-	if requestID, ok := logger.RequestID(c); ok && requestID != "" {
-		ctx = gyro.WithGenerationTitle(ctx, requestID)
-	}
-
 	// TODO: Accept a webhook callback for asynchronous task execution
 	executor := s.releaseExecutor
 	if executor == nil {
-		executor = gyro.ExecuteRelease
+		executor = executeReleasePendingHandler
 	}
 	if result, err = executor(ctx, input, release); err != nil {
+		if endeavorerrors.Is(err, endeavorerrors.ErrNotImplemented) {
+			return api.Error(http.StatusNotImplemented, err, "release execution is unavailable pending Horizon handler integration")
+		}
 		return api.Error(http.StatusInternalServerError, err, "task execution failed")
 	}
 
@@ -76,7 +83,9 @@ func (s *Server) ExecuteRelease(ctx context.Context, c *gin.Context) (herr *ende
 
 // retrieveTaskRelease resolves the deployed release selected by the request path.
 func (s *Server) retrieveTaskRelease(ctx context.Context, route *endpoints.HorizonRoute) (release *models.Release, err error) {
-	// TODO: Add an LRU cache for Horizon task and release lookups.
+	// TODO(HorizonHandler): Remove these per-request definition lookups once
+	// deployment sync registers tasks and startup hydrates the Horizon router.
+	// Do not add another release cache; the router will own executable definitions.
 	return release, s.store.WithReadOnly(ctx, func(tx *store.Txn) (terr error) {
 		var (
 			agentID       ulid.ULID
@@ -147,6 +156,8 @@ func resolveEnvironment(tx *store.Txn, name string) (ulid.ULID, error) {
 
 // prepareTaskInput turns a JSON request context into the Horizon input structure,
 // uploading media objects to the blob store as needed.
+// TODO(HorizonHandler): Preserve GET/JSON/multipart input behavior and Endeavor's
+// media uploads/grants in the handler adapter, then remove this legacy decoder.
 func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *task.Input, err error) {
 	var (
 		data []byte
@@ -234,7 +245,9 @@ func (s *Server) prepareTaskInput(ctx context.Context, c *gin.Context) (input *t
 	return input, nil
 }
 
-// writeTaskResult negotiates the two response formats currently emitted by Gyro.
+// writeTaskResult writes the legacy task endpoint's plain-text or JSON response.
+// TODO(HorizonHandler): Check response compatibility against these API tests,
+// then remove this writer when Horizon owns response serialization.
 func writeTaskResult(c *gin.Context, result *task.Output) *endeavorerrors.HTTPError {
 	switch result.MimeType {
 	case mime.TextPlain:

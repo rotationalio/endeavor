@@ -115,6 +115,11 @@ func (w *ExperimentEnqueuer) Do(ctx context.Context, info *radish.TaskInfo[*Enqu
 type ExperimentGeneration struct {
 	ExperimentID      ulid.ULID `json:"experiment"`
 	TestCaseVersionID ulid.ULID `json:"testcase"`
+
+	// Prevent another inference attempt when saving the result or recording usage
+	// fails. Do sets this flag; Radish checks it in Retry after Do returns. Don't
+	// set it on a new task.
+	stopRetry bool
 }
 
 func (e *ExperimentGeneration) Kind() string {
@@ -126,7 +131,7 @@ type ExperimentGenerator struct {
 }
 
 func (w *ExperimentGenerator) Retry(info *radish.TaskInfo[*ExperimentGeneration]) *radish.Retry {
-	if info.Attempts >= maxTaskAttempts {
+	if info.Task.stopRetry || info.Attempts >= maxTaskAttempts {
 		return &radish.Retry{Retry: false}
 	}
 	return nil
@@ -177,16 +182,25 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 		return nil
 	}
 
+	info.Task.stopRetry = false
+
 	// Step 2: Execute the Horizon runner via Gyro.
 	if generation, err = gyro.ExecuteExperiment(ctx, etc); err != nil {
 		// Keep the test case running while Radish retries it. On the final attempt,
 		// mark it failed and reconcile the parent experiment in one transaction.
-		if info.Attempts >= maxTaskAttempts {
+		var finalizeErr *finalizationError
+		info.Task.stopRetry = errors.As(err, &finalizeErr)
+		if info.Task.stopRetry || info.Attempts >= maxTaskAttempts {
 			if generation != nil {
 				etc.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
 			}
 
 			etc.Status = status.Failed
+			if generation != nil && !generation.Error.Valid {
+				// Inference succeeded; an accounting error must not turn its
+				// persisted result into a failed generation or trigger inference again.
+				etc.Status = status.Succeeded
+			}
 			if dberr := gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) error {
 				if dberr := tx.UpdateExperimentTestCase(etc); dberr != nil {
 					return dberr
@@ -204,6 +218,7 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 	etc.Status = status.Succeeded
 	etc.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
 	if err = gyro.db.UpdateExperimentTestCase(ctx, etc); err != nil {
+		info.Task.stopRetry = true
 		return err
 	}
 
@@ -211,6 +226,7 @@ func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*Exp
 
 	// Step 5: Check if the experiment is complete and update its status.
 	if err = gyro.db.UpdateExperimentStatus(ctx, info.Task.ExperimentID); err != nil {
+		info.Task.stopRetry = true
 		return err
 	}
 

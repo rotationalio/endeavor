@@ -31,7 +31,6 @@ func (s *modelSuite) TestExperimentCRUDConformance() {
 }
 
 func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	experiment := suite.NewExperiment()
 	experiment.Model = &Model{Slug: "openrouter/model"}
 	task, err := experiment.Horizon()

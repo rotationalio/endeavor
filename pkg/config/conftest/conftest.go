@@ -119,7 +119,13 @@ func Unmarked() config.Config {
 			},
 		},
 		Horizon: horizon.Config{
-			RendererCacheSize: 4,
+			RendererCacheSize:          4,
+			ProviderCacheSize:          4,
+			AttachmentMaxDownloadBytes: 1 << 20,
+			AttachmentDownloadTimeout:  5 * time.Second,
+			FinalizeTimeout:            5 * time.Second,
+			ProviderRequestTimeout:     5 * time.Second,
+			HTTPClientTimeout:          10 * time.Second,
 		},
 		Compass: config.CompassConfig{
 			Base:    "http://localhost:8080",
