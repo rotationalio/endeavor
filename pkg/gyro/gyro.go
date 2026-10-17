@@ -16,6 +16,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"sync"
 	"time"
 
@@ -94,6 +95,43 @@ func Horizon() (*horizon.Horizon, error) {
 		return nil, errors.ErrGyroNotInitialized
 	}
 	return gyro.horizon, nil
+}
+
+// HandleHTTP dispatches the request to the shared Horizon handler.
+func HandleHTTP(w http.ResponseWriter, r *http.Request) {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+
+	if gyro == nil {
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	gyro.horizon.Handler().ServeHTTP(w, r)
+}
+
+// Add a task to the shared Horizon handler.
+func AddTask(route string, task *task.Task) {
+	if gyro == nil {
+		panic(errors.ErrGyroNotInitialized)
+	}
+
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
+
+	gyro.horizon.Handler().Router().Insert(route, task)
+}
+
+// Remove a task from the shared Horizon handler.
+func RemoveTask(route string) {
+	if gyro == nil {
+		panic(errors.ErrGyroNotInitialized)
+	}
+
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
+
+	gyro.horizon.Handler().Router().Remove(route)
 }
 
 //============================================================================
