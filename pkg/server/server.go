@@ -38,7 +38,6 @@ import (
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
-	"go.rtnl.ai/horizon"
 
 	"go.rtnl.ai/x/probez"
 	"go.rtnl.ai/x/rlog"
@@ -68,10 +67,6 @@ type Server struct {
 	srv     *http.Server
 	started time.Time
 	store   *store.Store
-	// TODO(HorizonHandler): Replace the legacy dispatch table with the shared
-	// Horizon handler's router (if needed), then remove this table and its mutex.
-	taskRouteDispatch map[string]horizon.Handler
-	taskRoutesMu      sync.RWMutex
 	// TODO(HorizonHandler): Remove this test seam after HTTP tests use Horizon directly.
 	releaseExecutor ReleaseExecutor
 	oauth           OAuthManager
@@ -204,6 +199,11 @@ func New() (s *Server, err error) {
 			return nil, errors.Join(err, errors.New("task archive bootstrap failed"))
 		}
 		ecancel()
+	}
+
+	// Register the Horizon task routes.
+	if err = s.registerHorizonRoutes(); err != nil {
+		return nil, err
 	}
 
 	// Create the http server if enabled
