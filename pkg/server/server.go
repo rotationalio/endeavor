@@ -137,8 +137,7 @@ func New() (s *Server, err error) {
 		return nil, fmt.Errorf("daikon init: %w", err)
 	}
 
-	// Initialize OAuth first so protected integration clients can use the
-	// package-owned durable FlowManager.
+	// Initialize OAuth
 	if err = oauth.Initialize(oauthstore.New(s.store), s.conf.Origin); err != nil {
 		return nil, fmt.Errorf("oauth init: %w", err)
 	}
@@ -148,24 +147,28 @@ func New() (s *Server, err error) {
 	}
 	s.oauth = manager
 
-	// Initialize MCP's narrow persistence and runtime boundary.
-	if err = mcp.Initialize(mcpstore.New(s.store), manager); err != nil {
-		return nil, fmt.Errorf("mcp init: %w", err)
-	}
-
 	// Initialize catalog sync workers
 	if err = catalog.Initialize(s.store); err != nil {
 		return nil, fmt.Errorf("catalog init: %w", err)
 	}
 
-	// Initialize Beacon
-	if err = beacon.Initialize(s.reloadHorizonLoaderRoutes); err != nil {
-		return nil, fmt.Errorf("beacon init: %w", err)
+	// Initialize MCP
+	mcpStorage := mcpstore.New(s.store)
+	if err = mcp.Initialize(mcpStorage, manager); err != nil {
+		return nil, fmt.Errorf("mcp init: %w", err)
 	}
 
 	// Initialize Gyro
-	if err = gyro.Init(s.store); err != nil {
+	if err = gyro.Init(s.store, gyro.MCPDependencies{
+		Selections: mcpStorage,
+		Usage:      mcpStorage,
+	}); err != nil {
 		return nil, fmt.Errorf("gyro init: %w", err)
+	}
+
+	// Initialize Beacon (after Gyro so the handler is initialized)
+	if err = beacon.Initialize(s.reloadHorizonLoaderRoutes); err != nil {
+		return nil, fmt.Errorf("beacon init: %w", err)
 	}
 
 	// Configure the gin router if enabled

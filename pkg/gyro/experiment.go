@@ -3,260 +3,146 @@ package gyro
 import (
 	"context"
 	"database/sql"
-	"log/slog"
-	"sync"
+	"fmt"
+	"time"
 
-	"go.rtnl.ai/endeavor/pkg/daikon"
-	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store"
+	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	"go.rtnl.ai/radish"
-	"go.rtnl.ai/radish/status"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon/attachments"
+	horizonconfig "go.rtnl.ai/horizon/config"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/task"
+
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/rlog"
 )
 
-const (
-	maxTaskAttempts          = 3
-	kindEnqueueExperiment    = "gyro.experiment.enqueue"
-	kindExperimentGeneration = "gyro.experiment.generation"
-)
-
-//============================================================================
-// Enqueue Experiment Tasks
-//============================================================================
-
-type EnqueueExperiment struct {
-	ExperimentID ulid.ULID `json:"experiment"`
-	EnqueueAll   bool      `json:"enqueue_all"`
-}
-
-func (e *EnqueueExperiment) Kind() string {
-	return kindEnqueueExperiment
-}
-
-type ExperimentEnqueuer struct {
-	radish.WorkerDefaults[*EnqueueExperiment]
-}
-
-func (w *ExperimentEnqueuer) Retry(info *radish.TaskInfo[*EnqueueExperiment]) *radish.Retry {
-	if info.Attempts >= maxTaskAttempts {
-		return &radish.Retry{Retry: false}
+// ExecuteExperiment prepares an experiment, runs it through the shared
+// [Horizon.Run], and persists its generation.
+func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTestCase) (generation *models.Generation, err error) {
+	// Start a span with the experiment ID.
+	var experimentID ulid.ULID
+	if etc != nil && etc.Experiment != nil {
+		experimentID = etc.Experiment.ID
 	}
-	return nil
-}
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.execute_experiment", trace.WithAttributes(
+		attrs.ULID(resource.Experiment, experimentID),
+	))
+	defer func() { spanEnd("experiment execution completed", err) }()
 
-func (w *ExperimentEnqueuer) Do(ctx context.Context, info *radish.TaskInfo[*EnqueueExperiment]) (err error) {
-	gyroMu.RLock()
-	defer gyroMu.RUnlock()
-
-	if gyro == nil {
-		return errors.ErrGyroNotInitialized
+	// Check if the experiment test case can be executed.
+	if etc == nil || etc.Experiment == nil || etc.TestCaseVersion == nil || etc.TestCase == nil || etc.Experiment.Model == nil {
+		return nil, errors.ErrCannotExecuteExperiment
 	}
 
-	// Update the status of the experiment.
-	if err = gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) (terr error) {
-		// Fetch all the test cases associated with the experiment.
-		query := filter.Where("experiment_id", tidal.Eq, info.Task.ExperimentID)
+	// Check if the context is canceled before proceeding.
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
 
-		// If we're not enqueuing all the test cases, only include test cases that are pending.
-		if !info.Task.EnqueueAll {
-			query = query.And("status", tidal.Eq, status.Pending)
-		}
+	// Load the Horizon configuration to retrieve the finalization time.
+	conf, err := horizonconfig.Get()
+	if err != nil {
+		return nil, fmt.Errorf("load Horizon configuration: %w", err)
+	}
+	finalizationTimeout := conf.FinalizeTimeout
 
-		// Materialize the rows before enqueueing or updating anything. Keeping
-		// the cursor open while reusing the transaction can invalidate the
-		// PostgreSQL connection.
-		// TODO: can this be made into a SQL query to avoid the extra round trips?
-		var testcases []*models.ExperimentTestCase
-		if testcases, terr = tx.MaterializeExperimentTestCases(query); terr != nil {
-			return terr
-		}
+	// Resolve the Horizon task from the experiment.
+	var t *task.Task
+	if t, err = etc.Experiment.Horizon(); err != nil {
+		return nil, err
+	}
 
-		// Iterate over the test cases and enqueue them.
-		for _, etc := range testcases {
-			task := &ExperimentGeneration{
-				ExperimentID:      etc.ExperimentID,
-				TestCaseVersionID: etc.TestCaseVersionID,
+	// Ensure that the generation row is created with the experiment ID.
+	generation = &models.Generation{
+		ExperimentID: ulid.NullULID{ULID: etc.Experiment.ID, Valid: !etc.Experiment.ID.IsZero()},
+	}
+
+	// Add the title from the test case if available.
+	if etc.TestCase != nil && etc.TestCase.Title != "" {
+		generation.Title = sql.NullString{String: etc.TestCase.Title, Valid: true}
+	}
+
+	// Resolve the Horizon input from the test case version.
+	var input *task.Input
+	if input, err = etc.TestCaseVersion.Horizon(); err != nil {
+		return nil, err
+	}
+
+	// Add attachments from the test case version if available.
+	if len(etc.TestCaseVersion.Attachments) > 0 {
+		input.Attachments = make([]*attachments.Attachment, 0, len(etc.TestCaseVersion.Attachments))
+		for _, media := range etc.TestCaseVersion.Attachments {
+			attachment := &attachments.Attachment{
+				ContentType: media.ContentType.String(),
+				Filename:    media.Name,
 			}
 
-			if etc.RadishID.Int64, terr = daikon.Enqueue(ctx, task); terr != nil {
-				return terr
+			// Create the grant URL for the media attachment.
+			// TODO: Should the request properties (time, uses) be configurable?
+			req := mediaserve.IssueRequest{
+				MediaID: media.ID,
+				TTL:     time.Minute * 2,
+				MaxUses: 1,
 			}
-			etc.RadishID.Valid = etc.RadishID.Int64 > 0
-
-			// Update the status of the test case to pending.
-			etc.Status = status.Pending
-			if terr = tx.UpdateExperimentTestCase(etc); terr != nil {
-				return terr
+			if attachment.URL, err = mediaserve.Issue(ctx, req); err != nil {
+				return nil, err
 			}
+			input.Attachments = append(input.Attachments, attachment)
 		}
+	}
 
-		// Update the status of the experiment.
-		if terr = tx.UpdateExperimentStatus(info.Task.ExperimentID); terr != nil {
-			return terr
+	// Set the input context and model from the Horizon task.
+	if input != nil {
+		if err = generation.Context.MarshalFrom(input.Context); err != nil {
+			return nil, err
 		}
-
-		return nil
-	}); err != nil {
-		return err
 	}
 
-	return nil
-}
-
-//============================================================================
-// Experiment Generation
-//============================================================================
-
-type ExperimentGeneration struct {
-	ExperimentID      ulid.ULID `json:"experiment"`
-	TestCaseVersionID ulid.ULID `json:"testcase"`
-
-	// Prevent another inference attempt when saving the result or recording usage
-	// fails. Do sets this flag; Radish checks it in Retry after Do returns. Don't
-	// set it on a new task.
-	stopRetry bool
-}
-
-func (e *ExperimentGeneration) Kind() string {
-	return kindExperimentGeneration
-}
-
-type ExperimentGenerator struct {
-	radish.WorkerDefaults[*ExperimentGeneration]
-}
-
-func (w *ExperimentGenerator) Retry(info *radish.TaskInfo[*ExperimentGeneration]) *radish.Retry {
-	if info.Task.stopRetry || info.Attempts >= maxTaskAttempts {
-		return &radish.Retry{Retry: false}
-	}
-	return nil
-}
-
-func (w *ExperimentGenerator) Do(ctx context.Context, info *radish.TaskInfo[*ExperimentGeneration]) (err error) {
-	gyroMu.RLock()
-	defer gyroMu.RUnlock()
-
-	if gyro == nil {
-		return errors.ErrGyroNotInitialized
+	// Set the model from the Horizon task.
+	if err = generation.Model.MarshalFrom(t.Model); err != nil {
+		return nil, err
 	}
 
+	// Set the input and output modality from the Horizon task.
+	if t.Input != nil {
+		generation.InputModality = modality.NullModality{Modality: t.Input.Modality, Valid: !t.Input.Modality.IsZero()}
+	}
+	if t.Output != nil {
+		generation.OutputModality = modality.NullModality{Modality: t.Output.Modality, Valid: !t.Output.Modality.IsZero()}
+	}
+
+	// Execute the Horizon task and handle the result.
 	var (
-		etc        *models.ExperimentTestCase
-		generation *models.Generation
-		claimed    bool
+		result     *task.Output
+		execErr    error
+		providerID ulid.ULID
 	)
 
-	// Step 1: Load and claim the test case before invoking the provider. A retry
-	// from this task retains its claim; duplicate tasks exit without generating.
-	if err = gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) (terr error) {
-		// Fetch the experiment test case association.
-		if etc, terr = tx.RetrieveExperimentTestCase(info.Task.ExperimentID, info.Task.TestCaseVersionID); terr != nil {
-			return terr
+	started := time.Now()
+	if t.Provider, execErr = g.resolveExperimentProvider(ctx, etc.Experiment.Model.ID); execErr != nil {
+		// Provider preparation failed so we'll skip even trying to run the
+		// task and create an artificial result.
+		result = &task.Output{Started: started, Finished: time.Now()}
+	} else {
+		providerID = t.Provider.ID
+		runner := &Runner{gyro: g, kind: executionKindExperiment}
+		result, execErr = g.horizon.Run(ctx, input, t, runner)
+		if result == nil {
+			// Horizon rejected the run before execution started; no generation
+			// was produced and no runner finalization took place.
+			return nil, execErr
 		}
-
-		// Claim execution only if no other task owns this association, or if this
-		// task is retrying an earlier failed attempt.
-		if claimed, terr = tx.ClaimExperimentTestCaseGeneration(etc, info.ID); terr != nil {
-			return terr
-		}
-		if !claimed {
-			return nil
-		}
-
-		// Update the status of the experiment
-		etc.Experiment.Status = enum.ExperimentStatusActive
-		if terr = tx.UpdateExperiment(etc.Experiment); terr != nil {
-			return terr
-		}
-
-		return nil
-	}); err != nil {
-		return err
-	}
-	if !claimed {
-		return nil
+		result.Started = started
 	}
 
-	info.Task.stopRetry = false
-
-	// Step 2: Execute the Horizon runner via Gyro.
-	if generation, err = gyro.ExecuteExperiment(ctx, etc); err != nil {
-		// Keep the test case running while Radish retries it. On the final attempt,
-		// mark it failed and reconcile the parent experiment in one transaction.
-		var finalizeErr *finalizationError
-		info.Task.stopRetry = errors.As(err, &finalizeErr)
-		if info.Task.stopRetry || info.Attempts >= maxTaskAttempts {
-			if generation != nil {
-				etc.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
-			}
-
-			etc.Status = status.Failed
-			if generation != nil && !generation.Error.Valid {
-				// Inference succeeded; an accounting error must not turn its
-				// persisted result into a failed generation or trigger inference again.
-				etc.Status = status.Succeeded
-			}
-			if dberr := gyro.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) error {
-				if dberr := tx.UpdateExperimentTestCase(etc); dberr != nil {
-					return dberr
-				}
-				return tx.UpdateExperimentStatus(info.Task.ExperimentID)
-			}); dberr != nil {
-				rlog.ErrorContext(ctx, "failed to update experiment test case", slog.Any("error", dberr))
-			}
-		}
-
-		return err
-	}
-
-	// Step 3: Update the status and save the experiment test case.
-	etc.Status = status.Succeeded
-	etc.GenerationID = ulid.NullULID{ULID: generation.ID, Valid: !generation.ID.IsZero()}
-	if err = gyro.db.UpdateExperimentTestCase(ctx, etc); err != nil {
-		info.Task.stopRetry = true
-		return err
-	}
-
-	// Step 4: TODO: run any computed metrics against the output.
-
-	// Step 5: Check if the experiment is complete and update its status.
-	if err = gyro.db.UpdateExperimentStatus(ctx, info.Task.ExperimentID); err != nil {
-		info.Task.stopRetry = true
-		return err
-	}
-
-	return nil
-}
-
-//============================================================================
-// Register Workers
-//============================================================================
-
-var (
-	registerOnce sync.Once
-)
-
-func registerWorkers() {
-	registerOnce.Do(func() {
-		if err := daikon.Register(&ExperimentEnqueuer{}); err != nil {
-			rlog.FatalAttrs(
-				context.Background(),
-				"failed to register experiment enqueuer worker",
-				slog.Any("err", err),
-			)
-		}
-
-		if err := daikon.Register(&ExperimentGenerator{}); err != nil {
-			rlog.FatalAttrs(
-				context.Background(),
-				"failed to register experiment generation worker",
-				slog.Any("err", err),
-			)
-		}
-	})
+	// Use a fresh deadline based on the finalization timeout of horizon because
+	// effectively we're doing that here for one-off Experiment executions.
+	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalizationTimeout)
+	defer cancel()
+	return g.persistGeneration(persistCtx, generation, result, execErr, providerID, etc.Experiment.Model.ID)
 }

@@ -1,38 +1,6 @@
-// Package mcp connects Endeavor integrations to remote Model Context Protocol
-// servers and exposes their selected tools through the protocol-neutral tools
-// provider.
-//
-// # Public API
-//
-// Use [NewClient] and [Client.DiscoverCatalog] when working with one integration.
-// Use [NewResolver] when a task needs tools selected by an experiment, release,
-// or explicit capability IDs. The resolver returns a generic capability
-// provider that currently exposes the tool provider directly.
-//
-// Tools are listed and invoked through the provider:
-//
-//	provider, err := resolver.ResolveProvider(ctx, scope)
-//	if err != nil {
-//	    return err
-//	}
-//	definitions, err := provider.ListTools(ctx)
-//	if err != nil {
-//	    return err
-//	}
-//
-//	result, err := provider.InvokeTool(ctx, capabilities.ToolCall{
-//	    CallID:        modelCallID,
-//	    IntegrationID: integrationID,
-//	    Name:          modelToolName,
-//	    Arguments:     argumentsJSON,
-//	})
-//	if err != nil {
-//	    return err
-//	}
-//
-// The provider returns only selected, active tools. It preserves the model call
-// ID, maps duplicate names to distinct model-facing names, and returns remote
-// tool errors in capabilities.ToolResult.
+// Package mcp provides neutral contracts and runtime adapters for selected
+// Model Context Protocol tools. Catalog discovery, OAuth refresh, and transport
+// remain separate from execution-local tool loading and invocation.
 //
 // # MCP initialization
 //
@@ -92,7 +60,6 @@ type Gateway struct {
 	oauth       OAuthManager
 	redirectURL string
 	refresh     *refresh.Service
-	resolver    *CapabilityResolver
 }
 
 var (
@@ -119,7 +86,7 @@ func Initialize(storage store.Storage, manager *oauth.FlowManager) (err error) {
 		oauth:       manager,
 		redirectURL: cfg.Origin + OAuthCallbackPath,
 	}
-	composition.resolver = NewResolver(storage, manager)
+
 	composition.refresh = refresh.New(storage, composition.discoverCatalog, integrationStatus)
 
 	if err := daikon.Register(refresh.NewIntegrationWorker(runRefresh)); err != nil {
@@ -201,17 +168,6 @@ func ConfigureIntegrationOAuth(ctx context.Context, integrationID ulid.ULID, cre
 		return ErrMCPShutdown
 	}
 	return gw.configureIntegrationOAuth(ctx, integrationID, credentials)
-}
-
-// GetCapabilitiesFactory returns the request-scoped capability resolver
-// installed during MCP initialization.
-func GetCapabilitiesFactory() (CapabilitiesFactory, bool) {
-	gatewayMu.RLock()
-	defer gatewayMu.RUnlock()
-	if gateway == nil || gateway.resolver == nil {
-		return nil, false
-	}
-	return gateway.resolver, true
 }
 
 // Shutdown clears the runtime composition.

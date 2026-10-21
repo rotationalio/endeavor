@@ -1,13 +1,5 @@
 package mcp
 
-import (
-	"context"
-	"testing"
-
-	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/ulid"
-)
-
 //=============================================================================
 // Tool Provider
 //=============================================================================
@@ -75,28 +67,6 @@ func TestToolProviderListsAndInvokesSelectedTool(t *testing.T) {
 	require.Equal(t, map[string]any{"value": float64(42)}, result.Metadata["structuredContent"])
 }
 */
-
-// Matching names from different integrations receive stable namespaced routes
-// so both selected tools remain reachable.
-func TestToolProviderNamespacesDuplicateToolNames(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
-	// Set up two selected tools that expose the same remote MCP name.
-	firstIntegrationID := ulid.MakeSecure()
-	secondIntegrationID := ulid.MakeSecure()
-	provider := NewToolProvider(nil, []SelectedTool{
-		{ID: ulid.MakeSecure(), IntegrationID: secondIntegrationID, MCPName: "search"},
-		{ID: ulid.MakeSecure(), IntegrationID: firstIntegrationID, MCPName: "search"},
-	})
-
-	// List the model-facing definitions.
-	definitions, err := provider.ListTools(context.Background())
-	require.NoError(t, err)
-
-	// Assert that each definition has an unambiguous integration-qualified name.
-	require.Len(t, definitions, 2)
-	require.Equal(t, namespacedName(firstIntegrationID, "search"), definitions[0].Name)
-	require.Equal(t, namespacedName(secondIntegrationID, "search"), definitions[1].Name)
-}
 
 // Duplicate remote names route through their model-facing namespaces to the
 // client that belongs to the selected integration.

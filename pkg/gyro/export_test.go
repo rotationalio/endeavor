@@ -14,7 +14,10 @@ import (
 func NewForTest(st *store.Store, options ...horizon.Option) (*Gyro, error) {
 	g := &Gyro{db: st}
 	var err error
-	g.horizon, err = horizon.New(&runnerFactory{gyro: g}, options...)
+	if g.horizon, err = horizon.New(options...); err != nil {
+		return nil, err
+	}
+	g.handler, err = g.horizon.NewHandler(&runnerFactory{gyro: g})
 	return g, err
 }
 

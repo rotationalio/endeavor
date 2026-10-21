@@ -2,11 +2,13 @@ package models
 
 import (
 	"database/sql"
+	stderrors "errors"
 	"slices"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -125,6 +127,12 @@ func (r *Release) Validate(_ tidal.Operation) (err error) {
 		requireNotZero(r.Version, errors.ErrSemanticVersion),
 		requireNotNull(r.Horizon, errors.ErrNoHorizon),
 	)
+}
+
+// HorizonTask converts the immutable stored snapshot into a Horizon [task.Task].
+func (r *Release) HorizonTask() (*task.Task, error) {
+	// TODO(MCP): copy and annotate the stored release snapshot in Stage 2.
+	return nil, stderrors.ErrUnsupported
 }
 
 // Clone returns a new environment-scoped release with immutable deployment state copied.
