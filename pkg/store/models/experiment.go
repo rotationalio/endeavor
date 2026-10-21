@@ -874,6 +874,11 @@ func (e *ExperimentTool) Equal(other *ExperimentTool) bool {
 	return e.Compare(other) == 0
 }
 
+// Returns true if the experiment can be exported to Horizon.
+func (e *Experiment) IsExportable() bool {
+	return e.Status == enum.ExperimentStatusReview || e.Status == enum.ExperimentStatusCompleted
+}
+
 //============================================================================
 // Resource and Identifiers
 //============================================================================

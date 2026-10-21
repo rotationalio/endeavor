@@ -912,7 +912,11 @@ type exportReleasesRequest struct {
 
 // Exports the requested Releases as a Horizon ZIP archive.
 func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var req exportReleasesRequest
+	var (
+		req exportReleasesRequest
+		err error
+	)
+
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse release export request")
 	}
@@ -929,6 +933,11 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 		ids = append(ids, id)
 	}
 
+	export := &store.ReleaseExporter{}
+	if err = export.AddReleaseIDs(ctx, s.store, ids); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
 	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
 	defer os.Remove(tmpFile)
 
@@ -937,7 +946,9 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
 	}
 
-	// TODO: Implement archive export1
+	if err = task.Transfer(export, output); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not export Horizon archive")
+	}
 
 	if err = output.Close(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not close Horizon archive")
