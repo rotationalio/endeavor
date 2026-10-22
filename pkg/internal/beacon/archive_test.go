@@ -32,17 +32,35 @@ func TestLoadTaskArchiveStampsUsageOnly(t *testing.T) {
 	require.True(t, valid)
 }
 
-// Verifies required execution fields are checked.
+// Invalid tasks must reject the archive without publishing a partial task set.
 func TestLoadTaskArchiveRejectsInvalidTask(t *testing.T) {
-	path := writeTaskArchive(t, &task.Task{Slug: "missing-model", Output: &schema.Output{}, Prompts: templates.Templates{&templates.Template{Role: prompts.RoleUser}}})
+	for _, field := range []string{"model slug", "output configuration", "prompts"} {
+		t.Run("missing "+field, func(t *testing.T) {
+			tsk := taskFixture("invalid")
+			switch field {
 
-	tasks, err := beacon.LoadTaskArchive(path)
-	require.Error(t, err)
-	require.Nil(t, tasks)
+			case "model slug":
+				tsk.Model.Slug = " "
+			case "output configuration":
+				tsk.Output = nil
+			case "prompts":
+				tsk.Prompts = nil
+			}
 
-	valid, err := beacon.ZipOKForTest(path)
-	require.Error(t, err)
-	require.False(t, valid)
+			// Keep a valid task first to catch accidental partial publication.
+			path := writeRawTaskArchive(t,
+				`{"tasks":[{"slug":"valid","path":"tasks/valid.json"},{"slug":"invalid","path":"tasks/invalid.json"}]}`,
+				map[string][]byte{"tasks/valid.json": mustJSON(t, taskFixture("valid")), "tasks/invalid.json": mustJSON(t, tsk)},
+			)
+			tasks, err := beacon.LoadTaskArchive(path)
+			require.ErrorContains(t, err, "task "+field)
+			require.Nil(t, tasks)
+
+			valid, err := beacon.ZipOKForTest(path)
+			require.Error(t, err)
+			require.False(t, valid)
+		})
+	}
 }
 
 // Verifies normalized route collisions fail.

@@ -129,25 +129,36 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		require.Equal(t, "github__search", string(tsk.Capabilities[0]))
 	})
 
-	t.Run("propagates release tool selection failures", func(t *testing.T) {
-		st, backend, err := store.OpenMock("mock:///prepare-release-selection")
-		require.NoError(t, err)
-		t.Cleanup(func() { require.NoError(t, st.Close()) })
+	for _, test := range []struct {
+		name         string
+		selectionErr error
+		ids          []mcp.ToolID
+		want         error
+	}{
+		{name: "tool selection fails", selectionErr: errors.ErrNotFound, want: errors.ErrNotFound},
+		{name: "selected tools cannot execute", ids: []mcp.ToolID{ulid.Make()}, want: gyro.ErrMCPToolExecutionDependenciesRequired},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			st, backend, err := store.OpenMock("mock:///prepare-release-selection")
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, st.Close()) })
 
-		releaseID := ulid.Make()
-		release := &models.Release{Task: &models.Task{}, Environment: &models.Environment{}}
-		release.ID = releaseID
-		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
-		selections := &releaseToolSelectionStub{err: errors.ErrNotFound}
-		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{Selections: selections})
-		tsk := &task.Task{ID: releaseID}
-		require.NoError(t, execution.Stamp(tsk, execution.Release))
+			releaseID := ulid.Make()
+			release := &models.Release{Task: &models.Task{}, Environment: &models.Environment{}}
+			release.ID = releaseID
+			backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
+			selections := &releaseToolSelectionStub{err: test.selectionErr, ids: test.ids}
+			runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{Selections: selections})
+			tsk := &task.Task{ID: releaseID}
+			require.NoError(t, execution.Stamp(tsk, execution.Release))
 
-		err = runner.Prepare(context.Background(), tsk)
+			// Missing provider callbacks also catch preparation continuing after failure.
+			err = runner.Prepare(context.Background(), tsk)
 
-		require.ErrorIs(t, err, errors.ErrNotFound)
-		require.Equal(t, releaseID, selections.releaseID)
-	})
+			require.ErrorIs(t, err, test.want)
+			require.Equal(t, releaseID, selections.releaseID)
+		})
+	}
 }
 
 // Missing providers must fail preparation, not silently use another provider.
