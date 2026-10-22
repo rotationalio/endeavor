@@ -2,6 +2,7 @@ package gyro_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"testing"
 
@@ -149,6 +150,58 @@ func TestRunnerPrepareRelease(t *testing.T) {
 	})
 }
 
+// Missing providers must fail preparation, not silently use another provider.
+func TestRunnerPrepareProviderFailures(t *testing.T) {
+	for _, override := range []bool{false, true} {
+		name := "default provider missing"
+		if override {
+			name = "release override missing"
+		}
+		t.Run(name, func(t *testing.T) {
+			st, backend, err := store.OpenMock("mock:///prepare-provider-failure")
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+			providerID := ulid.Make()
+			release := &models.Release{Task: &models.Task{}, Environment: &models.Environment{}}
+			release.ID = ulid.Make()
+			if override {
+				release.ProviderID = ulid.NullULID{ULID: providerID, Valid: true}
+			}
+			backend.OnRetrieveRelease = func(id ulid.ULID) (*models.Release, error) {
+				require.Equal(t, release.ID, id)
+				return release, nil
+			}
+
+			// Count both lookups so an unwanted fallback cannot pass unnoticed.
+			var defaultCalls, overrideCalls int
+			backend.OnRetrieveDefaultProvider = func() (*models.Provider, error) {
+				defaultCalls++
+				return nil, errors.ErrNotFound
+			}
+			backend.OnRetrieveProvider = func(id sql.NamedArg) (*models.Provider, error) {
+				overrideCalls++
+				require.Equal(t, providerID, id.Value)
+				return nil, errors.ErrNotFound
+			}
+			runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
+			tsk := &task.Task{ID: release.ID}
+			require.NoError(t, execution.Stamp(tsk, execution.Release))
+
+			err = runner.Prepare(context.Background(), tsk)
+
+			require.ErrorIs(t, err, errors.ErrNotFound)
+			if override {
+				require.Equal(t, 1, overrideCalls)
+				require.Zero(t, defaultCalls)
+			} else {
+				require.Equal(t, 1, defaultCalls)
+				require.Zero(t, overrideCalls)
+			}
+		})
+	}
+}
+
 // releaseToolSelectionStub records the release ID and returns configured tool selections.
 type releaseToolSelectionStub struct {
 	releaseID ulid.ULID
@@ -156,10 +209,12 @@ type releaseToolSelectionStub struct {
 	err       error
 }
 
+// ExperimentTools rejects experiment selection during release preparation.
 func (s *releaseToolSelectionStub) ExperimentTools(context.Context, ulid.ULID) ([]mcp.ToolID, error) {
-	return nil, nil
+	return nil, errors.New("unexpected experiment tool selection")
 }
 
+// ReleaseTools records which release owns the requested selection.
 func (s *releaseToolSelectionStub) ReleaseTools(_ context.Context, releaseID ulid.ULID) ([]mcp.ToolID, error) {
 	s.releaseID = releaseID
 	return s.ids, s.err

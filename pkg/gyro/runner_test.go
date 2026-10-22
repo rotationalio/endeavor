@@ -147,6 +147,43 @@ func TestRunnerPrepareRejectsMissingPolicyBeforeStorage(t *testing.T) {
 	require.ErrorContains(t, err, "execution kind")
 }
 
+// Incomplete experiment attribution must fail before inference can start.
+func TestRunnerPrepareExperimentFailures(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		generation *models.Generation
+		modelID    ulid.ULID
+		want       error
+	}{
+		{name: "missing generation", want: ErrExperimentRunnerGenerationRequired},
+		{name: "missing model ID", generation: &models.Generation{}, want: ErrExperimentRunnerModelIDRequired},
+		{name: "model lookup fails", generation: &models.Generation{}, modelID: ulid.Make(), want: errors.ErrNotFound},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			st, backend, err := store.OpenMock("mock:///prepare-experiment-failure")
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+			var lookups int
+			backend.OnRetrieveModel = func(id sql.NamedArg) (*models.Model, error) {
+				lookups++
+				require.Equal(t, test.modelID, id.Value)
+				return nil, errors.ErrNotFound
+			}
+			runner := &Runner{gyro: &Gyro{db: st}, generation: test.generation, modelID: test.modelID}
+			tsk := &task.Task{}
+			require.NoError(t, execution.Stamp(tsk, execution.Experiment))
+
+			require.ErrorIs(t, runner.Prepare(context.Background(), tsk), test.want)
+			if test.modelID.IsZero() {
+				require.Zero(t, lookups, "invalid attribution must not query providers")
+			} else {
+				require.Equal(t, 1, lookups)
+			}
+		})
+	}
+}
+
 // Converts output usage into a persistence delta.
 func TestExecutionUsageConvertsOutput(t *testing.T) {
 	t.Run("nil output", func(t *testing.T) {
