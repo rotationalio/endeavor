@@ -729,7 +729,7 @@ func (s *Server) dispatchHorizonRoute(c *gin.Context) {
 			attribute.Bool("horizon.route.registered", registered),
 			attribute.Int("http.response.status_code", status),
 		)
-		dispatchErr = fmt.Errorf("Horizon handler returned HTTP %d", status)
+		dispatchErr = fmt.Errorf("horizon handler returned HTTP %d", status)
 		return
 	}
 }
