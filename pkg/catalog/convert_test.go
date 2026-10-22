@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/catalog"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/provider"
@@ -58,8 +59,12 @@ func TestFromCatalog_mapsAllFields(t *testing.T) {
 		Endpoint:       "https://api.example.com",
 		AuthType:       auth.TypeAPIKey,
 	}
+	policies := []*models.ModelGovernancePolicy{
+		{Name: "context size", PolicyType: enum.PolicyTypeModel, Constraints: json.RawMessage(`{"context_size":{"max":4096}}`)},
+		{Name: "commercial", PolicyType: enum.PolicyTypeLicense, Constraints: json.RawMessage(`{"license":"commercial"}`)},
+	}
 
-	out, err := catalog.FromCatalogWithLicenseForTest(src, p, "MIT License", licenseID)
+	out, err := catalog.FromCatalogWithLicenseForTest(src, p, "MIT License", licenseID, policies)
 
 	require.NoError(t, err)
 	require.Equal(t, p.ID, out.ProviderID.ULID)
@@ -89,7 +94,7 @@ func TestFromCatalog_mapsAllFields(t *testing.T) {
 	require.Equal(t, provider.APITypeOpenAIChatCompletions, out.APIType)
 	require.Equal(t, "https://api.example.com", out.Endpoint.String)
 	require.Equal(t, auth.TypeAPIKey, out.AuthType)
-	require.False(t, out.Restricted)
+	require.True(t, out.Restricted)
 }
 
 // TestFromCatalog_slugFromName verifies slug generation when the catalog omits slug.
@@ -99,7 +104,7 @@ func TestFromCatalog_slugFromName(t *testing.T) {
 	p := &models.Provider{APIType: provider.APITypeOpenAIChatCompletions}
 	p.ID = ulid.Make()
 
-	out, err := catalog.FromCatalogForTest(hc.Model{Name: "My Model"}, p)
+	out, err := catalog.FromCatalogForTest(hc.Model{Name: "My Model"}, p, nil)
 	require.NoError(t, err)
 	require.Equal(t, "my-model", out.Slug)
 }
@@ -122,7 +127,7 @@ func TestMergeFromCatalog_preservesStoreOwnedFields(t *testing.T) {
 	catalog.MergeFromCatalogForTest(existing, hc.Model{
 		Name:     "new-name",
 		AuthType: auth.TypeAPIKey,
-	}, p)
+	}, p, nil)
 
 	require.Equal(t, "new-name", existing.Name)
 	require.Equal(t, "keep-slug", existing.Slug)
@@ -146,11 +151,14 @@ func TestMergeFromCatalog_clearsOptionalFields(t *testing.T) {
 		Restricted:  true,
 	}
 	provider := &models.Provider{APIType: provider.APITypeOpenAIChatCompletions}
+	policies := []*models.ModelGovernancePolicy{
+		{Name: "context size", PolicyType: enum.PolicyTypeModel, Constraints: json.RawMessage(`{"context_size":{"min":64}}`)},
+	}
 
 	catalog.MergeFromCatalogForTest(existing, hc.Model{
 		Name: "model",
 		Slug: "model",
-	}, provider)
+	}, provider, policies)
 
 	require.False(t, existing.Description.Valid)
 	require.False(t, existing.ContextSize.Valid)
@@ -175,7 +183,7 @@ func TestMergeFromCatalog_clearsModalitiesAndAuth(t *testing.T) {
 	catalog.MergeFromCatalogForTest(existing, hc.Model{
 		Name: "model",
 		Slug: "model",
-	}, provider)
+	}, provider, nil)
 
 	require.False(t, existing.InputModality.Valid)
 	require.False(t, existing.OutputModality.Valid)

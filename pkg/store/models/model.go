@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/governance"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/modality"
@@ -64,9 +65,10 @@ type Model struct {
 }
 
 var (
-	_ tidal.Model     = (*Model)(nil)
-	_ tidal.Preparer  = (*Model)(nil)
-	_ tidal.Validator = (*Model)(nil)
+	_ tidal.Model        = (*Model)(nil)
+	_ tidal.Preparer     = (*Model)(nil)
+	_ tidal.Validator    = (*Model)(nil)
+	_ governance.Subject = (*Model)(nil)
 )
 
 //===========================================================================
@@ -511,4 +513,36 @@ func (m *Model) SetIdentifier(id any) {
 	default:
 		panic(fmt.Sprintf("invalid identifier type: %T", id))
 	}
+}
+
+//============================================================================
+// Governance Methods
+//============================================================================
+
+func (m *Model) ContextSizeValue() (int32, bool) {
+	if !m.ContextSize.Valid {
+		return 0, false
+	}
+	return m.ContextSize.Int32, true
+}
+
+func (m *Model) InputCostValue() (float64, bool) {
+	if !m.InputCost.Valid {
+		return 0, false
+	}
+	return m.InputCost.Float64, true
+}
+
+func (m *Model) OutputCostValue() (float64, bool) {
+	if !m.OutputCost.Valid {
+		return 0, false
+	}
+	return m.OutputCost.Float64, true
+}
+
+func (m *Model) LicenseName() string {
+	if m.License == nil {
+		return ""
+	}
+	return m.License.Name
 }
