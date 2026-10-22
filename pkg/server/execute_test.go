@@ -190,8 +190,8 @@ func newHTTPRelease(taskID, environmentID ulid.ULID, version semver.Version) *mo
 
 // Route registration must not depend on the optional Compass task loader.
 func TestTaskRoutesAlwaysRegistered(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
-	s := server.NewHorizonRouteTestServer()
+	s, err := server.NewHorizonRouteTestServer()
+	require.NoError(t, err)
 
 	routes := map[string]bool{}
 	for _, route := range s.Routes() {

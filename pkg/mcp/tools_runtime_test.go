@@ -3,6 +3,8 @@ package mcp_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -240,6 +242,42 @@ func TestConvertToolResult(t *testing.T) {
 		require.NotContains(t, toolErr.Error(), "diagnostic")
 		require.ErrorIs(t, err, mcp.ErrToolCallFailed)
 	})
+}
+
+// Runs the SDK client adapter against a local MCP tool endpoint.
+func TestToolClientExecutesRemoteTool(t *testing.T) {
+	var received json.RawMessage
+	server := sdk.NewServer(&sdk.Implementation{
+		Name:    "tool-client-test",
+		Title:   "Tool client test",
+		Version: "1.0.0",
+	}, nil)
+	server.AddTool(&sdk.Tool{Name: "calculate", InputSchema: map[string]any{"type": "object"}},
+		func(_ context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
+			received = append(json.RawMessage(nil), request.Params.Arguments...)
+			return &sdk.CallToolResult{
+				Content:           []sdk.Content{&sdk.TextContent{Text: "42"}},
+				StructuredContent: map[string]any{"value": 42},
+			}, nil
+		})
+	handler := sdk.NewStreamableHTTPHandler(
+		func(*http.Request) *sdk.Server { return server },
+		&sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true},
+	)
+	httpServer := httptest.NewServer(handler)
+	t.Cleanup(httpServer.Close)
+
+	client, err := mcp.NewClient(context.Background(), mcp.ConnectionConfig{
+		IntegrationID: ulid.Make(),
+		Endpoint:      httpServer.URL,
+	}, nil)
+	require.NoError(t, err)
+
+	result, err := mcp.NewToolClient(client).ExecuteTool(context.Background(), "calculate", json.RawMessage(`{"value":21}`))
+	require.NoError(t, err)
+	require.JSONEq(t, `{"value":21}`, string(received))
+	require.Equal(t, []string{"42"}, result.Text)
+	require.JSONEq(t, `{"value":42}`, string(result.StructuredContent))
 }
 
 // testToolStore returns a fixed set of selected tool records.

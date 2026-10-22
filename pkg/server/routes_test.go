@@ -12,11 +12,11 @@ import (
 	"go.rtnl.ai/horizon/archive"
 )
 
-// TestReloadTaskRoutesRejectsTaskWithoutModalities verifies malformed task
-// definitions are rejected before their routes become available.
-func TestReloadTaskRoutesRejectsTaskWithoutModalities(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
+// Verifies malformed task archives are rejected before their routes become
+// available.
+func TestReloadTaskRoutesRejectsTaskWithoutModel(t *testing.T) {
 	conf := conftest.Config()
+	conf.Tasks.EnableLoader = true
 	require.NoError(t, config.Set(conf))
 	t.Cleanup(config.Reset)
 
@@ -29,5 +29,5 @@ func TestReloadTaskRoutesRejectsTaskWithoutModalities(t *testing.T) {
 	s := server.NewTaskRouteTestServer(conf)
 	server.SetTaskZIPPath(s, badPath)
 
-	require.ErrorContains(t, server.ReloadTaskRoutes(s), "task modalities are required")
+	require.ErrorContains(t, server.ReloadTaskRoutes(s), "task model slug is required")
 }

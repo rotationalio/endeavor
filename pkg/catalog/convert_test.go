@@ -19,7 +19,6 @@ import (
 
 // TestFromCatalog_mapsAllFields verifies catalog model fields map onto store models.
 func TestFromCatalog_mapsAllFields(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Parallel()
 
 	ctxSize := int32(8192)
@@ -60,7 +59,7 @@ func TestFromCatalog_mapsAllFields(t *testing.T) {
 		AuthType:       auth.TypeAPIKey,
 	}
 
-	out, err := catalog.FromCatalogForTest(src, p)
+	out, err := catalog.FromCatalogWithLicenseForTest(src, p, "MIT License", licenseID)
 
 	require.NoError(t, err)
 	require.Equal(t, p.ID, out.ProviderID.ULID)
@@ -87,10 +86,10 @@ func TestFromCatalog_mapsAllFields(t *testing.T) {
 	require.True(t, out.Pricing.Valid)
 	require.True(t, out.Limits.Valid)
 	require.True(t, out.EnergyUsage.Valid)
-	require.Equal(t, provider.APITypeOpenAIResponses, out.APIType)
+	require.Equal(t, provider.APITypeOpenAIChatCompletions, out.APIType)
 	require.Equal(t, "https://api.example.com", out.Endpoint.String)
 	require.Equal(t, auth.TypeAPIKey, out.AuthType)
-	require.True(t, out.Restricted)
+	require.False(t, out.Restricted)
 }
 
 // TestFromCatalog_slugFromName verifies slug generation when the catalog omits slug.
@@ -134,7 +133,6 @@ func TestMergeFromCatalog_preservesStoreOwnedFields(t *testing.T) {
 
 // TestMergeFromCatalog_clearsOptionalFields verifies empty catalog values clear store fields.
 func TestMergeFromCatalog_clearsOptionalFields(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Parallel()
 
 	ctxSize := int32(100)
@@ -157,7 +155,7 @@ func TestMergeFromCatalog_clearsOptionalFields(t *testing.T) {
 	require.False(t, existing.Description.Valid)
 	require.False(t, existing.ContextSize.Valid)
 	require.False(t, existing.InputCost.Valid)
-	require.False(t, existing.Restricted)
+	require.True(t, existing.Restricted)
 }
 
 // TestMergeFromCatalog_clearsModalitiesAndAuth verifies zero catalog modalities and

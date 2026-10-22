@@ -21,7 +21,6 @@ import (
 )
 
 func TestRunProviderAdd(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Run("returns error when coffer disabled", func(t *testing.T) {
 		dsn := sqliteDSN(t)
 		installCLIConfig(t, dsn, false)
@@ -67,7 +66,6 @@ func TestRunProviderAdd(t *testing.T) {
 }
 
 func TestRunProviderUpdateCreds(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Run("invalid id returns validation error", func(t *testing.T) {
 		err := RunProviderUpdateCreds(context.Background(), ProviderUpdateCredsOptions{
 			ID:     "not-a-ulid",
@@ -175,7 +173,6 @@ func TestRunProviderUpdateCreds(t *testing.T) {
 
 // Tests helper functions for provider creation and credential rotation.
 func TestProviderHelpers(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Run("providerCreateFromOptions applies openrouter defaults", func(t *testing.T) {
 		payload, creds, err := ProviderCreateFromOptionsForTest(ProviderAddOptions{
 			Type:   provider.ProviderTypeOpenRouter.String(),
@@ -188,7 +185,7 @@ func TestProviderHelpers(t *testing.T) {
 
 		require.Equal(t, "https://openrouter.ai/api/v1/", payload.Endpoint)
 		require.Equal(t, "https://openrouter.ai/api/v1/models/", payload.CatalogURL)
-		require.Equal(t, provider.APITypeOpenAIChatCompletions, payload.APIType)
+		require.Equal(t, provider.APITypeOpenAIResponses, payload.APIType)
 		require.Equal(t, auth.TypeAPIKey, creds.Type())
 		key, err := creds.APIKey()
 		require.NoError(t, err)

@@ -58,11 +58,15 @@ func (s *Server) HTTPHandler() http.Handler {
 }
 
 // NewHorizonRouteTestServer creates a minimal server for route registration tests.
-func NewHorizonRouteTestServer() *Server {
-	return &Server{
+func NewHorizonRouteTestServer() (*Server, error) {
+	s := &Server{
 		router:      gin.New(),
 		authHandler: func(c *gin.Context) { c.Next() },
 	}
+	if err := s.registerHorizonRoutes(nil); err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
 // NewHandlerTestServer creates a minimal server for release handler tests.
