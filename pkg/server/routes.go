@@ -24,12 +24,15 @@ package server
 // above /:id (or the relevant param) and add the segment to pkg/slugify.
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
@@ -38,6 +41,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
@@ -656,11 +660,18 @@ func addNoCacheHeaders() gin.HandlerFunc {
 func (s *Server) registerHorizonRoutes() error {
 	horizonAPI := s.router.Group("/api", s.authHandler)
 	{
+		horizonAPI.GET("", s.listHorizonRoutes)
 		horizonAPI.GET("/*horizonPath", s.dispatchHorizonRoute)
 		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)
 	}
 
 	return nil
+}
+
+// listHorizonRoutes reports the task routes currently registered in this process.
+func (s *Server) listHorizonRoutes(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{"routes": gyro.RegisteredRoutes()})
 }
 
 // reloadHorizonLoaderRoutes loads and publishes the Compass task routes.
@@ -690,10 +701,37 @@ func (s *Server) publishHorizonLoaderRoutes(archive *beacon.TaskArchive) error {
 // dispatchHorizonRoute dispatches wildcard task requests to the registered handler.
 func (s *Server) dispatchHorizonRoute(c *gin.Context) {
 	// Get the normalized path from the route.
-	c.Request.URL.Path = normalizeHorizonRoute(c.Param("horizonPath"))
+	route := normalizeHorizonRoute(c.Param("horizonPath"))
+	ctx, span, spanEnd := teltrace.StartSpan(c.Request.Context(), tracer, "server.horizon.dispatch",
+		trace.WithAttributes(
+			attribute.String("horizon.route", route),
+			attribute.String("http.request.method", c.Request.Method),
+		),
+	)
+	var dispatchErr error
+	defer func() {
+		spanEnd("Horizon route dispatched", dispatchErr)
+	}()
+	c.Request = c.Request.WithContext(ctx)
+	c.Request.URL.Path = route
 
 	// Use Horizon to handle the request.
 	gyro.HandleHTTP(c.Writer, c.Request)
+
+	if status := c.Writer.Status(); status >= http.StatusBadRequest {
+		registered := gyro.IsRouteRegistered(route)
+		span.SetAttributes(
+			attribute.Int("http.response.status_code", status),
+			attribute.Bool("horizon.route.registered", registered),
+		)
+		teltrace.AddSpanEvent(ctx, "horizon.dispatch.failed",
+			attribute.String("horizon.route", route),
+			attribute.Bool("horizon.route.registered", registered),
+			attribute.Int("http.response.status_code", status),
+		)
+		dispatchErr = fmt.Errorf("Horizon handler returned HTTP %d", status)
+		return
+	}
 }
 
 // normalizeHorizonRoute normalizes Horizon task routes for dispatch map lookups.

@@ -63,6 +63,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
 		tsk := &task.Task{
 			ID:    releaseID,
+			Name:  "Human Readable Task",
 			Model: task.Model{Slug: "mock/model"},
 			Provider: &provider.Config{
 				ID:           ulid.Make(),
@@ -81,6 +82,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		require.NotNil(t, generation)
 		require.True(t, generation.ReleaseID.Valid)
 		require.Equal(t, releaseID, generation.ReleaseID.ULID)
+		require.Equal(t, "Human Readable Task", generation.Title.String)
 	})
 
 	t.Run("loads and binds release-owned tool selections", func(t *testing.T) {

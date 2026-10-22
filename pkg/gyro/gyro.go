@@ -22,6 +22,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 
@@ -30,6 +31,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -116,6 +118,56 @@ func HandleHTTP(w http.ResponseWriter, r *http.Request) {
 	gyro.handler.ServeHTTP(w, r)
 }
 
+// RegisteredRoute describes a task route currently published in this process.
+type RegisteredRoute struct {
+	Path      string    `json:"path"`
+	Kind      string    `json:"kind"`
+	ReleaseID ulid.ULID `json:"release_id,omitzero"`
+}
+
+// RegisteredRoutes returns the current release and Compass route snapshot.
+func RegisteredRoutes() []RegisteredRoute {
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+	if gyro == nil {
+		return nil
+	}
+
+	routes := make([]RegisteredRoute, 0, len(gyro.releaseRoutes)+len(gyro.compassRoutes))
+	for route := range gyro.releaseRoutes {
+		registered := RegisteredRoute{Path: route, Kind: "release"}
+		if tsk, ok := gyro.handler.Router().Get("/" + route); ok {
+			registered.ReleaseID = tsk.ID
+		}
+		routes = append(routes, registered)
+	}
+	for route := range gyro.compassRoutes {
+		routes = append(routes, RegisteredRoute{Path: route, Kind: "compass"})
+	}
+	sort.Slice(routes, func(i, j int) bool {
+		if routes[i].Path == routes[j].Path {
+			return routes[i].Kind < routes[j].Kind
+		}
+		return routes[i].Path < routes[j].Path
+	})
+	return routes
+}
+
+// IsRouteRegistered reports whether path is present in this process's route sets.
+func IsRouteRegistered(path string) bool {
+	path = normalizeTaskRoute(path)
+	gyroMu.RLock()
+	defer gyroMu.RUnlock()
+	if gyro == nil {
+		return false
+	}
+	if _, ok := gyro.releaseRoutes[path]; ok {
+		return true
+	}
+	_, ok := gyro.compassRoutes[path]
+	return ok
+}
+
 // AddTask registers a release task at each supplied path on the shared handler.
 func AddTask(routes []string, tsk *task.Task) error {
 	if len(routes) == 0 || tsk == nil {
@@ -174,6 +226,7 @@ func RemoveTask(routes []string) {
 			continue
 		}
 		delete(gyro.releaseRoutes, route)
+
 		gyro.handler.Router().Remove(route)
 	}
 }

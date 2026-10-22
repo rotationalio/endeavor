@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -20,6 +21,7 @@ import (
 
 	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/horizon/archive"
+	"go.rtnl.ai/horizon/task"
 )
 
 // Ensures GET and POST Horizon requests require authentication before dispatch.
@@ -69,6 +71,22 @@ func TestHorizonRoutesRequireAuthentication(t *testing.T) {
 			require.Equal(t, http.StatusNotFound, authenticatedResponse.Code)
 		})
 	}
+
+	require.NoError(t, gyro.ReplaceReleaseTasks(map[string]*task.Task{
+		"weather/city-summary/1.0.3": {Slug: "city-summary"},
+	}))
+	unauthenticatedIndex := httptest.NewRequest(http.MethodGet, "/api", nil)
+	unauthenticatedIndexResponse := httptest.NewRecorder()
+	serverUnderTest.HTTPHandler().ServeHTTP(unauthenticatedIndexResponse, unauthenticatedIndex)
+	require.Equal(t, http.StatusUnauthorized, unauthenticatedIndexResponse.Code)
+
+	authenticatedIndex := httptest.NewRequest(http.MethodGet, "/api", nil)
+	authenticatedIndex.Header.Set("Sec-Fetch-Site", "same-origin")
+	authenticatedIndex.Header.Set("Authorization", "Bearer "+token)
+	authenticatedIndexResponse := httptest.NewRecorder()
+	serverUnderTest.HTTPHandler().ServeHTTP(authenticatedIndexResponse, authenticatedIndex)
+	require.Equal(t, http.StatusOK, authenticatedIndexResponse.Code)
+	require.Contains(t, authenticatedIndexResponse.Body.String(), "weather/city-summary/1.0.3")
 }
 
 // Verifies malformed task archives are rejected before their routes become

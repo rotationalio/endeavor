@@ -2,6 +2,7 @@ package gyro
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"go.opentelemetry.io/otel/trace"
@@ -182,8 +183,13 @@ func (r *Runner) prepareRelease(ctx context.Context, tsk *task.Task) error {
 		return fmt.Errorf("release %s was not found", tsk.ID)
 	}
 
+	title := tsk.Name
+	if title == "" {
+		title = tsk.Slug
+	}
 	r.generation = &models.Generation{
 		ReleaseID: ulid.NullULID{ULID: release.ID, Valid: true},
+		Title:     sql.NullString{String: title, Valid: title != ""},
 	}
 	if release.ProviderID.Valid {
 		tsk.Provider = &provider.Config{ID: release.ProviderID.ULID}

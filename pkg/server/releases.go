@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
 	"net/http"
 
 	"os"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -29,6 +31,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
@@ -632,16 +635,16 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 		if rep.StatusCode != http.StatusOK {
 			out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
 		} else {
-			// Handle the response body.
-			switch rep.Header.Get("Content-Type") {
-			case mime.ApplicationJSON.String():
-				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
+			if data, err = io.ReadAll(rep.Body); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not read release test response")
+			}
+
+			contentType, mimeErr := mime.Parse(rep.Header.Get("Content-Type"))
+			if mimeErr == nil && (contentType.Type == mime.ApplicationJSON || strings.HasSuffix(string(contentType.Type), "+json")) {
+				if out.OutputText, err = releaseTestOutput(data); err != nil {
 					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
 				}
-			default:
-				if data, err = io.ReadAll(rep.Body); err != nil {
-					return api.Error(http.StatusInternalServerError, err, "could not read release test response")
-				}
+			} else {
 				out.OutputText = string(data)
 			}
 		}
@@ -654,6 +657,34 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 		})
 		return nil
 	}
+}
+
+// releaseTestOutput extracts the generated output from a Horizon JSON response.
+func releaseTestOutput(data []byte) (string, error) {
+	// If it's a bare JSON string, return it as-is.
+	var text string
+	if err := json.Unmarshal(data, &text); err == nil {
+		return text, nil
+	}
+
+	// Otherwise, try to extract the output from the task.Output envelope.
+	var response task.Output
+	if err := json.Unmarshal(data, &response); err != nil {
+		return "", err
+	}
+	if response.Output == nil {
+		return string(data), nil
+	}
+
+	if text, ok := response.Output.(string); ok {
+		return text, nil
+	}
+
+	output, err := json.Marshal(response.Output)
+	if err != nil {
+		return "", err
+	}
+	return string(output), nil
 }
 
 // UpdateRelease updates mutable Release deployment metadata.
@@ -839,14 +870,21 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 }
 
 // registerDeployedReleaseRoutes restores active release routes from the store.
-func (s *Server) registerDeployedReleaseRoutes(ctx context.Context) error {
+func (s *Server) registerDeployedReleaseRoutes(ctx context.Context) (err error) {
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "server.horizon.release_routes.refresh")
+	defer func() { spanEnd("deployed release routes refreshed", err) }()
+
 	routes, err := s.deployedReleaseRoutes(ctx)
 	if err != nil {
 		return err
 	}
-	if err := gyro.ReplaceReleaseTasks(routes); err != nil {
+	span.SetAttributes(attribute.Int("horizon.release_route.count", len(routes)))
+	if err = gyro.ReplaceReleaseTasks(routes); err != nil {
 		return fmt.Errorf("publish deployed release routes: %w", err)
 	}
+	teltrace.AddSpanEvent(ctx, "horizon.release_routes.published",
+		attribute.Int("horizon.release_route.count", len(routes)),
+	)
 	return nil
 }
 

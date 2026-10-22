@@ -247,6 +247,8 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	failures := 0
 	for _, generation := range generations {
 		require.False(s.T(), generation.ExperimentID.Valid)
+		require.True(s.T(), generation.Title.Valid)
+		require.Equal(s.T(), "http-release-task", generation.Title.String)
 		if generation.Error.Valid {
 			failures++
 			require.Contains(s.T(), generation.Error.String, inferenceErr.Error())

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/ulid"
 )
 
 // Route replacement validates the full set before changing registered tasks.
@@ -109,6 +110,25 @@ func TestReplaceReleaseTasks(t *testing.T) {
 	require.Nil(t, route(t, runtime, "agent/task/1.0.0"))
 	require.Nil(t, route(t, runtime, "agent/task"))
 	require.Same(t, next, requireRoute(t, runtime, "agent/task/2.0.0"))
+}
+
+// Verify RegisteredRoutes and IsRouteRegistered.
+func TestRegisteredRoutesSnapshot(t *testing.T) {
+	newTestGyro(t)
+	releaseID := ulid.Make()
+	require.NoError(t, gyro.ReplaceReleaseTasks(map[string]*task.Task{
+		"weather/city-summary/1.0.3": {ID: releaseID, Slug: "city-summary"},
+	}))
+	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{
+		"agent/compass-task": {Slug: "compass-task"},
+	}))
+
+	require.Equal(t, []gyro.RegisteredRoute{
+		{Path: "agent/compass-task", Kind: "compass"},
+		{Path: "weather/city-summary/1.0.3", Kind: "release", ReleaseID: releaseID},
+	}, gyro.RegisteredRoutes())
+	require.True(t, gyro.IsRouteRegistered("/weather/city-summary/1.0.3/"))
+	require.False(t, gyro.IsRouteRegistered("weather/missing/1.0.3"))
 }
 
 // newTestGyro initializes a route handler and installs it as the test singleton.
