@@ -167,7 +167,7 @@ func New() (s *Server, err error) {
 	}
 
 	// Initialize Beacon (after Gyro so the handler is initialized)
-	if err = beacon.Initialize(s.reloadHorizonLoaderRoutes); err != nil {
+	if err = beacon.Initialize(s.publishHorizonLoaderRoutes); err != nil {
 		return nil, fmt.Errorf("beacon init: %w", err)
 	}
 
@@ -193,19 +193,18 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Ensure that the task archive for the Horizon task loader is available.
+	// Register the Horizon task routes.
+	var taskArchive *beacon.TaskArchive
 	if s.conf.Tasks.EnableLoader {
 		// Ensure the task archive exists and is valid; if not, fetch it from Beacon.
 		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
-		if err = beacon.EnsureTaskArchive(ectx); err != nil {
+		if taskArchive, err = beacon.EnsureTaskArchive(ectx); err != nil {
 			ecancel()
 			return nil, errors.Join(err, errors.New("task archive bootstrap failed"))
 		}
 		ecancel()
 	}
-
-	// Register the Horizon task routes.
-	if err = s.registerHorizonRoutes(); err != nil {
+	if err = s.registerHorizonRoutes(taskArchive); err != nil {
 		return nil, err
 	}
 

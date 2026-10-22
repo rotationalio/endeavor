@@ -1,4 +1,4 @@
-package gyro
+package gyro_test
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/ulid"
@@ -15,48 +16,78 @@ import (
 
 // Verifies descriptive alias rules.
 func TestCapabilityNameNormalizesLabels(t *testing.T) {
-	for _, test := range []struct {
+	tests := []struct {
+		name   string
 		server string
 		tool   string
 		want   capabilities.Name
 	}{
-		{server: "Github (work)", tool: "Search-Issues!", want: "github_work__search-issues"},
-		{server: "GitHub.Work", tool: "Lookup", want: "githubwork__lookup"},
-		{server: "Search", tool: "Café", want: "search__caf"},
-	} {
-		name, err := capabilityName(test.server, test.tool)
-		require.NoError(t, err)
-		require.Equal(t, test.want, name)
+		{name: "punctuation and whitespace", server: "Github (work)", tool: "Search-Issues!", want: "github_work__search-issues"},
+		{name: "unsupported punctuation is removed", server: "GitHub.Work", tool: "Lookup", want: "githubwork__lookup"},
+		{name: "non-ASCII characters are removed", server: "Search", tool: "Café", want: "search__caf"},
+		{name: "whitespace is collapsed", server: "  GitHub\tWork\nTeam ", tool: "Search Issues", want: "github_work_team__search_issues"},
+		{name: "underscores and hyphens are preserved", server: "my_server-name", tool: "list-items_v2", want: "my_server-name__list-items_v2"},
 	}
 
-	_, err := capabilityName("!!!", "tool")
-	require.Error(t, err)
-	_, err = capabilityName("server", "tool")
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			// Normalize the integration and remote tool labels.
+			name, err := gyro.CapabilityNameForTest(test.server, test.tool)
+
+			// The resulting name matches the expected Horizon alias.
+			require.NoError(t, err)
+			require.Equal(t, test.want, name)
+		})
+	}
+}
+
+// Rejects labels that cannot form a valid Horizon capability name.
+func TestCapabilityNameRejectsInvalidLabels(t *testing.T) {
+	tests := []struct {
+		name   string
+		server string
+		tool   string
+	}{
+		{name: "empty normalized server", server: "!!!", tool: "tool"},
+		{name: "empty normalized tool", server: "server", tool: "!!!"},
+		{name: "name exceeds Horizon limit", server: "server", tool: strings.Repeat("a", 65)},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := gyro.CapabilityNameForTest(test.server, test.tool)
+			require.Error(t, err)
+		})
+	}
+
+	// A 64-character combined alias is accepted at the current limit.
+	name, err := gyro.CapabilityNameForTest("s", strings.Repeat("a", 61))
 	require.NoError(t, err)
-	_, err = capabilityName("server", strings.Repeat("a", 65))
-	require.Error(t, err)
+	require.Len(t, name, 64)
 }
 
 // Verifies names resolve to captured tool IDs.
 func TestNewMCPBindingsDispatchesSelectedID(t *testing.T) {
 	firstID := mcp.ToolID(ulid.Make())
 	secondID := mcp.ToolID(ulid.Make())
+	serverID := mcp.ServerID(ulid.Make())
 	set := &testToolSet{
 		definitions: []mcp.Tool{
 			{ID: firstID, ServerName: "GitHub", Name: "search", Description: "Search issues.", InputSchema: json.RawMessage(`{"type":"object"}`)},
 			{ID: secondID, ServerName: "GitHub", Name: "create", InputSchema: json.RawMessage(`{"type":"object"}`)},
 		},
-		result: mcp.ToolResult{Text: []string{"found"}},
+		serverIDs: map[mcp.ToolID]mcp.ServerID{firstID: serverID, secondID: serverID},
+		result:    mcp.ToolResult{Text: []string{"found"}},
 	}
 
-	bindings, err := newMCPBindings(set)
+	runner, names, err := gyro.NewRunnerWithMCPToolsForTest(set)
 	require.NoError(t, err)
-	require.Equal(t, []capabilities.Name{"github__search", "github__create"}, bindings.names)
-	definitions, err := (&Runner{capabilities: bindings}).LookupCapabilities(context.Background(), bindings.names)
+	require.Equal(t, []capabilities.Name{"github__search", "github__create"}, names)
+	definitions, err := runner.LookupCapabilities(context.Background(), names)
 	require.NoError(t, err)
 	require.Len(t, definitions, 2)
 
-	_, callErr := (&Runner{capabilities: bindings}).ExecuteCapability(context.Background(), capabilities.Request{
+	_, callErr := runner.ExecuteCapability(context.Background(), capabilities.Request{
 		CallID:    "call-1",
 		Name:      "github__create",
 		Arguments: map[string]any{"title": "bug"},
@@ -66,47 +97,98 @@ func TestNewMCPBindingsDispatchesSelectedID(t *testing.T) {
 	require.JSONEq(t, `{"title":"bug"}`, string(set.arguments[0]))
 
 	callCount := len(set.calls)
-	_, callErr = (&Runner{capabilities: bindings}).ExecuteCapability(context.Background(), capabilities.Request{Name: "github__unknown"})
+	_, callErr = runner.ExecuteCapability(context.Background(), capabilities.Request{Name: "github__unknown"})
 	require.NotNil(t, callErr)
 	require.False(t, callErr.Retryable)
 	require.Equal(t, callCount, len(set.calls))
 }
 
+// Dispatches identical remote tool names through their separate server namespaces.
+func TestMCPBindingsDispatchSameToolNameToSeparateServers(t *testing.T) {
+	firstID := mcp.ToolID(ulid.Make())
+	secondID := mcp.ToolID(ulid.Make())
+	set := &testToolSet{
+		definitions: []mcp.Tool{
+			{ID: firstID, ServerName: "GitHub Work", Name: "search", InputSchema: json.RawMessage(`{"type":"object"}`)},
+			{ID: secondID, ServerName: "GitLab Work", Name: "search", InputSchema: json.RawMessage(`{"type":"object"}`)},
+		},
+		serverIDs: map[mcp.ToolID]mcp.ServerID{
+			firstID:  mcp.ServerID(ulid.Make()),
+			secondID: mcp.ServerID(ulid.Make()),
+		},
+	}
+
+	runner, names, err := gyro.NewRunnerWithMCPToolsForTest(set)
+	require.NoError(t, err)
+	require.Equal(t, []capabilities.Name{"github_work__search", "gitlab_work__search"}, names)
+
+	_, callErr := runner.ExecuteCapability(context.Background(), capabilities.Request{Name: "gitlab_work__search"})
+	require.Nil(t, callErr)
+	require.Equal(t, []mcp.ToolID{secondID}, set.calls)
+}
+
 // Verifies text and structured output.
 func TestCapabilityResponseEncodesSupportedResults(t *testing.T) {
-	response, err := capabilityResponse(mcp.ToolResult{
-		Text:              []string{"one", "two"},
-		StructuredContent: json.RawMessage(`{"value":42}`),
+	t.Run("mixed content", func(t *testing.T) {
+		response, err := gyro.CapabilityResponseForTest(mcp.ToolResult{
+			Text:              []string{"one", "two"},
+			StructuredContent: json.RawMessage(`{"value":42}`),
+		})
+		require.NoError(t, err)
+		require.Equal(t, capabilities.ResponseKindToolTextContent, response.Kind)
+		require.Equal(t, "one\n\ntwo\n\nStructured content (JSON):\n{\"value\":42}", response.Content)
 	})
-	require.NoError(t, err)
-	require.Equal(t, capabilities.ResponseKindToolTextContent, response.Kind)
-	require.Equal(t, "one\n\ntwo\n\nStructured content (JSON):\n{\"value\":42}", response.Content)
 
-	response, err = capabilityResponse(mcp.ToolResult{StructuredContent: json.RawMessage(`{"value":42}`)})
-	require.NoError(t, err)
-	require.Equal(t, `{"value":42}`, response.Content)
-	_, err = capabilityResponse(mcp.ToolResult{StructuredContent: json.RawMessage(`{`)})
-	require.Error(t, err)
+	t.Run("structured content only", func(t *testing.T) {
+		response, err := gyro.CapabilityResponseForTest(mcp.ToolResult{StructuredContent: json.RawMessage(`{"value":42}`)})
+		require.NoError(t, err)
+		require.Equal(t, `{"value":42}`, response.Content)
+	})
+
+	t.Run("malformed structured content", func(t *testing.T) {
+		_, err := gyro.CapabilityResponseForTest(mcp.ToolResult{StructuredContent: json.RawMessage(`{`)})
+		require.Error(t, err)
+	})
 }
 
 // Verifies model-safe error classification.
 func TestCapabilityErrorKeepsDiagnosticsPrivate(t *testing.T) {
 	diagnostic := errors.New("private transport detail")
 	toolErr := &mcp.ToolError{Correctable: true, Message: "Check the argument.", Cause: diagnostic}
-	mapped := capabilityError(toolErr)
+	mapped := gyro.CapabilityErrorForTest(toolErr)
 	require.True(t, mapped.Retryable)
 	require.Equal(t, "Check the argument.", mapped.Message)
 	require.ErrorIs(t, mapped, diagnostic)
 	require.NotContains(t, mapped.Error(), "private transport detail")
 
-	terminal := capabilityError(diagnostic)
+	terminal := gyro.CapabilityErrorForTest(diagnostic)
 	require.False(t, terminal.Retryable)
 	require.Equal(t, "MCP tool execution failed.", terminal.Message)
+}
+
+// Rejects normalized namespace collisions across distinct servers.
+func TestNewMCPBindingsRejectsDuplicateServerNamespaces(t *testing.T) {
+	firstID := mcp.ToolID(ulid.Make())
+	secondID := mcp.ToolID(ulid.Make())
+	set := &testToolSet{
+		definitions: []mcp.Tool{
+			{ID: firstID, ServerName: "Git.Hub", Name: "search", InputSchema: json.RawMessage(`{"type":"object"}`)},
+			{ID: secondID, ServerName: "GitHub", Name: "create", InputSchema: json.RawMessage(`{"type":"object"}`)},
+		},
+		serverIDs: map[mcp.ToolID]mcp.ServerID{
+			firstID:  mcp.ServerID(ulid.Make()),
+			secondID: mcp.ServerID(ulid.Make()),
+		},
+	}
+
+	_, _, err := gyro.NewRunnerWithMCPToolsForTest(set)
+	require.ErrorContains(t, err, "same namespace")
 }
 
 // testToolSet returns fixed definitions and records routed calls.
 type testToolSet struct {
 	definitions []mcp.Tool
+	serverIDs   map[mcp.ToolID]mcp.ServerID
 	result      mcp.ToolResult
 	err         error
 	calls       []mcp.ToolID
@@ -115,6 +197,12 @@ type testToolSet struct {
 
 // Definitions returns the configured definitions.
 func (s *testToolSet) Definitions() []mcp.Tool { return s.definitions }
+
+// ServerID returns the configured server for a selected tool.
+func (s *testToolSet) ServerID(id mcp.ToolID) (mcp.ServerID, bool) {
+	serverID, ok := s.serverIDs[id]
+	return serverID, ok
+}
 
 // ExecuteTool records the selected ID and arguments.
 func (s *testToolSet) ExecuteTool(_ context.Context, id mcp.ToolID, arguments json.RawMessage) (mcp.ToolResult, error) {

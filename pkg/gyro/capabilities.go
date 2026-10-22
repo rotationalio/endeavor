@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
+
 	"strings"
 	"unicode"
 
@@ -17,7 +17,6 @@ import (
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/schema"
 	"go.rtnl.ai/x/mime"
-	"go.rtnl.ai/x/rlog"
 )
 
 // capabilityBinding pairs a Horizon definition with its execution function.
@@ -84,16 +83,15 @@ func (r *Runner) ExecuteCapability(ctx context.Context, request capabilities.Req
 
 	binding, err := r.capabilities.lookup(request.Name)
 	if err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.capability.lookup.failed")
 		spanEnd("capability lookup failed", err)
 		return capabilities.Response{}, capabilityError(err)
 	}
 
 	response, capabilityErr := binding.execute(ctx, request)
 	if capabilityErr != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.capability.execution.failed")
 		spanEnd("capability execution failed", capabilityErr)
-		rlog.WarnAttrs(ctx, "Gyro capability execution failed",
-			slog.String("capability.name", string(request.Name)),
-		)
 		return capabilities.Response{}, capabilityErr
 	}
 	spanEnd("capability executed", nil)
@@ -109,18 +107,22 @@ func newMCPBindings(set mcp.ToolSet) (*capabilitySet, error) {
 	bindings := &capabilitySet{
 		bindings: make(map[capabilities.Name]capabilityBinding),
 	}
-	namespaces := make(map[string]string)
+	namespaces := make(map[string]mcp.ServerID)
 
 	for _, tool := range set.Definitions() {
 		name, err := capabilityName(tool.ServerName, tool.Name)
 		if err != nil {
 			return nil, fmt.Errorf("MCP tool %s: %w", tool.ID, err)
 		}
-		namespace, _ := normalizeCapabilityLabel(tool.ServerName)
-		if previous, ok := namespaces[namespace]; ok && previous != tool.ServerName {
-			return nil, fmt.Errorf("MCP server names %q and %q have the same namespace", previous, tool.ServerName)
+		serverID, ok := set.ServerID(tool.ID)
+		if !ok || serverID.IsZero() {
+			return nil, fmt.Errorf("MCP tool %s has no selected server", tool.ID)
 		}
-		namespaces[namespace] = tool.ServerName
+		namespace, _ := normalizeCapabilityLabel(tool.ServerName)
+		if previous, ok := namespaces[namespace]; ok && previous != serverID {
+			return nil, fmt.Errorf("MCP servers %s and %s have the same namespace %q", previous, serverID, namespace)
+		}
+		namespaces[namespace] = serverID
 
 		definition, err := capabilityDefinition(tool, name)
 		if err != nil {

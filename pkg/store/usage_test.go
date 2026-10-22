@@ -96,9 +96,10 @@ func (s *storeSuite) TestRecordToolUsage() {
 func (s *storeSuite) TestRecordUsageDelta() {
 	ctx := s.Context()
 	provider := suite.NewProvider()
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, provider))
+
 	model := suite.NewModel()
 	model.ProviderID = ulid.NullULID{ULID: provider.ID, Valid: true}
-	require.NoError(s.T(), s.Store.CreateProvider(ctx, provider))
 	require.NoError(s.T(), s.Store.CreateModel(ctx, model))
 
 	globalBaseline := &models.Usage{}

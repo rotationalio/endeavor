@@ -3,7 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
+
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -12,7 +12,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/rlog"
 )
 
 //================================================================
@@ -82,6 +81,7 @@ type ToolUsage struct {
 // ToolSet provides access to a set of tools, loaded from a [ToolLoader].
 type ToolSet interface {
 	Definitions() []Tool
+	ServerID(ToolID) (ServerID, bool)
 	ExecuteTool(context.Context, ToolID, json.RawMessage) (ToolResult, error)
 	Usage() []ToolUsage
 }
@@ -130,7 +130,8 @@ type toolRoute struct {
 type toolSet struct {
 	definitions []Tool
 	routes      map[ToolID]toolRoute
-	usage       []ToolUsage
+	usage       map[ServerID]ToolUsage
+	usageOrder  []ServerID
 }
 
 var _ ToolSet = (*toolSet)(nil)
@@ -143,6 +144,15 @@ func (s *toolSet) Definitions() []Tool {
 		definitions[i].InputSchema = append(json.RawMessage(nil), definition.InputSchema...)
 	}
 	return definitions
+}
+
+// ServerID returns the selected tool's server identity.
+func (s *toolSet) ServerID(id ToolID) (ServerID, bool) {
+	route, ok := s.routes[id]
+	if !ok {
+		return ulid.Zero, false
+	}
+	return route.serverID, true
 }
 
 // ExecuteTool executes the tool with the given ID and arguments. If the tool
@@ -160,17 +170,13 @@ func (s *toolSet) ExecuteTool(ctx context.Context, id ToolID, arguments json.Raw
 
 	started := time.Now()
 	defer func() {
-		for i := range s.usage {
-			if s.usage[i].ServerID != route.serverID {
-				continue
-			}
-			s.usage[i].Invocations++
-			if err != nil {
-				s.usage[i].Errors++
-			}
-			s.usage[i].Latencies = append(s.usage[i].Latencies, time.Since(started))
-			return
+		usage := s.usage[route.serverID]
+		usage.Invocations++
+		if err != nil {
+			usage.Errors++
 		}
+		usage.Latencies = append(usage.Latencies, time.Since(started))
+		s.usage[route.serverID] = usage
 	}()
 
 	result, err = route.client.ExecuteTool(ctx, route.remoteName, append(json.RawMessage(nil), arguments...))
@@ -178,21 +184,18 @@ func (s *toolSet) ExecuteTool(ctx context.Context, id ToolID, arguments json.Raw
 		teltrace.AddSpanEvent(ctx, "mcp.tools.dispatch.failed",
 			attribute.String("mcp.server_id", route.serverID.String()),
 		)
-		rlog.WarnAttrs(ctx, "MCP tool dispatch failed",
-			slog.String("server_id", route.serverID.String()),
-			slog.String("tool_id", id.String()),
-			slog.Any("error", err),
-		)
+
 	}
 	return result, err
 }
 
 // Usage returns the tool usage snapshot for executions so far for this tool set.
 func (s *toolSet) Usage() []ToolUsage {
-	usage := make([]ToolUsage, len(s.usage))
-	for i, item := range s.usage {
-		usage[i] = item
-		usage[i].Latencies = append([]time.Duration(nil), item.Latencies...)
+	usage := make([]ToolUsage, 0, len(s.usageOrder))
+	for _, serverID := range s.usageOrder {
+		item := s.usage[serverID]
+		item.Latencies = append([]time.Duration(nil), item.Latencies...)
+		usage = append(usage, item)
 	}
 	return usage
 }

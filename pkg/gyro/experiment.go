@@ -87,11 +87,7 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 	}
 
 	// Execute the Horizon task and return the generation committed by its runner.
-	var providerID ulid.ULID
-	if etc.Experiment.Model.ProviderID.Valid {
-		providerID = etc.Experiment.Model.ProviderID.ULID
-	}
-	runner := newExperimentRunner(g, generation, providerID, etc.Experiment.Model.ID)
+	runner := newExperimentRunner(g, generation, etc.Experiment.Model.ID)
 	_, err = g.horizon.Run(ctx, input, t, runner)
-	return runner.persistedGeneration(), err
+	return runner.persisted, err
 }

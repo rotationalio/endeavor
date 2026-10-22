@@ -2,14 +2,19 @@ package models_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"testing"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon/metadata"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
 
 	"github.com/stretchr/testify/require"
@@ -64,6 +69,43 @@ func TestRelease_Validate(t *testing.T) {
 		}
 		require.ErrorIs(t, release.Validate(0), errors.ErrNoHorizon)
 	})
+}
+
+// Release task conversion stamps release policy and isolates snapshot metadata.
+func TestReleaseHorizonTaskStampsReleaseMetadata(t *testing.T) {
+	snapshot, err := json.Marshal(&task.Task{
+		Slug:  "frozen-task",
+		Model: task.Model{Slug: "provider/model"},
+		Metadata: metadata.Metadata{
+			execution.MetadataKey: string(execution.Experiment),
+			"source":              "snapshot",
+		},
+	})
+	require.NoError(t, err)
+
+	release := &Release{Horizon: fields.JSONB(snapshot)}
+	release.ID = ulid.Make()
+
+	converted, err := release.HorizonTask()
+	require.NoError(t, err)
+	require.Equal(t, release.ID, converted.ID)
+	require.Equal(t, "provider/model", converted.Model.Slug)
+	require.Equal(t, string(execution.Release), converted.Metadata[execution.MetadataKey])
+	require.Equal(t, "snapshot", converted.Metadata["source"])
+
+	converted.Metadata["source"] = "changed"
+	reloaded, err := release.HorizonTask()
+	require.NoError(t, err)
+	require.Equal(t, "snapshot", reloaded.Metadata["source"])
+}
+
+// Release task conversion rejects missing or malformed snapshots.
+func TestReleaseHorizonTaskRejectsInvalidSnapshots(t *testing.T) {
+	_, err := (&Release{}).HorizonTask()
+	require.Error(t, err)
+
+	_, err = (&Release{Horizon: fields.JSONB("{")}).HorizonTask()
+	require.Error(t, err)
 }
 
 // TestReleaseLifecycleHelpers verifies a retired Release is not considered

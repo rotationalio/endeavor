@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/capabilities"
@@ -374,7 +375,7 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 		}
 	}
 
-	if err := StampExecutionKind(task, ExecutionKindExperiment); err != nil {
+	if err := execution.Stamp(task, execution.Experiment); err != nil {
 		return nil, err
 	}
 	return task, nil

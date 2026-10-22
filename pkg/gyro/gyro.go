@@ -1,17 +1,8 @@
-/*
-Package gyro provides the primary Horizon runner for the Endeavor platform.
-
-Gyroscopes provide pilots with a constant, reliable reference of the Earth's horizon,
-and this package provides a single entry point to Horizon inferences, ensuring ensuring
-a constant, reliable reference to all AI operations.
-
-This package is implemented as a module singleton so that all external packages can
-call it directly. It needs to be initialized with a store to handle database operations,
-and once done, it will be used to execute all inferencing in Endeavor.
-*/
 package gyro
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -21,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/x/rlog"
 )
 
 var (
@@ -106,8 +98,8 @@ func HandleHTTP(w http.ResponseWriter, r *http.Request) {
 	gyro.handler.ServeHTTP(w, r)
 }
 
-// Add a task to the shared Horizon handler.
-func AddTask(route string, task *task.Task) {
+// AddTask registers a release task on the shared Horizon handler.
+func AddTask(route string, tsk *task.Task) {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 	if gyro == nil {
@@ -115,12 +107,28 @@ func AddTask(route string, task *task.Task) {
 	}
 
 	route = normalizeTaskRoute(route)
-	delete(gyro.compassRoutes, route)
+	if route == "" || tsk == nil {
+		err := errors.New("release route and task are required")
+		rlog.ErrorAttrs(context.Background(), "Gyro release route registration failed",
+			slog.String("route", route),
+			slog.Any("error", err),
+		)
+		return
+	}
+	if _, exists := gyro.compassRoutes[route]; exists {
+		err := errors.Fmt("release route %q conflicts with a Compass route", route)
+		rlog.ErrorAttrs(context.Background(), "Gyro release route registration failed",
+			slog.String("route", route),
+			slog.Any("error", err),
+		)
+		return
+	}
+
 	gyro.releaseRoutes[route] = struct{}{}
-	gyro.handler.Router().Insert(route, task)
+	gyro.handler.Router().Insert(route, tsk)
 }
 
-// Remove a task from the shared Horizon handler.
+// RemoveTask unregisters a release route from the shared Horizon handler.
 func RemoveTask(route string) {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
@@ -129,8 +137,10 @@ func RemoveTask(route string) {
 	}
 
 	route = normalizeTaskRoute(route)
+	if _, exists := gyro.releaseRoutes[route]; !exists {
+		return
+	}
 	delete(gyro.releaseRoutes, route)
-	delete(gyro.compassRoutes, route)
 	gyro.handler.Router().Remove(route)
 }
 
@@ -143,49 +153,35 @@ func ReplaceCompassTasks(tasks map[string]*task.Task) error {
 		return errors.ErrGyroNotInitialized
 	}
 
-	compassRoutes, err := replaceCompassTasks(
-		gyro.handler.Router(),
-		gyro.compassRoutes,
-		gyro.releaseRoutes,
-		tasks,
-	)
-	if err != nil {
-		return err
-	}
-
-	gyro.compassRoutes = compassRoutes
-	return nil
-}
-
-// replaceCompassTasks validates and applies one complete set of Compass routes.
-func replaceCompassTasks(router *task.Router, current, releases map[string]struct{}, tasks map[string]*task.Task) (map[string]struct{}, error) {
+	// Prepare the router and normalized task map for Compass tasks.
+	router := gyro.handler.Router()
 	normalized := make(map[string]*task.Task, len(tasks))
 	for route, tsk := range tasks {
 		route = normalizeTaskRoute(route)
 		if route == "" || tsk == nil {
-			return nil, errors.New("Compass route and task are required")
+			return errors.New("Compass route and task are required")
 		}
 		if _, duplicate := normalized[route]; duplicate {
-			return nil, errors.Fmt("duplicate Compass route %q", route)
+			return errors.Fmt("duplicate Compass route %q", route)
 		}
-		if _, exists := releases[route]; exists {
-			return nil, errors.Fmt("Compass route %q conflicts with a release route", route)
+		if _, exists := gyro.releaseRoutes[route]; exists {
+			return errors.Fmt("Compass route %q conflicts with a release route", route)
 		}
 		normalized[route] = tsk
 	}
 
-	for route := range current {
+	// Remove existing Compass routes from the router.
+	for route := range gyro.compassRoutes {
 		router.Remove(route)
 	}
+
+	// Insert new Compass routes into the router.
+	gyro.compassRoutes = make(map[string]struct{}, len(normalized))
 	for route, tsk := range normalized {
 		router.Insert(route, tsk)
+		gyro.compassRoutes[route] = struct{}{}
 	}
-
-	copy := make(map[string]struct{}, len(normalized))
-	for route := range normalized {
-		copy[route] = struct{}{}
-	}
-	return copy, nil
+	return nil
 }
 
 // normalizeTaskRoute removes surrounding whitespace and slash separators.

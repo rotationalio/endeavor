@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/task"
@@ -146,7 +147,7 @@ func (r *Release) HorizonTask() (*task.Task, error) {
 	}
 
 	tsk.ID = r.ID
-	if err := StampExecutionKind(tsk, ExecutionKindRelease); err != nil {
+	if err := execution.Stamp(tsk, execution.Release); err != nil {
 		return nil, errors.Fmt("set release execution policy: %w", err)
 	}
 	return tsk, nil

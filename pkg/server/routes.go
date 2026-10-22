@@ -654,7 +654,7 @@ func addNoCacheHeaders() gin.HandlerFunc {
 
 // registerHorizonRoutes registers the wildcard API routes and loads Compass task
 // routes from disk if the horizon loader is enabled.
-func (s *Server) registerHorizonRoutes() (err error) {
+func (s *Server) registerHorizonRoutes(archive *beacon.TaskArchive) (err error) {
 	horizonAPI := s.router.Group("/api", s.authHandler)
 	{
 		horizonAPI.GET("/*horizonPath", s.dispatchHorizonRoute)
@@ -665,20 +665,28 @@ func (s *Server) registerHorizonRoutes() (err error) {
 		return nil
 	}
 
-	return s.reloadHorizonLoaderRoutes()
+	return s.publishHorizonLoaderRoutes(archive)
 }
 
-// reloadHorizonLoaderRoutes validates and publishes the Compass task routes.
+// reloadHorizonLoaderRoutes loads and publishes the Compass task routes.
 func (s *Server) reloadHorizonLoaderRoutes() (err error) {
 	if !s.conf.Tasks.EnableLoader {
 		return nil
 	}
 
-	tasks, err := beacon.LoadTaskArchive(s.conf.Tasks.LoaderPath)
+	archive, err := beacon.LoadTaskArchive(s.conf.Tasks.LoaderPath)
 	if err != nil {
 		return err
 	}
-	if err = gyro.ReplaceCompassTasks(tasks); err != nil {
+	return s.publishHorizonLoaderRoutes(archive)
+}
+
+// publishHorizonLoaderRoutes registers the validated Compass tasks.
+func (s *Server) publishHorizonLoaderRoutes(archive *beacon.TaskArchive) error {
+	if !s.conf.Tasks.EnableLoader {
+		return nil
+	}
+	if err := gyro.ReplaceCompassTasks(archive.Tasks); err != nil {
 		return errors.Fmt("publish Compass task routes: %w", err)
 	}
 	return nil

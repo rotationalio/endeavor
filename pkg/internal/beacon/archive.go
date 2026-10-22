@@ -5,39 +5,45 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/horizon/archive"
 	"go.rtnl.ai/horizon/task"
 )
 
+// TaskArchive contains validated tasks keyed by their normalized routes.
+type TaskArchive struct {
+	Tasks map[string]*task.Task
+}
+
 // zipOK reports whether path points to a non-empty file that validates as a
 // Horizon task archive.
-func zipOK(path string) (ok bool, err error) {
-	// Check if the file exists and obtain its info.
-	var st os.FileInfo
-	if st, err = os.Stat(path); err != nil {
-		// If the file does not exist, consider it not OK (but not an error).
+func zipOK(path string) (bool, error) {
+	_, ok, err := loadTaskArchive(path)
+	return ok, err
+}
+
+// loadTaskArchive loads a valid archive and reports whether the path exists.
+func loadTaskArchive(path string) (*TaskArchive, bool, error) {
+	st, err := os.Stat(path)
+	if err != nil {
 		if os.IsNotExist(err) {
-			return false, nil
+			return nil, false, nil
 		}
-		// For all other stat errors, return error.
-		return false, err
+		return nil, false, err
 	}
-
-	// Must be a regular file and not empty.
 	if st.IsDir() || st.Size() == 0 {
-		return false, nil
+		return nil, false, nil
 	}
 
-	// Load the task archive and validate each task.
-	if _, err = LoadTaskArchive(path); err != nil {
-		return false, &ArchiveError{Op: "validate", Err: err}
+	archive, err := LoadTaskArchive(path)
+	if err != nil {
+		return nil, false, &ArchiveError{Op: "validate", Err: err}
 	}
-	return true, nil
+	return archive, true, nil
 }
 
 // LoadTaskArchive reads and validates every task in a Horizon archive.
-func LoadTaskArchive(path string) (tasks map[string]*task.Task, err error) {
+func LoadTaskArchive(path string) (loaded *TaskArchive, err error) {
 	loader, err := archive.Open(path, archive.ModeRead)
 	if err != nil {
 		return nil, &ArchiveError{Op: "open", Err: err}
@@ -48,7 +54,7 @@ func LoadTaskArchive(path string) (tasks map[string]*task.Task, err error) {
 		}
 	}()
 
-	tasks = make(map[string]*task.Task)
+	tasks := make(map[string]*task.Task)
 	for tsk := range loader.Tasks() {
 		if err = validateArchiveTask(tsk); err != nil {
 			return nil, &ArchiveError{Op: "task", Err: err}
@@ -58,7 +64,7 @@ func LoadTaskArchive(path string) (tasks map[string]*task.Task, err error) {
 		if _, exists := tasks[route]; exists {
 			return nil, &ArchiveError{Op: "route", Err: errors.Fmt("duplicate task route %q", route)}
 		}
-		if err = models.StampExecutionKind(tsk, models.ExecutionKindUsageOnly); err != nil {
+		if err = execution.Stamp(tsk, execution.UsageOnly); err != nil {
 			return nil, &ArchiveError{Op: "task policy", Err: err}
 		}
 		tasks[route] = tsk
@@ -69,7 +75,7 @@ func LoadTaskArchive(path string) (tasks map[string]*task.Task, err error) {
 	if len(tasks) == 0 {
 		return nil, &ArchiveError{Op: "read", Err: errors.New("archive contains no tasks")}
 	}
-	return tasks, nil
+	return &TaskArchive{Tasks: tasks}, nil
 }
 
 // validateArchiveTask checks fields required to register a task route.

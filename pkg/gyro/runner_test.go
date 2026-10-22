@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/metadata"
@@ -62,26 +63,26 @@ func TestRunnerFinalizeReturnsOnlyPersistenceErrors(t *testing.T) {
 func TestRunnerResolveExecutionPolicyChecksMetadata(t *testing.T) {
 	for _, test := range []struct {
 		name      string
-		initial   executionKind
+		initial   execution.Kind
 		value     any
-		want      executionKind
+		want      execution.Kind
 		wantError bool
 	}{
 		{
 			name:    "experiment",
-			initial: executionKindExperiment,
-			value:   string(models.ExecutionKindExperiment),
-			want:    executionKindExperiment,
+			initial: execution.Experiment,
+			value:   string(execution.Experiment),
+			want:    execution.Experiment,
 		},
 		{
 			name:  "release",
-			value: string(models.ExecutionKindRelease),
-			want:  executionKindRelease,
+			value: string(execution.Release),
+			want:  execution.Release,
 		},
 		{
 			name:  "usage only",
-			value: string(models.ExecutionKindUsageOnly),
-			want:  executionKindUsageOnly,
+			value: string(execution.UsageOnly),
+			want:  execution.UsageOnly,
 		},
 		{
 			name:      "missing",
@@ -99,15 +100,15 @@ func TestRunnerResolveExecutionPolicyChecksMetadata(t *testing.T) {
 		},
 		{
 			name:      "conflict",
-			initial:   executionKindExperiment,
-			value:     string(models.ExecutionKindRelease),
+			initial:   execution.Experiment,
+			value:     string(execution.Release),
 			wantError: true,
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			tsk := &task.Task{Metadata: metadata.Metadata{}}
 			if test.value != nil {
-				tsk.Metadata[executionKindMetadataKey] = test.value
+				tsk.Metadata[execution.MetadataKey] = test.value
 			}
 			runner := &Runner{kind: test.initial}
 			err := runner.resolveExecutionPolicy(tsk)

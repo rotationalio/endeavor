@@ -1,4 +1,4 @@
-package beacon
+package beacon_test
 
 import (
 	"archive/zip"
@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
+	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/horizon/archive"
 	"go.rtnl.ai/horizon/metadata"
 	"go.rtnl.ai/horizon/prompts"
@@ -19,14 +20,14 @@ import (
 // Verifies route loading and policy assignment.
 func TestLoadTaskArchiveStampsUsageOnly(t *testing.T) {
 	path := writeTaskArchive(t, taskFixture("compass/example"))
-	tasks, err := LoadTaskArchive(path)
+	loaded, err := beacon.LoadTaskArchive(path)
 	require.NoError(t, err)
-	require.Len(t, tasks, 1)
-	require.Equal(t, "compass/example", tasks["compass/example"].Slug)
-	require.Equal(t, string(models.ExecutionKindUsageOnly), tasks["compass/example"].Metadata[models.ExecutionKindMetadataKey])
-	require.Equal(t, "preserved", tasks["compass/example"].Metadata["source"])
+	require.Len(t, loaded.Tasks, 1)
+	require.Equal(t, "compass/example", loaded.Tasks["compass/example"].Slug)
+	require.Equal(t, string(execution.UsageOnly), loaded.Tasks["compass/example"].Metadata[execution.MetadataKey])
+	require.Equal(t, "preserved", loaded.Tasks["compass/example"].Metadata["source"])
 
-	valid, err := zipOK(path)
+	valid, err := beacon.ZipOKForTest(path)
 	require.NoError(t, err)
 	require.True(t, valid)
 }
@@ -35,11 +36,11 @@ func TestLoadTaskArchiveStampsUsageOnly(t *testing.T) {
 func TestLoadTaskArchiveRejectsInvalidTask(t *testing.T) {
 	path := writeTaskArchive(t, &task.Task{Slug: "missing-model", Output: &schema.Output{}, Prompts: templates.Templates{&templates.Template{Role: prompts.RoleUser}}})
 
-	tasks, err := LoadTaskArchive(path)
+	tasks, err := beacon.LoadTaskArchive(path)
 	require.Error(t, err)
 	require.Nil(t, tasks)
 
-	valid, err := zipOK(path)
+	valid, err := beacon.ZipOKForTest(path)
 	require.Error(t, err)
 	require.False(t, valid)
 }
@@ -55,7 +56,7 @@ func TestLoadTaskArchiveRejectsDuplicateRoutes(t *testing.T) {
 		map[string][]byte{"tasks/first.json": first, "tasks/second.json": second},
 	)
 
-	_, err = LoadTaskArchive(path)
+	_, err = beacon.LoadTaskArchive(path)
 	require.ErrorContains(t, err, "duplicate task route")
 }
 
@@ -66,7 +67,7 @@ func TestLoadTaskArchiveReportsIteratorErrors(t *testing.T) {
 		map[string][]byte{"tasks/first.json": mustJSON(t, taskFixture("first"))},
 	)
 
-	_, err := LoadTaskArchive(path)
+	_, err := beacon.LoadTaskArchive(path)
 	require.ErrorContains(t, err, "read")
 }
 
@@ -78,8 +79,8 @@ func taskFixture(slug string) *task.Task {
 		Output:  &schema.Output{},
 		Prompts: templates.Templates{&templates.Template{Role: prompts.RoleUser, Content: "Run task."}},
 		Metadata: metadata.Metadata{
-			models.ExecutionKindMetadataKey: string(models.ExecutionKindRelease),
-			"source":                        "preserved",
+			execution.MetadataKey: string(execution.Release),
+			"source":              "preserved",
 		},
 	}
 }

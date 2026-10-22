@@ -25,6 +25,7 @@ func (s *Storage) LoadTools(ctx context.Context, ids []mcp.ToolID) (records []mc
 	}
 
 	err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
+		tools := make([]*models.MCPTool, 0, len(ids))
 		for _, id := range ids {
 			tool, err := tx.RetrieveMCPTool(id)
 			if err != nil {
@@ -33,13 +34,17 @@ func (s *Storage) LoadTools(ctx context.Context, ids []mcp.ToolID) (records []mc
 			if tool == nil {
 				return fmt.Errorf("MCP tool %s was not found", id)
 			}
-			if err := tx.LoadMCPToolAssociations([]*models.MCPTool{tool}, nil); err != nil {
-				return fmt.Errorf("load MCP tool %s associations: %w", id, err)
-			}
+			tools = append(tools, tool)
+		}
 
+		if err := tx.LoadMCPToolAssociations(tools, nil); err != nil {
+			return fmt.Errorf("load selected MCP tool associations: %w", err)
+		}
+
+		for _, tool := range tools {
 			record, err := toolRecord(tool, tool.Integration)
 			if err != nil {
-				return fmt.Errorf("load MCP tool %s: %w", id, err)
+				return fmt.Errorf("load MCP tool %s: %w", tool.ID, err)
 			}
 			records = append(records, record)
 		}
