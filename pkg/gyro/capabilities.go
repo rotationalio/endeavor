@@ -182,18 +182,19 @@ func capabilityName(serverName, toolName string) (capabilities.Name, error) {
 
 // normalizeCapabilityLabel removes unsupported characters and normalizes whitespace.
 func normalizeCapabilityLabel(label string) (string, error) {
-	var normalized strings.Builder
-	for _, char := range label {
+	value := strings.Map(func(r rune) rune {
 		switch {
-		case unicode.IsSpace(char):
-			normalized.WriteByte(' ')
-		case char >= 'A' && char <= 'Z':
-			normalized.WriteRune(char + ('a' - 'A'))
-		case char >= 'a' && char <= 'z', char >= '0' && char <= '9', char == '_', char == '-':
-			normalized.WriteRune(char)
+		case unicode.IsSpace(r):
+			return ' '
+		case r >= 'A' && r <= 'Z':
+			return r + ('a' - 'A')
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_', r == '-':
+			return r
+		default:
+			return -1
 		}
-	}
-	value := strings.Join(strings.Fields(normalized.String()), "_")
+	}, label)
+	value = strings.Join(strings.Fields(value), "_")
 	if value == "" {
 		return "", ErrCapabilityLabelEmpty
 	}
