@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -27,9 +27,9 @@ func (s *storeSuite) TestProviderCRUDRoundTrip() {
 
 	provider := &models.Provider{
 		Name:         fmt.Sprintf("Store Provider %s", suffix),
-		ProviderType: types.ProviderTypeOpenAI,
+		ProviderType: provider.ProviderTypeOpenAI,
 		Endpoint:     "https://example.com/api",
-		APIType:      types.APITypeOpenAIChatCompletions,
+		APIType:      provider.APITypeOpenAIChatCompletions,
 		CatalogURL:   "https://example.com/catalog",
 		Extra:        fields.NullJSONB{JSONB: fields.JSONB(`{"region":"us"}`), Valid: true},
 	}

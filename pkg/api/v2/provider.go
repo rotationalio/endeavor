@@ -9,14 +9,14 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -26,20 +26,20 @@ import (
 // Provider is the API representation of a storev2 provider.
 type Provider struct {
 	DTO
-	Name          string             `json:"name"`
-	Slug          string             `json:"slug,omitzero"`
-	Link          string             `json:"link,omitzero"`
-	Description   string             `json:"description,omitzero"`
-	ProviderType  types.ProviderType `json:"provider_type,omitzero"`
-	Endpoint      string             `json:"endpoint"`
-	APIType       types.APIType      `json:"api_type,omitzero"`
-	CatalogURL    string             `json:"catalog_url"`
-	CatalogCached time.Time          `json:"catalog_cached,omitzero"`
-	AuthType      auth.Type          `json:"auth_type,omitzero"`
-	Extra         NestedJSON         `json:"extra,omitempty"`
-	Usage         *Usage             `json:"usage,omitempty"`
-	Status        types.Status       `json:"status,omitzero"`
-	IsDefault     bool               `json:"is_default"`
+	Name          string                `json:"name"`
+	Slug          string                `json:"slug,omitzero"`
+	Link          string                `json:"link,omitzero"`
+	Description   string                `json:"description,omitzero"`
+	ProviderType  provider.ProviderType `json:"provider_type,omitzero"`
+	Endpoint      string                `json:"endpoint"`
+	APIType       provider.APIType      `json:"api_type,omitzero"`
+	CatalogURL    string                `json:"catalog_url"`
+	CatalogCached time.Time             `json:"catalog_cached,omitzero"`
+	AuthType      auth.Type             `json:"auth_type,omitzero"`
+	Extra         NestedJSON            `json:"extra,omitempty"`
+	Usage         *Usage                `json:"usage,omitempty"`
+	Status        provider.Status       `json:"status,omitzero"`
+	IsDefault     bool                  `json:"is_default"`
 }
 
 // NewProvider converts a store provider into an API provider.
@@ -115,35 +115,38 @@ func (p *Provider) Validate(method string) (err error) {
 	err = p.DTO.Validate(method)
 
 	if p.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.Endpoint == "" {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 	if p.CatalogURL == "" {
-		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+		err = validation.Error(err, validation.Missing("catalog_url"))
 	}
 	if p.Usage != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
-	if p.Status != types.StatusUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+	if p.Status != provider.StatusUnknown {
+		err = validation.Error(err, validation.ReadOnly("status"))
+	}
+	if p.ProviderType == provider.ProviderTypeMock {
+		err = validation.Error(err, validation.Incorrect("provider_type", "mock providers are for in-memory testing only"))
 	}
 	return err
 }
 
 // ProviderPatch is the PATCH request body. All fields are optional.
 type ProviderPatch struct {
-	Name         *string             `json:"name,omitempty"`
-	Slug         *string             `json:"slug,omitempty"`
-	Link         *string             `json:"link,omitempty"`
-	Description  *string             `json:"description,omitempty"`
-	ProviderType *types.ProviderType `json:"provider_type,omitempty"`
-	Endpoint     *string             `json:"endpoint,omitempty"`
-	APIType      *types.APIType      `json:"api_type,omitempty"`
-	CatalogURL   *string             `json:"catalog_url,omitempty"`
-	Extra        NestedJSON          `json:"extra,omitempty"`
-	IsDefault    *bool               `json:"is_default,omitempty"`
+	Name         *string                `json:"name,omitempty"`
+	Slug         *string                `json:"slug,omitempty"`
+	Link         *string                `json:"link,omitempty"`
+	Description  *string                `json:"description,omitempty"`
+	ProviderType *provider.ProviderType `json:"provider_type,omitempty"`
+	Endpoint     *string                `json:"endpoint,omitempty"`
+	APIType      *provider.APIType      `json:"api_type,omitempty"`
+	CatalogURL   *string                `json:"catalog_url,omitempty"`
+	Extra        NestedJSON             `json:"extra,omitempty"`
+	IsDefault    *bool                  `json:"is_default,omitempty"`
 }
 
 // Merge applies optional fields from the PATCH body onto the current store provider.
@@ -193,25 +196,28 @@ func (p *ProviderPatch) Validate() (err error) {
 	if p.Name == nil && p.Slug == nil && p.Link == nil && p.Description == nil &&
 		p.ProviderType == nil && p.Endpoint == nil && p.APIType == nil &&
 		p.CatalogURL == nil && p.Extra.IsZero() && p.IsDefault == nil {
-		err = errors.ValidationError(err, errors.MissingField("provider"))
+		err = validation.Error(err, validation.Missing("provider"))
+	}
+	if p.ProviderType != nil && *p.ProviderType == provider.ProviderTypeMock {
+		err = validation.Error(err, validation.Incorrect("provider_type", "mock providers are for in-memory testing only"))
 	}
 
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.Endpoint != nil && strings.TrimSpace(*p.Endpoint) == "" {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 	if p.CatalogURL != nil && strings.TrimSpace(*p.CatalogURL) == "" {
-		err = errors.ValidationError(err, errors.MissingField("catalog_url"))
+		err = validation.Error(err, validation.Missing("catalog_url"))
 	}
 	if p.Slug != nil {
 		if serr := slugify.Validate(strings.TrimSpace(*p.Slug)); serr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", serr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", serr.Error()))
 		}
 	}
 	if p.IsDefault != nil && !*p.IsDefault {
-		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+		err = validation.Error(err, validation.Incorrect("is_default", "must be true when specified"))
 	}
 
 	return err
@@ -291,20 +297,20 @@ func (p *ProviderCreateForm) Normalize() {
 func (p *ProviderCreateForm) Validate(method string) (err error) {
 	// NOTE: the provider create form is only allowed on POST requests.
 	if method != http.MethodPost {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider"))
+		return validation.Error(err, validation.ReadOnly("provider"))
 	}
 
 	if p == nil {
-		return errors.ValidationError(err, errors.MissingField("provider"))
+		return validation.Error(err, validation.Missing("provider"))
 	}
 
 	p.Normalize()
 	err = p.Provider.Validate(method)
 
 	if p.Credential == nil {
-		err = errors.ValidationError(err, errors.MissingField("credential"))
+		err = validation.Error(err, validation.Missing("credential"))
 	} else {
-		err = errors.SubfieldValidationError(err, p.Credential.Validate(method), "credential")
+		err = validation.SubfieldError(err, p.Credential.Validate(method), "credential")
 	}
 
 	return err
@@ -325,16 +331,16 @@ func (p *ProviderCreateForm) Model() (*models.Provider, error) {
 
 // ProviderCredential is the API representation of a provider credentials row.
 type ProviderCredential struct {
-	ProviderID ulid.ULID    `json:"provider_id"`
-	SecretID   ulid.ULID    `json:"secret_id"`
-	Name       string       `json:"name"`
-	AuthType   auth.Type    `json:"auth_type,omitzero"`
-	IsDefault  bool         `json:"is_default"`
-	SelfHosted bool         `json:"self_hosted"`
-	LastUsed   time.Time    `json:"last_used,omitzero"`
-	Created    time.Time    `json:"created,omitzero"`
-	Modified   time.Time    `json:"modified,omitzero"`
-	Status     types.Status `json:"status,omitzero"`
+	ProviderID ulid.ULID       `json:"provider_id"`
+	SecretID   ulid.ULID       `json:"secret_id"`
+	Name       string          `json:"name"`
+	AuthType   auth.Type       `json:"auth_type,omitzero"`
+	IsDefault  bool            `json:"is_default"`
+	SelfHosted bool            `json:"self_hosted"`
+	LastUsed   time.Time       `json:"last_used,omitzero"`
+	Created    time.Time       `json:"created,omitzero"`
+	Modified   time.Time       `json:"modified,omitzero"`
+	Status     provider.Status `json:"status,omitzero"`
 }
 
 // NewProviderCredential converts a store credential row into an API credential.
@@ -410,34 +416,34 @@ func (p *ProviderCredentialCreateForm) Model(providerID, secretID ulid.ULID) *mo
 func (p *ProviderCredentialCreateForm) Validate(method string) (err error) {
 	// NOTE: the provider credential create form is only allowed on POST requests.
 	if method != http.MethodPost {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+		return validation.Error(err, validation.ReadOnly("provider_credential"))
 	}
 
 	p.Normalize()
 
 	if p.AuthType != auth.TypeUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("auth_type"))
+		err = validation.Error(err, validation.ReadOnly("auth_type"))
 	}
 	if !p.LastUsed.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("last_used"))
+		err = validation.Error(err, validation.ReadOnly("last_used"))
 	}
 	if !p.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
+		err = validation.Error(err, validation.ReadOnly("created"))
 	}
 	if !p.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+		err = validation.Error(err, validation.ReadOnly("modified"))
 	}
-	if p.Status != types.StatusUnknown {
-		err = errors.ValidationError(err, errors.ReadOnlyField("status"))
+	if p.Status != provider.StatusUnknown {
+		err = validation.Error(err, validation.ReadOnly("status"))
 	}
 	if p.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 
 	if p.Credentials == nil {
-		err = errors.ValidationError(err, errors.MissingField("credentials"))
+		err = validation.Error(err, validation.Missing("credentials"))
 	} else {
-		err = errors.SubfieldValidationError(err, p.Credentials.ValidateFor("credentials"), "credentials")
+		err = validation.SubfieldError(err, p.Credentials.ValidateFor("credentials"), "credentials")
 	}
 
 	return err
@@ -478,14 +484,14 @@ func (p *ProviderCredentialUpdate) Apply(credential *models.ProviderCredential) 
 // Validate checks provider credential PUT payload constraints.
 func (p *ProviderCredentialUpdate) Validate(method string) (err error) {
 	if method != http.MethodPut {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+		return validation.Error(err, validation.ReadOnly("provider_credential"))
 	}
 
 	p.Normalize()
 	if p.Name == "" && !p.IsDefault {
-		err = errors.ValidationError(err,
-			errors.MissingField("name"),
-			errors.MissingField("is_default"),
+		err = validation.Error(err,
+			validation.Missing("name"),
+			validation.Missing("is_default"),
 		)
 	}
 	return err
@@ -520,18 +526,18 @@ func (p *ProviderCredentialPatch) Merge(credential *models.ProviderCredential) {
 // Validate checks only the fields present in the PATCH body.
 func (p *ProviderCredentialPatch) Validate(method string) (err error) {
 	if method != http.MethodPatch {
-		return errors.ValidationError(err, errors.ReadOnlyField("provider_credential"))
+		return validation.Error(err, validation.ReadOnly("provider_credential"))
 	}
 
 	if p == nil || (p.Name == nil && p.IsDefault == nil) {
-		return errors.ValidationError(err, errors.MissingField("provider_credential"))
+		return validation.Error(err, validation.Missing("provider_credential"))
 	}
 
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.IsDefault != nil && !*p.IsDefault {
-		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+		err = validation.Error(err, validation.Incorrect("is_default", "must be true when specified"))
 	}
 
 	return err
@@ -596,12 +602,12 @@ type ProviderSelectList struct {
 
 // The provider types that are available for selection.
 // NOTE: update this list when new provider types become available!
-var AvailableProviderTypes = [1]types.ProviderType{
+var AvailableProviderTypes = [1]provider.ProviderType{
 	// NOTE: No unknown or mock provider types here, only concrete provider types.
 	// TODO: re-enable the OpenAI and compatible providers once they have been fixed and tested; update the '1' above as well
 	// types.ProviderTypeOpenAI,
 	// types.ProviderTypeOpenAICompatible,
-	types.ProviderTypeOpenRouter,
+	provider.ProviderTypeOpenRouter,
 }
 
 // Returns provider-type select options.
@@ -628,11 +634,11 @@ func NewProviderSelectList() *ProviderSelectList {
 type ProviderDefaultOptions struct {
 	Name         string
 	Link         string
-	ProviderType types.ProviderType
+	ProviderType provider.ProviderType
 	Endpoint     string
 	CatalogURL   string
-	APITypes     []types.APIType // first is the default
-	AuthTypes    []auth.Type     // first is the default
+	APITypes     []provider.APIType // first is the default
+	AuthTypes    []auth.Type        // first is the default
 }
 
 // Returns a default provider for a given [types.ProviderType]. Slugs are not
@@ -647,7 +653,7 @@ type ProviderDefaultOptions struct {
 // NOTE: the handler only initiates this list one when the route is created and then
 // serializes the data so that the response is cached. The only time this select list
 // will change is when the AvailableProviderTypes list is updated.
-func DefaultProviderOptions(providerType types.ProviderType) (o *ProviderDefaultOptions) {
+func DefaultProviderOptions(providerType provider.ProviderType) (o *ProviderDefaultOptions) {
 	return &ProviderDefaultOptions{
 		Name:         providerType.DisplayName(),
 		Link:         providerType.Link(),
@@ -671,7 +677,7 @@ func (o *ProviderDefaultOptions) APIModel() *Provider {
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
 		AuthType:     o.AuthTypes[0],
-		Status:       types.StatusInitializing,
+		Status:       provider.StatusInitializing,
 	}
 }
 
@@ -686,7 +692,7 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 		Endpoint:     o.Endpoint,
 		APIType:      o.APITypes[0],
 		CatalogURL:   o.CatalogURL,
-		Status:       types.StatusInitializing,
+		Status:       provider.StatusInitializing,
 	}
 }
 
@@ -696,13 +702,13 @@ func (o *ProviderDefaultOptions) Model() *models.Provider {
 
 // ProviderStatusResponse is the result of a provider connectivity or catalog operation.
 type ProviderStatusResponse struct {
-	Success bool         `json:"success"`
-	Status  types.Status `json:"status"`
-	Error   string       `json:"error,omitempty"`
+	Success bool            `json:"success"`
+	Status  provider.Status `json:"status"`
+	Error   string          `json:"error,omitempty"`
 }
 
 // NewProviderStatusResponse builds a provider status response from a status and optional error.
-func NewProviderStatusResponse(status types.Status, err error) ProviderStatusResponse {
+func NewProviderStatusResponse(status provider.Status, err error) ProviderStatusResponse {
 	resp := ProviderStatusResponse{Success: err == nil, Status: status}
 	if err != nil {
 		resp.Error = err.Error()

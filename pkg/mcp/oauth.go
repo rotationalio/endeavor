@@ -2,16 +2,32 @@ package mcp
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
+
+// OAuthHTTPClientFactory creates an HTTP client backed by an integration's
+// durable OAuth grant.
+type OAuthHTTPClientFactory interface {
+	HTTPClient(context.Context, oauth.Owner) (*http.Client, error)
+}
+
+// OAuthManager configures registrations and creates clients from durable grants.
+type OAuthManager interface {
+	OAuthHTTPClientFactory
+	Configure(context.Context, oauth.Owner, oauth.ClientConfig) error
+	NewProtectedResourceProbe(*http.Client) *oauth.ProtectedResourceProbe
+}
 
 // Connects with the persisted authentication method. Unknown and anonymous
 // integrations receive one probe before their authentication method is known.
@@ -184,4 +200,38 @@ func (g *Gateway) probeProtectedResource(
 
 	teltrace.AddSpanEvent(ctx, "mcp.protected_resource_probe.discover_catalog.failed")
 	return protected, nil, discoverErr, nil
+}
+
+// integrationHTTPClient returns an OAuth-backed client for integrations with a
+// durable grant and the default anonymous client for unprotected integrations.
+func integrationHTTPClient(ctx context.Context, integration *models.Integration, oauthFactory OAuthHTTPClientFactory) (*http.Client, error) {
+	switch integration.AuthType {
+	case auth.TypeOAuth2Client, auth.TypeOAuth2Token:
+		if oauthFactory == nil {
+			return nil, ErrOAuthUnavailable
+		}
+
+		client, err := oauthFactory.HTTPClient(ctx, oauth.Owner{
+			Kind: oauth.OwnerKindIntegration,
+			ID:   integration.ID,
+		})
+		if err != nil {
+			mapped := mapOAuthError(err)
+			errorCode := "oauth_failed"
+			switch {
+			case stderrors.Is(mapped, ErrOAuthRequired):
+				errorCode = "authorization_required"
+			case stderrors.Is(mapped, ErrRegistrationRequired):
+				errorCode = "registration_required"
+			}
+			rlog.WarnAttrs(ctx, "MCP OAuth HTTP client unavailable",
+				slog.String("integration_id", integration.ID.String()),
+				slog.String("error_code", errorCode),
+			)
+			return nil, mapped
+		}
+		return client, nil
+	default:
+		return http.DefaultClient, nil
+	}
 }

@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -23,19 +23,19 @@ import (
 
 type Integration struct {
 	DTO
-	Meta            map[string]any `json:"_meta,omitempty"`
-	Name            string         `json:"name"`
-	Endpoint        string         `json:"endpoint"`
-	ProtocolVersion string         `json:"protocolVersion,omitempty"`
-	Capabilities    *Capability    `json:"capabilities,omitempty"`
-	ServerInfo      map[string]any `json:"serverInfo,omitempty"`
-	Instructions    string         `json:"instructions,omitempty"`
-	Status          types.Status   `json:"status"`
-	LastRefresh     time.Time      `json:"lastRefresh,omitzero,omitempty"`
-	OAuthConfigured bool           `json:"oauthConfigured"`
-	Prompts         []*MCPPrompt   `json:"prompts,omitempty"`
-	Resources       []*MCPResource `json:"resources,omitempty"`
-	Tools           []*MCPTool     `json:"tools,omitempty"`
+	Meta            map[string]any  `json:"_meta,omitempty"`
+	Name            string          `json:"name"`
+	Endpoint        string          `json:"endpoint"`
+	ProtocolVersion string          `json:"protocolVersion,omitempty"`
+	Capabilities    *Capability     `json:"capabilities,omitempty"`
+	ServerInfo      map[string]any  `json:"serverInfo,omitempty"`
+	Instructions    string          `json:"instructions,omitempty"`
+	Status          provider.Status `json:"status"`
+	LastRefresh     time.Time       `json:"lastRefresh,omitzero,omitempty"`
+	OAuthConfigured bool            `json:"oauthConfigured"`
+	Prompts         []*MCPPrompt    `json:"prompts,omitempty"`
+	Resources       []*MCPResource  `json:"resources,omitempty"`
+	Tools           []*MCPTool      `json:"tools,omitempty"`
 }
 
 // Contains only user-editable integration fields. Pointer fields preserve the
@@ -275,7 +275,7 @@ func (r *IntegrationRequest) Merge(model *models.Integration) {
 // authentication, and lifecycle state are initialized by the backend.
 func (r *IntegrationRequest) Model() (*models.Integration, error) {
 	if r == nil {
-		return nil, errors.MissingField("integration")
+		return nil, validation.Missing("integration")
 	}
 	model := &models.Integration{}
 	r.Merge(model)
@@ -290,15 +290,15 @@ func (m *Integration) Validate(method string) (err error) {
 	err = m.DTO.Validate(method)
 
 	if m.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 
 	if m.Endpoint == "" {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 
-	if method != http.MethodPost && m.Status == types.StatusUnknown {
-		err = errors.ValidationError(err, errors.MissingField("status"))
+	if method != http.MethodPost && m.Status == provider.StatusUnknown {
+		err = validation.Error(err, validation.Missing("status"))
 	}
 
 	return err
@@ -308,26 +308,26 @@ func (m *Integration) Validate(method string) (err error) {
 // rejecting a client secret without a client ID.
 func (r *IntegrationRequest) Validate() (err error) {
 	if r == nil {
-		return errors.MissingField("integration")
+		return validation.Missing("integration")
 	}
 	if r.Name != nil && strings.TrimSpace(*r.Name) == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if r.Endpoint != nil && strings.TrimSpace(*r.Endpoint) == "" {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 	if r.Endpoint != nil {
 		endpoint := strings.TrimSpace(*r.Endpoint)
 		parsed, parseErr := url.Parse(endpoint)
 		if endpoint != "" && (parseErr != nil || parsed.Host == "" ||
 			(parsed.Scheme != "http" && parsed.Scheme != "https")) {
-			err = errors.ValidationError(err, errors.IncorrectField("endpoint", "must be a valid HTTP or HTTPS URL"))
+			err = validation.Error(err, validation.Incorrect("endpoint", "must be a valid HTTP or HTTPS URL"))
 		}
 	}
 	if r.Credentials != nil &&
 		strings.TrimSpace(r.Credentials.ClientID) == "" &&
 		strings.TrimSpace(r.Credentials.ClientSecret) != "" {
-		err = errors.ValidationError(err, errors.MissingField("credentials.clientId"))
+		err = validation.Error(err, validation.Missing("credentials.clientId"))
 	}
 	return err
 }
@@ -336,14 +336,14 @@ func (r *IntegrationRequest) Validate() (err error) {
 // retaining Validate's pointer-aware partial-update behavior.
 func (r *IntegrationRequest) ValidateCreate() (err error) {
 	if r == nil {
-		return errors.MissingField("integration")
+		return validation.Missing("integration")
 	}
 	err = r.Validate()
 	if r.Name == nil {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if r.Endpoint == nil {
-		err = errors.ValidationError(err, errors.MissingField("endpoint"))
+		err = validation.Error(err, validation.Missing("endpoint"))
 	}
 	return err
 }

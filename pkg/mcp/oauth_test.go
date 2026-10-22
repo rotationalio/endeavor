@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/oauth"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 // A persisted OAuth auth type skips another anonymous probe and DCR attempt on
@@ -84,9 +84,9 @@ func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
 	require.Nil(t, snapshot)
 	require.ErrorIs(t, err, errors.ErrOAuthRegistrationRequired)
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
-	require.Equal(t, types.StatusRegRequired, integrationStatus(err))
+	require.Equal(t, provider.StatusRegRequired, integrationStatus(err))
 	require.Equal(t, 1, manager.configureCalls)
-	require.Equal(t, 0, manager.clientCalls)
+	require.Zero(t, manager.clientCalls)
 
 	integration.AuthType = storage.authType
 	_, err = gateway.discoverCatalog(context.Background(), integration)

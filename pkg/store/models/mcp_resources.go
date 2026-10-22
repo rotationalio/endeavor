@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 type MCPResource struct {
@@ -17,7 +17,7 @@ type MCPResource struct {
 	IntegrationID ulid.ULID
 	Meta          fields.NullJSONB
 	Description   sql.NullString
-	MimeType      media.Type
+	MimeType      mime.Type
 	Name          string
 	Title         string
 	Size          int64
@@ -308,7 +308,7 @@ func (r *MCPResource) Compare(other *MCPResource) int {
 	if c := CompareNullString(r.Description, other.Description); c != 0 {
 		return c
 	}
-	if c := media.Compare(r.MimeType, other.MimeType); c != 0 {
+	if c := mime.Compare(r.MimeType, other.MimeType); c != 0 {
 		return c
 	}
 	if c := strings.Compare(r.Name, other.Name); c != 0 {

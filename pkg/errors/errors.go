@@ -3,6 +3,9 @@ package errors
 import (
 	"errors"
 	"fmt"
+
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/ulid"
 )
 
 var (
@@ -76,6 +79,7 @@ var (
 	ErrSlugConstraint          = errors.New("could not create a unique slug for this object")
 	ErrInvalidChecksum         = errors.New("invalid checksum")
 	ErrAttachmentType          = errors.New("attachment type is not compatible with input modality")
+	ErrExperimentNotExportable = errors.New("experiment is not exportable")
 
 	// Session errors
 	ErrSessionNotFound  = errors.New("session not found")
@@ -167,6 +171,20 @@ type ExperimentNotReady string
 
 func (e ExperimentNotReady) Error() string {
 	return string(e)
+}
+
+// Experiment not exportable
+type NotExportableError struct {
+	ID     ulid.ULID
+	Status enum.ExperimentStatus
+}
+
+func (e *NotExportableError) Error() string {
+	return fmt.Sprintf("%s: experiment %s has status %s", ErrExperimentNotExportable, e.ID, e.Status)
+}
+
+func (e *NotExportableError) Unwrap() error {
+	return ErrExperimentNotExportable
 }
 
 // ModalityMismatchError describes the specific modality mismatch while

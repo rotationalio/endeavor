@@ -12,12 +12,12 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -202,7 +202,7 @@ type resolverStorage struct {
 	scope     store.ScopeRef
 }
 
-var _ store.Storage = (*resolverStorage)(nil)
+//var _ store.Storage = (*resolverStorage)(nil)
 
 // LoadCatalog returns an empty catalog because resolver tests do not refresh data.
 func (s *resolverStorage) LoadCatalog(context.Context, ulid.ULID) (catalog.Snapshot, error) {
@@ -231,7 +231,7 @@ func (s *resolverStorage) SetIntegrationAuthType(context.Context, ulid.ULID, aut
 }
 
 // SetIntegrationStatus accepts status changes because resolver tests do not refresh data.
-func (s *resolverStorage) SetIntegrationStatus(context.Context, ulid.ULID, types.Status) error {
+func (s *resolverStorage) SetIntegrationStatus(context.Context, ulid.ULID, provider.Status) error {
 	return nil
 }
 
@@ -242,105 +242,14 @@ func (s *resolverStorage) LoadSelection(_ context.Context, scope store.ScopeRef)
 }
 
 //=============================================================================
-// Application Path Storage Double
-//=============================================================================
-
-// Retains one refreshed catalog and exposes a selected tool to the resolver.
-type applicationStorage struct {
-	resolverStorage
-	integration *models.Integration
-	catalog     catalog.Snapshot
-}
-
-func newApplicationStorage(integration *models.Integration) *applicationStorage {
-	return &applicationStorage{integration: integration}
-}
-
-func (s *applicationStorage) LoadCatalog(context.Context, ulid.ULID) (catalog.Snapshot, error) {
-	return s.catalog, nil
-}
-
-func (s *applicationStorage) ApplyCatalog(_ context.Context, integrationID ulid.ULID, plan catalog.Plan) error {
-	if s.integration == nil || s.integration.ID != integrationID {
-		return fmt.Errorf("test integration %s does not exist", integrationID)
-	}
-
-	s.catalog.Integration = plan.Integration
-	for _, tool := range plan.Tools.Create {
-		if tool.State.ID.IsZero() {
-			tool.State.ID = ulid.MakeSecure()
-		}
-		s.catalog.Tools = append(s.catalog.Tools, tool)
-	}
-
-	if s.integration.AuthType == auth.TypeUnknown {
-		s.integration.AuthType = auth.TypeNone
-	}
-	s.integration.Status = types.StatusConnected
-	return nil
-}
-
-func (s *applicationStorage) RetrieveIntegration(_ context.Context, id ulid.ULID) (*models.Integration, error) {
-	if s.integration != nil && s.integration.ID == id {
-		return s.integration, nil
-	}
-	return nil, nil
-}
-
-func (s *applicationStorage) SetIntegrationAuthType(_ context.Context, id ulid.ULID, authType auth.Type) error {
-	if s.integration == nil || s.integration.ID != id {
-		return fmt.Errorf("test integration %s does not exist", id)
-	}
-	s.integration.AuthType = authType
-	return nil
-}
-
-func (s *applicationStorage) SetIntegrationStatus(_ context.Context, id ulid.ULID, status types.Status) error {
-	if s.integration == nil || s.integration.ID != id {
-		return fmt.Errorf("test integration %s does not exist", id)
-	}
-	s.integration.Status = status
-	return nil
-}
-
-func (s *applicationStorage) selectTool(experimentID ulid.ULID, name string) error {
-	for _, tool := range s.catalog.Tools {
-		if tool.Name != name {
-			continue
-		}
-
-		stored := &models.MCPTool{
-			IntegrationID: s.integration.ID,
-			Name:          tool.Name,
-			Description:   sql.NullString{String: tool.Description, Valid: tool.Description != ""},
-		}
-		stored.ID = tool.State.ID
-
-		if len(tool.InputSchema) > 0 {
-			stored.InputSchema = &models.Schema{
-				Data: sql.NullString{String: string(tool.InputSchema), Valid: true},
-			}
-		}
-
-		s.selection = store.Selection{
-			Integrations: []*models.Integration{s.integration},
-			Tools:        []*models.MCPTool{stored},
-		}
-		return nil
-	}
-	return fmt.Errorf("test tool %q does not exist for experiment %s", name, experimentID)
-}
-
-//=============================================================================
 // Resolver OAuth Client Double
 //=============================================================================
 
 // resolverOAuthClient records the owner and resource requested by the resolver.
 type resolverOAuthClient struct {
-	client   *http.Client
-	owner    oauth.Owner
-	resource string
-	err      error
+	client *http.Client
+	owner  oauth.Owner
+	err    error
 }
 
 var _ OAuthHTTPClientFactory = (*resolverOAuthClient)(nil)

@@ -19,11 +19,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/archive"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store"
-	horizonexperiments "go.rtnl.ai/endeavor/pkg/store/horizon/experiment"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
@@ -32,6 +28,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/horizon/archive"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/render"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -760,15 +761,15 @@ func (s *Server) ExperimentTokenCount(ctx context.Context, c *gin.Context) (herr
 
 // countExperimentPromptTokens renders prompts for each selected test case and
 // sums the token count of every rendered message.
-func countExperimentPromptTokens(prompts horizon.Prompts, versions []*models.TestCaseVersion) (total int, err error) {
+func countExperimentPromptTokens(template templates.Templates, versions []*models.TestCaseVersion) (total int, err error) {
 	for _, version := range versions {
-		var input *horizon.Input
+		var input *task.Input
 		if input, err = version.Horizon(); err != nil {
 			return 0, err
 		}
 
-		var messages []horizon.Message
-		if messages, err = horizon.Render(prompts, input.Context); err != nil {
+		var messages prompts.Prompts
+		if messages, err = templates.Render(template, input.Context); err != nil {
 			return 0, err
 		}
 
@@ -926,7 +927,11 @@ type exportExperimentsRequest struct {
 
 // Exports the requested Experiments as a Horizon ZIP archive.
 func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var req exportExperimentsRequest
+	var (
+		req exportExperimentsRequest
+		err error
+	)
+
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment export request")
 	}
@@ -943,8 +948,8 @@ func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *e
 		ids = append(ids, id)
 	}
 
-	exporter, err := horizonexperiments.Export(ctx, s.store, ids)
-	if err != nil {
+	export := &store.ExperimentExporter{}
+	if err = export.AddExperimentIDs(ctx, s.store, ids); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
 
@@ -956,9 +961,8 @@ func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
 	}
 
-	if err = horizon.Transfer(exporter, output); err != nil {
-		_ = output.Close()
-		return api.Error(http.StatusInternalServerError, err, "could not write Horizon archive")
+	if err = task.Transfer(export, output); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not export Horizon archive")
 	}
 
 	if err = output.Close(); err != nil {

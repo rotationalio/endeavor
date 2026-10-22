@@ -134,6 +134,12 @@ func TestEndpoint_productionHorizonTask(t *testing.T) {
 			"https://testing.example.com:9001/api/01ARZ3NDEKTSV4RRFFQ69G5FAV/01KYMRNCXY7Z6WXK6EVFHWXKSF/1.0.0",
 			"https://testing.example.com:9001/api/production/01ARZ3NDEKTSV4RRFFQ69G5FAV/01KYMRNCXY7Z6WXK6EVFHWXKSF/1.0.0",
 		}, listURLStrings(ep))
+		require.Equal(t, []string{
+			"agent-slug/task-slug/1.0.0",
+			"production/agent-slug/task-slug/1.0.0",
+			"01ARZ3NDEKTSV4RRFFQ69G5FAV/01KYMRNCXY7Z6WXK6EVFHWXKSF/1.0.0",
+			"production/01ARZ3NDEKTSV4RRFFQ69G5FAV/01KYMRNCXY7Z6WXK6EVFHWXKSF/1.0.0",
+		}, ep.RoutePaths())
 	})
 }
 

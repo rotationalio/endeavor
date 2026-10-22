@@ -9,13 +9,13 @@ import (
 	"hash"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/semver"
 )
 
@@ -173,7 +173,7 @@ func (s *Schema) Horizon() *horizon.Schema {
 		Name:        s.Name,
 		Description: s.Description.String,
 		Strict:      s.Strict.Bool,
-		MimeType:    media.Type(s.MimeType),
+		MimeType:    mime.Type(s.MimeType),
 		URI:         s.URI.String,
 		Data:        s.Data.String,
 	}

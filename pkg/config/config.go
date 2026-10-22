@@ -13,10 +13,10 @@ import (
 	"go.rtnl.ai/confire/validate"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/secure"
+
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -47,7 +47,6 @@ type Config struct {
 	Auth              AuthConfig
 	CSRF              CSRFConfig
 	Secure            secure.Config
-	Horizon           horizon.Config
 	MCP               MCPConfig
 	Catalog           CatalogConfig
 	Tasks             TasksConfig
@@ -218,11 +217,6 @@ func Set(c Config) error {
 	conf = &marked
 	err = nil
 
-	// Ensure the horizon package config is also set.
-	if err = horizon.SetConfig(marked.Horizon); err != nil {
-		return err
-	}
-
 	return nil
 }
 
@@ -232,7 +226,4 @@ func Reset() {
 	conf = nil
 	err = nil
 	load = sync.Once{}
-
-	// Reset the horizon package config as well.
-	horizon.ResetConfig()
 }

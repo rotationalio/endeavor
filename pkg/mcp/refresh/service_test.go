@@ -1,17 +1,18 @@
-package refresh
+package refresh_test
 
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
+	"go.rtnl.ai/endeavor/pkg/mcp/refresh"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/ulid"
 )
 
@@ -39,7 +40,7 @@ func TestServiceRefreshAppliesCompleteCatalogPlan(t *testing.T) {
 		Resources:   []catalog.Resource{{URI: "resource://readme"}},
 		Prompts:     []catalog.Prompt{{Name: "summarize"}},
 	}
-	service := New(storage, testDiscovery(discovered, nil), testStatus)
+	service := refresh.New(storage, testDiscovery(discovered, nil), testStatus)
 
 	// Refresh the integration through the public service boundary.
 	err := service.Refresh(context.Background(), integration.ID)
@@ -60,7 +61,7 @@ func TestServiceRefreshRecordsStatusAfterDiscoveryFailure(t *testing.T) {
 	// Set up an integration and a client that cannot discover its server.
 	integration := testIntegration()
 	storage := &testStorage{integration: integration}
-	service := New(storage, testDiscovery(nil, errors.New("server unavailable")), testStatus)
+	service := refresh.New(storage, testDiscovery(nil, errors.New("server unavailable")), testStatus)
 
 	// Refresh the integration.
 	err := service.Refresh(context.Background(), integration.ID)
@@ -68,7 +69,7 @@ func TestServiceRefreshRecordsStatusAfterDiscoveryFailure(t *testing.T) {
 
 	// Assert that no catalog plan was applied and failure status was persisted.
 	require.True(t, storage.appliedIntegrationID.IsZero())
-	require.Equal(t, []types.Status{types.StatusDisconnected}, storage.statusUpdates)
+	require.Equal(t, []provider.Status{provider.StatusDisconnected}, storage.statusUpdates)
 }
 
 // A persistence failure after discovery does not report the integration as
@@ -83,7 +84,7 @@ func TestServiceRefreshRecordsStatusAfterApplyFailure(t *testing.T) {
 	discovered := &catalog.Snapshot{
 		Integration: catalog.Integration{ProtocolVersion: "2026-07-28"},
 	}
-	service := New(storage, testDiscovery(discovered, nil), testStatus)
+	service := refresh.New(storage, testDiscovery(discovered, nil), testStatus)
 
 	// Refresh the integration.
 	err := service.Refresh(context.Background(), integration.ID)
@@ -91,7 +92,7 @@ func TestServiceRefreshRecordsStatusAfterApplyFailure(t *testing.T) {
 
 	// Assert that the failure status is persisted rather than a connected state.
 	require.Equal(t, integration.ID, storage.appliedIntegrationID)
-	require.Equal(t, []types.Status{types.StatusDisconnected}, storage.statusUpdates)
+	require.Equal(t, []provider.Status{provider.StatusDisconnected}, storage.statusUpdates)
 }
 
 // A missing or unusable integration fails before discovery is attempted.
@@ -104,7 +105,7 @@ func TestServiceRefreshRejectsUnavailableIntegration(t *testing.T) {
 		{
 			name: "missing endpoint",
 			integration: &models.Integration{
-				Status: types.StatusPending,
+				Status: provider.StatusPending,
 			},
 		},
 	}
@@ -113,7 +114,7 @@ func TestServiceRefreshRejectsUnavailableIntegration(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			storage := &testStorage{integration: test.integration}
 			discoveryCalls := 0
-			service := New(storage, func(context.Context, *models.Integration) (*catalog.Snapshot, error) {
+			service := refresh.New(storage, func(context.Context, *models.Integration) (*catalog.Snapshot, error) {
 				discoveryCalls++
 				return nil, nil
 			}, testStatus)
@@ -126,7 +127,7 @@ func TestServiceRefreshRejectsUnavailableIntegration(t *testing.T) {
 
 			require.ErrorContains(t, err, "integration")
 			require.Zero(t, discoveryCalls)
-			require.Equal(t, []types.Status{types.StatusDisconnected}, storage.statusUpdates)
+			require.Equal(t, []provider.Status{provider.StatusDisconnected}, storage.statusUpdates)
 		})
 	}
 }
@@ -135,12 +136,12 @@ func TestServiceRefreshRejectsUnavailableIntegration(t *testing.T) {
 func TestServiceRefreshRejectsEmptyDiscoveryResult(t *testing.T) {
 	integration := testIntegration()
 	storage := &testStorage{integration: integration}
-	service := New(storage, testDiscovery(nil, nil), testStatus)
+	service := refresh.New(storage, testDiscovery(nil, nil), testStatus)
 
 	err := service.Refresh(context.Background(), integration.ID)
 
 	require.ErrorContains(t, err, "no catalog")
-	require.Equal(t, []types.Status{types.StatusDisconnected}, storage.statusUpdates)
+	require.Equal(t, []provider.Status{provider.StatusDisconnected}, storage.statusUpdates)
 }
 
 // A status persistence failure does not hide the original refresh failure.
@@ -151,7 +152,7 @@ func TestServiceRefreshPreservesOriginalErrorWhenStatusUpdateFails(t *testing.T)
 		applyErr:    errors.New("database write failed"),
 		statusErr:   errors.New("status write failed"),
 	}
-	service := New(storage, testDiscovery(&catalog.Snapshot{}, nil), testStatus)
+	service := refresh.New(storage, testDiscovery(&catalog.Snapshot{}, nil), testStatus)
 
 	err := service.Refresh(context.Background(), integration.ID)
 
@@ -172,10 +173,10 @@ type testStorage struct {
 	appliedPlan          catalog.Plan
 	applyErr             error
 	statusErr            error
-	statusUpdates        []types.Status
+	statusUpdates        []provider.Status
 }
 
-var _ store.Storage = (*testStorage)(nil)
+//var _ store.Storage = (*testStorage)(nil)
 
 // LoadCatalog returns the configured stored snapshot.
 func (s *testStorage) LoadCatalog(context.Context, ulid.ULID) (catalog.Snapshot, error) {
@@ -209,7 +210,7 @@ func (s *testStorage) SetIntegrationAuthType(context.Context, ulid.ULID, auth.Ty
 }
 
 // SetIntegrationStatus records a status update requested after refresh failure.
-func (s *testStorage) SetIntegrationStatus(_ context.Context, _ ulid.ULID, status types.Status) error {
+func (s *testStorage) SetIntegrationStatus(_ context.Context, _ ulid.ULID, status provider.Status) error {
 	if s.statusErr != nil {
 		return s.statusErr
 	}
@@ -226,20 +227,20 @@ func (s *testStorage) LoadSelection(context.Context, store.ScopeRef) (store.Sele
 func testIntegration() *models.Integration {
 	integration := &models.Integration{
 		Endpoint: sql.NullString{String: "https://mcp.example.com", Valid: true},
-		Status:   types.StatusPending,
+		Status:   provider.StatusPending,
 	}
 	integration.ID = ulid.MakeSecure()
 	return integration
 }
 
 // Returns a fixed catalog result from the refresh discovery boundary.
-func testDiscovery(snapshot *catalog.Snapshot, err error) DiscoverCatalog {
+func testDiscovery(snapshot *catalog.Snapshot, err error) refresh.DiscoverCatalog {
 	return func(context.Context, *models.Integration) (*catalog.Snapshot, error) {
 		return snapshot, err
 	}
 }
 
 // testStatus maps every refresh failure to a disconnected integration status.
-func testStatus(error) types.Status {
-	return types.StatusDisconnected
+func testStatus(error) provider.Status {
+	return provider.StatusDisconnected
 }

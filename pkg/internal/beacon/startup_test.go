@@ -34,7 +34,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, conf)
 
 		// We should be able to bootstrap the task archive even when refresh is off.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.NoError(t, err)
 		requireZipContainsTask(t, target, "boot-without-refresh")
 	})
@@ -45,7 +45,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, config.BeaconConfig{})
 
 		// Should error, cannot fetch or bootstrap.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "cannot bootstrap task archive")
 	})
@@ -65,7 +65,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, testConfig(srv.URL))
 
 		// Reuse local file without hitting the network.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.NoError(t, err)
 
 		// No fetch; archive unchanged.
@@ -84,7 +84,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, testConfig(srv.URL))
 
 		// Fetch writes archive containing expected task.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.NoError(t, err)
 		requireZipContainsTask(t, target, "boot-task")
 	})
@@ -101,7 +101,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, testConfig(srv.URL))
 
 		// Empty file replaced with valid archive.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.NoError(t, err)
 		requireZipContainsTask(t, target, "empty-replaced")
 	})
@@ -116,7 +116,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, testConfig(srv.URL))
 
 		// Expect error and no partial file left behind.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.Error(t, err)
 		_, err = os.Stat(target)
 		require.True(t, os.IsNotExist(err))
@@ -135,7 +135,7 @@ func TestEnsureTaskArchive(t *testing.T) {
 		installTasksZipBeacon(t, true, target, testConfig(srv.URL))
 
 		// Must not replace local zip with failed fetch body.
-		err := beacon.EnsureTaskArchive(context.Background())
+		_, err := beacon.EnsureTaskArchive(context.Background())
 		require.NoError(t, err)
 
 		// No HTTP round-trip; original task still present.

@@ -26,12 +26,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/daikon"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
-	horizonErrors "go.rtnl.ai/endeavor/pkg/horizon/errors"
 	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
-	"go.rtnl.ai/endeavor/pkg/server/horizon"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
@@ -64,16 +62,13 @@ type Server struct {
 	compass     compass.Client
 	conf        config.Config
 
-	errc              chan error
-	router            *gin.Engine
-	srv               *http.Server
-	started           time.Time
-	store             *store.Store
-	taskRouteDispatch map[string]horizon.Handler
-	taskRoutesMu      sync.RWMutex
-	releaseExecutor   ReleaseExecutor
-	oauth             OAuthManager
-	url               *url.URL
+	errc    chan error
+	router  *gin.Engine
+	srv     *http.Server
+	started time.Time
+	store   *store.Store
+	oauth   OAuthManager
+	url     *url.URL
 }
 
 // Create a new web server that serves the Endeavor API and UI.
@@ -140,8 +135,7 @@ func New() (s *Server, err error) {
 		return nil, fmt.Errorf("daikon init: %w", err)
 	}
 
-	// Initialize OAuth first so protected integration clients can use the
-	// package-owned durable FlowManager.
+	// Initialize OAuth
 	if err = oauth.Initialize(oauthstore.New(s.store), s.conf.Origin); err != nil {
 		return nil, fmt.Errorf("oauth init: %w", err)
 	}
@@ -151,24 +145,37 @@ func New() (s *Server, err error) {
 	}
 	s.oauth = manager
 
-	// Initialize MCP's narrow persistence and runtime boundary.
-	if err = mcp.Initialize(mcpstore.New(s.store), manager); err != nil {
-		return nil, fmt.Errorf("mcp init: %w", err)
-	}
-
 	// Initialize catalog sync workers
 	if err = catalog.Initialize(s.store); err != nil {
 		return nil, fmt.Errorf("catalog init: %w", err)
 	}
 
-	// Initialize Beacon
-	if err = beacon.Initialize(s.reloadHorizonLoaderRoutes); err != nil {
-		return nil, fmt.Errorf("beacon init: %w", err)
+	// Initialize MCP storage and the tool service
+	mcpStorage := mcpstore.New(s.store)
+	if err = mcp.Initialize(mcpStorage, manager); err != nil {
+		return nil, fmt.Errorf("mcp init: %w", err)
+	}
+	toolClients, err := mcpstore.NewToolClients(mcpStorage, manager)
+	if err != nil {
+		return nil, fmt.Errorf("mcp tool clients: %w", err)
+	}
+	toolService, err := mcp.NewToolService(mcpStorage, toolClients)
+	if err != nil {
+		return nil, fmt.Errorf("mcp tool service: %w", err)
 	}
 
 	// Initialize Gyro
-	if err = gyro.Init(s.store); err != nil {
+	if err = gyro.Init(s.store, gyro.MCPDependencies{
+		Selections: mcpStorage,
+		Tools:      toolService,
+		Usage:      mcpStorage,
+	}); err != nil {
 		return nil, fmt.Errorf("gyro init: %w", err)
+	}
+
+	// Initialize Beacon (after Gyro so the handler is initialized)
+	if err = beacon.Initialize(s.publishHorizonLoaderRoutes); err != nil {
+		return nil, fmt.Errorf("beacon init: %w", err)
 	}
 
 	// Configure the gin router if enabled
@@ -193,20 +200,7 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Ensure that the task archive for the Horizon task loader is available.
-	if s.conf.Tasks.EnableLoader {
-		// Ensure the task archive exists and is valid; if not, fetch it from Beacon.
-		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
-		if err = beacon.EnsureTaskArchive(ectx); err != nil {
-			ecancel()
-			return nil, errors.Join(err, horizonErrors.ErrTaskArchiveBootstrapFailed)
-		}
-		ecancel()
-	}
-
-	// Register the wildcard task routes. When the loader is enabled this also
-	// loads the Compass task archive; otherwise the persisted release executor
-	// remains available on the GET and POST wildcard routes.
+	// Register the static wildcard routes; task definitions load at startup.
 	if err = s.registerHorizonRoutes(); err != nil {
 		return nil, err
 	}
@@ -236,12 +230,37 @@ func New() (s *Server, err error) {
 	return s, nil
 }
 
+// loadHorizonRoutes prepares Compass and deployed-release tasks before serving HTTP.
+func (s *Server) loadHorizonRoutes(ctx context.Context) error {
+	if s.conf.Tasks.EnableLoader {
+		loadCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		archive, err := beacon.EnsureTaskArchive(loadCtx)
+		cancel()
+		if err != nil {
+			return errors.Join(err, errors.New("task archive bootstrap failed"))
+		}
+		if err := s.publishHorizonLoaderRoutes(archive); err != nil {
+			return err
+		}
+	}
+
+	if err := s.registerDeployedReleaseRoutes(ctx); err != nil {
+		return fmt.Errorf("restore deployed Horizon routes: %w", err)
+	}
+	return nil
+}
+
 // Serve the compliance and administrative user interfaces in its own go routine.
 func (s *Server) Serve() (err error) {
 	ctx, _, endSpan := teltrace.StartSpan(context.Background(), tracer, "server.start")
 	defer func() {
 		endSpan("server started", err)
 	}()
+
+	// Load Horizon task routes.
+	if err = s.loadHorizonRoutes(ctx); err != nil {
+		return fmt.Errorf("load Horizon task routes: %w", err)
+	}
 
 	// Catch OS signals for graceful shutdowns
 	quit := make(chan os.Signal, 1)

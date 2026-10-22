@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"fmt"
 
-	clientauth "go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	clienttypes "go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	rootstore "go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
@@ -222,10 +222,10 @@ func applyIntegration(tx *rootstore.Txn, integrationID ulid.ULID, source catalog
 	if err := updateIntegrationFromCatalog(integration, source); err != nil {
 		return err
 	}
-	if integration.AuthType == clientauth.TypeUnknown {
-		integration.AuthType = clientauth.TypeNone
+	if integration.AuthType == auth.TypeUnknown {
+		integration.AuthType = auth.TypeNone
 	}
-	integration.Status = clienttypes.StatusConnected
+	integration.Status = provider.StatusConnected
 	return tx.UpdateIntegration(integration)
 }
 

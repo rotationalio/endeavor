@@ -2,15 +2,17 @@ package store_test
 
 import (
 	"encoding/json"
+	"time"
 
 	"github.com/stretchr/testify/require"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/mcp/catalog"
 	store "go.rtnl.ai/endeavor/pkg/store/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
 )
@@ -48,7 +50,7 @@ func (s *storeSuite) TestMCPCatalogAdapterAppliesCompleteCatalog() {
 
 	updated, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
-	require.Equal(s.T(), types.StatusConnected, updated.Status)
+	require.Equal(s.T(), provider.StatusConnected, updated.Status)
 	require.Equal(s.T(), auth.TypeNone, updated.AuthType)
 	require.Equal(s.T(), discovered.Integration.ProtocolVersion, updated.ProtocolVersion.String)
 	require.False(s.T(), updated.LastRefresh.IsZero())
@@ -71,7 +73,7 @@ func (s *storeSuite) TestMCPCatalogAdapterSetsIntegrationAuthType() {
 	updated, err := s.Store.RetrieveIntegration(ctx, integration.ID)
 	require.NoError(s.T(), err)
 	require.Equal(s.T(), auth.TypeOAuth2Token, updated.AuthType)
-	require.Equal(s.T(), types.StatusPending, updated.Status)
+	require.Equal(s.T(), provider.StatusPending, updated.Status)
 }
 
 // A changed tool replaces its schemas while missing unreferenced capabilities
@@ -411,6 +413,36 @@ func (s *storeSuite) TestMCPCatalogAdapterLoadsCompleteSelection() {
 	require.Len(s.T(), releaseSelection.Prompts, 1)
 	require.Len(s.T(), releaseSelection.Integrations, 1)
 	require.Equal(s.T(), integration.ID, releaseSelection.Integrations[0].ID)
+
+	// Load selected tool records and perform usage accounting through the
+	// runtime adapter.
+	runtime := adapter.New(s.Store)
+	selectedIDs, err := runtime.ExperimentTools(ctx, suite.ExperimentID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), []mcp.ToolID{stored.Tools[0].State.ID}, selectedIDs)
+	records, err := runtime.LoadTools(ctx, selectedIDs)
+	require.NoError(s.T(), err)
+	require.Len(s.T(), records, 1)
+	require.Equal(s.T(), integration.Name, records[0].Tool.ServerName)
+	require.Equal(s.T(), `{"type":"object"}`, string(records[0].Tool.InputSchema))
+	releaseIDs, err := runtime.ReleaseTools(ctx, release.ID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), selectedIDs, releaseIDs)
+
+	require.NoError(s.T(), runtime.RecordToolUsage(ctx, []mcp.ToolUsage{{
+		ServerID:    integration.ID,
+		Invocations: 2,
+		Errors:      1,
+		Latencies:   []time.Duration{time.Millisecond},
+	}}))
+	updatedIntegration, err := s.Store.RetrieveIntegration(ctx, integration.ID)
+	require.NoError(s.T(), err)
+	require.True(s.T(), updatedIntegration.UsageID.Valid)
+	integrationUsage, err := s.Store.RetrieveUsage(ctx, updatedIntegration.UsageID.ULID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), uint64(2), integrationUsage.Invocations)
+	require.Equal(s.T(), uint64(1), integrationUsage.Errors)
+	require.Equal(s.T(), time.Millisecond, integrationUsage.Latency.Total())
 
 	// Load the same records through an explicit task capability scope. This
 	// bypasses experiment/release association tables but must preserve the

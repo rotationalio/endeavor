@@ -20,6 +20,7 @@ func TestRequisitionSQLite(t *testing.T) {
 
 // TestRequisitionPostgres runs requisition tests against Postgres.
 func TestRequisitionPostgres(t *testing.T) {
+
 	s := &requisitionSuite{}
 	rsuite.RunWith(t, dsn.Postgres, s, &s.Suite)
 }

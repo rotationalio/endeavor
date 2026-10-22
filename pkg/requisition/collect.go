@@ -11,15 +11,15 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/blobs"
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -88,27 +88,27 @@ func (r *TestCaseRequisition) Validate() error {
 		n++
 	}
 	if n != 1 {
-		return errors.ValidationError(nil, errors.OneOfTooMany("agent", "task", "experiment", "testcases"))
+		return validation.Error(nil, validation.OneOfTooMany("agent", "task", "experiment", "testcases"))
 	}
 
 	if r.Agent != "" {
 		if _, err := ulid.Parse(r.Agent); err != nil {
 			if err := slugify.Validate(r.Agent); err != nil {
-				return errors.ValidationError(nil, errors.IncorrectField("agent", "must be a valid ULID or slug"))
+				return validation.Error(nil, validation.Incorrect("agent", "must be a valid ULID or slug"))
 			}
 		}
 	}
 	if r.Task != "" {
 		if _, err := ulid.Parse(r.Task); err != nil {
 			if err := slugify.Validate(r.Task); err != nil {
-				return errors.ValidationError(nil, errors.IncorrectField("task", "must be a valid ULID or slug"))
+				return validation.Error(nil, validation.Incorrect("task", "must be a valid ULID or slug"))
 			}
 		}
 	}
 	if r.Experiment != "" {
 		if _, err := ulid.Parse(r.Experiment); err != nil {
 			if err := slugify.Validate(r.Experiment); err != nil {
-				return errors.ValidationError(nil, errors.IncorrectField("experiment", "must be a valid ULID or slug"))
+				return validation.Error(nil, validation.Incorrect("experiment", "must be a valid ULID or slug"))
 			}
 		}
 	}
@@ -287,7 +287,7 @@ func (s *Service) resolveTestCaseIDs(tx *store.Txn, req TestCaseRequisition) ([]
 		cursor, err = tx.ListTestCasesForAgent(param, &filter.Filter{})
 	case req.Task != "":
 		param, _ := req.taskParam()
-		cursor, err = tx.ListTestCasesForTask(param, &filter.Filter{}, media.UnknownMediaType, modality.ZeroModality)
+		cursor, err = tx.ListTestCasesForTask(param, &filter.Filter{}, mime.UnknownMimeType, modality.ZeroModality)
 	case req.Experiment != "":
 		param, _ := req.experimentParam()
 		cursor, err = tx.ListTestCasesForExperiment(param, &filter.Filter{})

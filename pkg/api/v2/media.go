@@ -11,13 +11,13 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
+	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -36,7 +36,7 @@ type Media struct {
 	DTO
 	Name          string            `form:"name" json:"name"`
 	Description   string            `form:"description" json:"description,omitzero"`
-	ContentType   media.Type        `form:"content_type" json:"content_type"`
+	ContentType   mime.Type         `form:"content_type" json:"content_type"`
 	Modality      modality.Modality `form:"modality" json:"modality,omitzero"`
 	FileSize      *int64            `form:"file_size" json:"file_size,omitempty"`
 	Checksum      string            `form:"checksum" json:"checksum"`
@@ -77,7 +77,7 @@ type MediaList struct {
 // MediaListQuery binds list query parameters for media.
 type MediaListQuery struct {
 	paging.PageQuery
-	ContentType media.Type        `form:"content_type" json:"content_type,omitempty"`
+	ContentType mime.Type         `form:"content_type" json:"content_type,omitempty"`
 	Modality    modality.Modality `form:"modality" json:"modality,omitempty"`
 	CreatedBy   ulid.ULID         `form:"created_by" json:"created_by,omitempty"`
 }
@@ -216,25 +216,25 @@ func (m *Media) Validate(method string, id ulid.ULID) (err error) {
 	// Only allow a file on create
 	if method == http.MethodPost {
 		if m.File == nil {
-			err = errors.ValidationError(err, errors.MissingField("file"))
+			err = validation.Error(err, validation.Missing("file"))
 		}
 	} else {
 		if m.File != nil {
-			err = errors.ValidationError(err, errors.ReadOnlyField("file"))
+			err = validation.Error(err, validation.ReadOnly("file"))
 		}
 	}
 
 	if m.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if m.Checksum != "" {
-		err = errors.ValidationError(err, errors.ReadOnlyField("checksum"))
+		err = validation.Error(err, validation.ReadOnly("checksum"))
 	}
 	if m.FileSize != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("file_size"))
+		err = validation.Error(err, validation.ReadOnly("file_size"))
 	}
 	if !m.ConvertedFrom.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("converted_from"))
+		err = validation.Error(err, validation.ReadOnly("converted_from"))
 	}
 
 	return err

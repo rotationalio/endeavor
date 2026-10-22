@@ -1,11 +1,11 @@
 package credentials
 
 import (
+	"strings"
 	"time"
 
 	"go.rtnl.ai/confire"
-	"go.rtnl.ai/endeavor/pkg/coffer/credentials/internal"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 // Config allows loading the credentials from an environment variable.
@@ -26,26 +26,7 @@ type Config struct {
 }
 
 func (c *Config) Credentials() *Credentials {
-	authType, _ := auth.ParseType(c.Type)
-	creds := &Credentials{
-		wire: internal.CredentialsWire{
-			Type:         authType,
-			APIKey:       c.APIKey,
-			Organization: c.Organization,
-			Project:      c.Project,
-			Token:        c.Token,
-			Username:     c.Username,
-			Password:     c.Password,
-			ClientID:     c.ClientID,
-			ClientSecret: c.ClientSecret,
-			AccessToken:  c.AccessToken,
-			RefreshToken: c.RefreshToken,
-			TokenType:    c.TokenType,
-			Expiry:       c.Expiry,
-		},
-	}
-	creds.Normalize()
-	return creds
+	return (*auth.CredentialsConfig)(c).Credentials()
 }
 
 // Returns confire validation errors for configuration via the environment.
@@ -65,37 +46,42 @@ func (c *Config) Validate(conf string) (err error) {
 	}
 
 	switch authType {
+	case auth.TypeNone:
+		// Explicit no-auth credentials have no required secret fields.
 	case auth.TypeAPIKey:
-		if c.APIKey == "" {
+		if strings.TrimSpace(c.APIKey) == "" {
 			err = confire.Join(err, confire.Required(conf, "apiKey"))
 		}
 	case auth.TypeToken:
-		if c.Token == "" {
+		if strings.TrimSpace(c.Token) == "" {
 			err = confire.Join(err, confire.Required(conf, "token"))
 		}
 	case auth.TypeBasic:
-		if c.Username == "" {
+		if strings.TrimSpace(c.Username) == "" {
 			err = confire.Join(err, confire.Required(conf, "username"))
 		}
-		if c.Password == "" {
+		if strings.TrimSpace(c.Password) == "" {
 			err = confire.Join(err, confire.Required(conf, "password"))
 		}
 	case auth.TypeOAuth2Client:
-		if c.ClientID == "" {
+		if strings.TrimSpace(c.ClientID) == "" {
 			err = confire.Join(err, confire.Required(conf, "clientID"))
 		}
-		if c.ClientSecret == "" {
+		if strings.TrimSpace(c.ClientSecret) == "" {
 			err = confire.Join(err, confire.Required(conf, "clientSecret"))
 		}
 	case auth.TypeOAuth2Token:
-		if c.AccessToken == "" {
+		if strings.TrimSpace(c.AccessToken) == "" {
 			err = confire.Join(err, confire.Required(conf, "accessToken"))
 		}
 	case auth.TypeOpenAIOrganization:
-		if c.Organization == "" {
+		if strings.TrimSpace(c.APIKey) == "" {
+			err = confire.Join(err, confire.Required(conf, "apiKey"))
+		}
+		if strings.TrimSpace(c.Organization) == "" {
 			err = confire.Join(err, confire.Required(conf, "organization"))
 		}
-		if c.Project == "" {
+		if strings.TrimSpace(c.Project) == "" {
 			err = confire.Join(err, confire.Required(conf, "project"))
 		}
 	default:

@@ -12,6 +12,7 @@ server's status plus the tools that can be added to the experiment.
 
 {{ with .IntegrationDetail }}
 {{/* The card is rendered only when the requested integration was found. */}}
+{{ $status := providerStatus .Status }}
 <div class="card border shadow-none mb-3 mcpServerCard">
   <div class="card-body">
     {{/* Show the selected server identity and its current connection status. */}}
@@ -21,9 +22,9 @@ server's status plus the tools that can be added to the experiment.
           <h3 class="h4 mb-0">{{ .Name }}</h3>
           <span class="text-muted">{{ .Endpoint }}</span>
         </div>
-        <div class="{{ .Status.BadgeColor }}">
-          <i class="{{ .Status.Icon }}"></i>
-          <span>{{ .Status.Label }}</span>
+        <div class="{{ $status.BadgeColor }}">
+          <i class="{{ $status.Icon }}"></i>
+          <span>{{ $status.Label }}</span>
         </div>
       </div>
     </div>

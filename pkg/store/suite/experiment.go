@@ -4,8 +4,8 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 )

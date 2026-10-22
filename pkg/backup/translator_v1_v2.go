@@ -17,17 +17,17 @@ import (
 	v1models "go.rtnl.ai/endeavor/pkg/backup/archivev1"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	v2models "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 // V1ArchiveData holds typed v1 rows decoded from a backup archive.
@@ -100,7 +100,7 @@ type TranslatorV1V2 struct {
 	agentBAO                 map[ulid.ULID]ulid.ULID
 	taskBAO                  map[ulid.ULID]ulid.ULID
 	metricID                 map[ulid.ULID]map[string]int
-	provider                 map[types.ProviderType]ulid.ULID
+	provider                 map[provider.ProviderType]ulid.ULID
 	agentsByID               map[ulid.ULID]struct{}
 	taskIDs                  map[ulid.ULID]struct{}
 	usersByID                map[ulid.ULID]struct{}
@@ -135,8 +135,8 @@ type TranslatorV1V2 struct {
 }
 
 type taskTypes struct {
-	inputType  media.Type
-	outputType media.Type
+	inputType  mime.Type
+	outputType mime.Type
 }
 
 var missingLLMSentinelModel = v2models.Model{
@@ -150,7 +150,7 @@ var missingLLMSentinelModel = v2models.Model{
 	Description:    toNullString("Synthesized during v1 to v2 migration for orphaned experiments.llm_id references."),
 	InputModality:  modality.Text.NullModality(),
 	OutputModality: modality.Text.NullModality(),
-	APIType:        types.APITypeUnknown,
+	APIType:        provider.APITypeUnknown,
 	AuthType:       auth.TypeUnknown,
 }
 
@@ -276,28 +276,28 @@ func (t *TranslatorV1V2) GenerateDefaultProviders() ([]*v2models.Provider, []*v2
 		return nil, nil, nil, nil
 	}
 
-	defaults := api.DefaultProviderOptions(types.ProviderTypeOpenRouter)
+	defaults := api.DefaultProviderOptions(provider.ProviderTypeOpenRouter)
 	if defaults == nil {
 		return nil, nil, nil, fmt.Errorf("%w: default openrouter provider missing", ErrTranslationNotImplemented)
 	}
-	provider := defaults.Model()
-	provider.IsDefault = true
-	provider.Prepare(tidal.Create)
-	t.provider[types.ProviderTypeOpenRouter] = provider.ID
+	p := defaults.Model()
+	p.IsDefault = true
+	p.Prepare(tidal.Create)
+	t.provider[provider.ProviderTypeOpenRouter] = p.ID
 
 	creds := credentials.APIKey(strings.TrimSpace(key))
 	providerCred := &v2models.ProviderCredential{
-		ProviderID: provider.ID,
+		ProviderID: p.ID,
 		// Set SecretID when credentials are materialized into coffer during restore.
 		Name:      "Default",
 		AuthType:  auth.TypeAPIKey,
 		IsDefault: true,
-		Created:   provider.Created,
-		Modified:  provider.Modified,
-		Status:    types.StatusInitializing,
+		Created:   p.Created,
+		Modified:  p.Modified,
+		Status:    provider.StatusInitializing,
 	}
 
-	return []*v2models.Provider{provider}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
+	return []*v2models.Provider{p}, []*v2models.ProviderCredential{providerCred}, []*credentials.Credentials{creds}, nil
 }
 
 // openRouterAPIKey returns the configured OpenRouter API key.
@@ -665,7 +665,7 @@ func (t *TranslatorV1V2) TranslateMedia(rows []*v1models.Media) ([]*v2models.Med
 			Name:          row.Name,
 			Description:   row.Description,
 			URI:           row.URI,
-			ContentType:   media.Type(row.ContentType),
+			ContentType:   mime.Type(row.ContentType),
 			FileSize:      row.FileSize,
 			Checksum:      append([]byte(nil), row.Checksum...),
 			CreatedBy:     createdBy,
@@ -768,7 +768,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 		return nil, nil, nil
 	}
 
-	providerID, ok := t.provider[types.ProviderTypeOpenRouter]
+	providerID, ok := t.provider[provider.ProviderTypeOpenRouter]
 	if !ok || providerID.IsZero() {
 		return nil, nil, fmt.Errorf("%w: llms_v1 -> models requires synthesized OpenRouter provider; set ENDEAVOR_OPENROUTER_API_KEY", ErrTranslationNotImplemented)
 	}
@@ -847,7 +847,7 @@ func (t *TranslatorV1V2) TranslateLLMs(rows []*v1models.LLM) ([]*v2models.Model,
 			TPMLimit:       parseNullInt32FromInt64(row.TokensPerMinute),
 			RPMLimit:       parseNullInt32FromInt64(row.RequestsPerMinute),
 			Limits:         llmLimits(row),
-			APIType:        types.APITypeUnknown,
+			APIType:        provider.APITypeUnknown,
 			Endpoint:       toNullString(row.Endpoint),
 			AuthType:       auth.TypeUnknown,
 			UsageID:        ulid.NullULID{},
@@ -885,7 +885,7 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			sentinelID, hasSentinel := t.llmToModel[ulid.Zero]
 			if !hasSentinel || sentinelID.IsZero() {
 				sentinel := missingLLMSentinelModel
-				if providerID, ok := t.provider[types.ProviderTypeOpenRouter]; ok && !providerID.IsZero() {
+				if providerID, ok := t.provider[provider.ProviderTypeOpenRouter]; ok && !providerID.IsZero() {
 					sentinel.ProviderID = ulid.NullULID{ULID: providerID, Valid: true}
 				}
 				*models = append(*models, &sentinel)
@@ -896,8 +896,8 @@ func (t *TranslatorV1V2) TranslateExperiments(models *[]*v2models.Model, rows []
 			t.llmToModel[row.LLMID] = modelID
 		}
 
-		inputType := media.Type(defaultTextMIME)
-		outputType := media.Type(defaultTextMIME)
+		inputType := mime.Type(defaultTextMIME)
+		outputType := mime.Type(defaultTextMIME)
 		if types, ok := t.taskTypesByID[row.TaskID]; ok {
 			inputType = types.inputType
 			outputType = types.outputType
@@ -1298,7 +1298,7 @@ func (t *TranslatorV1V2) TranslateMCPTools(rows []*v1models.MCPTool) ([]*v2model
 // Translator State & Post-Processing Helpers
 //=============================================================================
 
-const defaultTextMIME = string(media.TextPlain)
+const defaultTextMIME = string(mime.TextPlain)
 
 // resetState clears all translator caches so one translator instance can safely
 // translate multiple archives without state bleed between runs.
@@ -1306,7 +1306,7 @@ func (t *TranslatorV1V2) resetState() {
 	t.agentBAO = make(map[ulid.ULID]ulid.ULID)
 	t.taskBAO = make(map[ulid.ULID]ulid.ULID)
 	t.metricID = make(map[ulid.ULID]map[string]int)
-	t.provider = make(map[types.ProviderType]ulid.ULID)
+	t.provider = make(map[provider.ProviderType]ulid.ULID)
 	t.agentsByID = make(map[ulid.ULID]struct{})
 	t.taskIDs = make(map[ulid.ULID]struct{})
 	t.usersByID = make(map[ulid.ULID]struct{})
@@ -1722,7 +1722,7 @@ func (t *TranslatorV1V2) schemaForToolJSON(raw []byte, input bool, created, modi
 		Name:        name,
 		Slug:        slug,
 		Description: sql.NullString{String: "Migrated v1 MCP schema", Valid: true},
-		MimeType:    string(media.ApplicationSchemaJSON),
+		MimeType:    string(mime.ApplicationSchemaJSON),
 		Version:     "draft-07",
 		Data:        sql.NullString{String: string(normalized), Valid: true},
 	})
@@ -1805,16 +1805,12 @@ func convertToolAnnotations(src *v1models.ToolAnnotations) *v2models.ToolAnnotat
 
 // mediaTypeToModality maps a MIME value to a v2 modality, using text as the
 // compatibility fallback for missing or unrecognized legacy values.
-func mediaTypeToModality(m media.Type) modality.Modality {
-	mode := m.Modality()
-	if mode.IsZero() {
-		mode = modality.Text
-	}
-	return mode
+func mediaTypeToModality(m mime.Type) modality.Modality {
+	return modality.FromMimeType(m)
 }
 
 // mediaTypeToNullModality maps media MIME classes to the closest v2 modality.
-func mediaTypeToNullModality(m media.Type) modality.NullModality {
+func mediaTypeToNullModality(m mime.Type) modality.NullModality {
 	return mediaTypeToModality(m).NullModality()
 }
 
@@ -1881,12 +1877,12 @@ func nonNegativeUint64(value int64) uint64 {
 }
 
 // normalizeMIME trims a MIME value and falls back when missing.
-func normalizeMIME(in, fallback string) media.Type {
+func normalizeMIME(in, fallback string) mime.Type {
 	in = strings.TrimSpace(in)
 	if in == "" {
-		return media.Type(fallback)
+		return mime.Type(fallback)
 	}
-	return media.Type(in)
+	return mime.Type(in)
 }
 
 // parseNullInt32 parses a nullable numeric string into sql.NullInt32.

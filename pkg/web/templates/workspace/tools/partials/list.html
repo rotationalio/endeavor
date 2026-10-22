@@ -35,6 +35,7 @@
           </thead>
           <tbody>
             {{ range .Integrations }}
+            {{ $status := providerStatus .Status }}
             <tr>
               <td><a href="/tools/{{ .ID }}">{{ .Name }}</a></td>
               <td>
@@ -44,9 +45,9 @@
                 </div>
               </td>
               <td>
-                <div class="{{ .Status.BadgeColor }}">
-                  <i class="{{ .Status.Icon }}"></i>
-                  <span>{{ .Status.Label }}</span>
+                <div class="{{ $status.BadgeColor }}">
+                  <i class="{{ $status.Icon }}"></i>
+                  <span>{{ $status.Label }}</span>
                 </div>
               </td>
               <td>N/A</td>

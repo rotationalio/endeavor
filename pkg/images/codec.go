@@ -7,23 +7,23 @@ import (
 	"image/png"
 	"io"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
+	"go.rtnl.ai/x/mime"
 	"golang.org/x/image/bmp"
 	"golang.org/x/image/tiff"
 )
 
-func NewCodec(imageType media.Type) (Codec, error) {
+func NewCodec(imageType mime.Type) (Codec, error) {
 	// TODO: Add codec options (e.g. quality for JPEG)
 	switch imageType {
-	case media.ImageJPEG:
+	case mime.ImageJPEG:
 		return &JPEGCodec{}, nil
-	case media.ImagePNG:
+	case mime.ImagePNG:
 		return &PNGCodec{}, nil
-	case media.ImageGIF:
+	case mime.ImageGIF:
 		return &GIFCodec{}, nil
-	case media.ImageTIFF:
+	case mime.ImageTIFF:
 		return &TIFFCodec{}, nil
-	case media.ImageBMP:
+	case mime.ImageBMP:
 		return &BMPCodec{}, nil
 	default:
 		return nil, ErrUnsupportedFormat

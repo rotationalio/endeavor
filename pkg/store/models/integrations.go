@@ -10,10 +10,10 @@ import (
 	"hash"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -39,7 +39,7 @@ type Integration struct {
 	Capabilities    *Capabilities
 	ServerInfo      fields.NullJSONB
 	Instructions    sql.NullString
-	Status          types.Status
+	Status          provider.Status
 	LastRefresh     fields.Timestamp
 	// For integration usage, Invocations, Errors, and Latency represent tool
 	// calls, tool-call errors, and tool-call latency; token, API cost, and
@@ -145,8 +145,8 @@ func (i *Integration) Prepare(op tidal.Operation) {
 	// TODO: Can be removed after we're sure we aren't using it anymore.
 	i.Credentials = ulid.NullULID{}
 
-	if op == tidal.Create && i.Status == types.StatusUnknown {
-		i.Status = types.StatusPending
+	if op == tidal.Create && i.Status == provider.StatusUnknown {
+		i.Status = provider.StatusPending
 	}
 }
 

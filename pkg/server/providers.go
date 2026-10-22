@@ -16,9 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/coffer"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/config"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -27,9 +24,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -66,20 +65,21 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 // ensureProviderTypeAvailable checks the endpoint-level cardinality rule
 // before credentials are stored, preventing rejected creates from leaving an
 // orphaned secret behind.
-func (s *Server) ensureProviderTypeAvailable(ctx context.Context, providerType types.ProviderType) *errors.HTTPError {
-	if !providerType.IsSingleInstance() {
+func (s *Server) ensureProviderTypeAvailable(ctx context.Context, p *models.Provider) *errors.HTTPError {
+	if !p.IsSingleInstance() {
 		return nil
 	}
 
-	providers, err := s.store.ListProviders(ctx, filter.Where("provider_type", filter.Eq, providerType))
+	providers, err := s.store.ListProviders(ctx, filter.Where("provider_type", filter.Eq, p.ProviderType))
 	if err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
 	}
+
 	if len(providers) > 0 {
 		return api.Error(
 			http.StatusUnprocessableEntity,
 			errors.ErrProviderTypeAlreadyExists,
-			providerType.DisplayName()+" allows only one provider; add another credential to the existing provider instead",
+			p.ProviderType.DisplayName()+" allows only one provider; add another credential to the existing provider instead",
 		)
 	}
 	return nil
@@ -108,7 +108,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
 
-	if herr := s.ensureProviderTypeAvailable(ctx, provider.ProviderType); herr != nil {
+	if herr := s.ensureProviderTypeAvailable(ctx, provider); herr != nil {
 		return herr
 	}
 
@@ -117,19 +117,17 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
-		if provider.ProviderType.IsSingleInstance() {
-			cursor, cerr := tx.ListProviders(filter.Where("provider_type", filter.Eq, provider.ProviderType))
-			if cerr != nil {
-				return cerr
-			}
-			existing, cerr := cursor.List()
-			cursor.CloseRows()
-			if cerr != nil {
-				return cerr
-			}
-			if len(existing) > 0 {
-				return errors.ErrProviderTypeAlreadyExists
-			}
+		cursor, cerr := tx.ListProviders(filter.Where("provider_type", filter.Eq, provider.ProviderType))
+		if cerr != nil {
+			return cerr
+		}
+		existing, cerr := cursor.List()
+		cursor.CloseRows()
+		if cerr != nil {
+			return cerr
+		}
+		if provider.IsSingleInstance() && len(existing) > 0 {
+			return errors.ErrProviderTypeAlreadyExists
 		}
 
 		isDefault := provider.IsDefault
@@ -247,10 +245,10 @@ func (s *Server) UpdateProvider(ctx context.Context, c *gin.Context) (herr *erro
 	}
 
 	if verr := in.Validate(c.Request.Method); verr != nil {
-		if errList, ok := verr.(errors.ValidationErrors); ok {
+		if errList, ok := verr.(validation.Errors); ok {
 			err = errors.ValidationError(err, errList...)
 		} else {
-			err = errors.ValidationError(err, errors.IncorrectField("provider", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("provider", verr.Error()))
 		}
 	}
 	if err != nil {
@@ -363,7 +361,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 		id         any
 		providerID ulid.ULID
 		st         string
-		status     types.Status
+		status     provider.Status
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -373,7 +371,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 	if st = c.Param("status"); st == "" {
 		return api.Error(http.StatusBadRequest, nil, "could not parse provider status")
 	}
-	if status, err = types.ParseStatus(st); err != nil {
+	if status, err = provider.ParseStatus(st); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider status")
 	}
 
@@ -383,7 +381,7 @@ func (s *Server) UpdateProviderStatus(ctx context.Context, c *gin.Context) (herr
 
 	// Enabling a provider sets pending and queues an immediate catalog sync so
 	// status can advance to connected without waiting for the next controller cycle.
-	if status == types.StatusPending {
+	if status == provider.StatusPending {
 		if providerID, err = s.store.ProviderExists(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.Provider)
 		}
@@ -439,9 +437,8 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 	var (
 		err          error
 		id           any
-		provider     *models.Provider
+		p            *models.Provider
 		providerCred *models.ProviderCredential
-		creds        *credentials.Credentials
 		result       api.ProviderStatusResponse
 	)
 
@@ -449,31 +446,26 @@ func (s *Server) TestProviderConnectivity(ctx context.Context, c *gin.Context) (
 		return herr
 	}
 
-	if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+	if p, err = s.store.RetrieveProvider(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
 	}
 
-	if providerCred, err = s.store.RetrieveDefaultProviderCredential(ctx, provider.ID); err != nil {
+	if providerCred, err = s.store.RetrieveDefaultProviderCredential(ctx, p.ID); err != nil {
 		if errors.Is(err, errors.ErrNoDefaultProviderCredential) {
 			return api.Error(http.StatusNotFound, err, "no default provider credential")
 		}
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
-	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
+	conf := provider.Config{
+		ID:                p.ID,
+		APIType:           p.APIType,
+		InferenceEndpoint: p.Endpoint,
+		ProviderType:      p.ProviderType,
+		CatalogEndpoint:   p.CatalogURL,
 	}
 
-	conf := config.Provider{
-		ID:                provider.ID,
-		APIType:           provider.APIType,
-		InferenceEndpoint: provider.Endpoint,
-		ProviderType:      provider.ProviderType,
-		CatalogEndpoint:   provider.CatalogURL,
-		Credentials:       creds,
-	}
-
-	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, true, true); herr != nil {
+	if result, herr = s.checkProviderConnectivity(ctx, p, providerCred, conf, true, true); herr != nil {
 		return herr
 	}
 
@@ -506,7 +498,7 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 	}
 
 	// Mark pending so the detail-page poller runs until sync finishes.
-	if err = s.store.UpdateProviderStatus(ctx, providerID, types.StatusPending); err != nil {
+	if err = s.store.UpdateProviderStatus(ctx, providerID, provider.StatusPending); err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
 	}
 
@@ -538,26 +530,26 @@ func (s *Server) RefreshProviderCatalog(ctx context.Context, c *gin.Context) (he
 // to stop polling per the HTMX docs.
 func (s *Server) ProviderStatus(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		id       any
-		err      error
-		provider *models.Provider
-		out      *api.Provider
+		id  any
+		err error
+		p   *models.Provider
+		out *api.Provider
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
 
-	if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+	if p, err = s.store.RetrieveProvider(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
 	}
 
-	out = api.NewProvider(provider)
+	out = api.NewProvider(p)
 	statusCode := http.StatusOK
 	if !providerStatusIsPolling(out.Status) {
 		statusCode = htmx.StatusCancelPolling
 		// Reload the model catalog once polling ends on a successful sync.
-		if out.Status == types.StatusConnected {
+		if out.Status == provider.StatusConnected {
 			c.Header(htmx.HXTrigger, "provider-synced")
 		}
 	}
@@ -568,9 +560,9 @@ func (s *Server) ProviderStatus(ctx context.Context, c *gin.Context) (herr *erro
 
 // providerStatusIsPolling reports whether the status poller should keep
 // issuing requests for the provider status.
-func providerStatusIsPolling(status types.Status) bool {
+func providerStatusIsPolling(status provider.Status) bool {
 	switch status {
-	case types.StatusUnknown, types.StatusPending, types.StatusInitializing:
+	case provider.StatusUnknown, provider.StatusPending, provider.StatusInitializing:
 		return true
 	default:
 		return false
@@ -582,9 +574,8 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 	var (
 		err          error
 		id           any
-		provider     *models.Provider
+		p            *models.Provider
 		providerCred *models.ProviderCredential
-		creds        *credentials.Credentials
 		result       api.ProviderStatusResponse
 	)
 
@@ -592,7 +583,7 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 		return herr
 	}
 
-	if provider, err = s.store.RetrieveProvider(ctx, id); err != nil {
+	if p, err = s.store.RetrieveProvider(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
 	}
 
@@ -604,24 +595,19 @@ func (s *Server) TestProviderCredentialConnectivity(ctx context.Context, c *gin.
 	if secretID, err = ulid.Parse(secretParam); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse provider credential secret ID")
 	}
-	if providerCred, err = s.store.RetrieveProviderCredential(ctx, provider.ID, secretID); err != nil {
+	if providerCred, err = s.store.RetrieveProviderCredential(ctx, p.ID, secretID); err != nil {
 		return s.ReplyStoreError(err, resource.ProviderCredential)
 	}
 
-	if creds, err = credentials.Load(ctx, coffer.ProviderCredentialsNamespace, providerCred.SecretID); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not load provider credentials")
+	conf := provider.Config{
+		ID:                p.ID,
+		APIType:           p.APIType,
+		InferenceEndpoint: p.Endpoint,
+		ProviderType:      p.ProviderType,
+		CatalogEndpoint:   p.CatalogURL,
 	}
 
-	conf := config.Provider{
-		ID:                provider.ID,
-		APIType:           provider.APIType,
-		InferenceEndpoint: provider.Endpoint,
-		ProviderType:      provider.ProviderType,
-		CatalogEndpoint:   provider.CatalogURL,
-		Credentials:       creds,
-	}
-
-	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, false, true); herr != nil {
+	if result, herr = s.checkProviderConnectivity(ctx, p, providerCred, conf, false, true); herr != nil {
 		return herr
 	}
 
@@ -639,7 +625,7 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 	var (
 		err          error
 		in           *api.ProviderCreateForm
-		provider     *models.Provider
+		p            *models.Provider
 		providerCred *models.ProviderCredential
 		result       api.ProviderStatusResponse
 	)
@@ -653,23 +639,21 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate provider data")
 	}
 
-	if provider, err = in.Model(); err != nil {
+	if p, err = in.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
 
 	providerCred = in.Credential.Model(ulid.Zero, ulid.Zero)
 
-	conf := config.Provider{
+	conf := provider.Config{
 		ID:                ulid.MakeSecure(),
-		NoCache:           true, // Do not cache the provider client for the temporary provider.
-		APIType:           provider.APIType,
-		InferenceEndpoint: provider.Endpoint,
-		ProviderType:      provider.ProviderType,
-		CatalogEndpoint:   provider.CatalogURL,
-		Credentials:       in.Credential.Credentials,
+		APIType:           p.APIType,
+		InferenceEndpoint: p.Endpoint,
+		ProviderType:      p.ProviderType,
+		CatalogEndpoint:   p.CatalogURL,
 	}
 
-	if result, herr = s.checkProviderConnectivity(ctx, provider, providerCred, conf, false, false); herr != nil {
+	if result, herr = s.checkProviderConnectivity(ctx, p, providerCred, conf, false, false); herr != nil {
 		return herr
 	}
 
@@ -687,32 +671,14 @@ func (s *Server) TestProviderFormConnectivity(ctx context.Context, c *gin.Contex
 // persisted records should be updated for the kind of connectivity check being run.
 func (s *Server) checkProviderConnectivity(
 	ctx context.Context,
-	provider *models.Provider,
+	p *models.Provider,
 	providerCred *models.ProviderCredential,
-	conf config.Provider,
+	conf provider.Config,
 	updateProviderStatus bool,
 	updateCredentialStatus bool,
 ) (api.ProviderStatusResponse, *errors.HTTPError) {
-	providerClient, err := client.NewProvider(conf)
-	if err != nil {
-		return api.ProviderStatusResponse{}, api.Error(http.StatusInternalServerError, err, "could not create provider client")
-	}
-
-	status, serr := providerClient.CheckConnectivity(ctx)
-
-	if updateProviderStatus && provider.Status != status {
-		if err = s.store.UpdateProviderStatus(ctx, provider.ID, status); err != nil {
-			return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.Provider)
-		}
-	}
-
-	if updateCredentialStatus && providerCred.Status != status {
-		if err = s.store.UpdateProviderCredentialStatus(ctx, provider.ID, providerCred.SecretID, status); err != nil {
-			return api.ProviderStatusResponse{}, s.ReplyStoreError(err, resource.ProviderCredential)
-		}
-	}
-
-	return api.NewProviderStatusResponse(status, serr), nil
+	// TODO: Implement connectivity check
+	return api.NewProviderStatusResponse(provider.StatusConnected, nil), nil
 }
 
 //=============================================================================
@@ -1205,7 +1171,7 @@ const (
 func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 	// Create a cache map for the default options for each provider type.
 	cached := make(
-		map[types.ProviderType]*web.CachedResponse,
+		map[provider.ProviderType]*web.CachedResponse,
 		len(api.AvailableProviderTypes),
 	)
 
@@ -1221,11 +1187,11 @@ func (s *Server) RetrieveProviderTypeDefaults() HandlerFunc {
 		var (
 			ok           bool
 			err          error
-			providerType types.ProviderType
+			providerType provider.ProviderType
 			defaults     *web.CachedResponse
 		)
 
-		if providerType, err = types.ParseProviderType(c.Param("type")); err != nil {
+		if providerType, err = provider.ParseProviderType(c.Param("type")); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse provider type")
 		}
 

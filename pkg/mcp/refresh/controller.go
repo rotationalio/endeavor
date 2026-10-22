@@ -1,3 +1,4 @@
+// Package refresh synchronizes stored MCP integration catalogs and refresh state.
 package refresh
 
 import (
@@ -9,8 +10,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/daikon"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
@@ -146,9 +147,9 @@ func shouldQueueIntegrationRefresh(integration *models.Integration, interval tim
 	}
 
 	switch integration.Status {
-	case types.StatusDisabled, types.StatusAuthRequired, types.StatusRegRequired:
+	case provider.StatusDisabled, provider.StatusAuthRequired, provider.StatusRegRequired:
 		return false
-	case types.StatusUnknown, types.StatusPending, types.StatusInitializing:
+	case provider.StatusUnknown, provider.StatusPending, provider.StatusInitializing:
 		return true
 	}
 

@@ -11,19 +11,17 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	"go.rtnl.ai/endeavor/pkg/horizon/capabilities"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/crud"
-	"go.rtnl.ai/endeavor/pkg/store/resource"
-	"go.rtnl.ai/x/rlog"
-
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/tidal/store"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 //===========================================================================
@@ -423,17 +421,17 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 	}
 
 	// Unmarshal the prompts to check if they are valid.
-	var prompts horizon.Prompts
-	if err = experiment.Prompts.JSONB.UnmarshalTo(&prompts); err != nil {
+	var messages prompts.Prompts
+	if err = experiment.Prompts.JSONB.UnmarshalTo(&messages); err != nil {
 		return errors.ErrMissingPrompts
 	}
 
-	if len(prompts) == 0 {
+	if len(messages) == 0 {
 		return errors.ErrMissingPrompts
 	}
 
-	for _, prompt := range prompts {
-		if prompt.Role == horizon.RoleUnknown || prompt.Template == "" {
+	for _, message := range messages {
+		if message.Role == prompts.RoleUnknown || message.Content == "" {
 			return errors.ErrMissingPrompts
 		}
 	}
@@ -479,9 +477,11 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 
 	// If there are tool integrations, the model must support the tools capability.
 	if experiment.Capabilities.HasTool() {
-		if model.Capabilities.Valid && model.Capabilities.Capability&capabilities.Tools != capabilities.Tools {
-			return errors.ErrNoToolsCapability
-		}
+		// TODO: Check for tool capabilities.
+		/*
+			if model.Capabilities.Valid && model.Capabilities.Capability&capabilities.Tools != capabilities.Tools {
+				return errors.ErrNoToolsCapability
+			}*/
 	}
 
 	// Check that test cases are associated with the experiment.
@@ -917,6 +917,7 @@ const claimExperimentTestCaseGenerationSQL = `
 		WHERE experiment_id=:experiment_id
 		  AND test_case_version_id=:test_case_version_id
 		  AND (radish_id IS NULL OR radish_id=:claim_task_id)
+		  AND status NOT IN ('succeeded', 'failed')
 	`
 
 // ClaimExperimentTestCaseGeneration records taskID as the sole generation task

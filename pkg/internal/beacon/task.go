@@ -32,7 +32,7 @@ var (
 	initOnce  sync.Once
 	startOnce sync.Once
 	initErr   error
-	reloadFn  func() error
+	reloadFn  func(*TaskArchive) error
 	client    *Client
 )
 
@@ -45,12 +45,15 @@ type BeaconRefreshTask struct {
 	ZipPath string `json:"zip_path"`
 }
 
+// Kind returns the registered Beacon refresh task kind.
 func (t *BeaconRefreshTask) Kind() string { return kindBeaconRefresh }
 
+// beaconRefreshWorker refreshes and republishes Beacon task archives.
 type beaconRefreshWorker struct {
 	radish.WorkerDefaults[*BeaconRefreshTask]
 }
 
+// Retry stops automatic retries after the configured attempt limit.
 func (w *beaconRefreshWorker) Retry(info *radish.TaskInfo[*BeaconRefreshTask]) *radish.Retry {
 	if info.Attempts >= taskTries {
 		return &radish.Retry{Retry: false}
@@ -58,6 +61,7 @@ func (w *beaconRefreshWorker) Retry(info *radish.TaskInfo[*BeaconRefreshTask]) *
 	return nil
 }
 
+// Do refreshes the archive, publishes its tasks, and schedules the next refresh.
 func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*BeaconRefreshTask]) (err error) {
 	task := info.Task
 	zipPath := task.ZipPath
@@ -99,13 +103,14 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 		}
 	}()
 
-	if err = RefreshCompassFixtures(ctx, client, zipPath); err != nil {
+	var loaded *TaskArchive
+	if loaded, err = refreshCompassFixtures(ctx, client, zipPath); err != nil {
 		rlog.ErrorAttrs(ctx, "beacon refresh: fixture refresh failed", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))
 		return err
 	}
 
 	if reloadFn != nil {
-		if err = reloadFn(); err != nil {
+		if err = reloadFn(loaded); err != nil {
 			rlog.ErrorAttrs(ctx, "beacon refresh: task route reload failed", slog.Any("err", err), slog.String("tasks.zip_path", zipPath))
 			return err
 		}
@@ -121,7 +126,7 @@ func (w *beaconRefreshWorker) Do(ctx context.Context, info *radish.TaskInfo[*Bea
 
 // Initialize registers the beacon refresh worker when periodic refresh is enabled.
 // reload is called after each successful archive refresh to reload Horizon task routes.
-func Initialize(reload func() error) error {
+func Initialize(reload func(*TaskArchive) error) error {
 	initOnce.Do(func() {
 		reloadFn = reload
 
@@ -173,6 +178,7 @@ func Start(ctx context.Context) (err error) {
 	return err
 }
 
+// Shutdown resets Beacon worker lifecycle state for application shutdown and tests.
 func Shutdown() {
 	initOnce = sync.Once{}
 	startOnce = sync.Once{}

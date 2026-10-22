@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/x/mime"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/ulid"
@@ -44,7 +44,7 @@ func TestTestCaseVersion_Attachments(t *testing.T) {
 	attachmentB := ulid.MustParse("01ARZ3NDEKTSV4RRFFQ69G5FAW")
 
 	base := &TestCaseVersion{
-		ContextType:   media.TextPlain,
+		ContextType:   mime.TextPlain,
 		InputModality: modality.Text,
 		Attachments: []*Media{
 			{BaseModel: tidal.BaseModel{ID: attachmentA}},

@@ -13,11 +13,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon"
-	serverhorizon "go.rtnl.ai/endeavor/pkg/server/horizon"
+	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
+	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/task"
 )
 
 //=============================================================================
@@ -59,16 +60,25 @@ func (s *Server) HTTPHandler() http.Handler {
 }
 
 // NewHorizonRouteTestServer creates a minimal server for route registration tests.
-func NewHorizonRouteTestServer() *Server {
-	return &Server{
+func NewHorizonRouteTestServer() (*Server, error) {
+	s := &Server{
 		router:      gin.New(),
 		authHandler: func(c *gin.Context) { c.Next() },
 	}
+	if err := s.registerHorizonRoutes(); err != nil {
+		return nil, err
+	}
+	return s, nil
 }
 
-// RegisterHorizonRoutes exposes Horizon route registration to external tests.
-func RegisterHorizonRoutes(s *Server) error {
-	return s.registerHorizonRoutes()
+// DeployedReleaseRoutesForTest exposes the prepared release route set to external tests.
+func DeployedReleaseRoutesForTest(ctx context.Context, s *Server) (map[string]*task.Task, error) {
+	return s.deployedReleaseRoutes(ctx)
+}
+
+// LoadHorizonRoutesForTest exposes startup route hydration to external tests.
+func LoadHorizonRoutesForTest(ctx context.Context, s *Server) error {
+	return s.loadHorizonRoutes(ctx)
 }
 
 // NewHandlerTestServer creates a minimal server for release handler tests.
@@ -79,16 +89,6 @@ func NewHandlerTestServer(st *store.Store, blobs blobs.Store) *Server {
 // StoreMultipartFileForTest exposes multipart file storage to external tests.
 func StoreMultipartFileForTest(ctx context.Context, s *Server, header *multipart.FileHeader) (*models.Media, error) {
 	return s.storeMultipartFile(ctx, header)
-}
-
-// WriteTaskResultForTest exposes task result writing to external tests.
-func WriteTaskResultForTest(c *gin.Context, result *horizon.Result) *errors.HTTPError {
-	return writeTaskResult(c, result)
-}
-
-// SetReleaseExecutor replaces release execution for HTTP integration tests.
-func SetReleaseExecutor(s *Server, executor ReleaseExecutor) {
-	s.releaseExecutor = executor
 }
 
 // Routes returns the registered routes for server integration tests.
@@ -129,9 +129,25 @@ func DisableOAuthForTest(s *Server) func() {
 // Store Configuration
 //=============================================================================
 
-// WithStore replaces the server store instance (closing the previous one).
+// WithStore replaces the server and Gyro stores for tests.
 func WithStore(st *store.Store) TestOption {
 	return func(s *Server) {
+		storage := mcpstore.New(st)
+		toolClients, err := mcpstore.NewToolClients(storage, nil)
+		if err != nil {
+			panic(err)
+		}
+		toolService, err := mcp.NewToolService(storage, toolClients)
+		if err != nil {
+			panic(err)
+		}
+		if err := gyro.Init(st, gyro.MCPDependencies{
+			Selections: storage,
+			Tools:      toolService,
+			Usage:      storage,
+		}); err != nil {
+			panic(err)
+		}
 		if s.store != nil {
 			_ = s.store.Close()
 		}
@@ -161,9 +177,4 @@ func ReloadTaskRoutes(s *Server) error {
 // SetTaskZIPPath updates the task fixture archive path for tests.
 func SetTaskZIPPath(s *Server, path string) {
 	s.conf.Tasks.LoaderPath = path
-}
-
-// TaskRouteDispatch returns the current task route dispatch map for tests.
-func TaskRouteDispatch(s *Server) map[string]serverhorizon.Handler {
-	return s.taskRouteDispatch
 }

@@ -13,12 +13,12 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -36,39 +36,47 @@ func TestProviderValidate(t *testing.T) {
 			Usage:      &api.Usage{},
 		}
 		err := p.Validate(http.MethodPost)
-		errtest.RequireValidationFields(t, err, "id", "created", "modified", "usage")
+		validation.RequireValidationFields(t, err, "id", "created", "modified", "usage")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
 		err := (&api.Provider{}).Validate(http.MethodPost)
-		errtest.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
+		validation.RequireValidationFields(t, err, "name", "endpoint", "catalog_url")
 	})
 
 	t.Run("update requires core fields only", func(t *testing.T) {
 		p := &api.Provider{
 			Endpoint: "https://api.openai.com",
 		}
-		errtest.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url")
+		validation.RequireValidationFields(t, p.Validate(http.MethodPut), "name", "catalog_url")
 	})
 
 }
 
-// TestProviderTypeInstanceLimits tests the IsSingleInstance method of ProviderType.
+// Enforces the application-owned cardinality policy without extending Horizon's
+// provider enum, and keeps mock provider types out of create/update payloads.
 func TestProviderTypeInstanceLimits(t *testing.T) {
-	tc := []struct {
-		providerType types.ProviderType
-		expected     bool
+	for _, test := range []struct {
+		typ    provider.ProviderType
+		single bool
 	}{
-		{types.ProviderTypeUnknown, false},
-		{types.ProviderTypeMock, false},
-		{types.ProviderTypeOpenAI, true},
-		{types.ProviderTypeOpenAICompatible, false},
-		{types.ProviderTypeOpenRouter, true},
-	}
-
-	for _, tc := range tc {
-		t.Run(tc.providerType.String(), func(t *testing.T) {
-			require.Equal(t, tc.expected, tc.providerType.IsSingleInstance())
+		{provider.ProviderTypeOpenAI, true},
+		{provider.ProviderTypeOpenRouter, true},
+		{provider.ProviderTypeOpenAICompatible, false},
+		{provider.ProviderTypeMock, false},
+	} {
+		t.Run(test.typ.String(), func(t *testing.T) {
+			row := models.Provider{ProviderType: test.typ}
+			require.Equal(t, test.single, row.IsSingleInstance())
+			p := api.Provider{Name: "Provider", Endpoint: "https://example.com/v1", CatalogURL: "https://example.com/v1/models", ProviderType: test.typ}
+			patch := api.ProviderPatch{ProviderType: &test.typ}
+			if test.typ == provider.ProviderTypeMock {
+				validation.RequireValidationFields(t, p.Validate(http.MethodPost), "provider_type")
+				validation.RequireValidationFields(t, patch.Validate(), "provider_type")
+			} else {
+				require.NoError(t, p.Validate(http.MethodPost))
+				require.NoError(t, patch.Validate())
+			}
 		})
 	}
 }
@@ -85,9 +93,9 @@ func TestProviderModelRoundTrip(t *testing.T) {
 		Slug:          "openai",
 		Link:          sql.NullString{String: "https://openai.com", Valid: true},
 		Description:   sql.NullString{String: "Provider", Valid: true},
-		ProviderType:  types.ProviderTypeOpenAI,
+		ProviderType:  provider.ProviderTypeOpenAI,
 		Endpoint:      "https://api.openai.com",
-		APIType:       types.APITypeOpenAIChatCompletions,
+		APIType:       provider.APITypeOpenAIChatCompletions,
 		CatalogURL:    "https://example.com/catalog",
 		CatalogCached: fields.Time(cached),
 	}
@@ -132,7 +140,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 			ProviderCredential: api.ProviderCredential{
 				Name:      "Primary",
 				AuthType:  auth.TypeAPIKey,
-				Status:    types.StatusConnected,
+				Status:    provider.StatusConnected,
 				LastUsed:  time.Now(),
 				Created:   time.Now(),
 				Modified:  time.Now(),
@@ -140,21 +148,37 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 			},
 			Credentials: credentials.APIKey("secret"),
 		}
-		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified", "status")
+		validation.RequireValidationFields(t, form.Validate(http.MethodPost), "auth_type", "last_used", "created", "modified", "status")
 	})
 
 	t.Run("requires credentials and defaults empty name", func(t *testing.T) {
 		form := &api.ProviderCredentialCreateForm{}
-		errtest.RequireValidationFields(t, form.Validate(http.MethodPost), "credentials")
+		validation.RequireValidationFields(t, form.Validate(http.MethodPost), "credentials")
 
 		form = &api.ProviderCredentialCreateForm{Credentials: credentials.APIKey("secret")}
 		require.NoError(t, form.Validate(http.MethodPost))
 		require.Equal(t, "Provider Credential", form.Name)
 	})
 
+	t.Run("preserves credential field errors", func(t *testing.T) {
+		form := &api.ProviderCredentialCreateForm{Credentials: credentials.Basic("", "")}
+		validation.RequireValidationFields(t, form.Validate(http.MethodPost), "credentials.username", "credentials.password")
+
+		form.Credentials = credentials.OpenAIOrganization("", "org", "project")
+		validation.RequireValidationFields(t, form.Validate(http.MethodPost), "credentials.api_key")
+
+		form.Credentials = &credentials.Credentials{}
+		validation.RequireValidationFields(t, form.Validate(http.MethodPost), "credentials.type")
+	})
+
+	t.Run("accepts explicit no auth", func(t *testing.T) {
+		form := &api.ProviderCredentialCreateForm{Credentials: credentials.None()}
+		require.NoError(t, form.Validate(http.MethodPost))
+	})
+
 	t.Run("update requires at least one mutable field", func(t *testing.T) {
 		update := &api.ProviderCredentialUpdate{}
-		errtest.RequireValidationFields(t, update.Validate(http.MethodPut), "name", "is_default")
+		validation.RequireValidationFields(t, update.Validate(http.MethodPut), "name", "is_default")
 
 		update = &api.ProviderCredentialUpdate{Name: "Renamed"}
 		require.NoError(t, update.Validate(http.MethodPut))
@@ -165,7 +189,7 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 
 	t.Run("patch requires at least one mutable field", func(t *testing.T) {
 		patch := &api.ProviderCredentialPatch{}
-		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "provider_credential")
+		validation.RequireValidationFields(t, patch.Validate(http.MethodPatch), "provider_credential")
 
 		makeDefault := true
 		patch = &api.ProviderCredentialPatch{IsDefault: &makeDefault}
@@ -175,13 +199,13 @@ func TestProviderCredentialFormValidate(t *testing.T) {
 	t.Run("patch rejects blank name", func(t *testing.T) {
 		blank := "   "
 		patch := &api.ProviderCredentialPatch{Name: &blank}
-		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "name")
+		validation.RequireValidationFields(t, patch.Validate(http.MethodPatch), "name")
 	})
 
 	t.Run("patch rejects clearing default", func(t *testing.T) {
 		clearDefault := false
 		patch := &api.ProviderCredentialPatch{IsDefault: &clearDefault}
-		errtest.RequireValidationFields(t, patch.Validate(http.MethodPatch), "is_default")
+		validation.RequireValidationFields(t, patch.Validate(http.MethodPatch), "is_default")
 	})
 }
 
@@ -201,7 +225,7 @@ func TestProviderPatchMerge(t *testing.T) {
 func TestProviderPatchRejectsClearingDefault(t *testing.T) {
 	clearDefault := false
 	patch := &api.ProviderPatch{IsDefault: &clearDefault}
-	errtest.RequireValidationFields(t, patch.Validate(), "is_default")
+	validation.RequireValidationFields(t, patch.Validate(), "is_default")
 }
 
 func TestProviderCredentialPatchMerge(t *testing.T) {
@@ -240,7 +264,7 @@ func TestProviderCredentialConversions(t *testing.T) {
 		AuthType:   auth.TypeAPIKey,
 		IsDefault:  true,
 		SelfHosted: true,
-		Status:     types.StatusConnected,
+		Status:     provider.StatusConnected,
 		Created:    fields.TimeNow(),
 		Modified:   fields.TimeNow(),
 	}
@@ -297,13 +321,13 @@ func TestProviderListWrapper(t *testing.T) {
 func TestNewProviderStatusResponse(t *testing.T) {
 	t.Parallel()
 
-	ok := api.NewProviderStatusResponse(types.StatusConnected, nil)
+	ok := api.NewProviderStatusResponse(provider.StatusConnected, nil)
 	require.True(t, ok.Success)
-	require.Equal(t, types.StatusConnected, ok.Status)
+	require.Equal(t, provider.StatusConnected, ok.Status)
 	require.Empty(t, ok.Error)
 
-	fail := api.NewProviderStatusResponse(types.StatusAuthRequired, errors.New("401 Unauthorized"))
+	fail := api.NewProviderStatusResponse(provider.StatusAuthRequired, errors.New("401 Unauthorized"))
 	require.False(t, fail.Success)
-	require.Equal(t, types.StatusAuthRequired, fail.Status)
+	require.Equal(t, provider.StatusAuthRequired, fail.Status)
 	require.NotEmpty(t, fail.Error)
 }

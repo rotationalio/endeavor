@@ -49,6 +49,9 @@ func TestAvailableMaintenance(t *testing.T) {
 	mockBackend.OnListIntegrations = func(_ filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
 		return tstore.Empty[*models.Integration](nil), nil
 	}
+	mockBackend.OnListReleases = func(filter.ListFilter) (tidal.Cursor[*models.Release], error) {
+		return tstore.Empty[*models.Release](nil), nil
+	}
 
 	srv := server.NewForTest(t, server.WithStore(mockStore))
 	require.NoError(t, srv.SyncAuth())

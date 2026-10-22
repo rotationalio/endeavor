@@ -12,11 +12,12 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/media"
-	"go.rtnl.ai/endeavor/pkg/horizon/modality"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
+	"go.rtnl.ai/x/validation"
 )
 
 const contextKey = "context"
@@ -48,7 +49,7 @@ type TestCaseVersion struct {
 	ID            ulid.ULID         `json:"id,omitzero,omitempty"`      // readonly field
 	Version       int               `json:"version"`                    // readonly field
 	Context       NestedJSON        `json:"context,omitempty"`          // renders the prompt template, must be empty object
-	ContextType   media.Type        `json:"context_type,omitempty"`     // must be a text media type if present
+	ContextType   mime.Type         `json:"context_type,omitempty"`     // must be a text media type if present
 	InputModality modality.Modality `json:"input_modality"`             // support multiple modalities per test case
 	Created       time.Time         `json:"created,omitzero,omitempty"` // readonly field
 	Selected      bool              `json:"selected,omitzero"`          // set when choosing versions for an experiment
@@ -59,12 +60,12 @@ type TestCaseVersion struct {
 // Description of a file that is associated with a test case version.
 // NOTE: editing attachments must be done through the media API.
 type TestCaseAttachment struct {
-	ID          ulid.ULID  `json:"id,omitzero,omitempty"`      // readonly field
-	Name        string     `json:"name"`                       // the name of the file (readonly)
-	Description string     `json:"description,omitzero"`       // optional description of the file (readonly)
-	URL         string     `json:"url"`                        // link to the media file for rendering (readonly)
-	ContentType media.Type `json:"content_type"`               // the media type of the file (readonly)
-	Created     time.Time  `json:"created,omitzero,omitempty"` // timestamp the attachment was created (readonly)
+	ID          ulid.ULID `json:"id,omitzero,omitempty"`      // readonly field
+	Name        string    `json:"name"`                       // the name of the file (readonly)
+	Description string    `json:"description,omitzero"`       // optional description of the file (readonly)
+	URL         string    `json:"url"`                        // link to the media file for rendering (readonly)
+	ContentType mime.Type `json:"content_type"`               // the media type of the file (readonly)
+	Created     time.Time `json:"created,omitzero,omitempty"` // timestamp the attachment was created (readonly)
 }
 
 // Used to create a new test case with the first version.
@@ -73,7 +74,7 @@ type TestCaseForm struct {
 	Description   string            `json:"description,omitzero"`   // optional description of the test case
 	Context       string            `json:"context,omitzero"`       // renders the prompt template, must be empty object
 	ContextJSON   NestedJSON        `json:"context_json,omitempty"` // renders the prompt template as a JSON object
-	ContextType   media.Type        `json:"context_type,omitempty"` // must be a text media type if present
+	ContextType   mime.Type         `json:"context_type,omitempty"` // must be a text media type if present
 	InputModality modality.Modality `json:"input_modality"`         // must contain text modality if context type is present
 
 	// Attachments must be created using the media API and associated with the test case version.
@@ -102,7 +103,7 @@ type TestCaseListQuery struct {
 	Agent         string            `json:"agent,omitempty" form:"agent_id"`                // optional agent ID or slug to filter by
 	Task          string            `json:"task,omitempty" form:"task_id"`                  // optional task ID or slug to filter by
 	Experiment    string            `json:"experiment,omitempty" form:"experiment_id"`      // optional experiment ID or slug to filter by
-	ContextType   media.Type        `json:"context_type,omitempty" form:"context_type"`     // optional context type to filter by
+	ContextType   mime.Type         `json:"context_type,omitempty" form:"context_type"`     // optional context type to filter by
 	InputModality modality.Modality `json:"input_modality,omitempty" form:"input_modality"` // optional input modality to filter by
 }
 
@@ -207,7 +208,7 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 		ID:            tv.ID,
 		Version:       tv.Version,
 		Context:       NestedJSON(tv.Context.JSONB),
-		ContextType:   media.Type(tv.ContextType),
+		ContextType:   mime.Type(tv.ContextType),
 		InputModality: modality.Modality(tv.InputModality),
 		Created:       tv.Created.Time(),
 	}
@@ -222,7 +223,7 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 					Name:        attachment.Name,
 					Description: stringValue(attachment.Description),
 					URL:         attachment.URI,
-					ContentType: media.Type(attachment.ContentType),
+					ContentType: mime.Type(attachment.ContentType),
 					Created:     attachment.Created.Time(),
 				})
 			}
@@ -279,7 +280,7 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 			// TODO: Set the context type correctly rather than assuming
 			// application/json.
 			out.ContextJSON = NestedJSON(g.Context.JSONB)
-			out.ContextType = media.ApplicationJSON
+			out.ContextType = mime.ApplicationJSON
 		}
 
 		if g.InputModality.Valid {
@@ -290,7 +291,7 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 			// TODO: Set the context type correctly rather than assuming
 			// text/plain.
 			out.Context = g.OutputText.String
-			out.ContextType = media.TextPlain
+			out.ContextType = mime.TextPlain
 		}
 
 		if g.OutputModality.Valid {
@@ -382,45 +383,45 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 	t.Normalize()
 
 	if t.Title == "" {
-		err = errors.ValidationError(err, errors.MissingField("title"))
+		err = validation.Error(err, validation.Missing("title"))
 	}
 
 	// Either context type or input modality must be present.
 	if t.ContextType.IsUnknown() && t.InputModality.IsZero() {
-		err = errors.ValidationError(err, errors.OneOfMissing("context_type", "input_modality"))
+		err = validation.Error(err, validation.OneOfMissing("context_type", "input_modality"))
 	}
 
 	if !t.ContextType.IsUnknown() {
 		if t.Context == "" {
-			err = errors.ValidationError(err, errors.MissingField("context"))
+			err = validation.Error(err, validation.Missing("context"))
 		}
 
 		if merr := t.ContextType.Validate(); merr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
+			err = validation.Error(err, validation.Incorrect("context_type", merr.Error()))
 		} else {
 			// Context type must be text or application types.
 			if (!t.ContextType.IsText() && !t.ContextType.IsApplication()) || t.ContextType.IsUnknown() {
-				err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
+				err = validation.Error(err, validation.Incorrect("context_type", "context type must be text or application"))
 			}
 		}
 
 		if _, cerr := t.encodeContext(); cerr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("context", cerr.Error()))
+			err = validation.Error(err, validation.Incorrect("context", cerr.Error()))
 		}
 
 		// Text modality must be present if context type is present.
 		if !t.InputModality.IsText() {
-			err = errors.ValidationError(err, errors.IncorrectField("input_modality", "input modality must contain text if context is present"))
+			err = validation.Error(err, validation.Incorrect("input_modality", "input modality must contain text if context is present"))
 		}
 	}
 
 	// Associations are only allowed on create.
 	if method != http.MethodPost {
 		if !t.TaskID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("task_id", "task associations are only allowed on create"))
+			err = validation.Error(err, validation.Incorrect("task_id", "task associations are only allowed on create"))
 		}
 		if !t.ExperimentID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("experiment_id", "experiment associations are only allowed on create"))
+			err = validation.Error(err, validation.Incorrect("experiment_id", "experiment associations are only allowed on create"))
 		}
 	}
 
@@ -449,39 +450,39 @@ func (t *TestCaseListQuery) Validate() (err error) {
 	t.Normalize()
 	if t.Agent != "" {
 		if t.Task != "" || t.Experiment != "" {
-			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+			return validation.Error(err, validation.OneOfTooMany("agent", "task", "experiment"))
 		}
 
 		// Validate that the agent is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Agent); perr != nil {
 			if perr := slugify.Validate(t.Agent); perr != nil {
-				err = errors.ValidationError(err, errors.IncorrectField("agent", "must be a valid ULID or slug"))
+				err = validation.Error(err, validation.Incorrect("agent", "must be a valid ULID or slug"))
 			}
 		}
 	}
 
 	if t.Task != "" {
 		if t.Agent != "" || t.Experiment != "" {
-			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+			return validation.Error(err, validation.OneOfTooMany("agent", "task", "experiment"))
 		}
 
 		// Validate that the task is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Task); perr != nil {
 			if perr := slugify.Validate(t.Task); perr != nil {
-				err = errors.ValidationError(err, errors.IncorrectField("task", "must be a valid ULID or slug"))
+				err = validation.Error(err, validation.Incorrect("task", "must be a valid ULID or slug"))
 			}
 		}
 	}
 
 	if t.Experiment != "" {
 		if t.Agent != "" || t.Task != "" {
-			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+			return validation.Error(err, validation.OneOfTooMany("agent", "task", "experiment"))
 		}
 
 		// Validate that the experiment is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Experiment); perr != nil {
 			if perr := slugify.Validate(t.Experiment); perr != nil {
-				err = errors.ValidationError(err, errors.IncorrectField("experiment", "must be a valid ULID or slug"))
+				err = validation.Error(err, validation.Incorrect("experiment", "must be a valid ULID or slug"))
 			}
 		}
 	}

@@ -54,11 +54,12 @@ tags:
     description: Radish task execution and metrics
   - name: Task Execution
     description: |
-      Authenticated deployed-release execution under `/api`. The environment and version
-      segments are independently optional: omit environment to use the configured default
-      environment, and omit version to execute the latest deployed release. Agent and task
-      identifiers must use the same form in a request—both URL-safe slugs or both ULIDs;
-      mixed slug/ULID paths are not supported.
+      Authenticated task-route inspection and deployed-release execution under `/api`.
+      `GET /api` lists routes registered on the current server instance. The environment
+      and version segments are independently optional for execution: omit environment
+      to use the configured default environment, and omit version to execute the latest
+      deployed release. Agent and task identifiers must use the same form in a request—
+      both URL-safe slugs or both ULIDs; mixed slug/ULID paths are not supported.
 x-tagGroups:
   - name: System
     tags:
@@ -98,6 +99,37 @@ x-tagGroups:
 security:
   - bearerAuth: []
 paths:
+  /api:
+    get:
+      tags:
+        - Task Execution
+      summary: List routes registered on this server instance
+      description: |
+        Returns the in-memory Horizon task routes currently registered by this server
+        instance. In a multi-instance deployment, route lists may differ between instances.
+        Route paths are relative to `/api` and omit leading and trailing slashes.
+      operationId: listHorizonRoutes
+      responses:
+        "200":
+          description: Current release and Compass task routes
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - routes
+                properties:
+                  routes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RegisteredHorizonRoute"
+              example:
+                routes:
+                  - path: weather/city-summary/1.0.3
+                    kind: release
+                    release_id: 01M5HH1TEKT19RKKQNXQ126XX0
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /api/{agent}/{task}:
     description: |
       Executes the latest deployed release in the configured default environment.
@@ -3901,6 +3933,27 @@ components:
       type: object
       additionalProperties: true
       description: JSON object supplied as the task execution context
+    RegisteredHorizonRoute:
+      type: object
+      required:
+        - path
+        - kind
+      properties:
+        path:
+          type: string
+          description: Route path relative to `/api`, without leading or trailing slashes
+          example: weather/city-summary/1.0.3
+        kind:
+          type: string
+          enum:
+            - release
+            - compass
+          description: Whether the route belongs to a deployed release or a Compass task
+          example: release
+        release_id:
+          type: string
+          description: ID of the release serving this route; omitted for Compass routes
+          example: 01M5HH1TEKT19RKKQNXQ126XX0
     StatusReply:
       type: object
       required:

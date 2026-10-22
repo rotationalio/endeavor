@@ -77,6 +77,7 @@ type PathComponent struct {
 type Endpoint struct {
 	slugPath    string
 	idPath      string
+	basePath    string
 	environment *Environment
 	version     *semver.Version
 	urls        urlSet
@@ -133,6 +134,7 @@ func New(environment *Environment, version *semver.Version, components ...PathCo
 	ep := &Endpoint{
 		slugPath:    slugPath,
 		idPath:      idPath,
+		basePath:    base.Path,
 		environment: environment,
 		version:     version,
 	}
@@ -190,6 +192,28 @@ func (e *Endpoint) IdentifierURL() *url.URL {
 //   - https://example.com/api/production/<agentID>/<taskID>/1.0.0
 func (e *Endpoint) List() []*url.URL {
 	return e.urls.list()
+}
+
+// RoutePaths returns handler-relative paths for every routable endpoint variant.
+func (e *Endpoint) RoutePaths() []string {
+	if e == nil {
+		return nil
+	}
+
+	prefix := strings.TrimRight(e.basePath, "/")
+	urls := e.List()
+	routes := make([]string, 0, len(urls))
+	for _, endpoint := range urls {
+		path := strings.TrimLeft(endpoint.Path, "/")
+		if prefix != "" {
+			base := strings.TrimLeft(prefix, "/") + "/"
+			path = strings.TrimPrefix(path, base)
+		}
+		if path != "" {
+			routes = append(routes, path)
+		}
+	}
+	return routes
 }
 
 // String returns [Endpoint.SlugURL] as a string, or [Endpoint.IdentifierURL] when SlugURL

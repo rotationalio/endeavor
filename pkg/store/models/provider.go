@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -19,19 +19,19 @@ import (
 // successfully invoke the provider services.
 type Provider struct {
 	tidal.BaseModel
-	Name          string             // Name of the provider
-	Slug          string             // Slug for reference in URLs
-	Link          sql.NullString     // Link to the provider's website or documentation
-	Description   sql.NullString     // Brief description of the provider
-	ProviderType  types.ProviderType // External provider identity (catalog, pricing, usage, account)
-	Endpoint      string             // The endpoint URL for the provider API
-	APIType       types.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
-	CatalogURL    string             // The URL for the provider's model catalog
-	CatalogCached fields.Timestamp   // When the model catalog was last cached (zero = never)
-	Extra         fields.NullJSONB   // Additional provider-specific configuration
-	UsageID       ulid.NullULID      // The ID of the cached usage aggregate for this provider
-	Status        types.Status       // Current provider connection status.
-	IsDefault     bool               // Whether this is the global default provider.
+	Name          string                // Name of the provider
+	Slug          string                // Slug for reference in URLs
+	Link          sql.NullString        // Link to the provider's website or documentation
+	Description   sql.NullString        // Brief description of the provider
+	ProviderType  provider.ProviderType // External provider identity (catalog, pricing, usage, account)
+	Endpoint      string                // The endpoint URL for the provider API
+	APIType       provider.APIType      // Default Horizon API surface for inference; unknown inherits default provider api type
+	CatalogURL    string                // The URL for the provider's model catalog
+	CatalogCached fields.Timestamp      // When the model catalog was last cached (zero = never)
+	Extra         fields.NullJSONB      // Additional provider-specific configuration
+	UsageID       ulid.NullULID         // The ID of the cached usage aggregate for this provider
+	Status        provider.Status       // Current provider connection status.
+	IsDefault     bool                  // Whether this is the global default provider.
 }
 
 var (
@@ -61,6 +61,12 @@ var providerFields = [16]string{
 	"is_default",
 	"created",
 	"modified",
+}
+
+// IsSingleInstance reports whether the provider type shares one catalog/account
+// identity in Endeavor. OpenAI-compatible endpoints are independent providers.
+func (p Provider) IsSingleInstance() bool {
+	return p.ProviderType == provider.ProviderTypeOpenAI || p.ProviderType == provider.ProviderTypeOpenRouter
 }
 
 // Scan reads a provider row from the database.

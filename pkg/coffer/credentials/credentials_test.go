@@ -6,25 +6,25 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
+	"go.rtnl.ai/horizon/provider/auth"
+	"go.rtnl.ai/x/validation"
 	"golang.org/x/oauth2"
 )
 
 func TestCredentialsValidate(t *testing.T) {
 	t.Run("MissingDTO", func(t *testing.T) {
 		var creds *credentials.Credentials
-		errtest.RequireValidationFields(t, creds.Validate(), "credentials")
+		validation.RequireValidationFields(t, creds.Validate(), "credentials")
 	})
 
 	t.Run("MissingDTOCustomFieldPath", func(t *testing.T) {
 		var creds *credentials.Credentials
-		errtest.RequireValidationFields(t, creds.ValidateFor("integration.credentials"), "integration.credentials")
+		validation.RequireValidationFields(t, creds.ValidateFor("integration.credentials"), "integration.credentials")
 	})
 
 	t.Run("BlankCustomFieldPathFallsBackToCredentials", func(t *testing.T) {
 		var creds *credentials.Credentials
-		errtest.RequireValidationFields(t, creds.ValidateFor("   "), "credentials")
+		validation.RequireValidationFields(t, creds.ValidateFor("   "), "credentials")
 	})
 
 	t.Run("APIKeyValid", func(t *testing.T) {
@@ -42,7 +42,7 @@ func TestCredentialsValidate(t *testing.T) {
 
 	t.Run("MissingAPIKey", func(t *testing.T) {
 		creds := credentials.APIKey("")
-		errtest.RequireValidationFields(t, creds.Validate(), "api_key")
+		validation.RequireValidationFields(t, creds.Validate(), "api_key")
 	})
 
 	t.Run("TokenValid", func(t *testing.T) {
@@ -52,7 +52,7 @@ func TestCredentialsValidate(t *testing.T) {
 
 	t.Run("MissingToken", func(t *testing.T) {
 		creds := credentials.Token("")
-		errtest.RequireValidationFields(t, creds.Validate(), "token")
+		validation.RequireValidationFields(t, creds.Validate(), "token")
 	})
 
 	t.Run("BasicValid", func(t *testing.T) {
@@ -62,7 +62,7 @@ func TestCredentialsValidate(t *testing.T) {
 
 	t.Run("BasicMissingFields", func(t *testing.T) {
 		creds := credentials.Basic("", "")
-		errtest.RequireValidationFields(t, creds.Validate(), "username", "password")
+		validation.RequireValidationFields(t, creds.Validate(), "username", "password")
 	})
 
 	t.Run("OAuth2ClientValid", func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestCredentialsValidate(t *testing.T) {
 
 	t.Run("OAuth2ClientMissingFields", func(t *testing.T) {
 		creds := credentials.OAuth2Client("", "")
-		errtest.RequireValidationFields(t, creds.Validate(), "client_id", "client_secret")
+		validation.RequireValidationFields(t, creds.Validate(), "client_id", "client_secret")
 	})
 
 	t.Run("OAuth2TokenValid", func(t *testing.T) {
@@ -82,7 +82,7 @@ func TestCredentialsValidate(t *testing.T) {
 
 	t.Run("OAuth2TokenMissingAccessToken", func(t *testing.T) {
 		creds := credentials.OAuth2Token(&oauth2.Token{RefreshToken: "refresh-token"})
-		errtest.RequireValidationFields(t, creds.Validate(), "access_token")
+		validation.RequireValidationFields(t, creds.Validate(), "access_token")
 	})
 
 	t.Run("OpenAIOrganizationValid", func(t *testing.T) {
@@ -92,18 +92,18 @@ func TestCredentialsValidate(t *testing.T) {
 
 	t.Run("OpenAIOrganizationMissingFields", func(t *testing.T) {
 		creds := credentials.OpenAIOrganization("key", "", "")
-		errtest.RequireValidationFields(t, creds.Validate(), "organization", "project")
+		validation.RequireValidationFields(t, creds.Validate(), "organization", "project")
 	})
 
 	t.Run("UnknownType", func(t *testing.T) {
 		creds := &credentials.Credentials{}
 		require.NoError(t, creds.Validate())
-		errtest.RequireValidationFields(t, creds.ValidateFor("credentials"), "type")
+		validation.RequireValidationFields(t, creds.ValidateFor("credentials"), "type")
 	})
 
 	t.Run("UnsupportedType", func(t *testing.T) {
-		creds := credentials.NewForTest(auth.Type(255))
-		errtest.RequireValidationFields(t, creds.Validate(), "type")
+		var creds credentials.Credentials
+		require.Error(t, json.Unmarshal([]byte(`{"type":"unsupported"}`), &creds))
 	})
 }
 

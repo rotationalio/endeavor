@@ -12,9 +12,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/auth"
-	"go.rtnl.ai/endeavor/pkg/horizon/client/types"
 	"go.rtnl.ai/endeavor/pkg/web"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
 )
 
 // Verify RetrieveAuthTypeCredential returns the expected credential input markup for
@@ -104,8 +104,8 @@ func TestListAuthTypesRejectsInvalidProviderType(t *testing.T) {
 func TestListAuthTypesNotFoundForUnsupportedProviderType(t *testing.T) {
 	handler := newAuthTypesTestServer(t).ListAuthTypes()
 
-	req := htmxGetRequest("/v2/auth-types/providers/" + types.ProviderTypeMock.String())
-	params := gin.Params{{Key: "provider_type", Value: types.ProviderTypeMock.String()}}
+	req := htmxGetRequest("/v2/auth-types/providers/" + provider.ProviderTypeMock.String())
+	params := gin.Params{{Key: "provider_type", Value: provider.ProviderTypeMock.String()}}
 	_, herr := invokeHandler(t, handler, req, params)
 	require.NotNil(t, herr)
 	require.Equal(t, http.StatusNotFound, herr.Status)
