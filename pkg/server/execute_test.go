@@ -34,6 +34,7 @@ import (
 	"go.rtnl.ai/horizon/schema"
 	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/semver"
@@ -66,22 +67,24 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	require.NoError(s.T(), err)
 
 	providerConfig := &provider.Config{
-		ID:           ulid.Make(),
-		ProviderType: provider.ProviderTypeMock,
-		APIType:      provider.APITypeMock,
-		Credentials:  auth.NewNone(),
+		ID:                ulid.Make(),
+		ProviderType:      provider.ProviderTypeOpenAI,
+		APIType:           provider.APITypeOpenAIChatCompletions,
+		Credentials:       auth.NewAPIKey("test-key"),
+		InferenceEndpoint: "https://api.openai.com/v1",
+		CatalogEndpoint:   "https://api.openai.com/v1/models",
 	}
 	providerRow := storesuite.NewProvider()
 	providerRow.ID = providerConfig.ID
-	providerRow.ProviderType = provider.ProviderTypeMock
-	providerRow.APIType = provider.APITypeMock
+	providerRow.ProviderType = provider.ProviderTypeOpenAI
+	providerRow.APIType = provider.APITypeOpenAIChatCompletions
 	require.NoError(s.T(), s.DBStore.CreateProvider(ctx, providerRow))
 	providerConfig.ID = providerRow.ID
 	for _, slug := range []string{"mock/default-1.0.0", "mock/default-0.9.0", "mock/staging-1.0.0", "mock/staging-0.9.0"} {
 		model := storesuite.NewModel()
 		model.Slug = slug
 		model.ProviderID = ulid.NullULID{ULID: providerConfig.ID, Valid: true}
-		model.APIType = provider.APITypeMock
+		model.APIType = provider.APITypeOpenAIChatCompletions
 		require.NoError(s.T(), s.DBStore.CreateModel(ctx, model))
 	}
 	defaultRelease := newHTTPRelease(s.T(), t.ID, defaultEnvironment.ID, semver.MustParse("1.0.0"), "mock/default-1.0.0", providerConfig)
@@ -99,8 +102,22 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	require.NoError(s.T(), err)
 	mock := providermock.New(providerConfig.ID)
 	generateCalls := 0
+	var expectedAttachment bool
+	var inferenceErr error
 	mock.OnGenerate = func(_ context.Context, req *provider.Request) (*provider.Response, error) {
 		generateCalls++
+		require.Len(s.T(), req.Input, 1)
+		require.Equal(s.T(), "pong", req.Input[0].Content)
+		if expectedAttachment {
+			require.Len(s.T(), req.Attachments, 1)
+			require.Equal(s.T(), "input.txt", req.Attachments[0].Filename)
+			require.Equal(s.T(), []byte("attachment data"), req.Attachments[0].Data)
+		} else {
+			require.Empty(s.T(), req.Attachments)
+		}
+		if inferenceErr != nil {
+			return nil, inferenceErr
+		}
 		return &provider.Response{
 			Model:  req.Model,
 			Usage:  provider.Usage{InputTokens: 2, OutputTokens: 1, TotalTokens: 3},
@@ -120,29 +137,30 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 		method        string
 		path          string
 		expectedModel string
+		multipart     bool
 	}{
 		{
 			name:          "GET implicit default environment latest",
 			method:        http.MethodGet,
-			path:          fmt.Sprintf("/api/%s/%s?context=%%7B%%22ping%%22:%%22pong%%22%%7D", agent.Slug, t.Slug),
+			path:          fmt.Sprintf("/api/%s/%s?context=pong", agent.Slug, t.Slug),
 			expectedModel: "mock/default-1.0.0",
 		},
 		{
 			name:          "GET explicit default environment and version",
 			method:        http.MethodGet,
-			path:          fmt.Sprintf("/api/%s/%s/%s/0.9.0?context=%%7B%%22ping%%22:%%22pong%%22%%7D", defaultEnvironment.Slug, agent.Slug, t.Slug),
+			path:          fmt.Sprintf("/api/%s/%s/%s/0.9.0?context=pong", defaultEnvironment.Slug, agent.Slug, t.Slug),
 			expectedModel: "mock/default-0.9.0",
 		},
 		{
 			name:          "GET explicit default environment latest",
 			method:        http.MethodGet,
-			path:          fmt.Sprintf("/api/%s/%s/%s?context=%%7B%%22ping%%22:%%22pong%%22%%7D", defaultEnvironment.Slug, agent.Slug, t.Slug),
+			path:          fmt.Sprintf("/api/%s/%s/%s?context=pong", defaultEnvironment.Slug, agent.Slug, t.Slug),
 			expectedModel: "mock/default-1.0.0",
 		},
 		{
 			name:          "GET default environment version",
 			method:        http.MethodGet,
-			path:          fmt.Sprintf("/api/%s/%s/0.9.0?context=%%7B%%22ping%%22:%%22pong%%22%%7D", agent.Slug, t.Slug),
+			path:          fmt.Sprintf("/api/%s/%s/0.9.0?context=pong", agent.Slug, t.Slug),
 			expectedModel: "mock/default-0.9.0",
 		},
 		{
@@ -169,47 +187,75 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 			path:          fmt.Sprintf("/api/%s/%s/%s/0.9.0", staging.Slug, agent.Slug, t.Slug),
 			expectedModel: "mock/staging-0.9.0",
 		},
+		{
+			name:          "POST multipart with attachment",
+			method:        http.MethodPost,
+			path:          fmt.Sprintf("/api/%s/%s", agent.Slug, t.Slug),
+			expectedModel: "mock/default-1.0.0",
+			multipart:     true,
+		},
 	}
 
 	// Send each request through the server's real HTTP handler and verify that
 	// release selection and response serialization match the requested route.
 	for i, test := range tests {
 		s.Run(test.name, func() {
-			var body any
-			if test.method == http.MethodPost {
-				body = map[string]any{"ping": "pong"}
+			expectedAttachment = test.multipart
+			var rec *httptest.ResponseRecorder
+			if test.multipart {
+				var body bytes.Buffer
+				writer := multipart.NewWriter(&body)
+				require.NoError(s.T(), writer.WriteField("context", `{"context":"pong"}`))
+				part, err := writer.CreateFormFile("file", "input.txt")
+				require.NoError(s.T(), err)
+				_, err = part.Write([]byte("attachment data"))
+				require.NoError(s.T(), err)
+				require.NoError(s.T(), writer.Close())
+				rec = s.RequestRaw(test.method, test.path, writer.FormDataContentType(), body.Bytes(), true)
+			} else {
+				var body any
+				if test.method == http.MethodPost {
+					body = map[string]any{"context": map[string]any{"context": "pong"}}
+				}
+				rec = s.Request(test.method, test.path, body)
 			}
-			rec := s.Request(test.method, test.path, body)
 
-			require.Equal(s.T(), i+1, generateCalls, "mock inference call count")
 			require.Equal(s.T(), http.StatusOK, rec.Code, rec.Body.String())
+			require.Equal(s.T(), i+1, generateCalls, "mock inference call count")
+			require.Equal(s.T(), "application/json", rec.Header().Get("Content-Type"))
 			var response task.Output
 			s.DecodeJSON(rec, &response)
 			require.Equal(s.T(), test.expectedModel, response.Output)
+			require.Equal(s.T(), int64(3), response.Usage.TotalTokens)
 		})
 	}
-}
 
-// newHTTPRelease builds a deployed release with a serialized Horizon task snapshot.
-func newHTTPRelease(tb testing.TB, taskID, environmentID ulid.ULID, version semver.Version, modelSlug string, providerConfig *provider.Config) *models.Release {
-	tb.Helper()
-	snapshot, err := json.Marshal(&task.Task{
-		Slug:     "http-release-task",
-		Model:    task.Model{Slug: modelSlug},
-		Input:    &schema.Input{Modality: modality.Text},
-		Output:   &schema.Output{},
-		Prompts:  templates.Templates{{Index: 0, Role: prompts.RoleUser, Content: "{{ .context.ping }}", Renderer: render.Go}},
-		Provider: providerConfig,
-	})
-	require.NoError(tb, err)
-	return &models.Release{
-		TaskID:        taskID,
-		ExperimentID:  ulid.NullULID{ULID: storesuite.ExperimentID, Valid: true},
-		EnvironmentID: environmentID,
-		Version:       version,
-		DeployedOn:    sql.NullTime{Time: time.Now(), Valid: true},
-		Horizon:       fields.JSONB(snapshot),
+	// Handler errors must not leak provider diagnostics, and failed inference is
+	// still persisted once with its original error for operational diagnosis.
+	expectedAttachment = false
+	inferenceErr = errors.New("private provider diagnostic")
+	rec := s.Request(http.MethodPost, fmt.Sprintf("/api/%s/%s", agent.Slug, t.Slug), map[string]any{"context": map[string]any{"context": "pong"}})
+	require.Equal(s.T(), http.StatusInternalServerError, rec.Code)
+	require.NotContains(s.T(), rec.Body.String(), inferenceErr.Error())
+	require.Equal(s.T(), len(tests)+1, generateCalls)
+
+	// Successful runs and the failed run are attributed to release snapshots,
+	// never to their source experiment; the default latest release ran four times.
+	generations, err := s.DBStore.ListGenerationsForRelease(ctx, defaultRelease.ID, &filter.Filter{})
+	require.NoError(s.T(), err)
+	require.Len(s.T(), generations, 5)
+	failures := 0
+	for _, generation := range generations {
+		require.False(s.T(), generation.ExperimentID.Valid)
+		if generation.Error.Valid {
+			failures++
+			require.Contains(s.T(), generation.Error.String, inferenceErr.Error())
+		} else {
+			require.Equal(s.T(), "mock/default-1.0.0", generation.OutputText.String)
+			require.Equal(s.T(), int64(3), generation.TotalTokens.Int64)
+		}
 	}
+	require.Equal(s.T(), 1, failures)
 }
 
 //=============================================================================
@@ -269,34 +315,29 @@ func TestStoreMultipartFile(t *testing.T) {
 	})
 }
 
-// Ensures that writeTaskResult correctly writes text and JSON results to the
-// response.
-func TestWriteTaskResult(t *testing.T) {
-	t.Run("text", func(t *testing.T) {
-		c, recorder, err := testExecuteContext(http.MethodPost, "/agent/task", "", nil)
-		require.NoError(t, err)
-
-		require.Nil(t, server.WriteTaskResultForTest(c, &task.Output{
-			MimeType: mime.TextPlain,
-			Output:   "hello",
-		}))
-		require.Equal(t, http.StatusOK, recorder.Code)
-		require.Equal(t, "hello", recorder.Body.String())
+// newHTTPRelease builds a deployed release with a serialized Horizon task snapshot.
+func newHTTPRelease(tb testing.TB, taskID, environmentID ulid.ULID, version semver.Version, modelSlug string, providerConfig *provider.Config) *models.Release {
+	tb.Helper()
+	snapshot, err := json.Marshal(&task.Task{
+		Slug:     "http-release-task",
+		Model:    task.Model{Slug: modelSlug},
+		Input:    &schema.Input{Modality: modality.Text},
+		Output:   &schema.Output{},
+		Prompts:  templates.Templates{{Index: 0, Role: prompts.RoleUser, Content: "{{ .context }}", Renderer: render.Go}},
+		Provider: providerConfig,
 	})
-
-	t.Run("JSON", func(t *testing.T) {
-		c, recorder, err := testExecuteContext(http.MethodPost, "/agent/task", "", nil)
-		require.NoError(t, err)
-
-		require.Nil(t, server.WriteTaskResultForTest(c, &task.Output{
-			MimeType: mime.ApplicationJSON,
-			Output:   map[string]any{"answer": 42},
-		}))
-		require.Equal(t, http.StatusOK, recorder.Code)
-		require.JSONEq(t, `{"answer":42}`, recorder.Body.String())
-	})
+	require.NoError(tb, err)
+	return &models.Release{
+		TaskID:        taskID,
+		ExperimentID:  ulid.NullULID{ULID: storesuite.ExperimentID, Valid: true},
+		EnvironmentID: environmentID,
+		Version:       version,
+		DeployedOn:    sql.NullTime{Time: time.Now(), Valid: true},
+		Horizon:       fields.JSONB(snapshot),
+	}
 }
 
+// testExecuteContext creates a parsed request for testing multipart blob storage.
 func testExecuteContext(method, target, body string, files map[string][]byte) (*gin.Context, *httptest.ResponseRecorder, error) {
 	var (
 		request *http.Request

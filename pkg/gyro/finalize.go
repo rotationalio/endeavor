@@ -30,6 +30,8 @@ func (r *Runner) Finalize(ctx context.Context, output *task.Output, execErr erro
 		}
 		var finalErr *finalizationError
 		if errors.As(persistErr, &finalErr) {
+			teltrace.AddSpanEvent(ctx, "gyro.runner.generation.finalization.failed")
+			rlog.ErrorAttrs(ctx, "Gyro generation finalization failed", slog.Any("error", finalErr))
 			finalizationErrors = append(finalizationErrors, finalErr)
 		}
 	} else if output != nil && r.kind == execution.UsageOnly {

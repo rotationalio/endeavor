@@ -23,13 +23,19 @@ import (
 func TestRunnerFinalizeReturnsOnlyPersistenceErrors(t *testing.T) {
 	executionErr := errors.New("inference failed")
 	usageErr := errors.New("usage recording failed")
+	persistErr := errors.New("generation insert failed")
+	mcpErr := errors.New("MCP accounting failed")
 
 	for _, test := range []struct {
-		name     string
-		usageErr error
+		name       string
+		usageErr   error
+		persistErr error
+		mcpErr     error
 	}{
 		{name: "execution failure only"},
 		{name: "execution and accounting failures", usageErr: usageErr},
+		{name: "generation failure still flushes MCP usage", persistErr: persistErr},
+		{name: "both accounting failures are returned", usageErr: usageErr, mcpErr: mcpErr},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			st, backend, err := store.OpenMock("mock:///")
@@ -37,14 +43,18 @@ func TestRunnerFinalizeReturnsOnlyPersistenceErrors(t *testing.T) {
 			t.Cleanup(func() { require.NoError(t, st.Close()) })
 
 			backend.OnCreateGeneration = func(*models.Generation) (sql.Result, error) {
-				return nil, nil
+				return nil, test.persistErr
 			}
 			backend.OnRecordUsage = func(*models.Generation, string, string) error {
 				return test.usageErr
 			}
 
+			// MCP usage must flush even if the separate generation transaction or
+			// inference accounting fails; no execution is retried in finalization.
+			recorder := &runnerTestUsageRecorder{err: test.mcpErr}
 			runner := &Runner{
-				gyro: &Gyro{db: st},
+				gyro:    &Gyro{db: st, mcpTools: MCPDependencies{Usage: recorder}},
+				toolSet: runnerTestToolSet{usage: []mcp.ToolUsage{{ServerID: ulid.Make(), Invocations: 1}}},
 				generation: &models.Generation{
 					ReleaseID: ulid.NullULID{ULID: ulid.Make(), Valid: true},
 				},
@@ -52,10 +62,15 @@ func TestRunnerFinalizeReturnsOnlyPersistenceErrors(t *testing.T) {
 			err = runner.Finalize(context.Background(), &task.Output{}, executionErr)
 			require.Equal(t, executionErr.Error(), runner.generation.Error.String)
 
-			if test.usageErr == nil {
+			require.Equal(t, 1, recorder.calls)
+			if test.usageErr == nil && test.persistErr == nil && test.mcpErr == nil {
 				require.NoError(t, err)
 			} else {
-				require.ErrorIs(t, err, test.usageErr)
+				for _, want := range []error{test.usageErr, test.persistErr, test.mcpErr} {
+					if want != nil {
+						require.ErrorIs(t, err, want)
+					}
+				}
 				require.NotErrorIs(t, err, executionErr)
 			}
 		})

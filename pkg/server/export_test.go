@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/store"
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
@@ -89,18 +88,6 @@ func NewHandlerTestServer(st *store.Store, blobs blobs.Store) *Server {
 // StoreMultipartFileForTest exposes multipart file storage to external tests.
 func StoreMultipartFileForTest(ctx context.Context, s *Server, header *multipart.FileHeader) (*models.Media, error) {
 	return s.storeMultipartFile(ctx, header)
-}
-
-// WriteTaskResultForTest exposes task result writing to external tests.
-func WriteTaskResultForTest(c *gin.Context, result *task.Output) *errors.HTTPError {
-	return writeTaskResult(c, result)
-}
-
-// SetReleaseExecutor replaces release execution for HTTP integration tests.
-// TODO(HorizonHandler): Remove this setter when tests use the mounted Horizon
-// handler and register mock providers on the shared Horizon instance.
-func SetReleaseExecutor(s *Server, executor ReleaseExecutor) {
-	s.releaseExecutor = executor
 }
 
 // Routes returns the registered routes for server integration tests.

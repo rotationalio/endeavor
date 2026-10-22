@@ -67,10 +67,8 @@ type Server struct {
 	srv     *http.Server
 	started time.Time
 	store   *store.Store
-	// TODO(HorizonHandler): Remove this test seam after HTTP tests use Horizon directly.
-	releaseExecutor ReleaseExecutor
-	oauth           OAuthManager
-	url             *url.URL
+	oauth   OAuthManager
+	url     *url.URL
 }
 
 // Create a new web server that serves the Endeavor API and UI.

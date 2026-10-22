@@ -29,6 +29,9 @@ func NewForTest(st *store.Store, options ...horizon.Option) (*Gyro, error) {
 	return g, err
 }
 
+// SetMCPDependenciesForTest supplies execution adapters before a test starts runs.
+func (g *Gyro) SetMCPDependenciesForTest(deps MCPDependencies) { g.mcpTools = deps }
+
 // HorizonForTest returns the test runtime's Horizon instance.
 func (g *Gyro) HorizonForTest() *horizon.Horizon { return g.horizon }
 

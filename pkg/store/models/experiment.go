@@ -13,7 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/modality"
-	"go.rtnl.ai/horizon/params"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/render"
@@ -358,13 +357,9 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 		task.Provider = &provider.Config{ID: e.Model.ProviderID.ULID}
 	}
 	if e.Parameters.Valid {
-		// TODO(Horizon): Decode directly into Params after the zero-value JSON
-		// decoder fix lands and Endeavor pins a version containing it.
-		var values map[string]any
-		if err := e.Parameters.JSONB.UnmarshalTo(&values); err != nil {
+		if err := e.Parameters.JSONB.UnmarshalTo(&task.Model.Parameters); err != nil {
 			return nil, fmt.Errorf("decode experiment model parameters: %w", err)
 		}
-		task.Model.Parameters = params.New(values)
 	}
 
 	// NOTE: Prompts should never be nil otherwise horizon will not execute.

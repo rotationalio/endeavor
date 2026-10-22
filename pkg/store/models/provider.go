@@ -63,6 +63,12 @@ var providerFields = [16]string{
 	"modified",
 }
 
+// IsSingleInstance reports whether the provider type shares one catalog/account
+// identity in Endeavor. OpenAI-compatible endpoints are independent providers.
+func (p Provider) IsSingleInstance() bool {
+	return p.ProviderType == provider.ProviderTypeOpenAI || p.ProviderType == provider.ProviderTypeOpenRouter
+}
+
 // Scan reads a provider row from the database.
 func (p *Provider) Scan(_ tidal.Operation, scanner tidal.Scanner) error {
 	return scanner.Scan(
