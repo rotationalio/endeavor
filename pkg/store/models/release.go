@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro/execution"
+	"go.rtnl.ai/endeavor/pkg/gyro/tasks"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/task"
@@ -138,8 +139,8 @@ func (r *Release) HorizonTask() (*task.Task, error) {
 		return nil, errors.ErrNoHorizon
 	}
 
-	var tsk *task.Task
-	if err := r.Horizon.UnmarshalTo(&tsk); err != nil {
+	tsk, err := tasks.DecodeSnapshot(r.Horizon)
+	if err != nil {
 		return nil, errors.Fmt("decode release %s Horizon snapshot: %w", r.ID, err)
 	}
 	if tsk == nil {

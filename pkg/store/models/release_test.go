@@ -2,12 +2,12 @@ package models_test
 
 import (
 	"database/sql"
-	"encoding/json"
 	"testing"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro/execution"
+	"go.rtnl.ai/endeavor/pkg/gyro/tasks"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
@@ -128,7 +128,7 @@ func TestRelease_Validate(t *testing.T) {
 
 // Release task conversion stamps release policy and isolates snapshot metadata.
 func TestReleaseHorizonTaskStampsReleaseMetadata(t *testing.T) {
-	snapshot, err := json.Marshal(&task.Task{
+	snapshot, err := tasks.MarshalSnapshot(&task.Task{
 		Slug:  "frozen-task",
 		Model: task.Model{Slug: "provider/model"},
 		Metadata: metadata.Metadata{

@@ -25,6 +25,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/gyro/tasks"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -968,7 +969,7 @@ func marshalReleaseHorizon(tx *store.Txn, experiment *models.Experiment) ([]byte
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(task)
+	return tasks.MarshalSnapshot(task)
 }
 
 // setReleaseHorizonEndpoint fills the versioned Horizon API URL for a release.
