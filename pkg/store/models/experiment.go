@@ -305,14 +305,7 @@ func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
 // release snapshots. The experiment's associated Model must be loaded so the
 // provider model slug is copied onto the task.
 func (e *Experiment) Horizon() (*task.Task, error) {
-	// TODO(MCP): Replace this rejection with authorized tool selection binding.
-	// Populate Task.Capabilities with valid, collision-safe names before Horizon
-	// snapshots them; keep integration IDs and original tool names in private
-	// per-execution routes. The runner will also need task.CapabilityRunner for
-	// definition lookup and dispatch. Resources and prompts are not executable tools.
-	if e.Capabilities.HasTool() {
-		return nil, fmt.Errorf("experiment tool calling is not supported yet: %w", errors.ErrNotImplemented)
-	}
+
 	// Always use the experiment ID to populate the horizon task ID.
 	// Task Releases will get their own own IDs to link back to the database.
 	task := &task.Task{
@@ -381,8 +374,9 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 		}
 	}
 
-	// TODO: MCP selection binding is deferred; executable tool selections are rejected
-	// above rather than silently producing a task without its selected tools.
+	if err := StampExecutionKind(task, ExecutionKindExperiment); err != nil {
+		return nil, err
+	}
 	return task, nil
 }
 

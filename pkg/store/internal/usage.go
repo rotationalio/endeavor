@@ -104,8 +104,41 @@ func CollectUsageIDs(tx conn.Tx, in *models.Generation, provider, model string) 
 		usageIDs = append(usageIDs, collectedID)
 	}
 
-	// Provider and model are optional associations. Each value may identify the
-	// resource by ULID or slug, so query using the appropriate lookup form.
+	resourceIDs, err := collectProviderModelUsageIDs(tx, provider, model)
+	if err != nil {
+		return nil, err
+	}
+	usageIDs = append(usageIDs, resourceIDs...)
+
+	// The same usage row can be reached through multiple relationships, so
+	// remove duplicates before handing the IDs to the backend.
+	return utils.UniqueULIDs(usageIDs), nil
+}
+
+// CollectGlobalUsageIDs returns the global, provider, and model usage IDs.
+func CollectGlobalUsageIDs(tx conn.Tx, provider, model string) ([]ulid.ULID, error) {
+	var exists bool
+	if err := tx.QueryRow(existsGlobalUsageSQL, sql.Named("id", config.GlobalUsageMetricsID)).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if !exists {
+		if err := CreateFresh(tx, config.GlobalUsageMetricsID); err != nil {
+			return nil, err
+		}
+	}
+
+	usageIDs := []ulid.ULID{config.GlobalUsageMetricsID}
+	resourceIDs, err := collectProviderModelUsageIDs(tx, provider, model)
+	if err != nil {
+		return nil, err
+	}
+	usageIDs = append(usageIDs, resourceIDs...)
+	return utils.UniqueULIDs(usageIDs), nil
+}
+
+// collectProviderModelUsageIDs returns usage IDs for optional provider/model values.
+func collectProviderModelUsageIDs(tx conn.Tx, provider, model string) ([]ulid.ULID, error) {
+	usageIDs := make([]ulid.ULID, 0, 2)
 	for _, resource := range []struct {
 		table string
 		value string
@@ -128,18 +161,13 @@ func CollectUsageIDs(tx conn.Tx, in *models.Generation, provider, model string) 
 			return nil, err
 		}
 
-		// Attach a newly created usage row to the provider/model when its
-		// usage_id is currently null, then collect the resulting ID.
 		collectedID, err := Ensure(tx, usageID, resource.table, resourceID.ULID)
 		if err != nil {
 			return nil, err
 		}
 		usageIDs = append(usageIDs, collectedID)
 	}
-
-	// The same usage row can be reached through multiple relationships, so
-	// remove duplicates before handing the IDs to the backend.
-	return utils.UniqueULIDs(usageIDs), nil
+	return usageIDs, nil
 }
 
 // CreateFresh creates a zeroed usage row with the given ID.

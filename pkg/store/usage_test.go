@@ -92,6 +92,40 @@ func (s *storeSuite) TestRecordToolUsage() {
 	}
 }
 
+// TestRecordUsageDelta verifies usage-only aggregation without a generation parent.
+func (s *storeSuite) TestRecordUsageDelta() {
+	ctx := s.Context()
+	provider := suite.NewProvider()
+	model := suite.NewModel()
+	model.ProviderID = ulid.NullULID{ULID: provider.ID, Valid: true}
+	require.NoError(s.T(), s.Store.CreateProvider(ctx, provider))
+	require.NoError(s.T(), s.Store.CreateModel(ctx, model))
+
+	globalBaseline := &models.Usage{}
+	if global, err := s.Store.RetrieveUsage(ctx, config.GlobalUsageMetricsID); err == nil {
+		globalBaseline = global
+	} else {
+		require.ErrorIs(s.T(), err, tidal.ErrNotFound)
+	}
+	providerBaseline := &models.Usage{}
+	modelBaseline := &models.Usage{}
+	delta := generationUsageDelta()
+
+	require.NoError(s.T(), s.Store.RecordUsageDelta(ctx, delta, provider.ID.String(), model.ID.String()))
+
+	recordedProvider, err := s.Store.RetrieveProvider(ctx, provider.ID)
+	require.NoError(s.T(), err)
+	require.True(s.T(), recordedProvider.UsageID.Valid)
+	recordedModel, err := s.Store.RetrieveModel(ctx, model.ID)
+	require.NoError(s.T(), err)
+	require.True(s.T(), recordedModel.UsageID.Valid)
+	recordedGlobal := mustRetrieveUsage(s.T(), s, ctx, config.GlobalUsageMetricsID)
+
+	assertUsageMerge(s.T(), globalBaseline, recordedGlobal, delta)
+	assertUsageMerge(s.T(), providerBaseline, mustRetrieveUsage(s.T(), s, ctx, recordedProvider.UsageID.ULID), delta)
+	assertUsageMerge(s.T(), modelBaseline, mustRetrieveUsage(s.T(), s, ctx, recordedModel.UsageID.ULID), delta)
+}
+
 // TestRecordUsage verifies usage aggregation for fresh and existing rows. It
 // confirms experiment generations aggregate through experiment, task, and
 // agent, while Release generations aggregate through Release, task, and agent

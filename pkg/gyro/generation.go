@@ -19,10 +19,8 @@ import (
 )
 
 // persistGeneration returns a generation only after its transaction commits,
-// including when the subsequent accounting transaction fails. The caller owns
-// the persistence deadline: Horizon supplies it to Finalize, while experiments
-// create their own cancellation-independent deadline after Run returns. The
-// returned error includes execErr and any persistence/accounting failure.
+// including when the subsequent accounting transaction fails. The returned
+// error includes execErr and any persistence/accounting failure.
 func (g *Gyro) persistGeneration(ctx context.Context, generation *models.Generation, result *task.Output, execErr error, providerID, modelID ulid.ULID) (persisted *models.Generation, err error) {
 	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.persist_generation", trace.WithAttributes(
 		attrs.ULID(resource.Release, generation.ReleaseID.ULID),

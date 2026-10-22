@@ -33,7 +33,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/internal/beacon"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web"
@@ -666,12 +668,19 @@ func (s *Server) registerHorizonRoutes() (err error) {
 	return s.reloadHorizonLoaderRoutes()
 }
 
-// reloadHorizonLoaderRoutes rebuilds and atomically swaps the Horizon task route
-// dispatch map.
+// reloadHorizonLoaderRoutes validates and publishes the Compass task routes.
 func (s *Server) reloadHorizonLoaderRoutes() (err error) {
-	// TODO(HorizonHandler): Replace the old loader/dispatch-map rebuild with
-	// deployment registration/removal and startup reconciliation on the shared
-	// Horizon handler's router. Remove this hook once callers use that sync path.
+	if !s.conf.Tasks.EnableLoader {
+		return nil
+	}
+
+	tasks, err := beacon.LoadTaskArchive(s.conf.Tasks.LoaderPath)
+	if err != nil {
+		return err
+	}
+	if err = gyro.ReplaceCompassTasks(tasks); err != nil {
+		return errors.Fmt("publish Compass task routes: %w", err)
+	}
 	return nil
 }
 

@@ -743,7 +743,7 @@ func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	if horizon, err = release.Experiment.Horizon(); err != nil {
+	if horizon, err = release.HorizonTask(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
 	}
 

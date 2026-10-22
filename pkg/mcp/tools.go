@@ -3,11 +3,16 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 //================================================================
@@ -132,21 +137,64 @@ var _ ToolSet = (*toolSet)(nil)
 
 // Definitions returns the definitions bound to the tool set.
 func (s *toolSet) Definitions() []Tool {
-	// TODO(MCP): return an independent definition snapshot in Stage 2.
-	return nil
+	definitions := make([]Tool, len(s.definitions))
+	for i, definition := range s.definitions {
+		definitions[i] = definition
+		definitions[i].InputSchema = append(json.RawMessage(nil), definition.InputSchema...)
+	}
+	return definitions
 }
 
 // ExecuteTool executes the tool with the given ID and arguments. If the tool
 // is not bound to this tool set, returns an error.
-func (s *toolSet) ExecuteTool(ctx context.Context, id ToolID, arguments json.RawMessage) (ToolResult, error) {
-	// TODO(MCP): dispatch and record usage in Stage 2.
-	return ToolResult{}, errors.ErrUnsupported
+func (s *toolSet) ExecuteTool(ctx context.Context, id ToolID, arguments json.RawMessage) (result ToolResult, err error) {
+	route, ok := s.routes[id]
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tools.execute", trace.WithAttributes(
+		attribute.String("mcp.tool_id", id.String()),
+	))
+	defer func() { spanEnd("MCP tool execution completed", err) }()
+	if !ok {
+		teltrace.AddSpanEvent(ctx, "mcp.tools.route.not_selected")
+		return ToolResult{}, ErrToolNotSelected
+	}
+
+	started := time.Now()
+	defer func() {
+		for i := range s.usage {
+			if s.usage[i].ServerID != route.serverID {
+				continue
+			}
+			s.usage[i].Invocations++
+			if err != nil {
+				s.usage[i].Errors++
+			}
+			s.usage[i].Latencies = append(s.usage[i].Latencies, time.Since(started))
+			return
+		}
+	}()
+
+	result, err = route.client.ExecuteTool(ctx, route.remoteName, append(json.RawMessage(nil), arguments...))
+	if err != nil {
+		teltrace.AddSpanEvent(ctx, "mcp.tools.dispatch.failed",
+			attribute.String("mcp.server_id", route.serverID.String()),
+		)
+		rlog.WarnAttrs(ctx, "MCP tool dispatch failed",
+			slog.String("server_id", route.serverID.String()),
+			slog.String("tool_id", id.String()),
+			slog.Any("error", err),
+		)
+	}
+	return result, err
 }
 
 // Usage returns the tool usage snapshot for executions so far for this tool set.
 func (s *toolSet) Usage() []ToolUsage {
-	// TODO(MCP): return an independent usage snapshot in Stage 2.
-	return nil
+	usage := make([]ToolUsage, len(s.usage))
+	for i, item := range s.usage {
+		usage[i] = item
+		usage[i].Latencies = append([]time.Duration(nil), item.Latencies...)
+	}
+	return usage
 }
 
 // NewToolClient wraps an MCP client for the neutral tool API.
@@ -161,13 +209,48 @@ type toolClient struct {
 
 // ExecuteTool executes the tool with the given name and arguments.
 func (c *toolClient) ExecuteTool(ctx context.Context, name string, arguments json.RawMessage) (ToolResult, error) {
-	// TODO(MCP): wrap Client.CallTool and convert results in Stage 2.
-	return ToolResult{}, errors.ErrUnsupported
+	result, err := c.client.CallTool(ctx, name, arguments)
+	if err != nil {
+		return ToolResult{}, err
+	}
+	return convertToolResult(result)
 }
 
 // convertToolResult converts supported SDK result content into the neutral form.
-// TODO(MCP-multimodal): add explicit non-text variants when supported.
 func convertToolResult(result *sdk.CallToolResult) (ToolResult, error) {
-	// TODO(MCP): convert text and structured content in Stage 2.
-	return ToolResult{}, errors.ErrUnsupported
+	if result == nil {
+		return ToolResult{}, errors.New("MCP server returned an empty tool result")
+	}
+
+	if result.IsError {
+		return ToolResult{}, &ToolError{
+			Correctable: true,
+			Message:     "The MCP tool could not complete this request. Check the arguments before trying again.",
+			Cause:       ErrToolCallFailed,
+		}
+	}
+
+	text := make([]string, 0, len(result.Content))
+	for _, content := range result.Content {
+		switch content := content.(type) {
+		case *sdk.TextContent:
+			if content == nil {
+				return ToolResult{}, errors.New("MCP server returned empty text content")
+			}
+			text = append(text, content.Text)
+		default:
+			// TODO(MCP-multimodal): add explicit non-text variants when supported.
+			return ToolResult{}, errors.Fmt("unsupported MCP result content %T", content)
+		}
+	}
+
+	var structured json.RawMessage
+	if result.StructuredContent != nil {
+		var err error
+		if structured, err = json.Marshal(result.StructuredContent); err != nil {
+			return ToolResult{}, errors.Fmt("encode MCP structured result: %w", err)
+		}
+	}
+
+	return ToolResult{Text: text, StructuredContent: structured}, nil
 }

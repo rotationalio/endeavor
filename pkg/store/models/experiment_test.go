@@ -36,6 +36,7 @@ func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
 	task, err := experiment.Horizon()
 	require.NoError(t, err)
 	require.Equal(t, "openrouter/model", task.Model.Slug)
+	require.Equal(t, string(ExecutionKindExperiment), task.Metadata[ExecutionKindMetadataKey])
 }
 
 func TestExperiment_HorizonRequiresModel(t *testing.T) {

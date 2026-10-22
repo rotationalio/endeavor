@@ -3,7 +3,6 @@ package gyro
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"time"
 
 	"go.opentelemetry.io/otel/trace"
@@ -14,8 +13,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/horizon/attachments"
-	horizonconfig "go.rtnl.ai/horizon/config"
-	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/task"
 
 	"go.rtnl.ai/ulid"
@@ -43,13 +40,6 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-
-	// Load the Horizon configuration to retrieve the finalization time.
-	conf, err := horizonconfig.Get()
-	if err != nil {
-		return nil, fmt.Errorf("load Horizon configuration: %w", err)
-	}
-	finalizationTimeout := conf.FinalizeTimeout
 
 	// Resolve the Horizon task from the experiment.
 	var t *task.Task
@@ -96,53 +86,12 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 		}
 	}
 
-	// Set the input context and model from the Horizon task.
-	if input != nil {
-		if err = generation.Context.MarshalFrom(input.Context); err != nil {
-			return nil, err
-		}
+	// Execute the Horizon task and return the generation committed by its runner.
+	var providerID ulid.ULID
+	if etc.Experiment.Model.ProviderID.Valid {
+		providerID = etc.Experiment.Model.ProviderID.ULID
 	}
-
-	// Set the model from the Horizon task.
-	if err = generation.Model.MarshalFrom(t.Model); err != nil {
-		return nil, err
-	}
-
-	// Set the input and output modality from the Horizon task.
-	if t.Input != nil {
-		generation.InputModality = modality.NullModality{Modality: t.Input.Modality, Valid: !t.Input.Modality.IsZero()}
-	}
-	if t.Output != nil {
-		generation.OutputModality = modality.NullModality{Modality: t.Output.Modality, Valid: !t.Output.Modality.IsZero()}
-	}
-
-	// Execute the Horizon task and handle the result.
-	var (
-		result     *task.Output
-		execErr    error
-		providerID ulid.ULID
-	)
-
-	started := time.Now()
-	if t.Provider, execErr = g.resolveExperimentProvider(ctx, etc.Experiment.Model.ID); execErr != nil {
-		// Provider preparation failed so we'll skip even trying to run the
-		// task and create an artificial result.
-		result = &task.Output{Started: started, Finished: time.Now()}
-	} else {
-		providerID = t.Provider.ID
-		runner := &Runner{gyro: g, kind: executionKindExperiment}
-		result, execErr = g.horizon.Run(ctx, input, t, runner)
-		if result == nil {
-			// Horizon rejected the run before execution started; no generation
-			// was produced and no runner finalization took place.
-			return nil, execErr
-		}
-		result.Started = started
-	}
-
-	// Use a fresh deadline based on the finalization timeout of horizon because
-	// effectively we're doing that here for one-off Experiment executions.
-	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), finalizationTimeout)
-	defer cancel()
-	return g.persistGeneration(persistCtx, generation, result, execErr, providerID, etc.Experiment.Model.ID)
+	runner := newExperimentRunner(g, generation, providerID, etc.Experiment.Model.ID)
+	_, err = g.horizon.Run(ctx, input, t, runner)
+	return runner.persistedGeneration(), err
 }

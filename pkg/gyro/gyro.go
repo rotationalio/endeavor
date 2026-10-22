@@ -13,6 +13,7 @@ package gyro
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 
 	"go.opentelemetry.io/otel"
@@ -34,10 +35,12 @@ var (
 
 // Gyro owns the shared Horizon and Endeavor's execution dependencies.
 type Gyro struct {
-	db       *store.Store
-	horizon  *horizon.Horizon
-	handler  *horizon.Handler
-	mcpTools MCPDependencies
+	db            *store.Store
+	horizon       *horizon.Horizon
+	handler       *horizon.Handler
+	mcpTools      MCPDependencies
+	compassRoutes map[string]struct{}
+	releaseRoutes map[string]struct{}
 }
 
 //============================================================================
@@ -50,7 +53,12 @@ func Init(db *store.Store, mcpTools MCPDependencies) (err error) {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
-	g := &Gyro{db: db, mcpTools: mcpTools}
+	g := &Gyro{
+		db:            db,
+		mcpTools:      mcpTools,
+		compassRoutes: make(map[string]struct{}),
+		releaseRoutes: make(map[string]struct{}),
+	}
 	if g.horizon, err = horizon.New(); err != nil {
 		return err
 	}
@@ -100,24 +108,87 @@ func HandleHTTP(w http.ResponseWriter, r *http.Request) {
 
 // Add a task to the shared Horizon handler.
 func AddTask(route string, task *task.Task) {
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
 	if gyro == nil {
 		panic(errors.ErrGyroNotInitialized)
 	}
 
-	gyroMu.Lock()
-	defer gyroMu.Unlock()
-
+	route = normalizeTaskRoute(route)
+	delete(gyro.compassRoutes, route)
+	gyro.releaseRoutes[route] = struct{}{}
 	gyro.handler.Router().Insert(route, task)
 }
 
 // Remove a task from the shared Horizon handler.
 func RemoveTask(route string) {
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
 	if gyro == nil {
 		panic(errors.ErrGyroNotInitialized)
 	}
 
+	route = normalizeTaskRoute(route)
+	delete(gyro.releaseRoutes, route)
+	delete(gyro.compassRoutes, route)
+	gyro.handler.Router().Remove(route)
+}
+
+// ReplaceCompassTasks publishes a complete Compass route set without exposing
+// partial updates.
+func ReplaceCompassTasks(tasks map[string]*task.Task) error {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
+	if gyro == nil {
+		return errors.ErrGyroNotInitialized
+	}
 
-	gyro.handler.Router().Remove(route)
+	compassRoutes, err := replaceCompassTasks(
+		gyro.handler.Router(),
+		gyro.compassRoutes,
+		gyro.releaseRoutes,
+		tasks,
+	)
+	if err != nil {
+		return err
+	}
+
+	gyro.compassRoutes = compassRoutes
+	return nil
+}
+
+// replaceCompassTasks validates and applies one complete set of Compass routes.
+func replaceCompassTasks(router *task.Router, current, releases map[string]struct{}, tasks map[string]*task.Task) (map[string]struct{}, error) {
+	normalized := make(map[string]*task.Task, len(tasks))
+	for route, tsk := range tasks {
+		route = normalizeTaskRoute(route)
+		if route == "" || tsk == nil {
+			return nil, errors.New("Compass route and task are required")
+		}
+		if _, duplicate := normalized[route]; duplicate {
+			return nil, errors.Fmt("duplicate Compass route %q", route)
+		}
+		if _, exists := releases[route]; exists {
+			return nil, errors.Fmt("Compass route %q conflicts with a release route", route)
+		}
+		normalized[route] = tsk
+	}
+
+	for route := range current {
+		router.Remove(route)
+	}
+	for route, tsk := range normalized {
+		router.Insert(route, tsk)
+	}
+
+	copy := make(map[string]struct{}, len(normalized))
+	for route := range normalized {
+		copy[route] = struct{}{}
+	}
+	return copy, nil
+}
+
+// normalizeTaskRoute removes surrounding whitespace and slash separators.
+func normalizeTaskRoute(route string) string {
+	return strings.Trim(strings.TrimSpace(route), "/")
 }
