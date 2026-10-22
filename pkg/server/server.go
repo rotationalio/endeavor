@@ -150,15 +150,24 @@ func New() (s *Server, err error) {
 		return nil, fmt.Errorf("catalog init: %w", err)
 	}
 
-	// Initialize MCP
+	// Initialize MCP storage and the tool service
 	mcpStorage := mcpstore.New(s.store)
 	if err = mcp.Initialize(mcpStorage, manager); err != nil {
 		return nil, fmt.Errorf("mcp init: %w", err)
+	}
+	toolClients, err := mcpstore.NewToolClients(mcpStorage, manager)
+	if err != nil {
+		return nil, fmt.Errorf("mcp tool clients: %w", err)
+	}
+	toolService, err := mcp.NewToolService(mcpStorage, toolClients)
+	if err != nil {
+		return nil, fmt.Errorf("mcp tool service: %w", err)
 	}
 
 	// Initialize Gyro
 	if err = gyro.Init(s.store, gyro.MCPDependencies{
 		Selections: mcpStorage,
+		Tools:      toolService,
 		Usage:      mcpStorage,
 	}); err != nil {
 		return nil, fmt.Errorf("gyro init: %w", err)

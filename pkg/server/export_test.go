@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -132,7 +133,19 @@ func DisableOAuthForTest(s *Server) func() {
 func WithStore(st *store.Store) TestOption {
 	return func(s *Server) {
 		storage := mcpstore.New(st)
-		if err := gyro.Init(st, gyro.MCPDependencies{Selections: storage, Usage: storage}); err != nil {
+		toolClients, err := mcpstore.NewToolClients(storage, nil)
+		if err != nil {
+			panic(err)
+		}
+		toolService, err := mcp.NewToolService(storage, toolClients)
+		if err != nil {
+			panic(err)
+		}
+		if err := gyro.Init(st, gyro.MCPDependencies{
+			Selections: storage,
+			Tools:      toolService,
+			Usage:      storage,
+		}); err != nil {
 			panic(err)
 		}
 		if s.store != nil {
