@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -12,6 +13,7 @@ import (
 	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
+	"go.rtnl.ai/ulid"
 )
 
 // NewForTest constructs a runtime without registering background workers.
@@ -89,8 +91,21 @@ func NewRunnerWithMCPToolsForTest(set mcp.ToolSet) (*Runner, []capabilities.Name
 	return &Runner{capabilities: bindings}, append([]capabilities.Name(nil), bindings.names...), nil
 }
 
+// NewRunnerWithDependenciesForTest creates a runner with test execution dependencies.
 func NewRunnerWithDependenciesForTest(deps MCPDependencies) *Runner {
 	return &Runner{gyro: &Gyro{mcpTools: deps}}
+}
+
+// NewRunnerWithAttributionForTest creates a runner with experiment attribution set.
+func NewRunnerWithAttributionForTest(st *store.Store, generation *models.Generation, modelID ulid.ULID) *Runner {
+	return &Runner{gyro: &Gyro{db: st}, generation: generation, modelID: modelID}
+}
+
+// ResolveExecutionPolicyForTest resolves execution metadata with an initial policy.
+func ResolveExecutionPolicyForTest(initial execution.Kind, tsk *task.Task) (execution.Kind, error) {
+	runner := &Runner{kind: initial}
+	err := runner.resolveExecutionPolicy(tsk)
+	return runner.kind, err
 }
 
 func NewRunnerWithStoreForTest(st *store.Store, deps MCPDependencies) *Runner {

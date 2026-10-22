@@ -2,9 +2,8 @@
 package enum
 
 import (
-	"testing"
-
 	"go.rtnl.ai/enumify"
+	"testing"
 )
 
 func TestExperimentStatus(t *testing.T) {

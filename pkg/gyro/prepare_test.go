@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/metadata"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/horizon/task"
@@ -229,4 +230,81 @@ func (s *releaseToolSelectionStub) ExperimentTools(context.Context, ulid.ULID) (
 func (s *releaseToolSelectionStub) ReleaseTools(_ context.Context, releaseID ulid.ULID) ([]mcp.ToolID, error) {
 	s.releaseID = releaseID
 	return s.ids, s.err
+}
+
+// Checks that execution metadata selects a valid policy and rejects conflicts.
+func TestRunnerResolveExecutionPolicyChecksMetadata(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		initial   execution.Kind
+		value     any
+		want      execution.Kind
+		wantError bool
+	}{
+		{name: "experiment", initial: execution.Experiment, value: string(execution.Experiment), want: execution.Experiment},
+		{name: "release", value: string(execution.Release), want: execution.Release},
+		{name: "usage only", value: string(execution.UsageOnly), want: execution.UsageOnly},
+		{name: "missing", wantError: true},
+		{name: "wrong type", value: 3, wantError: true},
+		{name: "unknown", value: "other", wantError: true},
+		{name: "conflict", initial: execution.Experiment, value: string(execution.Release), wantError: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tsk := &task.Task{Metadata: metadata.Metadata{}}
+			if test.value != nil {
+				tsk.Metadata[execution.MetadataKey] = test.value
+			}
+			got, err := gyro.ResolveExecutionPolicyForTest(test.initial, tsk)
+			if test.wantError {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, test.want, got)
+		})
+	}
+}
+
+// Rejects a task with no execution policy before accessing storage.
+func TestRunnerPrepareRejectsMissingPolicyBeforeStorage(t *testing.T) {
+	runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{})
+	err := runner.Prepare(context.Background(), &task.Task{})
+	require.ErrorContains(t, err, "execution kind")
+}
+
+// Fails preparation when experiment generation attribution is incomplete.
+func TestRunnerPrepareExperimentFailures(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		generation *models.Generation
+		modelID    ulid.ULID
+		want       error
+	}{
+		{name: "missing generation", want: gyro.ErrExperimentRunnerGenerationRequired},
+		{name: "missing model ID", generation: &models.Generation{}, want: gyro.ErrExperimentRunnerModelIDRequired},
+		{name: "model lookup fails", generation: &models.Generation{}, modelID: ulid.Make(), want: errors.ErrNotFound},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			st, backend, err := store.OpenMock("mock:///prepare-experiment-failure")
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+			var lookups int
+			backend.OnRetrieveModel = func(id sql.NamedArg) (*models.Model, error) {
+				lookups++
+				require.Equal(t, test.modelID, id.Value)
+				return nil, errors.ErrNotFound
+			}
+			runner := gyro.NewRunnerWithAttributionForTest(st, test.generation, test.modelID)
+			tsk := &task.Task{}
+			require.NoError(t, execution.Stamp(tsk, execution.Experiment))
+
+			require.ErrorIs(t, runner.Prepare(context.Background(), tsk), test.want)
+			if test.modelID.IsZero() {
+				require.Zero(t, lookups, "invalid attribution must not query providers")
+			} else {
+				require.Equal(t, 1, lookups)
+			}
+		})
+	}
 }
