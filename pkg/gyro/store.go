@@ -91,9 +91,9 @@ func (g *Gyro) ResolveProvider(ctx context.Context, conf *provider.Config) error
 	})
 }
 
-// resolveExperimentProvider applies model-specific settings to the associated
+// resolveProvider applies model-specific settings to the associated
 // provider, never substituting the global default when that provider is missing.
-func (g *Gyro) resolveExperimentProvider(ctx context.Context, modelID ulid.ULID) (conf *provider.Config, err error) {
+func (g *Gyro) resolveProvider(ctx context.Context, modelID ulid.ULID) (conf *provider.Config, err error) {
 	err = g.db.WithReadOnly(ctx, func(tx *store.Txn) error {
 		model, err := tx.RetrieveModel(modelID)
 		if err != nil {

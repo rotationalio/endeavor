@@ -16,7 +16,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/secure"
-	horizon "go.rtnl.ai/horizon/config"
+
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -47,7 +47,6 @@ type Config struct {
 	Auth              AuthConfig
 	CSRF              CSRFConfig
 	Secure            secure.Config
-	Horizon           horizon.Config
 	MCP               MCPConfig
 	Catalog           CatalogConfig
 	Tasks             TasksConfig

@@ -53,27 +53,33 @@ func TestProviderValidate(t *testing.T) {
 
 }
 
-// TestProviderTypeInstanceLimits tests the IsSingleInstance method of ProviderType.
-// TODO: Update this test for compatibility with the horizon provider types.
-/*
+// Enforces the application-owned cardinality policy without extending Horizon's
+// provider enum, and keeps mock provider types out of create/update payloads.
 func TestProviderTypeInstanceLimits(t *testing.T) {
-	tc := []struct {
-		providerType provider.ProviderType
-		expected     bool
+	for _, test := range []struct {
+		typ    provider.ProviderType
+		single bool
 	}{
-		{provider.ProviderTypeUnknown, false},
-		{provider.ProviderTypeMock, false},
 		{provider.ProviderTypeOpenAI, true},
-		{provider.ProviderTypeOpenAICompatible, false},
 		{provider.ProviderTypeOpenRouter, true},
-	}
-
-	for _, tc := range tc {
-		t.Run(tc.providerType.String(), func(t *testing.T) {
-			require.Equal(t, tc.expected, tc.providerType.IsSingleInstance())
+		{provider.ProviderTypeOpenAICompatible, false},
+		{provider.ProviderTypeMock, false},
+	} {
+		t.Run(test.typ.String(), func(t *testing.T) {
+			row := models.Provider{ProviderType: test.typ}
+			require.Equal(t, test.single, row.IsSingleInstance())
+			p := api.Provider{Name: "Provider", Endpoint: "https://example.com/v1", CatalogURL: "https://example.com/v1/models", ProviderType: test.typ}
+			patch := api.ProviderPatch{ProviderType: &test.typ}
+			if test.typ == provider.ProviderTypeMock {
+				validation.RequireValidationFields(t, p.Validate(http.MethodPost), "provider_type")
+				validation.RequireValidationFields(t, patch.Validate(), "provider_type")
+			} else {
+				require.NoError(t, p.Validate(http.MethodPost))
+				require.NoError(t, patch.Validate())
+			}
 		})
 	}
-}*/
+}
 
 //=============================================================================
 // Provider Conversions

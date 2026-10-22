@@ -8,11 +8,11 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/modality"
-	"go.rtnl.ai/horizon/params"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/render"
@@ -305,14 +305,7 @@ func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
 // release snapshots. The experiment's associated Model must be loaded so the
 // provider model slug is copied onto the task.
 func (e *Experiment) Horizon() (*task.Task, error) {
-	// TODO(MCP): Replace this rejection with authorized tool selection binding.
-	// Populate Task.Capabilities with valid, collision-safe names before Horizon
-	// snapshots them; keep integration IDs and original tool names in private
-	// per-execution routes. The runner will also need task.CapabilityRunner for
-	// definition lookup and dispatch. Resources and prompts are not executable tools.
-	if e.Capabilities.HasTool() {
-		return nil, fmt.Errorf("experiment tool calling is not supported yet: %w", errors.ErrNotImplemented)
-	}
+
 	// Always use the experiment ID to populate the horizon task ID.
 	// Task Releases will get their own own IDs to link back to the database.
 	task := &task.Task{
@@ -364,13 +357,9 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 		task.Provider = &provider.Config{ID: e.Model.ProviderID.ULID}
 	}
 	if e.Parameters.Valid {
-		// TODO(Horizon): Decode directly into Params after the zero-value JSON
-		// decoder fix lands and Endeavor pins a version containing it.
-		var values map[string]any
-		if err := e.Parameters.JSONB.UnmarshalTo(&values); err != nil {
+		if err := e.Parameters.JSONB.UnmarshalTo(&task.Model.Parameters); err != nil {
 			return nil, fmt.Errorf("decode experiment model parameters: %w", err)
 		}
-		task.Model.Parameters = params.New(values)
 	}
 
 	// NOTE: Prompts should never be nil otherwise horizon will not execute.
@@ -381,8 +370,9 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 		}
 	}
 
-	// TODO: MCP selection binding is deferred; executable tool selections are rejected
-	// above rather than silently producing a task without its selected tools.
+	if err := execution.Stamp(task, execution.Experiment); err != nil {
+		return nil, err
+	}
 	return task, nil
 }
 

@@ -65,16 +65,21 @@ func (s *Server) ListProviders(ctx context.Context, c *gin.Context) *errors.HTTP
 // ensureProviderTypeAvailable checks the endpoint-level cardinality rule
 // before credentials are stored, preventing rejected creates from leaving an
 // orphaned secret behind.
-func (s *Server) ensureProviderTypeAvailable(ctx context.Context, providerType provider.ProviderType) *errors.HTTPError {
-	providers, err := s.store.ListProviders(ctx, filter.Where("provider_type", filter.Eq, providerType))
+func (s *Server) ensureProviderTypeAvailable(ctx context.Context, p *models.Provider) *errors.HTTPError {
+	if !p.IsSingleInstance() {
+		return nil
+	}
+
+	providers, err := s.store.ListProviders(ctx, filter.Where("provider_type", filter.Eq, p.ProviderType))
 	if err != nil {
 		return s.ReplyStoreError(err, resource.Provider)
 	}
+
 	if len(providers) > 0 {
 		return api.Error(
 			http.StatusUnprocessableEntity,
 			errors.ErrProviderTypeAlreadyExists,
-			providerType.DisplayName()+" allows only one provider; add another credential to the existing provider instead",
+			p.ProviderType.DisplayName()+" allows only one provider; add another credential to the existing provider instead",
 		)
 	}
 	return nil
@@ -103,7 +108,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		return api.Error(http.StatusInternalServerError, err, "could not process provider data")
 	}
 
-	if herr := s.ensureProviderTypeAvailable(ctx, provider.ProviderType); herr != nil {
+	if herr := s.ensureProviderTypeAvailable(ctx, provider); herr != nil {
 		return herr
 	}
 
@@ -121,7 +126,7 @@ func (s *Server) CreateProvider(ctx context.Context, c *gin.Context) *errors.HTT
 		if cerr != nil {
 			return cerr
 		}
-		if len(existing) > 0 {
+		if provider.IsSingleInstance() && len(existing) > 0 {
 			return errors.ErrProviderTypeAlreadyExists
 		}
 

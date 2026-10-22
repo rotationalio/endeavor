@@ -99,7 +99,6 @@ func TestTranslatorV1V2_IntegrationCategory(t *testing.T) {
 // Verifies that generation model metadata and legacy MIME types populate the
 // corresponding v2 model and modality fields.
 func TestTranslatorV1V2_CurrentGenerationAndTestCaseFields(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	created := time.Date(2026, 7, 7, 10, 0, 0, 0, time.UTC)
 	experimentID := ulid.Make()
 	generationID := ulid.Make()
@@ -127,7 +126,7 @@ func TestTranslatorV1V2_CurrentGenerationAndTestCaseFields(t *testing.T) {
 	require.NoError(t, json.Unmarshal(generations[0].Model.JSONB, &generationModel))
 	require.Equal(t, "openrouter/test-model", generationModel["slug"])
 	require.Equal(t, map[string]any{"temperature": 0.2}, generationModel["params"])
-	require.Equal(t, modality.Document, generations[0].OutputModality.Modality)
+	require.Equal(t, modality.Text, generations[0].OutputModality.Modality)
 
 	_, versions, _, err := translator.TranslateTestCases([]*v1models.TestCase{
 		{

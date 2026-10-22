@@ -129,6 +129,9 @@ func (p *Provider) Validate(method string) (err error) {
 	if p.Status != provider.StatusUnknown {
 		err = validation.Error(err, validation.ReadOnly("status"))
 	}
+	if p.ProviderType == provider.ProviderTypeMock {
+		err = validation.Error(err, validation.Incorrect("provider_type", "mock providers are for in-memory testing only"))
+	}
 	return err
 }
 
@@ -194,6 +197,9 @@ func (p *ProviderPatch) Validate() (err error) {
 		p.ProviderType == nil && p.Endpoint == nil && p.APIType == nil &&
 		p.CatalogURL == nil && p.Extra.IsZero() && p.IsDefault == nil {
 		err = validation.Error(err, validation.Missing("provider"))
+	}
+	if p.ProviderType != nil && *p.ProviderType == provider.ProviderTypeMock {
+		err = validation.Error(err, validation.Incorrect("provider_type", "mock providers are for in-memory testing only"))
 	}
 
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {

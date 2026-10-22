@@ -1,8 +1,21 @@
 package mcp
 
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/oauth"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
+)
+
 // A persisted OAuth auth type skips another anonymous probe and DCR attempt on
 // the next discovery.
-/*
 func TestGatewayDiscoverCatalogPersistsOAuthBootstrap(t *testing.T) {
 	server := newProtectedMCPTestServer(t)
 	integration := oauthTestIntegration(server.URL)
@@ -31,11 +44,9 @@ func TestGatewayDiscoverCatalogPersistsOAuthBootstrap(t *testing.T) {
 	require.Equal(t, 1, manager.configureCalls)
 	require.Equal(t, 1, manager.clientCalls)
 }
-*/
 
 // A known OAuth integration must preserve an authorization-required failure
 // instead of falling back to anonymous discovery and dynamic registration.
-/*
 func TestGatewayDiscoverCatalogDoesNotRegisterKnownOAuthIntegration(t *testing.T) {
 	server := newProtectedMCPTestServer(t)
 	integration := oauthTestIntegration(server.URL)
@@ -56,11 +67,9 @@ func TestGatewayDiscoverCatalogDoesNotRegisterKnownOAuthIntegration(t *testing.T
 	require.Equal(t, 1, manager.clientCalls)
 	require.Zero(t, manager.configureCalls)
 }
-*/
 
 // A rejected dynamic registration still persists the OAuth classification so
 // the refresh status can require manual registration.
-/*
 func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
 	server := newProtectedMCPTestServer(t)
 	integration := oauthTestIntegration(server.URL)
@@ -77,7 +86,7 @@ func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 	require.Equal(t, provider.StatusRegRequired, integrationStatus(err))
 	require.Equal(t, 1, manager.configureCalls)
-	require.Equal(t, 0, manager.clientCalls)
+	require.Zero(t, manager.clientCalls)
 
 	integration.AuthType = storage.authType
 	_, err = gateway.discoverCatalog(context.Background(), integration)
@@ -85,11 +94,9 @@ func TestGatewayDiscoverCatalogRecordsRegistrationRequired(t *testing.T) {
 	require.Equal(t, 1, manager.configureCalls)
 	require.Equal(t, 1, manager.clientCalls)
 }
-*/
 
 // Manual credentials are combined with issuer, resource, and scopes derived
 // from the protected endpoint rather than accepting those details from a user.
-/*
 func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	// Arrange a protected MCP integration and a manager that records configure
 	// input without performing provider discovery.
@@ -122,11 +129,9 @@ func TestGatewayConfiguresManualOAuthFromProtectedResource(t *testing.T) {
 	require.NotEmpty(t, manager.config.Issuer)
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 }
-*/
 
 // An empty OAuth client selection configures dynamic registration instead of
 // requiring a manual client ID.
-/*
 func TestGatewayConfiguresDynamicOAuthWithoutCredentials(t *testing.T) {
 	server := newProtectedMCPTestServer(t)
 	integration := oauthTestIntegration(server.URL)
@@ -147,11 +152,9 @@ func TestGatewayConfiguresDynamicOAuthWithoutCredentials(t *testing.T) {
 	require.Nil(t, manager.config.Credentials)
 	require.Equal(t, auth.TypeOAuth2Token, storage.authType)
 }
-*/
 
 // A manual OAuth update returns a typed configuration error when the remote
 // server responds with 401 but does not advertise protected-resource metadata.
-/*
 func TestGatewayManualOAuthRequiresProtectedResourceMetadata(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
@@ -172,11 +175,9 @@ func TestGatewayManualOAuthRequiresProtectedResourceMetadata(t *testing.T) {
 	require.Zero(t, manager.configureCalls)
 	require.Equal(t, auth.TypeUnknown, storage.authType)
 }
-*/
 
 // A non-OAuth authorization failure remains an MCP error and does not classify
 // the integration as OAuth-backed.
-/*
 func TestGatewayDiscoverCatalogPreservesNonOAuthFailure(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("WWW-Authenticate", `Basic realm="MCP"`)
@@ -195,4 +196,3 @@ func TestGatewayDiscoverCatalogPreservesNonOAuthFailure(t *testing.T) {
 	require.Equal(t, auth.TypeUnknown, storage.authType)
 	require.Zero(t, manager.configureCalls)
 }
-*/

@@ -1805,9 +1805,8 @@ func convertToolAnnotations(src *v1models.ToolAnnotations) *v2models.ToolAnnotat
 
 // mediaTypeToModality maps a MIME value to a v2 modality, using text as the
 // compatibility fallback for missing or unrecognized legacy values.
-// TODO: Convert mime to modality type
 func mediaTypeToModality(m mime.Type) modality.Modality {
-	return modality.ZeroModality
+	return modality.FromMimeType(m)
 }
 
 // mediaTypeToNullModality maps media MIME classes to the closest v2 modality.

@@ -12,13 +12,15 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/internal/beacon"
-	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/horizon/archive"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/schema"
+	"go.rtnl.ai/horizon/task"
 )
 
 // TestRefreshCompassFixtures verifies that fixture refresh replaces only with a valid zip.
 func TestRefreshCompassFixtures(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Cleanup(config.Reset)
 	require.NoError(t, config.Set(conftest.Config()))
 
@@ -84,8 +86,13 @@ func writeFixtureZip(path, slug string) error {
 		return err
 	}
 
-	if err = out.Task(&horizon.Task{
-		Slug: slug,
+	if err = out.Task(&task.Task{
+		Slug:   slug,
+		Model:  task.Model{Slug: "provider/model"},
+		Output: &schema.Output{},
+		Prompts: templates.Templates{
+			&templates.Template{Role: prompts.RoleUser, Content: "Run task."},
+		},
 	}); err != nil {
 		_ = out.Close()
 		return err

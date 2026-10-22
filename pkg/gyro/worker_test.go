@@ -27,6 +27,8 @@ import (
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/auth"
 	providermock "go.rtnl.ai/horizon/provider/mock"
+	"go.rtnl.ai/radish"
+	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
@@ -337,6 +339,58 @@ func (s *experimentGenerationSuite) TestExecuteExperimentAttachments() {
 	s.Mock.AssertCalled(s.T(), providermock.Generate, 1)
 }
 
+// Finalization failures stop retries, retaining any generation already committed.
+func (s *experimentGenerationSuite) TestFinalizationFailuresStopWorkerRetries() {
+	for _, test := range []struct {
+		name      string
+		table     string
+		operation string
+		persisted bool
+	}{
+		{name: "generation insert fails", table: "generations", operation: "INSERT"},
+		{name: "usage update fails", table: "usage", operation: "UPDATE", persisted: true},
+	} {
+		s.Run(test.name, func() {
+			ctx := s.Context()
+			experiment, versions := s.createExperimentWithTestCases(ctx, 1)
+			db, err := s.Store.SQLDB()
+			s.Require().NoError(err)
+
+			// Fail the real write, not inference or an earlier preparation step.
+			_, err = db.ExecContext(ctx, fmt.Sprintf("CREATE TRIGGER fail_finalization BEFORE %s ON %s BEGIN SELECT RAISE(ABORT, 'finalization write failed'); END", test.operation, test.table))
+			s.Require().NoError(err)
+			defer func() {
+				_, err := db.ExecContext(ctx, "DROP TRIGGER fail_finalization")
+				s.Require().NoError(err)
+			}()
+
+			gyro.SetForTest(s.T(), s.Gyro)
+			info := &radish.TaskInfo[*gyro.ExperimentGeneration]{
+				TaskMeta: &radishmodels.TaskMeta{ID: 301, Attempts: 1},
+				Task:     &gyro.ExperimentGeneration{ExperimentID: experiment.ID, TestCaseVersionID: versions[0]},
+			}
+			worker := &gyro.ExperimentGenerator{}
+			err = worker.Do(ctx, info)
+			s.Require().ErrorContains(err, "finalization write failed")
+			s.Require().False(worker.Retry(info).Retry)
+
+			// A failed accounting transaction must not discard a committed answer.
+			association, err := s.Store.RetrieveExperimentTestCase(ctx, experiment.ID, versions[0])
+			s.Require().NoError(err)
+			s.Require().Equal(test.persisted, association.GenerationID.Valid)
+			if test.persisted {
+				s.Require().Equal(status.Succeeded, association.Status)
+				generation, err := s.Store.RetrieveGeneration(ctx, association.GenerationID.ULID)
+				s.Require().NoError(err)
+				s.Require().Equal("mock completion", generation.OutputText.String)
+				s.Require().False(generation.Error.Valid)
+			} else {
+				s.Require().Equal(status.Failed, association.Status)
+			}
+		})
+	}
+}
+
 //============================================================================
 // Test Suite
 //============================================================================
@@ -374,6 +428,12 @@ func (s *experimentGenerationSuite) SetupSuite() {
 	var err error
 	s.Store, err = store.Open((&dsn).String())
 	s.Require().NoError(err)
+
+	// Match the suite's single-connection SQLite pool on the application wrapper
+	// too. Inference can overlap while SQLite serializes accounting transactions.
+	db, err := s.Store.SQLDB()
+	s.Require().NoError(err)
+	db.SetMaxOpenConns(1)
 }
 
 // SetupTest resets fixture data and initializes global dependencies used by Gyro.
@@ -387,7 +447,7 @@ func (s *experimentGenerationSuite) SetupTest() {
 	var err error
 	s.Gyro, err = gyro.NewForTest(s.Store)
 	s.Require().NoError(err)
-	s.Provider = s.createMockProvider(s.Context())
+	s.Provider = s.createProvider(s.Context())
 	conf := &provider.Config{ID: s.Provider.ID}
 	s.Require().NoError(s.Gyro.ResolveProvider(s.Context(), conf))
 	s.Mock = providermock.New(conf.ID)
@@ -461,12 +521,12 @@ func (s *experimentGenerationSuite) createExperimentWithTestCases(ctx context.Co
 	return experiment, versionIDs
 }
 
-// createMockProvider stores a mock provider as the default provider and gives it a
-// default Coffer-backed credential, matching the normal Gyro provider lookup path.
-func (s *experimentGenerationSuite) createMockProvider(ctx context.Context) *models.Provider {
+// createProvider stores an OpenAI provider with a Coffer-backed credential.
+// Only the inference client is mocked; persisted configuration stays realistic.
+func (s *experimentGenerationSuite) createProvider(ctx context.Context) *models.Provider {
 	p := storesuite.NewProvider()
-	p.ProviderType = provider.ProviderTypeMock
-	p.APIType = provider.APITypeMock
+	p.ProviderType = provider.ProviderTypeOpenAI
+	p.APIType = provider.APITypeOpenAIChatCompletions
 	p.Endpoint = "https://mock.example/inference"
 	p.CatalogURL = "https://mock.example/catalog"
 	s.Require().NoError(s.Store.CreateProvider(ctx, p))

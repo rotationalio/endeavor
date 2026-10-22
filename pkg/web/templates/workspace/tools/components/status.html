@@ -41,8 +41,9 @@
 {{ end }}
 
 {{ define "integration_status_content" }}
-  <div class="badge {{ .Integration.Status.BadgeColor }} mb-1">
-    <i class="{{ .Integration.Status.Icon }}"></i>
-    {{ .Integration.Status.Label }}
+  {{ $status := providerStatus .Integration.Status }}
+  <div class="badge {{ $status.BadgeColor }} mb-1">
+    <i class="{{ $status.Icon }}"></i>
+    {{ $status.Label }}
   </div>
 {{ end }}

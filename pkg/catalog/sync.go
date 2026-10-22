@@ -81,8 +81,13 @@ func (s *providerSyncer) sync(ctx context.Context) (status provider.Status, err 
 		return provider.StatusError, err
 	}
 
-	// TODO: Add credentials to the config
+	// Resolve the persisted credential before constructing the Horizon client.
+	var creds *credentials.Credentials
+	if providerCred, creds, err = s.loadDefaultCredential(ctx, p.ID); err != nil {
+		return provider.StatusError, err
+	}
 	conf := provider.Config{
+		Credentials:       creds,
 		ID:                p.ID,
 		APIType:           p.APIType,
 		InferenceEndpoint: p.Endpoint,
@@ -98,7 +103,7 @@ func (s *providerSyncer) sync(ctx context.Context) (status provider.Status, err 
 	// TODO: return an iterator type here instead of a list of models so we can
 	// use pagination or streaming on the catalog fetch client
 	if catalog, err = providerClient.FetchCatalog(ctx); err != nil {
-		// TODO: Handle status from error
+		status = catalogStatus(err)
 		if perr := s.persistStatus(ctx, p, providerCred, status); perr != nil {
 			return status, perr
 		}

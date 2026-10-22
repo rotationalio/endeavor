@@ -172,6 +172,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"compact":              compact,
 			"compassOutputMime":    compassOutputMime,
 			"compassScoring":       compassNormalizeScoring,
+			"providerStatus":       providerStatusView,
 			"datetime":             datetime,
 			"dict":                 templateDict,
 			"formatCostPerMillion": formatCostPerMillion,

@@ -125,26 +125,27 @@ func (e *ReleaseExporter) load(tx *Txn, id ulid.ULID) (t *task.Task, err error) 
 		return nil, err
 	}
 
-	// Convert the release to a task.
-	if err = release.Horizon.UnmarshalTo(&t); err != nil {
+	// Convert the release snapshot to a task.
+	if t, err = release.HorizonTask(); err != nil {
 		return nil, err
 	}
-	t.ID = release.ID
 
 	// Override the snapshot version with the release version.
 	t.Version = release.Version
 
-	// Fill in missing fields from the task model where possible.
-	if t.Slug == "" {
-		t.Slug = release.Task.Slug
-	}
+	// Fill in missing display fields from the task model where possible.
+	if release.Task != nil {
+		if t.Slug == "" {
+			t.Slug = release.Task.Slug
+		}
 
-	if t.Name == "" {
-		t.Name = release.Task.Name
-	}
+		if t.Name == "" {
+			t.Name = release.Task.Name
+		}
 
-	if t.Description == "" && release.Task.Description.Valid {
-		t.Description = release.Task.Description.String
+		if t.Description == "" && release.Task.Description.Valid {
+			t.Description = release.Task.Description.String
+		}
 	}
 
 	return t, nil

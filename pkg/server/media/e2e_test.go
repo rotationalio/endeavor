@@ -40,7 +40,6 @@ type mediaserveE2ESuite struct {
 
 // TestMediaserveE2E runs the e2e suite against every configured provider.
 func TestMediaserveE2E(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	if testing.Short() {
 		t.Skip("integration test")
 	}

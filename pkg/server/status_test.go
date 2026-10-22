@@ -24,7 +24,6 @@ import (
 
 // Verifies that the server responds with a 503 in maintenance mode
 func TestAvailableMaintenance(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Cleanup(config.Reset)
 	t.Cleanup(func() { mcp.Shutdown() })
 
@@ -49,6 +48,9 @@ func TestAvailableMaintenance(t *testing.T) {
 	require.NoError(t, err)
 	mockBackend.OnListIntegrations = func(_ filter.ListFilter) (tidal.Cursor[*models.Integration], error) {
 		return tstore.Empty[*models.Integration](nil), nil
+	}
+	mockBackend.OnListReleases = func(filter.ListFilter) (tidal.Cursor[*models.Release], error) {
+		return tstore.Empty[*models.Release](nil), nil
 	}
 
 	srv := server.NewForTest(t, server.WithStore(mockStore))

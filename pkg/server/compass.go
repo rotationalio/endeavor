@@ -300,9 +300,7 @@ func (s *Server) CreateCompassAgentTasks(htmlName string) HandlerFunc {
 				return api.Error(http.StatusInternalServerError, err, "could not convert task data")
 			}
 			task.AgentID = agentID
-			// TODO: removed flask computed metrics here; add them back if necessary
-			// or remove this TODO when compass is updated for the endeavor horizon
-			// runner.
+
 			prepared = append(prepared, task)
 		}
 
