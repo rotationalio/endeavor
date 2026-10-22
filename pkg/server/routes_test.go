@@ -72,8 +72,9 @@ func TestHorizonRoutesRequireAuthentication(t *testing.T) {
 		})
 	}
 
+	releaseID := ulid.Make()
 	require.NoError(t, gyro.ReplaceReleaseTasks(map[string]*task.Task{
-		"weather/city-summary/1.0.3": {Slug: "city-summary"},
+		"weather/city-summary/1.0.3": {ID: releaseID, Slug: "city-summary"},
 	}))
 	unauthenticatedIndex := httptest.NewRequest(http.MethodGet, "/api", nil)
 	unauthenticatedIndexResponse := httptest.NewRecorder()
@@ -87,6 +88,7 @@ func TestHorizonRoutesRequireAuthentication(t *testing.T) {
 	serverUnderTest.HTTPHandler().ServeHTTP(authenticatedIndexResponse, authenticatedIndex)
 	require.Equal(t, http.StatusOK, authenticatedIndexResponse.Code)
 	require.Contains(t, authenticatedIndexResponse.Body.String(), "weather/city-summary/1.0.3")
+	require.Contains(t, authenticatedIndexResponse.Body.String(), releaseID.String())
 }
 
 // Verifies malformed task archives are rejected before their routes become
