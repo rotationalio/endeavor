@@ -1,3 +1,21 @@
+// Package gyro runs Endeavor tasks through a shared Horizon handler.
+//
+// Gyroscopes provide pilots with a constant, reliable reference of the Earth's horizon,
+// and this package provides a single entry point to Horizon inferences, ensuring ensuring
+// a constant, reliable reference to all AI operations.
+//
+// Gyro prepares experiment, release, and usage-only tasks, binds selected MCP
+// tools to each execution, and saves generation and usage data. Initialize it
+// with a store and the application's MCP dependencies in [Init]. [Shutdown]
+// clears Gyro's initialized state, so call it when the service is stopping.
+//
+// Register release tasks with [AddTask] and Compass tasks with
+// [ReplaceCompassTasks]. The route sets are kept separate: replacing Compass
+// tasks does not remove release routes. Use [RemoveTask] to unregister one
+// release route. Pass Horizon HTTP requests to [HandleHTTP].
+//
+// [Horizon] returns the shared Horizon instance for callers that need to
+// register additional Horizon integrations.
 package gyro
 
 import (
@@ -98,50 +116,102 @@ func HandleHTTP(w http.ResponseWriter, r *http.Request) {
 	gyro.handler.ServeHTTP(w, r)
 }
 
-// AddTask registers a release task on the shared Horizon handler.
-func AddTask(route string, tsk *task.Task) {
+// AddTask registers a release task at each supplied path on the shared handler.
+func AddTask(routes []string, tsk *task.Task) error {
+	if len(routes) == 0 || tsk == nil {
+		return ErrReleaseRoutesRequired
+	}
+
+	normalized := make([]string, 0, len(routes))
+	unique := make(map[string]struct{}, len(routes))
+	for _, route := range routes {
+		route = normalizeTaskRoute(route)
+		if route == "" {
+			return ErrReleaseRouteRequired
+		}
+		if _, exists := unique[route]; exists {
+			continue
+		}
+		unique[route] = struct{}{}
+		normalized = append(normalized, route)
+	}
+
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 	if gyro == nil {
 		panic(errors.ErrGyroNotInitialized)
 	}
 
-	route = normalizeTaskRoute(route)
-	if route == "" || tsk == nil {
-		err := errors.New("release route and task are required")
-		rlog.ErrorAttrs(context.Background(), "Gyro release route registration failed",
-			slog.String("route", route),
-			slog.Any("error", err),
-		)
-		return
-	}
-	if _, exists := gyro.compassRoutes[route]; exists {
-		err := errors.Fmt("release route %q conflicts with a Compass route", route)
-		rlog.ErrorAttrs(context.Background(), "Gyro release route registration failed",
-			slog.String("route", route),
-			slog.Any("error", err),
-		)
-		return
+	for _, route := range normalized {
+		if _, exists := gyro.compassRoutes[route]; exists {
+			err := errors.Fmt("release route %q conflicts with a Compass route", route)
+			rlog.ErrorAttrs(context.Background(), "Gyro release route registration failed",
+				slog.String("route", route),
+				slog.Any("error", err),
+			)
+			return err
+		}
 	}
 
-	gyro.releaseRoutes[route] = struct{}{}
-	gyro.handler.Router().Insert(route, tsk)
+	for _, route := range normalized {
+		gyro.releaseRoutes[route] = struct{}{}
+		gyro.handler.Router().Insert("/"+route, tsk)
+	}
+	return nil
 }
 
-// RemoveTask unregisters a release route from the shared Horizon handler.
-func RemoveTask(route string) {
+// RemoveTask unregisters each release path from the shared handler.
+func RemoveTask(routes []string) {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 	if gyro == nil {
 		panic(errors.ErrGyroNotInitialized)
 	}
 
-	route = normalizeTaskRoute(route)
-	if _, exists := gyro.releaseRoutes[route]; !exists {
-		return
+	for _, route := range routes {
+		route = normalizeTaskRoute(route)
+		if _, exists := gyro.releaseRoutes[route]; !exists {
+			continue
+		}
+		delete(gyro.releaseRoutes, route)
+		gyro.handler.Router().Remove(route)
 	}
-	delete(gyro.releaseRoutes, route)
-	gyro.handler.Router().Remove(route)
+}
+
+// ReplaceReleaseTasks publishes a complete deployed-release route set atomically.
+func ReplaceReleaseTasks(tasks map[string]*task.Task) error {
+	gyroMu.Lock()
+	defer gyroMu.Unlock()
+	if gyro == nil {
+		return errors.ErrGyroNotInitialized
+	}
+
+	normalized := make(map[string]*task.Task, len(tasks))
+	for route, tsk := range tasks {
+		route = normalizeTaskRoute(route)
+		if route == "" || tsk == nil {
+			return ErrReleaseRoutesRequired
+		}
+		if _, duplicate := normalized[route]; duplicate {
+			return errors.Fmt("duplicate release route %q", route)
+		}
+		if _, exists := gyro.compassRoutes[route]; exists {
+			return errors.Fmt("release route %q conflicts with a Compass route", route)
+		}
+		normalized[route] = tsk
+	}
+
+	router := gyro.handler.Router()
+	for route := range gyro.releaseRoutes {
+		router.Remove(route)
+	}
+
+	gyro.releaseRoutes = make(map[string]struct{}, len(normalized))
+	for route, tsk := range normalized {
+		router.Insert(route, tsk)
+		gyro.releaseRoutes[route] = struct{}{}
+	}
+	return nil
 }
 
 // ReplaceCompassTasks publishes a complete Compass route set without exposing
@@ -159,7 +229,7 @@ func ReplaceCompassTasks(tasks map[string]*task.Task) error {
 	for route, tsk := range tasks {
 		route = normalizeTaskRoute(route)
 		if route == "" || tsk == nil {
-			return errors.New("Compass route and task are required")
+			return ErrCompassRouteAndTaskRequired
 		}
 		if _, duplicate := normalized[route]; duplicate {
 			return errors.Fmt("duplicate Compass route %q", route)

@@ -20,12 +20,13 @@
 {{ end }}
 
 {{ define "provider_status_badge" }}
-<span id="provider-status-{{ .Provider.ID }}" class="badge {{ .Provider.Status.BadgeColor }}"{{ if .OOB }} hx-swap-oob="outerHTML"{{ end }}>
+{{ $status := providerStatus .Provider.Status }}
+<span id="provider-status-{{ .Provider.ID }}" class="badge {{ $status.BadgeColor }}"{{ if .OOB }} hx-swap-oob="outerHTML"{{ end }}>
   {{ if eq .Provider.Status.String "pending" }}
   <span class="provider-status-hourglass fas fa-fw fa-hourglass-start" aria-hidden="true"></span>
   {{ else }}
-  <i class="{{ .Provider.Status.Icon }}{{ if eq .Provider.Status.String "initializing" }} fa-spin{{ end }}" aria-hidden="true"></i>
+  <i class="{{ $status.Icon }}{{ if eq .Provider.Status.String "initializing" }} fa-spin{{ end }}" aria-hidden="true"></i>
   {{ end }}
-  {{ .Provider.Status.Label }}
+  {{ $status.Label }}
 </span>
 {{ end }}

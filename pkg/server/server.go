@@ -193,18 +193,8 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Register the Horizon task routes.
-	var taskArchive *beacon.TaskArchive
-	if s.conf.Tasks.EnableLoader {
-		// Ensure the task archive exists and is valid; if not, fetch it from Beacon.
-		ectx, ecancel := context.WithTimeout(context.Background(), 30*time.Second)
-		if taskArchive, err = beacon.EnsureTaskArchive(ectx); err != nil {
-			ecancel()
-			return nil, errors.Join(err, errors.New("task archive bootstrap failed"))
-		}
-		ecancel()
-	}
-	if err = s.registerHorizonRoutes(taskArchive); err != nil {
+	// Register the static wildcard routes; task definitions load at startup.
+	if err = s.registerHorizonRoutes(); err != nil {
 		return nil, err
 	}
 
@@ -233,12 +223,37 @@ func New() (s *Server, err error) {
 	return s, nil
 }
 
+// loadHorizonRoutes prepares Compass and deployed-release tasks before serving HTTP.
+func (s *Server) loadHorizonRoutes(ctx context.Context) error {
+	if s.conf.Tasks.EnableLoader {
+		loadCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		archive, err := beacon.EnsureTaskArchive(loadCtx)
+		cancel()
+		if err != nil {
+			return errors.Join(err, errors.New("task archive bootstrap failed"))
+		}
+		if err := s.publishHorizonLoaderRoutes(archive); err != nil {
+			return err
+		}
+	}
+
+	if err := s.registerDeployedReleaseRoutes(ctx); err != nil {
+		return fmt.Errorf("restore deployed Horizon routes: %w", err)
+	}
+	return nil
+}
+
 // Serve the compliance and administrative user interfaces in its own go routine.
 func (s *Server) Serve() (err error) {
 	ctx, _, endSpan := teltrace.StartSpan(context.Background(), tracer, "server.start")
 	defer func() {
 		endSpan("server started", err)
 	}()
+
+	// Load Horizon task routes.
+	if err = s.loadHorizonRoutes(ctx); err != nil {
+		return fmt.Errorf("load Horizon task routes: %w", err)
+	}
 
 	// Catch OS signals for graceful shutdowns
 	quit := make(chan os.Signal, 1)

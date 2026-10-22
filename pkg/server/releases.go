@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
 	"os"
 	"path"
 	"path/filepath"
@@ -728,11 +729,9 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 // DeployRelease marks a Release as live using the server clock.
 func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err      error
-		id       ulid.ULID
-		release  *models.Release
-		horizon  *task.Task
-		endpoint string
+		err     error
+		id      ulid.ULID
+		release *models.Release
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -743,21 +742,23 @@ func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	if horizon, err = release.HorizonTask(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
-	}
-
-	if endpoint, err = release.Endpoint(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
-	}
-
+	deployedOn, retiredOn := release.DeployedOn, release.RetiredOn
 	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
 	release.RetiredOn = sql.NullTime{}
+
+	if _, err = release.HorizonTask(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
+	}
+
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	gyro.AddTask(endpoint, horizon)
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		release.DeployedOn, release.RetiredOn = deployedOn, retiredOn
+		rollbackErr := s.store.UpdateRelease(ctx, release)
+		return api.Error(http.StatusInternalServerError, errors.Join(err, rollbackErr), "could not deploy release")
+	}
 
 	if htmx.TriggerUpdateEvent(c, resource.Release) {
 		return nil
@@ -770,10 +771,9 @@ func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *error
 // RetireRelease marks a Release as retired using the server clock.
 func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err      error
-		id       ulid.ULID
-		release  *models.Release
-		endpoint string
+		err     error
+		id      ulid.ULID
+		release *models.Release
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
@@ -784,16 +784,17 @@ func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	if endpoint, err = release.Endpoint(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not retire release")
-	}
-
+	retiredOn := release.RetiredOn
 	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	gyro.RemoveTask(endpoint)
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		release.RetiredOn = retiredOn
+		rollbackErr := s.store.UpdateRelease(ctx, release)
+		return api.Error(http.StatusInternalServerError, errors.Join(err, rollbackErr), "could not retire release")
+	}
 
 	if htmx.TriggerUpdateEvent(c, resource.Release) {
 		return nil
@@ -806,38 +807,116 @@ func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *error
 // DeleteRelease deletes a Release by ID.
 func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err      error
-		id       ulid.ULID
-		release  *models.Release
-		endpoint string
+		err error
+		id  ulid.ULID
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+	if _, err = s.store.RetrieveRelease(ctx, id); err != nil {
 		if errors.Is(err, errors.ErrNotFound) {
 			return api.Error(http.StatusNotFound, err, "release not found")
 		}
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	if endpoint, err = release.Endpoint(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not delete release")
-	}
-
 	if err = s.store.DeleteRelease(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
-	gyro.RemoveTask(endpoint)
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "release deleted but routes could not be refreshed")
+	}
 
 	if htmx.TriggerDeleteEvent(c, resource.Release) {
 		return nil
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+// registerDeployedReleaseRoutes restores active release routes from the store.
+func (s *Server) registerDeployedReleaseRoutes(ctx context.Context) error {
+	routes, err := s.deployedReleaseRoutes(ctx)
+	if err != nil {
+		return err
+	}
+	if err := gyro.ReplaceReleaseTasks(routes); err != nil {
+		return fmt.Errorf("publish deployed release routes: %w", err)
+	}
+	return nil
+}
+
+// deployedReleaseRoutes builds versioned and latest route paths for active releases.
+func (s *Server) deployedReleaseRoutes(ctx context.Context) (map[string]*task.Task, error) {
+	active := filter.Where("deployed_on", filter.IsNot, filter.Null).
+		And("retired_on", filter.Is, filter.Null)
+	listedReleases, err := s.store.ListReleases(ctx, active)
+	if err != nil {
+		return nil, fmt.Errorf("list deployed releases: %w", err)
+	}
+
+	type releaseScope struct {
+		taskID        ulid.ULID
+		environmentID ulid.ULID
+	}
+
+	routes := make(map[string]*task.Task)
+	latest := make(map[releaseScope]*models.Release)
+	tasks := make(map[ulid.ULID]*task.Task, len(listedReleases))
+	for _, listed := range listedReleases {
+		release, err := s.store.RetrieveRelease(ctx, listed.ID)
+		if err != nil {
+			return nil, fmt.Errorf("retrieve deployed release %s: %w", listed.ID, err)
+		}
+		if !release.IsDeployed() {
+			continue
+		}
+
+		horizon, err := release.HorizonTask()
+		if err != nil {
+			return nil, fmt.Errorf("load Horizon task for deployed release %s: %w", release.ID, err)
+		}
+		routePaths, err := release.EndpointPaths()
+		if err != nil {
+			return nil, fmt.Errorf("build endpoint paths for deployed release %s: %w", release.ID, err)
+		}
+		if err := addReleaseRoutes(routes, routePaths, horizon); err != nil {
+			return nil, fmt.Errorf("build routes for deployed release %s: %w", release.ID, err)
+		}
+
+		tasks[release.ID] = horizon
+		scope := releaseScope{taskID: release.TaskID, environmentID: release.EnvironmentID}
+		current := latest[scope]
+		if current == nil || release.Version.Compare(current.Version) > 0 {
+			latest[scope] = release
+		}
+	}
+
+	for _, release := range latest {
+		routePaths, err := release.LatestEndpointPaths()
+		if err != nil {
+			return nil, fmt.Errorf("build latest endpoint paths for release %s: %w", release.ID, err)
+		}
+		if err := addReleaseRoutes(routes, routePaths, tasks[release.ID]); err != nil {
+			return nil, fmt.Errorf("build latest routes for release %s: %w", release.ID, err)
+		}
+	}
+
+	return routes, nil
+}
+
+// addReleaseRoutes adds endpoint aliases for a release and rejects collisions.
+func addReleaseRoutes(routes map[string]*task.Task, routePaths []string, horizon *task.Task) error {
+	for _, route := range routePaths {
+		if current, exists := routes[route]; exists && current != horizon {
+			return fmt.Errorf("duplicate deployed release route %q", route)
+		}
+		routes[route] = horizon
+	}
 	return nil
 }
 

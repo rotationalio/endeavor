@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/horizon/capabilities"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/ulid"
 )
 
@@ -44,18 +45,23 @@ func TestCapabilityNameNormalizesLabels(t *testing.T) {
 // Rejects labels that cannot form a valid Horizon capability name.
 func TestCapabilityNameRejectsInvalidLabels(t *testing.T) {
 	tests := []struct {
-		name   string
-		server string
-		tool   string
+		name    string
+		server  string
+		tool    string
+		wantErr error
 	}{
-		{name: "empty normalized server", server: "!!!", tool: "tool"},
-		{name: "empty normalized tool", server: "server", tool: "!!!"},
+		{name: "empty normalized server", server: "!!!", tool: "tool", wantErr: gyro.ErrCapabilityLabelEmpty},
+		{name: "empty normalized tool", server: "server", tool: "!!!", wantErr: gyro.ErrCapabilityLabelEmpty},
 		{name: "name exceeds Horizon limit", server: "server", tool: strings.Repeat("a", 65)},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			_, err := gyro.CapabilityNameForTest(test.server, test.tool)
+			if test.wantErr != nil {
+				require.ErrorIs(t, err, test.wantErr)
+				return
+			}
 			require.Error(t, err)
 		})
 	}
@@ -185,6 +191,91 @@ func TestNewMCPBindingsRejectsDuplicateServerNamespaces(t *testing.T) {
 	require.ErrorContains(t, err, "same namespace")
 }
 
+// Covers tool binding behavior for empty and selected MCP tool sets.
+func TestRunnerBindTools(t *testing.T) {
+	selectedID := mcp.ToolID(ulid.Make())
+	serverID := mcp.ServerID(ulid.Make())
+	validSet := &testToolSet{
+		definitions: []mcp.Tool{{
+			ID:          selectedID,
+			ServerName:  "GitHub",
+			Name:        "search",
+			InputSchema: json.RawMessage(`{"type":"object"}`),
+		}},
+		serverIDs: map[mcp.ToolID]mcp.ServerID{selectedID: serverID},
+	}
+
+	t.Run("empty selection clears capabilities", func(t *testing.T) {
+		runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{
+			Tools: &testToolLoader{set: validSet},
+			Usage: testToolUsageRecorder{},
+		})
+		tsk := &task.Task{}
+		require.NoError(t, gyro.BindToolsForTest(runner, context.Background(), tsk, []mcp.ToolID{selectedID}))
+
+		err := gyro.BindToolsForTest(runner, context.Background(), tsk, nil)
+
+		require.NoError(t, err)
+		require.Nil(t, tsk.Capabilities)
+		_, err = runner.LookupCapabilities(context.Background(), []capabilities.Name{"github__search"})
+		require.ErrorIs(t, err, capabilities.ErrNotFound)
+	})
+
+	t.Run("selected tools require execution dependencies", func(t *testing.T) {
+		runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{})
+		err := gyro.BindToolsForTest(runner, context.Background(), &task.Task{}, []mcp.ToolID{selectedID})
+
+		require.ErrorIs(t, err, gyro.ErrMCPToolExecutionDependenciesRequired)
+	})
+
+	t.Run("loader errors are returned", func(t *testing.T) {
+		loader := &testToolLoader{err: errors.ErrNotFound}
+		runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{
+			Tools: loader,
+			Usage: testToolUsageRecorder{},
+		})
+
+		err := gyro.BindToolsForTest(runner, context.Background(), &task.Task{}, []mcp.ToolID{selectedID})
+
+		require.ErrorIs(t, err, errors.ErrNotFound)
+		require.Equal(t, []mcp.ToolID{selectedID}, loader.ids)
+	})
+
+	t.Run("invalid tool definitions are rejected", func(t *testing.T) {
+		invalidSet := &testToolSet{
+			definitions: []mcp.Tool{{ID: selectedID, ServerName: "GitHub", Name: "search", InputSchema: json.RawMessage(`{"type":"object"}`)}},
+		}
+		loader := &testToolLoader{set: invalidSet}
+		runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{
+			Tools: loader,
+			Usage: testToolUsageRecorder{},
+		})
+
+		err := gyro.BindToolsForTest(runner, context.Background(), &task.Task{}, []mcp.ToolID{selectedID})
+
+		require.ErrorContains(t, err, "no selected server")
+	})
+
+	t.Run("selected tools are bound to the task", func(t *testing.T) {
+		loader := &testToolLoader{set: validSet}
+		runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{
+			Tools: loader,
+			Usage: testToolUsageRecorder{},
+		})
+		tsk := &task.Task{}
+
+		err := gyro.BindToolsForTest(runner, context.Background(), tsk, []mcp.ToolID{selectedID})
+
+		require.NoError(t, err)
+		require.Equal(t, []mcp.ToolID{selectedID}, loader.ids)
+		require.Equal(t, []capabilities.Name{"github__search"}, tsk.Capabilities)
+		definitions, err := runner.LookupCapabilities(context.Background(), tsk.Capabilities)
+		require.NoError(t, err)
+		require.Len(t, definitions, 1)
+		require.Equal(t, capabilities.Name("github__search"), definitions[0].Name)
+	})
+}
+
 // testToolSet returns fixed definitions and records routed calls.
 type testToolSet struct {
 	definitions []mcp.Tool
@@ -213,3 +304,18 @@ func (s *testToolSet) ExecuteTool(_ context.Context, id mcp.ToolID, arguments js
 
 // Usage returns no tool usage for these tests.
 func (s *testToolSet) Usage() []mcp.ToolUsage { return nil }
+
+type testToolLoader struct {
+	set mcp.ToolSet
+	err error
+	ids []mcp.ToolID
+}
+
+func (l *testToolLoader) LoadTools(_ context.Context, ids []mcp.ToolID) (mcp.ToolSet, error) {
+	l.ids = append([]mcp.ToolID(nil), ids...)
+	return l.set, l.err
+}
+
+type testToolUsageRecorder struct{}
+
+func (testToolUsageRecorder) RecordToolUsage(context.Context, []mcp.ToolUsage) error { return nil }

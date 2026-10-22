@@ -14,7 +14,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/store"
+	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/task"
 )
@@ -63,10 +65,20 @@ func NewHorizonRouteTestServer() (*Server, error) {
 		router:      gin.New(),
 		authHandler: func(c *gin.Context) { c.Next() },
 	}
-	if err := s.registerHorizonRoutes(nil); err != nil {
+	if err := s.registerHorizonRoutes(); err != nil {
 		return nil, err
 	}
 	return s, nil
+}
+
+// DeployedReleaseRoutesForTest exposes the prepared release route set to external tests.
+func DeployedReleaseRoutesForTest(ctx context.Context, s *Server) (map[string]*task.Task, error) {
+	return s.deployedReleaseRoutes(ctx)
+}
+
+// LoadHorizonRoutesForTest exposes startup route hydration to external tests.
+func LoadHorizonRoutesForTest(ctx context.Context, s *Server) error {
+	return s.loadHorizonRoutes(ctx)
 }
 
 // NewHandlerTestServer creates a minimal server for release handler tests.
@@ -129,9 +141,13 @@ func DisableOAuthForTest(s *Server) func() {
 // Store Configuration
 //=============================================================================
 
-// WithStore replaces the server store instance (closing the previous one).
+// WithStore replaces the server and Gyro stores for tests.
 func WithStore(st *store.Store) TestOption {
 	return func(s *Server) {
+		storage := mcpstore.New(st)
+		if err := gyro.Init(st, gyro.MCPDependencies{Selections: storage, Usage: storage}); err != nil {
+			panic(err)
+		}
 		if s.store != nil {
 			_ = s.store.Close()
 		}

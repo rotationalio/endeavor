@@ -1,16 +1,75 @@
 package server_test
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+
 	"go.rtnl.ai/endeavor/pkg/server"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/auth/authtest"
+	"go.rtnl.ai/ulid"
+
 	"go.rtnl.ai/horizon"
 	"go.rtnl.ai/horizon/archive"
 )
+
+// Ensures GET and POST Horizon requests require authentication before dispatch.
+func TestHorizonRoutesRequireAuthentication(t *testing.T) {
+	t.Cleanup(config.Reset)
+	gin.SetMode(gin.TestMode)
+
+	authServer := authtest.New(t)
+	conf := conftest.Config()
+	conf.Mode = gin.TestMode
+	conf.Auth.QuarterdeckURL = authServer.URL().String()
+	conf.Auth.Audience = authtest.Audience
+	conf.Blobs.URI = "file://" + t.TempDir()
+	conf.Coffer.Enabled = false
+	conf.Coffer.Keys = nil
+	require.NoError(t, config.Set(conf))
+
+	st, _, err := store.OpenMock("mock:///horizon-route-auth")
+	require.NoError(t, err)
+	serverUnderTest := server.NewForTest(t, server.WithStore(st))
+	t.Cleanup(func() {
+		serverUnderTest.StopTasksTestMode()
+		_ = serverUnderTest.Shutdown()
+	})
+	require.NoError(t, serverUnderTest.SyncAuth())
+
+	claims := &auth.Claims{}
+	claims.SetSubjectID(auth.SubjectUser, ulid.Make())
+	token, err := authServer.CreateAccessToken(claims)
+	require.NoError(t, err)
+
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		t.Run(method, func(t *testing.T) {
+			unauthenticated := httptest.NewRequest(method, "/api/agent/task", strings.NewReader("{}"))
+			unauthenticated.Header.Set("Content-Type", "application/json")
+			unauthenticated.Header.Set("Sec-Fetch-Site", "same-origin")
+			unauthenticatedResponse := httptest.NewRecorder()
+			serverUnderTest.HTTPHandler().ServeHTTP(unauthenticatedResponse, unauthenticated)
+			require.Equal(t, http.StatusUnauthorized, unauthenticatedResponse.Code)
+
+			authenticated := httptest.NewRequest(method, "/api/agent/task", strings.NewReader("{}"))
+			authenticated.Header.Set("Content-Type", "application/json")
+			authenticated.Header.Set("Sec-Fetch-Site", "same-origin")
+			authenticated.Header.Set("Authorization", "Bearer "+token)
+			authenticatedResponse := httptest.NewRecorder()
+			serverUnderTest.HTTPHandler().ServeHTTP(authenticatedResponse, authenticated)
+			require.Equal(t, http.StatusNotFound, authenticatedResponse.Code)
+		})
+	}
+}
 
 // Verifies malformed task archives are rejected before their routes become
 // available.

@@ -64,7 +64,7 @@ func (r *Runner) recordMCPUsage(ctx context.Context) error {
 		return nil
 	}
 	if r.gyro.mcpTools.Usage == nil {
-		return errors.New("MCP usage recorder is required for selected tools")
+		return ErrMCPUsageRecorderRequired
 	}
 	if err := r.gyro.mcpTools.Usage.RecordToolUsage(ctx, usage); err != nil {
 		return fmt.Errorf("record MCP tool usage: %w", err)

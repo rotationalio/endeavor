@@ -205,32 +205,54 @@ func compareReleasesByLiveVersion(a, b *Release) int {
 	return 0
 }
 
-// Endpoint returns the Horizon endpoint for the release if it is deployed.
-func (r *Release) Endpoint() (_ string, err error) {
+// Endpoint returns the canonical Horizon endpoint for a deployed release.
+func (r *Release) Endpoint() (string, error) {
+	endpoint, err := r.horizonEndpoint(&r.Version)
+	if err != nil || endpoint == nil {
+		return "", err
+	}
+	return endpoint.String(), nil
+}
+
+// EndpointPaths returns handler-relative paths for every versioned release endpoint.
+func (r *Release) EndpointPaths() ([]string, error) {
+	endpoint, err := r.horizonEndpoint(&r.Version)
+	if err != nil || endpoint == nil {
+		return nil, err
+	}
+	return endpoint.RoutePaths(), nil
+}
+
+// LatestEndpointPaths returns unversioned handler paths for a deployed release.
+func (r *Release) LatestEndpointPaths() ([]string, error) {
+	endpoint, err := r.horizonEndpoint(nil)
+	if err != nil || endpoint == nil {
+		return nil, err
+	}
+	return endpoint.RoutePaths(), nil
+}
+
+// horizonEndpoint builds Horizon endpoint variants for a deployed release.
+func (r *Release) horizonEndpoint(version *semver.Version) (*endpoints.Endpoint, error) {
 	if !r.IsDeployed() {
-		return "", nil
+		return nil, nil
 	}
 
-	// Construct the horizon route from the release.
 	route := endpoints.HorizonRoute{
 		TaskID:  r.TaskID,
-		Version: &r.Version,
+		Version: version,
 	}
-
 	if r.Task != nil {
+		route.TaskSlug = r.Task.Slug
 		route.AgentID = r.Task.AgentID
+		if r.Task.Agent != nil {
+			route.AgentSlug = r.Task.Agent.Slug
+		}
 	}
-
 	if r.Environment != nil {
 		route.Environment = r.Environment.Slug
 	}
-
-	var endpoint *endpoints.Endpoint
-	if endpoint, err = endpoints.NewHorizon(route); err != nil {
-		return "", err
-	}
-
-	return endpoint.String(), nil
+	return endpoints.NewHorizon(route)
 }
 
 // ExperimentDeployState describes whether an experiment is live and which

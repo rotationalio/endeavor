@@ -46,7 +46,7 @@ func (s *capabilitySet) lookup(name capabilities.Name) (capabilityBinding, error
 // add inserts one binding and rejects duplicate names.
 func (s *capabilitySet) add(binding capabilityBinding) error {
 	if s == nil {
-		return errors.New("capability set is required")
+		return ErrCapabilitySetRequired
 	}
 	if err := binding.definition.Name.Validate(); err != nil {
 		return err
@@ -101,7 +101,7 @@ func (r *Runner) ExecuteCapability(ctx context.Context, request capabilities.Req
 // newMCPBindings creates private capability bindings from an MCP tool set.
 func newMCPBindings(set mcp.ToolSet) (*capabilitySet, error) {
 	if set == nil {
-		return nil, errors.New("MCP tool set is required")
+		return nil, ErrMCPToolSetRequired
 	}
 
 	bindings := &capabilitySet{
@@ -129,7 +129,7 @@ func newMCPBindings(set mcp.ToolSet) (*capabilitySet, error) {
 			return nil, fmt.Errorf("convert MCP tool %s: %w", tool.ID, err)
 		}
 		if tool.ID.IsZero() {
-			return nil, errors.New("MCP tool ID is required")
+			return nil, ErrMCPToolIDRequired
 		}
 
 		toolID := tool.ID
@@ -195,7 +195,7 @@ func normalizeCapabilityLabel(label string) (string, error) {
 	}
 	value := strings.Join(strings.Fields(normalized.String()), "_")
 	if value == "" {
-		return "", errors.New("capability label is empty after normalization")
+		return "", ErrCapabilityLabelEmpty
 	}
 	return value, nil
 }
@@ -207,7 +207,7 @@ func capabilityDefinition(tool mcp.Tool, name capabilities.Name) (capabilities.D
 		return capabilities.Definition{}, fmt.Errorf("decode input schema: %w", err)
 	}
 	if object == nil {
-		return capabilities.Definition{}, errors.New("input schema must be a JSON object")
+		return capabilities.Definition{}, ErrCapabilitySchemaObjectRequired
 	}
 
 	return capabilities.Definition{

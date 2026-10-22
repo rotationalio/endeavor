@@ -652,20 +652,15 @@ func addNoCacheHeaders() gin.HandlerFunc {
 	}
 }
 
-// registerHorizonRoutes registers the wildcard API routes and loads Compass task
-// routes from disk if the horizon loader is enabled.
-func (s *Server) registerHorizonRoutes(archive *beacon.TaskArchive) (err error) {
+// registerHorizonRoutes registers the static wildcard API routes for Horizon tasks.
+func (s *Server) registerHorizonRoutes() error {
 	horizonAPI := s.router.Group("/api", s.authHandler)
 	{
 		horizonAPI.GET("/*horizonPath", s.dispatchHorizonRoute)
 		horizonAPI.POST("/*horizonPath", s.dispatchHorizonRoute)
 	}
 
-	if !s.conf.Tasks.EnableLoader {
-		return nil
-	}
-
-	return s.publishHorizonLoaderRoutes(archive)
+	return nil
 }
 
 // reloadHorizonLoaderRoutes loads and publishes the Compass task routes.

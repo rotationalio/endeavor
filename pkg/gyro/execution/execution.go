@@ -27,7 +27,7 @@ const (
 // Stamp sets a valid execution policy while preserving other task metadata.
 func Stamp(tsk *task.Task, kind Kind) error {
 	if tsk == nil {
-		return errors.New("task is required")
+		return ErrTaskRequired
 	}
 
 	switch kind {
@@ -47,12 +47,12 @@ func Stamp(tsk *task.Task, kind Kind) error {
 // FromTask reads and validates the execution policy on a Horizon task.
 func FromTask(tsk *task.Task) (Kind, error) {
 	if tsk == nil {
-		return Unresolved, errors.New("task is required to resolve execution policy")
+		return Unresolved, ErrTaskRequiredForPolicyResolution
 	}
 
 	value, ok := tsk.Metadata[MetadataKey].(string)
 	if !ok || value == "" {
-		return Unresolved, errors.New("task execution kind is missing or invalid")
+		return Unresolved, ErrExecutionKindMissingOrInvalid
 	}
 
 	kind := Kind(value)

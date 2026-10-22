@@ -4,10 +4,14 @@ import (
 	"context"
 	"fmt"
 
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	"go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/provider"
@@ -15,10 +19,46 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
+// The prepare method will always be called first allowing the runner to get access
+// to the task configuration and to perform any necessary setup. Task validation
+// should occur at this step as in general, the runner should error as early as
+// possible in the task flow.
+//
+// Gyro prepares the task by getting the provider and credentials from the database if
+// not set on the task itself. Horizon owns inference-client construction and reuse.
+func (r *Runner) Prepare(ctx context.Context, t *task.Task) (err error) {
+	var attrOpt trace.SpanStartOption
+	if t != nil {
+		attrOpt = trace.WithAttributes(
+			attrs.ULID(resource.Task, t.ID),
+			attrs.Slug(resource.Task, t.Slug),
+		)
+	}
+	ctx, _, spanEnd := tracing.StartSpan(ctx, tracer, "gyro.runner.prepare", attrOpt)
+	defer func() { spanEnd("runner preparation completed", err) }()
+
+	if err = r.resolveExecutionPolicy(t); err != nil {
+		tracing.AddSpanEvent(ctx, "gyro.runner.policy.invalid")
+		return err
+	}
+
+	switch r.kind {
+	case execution.Experiment:
+		return r.prepareExperiment(ctx, t)
+	case execution.Release:
+		return r.prepareRelease(ctx, t)
+	case execution.UsageOnly:
+		t.Capabilities = nil
+		return r.prepareProvider(ctx, t, ulid.Zero)
+	default:
+		return ErrRunnerExecutionKindUnresolved
+	}
+}
+
 // prepareAttribution copies task model and modality data to the generation.
 func (r *Runner) prepareAttribution(tsk *task.Task) error {
 	if r.generation == nil {
-		return errors.New("generation attribution is required")
+		return ErrGenerationAttributionRequired
 	}
 	if err := r.generation.Model.MarshalFrom(tsk.Model); err != nil {
 		return fmt.Errorf("save generation model attribution: %w", err)
@@ -71,7 +111,7 @@ func (r *Runner) bindTools(ctx context.Context, tsk *task.Task, ids []mcp.ToolID
 		return nil
 	}
 	if r.gyro.mcpTools.Tools == nil || r.gyro.mcpTools.Usage == nil {
-		return errors.New("MCP tool execution dependencies are required for selected tools")
+		return ErrMCPToolExecutionDependenciesRequired
 	}
 
 	toolSet, err := r.gyro.mcpTools.Tools.LoadTools(ctx, ids)
@@ -104,10 +144,10 @@ func (r *Runner) resolveExecutionPolicy(tsk *task.Task) error {
 // prepareExperiment establishes experiment attribution and selected tools.
 func (r *Runner) prepareExperiment(ctx context.Context, tsk *task.Task) error {
 	if r.generation == nil {
-		return errors.New("experiment runner has no generation")
+		return ErrExperimentRunnerGenerationRequired
 	}
 	if r.modelID.IsZero() {
-		return errors.New("experiment runner has no model ID")
+		return ErrExperimentRunnerModelIDRequired
 	}
 	if err := r.prepareAttribution(tsk); err != nil {
 		return err

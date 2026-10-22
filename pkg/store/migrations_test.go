@@ -72,7 +72,6 @@ func TestStoreMigrationsSQLite(t *testing.T) {
 // TestStoreMigrationsPostgres verifies the Postgres migration manifest and applies it
 // to a new database through the store database suite.
 func TestStoreMigrationsPostgres(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	conftest.LoadEnv(t)
 
 	m, err := postgres.LoadMigrations()

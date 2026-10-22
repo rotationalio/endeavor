@@ -25,7 +25,7 @@ func TestStampPreservesMetadata(t *testing.T) {
 
 // Stamping rejects nil tasks and unsupported policies.
 func TestStampRejectsInvalidInputs(t *testing.T) {
-	require.Error(t, execution.Stamp(nil, execution.Experiment))
+	require.ErrorIs(t, execution.Stamp(nil, execution.Experiment), execution.ErrTaskRequired)
 	require.Error(t, execution.Stamp(&task.Task{}, "unknown"))
 }
 
@@ -56,5 +56,5 @@ func TestFromTask(t *testing.T) {
 	}
 
 	_, err := execution.FromTask(nil)
-	require.Error(t, err)
+	require.ErrorIs(t, err, execution.ErrTaskRequiredForPolicyResolution)
 }

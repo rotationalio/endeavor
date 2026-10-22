@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -17,13 +18,21 @@ import (
 	"github.com/stretchr/testify/require"
 	bmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
 
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
+	providermock "go.rtnl.ai/horizon/provider/mock"
+	"go.rtnl.ai/horizon/render"
+	"go.rtnl.ai/horizon/schema"
 	"go.rtnl.ai/horizon/task"
-	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/mime"
@@ -34,9 +43,8 @@ import (
 // Deployed Release HTTP Execution
 //=============================================================================
 
-// TestExecuteReleaseHTTP verifies that deployed releases can be reached through
-// the production router for every supported combination of environment and
-// version path segments.
+// Verifies deployed releases execute through the mounted handler for supported
+// environment and version path segments.
 func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	// -------------------------------------------------------------------------
 	// Seed current and older deployed releases in the default environment and
@@ -57,106 +65,115 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 	err = s.DBStore.CreateEnvironment(ctx, staging)
 	require.NoError(s.T(), err)
 
-	defaultRelease := newHTTPRelease(t.ID, defaultEnvironment.ID, semver.MustParse("1.0.0"))
-	defaultOlderRelease := newHTTPRelease(t.ID, defaultEnvironment.ID, semver.MustParse("0.9.0"))
-	stagingRelease := newHTTPRelease(t.ID, staging.ID, semver.MustParse("1.0.0"))
-	stagingOlderRelease := newHTTPRelease(t.ID, staging.ID, semver.MustParse("0.9.0"))
+	providerConfig := &provider.Config{
+		ID:           ulid.Make(),
+		ProviderType: provider.ProviderTypeMock,
+		APIType:      provider.APITypeMock,
+		Credentials:  auth.NewNone(),
+	}
+	providerRow := storesuite.NewProvider()
+	providerRow.ID = providerConfig.ID
+	providerRow.ProviderType = provider.ProviderTypeMock
+	providerRow.APIType = provider.APITypeMock
+	require.NoError(s.T(), s.DBStore.CreateProvider(ctx, providerRow))
+	providerConfig.ID = providerRow.ID
+	for _, slug := range []string{"mock/default-1.0.0", "mock/default-0.9.0", "mock/staging-1.0.0", "mock/staging-0.9.0"} {
+		model := storesuite.NewModel()
+		model.Slug = slug
+		model.ProviderID = ulid.NullULID{ULID: providerConfig.ID, Valid: true}
+		model.APIType = provider.APITypeMock
+		require.NoError(s.T(), s.DBStore.CreateModel(ctx, model))
+	}
+	defaultRelease := newHTTPRelease(s.T(), t.ID, defaultEnvironment.ID, semver.MustParse("1.0.0"), "mock/default-1.0.0", providerConfig)
+	defaultOlderRelease := newHTTPRelease(s.T(), t.ID, defaultEnvironment.ID, semver.MustParse("0.9.0"), "mock/default-0.9.0", providerConfig)
+	stagingRelease := newHTTPRelease(s.T(), t.ID, staging.ID, semver.MustParse("1.0.0"), "mock/staging-1.0.0", providerConfig)
+	stagingOlderRelease := newHTTPRelease(s.T(), t.ID, staging.ID, semver.MustParse("0.9.0"), "mock/staging-0.9.0", providerConfig)
 	require.NoError(s.T(), s.DBStore.CreateRelease(ctx, defaultRelease))
 	require.NoError(s.T(), s.DBStore.CreateRelease(ctx, defaultOlderRelease))
 	require.NoError(s.T(), s.DBStore.CreateRelease(ctx, stagingRelease))
 	require.NoError(s.T(), s.DBStore.CreateRelease(ctx, stagingOlderRelease))
 
-	// -------------------------------------------------------------------------
-	// TODO(HorizonHandler): Replace this injected executor with the real shared
-	// Horizon handler and a mock provider. Register deployed task definitions from
-	// these fixtures, retaining the environment/version and payload assertions.
-	// Until then this test covers only HTTP routing and payloads.
-	// -------------------------------------------------------------------------
-	server.SetReleaseExecutor(s.Srv, func(ctx context.Context, input *task.Input, release *models.Release) (*task.Output, error) {
-		require.Equal(s.T(), "pong", input.Context["ping"])
-
-		return &task.Output{
-			MimeType: mime.ApplicationJSON,
-			Output: map[string]any{
-				"environment_id": release.EnvironmentID.String(),
-				"version":        release.Version.String(),
-			},
+	// Register a mock inference provider on the same Horizon instance used by the
+	// mounted server handler, then hydrate its task routes from the stored snapshots.
+	horizon, err := gyro.Horizon()
+	require.NoError(s.T(), err)
+	mock := providermock.New(providerConfig.ID)
+	generateCalls := 0
+	mock.OnGenerate = func(_ context.Context, req *provider.Request) (*provider.Response, error) {
+		generateCalls++
+		return &provider.Response{
+			Model:  req.Model,
+			Usage:  provider.Usage{InputTokens: 2, OutputTokens: 1, TotalTokens: 3},
+			Output: prompts.Prompts{{Role: prompts.RoleAssistant, Type: prompts.TypeMessage, Content: req.Model}},
 		}, nil
-	})
-	s.T().Cleanup(func() { server.SetReleaseExecutor(s.Srv, nil) })
+	}
+	_, err = horizon.GetOrCreateProvider(*providerConfig, mock)
+	require.NoError(s.T(), err)
+	require.NoError(s.T(), server.LoadHorizonRoutesForTest(ctx, s.Srv))
 
 	// -------------------------------------------------------------------------
 	// Exercise every combination of optional environment and version segments.
 	// GET carries context in the query string; POST carries it in the body.
 	// -------------------------------------------------------------------------
 	tests := []struct {
-		name            string
-		method          string
-		path            string
-		environmentID   string
-		expectedVersion string
+		name          string
+		method        string
+		path          string
+		expectedModel string
 	}{
 		{
-			name:            "GET implicit default environment latest",
-			method:          http.MethodGet,
-			path:            fmt.Sprintf("/api/%s/%s?context=%%7B%%22ping%%22:%%22pong%%22%%7D", agent.Slug, t.Slug),
-			environmentID:   defaultEnvironment.ID.String(),
-			expectedVersion: "1.0.0",
+			name:          "GET implicit default environment latest",
+			method:        http.MethodGet,
+			path:          fmt.Sprintf("/api/%s/%s?context=%%7B%%22ping%%22:%%22pong%%22%%7D", agent.Slug, t.Slug),
+			expectedModel: "mock/default-1.0.0",
 		},
 		{
-			name:            "GET explicit default environment and version",
-			method:          http.MethodGet,
-			path:            fmt.Sprintf("/api/%s/%s/%s/0.9.0?context=%%7B%%22ping%%22:%%22pong%%22%%7D", defaultEnvironment.Slug, agent.Slug, t.Slug),
-			environmentID:   defaultEnvironment.ID.String(),
-			expectedVersion: "0.9.0",
+			name:          "GET explicit default environment and version",
+			method:        http.MethodGet,
+			path:          fmt.Sprintf("/api/%s/%s/%s/0.9.0?context=%%7B%%22ping%%22:%%22pong%%22%%7D", defaultEnvironment.Slug, agent.Slug, t.Slug),
+			expectedModel: "mock/default-0.9.0",
 		},
 		{
-			name:            "GET explicit default environment latest",
-			method:          http.MethodGet,
-			path:            fmt.Sprintf("/api/%s/%s/%s?context=%%7B%%22ping%%22:%%22pong%%22%%7D", defaultEnvironment.Slug, agent.Slug, t.Slug),
-			environmentID:   defaultEnvironment.ID.String(),
-			expectedVersion: "1.0.0",
+			name:          "GET explicit default environment latest",
+			method:        http.MethodGet,
+			path:          fmt.Sprintf("/api/%s/%s/%s?context=%%7B%%22ping%%22:%%22pong%%22%%7D", defaultEnvironment.Slug, agent.Slug, t.Slug),
+			expectedModel: "mock/default-1.0.0",
 		},
 		{
-			name:            "GET default environment version",
-			method:          http.MethodGet,
-			path:            fmt.Sprintf("/api/%s/%s/0.9.0?context=%%7B%%22ping%%22:%%22pong%%22%%7D", agent.Slug, t.Slug),
-			environmentID:   defaultEnvironment.ID.String(),
-			expectedVersion: "0.9.0",
+			name:          "GET default environment version",
+			method:        http.MethodGet,
+			path:          fmt.Sprintf("/api/%s/%s/0.9.0?context=%%7B%%22ping%%22:%%22pong%%22%%7D", agent.Slug, t.Slug),
+			expectedModel: "mock/default-0.9.0",
 		},
 		{
-			name:            "POST default environment latest",
-			method:          http.MethodPost,
-			path:            fmt.Sprintf("/api/%s/%s", agent.Slug, t.Slug),
-			environmentID:   defaultEnvironment.ID.String(),
-			expectedVersion: "1.0.0",
+			name:          "POST default environment latest",
+			method:        http.MethodPost,
+			path:          fmt.Sprintf("/api/%s/%s", agent.Slug, t.Slug),
+			expectedModel: "mock/default-1.0.0",
 		},
 		{
-			name:            "POST default environment version",
-			method:          http.MethodPost,
-			path:            fmt.Sprintf("/api/%s/%s/0.9.0", agent.Slug, t.Slug),
-			environmentID:   defaultEnvironment.ID.String(),
-			expectedVersion: "0.9.0",
+			name:          "POST default environment version",
+			method:        http.MethodPost,
+			path:          fmt.Sprintf("/api/%s/%s/0.9.0", agent.Slug, t.Slug),
+			expectedModel: "mock/default-0.9.0",
 		},
 		{
-			name:            "POST staging environment latest",
-			method:          http.MethodPost,
-			path:            fmt.Sprintf("/api/%s/%s/%s", staging.Slug, agent.Slug, t.Slug),
-			environmentID:   staging.ID.String(),
-			expectedVersion: "1.0.0",
+			name:          "POST staging environment latest",
+			method:        http.MethodPost,
+			path:          fmt.Sprintf("/api/%s/%s/%s", staging.Slug, agent.Slug, t.Slug),
+			expectedModel: "mock/staging-1.0.0",
 		},
 		{
-			name:            "POST staging environment and version",
-			method:          http.MethodPost,
-			path:            fmt.Sprintf("/api/%s/%s/%s/0.9.0", staging.Slug, agent.Slug, t.Slug),
-			environmentID:   staging.ID.String(),
-			expectedVersion: "0.9.0",
+			name:          "POST staging environment and version",
+			method:        http.MethodPost,
+			path:          fmt.Sprintf("/api/%s/%s/%s/0.9.0", staging.Slug, agent.Slug, t.Slug),
+			expectedModel: "mock/staging-0.9.0",
 		},
 	}
 
 	// Send each request through the server's real HTTP handler and verify that
 	// release selection and response serialization match the requested route.
-	for _, test := range tests {
+	for i, test := range tests {
 		s.Run(test.name, func() {
 			var body any
 			if test.method == http.MethodPost {
@@ -164,23 +181,34 @@ func (s *ServerTestSuite) TestExecuteReleaseHTTP() {
 			}
 			rec := s.Request(test.method, test.path, body)
 
+			require.Equal(s.T(), i+1, generateCalls, "mock inference call count")
 			require.Equal(s.T(), http.StatusOK, rec.Code, rec.Body.String())
-			var response map[string]string
+			var response task.Output
 			s.DecodeJSON(rec, &response)
-			require.Equal(s.T(), test.environmentID, response["environment_id"])
-			require.Equal(s.T(), test.expectedVersion, response["version"])
+			require.Equal(s.T(), test.expectedModel, response.Output)
 		})
 	}
 }
 
-func newHTTPRelease(taskID, environmentID ulid.ULID, version semver.Version) *models.Release {
+// newHTTPRelease builds a deployed release with a serialized Horizon task snapshot.
+func newHTTPRelease(tb testing.TB, taskID, environmentID ulid.ULID, version semver.Version, modelSlug string, providerConfig *provider.Config) *models.Release {
+	tb.Helper()
+	snapshot, err := json.Marshal(&task.Task{
+		Slug:     "http-release-task",
+		Model:    task.Model{Slug: modelSlug},
+		Input:    &schema.Input{Modality: modality.Text},
+		Output:   &schema.Output{},
+		Prompts:  templates.Templates{{Index: 0, Role: prompts.RoleUser, Content: "{{ .context.ping }}", Renderer: render.Go}},
+		Provider: providerConfig,
+	})
+	require.NoError(tb, err)
 	return &models.Release{
 		TaskID:        taskID,
 		ExperimentID:  ulid.NullULID{ULID: storesuite.ExperimentID, Valid: true},
 		EnvironmentID: environmentID,
 		Version:       version,
 		DeployedOn:    sql.NullTime{Time: time.Now(), Valid: true},
-		Horizon:       fields.JSONB(`{"slug":"http-release-task","version":"1.0.0","modalities":{"input":"text","output":"text","context":"application/json"}}`),
+		Horizon:       fields.JSONB(snapshot),
 	}
 }
 
@@ -199,69 +227,6 @@ func TestTaskRoutesAlwaysRegistered(t *testing.T) {
 	}
 	require.True(t, routes["GET /api/*horizonPath"])
 	require.True(t, routes["POST /api/*horizonPath"])
-}
-
-// A missing agent should be translated into the standard API not-found error
-// before input decoding or release execution is attempted.
-func TestExecuteTaskLookupFailure(t *testing.T) {
-	// TODO(HorizonHandler): Exercise an unregistered task path through the mounted
-	// Horizon handler instead of mocking per-request agent/database lookups.
-	st, backend, err := store.OpenMock("mock:///")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, st.Close()) })
-
-	backend.OnAgentExists = func(sql.NamedArg) (ulid.ULID, error) {
-		return ulid.Zero, tidal.ErrNotFound
-	}
-
-	c, _, err := testExecuteContext(http.MethodGet, "/agent/task", "", nil)
-	require.NoError(t, err)
-	herr := server.NewHandlerTestServer(st, nil).ExecuteRelease(context.Background(), c)
-
-	require.Error(t, herr)
-	require.Equal(t, http.StatusNotFound, herr.Status)
-}
-
-// A valid task path with no deployed release should remain a not-found
-// response and must not attempt to decode input or execute the release.
-func TestExecuteTaskMissingRelease(t *testing.T) {
-	// TODO(HorizonHandler): Verify that an undeployed release has no router entry;
-	// replace this LatestRelease database mock when deployment sync owns routing.
-	st, backend, err := store.OpenMock("mock:///")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, st.Close()) })
-
-	agentID := ulid.Make()
-	taskID := ulid.Make()
-	environmentID := ulid.Make()
-	backend.OnAgentExists = func(sql.NamedArg) (ulid.ULID, error) {
-		return agentID, nil
-	}
-	backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) {
-		return taskID, nil
-	}
-	backend.OnRetrieveTask = func(sql.NamedArg) (*models.Task, error) {
-		return &models.Task{
-			AgentID: agentID,
-			Agent:   &models.Agent{BaseModel: tidal.BaseModel{ID: agentID}},
-			Info:    &models.TaskInfo{},
-		}, nil
-	}
-	backend.OnRetrieveDefaultEnvironment = func() (*models.Environment, error) {
-		environment := &models.Environment{IsDefault: true}
-		environment.ID = environmentID
-		return environment, nil
-	}
-	backend.OnLatestRelease = func(sql.NamedArg, ulid.ULID) (*models.Release, error) {
-		return nil, tidal.ErrNotFound
-	}
-
-	c, _, err := testExecuteContext(http.MethodGet, "/agent/task", "", nil)
-	require.NoError(t, err)
-	herr := server.NewHandlerTestServer(st, nil).ExecuteRelease(context.Background(), c)
-
-	require.Error(t, herr)
-	require.Equal(t, http.StatusNotFound, herr.Status)
 }
 
 // Ensures that storeMultipartFile correctly parses a multipart file and returns a media object.

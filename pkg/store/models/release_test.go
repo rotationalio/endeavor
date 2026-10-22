@@ -8,6 +8,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro/execution"
+	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/horizon/metadata"
@@ -23,6 +24,60 @@ import (
 //=============================================================================
 // Release
 //=============================================================================
+
+// Release endpoints include supported identifier, slug, and default-environment paths.
+func TestReleaseEndpoints(t *testing.T) {
+	previousEnvironment := endpoints.DefaultHorizonEnv()
+	endpoints.SetDefaultHorizonEnv("production")
+	t.Cleanup(func() { endpoints.SetDefaultHorizonEnv(previousEnvironment) })
+
+	err := endpoints.WithBaseURL("https://example.com/api", func() error {
+		agentID, taskID := ulid.Make(), ulid.Make()
+		release := &Release{
+			TaskID:     taskID,
+			Version:    semver.MustParse("1.2.3"),
+			DeployedOn: sql.NullTime{Time: time.Now(), Valid: true},
+			Task: &Task{
+				AgentID: agentID,
+				Slug:    "task",
+				Agent:   &Agent{Slug: "agent"},
+			},
+			Environment: &Environment{Slug: "production"},
+		}
+
+		canonical, err := release.Endpoint()
+		require.NoError(t, err)
+		require.Equal(t, "https://example.com/api/agent/task/1.2.3", canonical)
+
+		got, err := release.EndpointPaths()
+		require.NoError(t, err)
+		require.Equal(t, []string{
+			"agent/task/1.2.3",
+			"production/agent/task/1.2.3",
+			agentID.String() + "/" + taskID.String() + "/1.2.3",
+			"production/" + agentID.String() + "/" + taskID.String() + "/1.2.3",
+		}, got)
+
+		latest, err := release.LatestEndpointPaths()
+		require.NoError(t, err)
+		require.Equal(t, []string{
+			"agent/task",
+			"production/agent/task",
+			agentID.String() + "/" + taskID.String(),
+			"production/" + agentID.String() + "/" + taskID.String(),
+		}, latest)
+
+		release.Environment.Slug = "staging"
+		staging, err := release.EndpointPaths()
+		require.NoError(t, err)
+		require.Equal(t, []string{
+			"staging/agent/task/1.2.3",
+			"staging/" + agentID.String() + "/" + taskID.String() + "/1.2.3",
+		}, staging)
+		return nil
+	})
+	require.NoError(t, err)
+}
 
 // TestReleaseCRUDConformance verifies Release satisfies tidal CRUD shape expectations.
 func (s *modelSuite) TestReleaseCRUDConformance() {

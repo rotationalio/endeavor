@@ -86,6 +86,20 @@ func NewRunnerWithMCPToolsForTest(set mcp.ToolSet) (*Runner, []capabilities.Name
 	return &Runner{capabilities: bindings}, append([]capabilities.Name(nil), bindings.names...), nil
 }
 
+func NewRunnerWithDependenciesForTest(deps MCPDependencies) *Runner {
+	return &Runner{gyro: &Gyro{mcpTools: deps}}
+}
+
+func NewRunnerWithStoreForTest(st *store.Store, deps MCPDependencies) *Runner {
+	return &Runner{gyro: &Gyro{db: st, mcpTools: deps}}
+}
+
+func RunnerGenerationForTest(r *Runner) *models.Generation { return r.generation }
+
+func BindToolsForTest(r *Runner, ctx context.Context, tsk *task.Task, ids []mcp.ToolID) error {
+	return r.bindTools(ctx, tsk, ids)
+}
+
 // CapabilityNameForTest exposes MCP alias normalization to external tests.
 func CapabilityNameForTest(serverName, toolName string) (capabilities.Name, error) {
 	return capabilityName(serverName, toolName)

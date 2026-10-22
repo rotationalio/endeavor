@@ -14,7 +14,7 @@ func TestReplaceCompassTasksRetainsRoutesOnFailure(t *testing.T) {
 	oldTask := &task.Task{Slug: "old"}
 	releaseTask := &task.Task{Slug: "release"}
 	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{"old": oldTask}))
-	gyro.AddTask("release", releaseTask)
+	require.NoError(t, gyro.AddTask([]string{"release"}, releaseTask))
 
 	err := gyro.ReplaceCompassTasks(map[string]*task.Task{
 		"release": {Slug: "collision"},
@@ -31,7 +31,7 @@ func TestReplaceCompassTasksSwapsRoutes(t *testing.T) {
 	releaseTask := &task.Task{Slug: "release"}
 	newTask := &task.Task{Slug: "new"}
 	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{"old": oldTask}))
-	gyro.AddTask("release", releaseTask)
+	require.NoError(t, gyro.AddTask([]string{"release"}, releaseTask))
 
 	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{"/new/": newTask}))
 	require.Nil(t, route(t, runtime, "old"))
@@ -44,17 +44,71 @@ func TestReleaseRouteOperationsPreserveCompassTasks(t *testing.T) {
 	runtime := newTestGyro(t)
 	compassTask := &task.Task{Slug: "compass"}
 	releaseTask := &task.Task{Slug: "release"}
+	require.ErrorIs(t, gyro.AddTask(nil, releaseTask), gyro.ErrReleaseRoutesRequired)
+	require.ErrorIs(t, gyro.AddTask([]string{""}, releaseTask), gyro.ErrReleaseRouteRequired)
 	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{"same": compassTask}))
 
-	gyro.AddTask("same", releaseTask)
+	require.Error(t, gyro.AddTask([]string{"same"}, releaseTask))
 	require.Same(t, compassTask, requireRoute(t, runtime, "same"))
 
-	gyro.RemoveTask("same")
+	gyro.RemoveTask([]string{"same"})
 	require.Same(t, compassTask, requireRoute(t, runtime, "same"))
 
-	gyro.AddTask("release", releaseTask)
-	gyro.RemoveTask("release")
+	require.NoError(t, gyro.AddTask([]string{"release"}, releaseTask))
+	gyro.RemoveTask([]string{"release"})
 	require.Nil(t, route(t, runtime, "release"))
+}
+
+// Release registration checks all aliases before publishing any route.
+func TestAddTaskRegistersRoutesAtomically(t *testing.T) {
+	runtime := newTestGyro(t)
+	compassTask := &task.Task{Slug: "compass"}
+	releaseTask := &task.Task{Slug: "release"}
+	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{"staging/agent/task/1.0.0": compassTask}))
+
+	routes := []string{"agent/task/1.0.0", "staging/agent/task/1.0.0"}
+	err := gyro.AddTask(routes, releaseTask)
+	require.ErrorContains(t, err, "conflicts with a Compass route")
+	require.Nil(t, route(t, runtime, routes[0]))
+	require.Same(t, compassTask, requireRoute(t, runtime, routes[1]))
+
+	require.NoError(t, gyro.ReplaceCompassTasks(nil))
+	require.NoError(t, gyro.AddTask(routes, releaseTask))
+	require.Same(t, releaseTask, requireRoute(t, runtime, routes[0]))
+	require.Same(t, releaseTask, requireRoute(t, runtime, routes[1]))
+
+	gyro.RemoveTask(routes)
+	require.Nil(t, route(t, runtime, routes[0]))
+	require.Nil(t, route(t, runtime, routes[1]))
+}
+
+// Release route replacement validates the full set before publishing it.
+func TestReplaceReleaseTasks(t *testing.T) {
+	runtime := newTestGyro(t)
+	first := &task.Task{Slug: "first"}
+	next := &task.Task{Slug: "next"}
+	compassTask := &task.Task{Slug: "compass"}
+
+	require.NoError(t, gyro.ReplaceReleaseTasks(map[string]*task.Task{
+		"agent/task/1.0.0": first,
+		"agent/task":       first,
+	}))
+	require.NoError(t, gyro.ReplaceCompassTasks(map[string]*task.Task{"blocked": compassTask}))
+
+	err := gyro.ReplaceReleaseTasks(map[string]*task.Task{
+		"agent/task/2.0.0": next,
+		"blocked":          next,
+	})
+	require.ErrorContains(t, err, "conflicts with a Compass route")
+	require.Same(t, first, requireRoute(t, runtime, "agent/task/1.0.0"))
+	require.Same(t, first, requireRoute(t, runtime, "agent/task"))
+	require.Same(t, compassTask, requireRoute(t, runtime, "blocked"))
+
+	require.NoError(t, gyro.ReplaceCompassTasks(nil))
+	require.NoError(t, gyro.ReplaceReleaseTasks(map[string]*task.Task{"agent/task/2.0.0": next}))
+	require.Nil(t, route(t, runtime, "agent/task/1.0.0"))
+	require.Nil(t, route(t, runtime, "agent/task"))
+	require.Same(t, next, requireRoute(t, runtime, "agent/task/2.0.0"))
 }
 
 // newTestGyro initializes a route handler and installs it as the test singleton.

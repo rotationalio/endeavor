@@ -1,0 +1,166 @@
+package gyro_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
+	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
+	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/ulid"
+)
+
+// Exercises release preparation for missing IDs, lookup failures, and successful attribution.
+func TestRunnerPrepareRelease(t *testing.T) {
+	t.Run("requires a release ID", func(t *testing.T) {
+		runner := gyro.NewRunnerWithDependenciesForTest(gyro.MCPDependencies{})
+		tsk := &task.Task{}
+		require.NoError(t, execution.Stamp(tsk, execution.Release))
+
+		err := runner.Prepare(context.Background(), tsk)
+
+		require.ErrorIs(t, err, errors.ErrNoReleaseID)
+	})
+
+	t.Run("returns release lookup failures", func(t *testing.T) {
+		st, backend, err := store.OpenMock("mock:///prepare-release-lookup")
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, st.Close()) })
+		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) {
+			return nil, errors.ErrNotFound
+		}
+		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
+		tsk := &task.Task{ID: ulid.Make()}
+		require.NoError(t, execution.Stamp(tsk, execution.Release))
+
+		err = runner.Prepare(context.Background(), tsk)
+
+		require.ErrorIs(t, err, errors.ErrNotFound)
+	})
+
+	t.Run("prepares a stored release with its task provider", func(t *testing.T) {
+		st, backend, err := store.OpenMock("mock:///prepare-release-success")
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+		releaseID := ulid.Make()
+		release := &models.Release{
+			Task:        &models.Task{},
+			Environment: &models.Environment{},
+		}
+		release.ID = releaseID
+		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
+		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
+		tsk := &task.Task{
+			ID:    releaseID,
+			Model: task.Model{Slug: "mock/model"},
+			Provider: &provider.Config{
+				ID:           ulid.Make(),
+				ProviderType: provider.ProviderTypeMock,
+				APIType:      provider.APITypeMock,
+				Credentials:  auth.NewNone(),
+			},
+		}
+		require.NoError(t, execution.Stamp(tsk, execution.Release))
+
+		err = runner.Prepare(context.Background(), tsk)
+
+		require.NoError(t, err)
+		require.Nil(t, tsk.Capabilities)
+		generation := gyro.RunnerGenerationForTest(runner)
+		require.NotNil(t, generation)
+		require.True(t, generation.ReleaseID.Valid)
+		require.Equal(t, releaseID, generation.ReleaseID.ULID)
+	})
+
+	t.Run("loads and binds release-owned tool selections", func(t *testing.T) {
+		st, backend, err := store.OpenMock("mock:///prepare-release-tools")
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+		releaseID := ulid.Make()
+		release := &models.Release{Task: &models.Task{}, Environment: &models.Environment{}}
+		release.ID = releaseID
+		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
+		selectedID := mcp.ToolID(ulid.Make())
+		toolSet := &testToolSet{
+			definitions: []mcp.Tool{{
+				ID:          selectedID,
+				ServerName:  "GitHub",
+				Name:        "search",
+				InputSchema: json.RawMessage(`{"type":"object"}`),
+			}},
+			serverIDs: map[mcp.ToolID]mcp.ServerID{selectedID: mcp.ServerID(ulid.Make())},
+		}
+		selections := &releaseToolSelectionStub{ids: []mcp.ToolID{selectedID}}
+		loader := &testToolLoader{set: toolSet}
+		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{
+			Selections: selections,
+			Tools:      loader,
+			Usage:      testToolUsageRecorder{},
+		})
+		tsk := &task.Task{
+			ID:    releaseID,
+			Model: task.Model{Slug: "mock/model"},
+			Provider: &provider.Config{
+				ID:           ulid.Make(),
+				ProviderType: provider.ProviderTypeMock,
+				APIType:      provider.APITypeMock,
+				Credentials:  auth.NewNone(),
+			},
+		}
+		require.NoError(t, execution.Stamp(tsk, execution.Release))
+
+		err = runner.Prepare(context.Background(), tsk)
+
+		require.NoError(t, err)
+		require.Equal(t, releaseID, selections.releaseID)
+		require.Equal(t, []mcp.ToolID{selectedID}, loader.ids)
+		require.Len(t, tsk.Capabilities, 1)
+		require.Equal(t, "github__search", string(tsk.Capabilities[0]))
+	})
+
+	t.Run("propagates release tool selection failures", func(t *testing.T) {
+		st, backend, err := store.OpenMock("mock:///prepare-release-selection")
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, st.Close()) })
+
+		releaseID := ulid.Make()
+		release := &models.Release{Task: &models.Task{}, Environment: &models.Environment{}}
+		release.ID = releaseID
+		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
+		selections := &releaseToolSelectionStub{err: errors.ErrNotFound}
+		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{Selections: selections})
+		tsk := &task.Task{ID: releaseID}
+		require.NoError(t, execution.Stamp(tsk, execution.Release))
+
+		err = runner.Prepare(context.Background(), tsk)
+
+		require.ErrorIs(t, err, errors.ErrNotFound)
+		require.Equal(t, releaseID, selections.releaseID)
+	})
+}
+
+// releaseToolSelectionStub records the release ID and returns configured tool selections.
+type releaseToolSelectionStub struct {
+	releaseID ulid.ULID
+	ids       []mcp.ToolID
+	err       error
+}
+
+func (s *releaseToolSelectionStub) ExperimentTools(context.Context, ulid.ULID) ([]mcp.ToolID, error) {
+	return nil, nil
+}
+
+func (s *releaseToolSelectionStub) ReleaseTools(_ context.Context, releaseID ulid.ULID) ([]mcp.ToolID, error) {
+	s.releaseID = releaseID
+	return s.ids, s.err
+}
