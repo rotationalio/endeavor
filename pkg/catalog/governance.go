@@ -12,13 +12,13 @@ import (
 
 // loadGovernancePolicies returns global and provider-scoped governance policies
 // that are active.
-func loadGovernancePolicies(ctx context.Context, st *store.Store, providerID ulid.ULID) ([]governance.Policy, error) {
+func loadGovernancePolicies(ctx context.Context, st *store.Store, providerID ulid.ULID) ([]*models.ModelGovernancePolicy, error) {
 	rows, err := st.ListModelGovernancePolicies(ctx, filter.Where("active", filter.Is, filter.True))
 	if err != nil {
 		return nil, err
 	}
 
-	out := make([]governance.Policy, 0, len(rows))
+	out := make([]*models.ModelGovernancePolicy, 0, len(rows))
 	for _, row := range rows {
 		if row == nil {
 			continue
@@ -30,9 +30,27 @@ func loadGovernancePolicies(ctx context.Context, st *store.Store, providerID uli
 		if !policyAppliesToProvider(full, providerID) {
 			continue
 		}
-		out = append(out, storePolicyToGovernance(full))
+		out = append(out, full)
 	}
 	return out, nil
+}
+
+func addPolicyRestrictions(model *models.Model, policies []*models.ModelGovernancePolicy) (err error) {
+	if policies == nil {
+		return nil
+	}
+
+	var evaluator governance.Evaluator
+	for _, mgp := range policies {
+		if evaluator, err = governance.NewEvaluator(storePolicyToGovernance(mgp)); err != nil {
+			return err
+		}
+		if evaluator.IsRestricted(model) {
+			model.Restricted = true
+			model.RestrictedBy = append(model.RestrictedBy, mgp)
+		}
+	}
+	return nil
 }
 
 // policyAppliesToProvider reports whether a governance policy is global or scoped to providerID.

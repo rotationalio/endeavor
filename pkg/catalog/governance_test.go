@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/catalog"
 	"go.rtnl.ai/endeavor/pkg/store/models"
-	hc "go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/ulid"
 )
 
@@ -47,17 +46,4 @@ func TestStorePolicyToGovernance(t *testing.T) {
 	require.Equal(t, policyID, out.ID)
 	require.Equal(t, row.Name, out.Name)
 	require.JSONEq(t, string(row.Constraints), string(out.Constraints))
-}
-
-// TestPolicyIDsFromCatalog verifies non-zero policy IDs are collected from
-// catalog models returned by a provider fetch.
-func TestPolicyIDsFromCatalog(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
-	t.Parallel()
-
-	policyID := ulid.Make()
-	ids := catalog.PolicyIDsFromCatalogForTest(hc.Model{})
-	require.Len(t, ids, 1)
-	_, ok := ids[policyID]
-	require.True(t, ok)
 }

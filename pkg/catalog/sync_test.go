@@ -7,8 +7,10 @@ import (
 	"net/http/httptest"
 
 	"go.rtnl.ai/endeavor/pkg/catalog"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -73,16 +75,21 @@ func (s *catalogSuite) TestSyncProviderPersistsAuthFailure() {
 
 // TestSyncProvider_loadsProviderScopedGovernancePolicies verifies sync passes global
 // and matching provider-scoped policies to catalog fetch while excluding others.
-/*
 func (s *catalogSuite) TestSyncProvider_loadsProviderScopedGovernancePolicies() {
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.Equal("Bearer test-key", r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"data":[{"id":"alpha","name":"Alpha","description":"first","pricing":{"prompt": "0.0005"}}]}`)
+	}))
+	defer remote.Close()
+
+	p := s.createProviderWithCredential(remote.URL + "/models")
 	ctx := s.Context()
-	p := s.createMockProviderWithCredential()
-	mc := s.mockCatalogClient(p)
 
 	global := &models.ModelGovernancePolicy{
 		Name:        "global",
 		PolicyType:  enum.PolicyTypeLicense,
-		Constraints: []byte(`{"includes":["MIT"]}`),
+		Constraints: []byte(`{"excludes":["MIT"]}`),
 		Active:      true,
 	}
 	scoped := &models.ModelGovernancePolicy{
@@ -96,61 +103,48 @@ func (s *catalogSuite) TestSyncProvider_loadsProviderScopedGovernancePolicies() 
 	otherProvider.ProviderType = provider.ProviderTypeMock
 	otherProvider.APIType = provider.APITypeMock
 	s.Require().NoError(s.Store.CreateProvider(ctx, otherProvider))
+
+	// This policy should be ignored because it's for a different provider.
 	other := &models.ModelGovernancePolicy{
 		Name:        "other",
-		PolicyType:  enum.PolicyTypeLicense,
+		PolicyType:  enum.PolicyTypeModel,
 		ProviderID:  ulid.NullULID{ULID: otherProvider.ID, Valid: true},
-		Constraints: []byte(`{"excludes":["other"]}`),
+		Constraints: []byte(`{"input_cost": {"max": 0.0001}}`),
 		Active:      true,
 	}
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, global))
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, scoped))
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, other))
 
-	var fetched []governance.Policy
-	mc.OnFetch = func(ctx context.Context, policies ...governance.Policy) ([]hc.Model, error) {
-		fetched = policies
-		return []hc.Model{{Name: "Alpha", Slug: "alpha"}}, nil
-	}
-
+	// The model passes the global and provider-scoped policy
 	resp, err := catalog.SyncProvider(ctx, s.Store, p.ID)
 	s.Require().NoError(err)
 	s.Require().True(resp.Success, resp.Error)
-	s.Require().Len(fetched, 2)
-
-	got := make(map[ulid.ULID]struct{}, len(fetched))
-	for _, policy := range fetched {
-		got[policy.ID] = struct{}{}
-	}
-	s.Contains(got, global.ID)
-	s.Contains(got, scoped.ID)
-	s.NotContains(got, other.ID)
+	bySlug := s.modelsBySlug(ctx, p.ID)
+	s.Require().Len(bySlug, 1)
+	s.Empty(s.restrictionIDs(ctx, bySlug["alpha"].ID))
 }
-*/
 
 // TestSyncProvider_reconcilesRestrictions verifies sync adds and removes model
 // restrictions based on governance policies attached to catalog models.
-/*
 func (s *catalogSuite) TestSyncProvider_reconcilesRestrictions() {
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.Equal("Bearer test-key", r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"data":[{"id":"alpha","name":"Alpha","description":"first","context_length": 2048}]}`)
+	}))
+	defer remote.Close()
+
+	p := s.createProviderWithCredential(remote.URL + "/models")
 	ctx := s.Context()
-	p := s.createMockProviderWithCredential()
-	mc := s.mockCatalogClient(p)
 
 	policy := &models.ModelGovernancePolicy{
-		Name:        "deny-commercial",
-		PolicyType:  enum.PolicyTypeLicense,
-		Constraints: []byte(`{"excludes":["commercial"]}`),
+		Name:        "context-size",
+		PolicyType:  enum.PolicyTypeModel,
+		Constraints: []byte(`{"context_size": {"max": 1024}}`),
 		Active:      true,
 	}
 	s.Require().NoError(s.Store.CreateModelGovernancePolicy(ctx, policy))
-	govPolicy := catalog.StorePolicyToGovernanceForTest(policy)
-
-	mc.OnFetch = func(ctx context.Context, policies ...governance.Policy) ([]hc.Model, error) {
-		return []hc.Model{{
-			Name: "Alpha",
-			Slug: "alpha",
-		}}, nil
-	}
 
 	resp, err := catalog.SyncProvider(ctx, s.Store, p.ID)
 	s.Require().NoError(err)
@@ -160,20 +154,14 @@ func (s *catalogSuite) TestSyncProvider_reconcilesRestrictions() {
 	s.Require().Len(bySlug, 1)
 	s.Equal([]ulid.ULID{policy.ID}, s.restrictionIDs(ctx, bySlug["alpha"].ID))
 
-	mc.OnFetch = func(ctx context.Context, policies ...governance.Policy) ([]hc.Model, error) {
-		return []hc.Model{
-			{Name: "Alpha", Slug: "alpha"},
-		}, nil
-	}
-
-	resp, err = catalog.SyncProvider(ctx, s.Store, provider.ID)
+	resp, err = catalog.SyncProvider(ctx, s.Store, p.ID)
 	s.Require().NoError(err)
 	s.Require().True(resp.Success, resp.Error)
 
-	bySlug = s.modelsBySlug(ctx, provider.ID)
+	bySlug = s.modelsBySlug(ctx, p.ID)
 	s.Require().Len(bySlug, 1)
 	s.Empty(s.restrictionIDs(ctx, bySlug["alpha"].ID))
-}*/
+}
 
 // Returns a map of models by slug for a given provider ID.
 func (s *catalogSuite) modelsBySlug(ctx context.Context, providerID ulid.ULID) map[string]*models.Model {

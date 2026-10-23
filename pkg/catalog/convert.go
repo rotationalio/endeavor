@@ -45,32 +45,35 @@ func (c *licenseCache) remember(slug string, id ulid.ULID) {
 //===============================================
 
 // FromCatalog maps a horizon catalog model to a new store model for the given provider.
-func FromCatalog(src catalog.Model, provider *models.Provider, licenses *licenseCache) (*models.Model, error) {
+func FromCatalog(src catalog.Model, provider *models.Provider, licenses *licenseCache, policies []*models.ModelGovernancePolicy) (out *models.Model, err error) {
 	if provider == nil {
 		return nil, errors.ErrProviderRequired
 	}
 
-	out := &models.Model{
+	out = &models.Model{
 		ProviderID: ulid.NullULID{ULID: provider.ID, Valid: true},
 		Name:       src.Name,
 		Slug:       catalogSlug(src),
 	}
 
-	applyCatalogFields(out, src, provider, licenses)
+	if err = applyCatalogFields(out, src, provider, licenses, policies); err != nil {
+		return nil, err
+	}
+
 	return out, nil
 }
 
 // MergeFromCatalog copies catalog-synced fields onto an existing store model.
-func MergeFromCatalog(dst *models.Model, src catalog.Model, provider *models.Provider, licenses *licenseCache) {
+func MergeFromCatalog(dst *models.Model, src catalog.Model, provider *models.Provider, licenses *licenseCache, policies []*models.ModelGovernancePolicy) {
 	if dst == nil {
 		return
 	}
-	applyCatalogFields(dst, src, provider, licenses)
+	applyCatalogFields(dst, src, provider, licenses, policies)
 }
 
 // applyCatalogFields copies catalog-synced fields onto dst without touching store-owned fields
 // such as credentials, usage, or primary keys.
-func applyCatalogFields(dst *models.Model, src catalog.Model, p *models.Provider, licenses *licenseCache) {
+func applyCatalogFields(dst *models.Model, src catalog.Model, p *models.Provider, licenses *licenseCache, policies []*models.ModelGovernancePolicy) error {
 	dst.Name = src.Name
 	if src.Slug != "" {
 		dst.Slug = src.Slug
@@ -139,6 +142,8 @@ func applyCatalogFields(dst *models.Model, src catalog.Model, p *models.Provider
 	}
 	dst.Endpoint = nullString(src.Endpoint)
 	dst.AuthType = src.AuthType
+
+	return addPolicyRestrictions(dst, policies)
 }
 
 // catalogSlug returns the canonical slug used to reconcile catalog models in the store.
