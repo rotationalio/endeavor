@@ -274,7 +274,7 @@ func (c *Compassv1) Do(req *http.Request, data any, checkStatus bool) (rep *http
 			return rep, fmt.Errorf("unexpected Horizon task outcome: %q", response.Outcome)
 		}
 		if len(response.Output) == 0 || bytes.Equal(bytes.TrimSpace(response.Output), []byte("null")) {
-			return nil, &ParsingError{err: errors.New("Horizon task response is missing output")}
+			return nil, &ParsingError{err: errors.New("horizon task response is missing output")}
 		}
 		if err = json.Unmarshal(response.Output, data); err != nil {
 			return nil, &ParsingError{err: fmt.Errorf("could not deserialize response data: %w", err)}
