@@ -32,52 +32,40 @@ func TestLoadTaskArchiveStampsUsageOnly(t *testing.T) {
 	require.True(t, valid)
 }
 
-// Verifies every Compass task receives the client route namespace "compass",
-// while normalized or already-prefixed slugs do not add it twice.
+// Verifies task slugs define complete deployment paths without inferred namespaces.
 func TestLoadTaskArchiveCompassRoutes(t *testing.T) {
 	for _, tc := range []struct {
+		name  string
 		slug  string
 		route string
 	}{
-		// Bare task slugs receive the Compass namespace expected by the client.
-		{"domain-extraction", "compass/domain-extraction"},
-		// Whitespace and boundary slashes are normalized before prefixing.
-		{" /domain-extraction/ ", "compass/domain-extraction"},
-		// Already-prefixed slugs do not receive a second namespace.
-		{"compass/domain-extraction", "compass/domain-extraction"},
-		// Normalization also applies before detecting an existing prefix.
-		{" /compass/domain-extraction/ ", "compass/domain-extraction"},
+		// Bare slugs remain bare rather than receiving an implicit namespace.
+		{"bare slug", "domain-extraction", "domain-extraction"},
+		// Namespaced slugs are used directly without duplicating the prefix.
+		{"namespaced slug", "compass/domain-extraction", "compass/domain-extraction"},
+		// Only surrounding whitespace and boundary slashes are normalized.
+		{"padded path", " /compass/domain-extraction/ ", "compass/domain-extraction"},
+		// Complete paths are not restricted to Compass or two path segments.
+		{"nested path", "research/tools/domain-extraction", "research/tools/domain-extraction"},
 	} {
-		t.Run(tc.slug, func(t *testing.T) {
-			// Build a real archive with the slug supplied by the fixture service.
-			path := writeTaskArchive(t, taskFixture(tc.slug))
+		t.Run(tc.name, func(t *testing.T) {
+			// Build a real archive whose task slug contains the deployment path.
+			definition := taskFixture(tc.slug)
+			path := writeTaskArchive(t, definition)
 
 			// Load through the same path used at server startup and refresh.
 			loaded, err := beacon.LoadTaskArchive(path)
 			require.NoError(t, err)
 
-			// Namespace the route without altering task identity or execution policy.
+			// Normalize the route without changing task identity or other metadata.
 			require.Len(t, loaded.Tasks, 1)
 			tsk, ok := loaded.Tasks[tc.route]
 			require.True(t, ok, "expected route %q, got %v", tc.route, loaded.Tasks)
-			require.Equal(t, tc.slug, tsk.Slug)
-			require.Equal(t, string(execution.UsageOnly), tsk.Metadata[execution.MetadataKey])
+			want := definition.Clone()
+			want.Metadata[execution.MetadataKey] = string(execution.UsageOnly)
+			require.Equal(t, want, tsk)
 		})
 	}
-}
-
-// Ensures bare and prefixed slugs cannot silently overwrite each other after
-// route normalization.
-func TestLoadTaskArchiveRejectsNamespacedRouteCollisions(t *testing.T) {
-	// Both tasks resolve to the same public Compass endpoint.
-	path := writeTaskArchive(t, taskFixture("domain-extraction"), taskFixture("compass/domain-extraction"))
-
-	// Attempt to load the complete archive, as publication would require.
-	loaded, err := beacon.LoadTaskArchive(path)
-
-	// Reject the ambiguous archive rather than returning a partial task map.
-	require.ErrorContains(t, err, `duplicate task route "compass/domain-extraction"`)
-	require.Nil(t, loaded)
 }
 
 // Invalid tasks must reject the archive without publishing a partial task set.
@@ -113,12 +101,12 @@ func TestLoadTaskArchiveRejectsInvalidTask(t *testing.T) {
 
 // Verifies normalized route collisions fail.
 func TestLoadTaskArchiveRejectsDuplicateRoutes(t *testing.T) {
-	first, err := json.Marshal(taskFixture("same"))
+	first, err := json.Marshal(taskFixture("compass/same"))
 	require.NoError(t, err)
-	second, err := json.Marshal(taskFixture("/same/"))
+	second, err := json.Marshal(taskFixture(" /compass/same/ "))
 	require.NoError(t, err)
 	path := writeRawTaskArchive(t,
-		`{"tasks":[{"slug":"same","path":"tasks/first.json"},{"slug":"/same/","path":"tasks/second.json"}]}`,
+		`{"tasks":[{"slug":"compass/same","path":"tasks/first.json"},{"slug":" /compass/same/ ","path":"tasks/second.json"}]}`,
 		map[string][]byte{"tasks/first.json": first, "tasks/second.json": second},
 	)
 
