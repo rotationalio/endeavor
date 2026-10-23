@@ -140,9 +140,9 @@ func TestHorizonResponseErrors(t *testing.T) {
 		// An envelope without an outcome does not prove successful execution.
 		{"missing outcome", `{"output":{"domain":"Partial"}}`, `unexpected Horizon task outcome: ""`},
 		// Horizon may omit output entirely; this must not decode into zero values.
-		{"missing output", `{"outcome":"succeeded"}`, "Horizon task response is missing output"},
+		{"missing output", `{"outcome":"succeeded"}`, "horizon task response is missing output"},
 		// Explicit null is not a generated Compass response either.
-		{"null output", `{"outcome":"succeeded","output":null}`, "Horizon task response is missing output"},
+		{"null output", `{"outcome":"succeeded","output":null}`, "horizon task response is missing output"},
 		// Plain-text output indicates a schema or fixture mismatch, not valid domain data.
 		{"text output", `{"outcome":"succeeded","output":"Hello!"}`, "could not deserialize response data: json: cannot unmarshal string into Go value of type compass.GenerateDomainResponse"},
 		// Invalid JSON must remain a parsing error.
