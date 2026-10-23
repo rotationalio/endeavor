@@ -32,6 +32,42 @@ func TestLoadTaskArchiveStampsUsageOnly(t *testing.T) {
 	require.True(t, valid)
 }
 
+// Verifies task slugs define complete deployment paths without inferred namespaces.
+func TestLoadTaskArchiveCompassRoutes(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		slug  string
+		route string
+	}{
+		// Bare slugs remain bare rather than receiving an implicit namespace.
+		{"bare slug", "domain-extraction", "domain-extraction"},
+		// Namespaced slugs are used directly without duplicating the prefix.
+		{"namespaced slug", "compass/domain-extraction", "compass/domain-extraction"},
+		// Only surrounding whitespace and boundary slashes are normalized.
+		{"padded path", " /compass/domain-extraction/ ", "compass/domain-extraction"},
+		// Complete paths are not restricted to Compass or two path segments.
+		{"nested path", "research/tools/domain-extraction", "research/tools/domain-extraction"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Build a real archive whose task slug contains the deployment path.
+			definition := taskFixture(tc.slug)
+			path := writeTaskArchive(t, definition)
+
+			// Load through the same path used at server startup and refresh.
+			loaded, err := beacon.LoadTaskArchive(path)
+			require.NoError(t, err)
+
+			// Normalize the route without changing task identity or other metadata.
+			require.Len(t, loaded.Tasks, 1)
+			tsk, ok := loaded.Tasks[tc.route]
+			require.True(t, ok, "expected route %q, got %v", tc.route, loaded.Tasks)
+			want := definition.Clone()
+			want.Metadata[execution.MetadataKey] = string(execution.UsageOnly)
+			require.Equal(t, want, tsk)
+		})
+	}
+}
+
 // Invalid tasks must reject the archive without publishing a partial task set.
 func TestLoadTaskArchiveRejectsInvalidTask(t *testing.T) {
 	for _, field := range []string{"model slug", "output configuration", "prompts"} {
@@ -65,12 +101,12 @@ func TestLoadTaskArchiveRejectsInvalidTask(t *testing.T) {
 
 // Verifies normalized route collisions fail.
 func TestLoadTaskArchiveRejectsDuplicateRoutes(t *testing.T) {
-	first, err := json.Marshal(taskFixture("same"))
+	first, err := json.Marshal(taskFixture("compass/same"))
 	require.NoError(t, err)
-	second, err := json.Marshal(taskFixture("/same/"))
+	second, err := json.Marshal(taskFixture(" /compass/same/ "))
 	require.NoError(t, err)
 	path := writeRawTaskArchive(t,
-		`{"tasks":[{"slug":"same","path":"tasks/first.json"},{"slug":"/same/","path":"tasks/second.json"}]}`,
+		`{"tasks":[{"slug":"compass/same","path":"tasks/first.json"},{"slug":" /compass/same/ ","path":"tasks/second.json"}]}`,
 		map[string][]byte{"tasks/first.json": first, "tasks/second.json": second},
 	)
 

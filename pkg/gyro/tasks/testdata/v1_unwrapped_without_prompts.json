@@ -1,0 +1,36 @@
+{
+  "input": {
+    "slug": "unwrapped",
+    "capabilities": {},
+    "version": "1.0.0"
+  },
+  "context": {
+    "name": "Ada"
+  },
+  "task": {
+    "id": "00000000000000000000000000",
+    "slug": "unwrapped",
+    "name": "",
+    "version": "1.0.0",
+    "output": null,
+    "model": {
+      "slug": ""
+    },
+    "prompts": null
+  },
+  "messages": [],
+  "encoded": {
+    "version": "2",
+    "snapshot": {
+      "id": "00000000000000000000000000",
+      "slug": "unwrapped",
+      "name": "",
+      "version": "1.0.0",
+      "output": null,
+      "model": {
+        "slug": ""
+      },
+      "prompts": null
+    }
+  }
+}

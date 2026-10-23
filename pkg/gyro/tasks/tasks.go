@@ -132,26 +132,48 @@ func upgradeSnapshotToCurrent(version string, snapshot json.RawMessage) (json.Ra
 	}
 }
 
-// upgradeV1ToV2 converts the legacy capabilities representation to a slice.
+// upgradeV1ToV2 converts legacy prompt templates and capabilities to the
+// Horizon library (go.rtnl.ai/horizon) format.
 func upgradeV1ToV2(snapshot json.RawMessage) (json.RawMessage, error) {
-	// Keep fields as raw JSON so this upgrade can change capabilities without
-	// coupling v1 compatibility to every other task field.
+	// Keep fields as raw JSON to preserve unrelated task and prompt fields.
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(snapshot, &fields); err != nil {
 		return nil, err
 	}
 
-	// If there are no capabilities, the snapshot is already compatible with
-	// the next version.
-	capabilities, ok := fields["capabilities"]
-	if !ok || bytes.Equal(bytes.TrimSpace(capabilities), []byte("null")) {
-		return snapshot, nil
+	// V1 stored prompt text in template fields; V2 reads content fields.
+	if raw, ok := fields["prompts"]; ok {
+		var prompts []map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &prompts); err != nil {
+			return nil, fmt.Errorf("decode legacy prompts: %w", err)
+		}
+		for _, prompt := range prompts {
+			if template, ok := prompt["template"]; ok {
+				// Prefer explicit current-format content, even when it is empty.
+				if _, exists := prompt["content"]; !exists {
+					prompt["content"] = template
+				}
+				delete(prompt, "template")
+			}
+		}
+		// Replace only the prompt payload, retaining unrelated snapshot fields.
+		var err error
+		if fields["prompts"], err = json.Marshal(prompts); err != nil {
+			return nil, fmt.Errorf("encode upgraded prompts: %w", err)
+		}
 	}
 
+	// Missing or null capabilities need no conversion.
+	capabilities, ok := fields["capabilities"]
+	if !ok || bytes.Equal(bytes.TrimSpace(capabilities), []byte("null")) {
+		return json.Marshal(fields) // Return modified JSON.
+	}
+
+	// Array-shaped capabilities are already compatible with V2. Return the
+	// updated snapshot rather than discarding the prompt conversion.
 	trimmed := bytes.TrimSpace(capabilities)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
-		// Array-shaped capabilities are already compatible with the next version.
-		return snapshot, nil
+		return json.Marshal(fields) // Return modified JSON.
 	}
 
 	// V1 used an object here; V2 expects a slice of capability names.
@@ -161,7 +183,7 @@ func upgradeV1ToV2(snapshot json.RawMessage) (json.RawMessage, error) {
 	}
 	if len(legacy) == 0 {
 		fields["capabilities"] = json.RawMessage("[]")
-		return json.Marshal(fields)
+		return json.Marshal(fields) // Return modified JSON.
 	}
 
 	// Boolean values make this object a lossless name set. Other object shapes

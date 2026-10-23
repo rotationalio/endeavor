@@ -60,6 +60,7 @@ func LoadTaskArchive(path string) (loaded *TaskArchive, err error) {
 			return nil, &ArchiveError{Op: "task", Err: err}
 		}
 
+		// The slug contains the complete task deployment path.
 		route := normalizeArchiveRoute(tsk.Slug)
 		if _, exists := tasks[route]; exists {
 			return nil, &ArchiveError{Op: "route", Err: errors.Fmt("duplicate task route %q", route)}
