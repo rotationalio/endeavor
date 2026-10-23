@@ -143,6 +143,19 @@ func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		refreshErr := err
+		rollbackErr := s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+			var updateErrs error
+			for _, release := range releases {
+				release.DeployedOn = sql.NullTime{}
+				updateErrs = errors.Join(updateErrs, tx.UpdateRelease(release))
+			}
+			return updateErrs
+		})
+		return api.Error(http.StatusInternalServerError, errors.Join(refreshErr, rollbackErr), "release created but routes could not be refreshed")
+	}
+
 	c.JSON(http.StatusCreated, api.NewReleaseList(releases, nil))
 	return nil
 }
@@ -525,6 +538,19 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 		return err.(*errors.HTTPError)
 	}
 
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		refreshErr := err
+		rollbackErr := s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+			var updateErrs error
+			for _, release := range releases {
+				release.DeployedOn = sql.NullTime{}
+				updateErrs = errors.Join(updateErrs, tx.UpdateRelease(release))
+			}
+			return updateErrs
+		})
+		return api.Error(http.StatusInternalServerError, errors.Join(refreshErr, rollbackErr), "release created but routes could not be refreshed")
+	}
+
 	if htmx.IsHTMXRequest(c) {
 		htmx.TriggerCreateEvent(c, resource.Release)
 		return nil
@@ -859,6 +885,8 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		// Don't rollback a deletion, because we might have deleted other child
+		// resources that are not recoverable.
 		return api.Error(http.StatusInternalServerError, err, "release deleted but routes could not be refreshed")
 	}
 
