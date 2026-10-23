@@ -15,6 +15,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/radish/backoff"
 )
 
@@ -115,15 +116,16 @@ func (c *Compassv1) GenerateExperiments(ctx context.Context, in *GenerateExperim
 //===========================================================================
 
 func (c *Compassv1) Create(ctx context.Context, endpoint string, in, out any) (err error) {
+	// Compass request fields are Horizon template context, not top-level input fields.
+	input := map[string]any{"context": in}
 	var req *http.Request
-	if req, err = c.NewRequest(ctx, http.MethodPost, endpoint, in, nil); err != nil {
+	if req, err = c.NewRequest(ctx, http.MethodPost, endpoint, input, nil); err != nil {
 		return err
 	}
 
-	if _, err = c.Do(req, &out, true); err != nil {
+	if _, err = c.Do(req, out, true); err != nil {
 		return err
 	}
-
 	return nil
 }
 
@@ -209,7 +211,8 @@ func (c *Compassv1) NewRequest(ctx context.Context, method, path string, data an
 }
 
 // Do executes an http request against the server, performs error checking, and
-// deserializes the response data into the specified struct.
+// deserializes the successful Horizon execution's output into the specified
+// struct.
 func (c *Compassv1) Do(req *http.Request, data any, checkStatus bool) (rep *http.Response, err error) {
 	if rep, err = c.client.Do(req); err != nil {
 		return rep, fmt.Errorf("could not execute request: %s", err)
@@ -256,7 +259,24 @@ func (c *Compassv1) Do(req *http.Request, data any, checkStatus bool) (rep *http
 			}
 		}
 
-		if err = json.Unmarshal(body, data); err != nil {
+		// Decode the Horizon envelope before assigning its output to the Compass response.
+		var response struct {
+			Output  json.RawMessage `json:"output"`
+			Outcome task.Outcome    `json:"outcome"`
+		}
+		if err = json.Unmarshal(body, &response); err != nil {
+			return nil, &ParsingError{err: fmt.Errorf("could not deserialize response data: %w", err)}
+		}
+
+		// Failed or cancelled executions can contain partial output, which must
+		// not be exposed as a successful Compass response.
+		if response.Outcome != task.OutcomeSucceeded {
+			return rep, fmt.Errorf("unexpected Horizon task outcome: %q", response.Outcome)
+		}
+		if len(response.Output) == 0 || bytes.Equal(bytes.TrimSpace(response.Output), []byte("null")) {
+			return nil, &ParsingError{err: errors.New("Horizon task response is missing output")}
+		}
+		if err = json.Unmarshal(response.Output, data); err != nil {
 			return nil, &ParsingError{err: fmt.Errorf("could not deserialize response data: %w", err)}
 		}
 	}
