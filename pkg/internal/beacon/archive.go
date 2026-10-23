@@ -60,7 +60,8 @@ func LoadTaskArchive(path string) (loaded *TaskArchive, err error) {
 			return nil, &ArchiveError{Op: "task", Err: err}
 		}
 
-		route := normalizeArchiveRoute(tsk.Slug)
+		// Compass clients address archive tasks under /api/compass/.
+		route := "compass/" + strings.TrimPrefix(normalizeArchiveRoute(tsk.Slug), "compass/")
 		if _, exists := tasks[route]; exists {
 			return nil, &ArchiveError{Op: "route", Err: errors.Fmt("duplicate task route %q", route)}
 		}
