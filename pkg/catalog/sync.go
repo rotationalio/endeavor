@@ -317,7 +317,7 @@ func (s *providerSyncer) deleteModel(tx *store.Txn, stored *models.Model) error 
 
 // syncRestrictions reconciles model_restrictions with policy IDs from the catalog fetch.
 func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model) error {
-	var desired map[ulid.ULID]struct{}
+	desired := make(map[ulid.ULID]struct{})
 	for _, policy := range model.RestrictedBy {
 		desired[policy.ID] = struct{}{}
 	}
