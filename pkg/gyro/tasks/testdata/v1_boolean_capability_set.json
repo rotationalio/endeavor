@@ -1,0 +1,108 @@
+{
+  "input": {
+    "version": "1",
+    "snapshot": {
+      "slug": "legacy-set",
+      "capabilities": {
+        "tool-b": true,
+        "tool-a": true,
+        "disabled": false
+      },
+      "version": "1.0.0",
+      "prompts": [
+        {
+          "index": 0,
+          "role": "system",
+          "template": "You are helpful.",
+          "renderer": "go"
+        },
+        {
+          "index": 1,
+          "role": "user",
+          "template": "Hello, {{ .name }}!",
+          "renderer": "go"
+        }
+      ]
+    }
+  },
+  "context": {
+    "name": "Ada"
+  },
+  "task": {
+    "id": "00000000000000000000000000",
+    "slug": "legacy-set",
+    "name": "",
+    "version": "1.0.0",
+    "output": null,
+    "model": {
+      "slug": ""
+    },
+    "prompts": [
+      {
+        "index": 0,
+        "role": "system",
+        "content": "You are helpful.",
+        "renderer": "go"
+      },
+      {
+        "index": 1,
+        "role": "user",
+        "content": "Hello, {{ .name }}!",
+        "renderer": "go"
+      }
+    ],
+    "capabilities": [
+      "tool-a",
+      "tool-b"
+    ]
+  },
+  "messages": [
+    {
+      "index": 0,
+      "role": "system",
+      "content": "You are helpful.",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    },
+    {
+      "index": 1,
+      "role": "user",
+      "content": "Hello, Ada!",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    }
+  ],
+  "encoded": {
+    "version": "2",
+    "snapshot": {
+      "id": "00000000000000000000000000",
+      "slug": "legacy-set",
+      "name": "",
+      "version": "1.0.0",
+      "output": null,
+      "model": {
+        "slug": ""
+      },
+      "prompts": [
+        {
+          "index": 0,
+          "role": "system",
+          "content": "You are helpful.",
+          "renderer": "go"
+        },
+        {
+          "index": 1,
+          "role": "user",
+          "content": "Hello, {{ .name }}!",
+          "renderer": "go"
+        }
+      ],
+      "capabilities": [
+        "tool-a",
+        "tool-b"
+      ]
+    }
+  }
+}

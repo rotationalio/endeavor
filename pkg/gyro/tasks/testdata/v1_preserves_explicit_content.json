@@ -1,0 +1,122 @@
+{
+  "input": {
+    "version": "1",
+    "snapshot": {
+      "slug": "mixed",
+      "prompts": [
+        {
+          "index": 0,
+          "role": "system",
+          "content": "Explicit content",
+          "template": "Ignored template",
+          "renderer": "go"
+        },
+        {
+          "index": 1,
+          "role": "user",
+          "content": "",
+          "template": "Must remain empty",
+          "renderer": "go"
+        },
+        {
+          "index": 2,
+          "role": "assistant",
+          "content": "Content only",
+          "renderer": "go"
+        }
+      ]
+    }
+  },
+  "context": {
+    "name": "Ada"
+  },
+  "task": {
+    "id": "00000000000000000000000000",
+    "slug": "mixed",
+    "name": "",
+    "version": "0.0.0",
+    "output": null,
+    "model": {
+      "slug": ""
+    },
+    "prompts": [
+      {
+        "index": 0,
+        "role": "system",
+        "content": "Explicit content",
+        "renderer": "go"
+      },
+      {
+        "index": 1,
+        "role": "user",
+        "content": "",
+        "renderer": "go"
+      },
+      {
+        "index": 2,
+        "role": "assistant",
+        "content": "Content only",
+        "renderer": "go"
+      }
+    ]
+  },
+  "messages": [
+    {
+      "index": 0,
+      "role": "system",
+      "content": "Explicit content",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    },
+    {
+      "index": 1,
+      "role": "user",
+      "content": "",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    },
+    {
+      "index": 2,
+      "role": "assistant",
+      "content": "Content only",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    }
+  ],
+  "encoded": {
+    "version": "2",
+    "snapshot": {
+      "id": "00000000000000000000000000",
+      "slug": "mixed",
+      "name": "",
+      "version": "0.0.0",
+      "output": null,
+      "model": {
+        "slug": ""
+      },
+      "prompts": [
+        {
+          "index": 0,
+          "role": "system",
+          "content": "Explicit content",
+          "renderer": "go"
+        },
+        {
+          "index": 1,
+          "role": "user",
+          "content": "",
+          "renderer": "go"
+        },
+        {
+          "index": 2,
+          "role": "assistant",
+          "content": "Content only",
+          "renderer": "go"
+        }
+      ]
+    }
+  }
+}

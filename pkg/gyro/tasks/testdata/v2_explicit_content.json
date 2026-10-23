@@ -1,0 +1,132 @@
+{
+  "input": {
+    "version": "2",
+    "snapshot": {
+      "slug": "current",
+      "capabilities": [
+        "tool-a"
+      ],
+      "version": "1.0.0",
+      "prompts": [
+        {
+          "index": 0,
+          "role": "system",
+          "content": "Explicit content",
+          "template": "Ignored template",
+          "renderer": "go"
+        },
+        {
+          "index": 1,
+          "role": "user",
+          "content": "",
+          "template": "Must remain empty",
+          "renderer": "go"
+        },
+        {
+          "index": 2,
+          "role": "assistant",
+          "content": "Content only",
+          "renderer": "go"
+        }
+      ]
+    }
+  },
+  "context": {
+    "name": "Ada"
+  },
+  "task": {
+    "id": "00000000000000000000000000",
+    "slug": "current",
+    "name": "",
+    "version": "1.0.0",
+    "output": null,
+    "model": {
+      "slug": ""
+    },
+    "prompts": [
+      {
+        "index": 0,
+        "role": "system",
+        "content": "Explicit content",
+        "renderer": "go"
+      },
+      {
+        "index": 1,
+        "role": "user",
+        "content": "",
+        "renderer": "go"
+      },
+      {
+        "index": 2,
+        "role": "assistant",
+        "content": "Content only",
+        "renderer": "go"
+      }
+    ],
+    "capabilities": [
+      "tool-a"
+    ]
+  },
+  "messages": [
+    {
+      "index": 0,
+      "role": "system",
+      "content": "Explicit content",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    },
+    {
+      "index": 1,
+      "role": "user",
+      "content": "",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    },
+    {
+      "index": 2,
+      "role": "assistant",
+      "content": "Content only",
+      "status": "",
+      "phase": "",
+      "type": "message"
+    }
+  ],
+  "encoded": {
+    "version": "2",
+    "snapshot": {
+      "id": "00000000000000000000000000",
+      "slug": "current",
+      "name": "",
+      "version": "1.0.0",
+      "output": null,
+      "model": {
+        "slug": ""
+      },
+      "prompts": [
+        {
+          "index": 0,
+          "role": "system",
+          "content": "Explicit content",
+          "renderer": "go"
+        },
+        {
+          "index": 1,
+          "role": "user",
+          "content": "",
+          "renderer": "go"
+        },
+        {
+          "index": 2,
+          "role": "assistant",
+          "content": "Content only",
+          "renderer": "go"
+        }
+      ],
+      "capabilities": [
+        "tool-a"
+      ]
+    }
+  }
+}
