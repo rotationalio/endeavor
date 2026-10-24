@@ -153,6 +153,7 @@ func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *error
 			}
 			return updateErrs
 		})
+		htmx.SetTriggerEvent(c, resource.Release, htmx.HTMXEventCreated)
 		return api.Error(http.StatusInternalServerError, errors.Join(refreshErr, rollbackErr), "release created but routes could not be refreshed")
 	}
 
@@ -548,6 +549,7 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 			}
 			return updateErrs
 		})
+		htmx.SetTriggerEvent(c, resource.Release, htmx.HTMXEventCreated)
 		return api.Error(http.StatusInternalServerError, errors.Join(refreshErr, rollbackErr), "release created but routes could not be refreshed")
 	}
 
@@ -887,6 +889,7 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
 		// Don't rollback a deletion, because we might have deleted other child
 		// resources that are not recoverable.
+		htmx.SetTriggerEvent(c, resource.Release, htmx.HTMXEventDeleted)
 		return api.Error(http.StatusInternalServerError, err, "release deleted but routes could not be refreshed")
 	}
 
