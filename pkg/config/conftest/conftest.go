@@ -132,8 +132,10 @@ func Unmarked() config.Config {
 		},
 		Daikon: config.MockDaikonConfig(),
 		MCP: config.MCPConfig{
-			RefreshControllerInterval:  time.Minute,
-			IntegrationRefreshInterval: time.Second,
+			Client: config.MCPClientConfig{
+				RefreshControllerInterval:  time.Minute,
+				IntegrationRefreshInterval: time.Second,
+			},
 		},
 		Catalog: config.CatalogConfig{
 			SyncControllerInterval: 5 * time.Minute,
