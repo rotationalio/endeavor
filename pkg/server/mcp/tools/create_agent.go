@@ -14,11 +14,6 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// Builds the registry for platform-level tools.
-func PlatformTools(st *store.Store) Registry {
-	return Registry{CreateAgentTool(st)}
-}
-
 // Holds the arguments accepted when creating an agent.
 type CreateAgentInput struct {
 	Name        string               `json:"name" jsonschema:"Name of the agent."`

@@ -9,6 +9,25 @@ import (
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
 )
 
+// Returns the active shared runtime settings, if initialization has completed.
+func currentRuntimeOptions() *RuntimeOptions {
+	packageState.RLock()
+	defer packageState.RUnlock()
+	return packageState.options
+}
+
+// Reports whether a tool is currently allowed by the shared runtime settings.
+func runtimeAllows(name tools.Name, writable bool) bool {
+	options := currentRuntimeOptions()
+	return options != nil && options.allows(name, writable)
+}
+
+// Reports whether MCP transport requests are currently enabled.
+func runtimeEnabled() bool {
+	options := currentRuntimeOptions()
+	return options != nil && options.enabled()
+}
+
 // Holds the in-memory server settings independently from the confire-loaded application config.
 type RuntimeOptions struct {
 	mu          sync.RWMutex

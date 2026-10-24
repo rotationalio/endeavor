@@ -1,8 +1,6 @@
 package mcp
 
-import (
-	"go.rtnl.ai/endeavor/pkg/errors"
-)
+import "go.rtnl.ai/endeavor/pkg/errors"
 
 const prefix = "mcp server: "
 

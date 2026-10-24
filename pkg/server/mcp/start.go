@@ -44,7 +44,7 @@ func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 // Gates transport requests on current server policy before invoking the SDK handler.
 func httpHandler(server *Server) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !server.runtime.enabled() {
+		if !runtimeEnabled() {
 			http.NotFound(w, r)
 			return
 		}

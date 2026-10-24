@@ -2,16 +2,19 @@
 //
 // # Adding tools
 //
-//   - Add the canonical string name in `tools/name.go` and add to
+//   - Add the canonical string name in `tools/name.go` and add it to
 //     [tools.registeredNames] so that [tools.ParseName] recognizes it.
-//   - Define the [tools.Tool] in its related group file, for example
-//     `tools/platform_tools.go`. Ensure the [tools.Tool.Writes] flag is set
-//     to `true` for write operations and `false` for read-only operations.
-//   - Add the tool to the [tools.Registry] for the server that exposes it. A
-//     registry must contain only the tools intended for that server.
+//   - Put each tool in its own file, such as `tools/create_agent.go`. Define
+//     the [tools.Tool] there and set [tools.Tool.Writes] to `true` for write
+//     operations and `false` for read-only operations.
+//   - Add the tool to the explicit [tools.Registry] in the server file that
+//     exposes it. A registry must contain only the tools intended for that
+//     server.
+//   - Put shared tool types in `tools/tool.go`, safe errors in `tools/error.go`,
+//     and registry validation in `tools/registry.go`.
 //   - Embed [tools.ToolOutput] in a tool-specific output type to include shared
-//     result fields alongside fields specific to that operation. Return errors
-//     using [tools.NewToolError].
+//     result fields alongside fields specific to that operation. Return safe
+//     errors using [tools.NewToolError].
 //   - Test the tool factory directly with a mock store by calling
 //     [tools.Tool.Handler]. These tests do not need [Init], [Start], Gin, or an
 //     MCP client.
@@ -19,37 +22,26 @@
 //     such as using the API types to validate inputs. Do not call a Gin handler
 //     from a tool or duplicate business rules there.
 //
-// Example definition and direct test:
+// Direct tool test with a mock store:
 //
-//	// Identifies the list operation in the registry.
-//	const ListAgents Name = "list_agents"
-//
-//	// Builds the read-only tool definition.
-//	func ListAgentsTool(st *store.Store) Tool {
-//	    return Tool{
-//	        Name: ListAgents, Description: "List agents.",
-//	        InputSchema: json.RawMessage(`{"type":"object"}`),
-//	        Writable: false,
-//	        Handler: listAgents(st),
-//	    }
-//	}
-//
-//	tool := ListAgentsTool(mockStore)
-//	result, err := tool.Handler(ctx, json.RawMessage(`{}`))
+//	tool := tools.CreateAgentTool(mockStore)
+//	result, err := tool.Handler(ctx, json.RawMessage(
+//	    `{"name":"Example","description":"Example agent"}`,
+//	))
 //
 // # Registering and mounting servers
 //
-//   - Create one registry for each MCP server. Each registry contains only its
-//     tools, and each server uses a route relative to the shared `/mcp` Gin
-//     group.
-//   - During [Init], construct each server with [NewServer] inside a helper,
-//     passing [Metadata] with its endpoint and the server's [tools.Registry].
-//     Construction converts neutral [tools.Tool] definitions to SDK definitions
-//     and installs the shared HTTP and per-tool policy wrappers. Add each helper
-//     to the [initializers] list to register its server.
+//   - Create one registry for each MCP server in its server file. Each registry
+//     contains only its tools, and each server uses a route relative to the
+//     shared `/mcp` Gin group.
+//   - In the server file, create a small initializer that builds the registry
+//     and server metadata, then calls the server constructor. Add the initializer
+//     to the [initializers] list in `init.go`.
 //   - Initialization reads the application config with [config.Get], copies its
-//     server settings into local runtime state, and runs each of the registered
-//     [initializers].
+//     server settings into local runtime state, and runs each registered
+//     initializer while holding the package-state mutex.
+//   - Construction converts neutral [tools.Tool] definitions to SDK definitions
+//     and installs the shared HTTP and per-tool policy wrappers.
 //   - After Gin middleware and normal authentication are configured, call
 //     [Start] to mount all registered server routes and the authenticated
 //     config route once.
@@ -60,14 +52,16 @@
 //     tool-list changes are synchronized to the SDK server without changing
 //     Gin's route table.
 //
-// Server construction inside [Init] follows this pattern (put this inside a
-// helper to keep [Init] uncluttered):
+// Server registration follows this pattern in its server file:
 //
-//	registry := tools.Registry{tools.CreateAgentTool(st)}
-//	server, err := NewServer(
-//	    Metadata{Name: "endeavor", Version: version, Endpoint: ""},
-//	    registry,
-//	)
+//	func newPlatformServer(st *store.Store) (*Server, error) {
+//	    registry := tools.Registry{tools.CreateAgentTool(st)}
+//	    return newServer(Metadata{
+//	        Name: pkg.Slug, Version: pkg.Version(true), Endpoint: "",
+//	    }, registry, packageState.options)
+//	}
+//
+// Add the initializer to [initializers] so [Init] registers the server.
 //
 // Application server initialization calls only [Init] and [Start]:
 //
@@ -104,7 +98,7 @@
 //	  - `enabled`: allows MCP transport requests when true. Disabled requests
 //	    return 404. Default: false.
 //	  - `allow_writes`: permits tools whose [tools.Tool] definition has
-//	    `Writable` set to run. Read-only tools do not require this setting.
+//	    `Writes` set to run.
 //	    Default: false.
 //	  - `include`: replaces the full inclusion list. An empty list includes every
 //	    registered tool before exclusions.
