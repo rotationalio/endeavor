@@ -8,6 +8,15 @@ export function initializeProviderEvents() {
     }
   });
 
+  document.body.addEventListener("provider-updated", (e) => {
+    const elt = e.detail?.elt;
+    if (elt.id === "editProviderForm") {
+      const editProviderModal = bootstrap.Modal.getInstance(document.getElementById("editModal"));
+      editProviderModal.hide();
+      elt.reset();
+    }
+  });
+
   document.body.addEventListener("provider-deleted", (e) => {
     const elt = e.detail?.elt;
     if (elt.id === "deleteButton") {
