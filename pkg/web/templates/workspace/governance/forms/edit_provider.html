@@ -5,21 +5,23 @@
         <input type="text" class="form-control" value="{{ .ProviderType.DisplayName }}" disabled>
     </div>
     <div class="mb-4">
-        <label for="name" class="form-label fw-semibold">Name</label>
-        <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}">
+        <label for="name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}" required>
     </div>
     <div class="mb-4">
-        <label for="slug" class="form-label fw-semibold">Slug</label>
-        <input type="text" class="form-control" id="slug" name="slug" value="{{ .Slug }}">
+        <label for="slug" class="form-label fw-semibold">
+            Slug<span class="text-danger">*</span>
+            <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="A unique slug used to identify the provider in the URL."></i>
+        </label>
+        <input type="text" class="form-control" id="slug" name="slug" value="{{ .Slug }}" required>
     </div>
     <div class="mb-4">
-        <label for="endpoint" class="form-label fw-semibold">Endpoint</label>
-        <input type="url" class="form-control" id="endpoint" name="endpoint" value="{{ .Endpoint }}">
-    </div>
-    <div class="mb-4">
-        <label for="apiType" class="form-label fw-semibold">API Type</label>
+        <label for="apiType" class="form-label fw-semibold">
+            API Type<span class="text-danger">*</span>
+            <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="The API used to generate responses. Only supported APIs for this provider are shown."></i>
+        </label>
         {{ $current := .APIType }}
-        <select id="apiType" name="api_type" class="form-select">
+        <select id="apiType" name="api_type" class="form-select select2">
             {{ range .ProviderType.SupportedAPITypes }}
                 <option value="{{ . }}" {{ if eq $current . }}selected{{ end }}>{{ .DisplayName }}</option>
             {{ end }}
