@@ -32,6 +32,11 @@ OpenRouter environment variables are used by live tests and selected CLI migrati
 cp .env.template .env
 ```
 
+If you already have a `.env` and want to add the template's new settings without
+replacing your local values, run `python3 dev/scripts/merge_env_template.py`.
+It updates `.env`, preserves existing and custom settings, and saves a timestamped
+backup under `tmp/` before writing.
+
 in `.env`:
 
 ```shell

@@ -152,8 +152,8 @@ func Initialize(storage store.Storage, manager *oauth.FlowManager) (err error) {
 		return err
 	}
 	if err := daikon.Register(refresh.NewControllerWorker(listIntegrations, refresh.ControllerConfig{
-		RefreshControllerInterval:  cfg.MCP.RefreshControllerInterval,
-		IntegrationRefreshInterval: cfg.MCP.IntegrationRefreshInterval,
+		RefreshControllerInterval:  cfg.MCP.Client.RefreshControllerInterval,
+		IntegrationRefreshInterval: cfg.MCP.Client.IntegrationRefreshInterval,
 	})); err != nil {
 		return err
 	}
