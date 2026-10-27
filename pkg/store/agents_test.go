@@ -46,17 +46,27 @@ func (s *storeSuite) TestAgentCRUDRoundTrip() {
 	require.ErrorIs(s.T(), err, tidal.ErrNotFound)
 }
 
-// Test creating an agent with a BAO
+// Confirms a BAO supplied with an agent is persisted and linked in the same operation.
 func (s *storeSuite) TestAgentWithBAO() {
 	ctx := s.Context()
 	t := s.T()
 
 	agent := suite.NewAgent()
+	agent.BAO = suite.NewBAO()
 	require.NoError(t, s.Store.CreateAgent(ctx, agent))
+	require.True(t, agent.BAOID.Valid)
+	require.True(t, agent.BAO.AgentID.Valid)
+	require.Equal(t, agent.ID, agent.BAO.AgentID.ULID)
 
-	bao := suite.NewBAO()
-	bao.AgentID = ulid.NullULID{ULID: agent.ID, Valid: true}
-	require.NoError(t, s.Store.CreateBAO(ctx, bao))
+	created, err := s.Store.RetrieveAgent(ctx, agent.ID)
+	require.NoError(t, err)
+	require.NotNil(t, created.BAO)
+	require.Equal(t, agent.BAO.Objectives, created.BAO.Objectives)
+	require.True(t, created.BAO.KPIs.Valid)
+	require.JSONEq(t, string(agent.BAO.KPIs.JSONB), string(created.BAO.KPIs.JSONB))
+	require.Equal(t, agent.BAO.EndUsers, created.BAO.EndUsers)
+	require.True(t, created.BAO.Sponsor.Valid)
+	require.JSONEq(t, string(agent.BAO.Sponsor.JSONB), string(created.BAO.Sponsor.JSONB))
 }
 
 // TestAgentIDMethods verifies Exists, Retrieve, and Delete accept id or slug

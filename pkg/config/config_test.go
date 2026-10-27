@@ -72,8 +72,12 @@ var testEnv = contest.Env{
 	"ENDEAVOR_SECURE_HSTS_SECONDS":                                   "63244800",
 	"ENDEAVOR_SECURE_HSTS_INCLUDE_SUBDOMAINS":                        "true",
 	"ENDEAVOR_SECURE_HSTS_PRELOAD":                                   "true",
-	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
-	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1s",
+	"ENDEAVOR_MCP_CLIENT_REFRESH_CONTROLLER_INTERVAL":                "1m",
+	"ENDEAVOR_MCP_CLIENT_INTEGRATION_REFRESH_INTERVAL":               "1s",
+	"ENDEAVOR_MCP_SERVER_ENABLED":                                    "true",
+	"ENDEAVOR_MCP_SERVER_ALLOW_WRITES":                               "true",
+	"ENDEAVOR_MCP_SERVER_INCLUDE":                                    "create_agent",
+	"ENDEAVOR_MCP_SERVER_EXCLUDE":                                    "create_agent",
 	"ENDEAVOR_CATALOG_SYNC_CONTROLLER_INTERVAL":                      "10m",
 	"ENDEAVOR_CATALOG_PROVIDER_SYNC_INTERVAL":                        "30m",
 	"ENDEAVOR_COMPASS_BASE":                                          "http://compass.example.com/",
@@ -183,8 +187,16 @@ var validConfig = config.Config{
 		MaxRetries: 3,
 	},
 	MCP: config.MCPConfig{
-		RefreshControllerInterval:  1 * time.Minute,
-		IntegrationRefreshInterval: 1 * time.Second,
+		Client: config.MCPClientConfig{
+			RefreshControllerInterval:  1 * time.Minute,
+			IntegrationRefreshInterval: 1 * time.Second,
+		},
+		Server: config.MCPServerConfig{
+			Enabled:     true,
+			AllowWrites: true,
+			Include:     []string{"create_agent"},
+			Exclude:     []string{"create_agent"},
+		},
 	},
 	Catalog: config.CatalogConfig{
 		SyncControllerInterval: 10 * time.Minute,

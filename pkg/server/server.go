@@ -30,6 +30,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/oauth"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
+	mcpserver "go.rtnl.ai/endeavor/pkg/server/mcp"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
 	"go.rtnl.ai/endeavor/pkg/store"
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
@@ -93,6 +94,11 @@ func New() (s *Server, err error) {
 	// Connect to the configured database store.
 	if s.store, err = store.Open(s.conf.DatabaseURL); err != nil {
 		return nil, err
+	}
+
+	// Initialize inbound MCP tools.
+	if err = mcpserver.Init(s.store); err != nil {
+		return nil, fmt.Errorf("mcp server init: %w", err)
 	}
 
 	// Initialize the Purser's coffer secret store when coffer is enabled. Tests that
@@ -198,6 +204,12 @@ func New() (s *Server, err error) {
 
 	if err = s.setupRoutes(); err != nil {
 		return nil, err
+	}
+
+	// Mount MCP handlers after the main router's authentication middleware is
+	// ready.
+	if err = mcpserver.Start(s.router, s.authHandler); err != nil {
+		return nil, fmt.Errorf("mcp server routes: %w", err)
 	}
 
 	// Register the static wildcard routes; task definitions load at startup.
