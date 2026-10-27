@@ -1,0 +1,34 @@
+{{ define "editProviderForm" }}
+<form id="editProviderForm" hx-patch="/v2/providers/{{ .ID }}" hx-ext="form-json" hx-swap="none" hx-validate="true">
+    <div class="mb-4">
+        <label class="form-label fw-semibold">Provider</label>
+        <input type="text" class="form-control" value="{{ .ProviderType.DisplayName }}" disabled>
+    </div>
+    <div class="mb-4">
+        <label for="name" class="form-label fw-semibold">Name<span class="text-danger">*</span></label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ .Name }}" required>
+    </div>
+    <div class="mb-4">
+        <label for="slug" class="form-label fw-semibold">
+            Slug<span class="text-danger">*</span>
+            <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="A unique slug used to identify the provider in the URL."></i>
+        </label>
+        <input type="text" class="form-control" id="slug" name="slug" value="{{ .Slug }}" required>
+    </div>
+    <div class="mb-4">
+        <label for="apiType" class="form-label fw-semibold">
+            API Type<span class="text-danger">*</span>
+            <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="The API used to generate responses. Only supported APIs for this provider are shown."></i>
+        </label>
+        {{ $current := .APIType }}
+        <select id="apiType" name="api_type" class="form-select select2">
+            {{ range .ProviderType.SupportedAPITypes }}
+                <option value="{{ . }}" {{ if eq $current . }}selected{{ end }}>{{ .DisplayName }}</option>
+            {{ end }}
+        </select>
+    </div>
+    <div class="d-flex justify-content-end">
+        <button type="submit" id="editProviderButton" class="btn btn-primary">Save Changes</button>
+    </div>
+</form>
+{{ end }}
