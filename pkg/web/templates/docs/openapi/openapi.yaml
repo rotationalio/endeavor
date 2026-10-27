@@ -405,64 +405,6 @@ paths:
           description: Inbound MCP server is disabled
         "405":
           description: HTTP method is not supported by the MCP transport
-  /mcp/config:
-    patch:
-      tags: [MCP]
-      summary: Update inbound MCP runtime configuration
-      description: |
-        Updates one or more runtime settings. Omitted properties remain unchanged.
-        `include` and `exclude` replace their complete lists; use an empty array to
-        clear a list. Excluded tools remain disabled even when included. This
-        authenticated route remains available when MCP transport is disabled.
-      operationId: patchMCPConfig
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              minProperties: 1
-              properties:
-                enabled:
-                  {
-                    type: boolean,
-                    description: Enable or disable MCP transport.,
-                  }
-                allow_writes:
-                  {
-                    type: boolean,
-                    description: Allow tools marked writable to run.,
-                  }
-                include:
-                  type: array
-                  description: Complete allow-list; empty means all registered tools before exclusions.
-                  items: { type: string, enum: [create_agent] }
-                exclude:
-                  type: array
-                  description: Complete deny-list; exclusions take precedence over include.
-                  items: { type: string, enum: [create_agent] }
-              additionalProperties: false
-            example:
-              enabled: true
-              allow_writes: false
-              include: [create_agent]
-              exclude: []
-      responses:
-        "200":
-          description: Updated runtime settings
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [enabled, allow_writes, include, exclude]
-                properties:
-                  enabled: { type: boolean }
-                  allow_writes: { type: boolean }
-                  include: { type: array, items: { type: string } }
-                  exclude: { type: array, items: { type: string } }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
   /v2/agents:
     get:
       tags:

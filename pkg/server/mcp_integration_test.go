@@ -6,21 +6,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 	mcpclient "go.rtnl.ai/endeavor/pkg/mcp"
+	mcpserver "go.rtnl.ai/endeavor/pkg/server/mcp"
 	"go.rtnl.ai/ulid"
 )
 
 // Confirms a bearer-token MCP client can connect through the CSRF exception.
 func (s *ServerTestSuite) TestMCPClientBearerTokenCSRFException() {
-	s.T().Cleanup(func() {
-		s.RequestRaw(http.MethodPatch, "/mcp/config", "application/json", []byte(`{"enabled":false,"allow_writes":false}`), true)
-	})
-	require.Equal(s.T(), http.StatusOK, s.RequestRaw(
-		http.MethodPatch,
-		"/mcp/config",
-		"application/json",
-		[]byte(`{"enabled":true,"allow_writes":true}`),
-		true,
-	).Code)
+	// Enable MCP server.
+	mcpserver.EnableMCPForTest(s.T(), &mcpserver.RuntimeOptions{Enabled: true, AllowWrites: true})
 
 	// Unauthenticated request should be rejected.
 	unauthenticated := s.RequestUnauth(http.MethodPost, "/mcp", nil)

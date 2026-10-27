@@ -76,39 +76,10 @@
 //
 // # Configuration
 //
-// The inbound-server settings are held in [config.MCPServerConfig]. [Init]
-// copies those settings into concurrency-safe [RuntimeOptions]; config
-// requests do not mutate the application config. Startup defaults disable
-// MCP and disallow writes. Runtime changes are in-memory.
+// The inbound-server settings are held in [config.MCPServerConfig].
 //
-// An authenticated PATCH to `/mcp/config` accepts any non-empty subset of
-// these fields. Omitted fields remain unchanged:
-//
-//		PATCH /mcp/config
-//		Authorization: Bearer <access-token>
-//		Content-Type: application/json
-//
-//		{
-//		  "enabled": true,
-//		  "allow_writes": false,
-//		  "include": ["create_agent"],
-//		  "exclude": []
-//		}
-//
-//	  - `enabled`: allows MCP transport requests when true. Disabled requests
-//	    return 404. Default: false.
-//	  - `allow_writes`: permits tools whose [tools.Tool] definition has
-//	    `Writes` set to run.
-//	    Default: false.
-//	  - `include`: replaces the full inclusion list. An empty list includes every
-//	    registered tool before exclusions.
-//	  - `exclude`: replaces the full exclusion list. Exclusion takes
-//	    precedence over inclusion. An empty list adds no exclusions.
-//
-// Include and exclude accept canonical tool names and replace their entire
-// lists; use [] to clear a list. Null, unknown names, and unknown fields are
-// rejected without applying any part of the patch. The authenticated config
-// endpoint stays available while MCP is disabled.
+// TODO: PATCH config handler disabled until runtime configuration persistence
+// is researched and planned.
 //
 // # Connecting and authentication
 //

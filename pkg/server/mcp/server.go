@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"testing"
 
 	"net/http"
 	"path"
@@ -162,5 +163,32 @@ func toolError(message string) *sdk.CallToolResult {
 	return &sdk.CallToolResult{
 		Content: []sdk.Content{&sdk.TextContent{Text: message}},
 		IsError: true,
+	}
+}
+
+// Enables MCP server for tests with the given options.
+func EnableMCPForTest(t *testing.T, options *RuntimeOptions) {
+	t.Helper()
+
+	packageState.Lock()
+	defer packageState.Unlock()
+
+	original := packageState.options
+	t.Cleanup(func() {
+		packageState.Lock()
+		defer packageState.Unlock()
+		packageState.options = original
+		if original != nil {
+			for _, server := range packageState.servers {
+				server.syncTools(original)
+			}
+		}
+	})
+
+	packageState.options = options.Clone()
+	if packageState.options != nil {
+		for _, server := range packageState.servers {
+			server.syncTools(packageState.options)
+		}
 	}
 }

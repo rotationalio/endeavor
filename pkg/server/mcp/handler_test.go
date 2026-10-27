@@ -16,6 +16,9 @@ import (
 
 // Checks authentication, disabled transport behavior, and config route availability.
 func TestStartMountsDisabledTransportAndAuthenticatedConfig(t *testing.T) {
+	// TODO: PATCH config handler disabled until runtime configuration persistence is researched and planned
+	t.Skip("PATCH config handler disabled until runtime configuration persistence is researched and planned")
+
 	t.Cleanup(config.Reset)
 	gin.SetMode(gin.TestMode)
 	st, err := store.Open("mock:///")

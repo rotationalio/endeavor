@@ -33,7 +33,8 @@ func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 	}
 
 	mcpGroup := router.Group("/mcp", authHandler)
-	mcpGroup.PATCH("/config", patchConfigHandler)
+	// TODO: PATCH config handler disabled until runtime configuration persistence is researched and planned
+	// mcpGroup.PATCH("/config", patchConfigHandler)
 	for _, server := range packageState.servers {
 		mcpGroup.Any(server.route, gin.WrapH(httpHandler(server)))
 	}

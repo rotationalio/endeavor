@@ -1,12 +1,6 @@
 package mcp
 
-import (
-	"net/http"
-
-	"github.com/gin-gonic/gin"
-	"go.opentelemetry.io/otel/trace"
-	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
-)
+/* TODO: PATCH config handler disabled until runtime configuration persistence is researched and planned
 
 // Reads, validates, and applies an authenticated partial runtime update.
 func patchConfigHandler(c *gin.Context) {
@@ -46,3 +40,4 @@ func patchConfigHandler(c *gin.Context) {
 	packageState.Unlock()
 	c.JSON(http.StatusOK, options)
 }
+*/
