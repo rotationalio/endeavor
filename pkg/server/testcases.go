@@ -1141,10 +1141,16 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	}
 
 	if msgs, err = templates.Render(in.Horizon(), input.Context); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not render prompts")
+		// We expect failed renders to be a part of the normal application flow when
+		// the user is editing prompts, therefore we return a 200 OK response instead
+		// of a 4XX error to the user.
+		out = &api.RenderedPrompt{
+			Error: err.Error(),
+		}
+	} else {
+		out = api.NewRenderedPrompt(msgs, in.Renderer)
 	}
 
-	out = api.NewRenderedPrompt(msgs, in.Renderer)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
