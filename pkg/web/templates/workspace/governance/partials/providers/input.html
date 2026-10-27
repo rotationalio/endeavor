@@ -3,6 +3,20 @@
 {{ $defaultProviderType := .ProviderType }}
 {{ $defaultAuthType := index .AuthTypes 0 }}
 
+<!-- Provider API type -->
+<div class="mb-4" id="providerAPITypeContainer">
+    <label for="providerAPIType" class="form-label fw-semibold">
+        API Type<span class="text-danger">*</span>
+        <i class="fas fa-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top" title="The API used to generate responses. Only supported APIs for this provider are shown."></i>
+    </label>
+    {{ $current := $defaultAPIType }}
+    <select id="providerAPIType" name="api_type" class="form-select select2">
+        {{ range .ProviderType.SupportedAPITypes }}
+            <option value="{{ . }}" {{ if eq $current . }}selected{{ end }}>{{ .DisplayName }}</option>
+        {{ end }}
+    </select>
+</div>
+
 <!-- Credential Name -->
 <div class="mb-4" id="providerCredentialNameContainer">
     <label for="providerCredentialName" class="form-label fw-semibold">
@@ -21,11 +35,6 @@
 <!-- Provider type -->
 <div class="mb-4 d-none" id="providerTypeContainer">
     <input id="providerType" name="provider_type" type="hidden" value="{{ $defaultProviderType }}">
-</div>
-
-<!-- Provider API type -->
-<div class="mb-4 d-none" id="providerAPITypeContainer">
-    <input id="providerAPIType" name="api_type" type="hidden" value="{{ $defaultAPIType }}">
 </div>
 
 <!-- Credential Type -->

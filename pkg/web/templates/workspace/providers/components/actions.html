@@ -23,6 +23,11 @@
   hx-swap="none" hx-disabled-elt="this">
   <i class="fas fa-fw fa-sync"></i> Refresh Models
 </button>
+<button type="button" class="dropdown-item" hx-get="/v2/providers/{{ .ID }}/edit"
+  data-bs-toggle="modal" data-bs-target="#editModal"
+  hx-target="#editModalContent">
+  <i class="far fa-fw fa-edit"></i> Edit Provider
+</button>
 {{ if eq .Status.String "disabled" }}
 <button type="button" class="dropdown-item" hx-patch="/v2/providers/{{ .ID }}/status/pending"
   hx-swap="none" hx-disabled-elt="this">

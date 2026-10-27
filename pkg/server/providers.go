@@ -333,6 +333,7 @@ func (s *Server) PatchProvider(ctx context.Context, c *gin.Context) (herr *error
 			return nil
 		}
 		htmx.TriggerUpdateEvent(c, resource.Provider)
+		return nil
 	}
 
 	c.JSON(http.StatusOK, api.NewProvider(provider))
