@@ -5,11 +5,11 @@ import (
 	"sort"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/x/validation"
 )
 
 type PromptRenderRequest struct {
@@ -26,6 +26,7 @@ type Prompt struct {
 type RenderedPrompt struct {
 	Messages []Message   `json:"messages"` // The rendered messages from the prompts.
 	Renderer render.Type `json:"renderer"` // The renderer type used to render the prompts.
+	Error    string      `json:"error"`    // The error message if the prompts could not be rendered.
 }
 
 type Message struct {
@@ -56,7 +57,7 @@ func (r *PromptRenderRequest) Validate() (err error) {
 	r.Normalize()
 
 	if r.Renderer == render.Unknown {
-		err = errors.ValidationError(err, errors.MissingField("renderer"))
+		err = validation.Error(err, validation.Missing("renderer"))
 	}
 
 	prev := uint(0)
@@ -65,17 +66,17 @@ func (r *PromptRenderRequest) Validate() (err error) {
 			prev = prompt.Index
 		} else {
 			if prompt.Index != prev+1 {
-				err = errors.ValidationError(err, errors.IncorrectField("index", "prompt index must be sequential and increase by 1").SubfieldArray("prompts", i))
+				err = validation.Error(err, validation.Incorrect("index", "prompt index must be sequential and increase by 1").SubfieldArray("prompts", i))
 			}
 			prev = prompt.Index
 		}
 
 		if prompt.Role == prompts.RoleUnknown {
-			err = errors.ValidationError(err, errors.MissingField("role").SubfieldArray("prompts", i))
+			err = validation.Error(err, validation.Missing("role").SubfieldArray("prompts", i))
 		}
 
 		if prompt.Template == "" {
-			err = errors.ValidationError(err, errors.MissingField("template").SubfieldArray("prompts", i))
+			err = validation.Error(err, validation.Missing("template").SubfieldArray("prompts", i))
 		}
 	}
 	return err

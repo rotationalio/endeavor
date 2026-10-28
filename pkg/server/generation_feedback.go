@@ -21,6 +21,7 @@ import (
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // ListGenerationMetrics returns task metrics with the current reviewer's
@@ -157,7 +158,7 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 		return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation feedback")
 	}
 	if len(scores) == 0 {
-		return api.Error(http.StatusUnprocessableEntity, errors.ValidationError(nil, errors.MissingField("scores")), "feedback cannot be empty")
+		return api.Error(http.StatusUnprocessableEntity, validation.Error(nil, validation.Missing("scores")), "feedback cannot be empty")
 	}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
@@ -171,7 +172,7 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 			return err
 		}
 		if !in.GenerationID.IsZero() && in.GenerationID != generation.ID {
-			return errors.ValidationError(nil, errors.IncorrectField("generation_id", "does not match the path"))
+			return validation.Error(nil, validation.Incorrect("generation_id", "does not match the path"))
 		}
 
 		// The user cache is normally populated by Quarterdeck's sync webhook,
@@ -237,10 +238,10 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 		for metricID, value := range scores {
 			metric, ok := metricByID[metricID]
 			if !ok {
-				return errors.ValidationError(nil, errors.IncorrectField("scores", "contains a metric that does not belong to the generation task"))
+				return validation.Error(nil, validation.Incorrect("scores", "contains a metric that does not belong to the generation task"))
 			}
 			if metric.System {
-				return errors.ValidationError(nil, errors.IncorrectField("scores", "computed metrics cannot receive human scores"))
+				return validation.Error(nil, validation.Incorrect("scores", "computed metrics cannot receive human scores"))
 			}
 			if validationErr := api.ScoreValidator(value).Validate(metric); validationErr != nil {
 				return validationErr
@@ -268,7 +269,7 @@ func (s *Server) SubmitGenerationFeedback(ctx context.Context, c *gin.Context) (
 		if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.TidalErrNotFound) {
 			return s.ReplyStoreError(err, resource.Generation)
 		}
-		if _, ok := err.(errors.ValidationErrors); ok {
+		if _, ok := err.(validation.Errors); ok {
 			return api.Error(http.StatusUnprocessableEntity, err, "could not validate generation feedback")
 		}
 		// ValidationError is intentionally wrapped by the API error helpers, so

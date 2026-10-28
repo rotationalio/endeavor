@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/require"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
-	"go.rtnl.ai/endeavor/pkg/horizon/render"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/x/validation"
 )
 
 // A capabilities-only PATCH must not change configuration fields such as parameters,
@@ -58,7 +58,7 @@ func TestExperimentPatchNormalize(t *testing.T) {
 func TestExperimentPatchNormalizeRejectsBlankName(t *testing.T) {
 	name := "   "
 	patch := api.ExperimentPatch{Name: &name}
-	errtest.RequireValidationFields(t, patch.Validate(), "name")
+	validation.RequireValidationFields(t, patch.Validate(), "name")
 }
 
 // Every read-only field sent on a non-draft experiment must be reported, not just the last.
@@ -68,5 +68,5 @@ func TestExperimentPatchValidateForStatusReportsAllReadOnlyFields(t *testing.T) 
 		Renderer: &renderer,
 		Prompts:  []*api.Prompt{},
 	}
-	errtest.RequireValidationFields(t, patch.ValidateForStatus(enum.ExperimentStatusReady), "renderer", "prompts")
+	validation.RequireValidationFields(t, patch.ValidateForStatus(enum.ExperimentStatusReady), "renderer", "prompts")
 }

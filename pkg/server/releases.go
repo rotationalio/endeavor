@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+
 	"net/http"
+
 	"os"
 	"path"
 	"path/filepath"
@@ -17,26 +19,32 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/gyro/tasks"
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/horizon/archive"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/semver"
+	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -133,6 +141,20 @@ func (s *Server) CreateRelease(ctx context.Context, c *gin.Context) (herr *error
 			return herr
 		}
 		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		refreshErr := err
+		rollbackErr := s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+			var updateErrs error
+			for _, release := range releases {
+				release.DeployedOn = sql.NullTime{}
+				updateErrs = errors.Join(updateErrs, tx.UpdateRelease(release))
+			}
+			return updateErrs
+		})
+		htmx.SetTriggerEvent(c, resource.Release, htmx.HTMXEventCreated)
+		return api.Error(http.StatusInternalServerError, errors.Join(refreshErr, rollbackErr), "release created but routes could not be refreshed")
 	}
 
 	c.JSON(http.StatusCreated, api.NewReleaseList(releases, nil))
@@ -517,6 +539,20 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 		return err.(*errors.HTTPError)
 	}
 
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		refreshErr := err
+		rollbackErr := s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
+			var updateErrs error
+			for _, release := range releases {
+				release.DeployedOn = sql.NullTime{}
+				updateErrs = errors.Join(updateErrs, tx.UpdateRelease(release))
+			}
+			return updateErrs
+		})
+		htmx.SetTriggerEvent(c, resource.Release, htmx.HTMXEventCreated)
+		return api.Error(http.StatusInternalServerError, errors.Join(refreshErr, rollbackErr), "release created but routes could not be refreshed")
+	}
+
 	if htmx.IsHTMXRequest(c) {
 		htmx.TriggerCreateEvent(c, resource.Release)
 		return nil
@@ -628,16 +664,16 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 		if rep.StatusCode != http.StatusOK {
 			out.Error = fmt.Sprintf("endpoint returned unexpected status: %s", rep.Status)
 		} else {
-			// Handle the response body.
-			switch rep.Header.Get("Content-Type") {
-			case mime.ApplicationJSON.String():
-				if err = json.NewDecoder(rep.Body).Decode(&out.OutputText); err != nil {
+			if data, err = io.ReadAll(rep.Body); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not read release test response")
+			}
+
+			contentType, mimeErr := mime.Parse(rep.Header.Get("Content-Type"))
+			if mimeErr == nil && (contentType.Type == mime.ApplicationJSON || strings.HasSuffix(string(contentType.Type), "+json")) {
+				if out.OutputText, err = releaseTestOutput(data); err != nil {
 					return api.Error(http.StatusInternalServerError, err, "could not decode release test response")
 				}
-			default:
-				if data, err = io.ReadAll(rep.Body); err != nil {
-					return api.Error(http.StatusInternalServerError, err, "could not read release test response")
-				}
+			} else {
 				out.OutputText = string(data)
 			}
 		}
@@ -650,6 +686,34 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 		})
 		return nil
 	}
+}
+
+// releaseTestOutput extracts the generated output from a Horizon JSON response.
+func releaseTestOutput(data []byte) (string, error) {
+	// If it's a bare JSON string, return it as-is.
+	var text string
+	if err := json.Unmarshal(data, &text); err == nil {
+		return text, nil
+	}
+
+	// Otherwise, try to extract the output from the task.Output envelope.
+	var response task.Output
+	if err := json.Unmarshal(data, &response); err != nil {
+		return "", err
+	}
+	if response.Output == nil {
+		return string(data), nil
+	}
+
+	if text, ok := response.Output.(string); ok {
+		return text, nil
+	}
+
+	output, err := json.Marshal(response.Output)
+	if err != nil {
+		return "", err
+	}
+	return string(output), nil
 }
 
 // UpdateRelease updates mutable Release deployment metadata.
@@ -703,7 +767,7 @@ func (s *Server) PatchRelease(ctx context.Context, c *gin.Context) (herr *errors
 	}
 
 	if !form.HasChanges() {
-		return api.Error(http.StatusUnprocessableEntity, errors.MissingField("deployed_on, retired_on, or provider_id"), "release patch must include at least one mutable field")
+		return api.Error(http.StatusUnprocessableEntity, validation.Missing("deployed_on, retired_on, or provider_id"), "release patch must include at least one mutable field")
 	}
 
 	if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
@@ -738,10 +802,22 @@ func (s *Server) DeployRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	deployedOn, retiredOn := release.DeployedOn, release.RetiredOn
 	release.DeployedOn = sql.NullTime{Time: time.Now(), Valid: true}
 	release.RetiredOn = sql.NullTime{}
+
+	if _, err = release.HorizonTask(); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not deploy release")
+	}
+
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		release.DeployedOn, release.RetiredOn = deployedOn, retiredOn
+		rollbackErr := s.store.UpdateRelease(ctx, release)
+		return api.Error(http.StatusInternalServerError, errors.Join(err, rollbackErr), "could not deploy release")
 	}
 
 	if htmx.TriggerUpdateEvent(c, resource.Release) {
@@ -768,9 +844,16 @@ func (s *Server) RetireRelease(ctx context.Context, c *gin.Context) (herr *error
 		return s.ReplyStoreError(err, resource.Release)
 	}
 
+	retiredOn := release.RetiredOn
 	release.RetiredOn = sql.NullTime{Time: time.Now(), Valid: true}
 	if err = s.store.UpdateRelease(ctx, release); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		release.RetiredOn = retiredOn
+		rollbackErr := s.store.UpdateRelease(ctx, release)
+		return api.Error(http.StatusInternalServerError, errors.Join(err, rollbackErr), "could not retire release")
 	}
 
 	if htmx.TriggerUpdateEvent(c, resource.Release) {
@@ -792,8 +875,22 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 		return herr
 	}
 
+	if _, err = s.store.RetrieveRelease(ctx, id); err != nil {
+		if errors.Is(err, errors.ErrNotFound) {
+			return api.Error(http.StatusNotFound, err, "release not found")
+		}
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
 	if err = s.store.DeleteRelease(ctx, id); err != nil {
 		return s.ReplyStoreError(err, resource.Release)
+	}
+
+	if err = s.registerDeployedReleaseRoutes(ctx); err != nil {
+		// Don't rollback a deletion, because we might have deleted other child
+		// resources that are not recoverable.
+		htmx.SetTriggerEvent(c, resource.Release, htmx.HTMXEventDeleted)
+		return api.Error(http.StatusInternalServerError, err, "release deleted but routes could not be refreshed")
 	}
 
 	if htmx.TriggerDeleteEvent(c, resource.Release) {
@@ -801,6 +898,95 @@ func (s *Server) DeleteRelease(ctx context.Context, c *gin.Context) (herr *error
 	}
 
 	c.JSON(http.StatusNoContent, nil)
+	return nil
+}
+
+// registerDeployedReleaseRoutes restores active release routes from the store.
+func (s *Server) registerDeployedReleaseRoutes(ctx context.Context) (err error) {
+	ctx, span, spanEnd := teltrace.StartSpan(ctx, tracer, "server.horizon.release_routes.refresh")
+	defer func() { spanEnd("deployed release routes refreshed", err) }()
+
+	routes, err := s.deployedReleaseRoutes(ctx)
+	if err != nil {
+		return err
+	}
+	span.SetAttributes(attribute.Int("horizon.release_route.count", len(routes)))
+	if err = gyro.ReplaceReleaseTasks(routes); err != nil {
+		return fmt.Errorf("publish deployed release routes: %w", err)
+	}
+	teltrace.AddSpanEvent(ctx, "horizon.release_routes.published",
+		attribute.Int("horizon.release_route.count", len(routes)),
+	)
+	return nil
+}
+
+// deployedReleaseRoutes builds versioned and latest route paths for active releases.
+func (s *Server) deployedReleaseRoutes(ctx context.Context) (map[string]*task.Task, error) {
+	active := filter.Where("deployed_on", filter.IsNot, filter.Null).
+		And("retired_on", filter.Is, filter.Null)
+	listedReleases, err := s.store.ListReleases(ctx, active)
+	if err != nil {
+		return nil, fmt.Errorf("list deployed releases: %w", err)
+	}
+
+	type releaseScope struct {
+		taskID        ulid.ULID
+		environmentID ulid.ULID
+	}
+
+	routes := make(map[string]*task.Task)
+	latest := make(map[releaseScope]*models.Release)
+	tasks := make(map[ulid.ULID]*task.Task, len(listedReleases))
+	for _, listed := range listedReleases {
+		release, err := s.store.RetrieveRelease(ctx, listed.ID)
+		if err != nil {
+			return nil, fmt.Errorf("retrieve deployed release %s: %w", listed.ID, err)
+		}
+		if !release.IsDeployed() {
+			continue
+		}
+
+		horizon, err := release.HorizonTask()
+		if err != nil {
+			return nil, fmt.Errorf("load Horizon task for deployed release %s: %w", release.ID, err)
+		}
+		routePaths, err := release.EndpointPaths()
+		if err != nil {
+			return nil, fmt.Errorf("build endpoint paths for deployed release %s: %w", release.ID, err)
+		}
+		if err := addReleaseRoutes(routes, routePaths, horizon); err != nil {
+			return nil, fmt.Errorf("build routes for deployed release %s: %w", release.ID, err)
+		}
+
+		tasks[release.ID] = horizon
+		scope := releaseScope{taskID: release.TaskID, environmentID: release.EnvironmentID}
+		current := latest[scope]
+		if current == nil || release.Version.Compare(current.Version) > 0 {
+			latest[scope] = release
+		}
+	}
+
+	for _, release := range latest {
+		routePaths, err := release.LatestEndpointPaths()
+		if err != nil {
+			return nil, fmt.Errorf("build latest endpoint paths for release %s: %w", release.ID, err)
+		}
+		if err := addReleaseRoutes(routes, routePaths, tasks[release.ID]); err != nil {
+			return nil, fmt.Errorf("build latest routes for release %s: %w", release.ID, err)
+		}
+	}
+
+	return routes, nil
+}
+
+// addReleaseRoutes adds endpoint aliases for a release and rejects collisions.
+func addReleaseRoutes(routes map[string]*task.Task, routePaths []string, horizon *task.Task) error {
+	for _, route := range routePaths {
+		if current, exists := routes[route]; exists && current != horizon {
+			return fmt.Errorf("duplicate deployed release route %q", route)
+		}
+		routes[route] = horizon
+	}
 	return nil
 }
 
@@ -814,7 +1000,7 @@ func marshalReleaseHorizon(tx *store.Txn, experiment *models.Experiment) ([]byte
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(task)
+	return tasks.MarshalSnapshot(task)
 }
 
 // setReleaseHorizonEndpoint fills the versioned Horizon API URL for a release.
@@ -875,7 +1061,11 @@ type exportReleasesRequest struct {
 
 // Exports the requested Releases as a Horizon ZIP archive.
 func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var req exportReleasesRequest
+	var (
+		req exportReleasesRequest
+		err error
+	)
+
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse release export request")
 	}
@@ -892,6 +1082,11 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 		ids = append(ids, id)
 	}
 
+	export := &store.ReleaseExporter{}
+	if err = export.AddReleaseIDs(ctx, s.store, ids); err != nil {
+		return s.ReplyStoreError(err, resource.Release)
+	}
+
 	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
 	defer os.Remove(tmpFile)
 
@@ -900,7 +1095,9 @@ func (s *Server) ExportReleases(ctx context.Context, c *gin.Context) (herr *erro
 		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
 	}
 
-	// TODO: Implement archive export1
+	if err = task.Transfer(export, output); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not export Horizon archive")
+	}
 
 	if err = output.Close(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not close Horizon archive")

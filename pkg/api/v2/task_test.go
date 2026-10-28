@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 	. "go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Uses the associated Agent name when constructing the API representation.
@@ -78,7 +78,7 @@ func TestTaskValidate(t *testing.T) {
 
 		for _, tc := range tests {
 			t.Run(tc.name, func(t *testing.T) {
-				errtest.RequireValidationFields(t, tc.task.Validate(tc.method), tc.fields...)
+				validation.RequireValidationFields(t, tc.task.Validate(tc.method), tc.fields...)
 			})
 		}
 	})

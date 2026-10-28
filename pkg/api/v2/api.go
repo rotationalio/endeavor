@@ -3,8 +3,8 @@ package api
 import (
 	"time"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Implements shared APIv2 reply primitives used by server handlers and clients.
@@ -31,13 +31,13 @@ type DTO struct {
 
 func (d *DTO) Validate(method string) (err error) {
 	if !d.ID.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("id"))
+		err = validation.Error(err, validation.ReadOnly("id"))
 	}
 	if !d.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
+		err = validation.Error(err, validation.ReadOnly("created"))
 	}
 	if !d.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+		err = validation.Error(err, validation.ReadOnly("modified"))
 	}
 	return err
 }

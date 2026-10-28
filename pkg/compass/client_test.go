@@ -10,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/compass"
+	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/radish/backoff"
 )
 
@@ -37,8 +38,9 @@ func TestBackoff(t *testing.T) {
 				w.WriteHeader(http.StatusInternalServerError)
 			} else {
 				w.Header().Set("Content-Type", "application/json")
-				response := compass.GenerateDomainResponse{
-					Domain: "Domain",
+				response := task.Output{
+					Outcome: task.OutcomeSucceeded,
+					Output:  compass.GenerateDomainResponse{Domain: "Domain"},
 				}
 				json.NewEncoder(w).Encode(response)
 			}
@@ -51,9 +53,10 @@ func TestBackoff(t *testing.T) {
 		}))
 		require.NoError(t, err)
 
-		_, err = client.GenerateDomain(context.Background(), &compass.GenerateDomainRequest{
+		got, err := client.GenerateDomain(context.Background(), &compass.GenerateDomainRequest{
 			Document: "example.com",
 		})
 		require.NoError(t, err)
+		require.Equal(t, &compass.GenerateDomainResponse{Domain: "Domain"}, got)
 	})
 }

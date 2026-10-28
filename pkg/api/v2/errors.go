@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -37,7 +38,7 @@ func Error(status int, err error, msg string) *errors.HTTPError {
 		Reply:  Reply{Success: false, Error: msg},
 	}
 
-	if verr, ok := err.(errors.ValidationErrors); ok {
+	if verr, ok := err.(validation.Errors); ok {
 		herr.Reply = validationReply(verr)
 	}
 
@@ -90,7 +91,7 @@ type DetailError struct {
 //=============================================================================
 
 // validationReply converts validation errors to a structured error reply.
-func validationReply(errs errors.ValidationErrors) Reply {
+func validationReply(errs validation.Errors) Reply {
 	rep := Reply{Success: false}
 	if len(errs) == 1 {
 		rep.Error = errs.Error()

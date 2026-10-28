@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/ulid"
 
@@ -30,8 +31,8 @@ func (s *modelSuite) TestExperimentCRUDConformance() {
 	})
 }
 
+// Copies the selected model slug to the Horizon task.
 func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	experiment := suite.NewExperiment()
 	experiment.Model = &Model{Slug: "openrouter/model"}
 	task, err := experiment.Horizon()
@@ -39,45 +40,37 @@ func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
 	require.Equal(t, "openrouter/model", task.Model.Slug)
 }
 
+// Experiment task conversion stamps the experiment execution policy.
+func TestExperimentHorizonStampsExecutionKind(t *testing.T) {
+	experiment := suite.NewExperiment()
+	experiment.Model = &Model{Slug: "openrouter/model"}
+
+	tsk, err := experiment.Horizon()
+	require.NoError(t, err)
+	require.Equal(t, string(execution.Experiment), tsk.Metadata[execution.MetadataKey])
+}
+
+// Rejects conversion when the experiment has no model.
 func TestExperiment_HorizonRequiresModel(t *testing.T) {
 	experiment := suite.NewExperiment()
 	_, err := experiment.Horizon()
 	require.ErrorIs(t, err, errors.ErrMissingModel)
 }
 
-// Copies and normalizes the Experiment's selected Horizon capabilities.
-func TestExperiment_HorizonCopiesCapabilities(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
+// Stored capability IDs are not exported as Horizon runtime capability names.
+func TestExperimentHorizonDoesNotExportCapabilityIDs(t *testing.T) {
 	experiment := suite.NewExperiment()
 	experiment.Model = &Model{Slug: "openrouter/model"}
-	toolID := ulid.Make()
-	resourceID := ulid.Make()
-	promptID := ulid.Make()
 	experiment.Capabilities = &ExperimentCapabilities{
-		{Type: resource.IntegrationTool, ID: toolID},
-		{Type: resource.IntegrationPrompt, ID: promptID},
-		{Type: resource.IntegrationResource, ID: resourceID},
-		{Type: resource.IntegrationTool, ID: toolID},
+		{Type: resource.IntegrationTool, ID: ulid.Make()},
 	}
 
-	_, err := experiment.Horizon()
+	tsk, err := experiment.Horizon()
 	require.NoError(t, err)
-
-	// TODO: Verify capabilities are added to the task.
+	require.Empty(t, tsk.Capabilities)
 }
 
-type stubHorizonLoader struct {
-	task   *Task
-	model  *Model
-	schema *Schema
-}
-
-func (s stubHorizonLoader) RetrieveTask(any) (*Task, error) { return s.task, nil }
-func (s stubHorizonLoader) RetrieveModel(any) (*Model, error) {
-	return s.model, nil
-}
-func (s stubHorizonLoader) RetrieveSchema(any) (*Schema, error) { return s.schema, nil }
-
+// Loads the task and model associations needed for Horizon conversion.
 func TestExperiment_AttachHorizonLoadsAssociations(t *testing.T) {
 	experiment := suite.NewExperiment()
 	experiment.ModelID = ulid.NullULID{ULID: suite.MockULID, Valid: true}
@@ -91,12 +84,14 @@ func TestExperiment_AttachHorizonLoadsAssociations(t *testing.T) {
 	require.Equal(t, loader.model, experiment.Model)
 }
 
+// Rejects association loading when the model reference is missing.
 func TestExperiment_AttachHorizonRequiresModel(t *testing.T) {
 	experiment := suite.NewExperiment()
 	experiment.ModelID = ulid.NullULID{}
 	require.ErrorIs(t, experiment.AttachHorizon(stubHorizonLoader{}), errors.ErrMissingModel)
 }
 
+// Rejects experiment records that are missing required fields.
 func TestExperiment_ValidateInvalid(t *testing.T) {
 	t.Run("MissingName", func(t *testing.T) {
 		experiment := &Experiment{
@@ -115,6 +110,24 @@ func TestExperiment_ValidateInvalid(t *testing.T) {
 		require.ErrorIs(t, experiment.Validate(tidal.Create), errors.ErrNotNull)
 	})
 }
+
+// stubHorizonLoader supplies records for Horizon conversion tests.
+type stubHorizonLoader struct {
+	task   *Task
+	model  *Model
+	schema *Schema
+}
+
+// RetrieveTask returns the configured task.
+func (s stubHorizonLoader) RetrieveTask(any) (*Task, error) { return s.task, nil }
+
+// RetrieveModel returns the configured model.
+func (s stubHorizonLoader) RetrieveModel(any) (*Model, error) {
+	return s.model, nil
+}
+
+// RetrieveSchema returns the configured schema.
+func (s stubHorizonLoader) RetrieveSchema(any) (*Schema, error) { return s.schema, nil }
 
 //=============================================================================
 // ExperimentPrompt

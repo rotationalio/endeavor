@@ -12,13 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors/errtest"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -33,16 +33,16 @@ func TestIntegrationValidate(t *testing.T) {
 			Name:     "Example",
 			Endpoint: "https://example.com/mcp",
 		}
-		errtest.RequireValidationFields(t, integration.Validate(http.MethodPost), "id", "created", "modified")
+		validation.RequireValidationFields(t, integration.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires name and endpoint", func(t *testing.T) {
-		errtest.RequireValidationFields(t, (&api.Integration{}).Validate(http.MethodPost), "name", "endpoint")
+		validation.RequireValidationFields(t, (&api.Integration{}).Validate(http.MethodPost), "name", "endpoint")
 	})
 
 	t.Run("update requires status", func(t *testing.T) {
 		integration := &api.Integration{Name: "Example", Endpoint: "https://example.com/mcp"}
-		errtest.RequireValidationFields(t, integration.Validate(http.MethodPut), "status")
+		validation.RequireValidationFields(t, integration.Validate(http.MethodPut), "status")
 	})
 }
 
@@ -50,30 +50,30 @@ func TestIntegrationValidate(t *testing.T) {
 // dynamic registration while rejecting credentials without a client ID.
 func TestIntegrationRequestValidation(t *testing.T) {
 	require.NoError(t, (&api.IntegrationRequest{}).Validate())
-	errtest.RequireValidationFields(t, (&api.IntegrationRequest{}).ValidateCreate(), "name", "endpoint")
+	validation.RequireValidationFields(t, (&api.IntegrationRequest{}).ValidateCreate(), "name", "endpoint")
 
 	endpoint := "http://127.0.0.1:5000/mcp"
 	require.NoError(t, (&api.IntegrationRequest{Endpoint: &endpoint}).Validate())
 
 	invalidEndpoint := "not a URL"
-	errtest.RequireValidationFields(t,
+	validation.RequireValidationFields(t,
 		(&api.IntegrationRequest{Endpoint: &invalidEndpoint}).Validate(),
 		"endpoint",
 	)
 
 	gopherEndpoint := "gopher://example.gopher/"
-	errtest.RequireValidationFields(t,
+	validation.RequireValidationFields(t,
 		(&api.IntegrationRequest{Endpoint: &gopherEndpoint}).Validate(),
 		"endpoint",
 	)
 
 	empty := ""
-	errtest.RequireValidationFields(t,
+	validation.RequireValidationFields(t,
 		(&api.IntegrationRequest{Name: &empty, Endpoint: &empty}).Validate(),
 		"name", "endpoint",
 	)
 	require.NoError(t, (&api.IntegrationRequest{Credentials: &api.OAuthCredentials{}}).Validate())
-	errtest.RequireValidationFields(t,
+	validation.RequireValidationFields(t,
 		(&api.IntegrationRequest{
 			Credentials: &api.OAuthCredentials{ClientSecret: "secret"},
 		}).Validate(),

@@ -1,3 +1,5 @@
+import { initializeSelect2 } from "../../ui/select2.js";
+
 const fileContent = document.getElementById("file-content");
 const fileInput = document.getElementById("file");
 const fileDropzone = document.getElementById("dropzone");
@@ -15,6 +17,14 @@ const domainFormConfig = {
 // ---------------------------------------------------------------------------
 // HTMX Event Handlers
 // ----------------------------------------------------------------------------
+
+// Render the Compass experiment model dropdown as a searchable select2 so users can
+// type to find a model instead of scrolling. Only the model select is initialized here.
+htmx.onLoad((content) => {
+  content.querySelectorAll('select[id^="compass-experiment-model-"].select2').forEach((select) => {
+    initializeSelect2(select.parentElement);
+  });
+});
 
 document.body.addEventListener("htmx:beforeRequest", (event) => {
   const cfg = domainFormConfig[event.target.id];

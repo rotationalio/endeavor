@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/x/validation"
 )
 
 type Agent struct {
@@ -155,17 +156,17 @@ func (a *Agent) Validate(method string) (err error) {
 	err = a.DTO.Validate(method)
 
 	if a.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 
 	if a.Slug != "" {
 		if verr := slugify.Validate(a.Slug); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
 		}
 	}
 
 	if a.Description == "" {
-		err = errors.ValidationError(err, errors.MissingField("description"))
+		err = validation.Error(err, validation.Missing("description"))
 	}
 
 	if a.BAO != nil {
@@ -176,21 +177,21 @@ func (a *Agent) Validate(method string) (err error) {
 		}
 
 		if berr := a.BAO.Validate(baoMethod); berr != nil {
-			var verrs errors.ValidationErrors
+			var verrs validation.Errors
 			if errors.As(berr, &verrs) {
 				err = errors.ValidationError(err, verrs.Prefix("bao")...)
 			} else {
-				err = errors.ValidationError(err, errors.IncorrectField("bao", berr.Error()))
+				err = validation.Error(err, validation.Incorrect("bao", berr.Error()))
 			}
 		}
 	}
 
 	if a.Usage != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("usage"))
+		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
 
 	if a.Info != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("info"))
+		err = validation.Error(err, validation.ReadOnly("info"))
 	}
 
 	return err

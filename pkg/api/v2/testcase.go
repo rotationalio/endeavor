@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/mime"
+	"go.rtnl.ai/x/validation"
 )
 
 const contextKey = "context"
@@ -382,45 +383,45 @@ func (t *TestCaseForm) Validate(method string) (err error) {
 	t.Normalize()
 
 	if t.Title == "" {
-		err = errors.ValidationError(err, errors.MissingField("title"))
+		err = validation.Error(err, validation.Missing("title"))
 	}
 
 	// Either context type or input modality must be present.
 	if t.ContextType.IsUnknown() && t.InputModality.IsZero() {
-		err = errors.ValidationError(err, errors.OneOfMissing("context_type", "input_modality"))
+		err = validation.Error(err, validation.OneOfMissing("context_type", "input_modality"))
 	}
 
 	if !t.ContextType.IsUnknown() {
 		if t.Context == "" {
-			err = errors.ValidationError(err, errors.MissingField("context"))
+			err = validation.Error(err, validation.Missing("context"))
 		}
 
 		if merr := t.ContextType.Validate(); merr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("context_type", merr.Error()))
+			err = validation.Error(err, validation.Incorrect("context_type", merr.Error()))
 		} else {
 			// Context type must be text or application types.
 			if (!t.ContextType.IsText() && !t.ContextType.IsApplication()) || t.ContextType.IsUnknown() {
-				err = errors.ValidationError(err, errors.IncorrectField("context_type", "context type must be text or application"))
+				err = validation.Error(err, validation.Incorrect("context_type", "context type must be text or application"))
 			}
 		}
 
 		if _, cerr := t.encodeContext(); cerr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("context", cerr.Error()))
+			err = validation.Error(err, validation.Incorrect("context", cerr.Error()))
 		}
 
 		// Text modality must be present if context type is present.
 		if !t.InputModality.IsText() {
-			err = errors.ValidationError(err, errors.IncorrectField("input_modality", "input modality must contain text if context is present"))
+			err = validation.Error(err, validation.Incorrect("input_modality", "input modality must contain text if context is present"))
 		}
 	}
 
 	// Associations are only allowed on create.
 	if method != http.MethodPost {
 		if !t.TaskID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("task_id", "task associations are only allowed on create"))
+			err = validation.Error(err, validation.Incorrect("task_id", "task associations are only allowed on create"))
 		}
 		if !t.ExperimentID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("experiment_id", "experiment associations are only allowed on create"))
+			err = validation.Error(err, validation.Incorrect("experiment_id", "experiment associations are only allowed on create"))
 		}
 	}
 
@@ -449,39 +450,39 @@ func (t *TestCaseListQuery) Validate() (err error) {
 	t.Normalize()
 	if t.Agent != "" {
 		if t.Task != "" || t.Experiment != "" {
-			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+			return validation.Error(err, validation.OneOfTooMany("agent", "task", "experiment"))
 		}
 
 		// Validate that the agent is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Agent); perr != nil {
 			if perr := slugify.Validate(t.Agent); perr != nil {
-				err = errors.ValidationError(err, errors.IncorrectField("agent", "must be a valid ULID or slug"))
+				err = validation.Error(err, validation.Incorrect("agent", "must be a valid ULID or slug"))
 			}
 		}
 	}
 
 	if t.Task != "" {
 		if t.Agent != "" || t.Experiment != "" {
-			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+			return validation.Error(err, validation.OneOfTooMany("agent", "task", "experiment"))
 		}
 
 		// Validate that the task is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Task); perr != nil {
 			if perr := slugify.Validate(t.Task); perr != nil {
-				err = errors.ValidationError(err, errors.IncorrectField("task", "must be a valid ULID or slug"))
+				err = validation.Error(err, validation.Incorrect("task", "must be a valid ULID or slug"))
 			}
 		}
 	}
 
 	if t.Experiment != "" {
 		if t.Agent != "" || t.Task != "" {
-			return errors.ValidationError(err, errors.OneOfTooMany("agent", "task", "experiment"))
+			return validation.Error(err, validation.OneOfTooMany("agent", "task", "experiment"))
 		}
 
 		// Validate that the experiment is either a valid ULID or a valid slug.
 		if _, perr := ulid.Parse(t.Experiment); perr != nil {
 			if perr := slugify.Validate(t.Experiment); perr != nil {
-				err = errors.ValidationError(err, errors.IncorrectField("experiment", "must be a valid ULID or slug"))
+				err = validation.Error(err, validation.Incorrect("experiment", "must be a valid ULID or slug"))
 			}
 		}
 	}

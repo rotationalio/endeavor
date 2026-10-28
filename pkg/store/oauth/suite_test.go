@@ -36,7 +36,6 @@ func TestOAuthSQLite(t *testing.T) {
 
 // The OAuth persistence tests run against PostgreSQL's row-locking backend.
 func TestOAuthPostgres(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	runOAuthSuite(t, conftest.ProviderPostgres)
 }
 

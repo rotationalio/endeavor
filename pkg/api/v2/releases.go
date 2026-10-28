@@ -15,6 +15,7 @@ import (
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/semver"
+	"go.rtnl.ai/x/validation"
 )
 
 //============================================================================
@@ -295,7 +296,7 @@ func (f *ReleaseTestForm) Normalize() {
 func (f *ReleaseTestForm) Validate() (err error) {
 	f.Normalize()
 	if f.Input == "" {
-		return errors.MissingField("input")
+		return validation.Missing("input")
 	}
 	return nil
 }
@@ -386,7 +387,7 @@ func (f *ReleaseCloneForm) Normalize() {
 func (f *ReleaseCloneForm) Validate() (err error) {
 	f.Normalize()
 	if len(f.Environments) == 0 {
-		return errors.MissingField("environments")
+		return validation.Missing("environments")
 	}
 	for i, environment := range f.Environments {
 		if ferr := ValidateIdentifier("environments", environment); ferr != nil {
@@ -444,7 +445,7 @@ func (f *ReleaseCreateForm) Validate() (err error) {
 	err = errors.ValidationError(err, ValidateIdentifier("experiment_id", f.Experiment))
 
 	if len(f.Environments) == 0 {
-		err = errors.ValidationError(err, errors.MissingField("environments"))
+		err = validation.Error(err, validation.Missing("environments"))
 	} else {
 		for i, env := range f.Environments {
 			if ferr := ValidateIdentifier("environments", env); ferr != nil {
@@ -454,9 +455,9 @@ func (f *ReleaseCreateForm) Validate() (err error) {
 	}
 
 	if f.Version == "" {
-		err = errors.ValidationError(err, errors.MissingField("version"))
+		err = validation.Error(err, validation.Missing("version"))
 	} else if _, ferr := semver.Parse(f.Version); ferr != nil {
-		err = errors.ValidationError(err, errors.IncorrectField("version", "must be a valid semantic version"))
+		err = validation.Error(err, validation.Incorrect("version", "must be a valid semantic version"))
 	}
 
 	return err

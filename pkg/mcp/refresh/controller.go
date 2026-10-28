@@ -1,3 +1,4 @@
+// Package refresh synchronizes stored MCP integration catalogs and refresh state.
 package refresh
 
 import (

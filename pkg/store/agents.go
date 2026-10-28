@@ -175,8 +175,21 @@ func (s *Store) ListAgents(ctx context.Context, filter filter.ListFilter) (out [
 
 func (s *Store) CreateAgent(ctx context.Context, agent *models.Agent) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
-		_, err := tx.CreateAgent(agent)
-		return err
+		if agent.BAO == nil {
+			_, err := tx.CreateAgent(agent)
+			return err
+		}
+
+		// Create the agent before its BAO to satisfy the agent_id foreign key,
+		// then persist the association in the same transaction.
+		bao := *agent.BAO
+		agent.BAO = nil
+		if _, err := tx.CreateAgent(agent); err != nil {
+			agent.BAO = &bao
+			return err
+		}
+		agent.BAO = &bao
+		return tx.UpdateAgent(agent)
 	})
 }
 

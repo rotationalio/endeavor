@@ -5,12 +5,12 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/evaluation"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 type Metric struct {
@@ -141,58 +141,58 @@ func (m *Metric) Validate(method string) (err error) {
 	err = m.DTO.Validate(method)
 
 	if m.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 
 	if m.Slug != "" {
 		if verr := slugify.Validate(m.Slug); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("slug", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
 		}
 	}
 
 	if m.Icon != "" {
-		err = errors.ValidationError(err, errors.ReadOnlyField("icon"))
+		err = validation.Error(err, validation.ReadOnly("icon"))
 	}
 
 	if m.Scoring == scoring.Unknown {
-		err = errors.ValidationError(err, errors.MissingField("scoring"))
+		err = validation.Error(err, validation.Missing("scoring"))
 	}
 
 	if m.Value != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("value"))
+		err = validation.Error(err, validation.ReadOnly("value"))
 	}
 
 	if len(m.Options) > 0 {
 		switch m.Scoring {
 		case scoring.Boolean:
 			if len(m.Options) != 2 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 2 options for boolean scoring"))
+				err = validation.Error(err, validation.Incorrect("options", "must have 2 options for boolean scoring"))
 			}
 		case scoring.ThreePointLikert:
 			if len(m.Options) != 3 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 3 options for three point likert scoring"))
+				err = validation.Error(err, validation.Incorrect("options", "must have 3 options for three point likert scoring"))
 			}
 		case scoring.FivePointLikert:
 			if len(m.Options) != 5 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have 5 options for five point likert scoring"))
+				err = validation.Error(err, validation.Incorrect("options", "must have 5 options for five point likert scoring"))
 			}
 		case scoring.Categorical:
 			if len(m.Options) == 1 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for categorical scoring"))
+				err = validation.Error(err, validation.Incorrect("options", "must have at least 2 options for categorical scoring"))
 			}
 		case scoring.Ranking:
 			if len(m.Options) == 1 {
-				err = errors.ValidationError(err, errors.IncorrectField("options", "must have at least 2 options for ranking scoring"))
+				err = validation.Error(err, validation.Incorrect("options", "must have at least 2 options for ranking scoring"))
 			}
 		case scoring.Numeric:
-			err = errors.ValidationError(err, errors.IncorrectField("options", "cannot specify options for numeric scoring"))
+			err = validation.Error(err, validation.Incorrect("options", "cannot specify options for numeric scoring"))
 		}
 	} else {
 		switch m.Scoring {
 		case scoring.Categorical:
-			err = errors.ValidationError(err, errors.MissingField("options"))
+			err = validation.Error(err, validation.Missing("options"))
 		case scoring.Ranking:
-			err = errors.ValidationError(err, errors.MissingField("options"))
+			err = validation.Error(err, validation.Missing("options"))
 		}
 	}
 

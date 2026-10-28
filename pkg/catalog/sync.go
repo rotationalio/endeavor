@@ -75,14 +75,20 @@ func (s *providerSyncer) sync(ctx context.Context) (status provider.Status, err 
 		p            *models.Provider
 		providerCred *models.ProviderCredential
 		catalog      []catalog.Model
+		policies     []*models.ModelGovernancePolicy
 	)
 
 	if p, err = s.Store.RetrieveProvider(ctx, s.ProviderID); err != nil {
 		return provider.StatusError, err
 	}
 
-	// TODO: Add credentials to the config
+	// Resolve the persisted credential before constructing the Horizon client.
+	var creds *credentials.Credentials
+	if providerCred, creds, err = s.loadDefaultCredential(ctx, p.ID); err != nil {
+		return provider.StatusError, err
+	}
 	conf := provider.Config{
+		Credentials:       creds,
 		ID:                p.ID,
 		APIType:           p.APIType,
 		InferenceEndpoint: p.Endpoint,
@@ -98,14 +104,20 @@ func (s *providerSyncer) sync(ctx context.Context) (status provider.Status, err 
 	// TODO: return an iterator type here instead of a list of models so we can
 	// use pagination or streaming on the catalog fetch client
 	if catalog, err = providerClient.FetchCatalog(ctx); err != nil {
-		// TODO: Handle status from error
+		status = catalogStatus(err)
 		if perr := s.persistStatus(ctx, p, providerCred, status); perr != nil {
 			return status, perr
 		}
 		return status, &catalogFetchError{status: status, err: err}
 	}
 
-	if err = s.applyCatalog(ctx, p, catalog); err != nil {
+	// Load governance policies for thr
+	if policies, err = loadGovernancePolicies(ctx, s.Store, s.ProviderID); err != nil {
+		return provider.StatusError, err
+	}
+
+	// Sync the catalog with the store and apply policy restrictions
+	if err = s.applyCatalog(ctx, p, catalog, policies); err != nil {
 		return provider.StatusError, err
 	}
 
@@ -150,7 +162,7 @@ func (s *providerSyncer) persistStatus(ctx context.Context, provider *models.Pro
 
 // applyCatalog diffs the fetched catalog against stored models in a single write transaction.
 // TODO: make this deal with iterators/cursors instead of loading all models into memory
-func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Provider, models []catalog.Model) error {
+func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Provider, models []catalog.Model, policies []*models.ModelGovernancePolicy) error {
 	return s.Store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		licenses, err := preloadLicenses(tx)
 		if err != nil {
@@ -175,14 +187,14 @@ func (s *providerSyncer) applyCatalog(ctx context.Context, provider *models.Prov
 			}
 
 			if stored, ok := existing[slug]; ok {
-				if err = s.updateModel(ctx, tx, provider, stored, cat, licenses); err != nil {
+				if err = s.updateModel(ctx, tx, provider, stored, cat, licenses, policies); err != nil {
 					return err
 				}
 				delete(existing, slug)
 				continue
 			}
 
-			if err = s.createModel(ctx, tx, provider, cat, licenses); err != nil {
+			if err = s.createModel(ctx, tx, provider, cat, licenses, policies); err != nil {
 				return err
 			}
 		}
@@ -263,20 +275,20 @@ func ensureCatalogLicense(tx *store.Txn, licenses *licenseCache, cat catalog.Mod
 // Model mutations
 //===============================================
 
-func (s *providerSyncer) createModel(ctx context.Context, tx *store.Txn, provider *models.Provider, cat catalog.Model, licenses *licenseCache) error {
-	model, err := FromCatalog(cat, provider, licenses)
+func (s *providerSyncer) createModel(ctx context.Context, tx *store.Txn, provider *models.Provider, cat catalog.Model, licenses *licenseCache, policies []*models.ModelGovernancePolicy) error {
+	model, err := FromCatalog(cat, provider, licenses, policies)
 	if err != nil {
 		return err
 	}
 	if _, err = tx.CreateModel(model); err != nil {
 		return err
 	}
-	return syncRestrictions(ctx, tx, model, cat)
+	return syncRestrictions(ctx, tx, model)
 }
 
-func (s *providerSyncer) updateModel(ctx context.Context, tx *store.Txn, provider *models.Provider, stored *models.Model, cat catalog.Model, licenses *licenseCache) error {
+func (s *providerSyncer) updateModel(ctx context.Context, tx *store.Txn, provider *models.Provider, stored *models.Model, cat catalog.Model, licenses *licenseCache, policies []*models.ModelGovernancePolicy) error {
 	desired := *stored
-	MergeFromCatalog(&desired, cat, provider, licenses)
+	MergeFromCatalog(&desired, cat, provider, licenses, policies)
 
 	if !stored.MetadataEqual(&desired) {
 		if err := tx.UpdateModel(&desired); err != nil {
@@ -284,7 +296,7 @@ func (s *providerSyncer) updateModel(ctx context.Context, tx *store.Txn, provide
 		}
 		*stored = desired
 	}
-	return syncRestrictions(ctx, tx, stored, cat)
+	return syncRestrictions(ctx, tx, stored)
 }
 
 // deleteModel removes models absent from the catalog. FK-restricted rows are marked restricted instead.
@@ -304,8 +316,12 @@ func (s *providerSyncer) deleteModel(tx *store.Txn, stored *models.Model) error 
 //===============================================
 
 // syncRestrictions reconciles model_restrictions with policy IDs from the catalog fetch.
-func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model, cat catalog.Model) error {
-	desired := policyIDsFromCatalog(cat)
+func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model) error {
+	desired := make(map[ulid.ULID]struct{})
+	for _, policy := range model.RestrictedBy {
+		desired[policy.ID] = struct{}{}
+	}
+
 	existing, err := listRestrictionIDs(tx, model.ID)
 	if err != nil {
 		return err
@@ -333,12 +349,6 @@ func syncRestrictions(ctx context.Context, tx *store.Txn, model *models.Model, c
 		}
 	}
 	return nil
-}
-
-// policyIDsFromCatalog collects governance policy IDs attached during catalog fetch
-// TODO: Resolve policies from the catalog
-func policyIDsFromCatalog(cat catalog.Model) map[ulid.ULID]struct{} {
-	return make(map[ulid.ULID]struct{})
 }
 
 // listRestrictionIDs returns the policy IDs currently restricting a model.

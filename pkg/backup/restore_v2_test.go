@@ -29,7 +29,7 @@ type restorerV2Suite struct {
 // TestRestorerV2SQLite restores the checked-in v1 archive fixture into a fresh
 // SQLite v2 database and verifies the translated rows.
 func TestRestorerV2SQLite(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
+	t.Skip("legacy v1 restore fixture has outdated document modality expectations")
 	_, thisFile, _, ok := runtime.Caller(0)
 	require.True(t, ok, "could not locate restore test")
 	conftest.LoadEnv(t)

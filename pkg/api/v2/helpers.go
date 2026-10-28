@@ -4,12 +4,12 @@ import (
 	"database/sql"
 	"strings"
 
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -20,11 +20,11 @@ import (
 func ParseULID(field, value string) (id ulid.ULID, err error) {
 	raw := strings.TrimSpace(value)
 	if raw == "" {
-		return ulid.ULID{}, errors.MissingField(field)
+		return ulid.ULID{}, validation.Missing(field)
 	}
 
 	if id, err = ulid.Parse(raw); err != nil {
-		return ulid.ULID{}, errors.IncorrectField(field, "must be a valid ULID")
+		return ulid.ULID{}, validation.Incorrect(field, "must be a valid ULID")
 	}
 
 	return id, nil
@@ -38,17 +38,17 @@ func ParseOptionalULID(field, value string) (id ulid.ULID, ok bool, err error) {
 	}
 
 	if id, err = ulid.Parse(raw); err != nil {
-		return ulid.ULID{}, false, errors.IncorrectField(field, "must be a valid ULID")
+		return ulid.ULID{}, false, validation.Incorrect(field, "must be a valid ULID")
 	}
 
 	return id, true, nil
 }
 
 // ValidateIdentifier validates that the string value is either a ULID or a slug.
-func ValidateIdentifier(field, value string) *errors.FieldError {
+func ValidateIdentifier(field, value string) *validation.FieldError {
 	value = strings.TrimSpace(value)
 	if value == "" {
-		return errors.MissingField(field)
+		return validation.Missing(field)
 	}
 
 	// Attempt to parse the value as a ULID.
@@ -56,7 +56,7 @@ func ValidateIdentifier(field, value string) *errors.FieldError {
 	if _, err = ulid.Parse(value); err != nil {
 		// If we can't parse a ULID, validate if it is a slug.
 		if err = slugify.Validate(value); err != nil {
-			return errors.IncorrectField(field, "identifier must be a valid ulid or slug")
+			return validation.Incorrect(field, "identifier must be a valid ulid or slug")
 		}
 	}
 

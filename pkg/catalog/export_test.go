@@ -9,27 +9,26 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/provider/catalog"
-	hc "go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/radish"
 	radishmodels "go.rtnl.ai/radish/models"
 	"go.rtnl.ai/ulid"
 )
 
 // FromCatalogForTest forwards to FromCatalog with a fresh license cache for external tests.
-func FromCatalogForTest(src catalog.Model, provider *models.Provider) (*models.Model, error) {
-	return FromCatalog(src, provider, newLicenseCache())
+func FromCatalogForTest(src catalog.Model, provider *models.Provider, policies []*models.ModelGovernancePolicy) (*models.Model, error) {
+	return FromCatalog(src, provider, newLicenseCache(), policies)
 }
 
 // FromCatalogWithLicenseForTest maps src using a pre-resolved license slug for external tests.
-func FromCatalogWithLicenseForTest(src catalog.Model, provider *models.Provider, licenseName string, licenseID ulid.ULID) (*models.Model, error) {
+func FromCatalogWithLicenseForTest(src catalog.Model, provider *models.Provider, licenseName string, licenseID ulid.ULID, policies []*models.ModelGovernancePolicy) (*models.Model, error) {
 	cache := newLicenseCache()
 	cache.remember(slugify.Slugify(licenseName), licenseID)
-	return FromCatalog(src, provider, cache)
+	return FromCatalog(src, provider, cache, policies)
 }
 
 // MergeFromCatalogForTest forwards to MergeFromCatalog with a fresh license cache for external tests.
-func MergeFromCatalogForTest(dst *models.Model, src hc.Model, provider *models.Provider) {
-	MergeFromCatalog(dst, src, provider, newLicenseCache())
+func MergeFromCatalogForTest(dst *models.Model, src catalog.Model, provider *models.Provider, policies []*models.ModelGovernancePolicy) {
+	MergeFromCatalog(dst, src, provider, newLicenseCache(), policies)
 }
 
 // ShouldQueueProviderSyncForTest forwards to shouldQueueProviderSync for external tests.
@@ -45,11 +44,6 @@ func PolicyAppliesToProviderForTest(policy *models.ModelGovernancePolicy, provid
 // StorePolicyToGovernanceForTest forwards to storePolicyToGovernance for external tests.
 func StorePolicyToGovernanceForTest(policy *models.ModelGovernancePolicy) governance.Policy {
 	return storePolicyToGovernance(policy)
-}
-
-// PolicyIDsFromCatalogForTest forwards to policyIDsFromCatalog for external tests.
-func PolicyIDsFromCatalogForTest(cat hc.Model) map[ulid.ULID]struct{} {
-	return policyIDsFromCatalog(cat)
 }
 
 // RunSyncControllerForTest runs the catalog sync controller worker for external tests.

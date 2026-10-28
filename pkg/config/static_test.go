@@ -9,7 +9,6 @@ import (
 )
 
 func TestStaticConfigValidate(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	// Override the global validConfig with a local testing config.
 	validConfig := conftest.Config()
 

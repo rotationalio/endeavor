@@ -8,12 +8,13 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/modality"
-	"go.rtnl.ai/horizon/params"
 	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/horizon/schema"
 	"go.rtnl.ai/horizon/task"
@@ -304,12 +305,13 @@ func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
 // release snapshots. The experiment's associated Model must be loaded so the
 // provider model slug is copied onto the task.
 func (e *Experiment) Horizon() (*task.Task, error) {
+
 	// Always use the experiment ID to populate the horizon task ID.
 	// Task Releases will get their own own IDs to link back to the database.
 	task := &task.Task{
 		ID:           e.ID,
-		Input:        &schema.Input{},
-		Output:       &schema.Output{},
+		Input:        &schema.Input{Modality: e.InputModality},
+		Output:       &schema.Output{Modality: e.OutputModality},
 		Model:        task.Model{},
 		Prompts:      templates.Templates{},
 		Provider:     nil,
@@ -335,9 +337,9 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 			Schema:   e.InputSchema.Horizon(),
 		}
 
-		if e.ContextType.Valid {
-			task.Input.Context = mime.Type(e.ContextType.String)
-		}
+	}
+	if e.ContextType.Valid {
+		task.Input.Context = mime.Type(e.ContextType.String)
 	}
 
 	if e.OutputSchema != nil {
@@ -351,19 +353,26 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 		return nil, errors.ErrMissingModel
 	}
 	task.Model.Slug = e.Model.Slug
+	if e.Model.ProviderID.Valid {
+		task.Provider = &provider.Config{ID: e.Model.ProviderID.ULID}
+	}
 	if e.Parameters.Valid {
-		task.Model.Parameters = &params.Params{}
-		_ = e.Parameters.JSONB.UnmarshalTo(&task.Model.Parameters)
+		if err := e.Parameters.JSONB.UnmarshalTo(&task.Model.Parameters); err != nil {
+			return nil, fmt.Errorf("decode experiment model parameters: %w", err)
+		}
 	}
 
 	// NOTE: Prompts should never be nil otherwise horizon will not execute.
 	// NOTE: we expect that the prompts are serialized as horizon Prompt objects by default.
 	if e.Prompts.Valid {
-		_ = e.Prompts.JSONB.UnmarshalTo(&task.Prompts)
+		if err := e.Prompts.JSONB.UnmarshalTo(&task.Prompts); err != nil {
+			return nil, fmt.Errorf("decode experiment prompts: %w", err)
+		}
 	}
 
-	// Horizon resolves explicit capability selections by persisted ID.
-	// TODO: Add capabilities from the experiment to the horizon task.
+	if err := execution.Stamp(task, execution.Experiment); err != nil {
+		return nil, err
+	}
 	return task, nil
 }
 
@@ -853,6 +862,11 @@ func (e *ExperimentTool) Equal(other *ExperimentTool) bool {
 		return e == other
 	}
 	return e.Compare(other) == 0
+}
+
+// Returns true if the experiment can be exported to Horizon.
+func (e *Experiment) IsExportable() bool {
+	return e.Status == enum.ExperimentStatusReview || e.Status == enum.ExperimentStatusCompleted
 }
 
 //============================================================================

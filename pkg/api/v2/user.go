@@ -7,11 +7,11 @@ import (
 
 	"go.rtnl.ai/confire/validate"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -138,24 +138,24 @@ func (u *User) Validate(method string) (err error) {
 	// require the ID to be set for any operations that modify the user and we
 	// also do the validations here rather than calling the DTO.Validate method.
 	if u.DTO.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("id"))
+		err = validation.Error(err, validation.Missing("id"))
 	}
 	if !u.DTO.Created.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("created"))
+		err = validation.Error(err, validation.ReadOnly("created"))
 	}
 	if !u.DTO.Modified.IsZero() {
-		err = errors.ValidationError(err, errors.ReadOnlyField("modified"))
+		err = validation.Error(err, validation.ReadOnly("modified"))
 	}
 
 	if u.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if u.Email == "" {
-		err = errors.ValidationError(err, errors.MissingField("email"))
+		err = validation.Error(err, validation.Missing("email"))
 	}
 	if u.Avatar != "" {
 		if verr := validate.Validate(u.Avatar); verr != nil {
-			err = errors.ValidationError(err, errors.IncorrectField("avatar", verr.Error()))
+			err = validation.Error(err, validation.Incorrect("avatar", verr.Error()))
 		}
 	}
 	return err

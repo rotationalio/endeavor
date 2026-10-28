@@ -30,7 +30,6 @@ func TestStoreSQLite(t *testing.T) {
 
 // TestStorePostgres runs store tests against Postgres.
 func TestStorePostgres(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	runStoreSuite(t, dsn.Postgres, configureStorePostgres)
 }
 

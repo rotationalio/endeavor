@@ -18,7 +18,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/secure"
-	"go.rtnl.ai/horizon"
+
 	"go.rtnl.ai/radish"
 	"go.rtnl.ai/radish/backoff"
 	"go.rtnl.ai/x/rlog"
@@ -72,9 +72,12 @@ var testEnv = contest.Env{
 	"ENDEAVOR_SECURE_HSTS_SECONDS":                                   "63244800",
 	"ENDEAVOR_SECURE_HSTS_INCLUDE_SUBDOMAINS":                        "true",
 	"ENDEAVOR_SECURE_HSTS_PRELOAD":                                   "true",
-	"ENDEAVOR_HORIZON_RENDERER_CACHE_SIZE":                           "4",
-	"ENDEAVOR_MCP_REFRESH_CONTROLLER_INTERVAL":                       "1m",
-	"ENDEAVOR_MCP_INTEGRATION_REFRESH_INTERVAL":                      "1s",
+	"ENDEAVOR_MCP_CLIENT_REFRESH_CONTROLLER_INTERVAL":                "1m",
+	"ENDEAVOR_MCP_CLIENT_INTEGRATION_REFRESH_INTERVAL":               "1s",
+	"ENDEAVOR_MCP_SERVER_ENABLED":                                    "true",
+	"ENDEAVOR_MCP_SERVER_ALLOW_WRITES":                               "true",
+	"ENDEAVOR_MCP_SERVER_INCLUDE":                                    "create_agent",
+	"ENDEAVOR_MCP_SERVER_EXCLUDE":                                    "create_agent",
 	"ENDEAVOR_CATALOG_SYNC_CONTROLLER_INTERVAL":                      "10m",
 	"ENDEAVOR_CATALOG_PROVIDER_SYNC_INTERVAL":                        "30m",
 	"ENDEAVOR_COMPASS_BASE":                                          "http://compass.example.com/",
@@ -171,10 +174,7 @@ var validConfig = config.Config{
 			Preload:           true,
 		},
 	},
-	Horizon: horizon.Config{
-		RendererCacheSize: 4,
-		MaxToolTurns:      8,
-	},
+
 	Compass: config.CompassConfig{
 		Base:    "http://compass.example.com/",
 		Timeout: 150 * time.Second,
@@ -187,8 +187,16 @@ var validConfig = config.Config{
 		MaxRetries: 3,
 	},
 	MCP: config.MCPConfig{
-		RefreshControllerInterval:  1 * time.Minute,
-		IntegrationRefreshInterval: 1 * time.Second,
+		Client: config.MCPClientConfig{
+			RefreshControllerInterval:  1 * time.Minute,
+			IntegrationRefreshInterval: 1 * time.Second,
+		},
+		Server: config.MCPServerConfig{
+			Enabled:     true,
+			AllowWrites: true,
+			Include:     []string{"create_agent"},
+			Exclude:     []string{"create_agent"},
+		},
 	},
 	Catalog: config.CatalogConfig{
 		SyncControllerInterval: 10 * time.Minute,
@@ -291,7 +299,6 @@ func isolateConfigEnv(t *testing.T) {
 
 func TestConfig(t *testing.T) {
 	t.Run("Valid", func(t *testing.T) {
-		t.Skip("HORIZON REFACTOR")
 		isolateConfigEnv(t)
 		t.Cleanup(testEnv.Set())
 
@@ -327,7 +334,6 @@ func TestConfig(t *testing.T) {
 }
 
 func TestDefaultConfig(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	// Remove any environment variables that may be set
 	t.Cleanup(testEnv.Clear())
 
@@ -417,7 +423,6 @@ func TestDaikonConfigValidate(t *testing.T) {
 }
 
 func TestIsZero(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Run("Unprocessed", func(t *testing.T) {
 		conf := conftest.Unmarked()
 		require.True(t, conf.IsZero(), "unprocessed config should be zero valued")
@@ -445,7 +450,6 @@ func TestIsZero(t *testing.T) {
 }
 
 func TestMark(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	// Ensure that only valid configs are markable without error and any errors return
 	// a config that is zero-valued.
 	t.Run("Valid", func(t *testing.T) {
@@ -507,7 +511,6 @@ func TestMark(t *testing.T) {
 // The test first sets a valid config, confirms retrieval via Get, then tries to set an invalid config
 // (which should be rejected), and confirms that the stored config remains the last valid one.
 func TestSetDoesNotPoisonGet(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	t.Cleanup(config.Reset)
 
 	good := conftest.Config()
@@ -528,7 +531,6 @@ func TestSetDoesNotPoisonGet(t *testing.T) {
 }
 
 func TestValidate(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	// Override the global validConfig with a local testing config.
 	validConfig := conftest.Config()
 

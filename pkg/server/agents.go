@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
-	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
@@ -78,31 +77,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return api.Error(http.StatusInternalServerError, err, "could not process agent data")
 	}
 
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if agent.BAO != nil {
-			// If this agent includes a BAO, create the agent first then update it with
-			// the BAO.
-			// FIXME: We should be able to create the agent and BAO in one step, but
-			// currently we get a foreign key constraint error.
-
-			bao := *agent.BAO
-			agent.BAO = nil
-
-			if _, err = tx.CreateAgent(agent); err != nil {
-				return err
-			}
-
-			agent.BAO = &bao
-			if err = tx.UpdateAgent(agent); err != nil {
-				return err
-			}
-		} else {
-			if _, err = tx.CreateAgent(agent); err != nil {
-				return err
-			}
-		}
-		return nil
-	}); err != nil {
+	if err = s.store.CreateAgent(ctx, agent); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 

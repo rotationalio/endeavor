@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/validation"
 )
 
 // Environment API types and conversions for storev2 environments.
@@ -74,19 +74,19 @@ func (p *EnvironmentPatch) Validate() (err error) {
 	}
 	if p.Provider == nil && p.Name == nil && p.Slug == nil && p.Description == nil &&
 		p.Version == nil && p.Region == nil && p.IsDefault == nil {
-		return errors.ValidationError(err, errors.MissingField("environment"))
+		return validation.Error(err, validation.Missing("environment"))
 	}
 	if p.Name != nil && strings.TrimSpace(*p.Name) == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if p.Slug != nil && strings.TrimSpace(*p.Slug) == "" {
-		err = errors.ValidationError(err, errors.MissingField("slug"))
+		err = validation.Error(err, validation.Missing("slug"))
 	}
 	if p.Provider != nil && p.Provider.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("provider.id"))
+		err = validation.Error(err, validation.Missing("provider.id"))
 	}
 	if p.IsDefault != nil && !*p.IsDefault {
-		err = errors.ValidationError(err, errors.IncorrectField("is_default", "must be true when specified"))
+		err = validation.Error(err, validation.Incorrect("is_default", "must be true when specified"))
 	}
 	return err
 }
@@ -190,14 +190,14 @@ func (e *Environment) Validate(method string) (err error) {
 	err = e.DTO.Validate(method)
 
 	if e.Name == "" {
-		err = errors.ValidationError(err, errors.MissingField("name"))
+		err = validation.Error(err, validation.Missing("name"))
 	}
 	if e.Slug == "" {
-		err = errors.ValidationError(err, errors.MissingField("slug"))
+		err = validation.Error(err, validation.Missing("slug"))
 	}
 
 	if e.Provider != nil && e.Provider.ID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("provider.id"))
+		err = validation.Error(err, validation.Missing("provider.id"))
 	}
 
 	return err

@@ -15,7 +15,6 @@ import (
 )
 
 func TestRoutes(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	conftest.InstallConfig(t, "")
 
 	// Discard logging

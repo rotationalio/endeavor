@@ -70,7 +70,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/images"
 	"go.rtnl.ai/gimlet/auth/authtest"
 	"go.rtnl.ai/gimlet/secure"
-	horizon "go.rtnl.ai/horizon/config"
+
 	"go.rtnl.ai/radish/backoff"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
@@ -118,9 +118,7 @@ func Unmarked() config.Config {
 				DefaultSrc: []string{"http:"},
 			},
 		},
-		Horizon: horizon.Config{
-			RendererCacheSize: 4,
-		},
+
 		Compass: config.CompassConfig{
 			Base:    "http://localhost:8080",
 			Timeout: 10 * time.Second,
@@ -134,8 +132,10 @@ func Unmarked() config.Config {
 		},
 		Daikon: config.MockDaikonConfig(),
 		MCP: config.MCPConfig{
-			RefreshControllerInterval:  time.Minute,
-			IntegrationRefreshInterval: time.Second,
+			Client: config.MCPClientConfig{
+				RefreshControllerInterval:  time.Minute,
+				IntegrationRefreshInterval: time.Second,
+			},
 		},
 		Catalog: config.CatalogConfig{
 			SyncControllerInterval: 5 * time.Minute,

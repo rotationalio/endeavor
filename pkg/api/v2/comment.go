@@ -9,11 +9,11 @@ import (
 	"github.com/gomarkdown/markdown"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 type Comment struct {
@@ -127,27 +127,27 @@ func (c *Comment) Validate(method string) (err error) {
 	err = c.DTO.Validate(method)
 
 	if c.ObjectURL != "" {
-		err = errors.ValidationError(err, errors.ReadOnlyField("object_url"))
+		err = validation.Error(err, validation.ReadOnly("object_url"))
 	}
 
 	if c.RenderedContent != "" {
-		err = errors.ValidationError(err, errors.ReadOnlyField("rendered_content"))
+		err = validation.Error(err, validation.ReadOnly("rendered_content"))
 	}
 
 	if c.Content == "" {
-		err = errors.ValidationError(err, errors.MissingField("content"))
+		err = validation.Error(err, validation.Missing("content"))
 	}
 
 	if !c.ReplyTo.IsZero() && method != http.MethodPost {
-		err = errors.ValidationError(err, errors.ReadOnlyField("reply_to"))
+		err = validation.Error(err, validation.ReadOnly("reply_to"))
 	}
 
 	if c.User != nil {
-		err = errors.ValidationError(err, errors.ReadOnlyField("user"))
+		err = validation.Error(err, validation.ReadOnly("user"))
 	}
 
 	if len(c.Replies) > 0 {
-		err = errors.ValidationError(err, errors.ReadOnlyField("replies"))
+		err = validation.Error(err, validation.ReadOnly("replies"))
 	}
 
 	return err

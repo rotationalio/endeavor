@@ -6,7 +6,33 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/horizon/provider"
 )
+
+// Verifies Horizon provider statuses retain Endeavor's UI colors, icons, and labels.
+func TestProviderStatusPresentation(t *testing.T) {
+	tests := []struct {
+		status provider.Status
+		want   providerStatusDisplay
+	}{
+		{status: provider.StatusUnknown, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-secondary", Icon: "far fa-fw fa-question-circle", Label: "Unknown Status"}},
+		{status: provider.StatusPending, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-info", Icon: "fas fa-fw fa-hourglass-start", Label: "Pending"}},
+		{status: provider.StatusDisabled, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-secondary", Icon: "fas fa-fw fa-ban", Label: "Disabled"}},
+		{status: provider.StatusDisconnected, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-secondary", Icon: "fas fa-fw fa-plug", Label: "Disconnected"}},
+		{status: provider.StatusInitializing, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-warning", Icon: "fas fa-fw fa-spinner", Label: "Initializing"}},
+		{status: provider.StatusConnected, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-success", Icon: "far fa-fw fa-check-circle", Label: "Connected"}},
+		{status: provider.StatusError, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-danger", Icon: "far fa-fw fa-circle-xmark", Label: "Error Connecting"}},
+		{status: provider.StatusAuthRequired, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-warning", Icon: "fas fa-fw fa-key", Label: "Sign-In Required"}},
+		{status: provider.StatusRegRequired, want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-warning", Icon: "far fa-fw fa-id-card", Label: "Application Registration Required"}},
+		{status: provider.Status(255), want: providerStatusDisplay{BadgeColor: "badge rounded-pill badge-subtle-secondary", Icon: "far fa-fw fa-question-circle", Label: "Unknown Status"}},
+	}
+
+	for _, test := range tests {
+		t.Run(fmt.Sprintf("status-%d", test.status), func(t *testing.T) {
+			require.Equal(t, test.want, providerStatusView(test.status))
+		})
+	}
+}
 
 func TestGetIntials(t *testing.T) {
 	tests := []struct {

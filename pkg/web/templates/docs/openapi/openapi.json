@@ -18,6 +18,10 @@
       "description": "Login, password reset, and account authentication proxies"
     },
     {
+      "name": "MCP",
+      "description": "Endeavor's authenticated inbound Model Context Protocol transport and runtime configuration"
+    },
+    {
       "name": "OAuth",
       "description": "Durable OAuth authorization flows for supported resource owners (currently integrations)"
     },
@@ -103,13 +107,19 @@
     },
     {
       "name": "Task Execution",
-      "description": "Authenticated deployed-release execution under `/api`. The environment and version\nsegments are independently optional: omit environment to use the configured default\nenvironment, and omit version to execute the latest deployed release. Agent and task\nidentifiers must use the same form in a request—both URL-safe slugs or both ULIDs;\nmixed slug/ULID paths are not supported.\n"
+      "description": "Authenticated task-route inspection and deployed-release execution under `/api`.\n`GET /api` lists routes registered on the current server instance. The environment\nand version segments are independently optional for execution: omit environment\nto use the configured default environment, and omit version to execute the latest\ndeployed release. Agent and task identifiers must use the same form in a request—\nboth URL-safe slugs or both ULIDs; mixed slug/ULID paths are not supported.\n"
     }
   ],
   "x-tagGroups": [
     {
       "name": "System",
-      "tags": ["Authentication", "OAuth", "Status", "Docs"]
+      "tags": [
+        "Authentication",
+        "MCP",
+        "OAuth",
+        "Status",
+        "Docs"
+      ]
     },
     {
       "name": "Agent Workflow",
@@ -125,19 +135,35 @@
     },
     {
       "name": "Deployment and Execution",
-      "tags": ["Releases", "Environments", "Task Execution"]
+      "tags": [
+        "Releases",
+        "Environments",
+        "Task Execution"
+      ]
     },
     {
       "name": "Runtime and Inference",
-      "tags": ["Providers", "Models", "Governance", "Licenses", "Schemas"]
+      "tags": [
+        "Providers",
+        "Models",
+        "Governance",
+        "Licenses",
+        "Schemas"
+      ]
     },
     {
       "name": "Integrations and Content",
-      "tags": ["Integrations", "Media"]
+      "tags": [
+        "Integrations",
+        "Media"
+      ]
     },
     {
       "name": "Platform",
-      "tags": ["Users", "Radish"]
+      "tags": [
+        "Users",
+        "Radish"
+      ]
     }
   ],
   "security": [
@@ -146,6 +172,51 @@
     }
   ],
   "paths": {
+    "/api": {
+      "get": {
+        "tags": [
+          "Task Execution"
+        ],
+        "summary": "List routes registered on this server instance",
+        "description": "Returns the in-memory Horizon task routes currently registered by this server\ninstance. In a multi-instance deployment, route lists may differ between instances.\nRoute paths are relative to `/api` and omit leading and trailing slashes.\n",
+        "operationId": "listHorizonRoutes",
+        "responses": {
+          "200": {
+            "description": "Current release and Compass task routes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "routes"
+                  ],
+                  "properties": {
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RegisteredHorizonRoute"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "routes": [
+                    {
+                      "path": "weather/city-summary/1.0.3",
+                      "kind": "release",
+                      "release_id": "01M5HH1TEKT19RKKQNXQ126XX0"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
     "/api/{agent}/{task}": {
       "description": "Executes the latest deployed release in the configured default environment.\nThe environment and version segments are omitted. Use either slugs for both\n`agent` and `task`, or ULIDs for both; do not mix identifier forms.\n",
       "parameters": [
@@ -157,7 +228,9 @@
         }
       ],
       "get": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute the latest release in the default environment",
         "description": "Reads the JSON execution context from the optional `context` query parameter.",
         "operationId": "executeV2ReleaseDefaultEnvironmentLatest",
@@ -185,7 +258,9 @@
         }
       },
       "post": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute the latest release in the default environment",
         "description": "Reads the JSON execution context from the request body.",
         "operationId": "executeV2ReleaseDefaultEnvironmentLatestPost",
@@ -235,7 +310,9 @@
         }
       ],
       "get": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute a versioned release in the default environment",
         "description": "Reads the JSON execution context from the optional `context` query parameter.",
         "operationId": "executeV2ReleaseDefaultEnvironmentVersion",
@@ -263,7 +340,9 @@
         }
       },
       "post": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute a versioned release in the default environment",
         "description": "Reads the JSON execution context from the request body.",
         "operationId": "executeV2ReleaseDefaultEnvironmentVersionPost",
@@ -313,7 +392,9 @@
         }
       ],
       "get": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute the latest release in an environment",
         "description": "Reads the JSON execution context from the optional `context` query parameter.",
         "operationId": "executeV2ReleaseEnvironmentLatest",
@@ -341,7 +422,9 @@
         }
       },
       "post": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute the latest release in an environment",
         "description": "Reads the JSON execution context from the request body.",
         "operationId": "executeV2ReleaseEnvironmentLatestPost",
@@ -394,7 +477,9 @@
         }
       ],
       "get": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute a versioned release in an environment",
         "description": "Reads the JSON execution context from the optional `context` query parameter.",
         "operationId": "executeV2ReleaseEnvironmentVersion",
@@ -422,7 +507,9 @@
         }
       },
       "post": {
-        "tags": ["Task Execution"],
+        "tags": [
+          "Task Execution"
+        ],
         "summary": "Execute a versioned release in an environment",
         "description": "Reads the JSON execution context from the request body.",
         "operationId": "executeV2ReleaseEnvironmentVersionPost",
@@ -460,7 +547,9 @@
     },
     "/v2/status": {
       "get": {
-        "tags": ["Status"],
+        "tags": [
+          "Status"
+        ],
         "summary": "Service status",
         "description": "Returns process health, build version, and uptime. Does not require authentication.\nAuthenticated requests are also accepted.\n",
         "operationId": "getV2Status",
@@ -484,9 +573,90 @@
         }
       }
     },
+    "/mcp": {
+      "post": {
+        "tags": [
+          "MCP"
+        ],
+        "summary": "Send an MCP Streamable HTTP request",
+        "description": "Sends an MCP JSON-RPC request to Endeavor's inbound MCP server. Supply the\nnormal Endeavor bearer access token. The route returns 404 when inbound MCP\nis disabled. MCP clients must send `Authorization: Bearer <access-token>`;\nOAuth negotiation is not provided by this endpoint.\n",
+        "operationId": "mcpTransport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "jsonrpc",
+                  "method"
+                ],
+                "properties": {
+                  "jsonrpc": {
+                    "type": "string",
+                    "const": "2.0"
+                  },
+                  "id": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "method": {
+                    "type": "string",
+                    "description": "MCP JSON-RPC method"
+                  },
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MCP JSON-RPC response or streamable response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Inbound MCP server is disabled"
+          },
+          "405": {
+            "description": "HTTP method is not supported by the MCP transport"
+          }
+        }
+      }
+    },
     "/v2/agents": {
       "get": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "List agents",
         "description": "Returns a paginated list of agents ordered by `-created` when `order_by` is omitted.",
         "operationId": "listV2Agents",
@@ -524,7 +694,9 @@
         }
       },
       "post": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "Create agent",
         "description": "Creates an agent. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.\nDo not send `id`, `created`, `modified`, or `usage_id` on create.\n",
         "operationId": "createV2Agent",
@@ -578,7 +750,9 @@
         }
       ],
       "get": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "Retrieve agent",
         "description": "Returns a single agent by ULID.",
         "operationId": "retrieveV2Agent",
@@ -608,7 +782,9 @@
         }
       },
       "put": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "Update agent",
         "description": "Replaces mutable agent fields. Body `id` must match the path ULID.\nDo not send `created`, `modified`, or `usage_id`.\n",
         "operationId": "updateV2Agent",
@@ -654,7 +830,9 @@
         }
       },
       "delete": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "Delete agent",
         "description": "Deletes an agent by ULID. Returns `409` when other records depend on this agent.",
         "operationId": "deleteV2Agent",
@@ -682,7 +860,9 @@
     },
     "/v2/environments": {
       "get": {
-        "tags": ["Environments"],
+        "tags": [
+          "Environments"
+        ],
         "summary": "List environments",
         "description": "Returns a paginated list of environments ordered by `-created` when `order_by` is omitted.",
         "operationId": "listV2Environments",
@@ -723,7 +903,9 @@
         }
       },
       "post": {
-        "tags": ["Environments"],
+        "tags": [
+          "Environments"
+        ],
         "summary": "Create environment",
         "description": "Creates an environment. Server assigns `id`, `slug` (from name when omitted), `created`, and `modified`.\nDo not send `id`, `created`, `modified`, or `usage_id` on create.\n",
         "operationId": "createV2Environment",
@@ -777,7 +959,9 @@
         }
       ],
       "get": {
-        "tags": ["Environments"],
+        "tags": [
+          "Environments"
+        ],
         "summary": "Retrieve environment",
         "description": "Returns a single environment by ULID.",
         "operationId": "retrieveV2Environment",
@@ -807,7 +991,9 @@
         }
       },
       "put": {
-        "tags": ["Environments"],
+        "tags": [
+          "Environments"
+        ],
         "summary": "Update environment",
         "description": "Replaces mutable environment fields.\n",
         "operationId": "updateV2Environment",
@@ -853,7 +1039,9 @@
         }
       },
       "patch": {
-        "tags": ["Environments"],
+        "tags": [
+          "Environments"
+        ],
         "summary": "Partially update environment",
         "description": "Merges the supplied environment fields; omitted fields are unchanged.\nSet `is_default` to `true` to promote this environment and clear the\nprevious default. An empty patch is rejected.\n",
         "operationId": "patchV2Environment",
@@ -903,7 +1091,9 @@
         }
       },
       "delete": {
-        "tags": ["Environments"],
+        "tags": [
+          "Environments"
+        ],
         "summary": "Delete environment",
         "description": "Deletes an environment by ULID. Returns `409` when other records depend on this environment.",
         "operationId": "deleteV2Environment",
@@ -931,7 +1121,9 @@
     },
     "/v2/generations": {
       "get": {
-        "tags": ["Generations"],
+        "tags": [
+          "Generations"
+        ],
         "summary": "List generations",
         "description": "Returns a paginated list of generations ordered by `-created` when `order_by` is omitted.\nOptionally filter by exactly one parent: `experiment_id` or `release_id`.\n",
         "operationId": "listV2Generations",
@@ -982,7 +1174,9 @@
         }
       ],
       "get": {
-        "tags": ["Generations"],
+        "tags": [
+          "Generations"
+        ],
         "summary": "Retrieve generation",
         "description": "Returns a single generation by ULID.",
         "operationId": "retrieveV2Generation",
@@ -1012,7 +1206,9 @@
         }
       },
       "delete": {
-        "tags": ["Generations"],
+        "tags": [
+          "Generations"
+        ],
         "summary": "Delete generation",
         "description": "Deletes a generation by ULID.",
         "operationId": "deleteV2Generation",
@@ -1045,7 +1241,9 @@
             "bearerAuth": []
           }
         ],
-        "tags": ["OAuth"],
+        "tags": [
+          "OAuth"
+        ],
         "summary": "Begin an OAuth authorization flow",
         "description": "Starts a durable OAuth authorization-code flow for a supported owner.\nIntegration owners are currently supported. The server resolves the\npersisted canonical protected resource; callers do not supply a\nresource, redirect URI, scopes, or credentials.\n",
         "operationId": "beginV2OAuth",
@@ -1104,7 +1302,9 @@
             "bearerAuth": []
           }
         ],
-        "tags": ["OAuth"],
+        "tags": [
+          "OAuth"
+        ],
         "summary": "Cancel an OAuth authorization flow",
         "description": "Cancels one durable OAuth flow owned by a supported resource owner. Integration owners are currently supported.",
         "operationId": "cancelV2OAuth",
@@ -1126,7 +1326,10 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["cancelled", "flowId"],
+                  "required": [
+                    "cancelled",
+                    "flowId"
+                  ],
                   "properties": {
                     "cancelled": {
                       "type": "boolean",
@@ -1175,7 +1378,9 @@
             "bearerAuth": []
           }
         ],
-        "tags": ["OAuth"],
+        "tags": [
+          "OAuth"
+        ],
         "summary": "Get OAuth authorization status",
         "description": "Returns the public state of one durable OAuth flow owned by a supported resource owner. Integration owners are currently supported.",
         "operationId": "statusV2OAuth",
@@ -1231,7 +1436,9 @@
     "/v2/oauth/callback": {
       "get": {
         "security": [],
-        "tags": ["OAuth"],
+        "tags": [
+          "OAuth"
+        ],
         "summary": "Complete an OAuth authorization flow",
         "description": "Browser callback for a durable authorization-code flow. Integration owners are currently supported.",
         "operationId": "callbackV2OAuth",
@@ -1290,7 +1497,9 @@
     },
     "/v2/integrations": {
       "get": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "List integrations",
         "description": "Returns a paginated list of MCP integrations ordered by `-created` when `order_by` is omitted.",
         "operationId": "listV2Integrations",
@@ -1334,7 +1543,9 @@
         }
       },
       "post": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Create integration",
         "description": "Creates an MCP integration. The initial refresh is queued when no manual\nOAuth client is supplied or manual configuration succeeds. If manual\nconfiguration fails, the integration is still created with status\n`reg_required` so registration can be recovered from the tools page.\n",
         "operationId": "createV2Integration",
@@ -1382,7 +1593,9 @@
     },
     "/v2/integrations/options": {
       "get": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "List integration options",
         "description": "Returns integrations for the integration selection partial or JSON client.",
         "operationId": "listV2IntegrationOptions",
@@ -1436,7 +1649,9 @@
     },
     "/v2/integrations/card": {
       "get": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Render an integration capability card",
         "description": "Returns one integration and its tools for the tools-page capability\nselector. When `experiment_id` is supplied, the HTML response marks\nthe integration's currently selected tools.\n",
         "operationId": "retrieveV2IntegrationCard",
@@ -1498,7 +1713,9 @@
         }
       ],
       "get": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Retrieve integration",
         "description": "Returns an integration and its MCP prompts, resources, and tools.\nThe tools page uses a separate HTMX-only status route for polling and\nuses `modal` to request edit, registration, or delete fragments.\n",
         "operationId": "retrieveV2Integration",
@@ -1509,7 +1726,11 @@
             "description": "Tools-page modal fragment to render.",
             "schema": {
               "type": "string",
-              "enum": ["edit", "oauth", "delete"]
+              "enum": [
+                "edit",
+                "oauth",
+                "delete"
+              ]
             }
           },
           {
@@ -1518,7 +1739,9 @@
             "description": "Marks the tools detail page as returning from OAuth authorization.",
             "schema": {
               "type": "string",
-              "enum": ["complete"]
+              "enum": [
+                "complete"
+              ]
             }
           }
         ],
@@ -1554,7 +1777,9 @@
         }
       },
       "put": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Update integration",
         "description": "Merges supplied integration details and optional OAuth credentials while\npreserving omitted fields. Endpoint changes invalidate the prior OAuth\ngrant and queue a refresh.\n",
         "operationId": "updateV2Integration",
@@ -1603,7 +1828,9 @@
         }
       },
       "patch": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Patch integration",
         "description": "Merges supplied integration details and optional OAuth credentials while\npreserving omitted fields. Endpoint changes invalidate the prior OAuth\ngrant and queue a refresh.\n",
         "operationId": "patchV2Integration",
@@ -1652,7 +1879,9 @@
         }
       },
       "delete": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Delete integration",
         "description": "Deletes an integration by ULID.",
         "operationId": "deleteV2Integration",
@@ -1682,7 +1911,9 @@
         }
       ],
       "get": {
-        "tags": ["Integrations"],
+        "tags": [
+          "Integrations"
+        ],
         "summary": "Refresh integration",
         "description": "Queues an asynchronous MCP integration refresh.",
         "operationId": "refreshV2Integration",
@@ -1707,7 +1938,9 @@
     },
     "/v2/media": {
       "get": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "List media",
         "description": "Returns a paginated list of media ordered by `-created` when `order_by` is omitted.",
         "operationId": "listV2Media",
@@ -1751,7 +1984,9 @@
         }
       },
       "post": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "Create media",
         "description": "Creates a media object for a user.\n",
         "operationId": "createV2Media",
@@ -1801,7 +2036,9 @@
         }
       ],
       "get": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "Retrieve media",
         "description": "Returns a single media by ULID.",
         "operationId": "retrieveV2Media",
@@ -1831,7 +2068,9 @@
         }
       },
       "patch": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "Update media",
         "description": "Replaces mutable media fields.\n",
         "operationId": "patchV2Media",
@@ -1877,7 +2116,9 @@
         }
       },
       "delete": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "Delete media",
         "description": "Deletes a media by ULID. Returns `409` when other records depend on this media.",
         "operationId": "deleteV2Media",
@@ -1905,7 +2146,9 @@
     },
     "/v2/providers": {
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "List providers",
         "description": "Returns a paginated list of providers ordered by `-created` when `order_by` is omitted.",
         "operationId": "listV2Providers",
@@ -1943,7 +2186,9 @@
         }
       },
       "post": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Create provider",
         "description": "Creates a provider and initial credential in one transaction.\nServer assigns `id`, `slug` (from name when omitted), `created`, and `modified`.\nDo not send `id`, `created`, `modified`, or `usage_id` on create.\n",
         "operationId": "createV2Provider",
@@ -2003,7 +2248,9 @@
     },
     "/v2/providers/default": {
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Retrieve default provider",
         "description": "Returns the global default provider. Returns `404` when no default is configured.",
         "operationId": "retrieveV2DefaultProvider",
@@ -2032,7 +2279,9 @@
     },
     "/v2/providers/test-connectivity": {
       "post": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Test provider connectivity from create form",
         "description": "Runs catalog and inference connectivity checks using a provider create form without persisting the provider or credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nDoes not update stored status values.\n",
         "operationId": "testV2ProviderFormConnectivity",
@@ -2111,7 +2360,9 @@
         }
       ],
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Retrieve provider",
         "description": "Returns a single provider by ULID.",
         "operationId": "retrieveV2Provider",
@@ -2141,7 +2392,9 @@
         }
       },
       "put": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Update provider",
         "description": "Replaces mutable provider fields. Body `id` must match the path ULID.\nDo not send `created`, `modified`, or `usage_id`.\n",
         "operationId": "updateV2Provider",
@@ -2187,7 +2440,9 @@
         }
       },
       "patch": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Partially update provider",
         "description": "Merges mutable provider fields. Omitted fields are unchanged.\nWhen `is_default` is `true`, the store clears any prior default and promotes this provider.\n",
         "operationId": "patchV2Provider",
@@ -2233,7 +2488,9 @@
         }
       },
       "delete": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Delete provider",
         "description": "Deletes a provider by ULID. Returns `409` when other records depend on this provider.\n",
         "operationId": "deleteV2Provider",
@@ -2266,7 +2523,9 @@
         }
       ],
       "post": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Refresh provider catalog",
         "description": "Synchronously fetches the provider catalog and upserts models in the local registry.\nReturns `200` with provider status details for both success and provider-level failures.\n",
         "operationId": "refreshV2ProviderCatalog",
@@ -2303,7 +2562,9 @@
         }
       ],
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Test provider connectivity",
         "description": "Runs catalog and inference connectivity checks against the provider using its default credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider and default credential stored status values when the check result differs from the current value.\n",
         "operationId": "testV2ProviderConnectivity",
@@ -2366,7 +2627,9 @@
         }
       ],
       "patch": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Update provider status",
         "description": "Sets the provider connection status directly without running a connectivity check.\nUse status name strings from the ProviderStatus enum.\n",
         "operationId": "updateV2ProviderStatus",
@@ -2396,7 +2659,9 @@
         }
       ],
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "List provider credentials",
         "description": "Returns provider credentials metadata for the provider.\nSecret contents are never returned.\n",
         "operationId": "listV2ProviderCredentials",
@@ -2437,7 +2702,9 @@
         }
       },
       "post": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Create provider credential",
         "description": "Stores encrypted provider credentials and creates a provider credential record.\nReturns credential metadata only; secret values are never returned.\nIf `is_default` is true, this credential becomes the provider's single default and\nany existing defaults are unset.\n",
         "operationId": "createV2ProviderCredential",
@@ -2490,7 +2757,9 @@
         }
       ],
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Retrieve default provider credential",
         "description": "Returns the default credential for a provider. Returns `404` when no default credential is configured.",
         "operationId": "retrieveV2DefaultProviderCredential",
@@ -2530,7 +2799,9 @@
         }
       ],
       "put": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Update provider credential",
         "description": "Updates provider credential metadata. `name` and `is_default` are mutable.",
         "operationId": "updateV2ProviderCredential",
@@ -2576,7 +2847,9 @@
         }
       },
       "patch": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Partially update provider credential",
         "description": "Merges mutable provider credential metadata. Omitted fields are unchanged.\nWhen `is_default` is `true`, the store clears any prior default credential for the provider and promotes this credential.\n",
         "operationId": "patchV2ProviderCredential",
@@ -2622,7 +2895,9 @@
         }
       },
       "delete": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Delete provider credential",
         "description": "Deletes a provider credential by provider ID and credential secret ID.",
         "operationId": "deleteV2ProviderCredential",
@@ -2655,7 +2930,9 @@
         }
       ],
       "get": {
-        "tags": ["Providers"],
+        "tags": [
+          "Providers"
+        ],
         "summary": "Test provider credential connectivity",
         "description": "Runs catalog and inference connectivity checks against the provider using the specified credential.\nReturns `200` with `success: false` when connectivity fails; HTTP error codes indicate request or infrastructure failures only.\nUpdates the provider and credential stored status values when the check result differs from the current value.\n",
         "operationId": "testV2ProviderCredentialConnectivity",
@@ -2709,7 +2986,10 @@
         }
       ],
       "get": {
-        "tags": ["Providers", "Models"],
+        "tags": [
+          "Providers",
+          "Models"
+        ],
         "summary": "List models for provider",
         "description": "Returns models whose `provider_id` matches the path provider.\nReturns `404` when the provider does not exist.\nSupports the same pagination query parameters as `GET /v2/models`.\n",
         "operationId": "listV2ProviderModels",
@@ -2757,7 +3037,10 @@
         }
       ],
       "get": {
-        "tags": ["Providers", "Governance"],
+        "tags": [
+          "Providers",
+          "Governance"
+        ],
         "summary": "List governance policies for provider",
         "description": "Returns governance policies whose `provider_id` matches the path provider.\nDoes not include global policies (those with a null `provider_id`).\nReturns `404` when the provider does not exist.\n",
         "operationId": "listV2ProviderModelGovernancePolicies",
@@ -2800,7 +3083,9 @@
     },
     "/v2/models": {
       "get": {
-        "tags": ["Models"],
+        "tags": [
+          "Models"
+        ],
         "summary": "List models",
         "description": "Returns a paginated list of all models.",
         "operationId": "listV2Models",
@@ -2845,7 +3130,9 @@
         }
       ],
       "get": {
-        "tags": ["Models"],
+        "tags": [
+          "Models"
+        ],
         "summary": "Retrieve model",
         "description": "Returns a single model by ULID.",
         "operationId": "retrieveV2Model",
@@ -2877,7 +3164,9 @@
     },
     "/v2/models/governance": {
       "get": {
-        "tags": ["Governance"],
+        "tags": [
+          "Governance"
+        ],
         "summary": "List model governance policies",
         "description": "Returns a paginated list of model governance policies ordered by `-created` when `order_by` is omitted.\nOptionally filter by `provider_id`, `only_global`, and `active`.\n",
         "operationId": "listV2ModelGovernancePolicies",
@@ -2940,7 +3229,9 @@
         }
       },
       "post": {
-        "tags": ["Governance"],
+        "tags": [
+          "Governance"
+        ],
         "summary": "Create model governance policy",
         "description": "Creates a model governance policy.\nOmit `provider_id` for a global policy. Defaults `active` to `true` when omitted.\n",
         "operationId": "createV2ModelGovernancePolicy",
@@ -2990,7 +3281,9 @@
         }
       ],
       "get": {
-        "tags": ["Governance"],
+        "tags": [
+          "Governance"
+        ],
         "summary": "Retrieve model governance policy",
         "description": "Returns a single model governance policy by ULID.",
         "operationId": "retrieveV2ModelGovernancePolicy",
@@ -3020,7 +3313,9 @@
         }
       },
       "patch": {
-        "tags": ["Governance"],
+        "tags": [
+          "Governance"
+        ],
         "summary": "Partially update model governance policy",
         "description": "Updates only the fields present in the request body.\nEach provided field is validated independently; omitted fields are left unchanged.\n",
         "operationId": "patchV2ModelGovernancePolicy",
@@ -3063,7 +3358,9 @@
         }
       },
       "delete": {
-        "tags": ["Governance"],
+        "tags": [
+          "Governance"
+        ],
         "summary": "Delete model governance policy",
         "description": "Deletes a model governance policy by ULID.",
         "operationId": "deleteV2ModelGovernancePolicy",
@@ -3088,7 +3385,9 @@
     },
     "/v2/licenses": {
       "get": {
-        "tags": ["Licenses"],
+        "tags": [
+          "Licenses"
+        ],
         "summary": "List licenses",
         "description": "Returns a paginated list of licenses.",
         "operationId": "listV2Licenses",
@@ -3133,7 +3432,9 @@
         }
       ],
       "get": {
-        "tags": ["Licenses"],
+        "tags": [
+          "Licenses"
+        ],
         "summary": "Retrieve license",
         "description": "Returns a single license by ULID.",
         "operationId": "retrieveV2License",
@@ -3165,7 +3466,9 @@
     },
     "/v2/schemas": {
       "get": {
-        "tags": ["Schemas"],
+        "tags": [
+          "Schemas"
+        ],
         "summary": "List schemas",
         "description": "Returns a paginated list of schemas ordered by `-created` when `order_by` is omitted.\nOptionally filter by `mime_type`.\n",
         "operationId": "listV2Schemas",
@@ -3206,7 +3509,9 @@
         }
       },
       "post": {
-        "tags": ["Schemas"],
+        "tags": [
+          "Schemas"
+        ],
         "summary": "Create schema",
         "description": "Creates a schema definition.\nServer assigns `id`, derives `slug` from `name` when omitted, and sets `created`/`modified`.\n",
         "operationId": "createV2Schema",
@@ -3256,7 +3561,9 @@
         }
       ],
       "get": {
-        "tags": ["Schemas"],
+        "tags": [
+          "Schemas"
+        ],
         "summary": "Retrieve schema",
         "description": "Returns a single schema by ULID.",
         "operationId": "retrieveV2Schema",
@@ -3286,7 +3593,9 @@
         }
       },
       "put": {
-        "tags": ["Schemas"],
+        "tags": [
+          "Schemas"
+        ],
         "summary": "Update schema",
         "description": "Replaces mutable schema fields.\nBody `id` must match the path ULID.\n",
         "operationId": "updateV2Schema",
@@ -3332,7 +3641,9 @@
         }
       },
       "delete": {
-        "tags": ["Schemas"],
+        "tags": [
+          "Schemas"
+        ],
         "summary": "Delete schema",
         "description": "Deletes a schema by ULID.",
         "operationId": "deleteV2Schema",
@@ -3365,7 +3676,9 @@
         }
       ],
       "get": {
-        "tags": ["Tasks"],
+        "tags": [
+          "Tasks"
+        ],
         "summary": "Retrieve task",
         "description": "Returns a single task by ULID.",
         "operationId": "retrieveV2Task",
@@ -3395,7 +3708,9 @@
         }
       },
       "put": {
-        "tags": ["Tasks"],
+        "tags": [
+          "Tasks"
+        ],
         "summary": "Update task",
         "description": "Replaces mutable task fields.",
         "operationId": "updateV2Task",
@@ -3441,7 +3756,9 @@
         }
       },
       "delete": {
-        "tags": ["Tasks"],
+        "tags": [
+          "Tasks"
+        ],
         "summary": "Delete task",
         "description": "Deletes a task by ULID.",
         "operationId": "deleteV2Task",
@@ -3469,7 +3786,9 @@
     },
     "/v2/testcases/download": {
       "post": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Download test case crate",
         "description": "Exports the latest version of each selected test case as a ZIP archive (test case crate).\n\nExactly one filter is required: `agent`, `task`, `experiment`, or one or more `testcases` ULIDs.\nEach value may be a ULID or slug (where applicable).\n\n**ZIP layout**\n\n- One test case: `testcase.yaml` and attachment files at the zip root.\n- Multiple test cases: one folder per slug containing `testcase.yaml` and that case's attachments.\n\n`testcase.yaml` carries portable metadata (title, description, version, context, attachments).\nAttachment files sit beside the YAML; checksums in the YAML must match file bytes.\n",
         "operationId": "downloadV2TestCases",
@@ -3524,7 +3843,9 @@
     },
     "/v2/testcases/upload": {
       "post": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Upload test case crate",
         "description": "Imports a test case crate ZIP and creates new test case, version, attachment, and media rows.\n\nAccepts either:\n\n- `application/zip` request body (raw archive bytes), or\n- `multipart/form-data` with a single `file` field (browser uploads).\n\nMaximum upload size is 32 MiB. Import always creates new rows; existing test cases are not updated.\nMedia blobs are deduplicated by checksum when a matching object already exists.\n",
         "operationId": "uploadV2TestCases",
@@ -3540,7 +3861,9 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["file"],
+                "required": [
+                  "file"
+                ],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -3580,7 +3903,9 @@
     },
     "/v2/users": {
       "get": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "List users",
         "description": "Returns a paginated list of users.",
         "operationId": "listV2Users",
@@ -3620,7 +3945,9 @@
     },
     "/v2/users/sync": {
       "post": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Update or create cached user",
         "description": "Updates or creates a user's cached record.",
         "operationId": "syncV2User",
@@ -3664,7 +3991,9 @@
         }
       ],
       "delete": {
-        "tags": ["Users"],
+        "tags": [
+          "Users"
+        ],
         "summary": "Delete cached user",
         "description": "Deletes a user's cached record.",
         "operationId": "syncDeleteV2User",
@@ -3686,7 +4015,10 @@
     },
     "/v2/experiments/{id}/reviews": {
       "get": {
-        "tags": ["Experiments", "Reviews"],
+        "tags": [
+          "Experiments",
+          "Reviews"
+        ],
         "summary": "List experiment reviews",
         "description": "Returns reviewer assignments and their read-only progress for an experiment.",
         "operationId": "listV2ExperimentReviews",
@@ -3732,7 +4064,9 @@
     },
     "/v2/reviews/batch": {
       "post": {
-        "tags": ["Reviews"],
+        "tags": [
+          "Reviews"
+        ],
         "summary": "Invite reviewers",
         "description": "Creates reviewer assignments for an experiment.",
         "operationId": "inviteV2Reviewers",
@@ -3767,7 +4101,9 @@
     },
     "/v2/reviews/{id}": {
       "delete": {
-        "tags": ["Reviews"],
+        "tags": [
+          "Reviews"
+        ],
         "summary": "Delete review",
         "description": "Removes a reviewer assignment.",
         "operationId": "deleteV2Review",
@@ -3797,7 +4133,9 @@
     },
     "/v2/releases": {
       "get": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "List releases",
         "operationId": "listV2Releases",
         "parameters": [
@@ -3876,7 +4214,9 @@
         }
       },
       "post": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Create a release",
         "description": "Creates one environment-scoped release per requested environment by promoting an experiment.",
         "operationId": "createV2Release",
@@ -3918,7 +4258,9 @@
     },
     "/v2/releases/horizon/export": {
       "post": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Export releases to Horizon",
         "description": "Exports the requested releases as a Horizon-compatible ZIP archive. The optional filename path suffix may be used to control the download filename.",
         "operationId": "exportV2Releases",
@@ -3972,7 +4314,9 @@
     },
     "/v2/releases/{id}": {
       "get": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Retrieve a release",
         "operationId": "getV2Release",
         "parameters": [
@@ -4000,7 +4344,9 @@
         }
       },
       "put": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Update release deployment metadata",
         "description": "Replaces the supplied release deployment metadata. Fields omitted from the PUT body are cleared.",
         "operationId": "updateV2Release",
@@ -4045,7 +4391,9 @@
         }
       },
       "patch": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Partially update release deployment metadata",
         "description": "Updates only supplied deployed_on, retired_on, and provider_id fields.",
         "operationId": "patchV2Release",
@@ -4090,7 +4438,9 @@
         }
       },
       "delete": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Delete a release",
         "operationId": "deleteV2Release",
         "parameters": [
@@ -4116,7 +4466,9 @@
     },
     "/v2/releases/{id}/clone": {
       "post": {
-        "tags": ["Releases"],
+        "tags": [
+          "Releases"
+        ],
         "summary": "Clone a release",
         "operationId": "cloneV2Release",
         "parameters": [
@@ -4162,7 +4514,10 @@
     },
     "/v2/releases/{id}/generations": {
       "get": {
-        "tags": ["Releases", "Generations"],
+        "tags": [
+          "Releases",
+          "Generations"
+        ],
         "summary": "List generations for a release",
         "operationId": "listV2ReleaseGenerations",
         "parameters": [
@@ -4201,7 +4556,10 @@
     },
     "/v2/tasks/{id}/releases": {
       "get": {
-        "tags": ["Tasks", "Releases"],
+        "tags": [
+          "Tasks",
+          "Releases"
+        ],
         "summary": "List releases for a task",
         "operationId": "listV2TaskReleases",
         "parameters": [
@@ -4238,7 +4596,10 @@
         }
       },
       "post": {
-        "tags": ["Tasks", "Releases"],
+        "tags": [
+          "Tasks",
+          "Releases"
+        ],
         "summary": "Promote an experiment into task releases",
         "operationId": "createV2TaskReleases",
         "parameters": [
@@ -4281,7 +4642,9 @@
     },
     "/v2/docs": {
       "get": {
-        "tags": ["Docs"],
+        "tags": [
+          "Docs"
+        ],
         "summary": "API documentation index",
         "description": "Returns the documentation page for HTML clients or the OpenAPI resource URLs for JSON clients.",
         "operationId": "getV2Docs",
@@ -4302,12 +4665,17 @@
           "description": "OpenAPI document format",
           "schema": {
             "type": "string",
-            "enum": ["json", "yaml"]
+            "enum": [
+              "json",
+              "yaml"
+            ]
           }
         }
       ],
       "get": {
-        "tags": ["Docs"],
+        "tags": [
+          "Docs"
+        ],
         "summary": "Retrieve the OpenAPI document",
         "operationId": "getV2OpenAPI",
         "security": [],
@@ -4333,7 +4701,9 @@
     },
     "/v2/dashboard/operations": {
       "get": {
-        "tags": ["Status"],
+        "tags": [
+          "Status"
+        ],
         "summary": "Retrieve operations metrics",
         "operationId": "getV2DashboardOperations",
         "responses": {
@@ -4345,7 +4715,9 @@
     },
     "/v2/dashboard/usage": {
       "get": {
-        "tags": ["Status"],
+        "tags": [
+          "Status"
+        ],
         "summary": "Retrieve usage metrics",
         "operationId": "getV2DashboardUsage",
         "responses": {
@@ -4357,7 +4729,9 @@
     },
     "/v2/dashboard/performance": {
       "get": {
-        "tags": ["Status"],
+        "tags": [
+          "Status"
+        ],
         "summary": "Retrieve performance metrics",
         "operationId": "getV2DashboardPerformance",
         "responses": {
@@ -4369,7 +4743,9 @@
     },
     "/v2/agents/dashboard": {
       "get": {
-        "tags": ["Agents"],
+        "tags": [
+          "Agents"
+        ],
         "summary": "List agents for the dashboard",
         "operationId": "listV2AgentDashboard",
         "responses": {
@@ -4386,7 +4762,10 @@
         }
       ],
       "get": {
-        "tags": ["Agents", "Tasks"],
+        "tags": [
+          "Agents",
+          "Tasks"
+        ],
         "summary": "List tasks for an agent",
         "operationId": "listV2AgentTasks",
         "responses": {
@@ -4396,7 +4775,10 @@
         }
       },
       "post": {
-        "tags": ["Agents", "Tasks"],
+        "tags": [
+          "Agents",
+          "Tasks"
+        ],
         "summary": "Create a task for an agent",
         "operationId": "createV2AgentTask",
         "requestBody": {
@@ -4427,7 +4809,10 @@
         }
       ],
       "get": {
-        "tags": ["Agents", "Test Cases"],
+        "tags": [
+          "Agents",
+          "Test Cases"
+        ],
         "summary": "List test cases for an agent",
         "operationId": "listV2AgentTestCases",
         "responses": {
@@ -4439,7 +4824,9 @@
     },
     "/v2/experiments/horizon/export": {
       "post": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Export experiments to Horizon",
         "description": "Exports the requested exportable experiments as a Horizon-compatible ZIP archive. The optional filename path suffix may be used to control the download filename.",
         "operationId": "exportV2Experiments",
@@ -4498,7 +4885,9 @@
         }
       ],
       "get": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Retrieve an experiment",
         "operationId": "retrieveV2Experiment",
         "responses": {
@@ -4508,7 +4897,9 @@
         }
       },
       "put": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Update an experiment",
         "operationId": "updateV2Experiment",
         "description": "Updates an experiment.",
@@ -4527,7 +4918,9 @@
         }
       },
       "patch": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Partially update an experiment",
         "operationId": "patchV2Experiment",
         "description": "Partially updates an experiment. Draft experiments support all editable fields; non-draft experiments support only mutable fields.",
@@ -4546,7 +4939,9 @@
         }
       },
       "delete": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Delete an experiment",
         "operationId": "deleteV2Experiment",
         "responses": {
@@ -4563,7 +4958,9 @@
         }
       ],
       "put": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Replace experiment capabilities",
         "operationId": "updateV2ExperimentCapabilities",
         "description": "Replaces the complete set of MCP capabilities associated with an experiment.",
@@ -4575,7 +4972,10 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["type", "id"],
+                  "required": [
+                    "type",
+                    "id"
+                  ],
                   "properties": {
                     "type": {
                       "type": "string",
@@ -4608,7 +5008,9 @@
         }
       ],
       "get": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "Clone an experiment",
         "operationId": "cloneV2Experiment",
         "responses": {
@@ -4625,7 +5027,9 @@
         }
       ],
       "get": {
-        "tags": ["Experiments"],
+        "tags": [
+          "Experiments"
+        ],
         "summary": "List experiment scores",
         "operationId": "listV2ExperimentScores",
         "responses": {
@@ -4642,7 +5046,10 @@
         }
       ],
       "get": {
-        "tags": ["Experiments", "Test Cases"],
+        "tags": [
+          "Experiments",
+          "Test Cases"
+        ],
         "summary": "List test cases for an experiment",
         "operationId": "listV2ExperimentTestCases",
         "responses": {
@@ -4652,7 +5059,10 @@
         }
       },
       "post": {
-        "tags": ["Experiments", "Test Cases"],
+        "tags": [
+          "Experiments",
+          "Test Cases"
+        ],
         "summary": "Update experiment test cases",
         "operationId": "updateV2ExperimentTestCases",
         "requestBody": {
@@ -4677,7 +5087,10 @@
         }
       ],
       "get": {
-        "tags": ["Experiments", "Reviews"],
+        "tags": [
+          "Experiments",
+          "Reviews"
+        ],
         "summary": "List experiment comments",
         "operationId": "listV2ExperimentComments",
         "responses": {
@@ -4687,7 +5100,10 @@
         }
       },
       "post": {
-        "tags": ["Experiments", "Reviews"],
+        "tags": [
+          "Experiments",
+          "Reviews"
+        ],
         "summary": "Create an experiment comment",
         "operationId": "createV2ExperimentComment",
         "requestBody": {
@@ -4715,7 +5131,10 @@
         }
       ],
       "put": {
-        "tags": ["Experiments", "Reviews"],
+        "tags": [
+          "Experiments",
+          "Reviews"
+        ],
         "summary": "Update an experiment comment",
         "operationId": "updateV2ExperimentComment",
         "requestBody": {
@@ -4733,7 +5152,10 @@
         }
       },
       "delete": {
-        "tags": ["Experiments", "Reviews"],
+        "tags": [
+          "Experiments",
+          "Reviews"
+        ],
         "summary": "Delete an experiment comment",
         "operationId": "deleteV2ExperimentComment",
         "responses": {
@@ -4750,7 +5172,10 @@
         }
       ],
       "get": {
-        "tags": ["Generations", "Metrics"],
+        "tags": [
+          "Generations",
+          "Metrics"
+        ],
         "summary": "List generation metrics",
         "operationId": "listV2GenerationMetrics",
         "responses": {
@@ -4767,7 +5192,9 @@
         }
       ],
       "post": {
-        "tags": ["Generations"],
+        "tags": [
+          "Generations"
+        ],
         "summary": "Submit generation feedback",
         "operationId": "submitV2GenerationFeedback",
         "requestBody": {
@@ -4792,7 +5219,10 @@
         }
       ],
       "get": {
-        "tags": ["Generations", "Reviews"],
+        "tags": [
+          "Generations",
+          "Reviews"
+        ],
         "summary": "List generation comments",
         "operationId": "listV2GenerationComments",
         "responses": {
@@ -4802,7 +5232,10 @@
         }
       },
       "post": {
-        "tags": ["Generations", "Reviews"],
+        "tags": [
+          "Generations",
+          "Reviews"
+        ],
         "summary": "Create a generation comment",
         "operationId": "createV2GenerationComment",
         "requestBody": {
@@ -4830,7 +5263,10 @@
         }
       ],
       "put": {
-        "tags": ["Generations", "Reviews"],
+        "tags": [
+          "Generations",
+          "Reviews"
+        ],
         "summary": "Update a generation comment",
         "operationId": "updateV2GenerationComment",
         "requestBody": {
@@ -4848,7 +5284,10 @@
         }
       },
       "delete": {
-        "tags": ["Generations", "Reviews"],
+        "tags": [
+          "Generations",
+          "Reviews"
+        ],
         "summary": "Delete a generation comment",
         "operationId": "deleteV2GenerationComment",
         "responses": {
@@ -4868,7 +5307,9 @@
         }
       ],
       "get": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "Download media content",
         "operationId": "downloadV2Media",
         "responses": {
@@ -4888,7 +5329,9 @@
     },
     "/v2/media/search": {
       "get": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "summary": "Search media",
         "operationId": "searchV2Media",
         "parameters": [
@@ -4924,7 +5367,9 @@
         }
       ],
       "get": {
-        "tags": ["Models"],
+        "tags": [
+          "Models"
+        ],
         "summary": "Retrieve model usage",
         "operationId": "retrieveV2ModelUsage",
         "responses": {
@@ -4941,7 +5386,10 @@
         }
       ],
       "get": {
-        "tags": ["Tasks", "Experiments"],
+        "tags": [
+          "Tasks",
+          "Experiments"
+        ],
         "summary": "List experiments for a task",
         "operationId": "listV2TaskExperiments",
         "responses": {
@@ -4951,7 +5399,10 @@
         }
       },
       "post": {
-        "tags": ["Tasks", "Experiments"],
+        "tags": [
+          "Tasks",
+          "Experiments"
+        ],
         "summary": "Create an experiment for a task",
         "operationId": "createV2TaskExperiment",
         "requestBody": {
@@ -4976,7 +5427,10 @@
         }
       ],
       "get": {
-        "tags": ["Tasks", "Test Cases"],
+        "tags": [
+          "Tasks",
+          "Test Cases"
+        ],
         "summary": "List test cases for a task",
         "operationId": "listV2TaskTestCases",
         "responses": {
@@ -4993,7 +5447,10 @@
         }
       ],
       "get": {
-        "tags": ["Tasks", "Metrics"],
+        "tags": [
+          "Tasks",
+          "Metrics"
+        ],
         "summary": "List task metrics",
         "operationId": "listV2TaskMetrics",
         "responses": {
@@ -5003,7 +5460,10 @@
         }
       },
       "post": {
-        "tags": ["Tasks", "Metrics"],
+        "tags": [
+          "Tasks",
+          "Metrics"
+        ],
         "summary": "Create a task metric",
         "operationId": "createV2TaskMetric",
         "requestBody": {
@@ -5028,7 +5488,10 @@
         }
       ],
       "get": {
-        "tags": ["Tasks", "Metrics"],
+        "tags": [
+          "Tasks",
+          "Metrics"
+        ],
         "summary": "List available system metrics",
         "operationId": "listV2SystemMetrics",
         "responses": {
@@ -5038,7 +5501,10 @@
         }
       },
       "post": {
-        "tags": ["Tasks", "Metrics"],
+        "tags": [
+          "Tasks",
+          "Metrics"
+        ],
         "summary": "Add a system metric to a task",
         "operationId": "addV2SystemMetric",
         "requestBody": {
@@ -5063,7 +5529,9 @@
         }
       ],
       "get": {
-        "tags": ["Tasks"],
+        "tags": [
+          "Tasks"
+        ],
         "summary": "Retrieve task usage",
         "operationId": "listV2TaskUsage",
         "responses": {
@@ -5080,7 +5548,10 @@
         }
       ],
       "get": {
-        "tags": ["Tasks", "Releases"],
+        "tags": [
+          "Tasks",
+          "Releases"
+        ],
         "summary": "Retrieve task deployment",
         "operationId": "retrieveV2TaskDeployment",
         "responses": {
@@ -5092,7 +5563,9 @@
     },
     "/v2/testcases": {
       "get": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "List test cases",
         "operationId": "listV2TestCases",
         "responses": {
@@ -5102,7 +5575,9 @@
         }
       },
       "post": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Create a test case",
         "operationId": "createV2TestCase",
         "requestBody": {
@@ -5127,7 +5602,9 @@
         }
       ],
       "get": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Retrieve a test case",
         "operationId": "retrieveV2TestCase",
         "responses": {
@@ -5137,7 +5614,9 @@
         }
       },
       "put": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Update a test case",
         "operationId": "updateV2TestCase",
         "requestBody": {
@@ -5155,7 +5634,9 @@
         }
       },
       "delete": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Delete a test case",
         "operationId": "deleteV2TestCase",
         "responses": {
@@ -5172,7 +5653,9 @@
         }
       ],
       "post": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Render a test case",
         "operationId": "renderV2TestCase",
         "requestBody": {
@@ -5200,7 +5683,9 @@
         }
       ],
       "get": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Retrieve a test case version",
         "operationId": "retrieveV2TestCaseVersion",
         "responses": {
@@ -5210,7 +5695,9 @@
         }
       },
       "delete": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Delete a test case version",
         "operationId": "deleteV2TestCaseVersion",
         "responses": {
@@ -5230,7 +5717,9 @@
         }
       ],
       "post": {
-        "tags": ["Test Cases"],
+        "tags": [
+          "Test Cases"
+        ],
         "summary": "Render a test case version",
         "operationId": "renderV2TestCaseVersion",
         "requestBody": {
@@ -5255,7 +5744,9 @@
         }
       ],
       "get": {
-        "tags": ["Metrics"],
+        "tags": [
+          "Metrics"
+        ],
         "summary": "Retrieve a metric",
         "operationId": "retrieveV2Metric",
         "responses": {
@@ -5265,7 +5756,9 @@
         }
       },
       "put": {
-        "tags": ["Metrics"],
+        "tags": [
+          "Metrics"
+        ],
         "summary": "Update a metric",
         "operationId": "updateV2Metric",
         "requestBody": {
@@ -5283,7 +5776,9 @@
         }
       },
       "delete": {
-        "tags": ["Metrics"],
+        "tags": [
+          "Metrics"
+        ],
         "summary": "Delete a metric",
         "operationId": "deleteV2Metric",
         "responses": {
@@ -5295,7 +5790,9 @@
     },
     "/v2/radish/info": {
       "get": {
-        "tags": ["Radish"],
+        "tags": [
+          "Radish"
+        ],
         "summary": "Retrieve Radish information",
         "operationId": "getV2RadishInfo",
         "responses": {
@@ -5307,7 +5804,9 @@
     },
     "/v2/radish/series": {
       "get": {
-        "tags": ["Radish"],
+        "tags": [
+          "Radish"
+        ],
         "summary": "Retrieve Radish time series",
         "operationId": "getV2RadishSeries",
         "responses": {
@@ -5319,7 +5818,9 @@
     },
     "/v2/radish/tasks": {
       "get": {
-        "tags": ["Radish"],
+        "tags": [
+          "Radish"
+        ],
         "summary": "List Radish tasks",
         "operationId": "listV2RadishTasks",
         "responses": {
@@ -5336,7 +5837,9 @@
         }
       ],
       "get": {
-        "tags": ["Radish"],
+        "tags": [
+          "Radish"
+        ],
         "summary": "Retrieve a Radish task",
         "operationId": "retrieveV2RadishTask",
         "responses": {
@@ -5364,7 +5867,9 @@
         "description": "Type of object that owns the OAuth flow. Integration is currently the only supported owner type.",
         "schema": {
           "type": "string",
-          "enum": ["integration"],
+          "enum": [
+            "integration"
+          ],
           "example": "integration"
         }
       },
@@ -5709,7 +6214,9 @@
     "schemas": {
       "ExperimentHorizonExport": {
         "type": "object",
-        "required": ["experiment_ids"],
+        "required": [
+          "experiment_ids"
+        ],
         "properties": {
           "experiment_ids": {
             "type": "array",
@@ -5723,12 +6230,17 @@
       },
       "OAuthOwner": {
         "type": "object",
-        "required": ["kind", "id"],
+        "required": [
+          "kind",
+          "id"
+        ],
         "properties": {
           "kind": {
             "type": "string",
             "description": "Type of object that owns the OAuth flow. Integration is currently the only supported owner type.",
-            "enum": ["integration"],
+            "enum": [
+              "integration"
+            ],
             "example": "integration"
           },
           "id": {
@@ -5738,7 +6250,9 @@
       },
       "OAuthBeginInput": {
         "type": "object",
-        "required": ["owner"],
+        "required": [
+          "owner"
+        ],
         "properties": {
           "owner": {
             "$ref": "#/components/schemas/OAuthOwner"
@@ -5747,7 +6261,10 @@
       },
       "OAuthBeginOutput": {
         "type": "object",
-        "required": ["flowId", "authorizationUrl"],
+        "required": [
+          "flowId",
+          "authorizationUrl"
+        ],
         "properties": {
           "flowId": {
             "type": "string"
@@ -5760,7 +6277,10 @@
       },
       "OAuthStatusOutput": {
         "type": "object",
-        "required": ["flowId", "status"],
+        "required": [
+          "flowId",
+          "status"
+        ],
         "properties": {
           "flowId": {
             "type": "string"
@@ -5822,9 +6342,39 @@
         "additionalProperties": true,
         "description": "JSON object supplied as the task execution context"
       },
+      "RegisteredHorizonRoute": {
+        "type": "object",
+        "required": [
+          "path",
+          "kind"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Route path relative to `/api`, without leading or trailing slashes",
+            "example": "weather/city-summary/1.0.3"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "release",
+              "compass"
+            ],
+            "description": "Whether the route belongs to a deployed release or a Compass task",
+            "example": "release"
+          },
+          "release_id": {
+            "type": "string",
+            "description": "ID of the release serving this route; omitted for Compass routes",
+            "example": "01M5HH1TEKT19RKKQNXQ126XX0"
+          }
+        }
+      },
       "StatusReply": {
         "type": "object",
-        "required": ["status"],
+        "required": [
+          "status"
+        ],
         "properties": {
           "status": {
             "type": "string",
@@ -5856,7 +6406,9 @@
       },
       "ErrorReply": {
         "type": "object",
-        "required": ["success"],
+        "required": [
+          "success"
+        ],
         "properties": {
           "success": {
             "type": "boolean",
@@ -5887,12 +6439,23 @@
       "ProviderType": {
         "type": "string",
         "description": "Horizon provider integration kind",
-        "enum": ["unknown", "mock", "openai", "openrouter", "custom"]
+        "enum": [
+          "unknown",
+          "mock",
+          "openai",
+          "openrouter",
+          "custom"
+        ]
       },
       "APIType": {
         "type": "string",
         "description": "Horizon API / request surface for inference",
-        "enum": ["unknown", "mock", "oai_responses", "oai_completions"]
+        "enum": [
+          "unknown",
+          "mock",
+          "oai_responses",
+          "oai_completions"
+        ]
       },
       "AuthType": {
         "type": "string",
@@ -5924,7 +6487,10 @@
       },
       "ProviderStatusResponse": {
         "type": "object",
-        "required": ["success", "status"],
+        "required": [
+          "success",
+          "status"
+        ],
         "properties": {
           "success": {
             "type": "boolean",
@@ -5949,7 +6515,12 @@
       },
       "Integration": {
         "type": "object",
-        "required": ["name", "endpoint", "status", "oauthConfigured"],
+        "required": [
+          "name",
+          "endpoint",
+          "status",
+          "oauthConfigured"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID",
@@ -6018,7 +6589,10 @@
       "IntegrationCreate": {
         "type": "object",
         "description": "Creates an integration. An optional manual OAuth client can be supplied; if it cannot be configured, the integration is retained with status `reg_required`.",
-        "required": ["name", "endpoint"],
+        "required": [
+          "name",
+          "endpoint"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -6052,7 +6626,9 @@
       },
       "OAuthClientCredentials": {
         "type": "object",
-        "required": ["clientId"],
+        "required": [
+          "clientId"
+        ],
         "properties": {
           "clientId": {
             "type": "string"
@@ -6066,7 +6642,10 @@
       },
       "IntegrationList": {
         "type": "object",
-        "required": ["page", "integrations"],
+        "required": [
+          "page",
+          "integrations"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -6134,7 +6713,11 @@
       },
       "MCPPrompt": {
         "type": "object",
-        "required": ["id", "integration_id", "name"],
+        "required": [
+          "id",
+          "integration_id",
+          "name"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6161,7 +6744,9 @@
       },
       "PromptArgument": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -6179,7 +6764,11 @@
       },
       "MCPResource": {
         "type": "object",
-        "required": ["id", "integration_id", "name"],
+        "required": [
+          "id",
+          "integration_id",
+          "name"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6211,7 +6800,12 @@
       },
       "MCPTool": {
         "type": "object",
-        "required": ["id", "integration_id", "name", "inputSchema"],
+        "required": [
+          "id",
+          "integration_id",
+          "name",
+          "inputSchema"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6244,7 +6838,10 @@
       },
       "Agent": {
         "type": "object",
-        "required": ["name", "description"],
+        "required": [
+          "name",
+          "description"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6313,7 +6910,10 @@
       },
       "AgentCreate": {
         "type": "object",
-        "required": ["name", "description"],
+        "required": [
+          "name",
+          "description"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -6348,7 +6948,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -6359,7 +6961,10 @@
       },
       "AgentList": {
         "type": "object",
-        "required": ["page", "agents"],
+        "required": [
+          "page",
+          "agents"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -6374,7 +6979,11 @@
       },
       "AgentListQuery": {
         "type": "object",
-        "required": ["page_size", "offset", "order_by"],
+        "required": [
+          "page_size",
+          "offset",
+          "order_by"
+        ],
         "properties": {
           "page_size": {
             "$ref": "#/components/schemas/PageSize"
@@ -6389,7 +6998,9 @@
       },
       "BAO": {
         "type": "object",
-        "required": ["objectives"],
+        "required": [
+          "objectives"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6484,7 +7095,10 @@
       },
       "EnvironmentCreate": {
         "type": "object",
-        "required": ["name", "slug"],
+        "required": [
+          "name",
+          "slug"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -6518,7 +7132,11 @@
           },
           {
             "type": "object",
-            "required": ["name", "slug", "provider"],
+            "required": [
+              "name",
+              "slug",
+              "provider"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -6581,7 +7199,10 @@
       },
       "EnvironmentList": {
         "type": "object",
-        "required": ["page", "environments"],
+        "required": [
+          "page",
+          "environments"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -6756,7 +7377,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -6767,7 +7390,10 @@
       },
       "GenerationList": {
         "type": "object",
-        "required": ["page", "generations"],
+        "required": [
+          "page",
+          "generations"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -6788,7 +7414,11 @@
       },
       "Schema": {
         "type": "object",
-        "required": ["name", "mime_type", "version"],
+        "required": [
+          "name",
+          "mime_type",
+          "version"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6831,7 +7461,11 @@
       },
       "SchemaCreate": {
         "type": "object",
-        "required": ["name", "mime_type", "version"],
+        "required": [
+          "name",
+          "mime_type",
+          "version"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -6866,7 +7500,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -6877,7 +7513,10 @@
       },
       "SchemaList": {
         "type": "object",
-        "required": ["page", "schemas"],
+        "required": [
+          "page",
+          "schemas"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -6913,7 +7552,10 @@
       },
       "Task": {
         "type": "object",
-        "required": ["name", "description"],
+        "required": [
+          "name",
+          "description"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -6969,7 +7611,10 @@
       },
       "TaskCreate": {
         "type": "object",
-        "required": ["name", "description"],
+        "required": [
+          "name",
+          "description"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -7000,7 +7645,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -7011,7 +7658,10 @@
       },
       "TaskList": {
         "type": "object",
-        "required": ["page", "tasks"],
+        "required": [
+          "page",
+          "tasks"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -7026,7 +7676,9 @@
       },
       "TestCaseCrateImport": {
         "type": "object",
-        "required": ["testcases"],
+        "required": [
+          "testcases"
+        ],
         "properties": {
           "testcases": {
             "type": "integer",
@@ -7084,7 +7736,10 @@
       },
       "MediaCreate": {
         "type": "object",
-        "required": ["name", "file"],
+        "required": [
+          "name",
+          "file"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -7128,7 +7783,11 @@
       },
       "Provider": {
         "type": "object",
-        "required": ["name", "endpoint", "catalog_url"],
+        "required": [
+          "name",
+          "endpoint",
+          "catalog_url"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -7205,7 +7864,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -7256,7 +7917,12 @@
       },
       "ProviderCreateForm": {
         "type": "object",
-        "required": ["name", "endpoint", "catalog_url", "credential"],
+        "required": [
+          "name",
+          "endpoint",
+          "catalog_url",
+          "credential"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID",
@@ -7323,7 +7989,9 @@
       },
       "CredentialsDTO": {
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "properties": {
           "type": {
             "$ref": "#/components/schemas/AuthType"
@@ -7359,7 +8027,10 @@
       },
       "ProviderCredential": {
         "type": "object",
-        "required": ["name", "is_default"],
+        "required": [
+          "name",
+          "is_default"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -7388,7 +8059,10 @@
       },
       "ProviderCredentialList": {
         "type": "object",
-        "required": ["page", "credentials"],
+        "required": [
+          "page",
+          "credentials"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -7406,7 +8080,10 @@
       },
       "ProviderCredentialCreateForm": {
         "type": "object",
-        "required": ["name", "credentials"],
+        "required": [
+          "name",
+          "credentials"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -7464,7 +8141,10 @@
       },
       "ProviderList": {
         "type": "object",
-        "required": ["page", "providers"],
+        "required": [
+          "page",
+          "providers"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -7479,7 +8159,10 @@
       },
       "ProviderTypeList": {
         "type": "object",
-        "required": ["labels", "providers"],
+        "required": [
+          "labels",
+          "providers"
+        ],
         "properties": {
           "labels": {
             "type": "array",
@@ -7497,7 +8180,11 @@
       },
       "Model": {
         "type": "object",
-        "required": ["name", "created", "modified"],
+        "required": [
+          "name",
+          "created",
+          "modified"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -7613,7 +8300,10 @@
       },
       "ModelCreate": {
         "type": "object",
-        "required": ["name", "provider_id"],
+        "required": [
+          "name",
+          "provider_id"
+        ],
         "properties": {
           "provider_id": {
             "$ref": "#/components/schemas/ULID"
@@ -7717,7 +8407,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -7728,7 +8420,10 @@
       },
       "ModelList": {
         "type": "object",
-        "required": ["page", "models"],
+        "required": [
+          "page",
+          "models"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -7743,7 +8438,11 @@
       },
       "ModelGovernancePolicy": {
         "type": "object",
-        "required": ["name", "policy_type", "constraints"],
+        "required": [
+          "name",
+          "policy_type",
+          "constraints"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -7756,7 +8455,10 @@
           },
           "policy_type": {
             "type": "string",
-            "enum": ["license", "model"]
+            "enum": [
+              "license",
+              "model"
+            ]
           },
           "provider_id": {
             "$ref": "#/components/schemas/ULID",
@@ -7785,7 +8487,11 @@
       },
       "ModelGovernancePolicyCreate": {
         "type": "object",
-        "required": ["name", "policy_type", "constraints"],
+        "required": [
+          "name",
+          "policy_type",
+          "constraints"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -7795,7 +8501,10 @@
           },
           "policy_type": {
             "type": "string",
-            "enum": ["license", "model"]
+            "enum": [
+              "license",
+              "model"
+            ]
           },
           "provider_id": {
             "$ref": "#/components/schemas/ULID",
@@ -7823,7 +8532,10 @@
           },
           "policy_type": {
             "type": "string",
-            "enum": ["license", "model"]
+            "enum": [
+              "license",
+              "model"
+            ]
           },
           "provider_id": {
             "nullable": true,
@@ -7845,7 +8557,10 @@
       },
       "ModelGovernancePolicyList": {
         "type": "object",
-        "required": ["page", "policies"],
+        "required": [
+          "page",
+          "policies"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -7860,7 +8575,9 @@
       },
       "License": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -7893,7 +8610,9 @@
       },
       "LicenseCreate": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
           "name": {
             "type": "string"
@@ -7916,7 +8635,9 @@
           },
           {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
               "id": {
                 "$ref": "#/components/schemas/ULID"
@@ -7927,7 +8648,10 @@
       },
       "LicenseList": {
         "type": "object",
-        "required": ["page", "licenses"],
+        "required": [
+          "page",
+          "licenses"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -8032,7 +8756,13 @@
       },
       "NotificationUpdate": {
         "type": "object",
-        "required": ["type", "title", "message", "reference", "reference_id"],
+        "required": [
+          "type",
+          "title",
+          "message",
+          "reference",
+          "reference_id"
+        ],
         "properties": {
           "type": {
             "$ref": "#/components/schemas/NotificationType"
@@ -8053,7 +8783,9 @@
       },
       "NotificationReadRequest": {
         "type": "object",
-        "required": ["is_read"],
+        "required": [
+          "is_read"
+        ],
         "properties": {
           "is_read": {
             "type": "boolean"
@@ -8125,7 +8857,10 @@
       },
       "ReviewList": {
         "type": "object",
-        "required": ["page", "reviews"],
+        "required": [
+          "page",
+          "reviews"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -8140,7 +8875,10 @@
       },
       "InviteReviewers": {
         "type": "object",
-        "required": ["experiment_id", "reviewers"],
+        "required": [
+          "experiment_id",
+          "reviewers"
+        ],
         "properties": {
           "experiment_id": {
             "$ref": "#/components/schemas/ULID"
@@ -8156,7 +8894,13 @@
       },
       "User": {
         "type": "object",
-        "required": ["id", "name", "email", "created", "modified"],
+        "required": [
+          "id",
+          "name",
+          "email",
+          "created",
+          "modified"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -8186,7 +8930,11 @@
       },
       "UserUpdate": {
         "type": "object",
-        "required": ["id", "name", "email"],
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ULID"
@@ -8216,7 +8964,10 @@
       },
       "UserList": {
         "type": "object",
-        "required": ["page", "users"],
+        "required": [
+          "page",
+          "users"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"
@@ -8296,7 +9047,9 @@
       },
       "ReleaseHorizonExport": {
         "type": "object",
-        "required": ["release_ids"],
+        "required": [
+          "release_ids"
+        ],
         "properties": {
           "release_ids": {
             "type": "array",
@@ -8310,7 +9063,12 @@
       },
       "ReleaseCreate": {
         "type": "object",
-        "required": ["task_id", "experiment_id", "environments", "version"],
+        "required": [
+          "task_id",
+          "experiment_id",
+          "environments",
+          "version"
+        ],
         "properties": {
           "task_id": {
             "type": "string"
@@ -8332,7 +9090,9 @@
       },
       "ReleaseClone": {
         "type": "object",
-        "required": ["environments"],
+        "required": [
+          "environments"
+        ],
         "properties": {
           "environments": {
             "type": "array",
@@ -8345,7 +9105,11 @@
       },
       "TaskReleaseCreate": {
         "type": "object",
-        "required": ["experiment_id", "environments", "version"],
+        "required": [
+          "experiment_id",
+          "environments",
+          "version"
+        ],
         "properties": {
           "experiment_id": {
             "type": "string"
@@ -8383,7 +9147,10 @@
       },
       "ReleaseList": {
         "type": "object",
-        "required": ["page", "releases"],
+        "required": [
+          "page",
+          "releases"
+        ],
         "properties": {
           "page": {
             "$ref": "#/components/schemas/Page"

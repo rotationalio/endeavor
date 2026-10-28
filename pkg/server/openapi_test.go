@@ -99,7 +99,6 @@ func TestOpenAPIHandlerServesRenderedJSON(t *testing.T) {
 
 // Verify the docs HTML page injects Title for the sidebar label.
 func TestAPIDocsHTMLRendersTitleLabel(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	// Setup: gin HTML renderer and docs page template data.
 	gin.SetMode(gin.TestMode)
 

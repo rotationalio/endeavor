@@ -89,6 +89,18 @@ func (tx *Txn) RecordUsage(generation *models.Generation, provider, model string
 	return tx.AggregateUsages(&delta, usageIDs)
 }
 
+// RecordUsageDelta adds usage to global and optional provider/model aggregates.
+func (tx *Txn) RecordUsageDelta(delta *models.Usage, provider, model string) error {
+	if delta == nil {
+		return errors.New("usage delta is required")
+	}
+	usageIDs, err := usageinternal.CollectGlobalUsageIDs(tx.Tx, provider, model)
+	if err != nil {
+		return err
+	}
+	return tx.AggregateUsages(delta, usageIDs)
+}
+
 // AggregateUsages merges the delta into each usage identified by usageIDs.
 func (tx *Txn) AggregateUsages(delta *models.Usage, usageIDs []ulid.ULID) error {
 	if b, ok := tx.Tx.(UsageStoreBackend); ok {
@@ -168,6 +180,13 @@ func (s *Store) DeleteUsage(ctx context.Context, id ulid.ULID) error {
 func (s *Store) RecordUsage(ctx context.Context, generation *models.Generation, provider, model string) error {
 	return s.WithTx(ctx, nil, func(tx *Txn) error {
 		return tx.RecordUsage(generation, provider, model)
+	})
+}
+
+// RecordUsageDelta adds usage to global and optional provider/model aggregates.
+func (s *Store) RecordUsageDelta(ctx context.Context, delta *models.Usage, provider, model string) error {
+	return s.WithTx(ctx, nil, func(tx *Txn) error {
+		return tx.RecordUsageDelta(delta, provider, model)
 	})
 }
 

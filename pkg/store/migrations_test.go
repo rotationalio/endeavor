@@ -29,6 +29,7 @@ var expectedSQLiteMigrations = []expectedMigration{
 	{9, "migrations/0009_media_modality.sql", "Media Modality"},
 	{10, "migrations/0010_model_capabilities.sql", "Model Capabilities"},
 	{11, "migrations/0011_test_case_prompts.sql", "Test Case Prompts"},
+	{12, "migrations/0012_versioned_release_snapshots.sql", "Versioned Release Snapshots"},
 }
 
 var expectedPostgresMigrations = []expectedMigration{
@@ -43,6 +44,7 @@ var expectedPostgresMigrations = []expectedMigration{
 	{9, "migrations/0009_media_modality.sql", "Media Modality"},
 	{10, "migrations/0010_model_capabilities.sql", "Model Capabilities"},
 	{11, "migrations/0011_test_case_prompts.sql", "Test Case Prompts"},
+	{12, "migrations/0012_versioned_release_snapshots.sql", "Versioned Release Snapshots"},
 }
 
 type migrationSuite struct {
@@ -72,7 +74,6 @@ func TestStoreMigrationsSQLite(t *testing.T) {
 // TestStoreMigrationsPostgres verifies the Postgres migration manifest and applies it
 // to a new database through the store database suite.
 func TestStoreMigrationsPostgres(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
 	conftest.LoadEnv(t)
 
 	m, err := postgres.LoadMigrations()

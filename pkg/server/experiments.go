@@ -949,7 +949,11 @@ type exportExperimentsRequest struct {
 
 // Exports the requested Experiments as a Horizon ZIP archive.
 func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-	var req exportExperimentsRequest
+	var (
+		req exportExperimentsRequest
+		err error
+	)
+
 	if err := c.ShouldBindJSON(&req); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment export request")
 	}
@@ -966,6 +970,11 @@ func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *e
 		ids = append(ids, id)
 	}
 
+	export := &store.ExperimentExporter{}
+	if err = export.AddExperimentIDs(ctx, s.store, ids); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
 	tmpFile := filepath.Join(os.TempDir(), "endeavor-horizon-"+ulid.Make().String()+".zip")
 	defer os.Remove(tmpFile)
 
@@ -974,7 +983,9 @@ func (s *Server) ExportExperiments(ctx context.Context, c *gin.Context) (herr *e
 		return api.Error(http.StatusInternalServerError, err, "could not create Horizon archive")
 	}
 
-	// TODO: Implement the export
+	if err = task.Transfer(export, output); err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not export Horizon archive")
+	}
 
 	if err = output.Close(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not close Horizon archive")

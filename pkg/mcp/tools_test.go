@@ -1,247 +1,352 @@
-package mcp
+package mcp_test
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/ulid"
 )
 
-//=============================================================================
-// Tool Provider
-//=============================================================================
+// Verifies empty, duplicate, and populated selections.
+func TestToolServiceLoadsExactSelections(t *testing.T) {
+	t.Run("empty selections avoid storage and client creation", func(t *testing.T) {
+		factory := &testToolFactory{
+			clients: make(map[mcp.ServerID]mcp.ToolClient),
+			calls:   make(map[mcp.ServerID]int),
+		}
+		service := newTestToolService(t, &testToolStore{}, factory)
 
-// A selected tool is advertised with its persisted schema and routes a model
-// call to the original MCP tool name.
-/*
-func TestToolProviderListsAndInvokesSelectedTool(t *testing.T) {
-	// Set up a server that returns text and structured content from one tool call.
-	var receivedArguments json.RawMessage
-	testServer := newMCPTestServer(t, func(server *sdk.Server) {
-		server.AddTool(&sdk.Tool{
-			Name:        "calculate",
-			Description: "Calculate a value.",
-			InputSchema: map[string]any{"type": "object"},
-		}, func(_ context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-			receivedArguments = append(json.RawMessage(nil), request.Params.Arguments...)
+		set, err := service.LoadTools(context.Background(), nil)
+		require.NoError(t, err)
+		require.Empty(t, set.Definitions())
+		require.Zero(t, factory.totalCalls())
+	})
+
+	t.Run("duplicate IDs produce one definition", func(t *testing.T) {
+		serverID := mcp.ServerID(ulid.Make())
+		firstID := mcp.ToolID(ulid.Make())
+		secondID := mcp.ToolID(ulid.Make())
+		client := &testToolClient{result: mcp.ToolResult{Text: []string{"done"}}}
+		store := &testToolStore{records: []mcp.ToolRecord{
+			{Tool: mcp.Tool{ID: firstID, ServerName: "GitHub (work)", Name: "search", InputSchema: json.RawMessage(`{"type":"object"}`)}, ServerID: serverID},
+			{Tool: mcp.Tool{ID: secondID, ServerName: "GitHub (work)", Name: "create", InputSchema: json.RawMessage(`{"type":"object"}`)}, ServerID: serverID},
+		}}
+
+		factory := newTestToolFactory(serverID, client)
+		service := newTestToolService(t, store, factory)
+
+		set, err := service.LoadTools(context.Background(), []mcp.ToolID{firstID, firstID, secondID})
+		require.NoError(t, err)
+
+		// Both requested definitions share one server client.
+		require.Equal(t, 1, store.calls)
+		require.Equal(t, 1, factory.calls[serverID])
+		require.Len(t, set.Definitions(), 2)
+
+		// The server identity is available without exposing a mutable route.
+		selectedServerID, ok := set.ServerID(firstID)
+		require.True(t, ok)
+		require.Equal(t, serverID, selectedServerID)
+		_, ok = set.ServerID(mcp.ToolID(ulid.Make()))
+		require.False(t, ok)
+
+		// Definition snapshots do not share schema bytes with the set.
+		definitions := set.Definitions()
+		definitions[0].InputSchema[0] = ' '
+		require.JSONEq(t, `{"type":"object"}`, string(set.Definitions()[0].InputSchema))
+	})
+
+	t.Run("only bound IDs dispatch", func(t *testing.T) {
+		serverID := mcp.ServerID(ulid.Make())
+		toolID := mcp.ToolID(ulid.Make())
+		client := &testToolClient{result: mcp.ToolResult{Text: []string{"done"}}}
+		factory := newTestToolFactory(serverID, client)
+		service := newTestToolService(t, &testToolStore{records: []mcp.ToolRecord{{
+			Tool: mcp.Tool{ID: toolID, ServerName: "GitHub", Name: "search"}, ServerID: serverID,
+		}}}, factory)
+		set, err := service.LoadTools(context.Background(), []mcp.ToolID{toolID})
+		require.NoError(t, err)
+
+		// A selected call uses the original remote name and request arguments.
+		result, err := set.ExecuteTool(context.Background(), toolID, json.RawMessage(`{"query":"zed"}`))
+		require.NoError(t, err)
+		require.Equal(t, []string{"done"}, result.Text)
+		require.Equal(t, "search", client.name)
+		require.JSONEq(t, `{"query":"zed"}`, string(client.arguments))
+
+		// An unselected ID fails before reaching the remote client.
+		_, err = set.ExecuteTool(context.Background(), mcp.ToolID(ulid.Make()), json.RawMessage(`{}`))
+		require.ErrorIs(t, err, mcp.ErrToolNotSelected)
+		require.Equal(t, 1, client.calls)
+		require.Equal(t, uint64(1), set.Usage()[0].Invocations)
+		require.Zero(t, set.Usage()[0].Errors)
+		require.Len(t, set.Usage()[0].Latencies, 1)
+	})
+}
+
+// Records invocation and failure deltas by server.
+func TestToolSetTracksUsageByServer(t *testing.T) {
+	firstServerID := mcp.ServerID(ulid.Make())
+	secondServerID := mcp.ServerID(ulid.Make())
+	firstToolID := mcp.ToolID(ulid.Make())
+	secondToolID := mcp.ToolID(ulid.Make())
+	firstClient := &testToolClient{result: mcp.ToolResult{Text: []string{"ok"}}}
+	secondClient := &testToolClient{err: errors.New("remote failure")}
+	store := &testToolStore{records: []mcp.ToolRecord{
+		{Tool: mcp.Tool{ID: firstToolID, ServerName: "first", Name: "one"}, ServerID: firstServerID},
+		{Tool: mcp.Tool{ID: secondToolID, ServerName: "second", Name: "two"}, ServerID: secondServerID},
+	}}
+	factory := newTestToolFactory(firstServerID, firstClient)
+	factory.clients[secondServerID] = secondClient
+	service := newTestToolService(t, store, factory)
+
+	set, err := service.LoadTools(context.Background(), []mcp.ToolID{firstToolID, secondToolID})
+	require.NoError(t, err)
+
+	// Repeated successful calls and a failed call are recorded per server.
+	for i := 0; i < 2; i++ {
+		_, err = set.ExecuteTool(context.Background(), firstToolID, json.RawMessage(`{}`))
+		require.NoError(t, err)
+	}
+	_, err = set.ExecuteTool(context.Background(), secondToolID, json.RawMessage(`{}`))
+	require.Error(t, err)
+
+	usage := set.Usage()
+	require.Len(t, usage, 2)
+	require.Equal(t, firstServerID, usage[0].ServerID)
+	require.Equal(t, uint64(2), usage[0].Invocations)
+	require.Zero(t, usage[0].Errors)
+	require.Equal(t, secondServerID, usage[1].ServerID)
+	require.Equal(t, uint64(1), usage[1].Invocations)
+	require.Equal(t, uint64(1), usage[1].Errors)
+	require.Len(t, usage[0].Latencies, 2)
+	require.Len(t, usage[1].Latencies, 1)
+
+	// Usage snapshots do not expose the set's latency slices.
+	usage[0].Latencies[0] = 0
+	require.NotZero(t, set.Usage()[0].Latencies[0])
+}
+
+// Verifies invalid IDs, missing records, and malformed schemas fail.
+func TestToolServiceRejectsInvalidSelections(t *testing.T) {
+	serverID := mcp.ServerID(ulid.Make())
+	toolID := mcp.ToolID(ulid.Make())
+	factory := newTestToolFactory(serverID, &testToolClient{})
+
+	t.Run("zero ID", func(t *testing.T) {
+		service := newTestToolService(t, &testToolStore{}, factory)
+		_, err := service.LoadTools(context.Background(), []mcp.ToolID{ulid.Zero})
+		require.Error(t, err)
+	})
+
+	t.Run("store reports a missing record", func(t *testing.T) {
+		service := newTestToolService(t, &testToolStore{err: errors.ErrNotFound}, factory)
+		set, err := service.LoadTools(context.Background(), []mcp.ToolID{toolID})
+		require.Nil(t, set)
+		require.ErrorIs(t, err, errors.ErrNotFound)
+	})
+
+	t.Run("malformed schema", func(t *testing.T) {
+		store := &testToolStore{records: []mcp.ToolRecord{{
+			Tool:     mcp.Tool{ID: toolID, Name: "search", ServerName: "server", InputSchema: json.RawMessage(`[]`)},
+			ServerID: serverID,
+		}}}
+		service := newTestToolService(t, store, factory)
+		_, err := service.LoadTools(context.Background(), []mcp.ToolID{toolID})
+		require.Error(t, err)
+	})
+
+	t.Run("client factory returns no client", func(t *testing.T) {
+		store := &testToolStore{records: []mcp.ToolRecord{{
+			Tool:     mcp.Tool{ID: toolID, Name: "search", ServerName: "server"},
+			ServerID: serverID,
+		}}}
+		service := newTestToolService(t, store, newTestToolFactory(serverID, nil))
+
+		_, err := service.LoadTools(context.Background(), []mcp.ToolID{toolID})
+		require.ErrorContains(t, err, "returned no client")
+	})
+}
+
+// Verifies schema defaults and rejects invalid schema data.
+func TestNormalizeInputSchema(t *testing.T) {
+	tests := []struct {
+		name    string
+		schema  json.RawMessage
+		want    string
+		wantErr bool
+	}{
+		{name: "missing schema", want: `{"type":"object","properties":{}}`},
+		{name: "object schema", schema: json.RawMessage(`{"type":"object"}`), want: `{"type":"object"}`},
+		{name: "invalid JSON", schema: json.RawMessage(`not-json`), wantErr: true},
+		{name: "non-object schema", schema: json.RawMessage(`[]`), wantErr: true},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			// Normalize the stored schema or report its decoding error.
+			got, err := mcp.NormalizeInputSchemaForTest(test.schema)
+			if test.wantErr {
+				require.Error(t, err)
+				return
+			}
+
+			// The returned schema preserves valid content or uses the default.
+			require.NoError(t, err)
+			require.JSONEq(t, test.want, string(got))
+		})
+	}
+}
+
+// Checks supported, empty, and failing SDK results.
+func TestConvertToolResult(t *testing.T) {
+	t.Run("text and structured content", func(t *testing.T) {
+		result, err := mcp.ConvertToolResultForTest(&sdk.CallToolResult{
+			Content:           []sdk.Content{&sdk.TextContent{Text: "first"}, &sdk.TextContent{Text: "second"}},
+			StructuredContent: map[string]any{"value": 42},
+		})
+		require.NoError(t, err)
+		require.Equal(t, []string{"first", "second"}, result.Text)
+		require.JSONEq(t, `{"value":42}`, string(result.StructuredContent))
+	})
+
+	t.Run("empty result", func(t *testing.T) {
+		result, err := mcp.ConvertToolResultForTest(&sdk.CallToolResult{})
+		require.NoError(t, err)
+		require.Empty(t, result.Text)
+		require.Empty(t, result.StructuredContent)
+	})
+
+	t.Run("unsupported content", func(t *testing.T) {
+		_, err := mcp.ConvertToolResultForTest(&sdk.CallToolResult{Content: []sdk.Content{&sdk.ImageContent{}}})
+		require.Error(t, err)
+	})
+
+	t.Run("missing result", func(t *testing.T) {
+		_, err := mcp.ConvertToolResultForTest(nil)
+		require.Error(t, err)
+	})
+
+	t.Run("tool error is safe and correctable", func(t *testing.T) {
+		_, err := mcp.ConvertToolResultForTest(&sdk.CallToolResult{IsError: true})
+		var toolErr *mcp.ToolError
+		require.ErrorAs(t, err, &toolErr)
+		require.True(t, toolErr.Correctable)
+		require.NotContains(t, toolErr.Error(), "diagnostic")
+		require.ErrorIs(t, err, mcp.ErrToolCallFailed)
+	})
+}
+
+// Runs the SDK client adapter against a local MCP tool endpoint.
+func TestToolClientExecutesRemoteTool(t *testing.T) {
+	var received json.RawMessage
+	server := sdk.NewServer(&sdk.Implementation{
+		Name:    "tool-client-test",
+		Title:   "Tool client test",
+		Version: "1.0.0",
+	}, nil)
+	server.AddTool(&sdk.Tool{Name: "calculate", InputSchema: map[string]any{"type": "object"}},
+		func(_ context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
+			received = append(json.RawMessage(nil), request.Params.Arguments...)
 			return &sdk.CallToolResult{
-				Content: []sdk.Content{&sdk.TextContent{Text: "42"}},
-				StructuredContent: map[string]any{
-					"value": 42,
-				},
-				IsError: true,
+				Content:           []sdk.Content{&sdk.TextContent{Text: "42"}},
+				StructuredContent: map[string]any{"value": 42},
 			}, nil
 		})
-	})
-	integrationID := ulid.MakeSecure()
-	toolID := ulid.MakeSecure()
-	provider := NewToolProvider(
-		map[ulid.ULID]*Client{integrationID: testClient(t, testServer.URL)},
-		[]SelectedTool{{
-			ID:            toolID,
-			IntegrationID: integrationID,
-			MCPName:       "calculate",
-			Description:   "Calculate a value.",
-			InputSchema:   json.RawMessage(`{"type":"object"}`),
-		}},
+	handler := sdk.NewStreamableHTTPHandler(
+		func(*http.Request) *sdk.Server { return server },
+		&sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true},
 	)
+	httpServer := httptest.NewServer(handler)
+	t.Cleanup(httpServer.Close)
 
-	// List the model-facing definition and invoke it with JSON arguments.
-	definitions, err := provider.ListTools(context.Background())
-	require.NoError(t, err)
-	result, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID:        "call-1",
-		IntegrationID: integrationID,
-		Name:          "calculate",
-		Arguments:     json.RawMessage(`{"value":21}`),
-	})
+	client, err := mcp.NewClient(context.Background(), mcp.ConnectionConfig{
+		IntegrationID: ulid.Make(),
+		Endpoint:      httpServer.URL,
+	}, nil)
 	require.NoError(t, err)
 
-	// Assert that the provider preserves the selection, arguments, and result data.
-	require.Equal(t, []capabilities.ToolDefinition{{
-		ToolID:        toolID,
-		IntegrationID: integrationID,
-		Name:          "calculate",
-		Description:   "Calculate a value.",
-		InputSchema:   json.RawMessage(`{"type":"object"}`),
-	}}, definitions)
-	require.JSONEq(t, `{"value":21}`, string(receivedArguments))
-	require.Equal(t, "call-1", result.CallID)
-	require.True(t, result.IsError)
-	require.Len(t, result.Content, 1)
-	require.Equal(t, "text", result.Content[0].Type)
-	require.Equal(t, "42", result.Content[0].Text)
-	require.Equal(t, map[string]any{"value": float64(42)}, result.Metadata["structuredContent"])
-}
-*/
-
-// Matching names from different integrations receive stable namespaced routes
-// so both selected tools remain reachable.
-func TestToolProviderNamespacesDuplicateToolNames(t *testing.T) {
-	t.Skip("HORIZON REFACTOR")
-	// Set up two selected tools that expose the same remote MCP name.
-	firstIntegrationID := ulid.MakeSecure()
-	secondIntegrationID := ulid.MakeSecure()
-	provider := NewToolProvider(nil, []SelectedTool{
-		{ID: ulid.MakeSecure(), IntegrationID: secondIntegrationID, MCPName: "search"},
-		{ID: ulid.MakeSecure(), IntegrationID: firstIntegrationID, MCPName: "search"},
-	})
-
-	// List the model-facing definitions.
-	definitions, err := provider.ListTools(context.Background())
+	result, err := mcp.NewToolClient(client).ExecuteTool(context.Background(), "calculate", json.RawMessage(`{"value":21}`))
 	require.NoError(t, err)
-
-	// Assert that each definition has an unambiguous integration-qualified name.
-	require.Len(t, definitions, 2)
-	require.Equal(t, namespacedName(firstIntegrationID, "search"), definitions[0].Name)
-	require.Equal(t, namespacedName(secondIntegrationID, "search"), definitions[1].Name)
+	require.JSONEq(t, `{"value":21}`, string(received))
+	require.Equal(t, []string{"42"}, result.Text)
+	require.JSONEq(t, `{"value":42}`, string(result.StructuredContent))
 }
 
-// Duplicate remote names route through their model-facing namespaces to the
-// client that belongs to the selected integration.
-/*
-func TestToolProviderRoutesNamespacedToolsToSelectedIntegration(t *testing.T) {
-	// Set up two servers that expose the same remote tool name with distinct results.
-	firstServer := newMCPTestServer(t, func(server *sdk.Server) {
-		server.AddTool(&sdk.Tool{Name: "search", InputSchema: map[string]any{"type": "object"}},
-			func(context.Context, *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-				return &sdk.CallToolResult{Content: []sdk.Content{
-					&sdk.TextContent{Text: "first integration"},
-				}}, nil
-			})
-	})
-	secondServer := newMCPTestServer(t, func(server *sdk.Server) {
-		server.AddTool(&sdk.Tool{Name: "search", InputSchema: map[string]any{"type": "object"}},
-			func(context.Context, *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-				return &sdk.CallToolResult{Content: []sdk.Content{
-					&sdk.TextContent{Text: "second integration"},
-				}}, nil
-			})
-	})
-	firstIntegrationID := ulid.MakeSecure()
-	secondIntegrationID := ulid.MakeSecure()
-	provider := NewToolProvider(
-		map[ulid.ULID]*Client{
-			firstIntegrationID:  testClient(t, firstServer.URL),
-			secondIntegrationID: testClient(t, secondServer.URL),
-		},
-		[]SelectedTool{
-			{ID: ulid.MakeSecure(), IntegrationID: secondIntegrationID, MCPName: "search"},
-			{ID: ulid.MakeSecure(), IntegrationID: firstIntegrationID, MCPName: "search"},
-		},
-	)
+// testToolStore returns a fixed set of selected tool records.
+type testToolStore struct {
+	records []mcp.ToolRecord
+	err     error
+	calls   int
+}
 
-	// Invoke each model-facing route.
-	firstResult, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID:        "first-call",
-		IntegrationID: firstIntegrationID,
-		Name:          namespacedName(firstIntegrationID, "search"),
-		Arguments:     json.RawMessage(`{}`),
-	})
+// LoadTools returns the configured tool records.
+func (s *testToolStore) LoadTools(context.Context, []mcp.ToolID) ([]mcp.ToolRecord, error) {
+	s.calls++
+	return s.records, s.err
+}
+
+// testToolFactory returns a client for each server ID.
+type testToolFactory struct {
+	clients map[mcp.ServerID]mcp.ToolClient
+	calls   map[mcp.ServerID]int
+	err     error
+}
+
+// testToolClient records calls and returns a fixed result.
+type testToolClient struct {
+	result    mcp.ToolResult
+	err       error
+	calls     int
+	name      string
+	arguments json.RawMessage
+}
+
+// newTestToolService constructs a tool service with the test dependencies.
+func newTestToolService(t *testing.T, store mcp.ToolStore, factory mcp.ToolClientFactory) *mcp.ToolService {
+	t.Helper()
+	service, err := mcp.NewToolService(store, factory)
 	require.NoError(t, err)
-	secondResult, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID:        "second-call",
-		IntegrationID: secondIntegrationID,
-		Name:          namespacedName(secondIntegrationID, "search"),
-		Arguments:     json.RawMessage(`{}`),
-	})
-	require.NoError(t, err)
-
-	// Assert that each namespace selects the intended integration client.
-	require.Equal(t, "first integration", firstResult.Content[0].Text)
-	require.Equal(t, "second integration", secondResult.Content[0].Text)
+	return service
 }
-*/
 
-// A call cannot invoke a tool that is absent from the persisted selection.
-/*
-func TestToolProviderRejectsUnselectedTool(t *testing.T) {
-	// Set up an empty provider with no selected routes.
-	provider := NewToolProvider(nil, nil)
-
-	// Invoke a model-facing tool name that was never selected.
-	result, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID: "call-1",
-		Name:   "not-selected",
-	})
-
-	// Assert that no remote call occurs and the original call ID is retained.
-	require.ErrorIs(t, err, ErrToolNotSelected)
-	require.Equal(t, "call-1", result.CallID)
+// newTestToolFactory creates a factory with one configured server client.
+func newTestToolFactory(serverID mcp.ServerID, client mcp.ToolClient) *testToolFactory {
+	return &testToolFactory{
+		clients: map[mcp.ServerID]mcp.ToolClient{serverID: client},
+		calls:   make(map[mcp.ServerID]int),
+	}
 }
-*/
 
-// A call with the wrong integration ID cannot use another integration's route.
-/*
-func TestToolProviderRejectsWrongIntegration(t *testing.T) {
-	integrationID := ulid.MakeSecure()
-	provider := NewToolProvider(nil, []SelectedTool{{
-		ID:            ulid.MakeSecure(),
-		IntegrationID: integrationID,
-		MCPName:       "calculate",
-	}})
-
-	result, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID:        "call-1",
-		IntegrationID: ulid.MakeSecure(),
-		Name:          "calculate",
-	})
-
-	require.ErrorIs(t, err, ErrToolNotSelected)
-	require.Equal(t, "call-1", result.CallID)
+// totalCalls returns the number of client factory calls.
+func (f *testToolFactory) totalCalls() int {
+	var total int
+	for _, calls := range f.calls {
+		total += calls
+	}
+	return total
 }
-*/
 
-// A selected route without its integration client cannot invoke a remote tool.
-/*
-func TestToolProviderRejectsMissingIntegrationClient(t *testing.T) {
-	integrationID := ulid.MakeSecure()
-	provider := NewToolProvider(nil, []SelectedTool{{
-		ID:            ulid.MakeSecure(),
-		IntegrationID: integrationID,
-		MCPName:       "calculate",
-	}})
-
-	result, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID:        "call-1",
-		IntegrationID: integrationID,
-		Name:          "calculate",
-	})
-
-	require.ErrorIs(t, err, ErrIntegrationNotFound)
-	require.Equal(t, "call-1", result.CallID)
+// NewToolClient returns the configured client for a server.
+func (f *testToolFactory) NewToolClient(_ context.Context, id mcp.ServerID) (mcp.ToolClient, error) {
+	f.calls[id]++
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.clients[id], nil
 }
-*/
 
-// Remote MCP failures are returned without losing the model call identity.
-/*
-func TestToolProviderPropagatesRemoteFailure(t *testing.T) {
-	testServer := newMCPTestServer(t, func(server *sdk.Server) {
-		server.AddTool(&sdk.Tool{
-			Name:        "calculate",
-			InputSchema: map[string]any{"type": "object"},
-		}, func(context.Context, *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-			return nil, errors.New("remote tool failure")
-		})
-	})
-	integrationID := ulid.MakeSecure()
-	provider := NewToolProvider(
-		map[ulid.ULID]*Client{integrationID: testClient(t, testServer.URL)},
-		[]SelectedTool{{
-			ID:            ulid.MakeSecure(),
-			IntegrationID: integrationID,
-			MCPName:       "calculate",
-		}},
-	)
-
-	result, err := provider.InvokeTool(context.Background(), capabilities.ToolCall{
-		CallID:        "call-1",
-		IntegrationID: integrationID,
-		Name:          "calculate",
-	})
-
-	require.ErrorContains(t, err, "remote tool failure")
-	require.Equal(t, "call-1", result.CallID)
+// ExecuteTool records the remote name and arguments.
+func (c *testToolClient) ExecuteTool(_ context.Context, name string, arguments json.RawMessage) (mcp.ToolResult, error) {
+	c.calls++
+	c.name = name
+	c.arguments = append(json.RawMessage(nil), arguments...)
+	return c.result, c.err
 }
-*/

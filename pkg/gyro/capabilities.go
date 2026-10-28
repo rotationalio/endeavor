@@ -1,142 +1,261 @@
 package gyro
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
 	"fmt"
 
-	store "go.rtnl.ai/endeavor/pkg/store/mcp"
+	"strings"
+	"unicode"
+
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/mcp"
+	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/horizon/capabilities"
-	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/horizon/schema"
+	"go.rtnl.ai/x/mime"
 )
 
-//===========================================================
-// Horizon Runner CapabilityRunner Implementation
-//===========================================================
-
-// TODO: Implement LookupCapabilities and ExecuteCapability methods.
-//var _ horizon.CapabilityRunner = (*Runner)(nil)
-
-//===========================================================
-// Horizon Runner ToolUsageRecorder Implementation
-//===========================================================
-
-/*
-var _ horizon.ToolUsageRecorder = (*Runner)(nil)
-
-// RecordToolUsage persists tool usage for an integration.
-func (r *Runner) RecordToolUsage(ctx context.Context, integrationID ulid.ULID, usage horizon.ToolUsage) error {
-	if r.gyro == nil || r.gyro.db == nil {
-		return errors.ErrNotImplemented
-	}
-	if integrationID.IsZero() {
-		return fmt.Errorf("capability usage integration ID is required")
-	}
-
-	delta := &models.Usage{
-		Invocations: usage.Invocations,
-		Errors:      usage.Errors,
-	}
-	for _, latency := range usage.Latencies {
-		delta.Latency.Update(latency)
-	}
-	return r.gyro.db.RecordToolUsage(ctx, integrationID, delta)
-}*/
-
-//===========================================================
-// Horizon Runner GenerationFailureRecorder Implementation
-//===========================================================
-
-/*
-var _ horizon.GenerationFailureRecorder = (*Runner)(nil)
-
-// RecordGenerationFailure persists a terminal tool-loop failure when Horizon
-// cannot call Runner.Finalize with a normal result.
-func (r *Runner) RecordGenerationFailure(ctx context.Context, request *horizon.Request, usage horizon.Usage, generationErr error) error {
-	if r.generation == nil || r.gyro == nil || r.gyro.db == nil {
-		return nil
-	}
-	// Runner.Generate persists first-attempt failures immediately. Later
-	// failures are persisted here so accumulated Horizon usage is retained.
-	if r.generationPersisted {
-		return nil
-	}
-
-	r.generation.Error = sql.NullString{String: generationErr.Error(), Valid: true}
-	r.generation.Invocations = sql.NullInt64{Int64: int64(usage.Invocations), Valid: usage.Invocations > 0}
-	r.generation.ToolCalls = sql.NullInt64{Int64: int64(usage.ToolCalls), Valid: usage.ToolCalls > 0}
-	r.generation.InputTokens = sql.NullInt64{Int64: usage.InputTokens, Valid: usage.InputTokens > 0}
-	r.generation.OutputTokens = sql.NullInt64{Int64: usage.OutputTokens, Valid: usage.OutputTokens > 0}
-	r.generation.TotalTokens = sql.NullInt64{Int64: usage.TotalTokens, Valid: usage.TotalTokens > 0}
-	r.generation.APICost = sql.NullFloat64{Float64: usage.APICost, Valid: usage.APICost > 0}
-	r.generation.EnergyCost = sql.NullFloat64{Float64: usage.EnergyCost, Valid: usage.EnergyCost > 0}
-
-	if err := r.gyro.db.CreateGeneration(ctx, r.generation); err != nil {
-		return err
-	}
-	r.generationPersisted = true
-	if r.inference == nil {
-		return errors.ErrNotImplemented
-	}
-	model := ""
-	if request != nil {
-		model = request.Model
-	}
-	return r.gyro.db.RecordUsage(ctx, r.generation, r.inference.Config().ID.String(), model)
+// capabilityBinding pairs a Horizon definition with its execution function.
+type capabilityBinding struct {
+	definition capabilities.Definition
+	execute    func(context.Context, capabilities.Request) (capabilities.Response, *capabilities.Error)
 }
-*/
 
-//===========================================================
-// Horizon Runner Capabilities Resolver
-//===========================================================
+// capabilitySet contains the capabilities bound to one runner.
+type capabilitySet struct {
+	names    []capabilities.Name
+	bindings map[capabilities.Name]capabilityBinding
+}
 
-// Resolves the request-scoped provider for the current experiment, release, or
-// explicit task capability selection.
-/*
-func (r *Runner) resolveCapabilities(ctx context.Context, task *horizon.Task) error {
-	r.capabilities = nil
-	if r.gyro == nil || r.gyro.capabilities == nil {
-		return nil
+// lookup returns the binding for an exact capability name.
+func (s *capabilitySet) lookup(name capabilities.Name) (capabilityBinding, error) {
+	if s == nil {
+		return capabilityBinding{}, capabilities.ErrNotFound
 	}
-
-	scope := mcp.ProviderScope{}
-	switch {
-	case r.generation != nil && r.generation.ExperimentID.Valid:
-		scope.ExperimentID = r.generation.ExperimentID
-	case r.generation != nil && r.generation.ReleaseID.Valid:
-		scope.ReleaseID = r.generation.ReleaseID
-	case task != nil && task.Capabilities != nil:
-		// TODO: Add capabilities to the scope
-	default:
-		return nil
+	binding, ok := s.bindings[name]
+	if !ok {
+		return capabilityBinding{}, fmt.Errorf("%w: %s", capabilities.ErrNotFound, name)
 	}
+	return binding, nil
+}
 
-	provider, err := r.gyro.capabilities.ResolveProvider(ctx, scope)
-	if err != nil {
+// add inserts one binding and rejects duplicate names.
+func (s *capabilitySet) add(binding capabilityBinding) error {
+	if s == nil {
+		return ErrCapabilitySetRequired
+	}
+	if err := binding.definition.Name.Validate(); err != nil {
 		return err
 	}
-	r.capabilities = provider
+	if s.bindings == nil {
+		s.bindings = make(map[capabilities.Name]capabilityBinding)
+	}
+	if _, ok := s.bindings[binding.definition.Name]; ok {
+		return fmt.Errorf("duplicate capability name %q", binding.definition.Name)
+	}
+	s.names = append(s.names, binding.definition.Name)
+	s.bindings[binding.definition.Name] = binding
 	return nil
-}*/
-
-// capabilityIDs converts task capability strings into persisted capability
-// identifiers for MCP scope resolution.
-func capabilityIDs(source *capabilities.Name) (*store.CapabilityIDs, error) {
-	if source == nil {
-		return nil, nil
-	}
-	out := &store.CapabilityIDs{}
-	// TODO: Add tools, resources, and prompts to the store.CapabilityIDs.
-	if len(out.Tools) == 0 && len(out.Resources) == 0 && len(out.Prompts) == 0 {
-		return nil, nil
-	}
-	return out, nil
 }
 
-// parseCapabilityID parses one task capability identifier and annotates invalid
-// values with the capability-specific validation error.
-func parseCapabilityID(value string) (ulid.ULID, error) {
-	id, err := ulid.Parse(value)
-	if err != nil {
-		return ulid.ULID{}, fmt.Errorf("capability ID %q", value)
+// LookupCapabilities returns requested definitions bound to this runner.
+func (r *Runner) LookupCapabilities(_ context.Context, names []capabilities.Name) ([]capabilities.Definition, error) {
+	definitions := make([]capabilities.Definition, 0, len(names))
+	for _, name := range names {
+		binding, err := r.capabilities.lookup(name)
+		if err != nil {
+			return nil, err
+		}
+		definitions = append(definitions, binding.definition.Clone())
 	}
-	return id, nil
+	return definitions, nil
+}
+
+// ExecuteCapability dispatches one request to a bound capability.
+func (r *Runner) ExecuteCapability(ctx context.Context, request capabilities.Request) (capabilities.Response, *capabilities.Error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.capability.execute",
+		trace.WithAttributes(attribute.String("capability.name", string(request.Name))),
+	)
+
+	binding, err := r.capabilities.lookup(request.Name)
+	if err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.capability.lookup.failed")
+		spanEnd("capability lookup failed", err)
+		return capabilities.Response{}, capabilityError(err)
+	}
+
+	response, capabilityErr := binding.execute(ctx, request)
+	if capabilityErr != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.capability.execution.failed")
+		spanEnd("capability execution failed", capabilityErr)
+		return capabilities.Response{}, capabilityErr
+	}
+	spanEnd("capability executed", nil)
+	return response, nil
+}
+
+// newMCPBindings creates private capability bindings from an MCP tool set.
+func newMCPBindings(set mcp.ToolSet) (*capabilitySet, error) {
+	if set == nil {
+		return nil, ErrMCPToolSetRequired
+	}
+
+	bindings := &capabilitySet{
+		bindings: make(map[capabilities.Name]capabilityBinding),
+	}
+	namespaces := make(map[string]mcp.ServerID)
+
+	for _, tool := range set.Definitions() {
+		name, err := capabilityName(tool.ServerName, tool.Name)
+		if err != nil {
+			return nil, fmt.Errorf("MCP tool %s: %w", tool.ID, err)
+		}
+		serverID, ok := set.ServerID(tool.ID)
+		if !ok || serverID.IsZero() {
+			return nil, fmt.Errorf("MCP tool %s has no selected server", tool.ID)
+		}
+		namespace, _ := normalizeCapabilityLabel(tool.ServerName)
+		if previous, ok := namespaces[namespace]; ok && previous != serverID {
+			return nil, fmt.Errorf("MCP servers %s and %s have the same namespace %q", previous, serverID, namespace)
+		}
+		namespaces[namespace] = serverID
+
+		definition, err := capabilityDefinition(tool, name)
+		if err != nil {
+			return nil, fmt.Errorf("convert MCP tool %s: %w", tool.ID, err)
+		}
+		if tool.ID.IsZero() {
+			return nil, ErrMCPToolIDRequired
+		}
+
+		toolID := tool.ID
+		binding := capabilityBinding{
+			definition: definition,
+			execute: func(ctx context.Context, request capabilities.Request) (capabilities.Response, *capabilities.Error) {
+				arguments := request.Arguments
+				if arguments == nil {
+					arguments = map[string]any{}
+				}
+				args, err := json.Marshal(arguments)
+				if err != nil {
+					return capabilities.Response{}, capabilityError(fmt.Errorf("encode MCP tool arguments: %w", err))
+				}
+
+				result, err := set.ExecuteTool(ctx, toolID, args)
+				if err != nil {
+					return capabilities.Response{}, capabilityError(err)
+				}
+
+				response, err := capabilityResponse(result)
+				if err != nil {
+					return capabilities.Response{}, capabilityError(err)
+				}
+				return response, nil
+			},
+		}
+		if err := bindings.add(binding); err != nil {
+			return nil, err
+		}
+	}
+
+	return bindings, nil
+}
+
+// capabilityName combines normalized server and tool labels.
+func capabilityName(serverName, toolName string) (capabilities.Name, error) {
+	server, serverErr := normalizeCapabilityLabel(serverName)
+	tool, toolErr := normalizeCapabilityLabel(toolName)
+	if serverErr != nil || toolErr != nil {
+		return "", errors.Join(serverErr, toolErr)
+	}
+
+	name := capabilities.Name(server + "__" + tool)
+	if err := name.Validate(); err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
+// normalizeCapabilityLabel removes unsupported characters and normalizes whitespace.
+func normalizeCapabilityLabel(label string) (string, error) {
+	value := strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsSpace(r):
+			return ' '
+		case r >= 'A' && r <= 'Z':
+			return r + ('a' - 'A')
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_', r == '-':
+			return r
+		default:
+			return -1
+		}
+	}, label)
+	value = strings.Join(strings.Fields(value), "_")
+	if value == "" {
+		return "", ErrCapabilityLabelEmpty
+	}
+	return value, nil
+}
+
+// capabilityDefinition converts a tool definition to a Horizon definition.
+func capabilityDefinition(tool mcp.Tool, name capabilities.Name) (capabilities.Definition, error) {
+	var object map[string]any
+	if err := json.Unmarshal(tool.InputSchema, &object); err != nil {
+		return capabilities.Definition{}, fmt.Errorf("decode input schema: %w", err)
+	}
+	if object == nil {
+		return capabilities.Definition{}, ErrCapabilitySchemaObjectRequired
+	}
+
+	return capabilities.Definition{
+		Name:        name,
+		Description: tool.Description,
+		InputSchema: &schema.Schema{
+			MimeType: mime.ApplicationSchemaJSON,
+			Data:     string(append(json.RawMessage(nil), tool.InputSchema...)),
+		},
+	}, nil
+}
+
+// capabilityResponse converts supported MCP results to Horizon text content.
+func capabilityResponse(result mcp.ToolResult) (capabilities.Response, error) {
+	text := strings.Join(result.Text, "\n\n")
+	if len(result.StructuredContent) == 0 {
+		return capabilities.NewToolTextContentResponse(text), nil
+	}
+
+	var compact bytes.Buffer
+	if err := json.Compact(&compact, result.StructuredContent); err != nil {
+		return capabilities.Response{}, fmt.Errorf("invalid MCP structured result: %w", err)
+	}
+	structured := compact.String()
+	if text == "" {
+		return capabilities.NewToolTextContentResponse(structured), nil
+	}
+	return capabilities.NewToolTextContentResponse(text + "\n\nStructured content (JSON):\n" + structured), nil
+}
+
+// capabilityError maps execution failures to model-safe Horizon errors.
+func capabilityError(err error) *capabilities.Error {
+	if err == nil {
+		return nil
+	}
+
+	var toolErr *mcp.ToolError
+	if errors.As(err, &toolErr) && toolErr.Correctable {
+		message := toolErr.Message
+		if message == "" {
+			message = "The MCP tool could not complete this request. Check the arguments before trying again."
+		}
+		return &capabilities.Error{Retryable: true, Message: message, Cause: err}
+	}
+
+	return &capabilities.Error{
+		Message: "MCP tool execution failed.",
+		Cause:   err,
+	}
 }

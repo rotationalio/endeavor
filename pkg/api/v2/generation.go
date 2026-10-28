@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -156,7 +156,7 @@ func (q *GenerationListQuery) Validate() (err error) {
 	err = q.PageQuery.Validate()
 
 	if !q.ExperimentID.IsZero() && !q.ReleaseID.IsZero() {
-		err = errors.ValidationError(err, errors.OneOfTooMany("experiment_id", "release_id"))
+		err = validation.Error(err, validation.OneOfTooMany("experiment_id", "release_id"))
 	}
 
 	return err
@@ -192,11 +192,11 @@ func (t *TestCaseConvertRequest) Normalize() {
 func (t *TestCaseConvertRequest) Validate() (err error) {
 	t.Normalize()
 	if len(t.TaskIDs) == 0 {
-		err = errors.ValidationError(err, errors.MissingField("task_ids"))
+		err = validation.Error(err, validation.Missing("task_ids"))
 	}
 	for _, taskID := range t.TaskIDs {
 		if taskID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("task_ids", "task ID must be a non-zero ULID"))
+			err = validation.Error(err, validation.Incorrect("task_ids", "task ID must be a non-zero ULID"))
 		}
 	}
 
@@ -206,7 +206,7 @@ func (t *TestCaseConvertRequest) Validate() (err error) {
 func (t *SetGoldenExamplesRequest) Validate() (err error) {
 	for _, testCaseID := range t.TestCaseIDs {
 		if testCaseID.IsZero() {
-			err = errors.ValidationError(err, errors.IncorrectField("test_case_ids", "test case ID must be a non-zero ULID"))
+			err = validation.Error(err, validation.Incorrect("test_case_ids", "test case ID must be a non-zero ULID"))
 		}
 	}
 

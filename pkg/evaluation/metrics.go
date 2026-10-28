@@ -10,6 +10,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -63,7 +64,7 @@ func SystemMetrics(ignore ...int16) []*models.Metric {
 // Returns no error if the systemID is valid, otherwise returns an error.
 func ValidateSystemMetric(systemID int16) error {
 	if _, ok := computedMetrics[systemID]; !ok {
-		return errors.ValidationError(nil, errors.IncorrectField("system_id", "unknown system metric"))
+		return validation.Error(nil, validation.Incorrect("system_id", "unknown system metric"))
 	}
 	return nil
 }

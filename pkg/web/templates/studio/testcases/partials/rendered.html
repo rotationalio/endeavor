@@ -1,4 +1,10 @@
 {{ with .RenderedPrompt }}
+{{ if .Error }}
+<h4 class="h6 mb-3">Prompt Rendering Error</h4>
+<div class="text-danger">
+    {{ .Error }}
+</div>
+{{ else }}
 <h4 class="h6 mb-3">Rendered Prompt</h4>
 {{ range .Messages }}
 <div class="">
@@ -14,5 +20,6 @@
         <pre class="llm-io mb-0">{{ .Content }}</pre>
     </div>
 </div>
+{{ end }}
 {{ end }}
 {{ end }}

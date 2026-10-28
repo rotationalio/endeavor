@@ -2,10 +2,10 @@ package api
 
 import (
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
-	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/evaluation/scoring"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 type EvaluationList struct {
@@ -60,7 +60,7 @@ func (q *EvaluationListQuery) Validate() (err error) {
 	err = q.PageQuery.Validate()
 
 	if q.ExperimentID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("experiment_id"))
+		err = validation.Error(err, validation.Missing("experiment_id"))
 	}
 
 	return err
@@ -197,7 +197,7 @@ type EvaluationSummaryQuery struct {
 
 func (q *EvaluationSummaryQuery) Validate() (err error) {
 	if q.ExperimentID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("experiment_id"))
+		err = validation.Error(err, validation.Missing("experiment_id"))
 	}
 
 	return err
@@ -319,11 +319,11 @@ type EvaluationCompareQuery struct {
 
 func (q *EvaluationCompareQuery) Validate() (err error) {
 	if q.ExperimentID.IsZero() {
-		err = errors.ValidationError(err, errors.MissingField("experiment_id"))
+		err = validation.Error(err, validation.Missing("experiment_id"))
 	}
 
 	if q.ExperimentID.Equals(q.CompareExperimentID) {
-		err = errors.ValidationError(err, errors.IncorrectField("compare_experiment_id", "cannot compare to the same experiment"))
+		err = validation.Error(err, validation.Incorrect("compare_experiment_id", "cannot compare to the same experiment"))
 	}
 
 	return err
