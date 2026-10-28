@@ -280,6 +280,8 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 // Patch applies the PATCH body to the existing experiment model. Fields that are nil
 // in the body are left unchanged. Configuration fields are only changed while the
 // experiment is still in draft mode.
+//
+// TODO: move this to the database layer for better SQL performance.
 func (p *ExperimentPatch) Patch(experiment *models.Experiment) (err error) {
 	if p.Name != nil && *p.Name != "" {
 		experiment.Name = *p.Name
@@ -319,7 +321,9 @@ func (p *ExperimentPatch) Patch(experiment *models.Experiment) (err error) {
 		if p.ModelID != nil {
 			// An invalid or zero model ID clears the model.
 			if !p.ModelID.Valid || p.ModelID.ULID.IsZero() {
+				// Parameters belong to the model, so clearing the model clears them too.
 				experiment.ModelID = ulid.NullULID{}
+				experiment.Parameters = nullJSON(nil)
 			} else {
 				experiment.ModelID = *p.ModelID
 			}
@@ -359,10 +363,10 @@ func (e *Experiment) Validate(method string) (err error) {
 		}
 	}
 
-	// The only status that can be set is "ready" - indicating that the experiment is
-	// ready to be run. All other statuses are read-only.
+	// Status is read-only for users, except that "ready" is accepted because the frontend
+	// sends it to start a run. All other statuses are managed by the system.
 	if e.Status != enum.ExperimentStatusUnknown && e.Status != enum.ExperimentStatusReady {
-		err = validation.Error(err, validation.Incorrect("status", "users may only set the status to 'ready'"))
+		err = validation.Error(err, validation.ReadOnly("status"))
 	}
 
 	// Handle required fields on PUT requests only.
@@ -464,9 +468,10 @@ func (p *ExperimentPatch) Validate() (err error) {
 		}
 	}
 
-	// The only status that can be set is "ready" - all other statuses are read-only.
+	// Status is read-only for users, except that "ready" is accepted because the frontend
+	// sends it to start a run. All other statuses are managed by the system.
 	if p.Status != nil && *p.Status != enum.ExperimentStatusUnknown && *p.Status != enum.ExperimentStatusReady {
-		err = errors.ValidationError(err, validation.Incorrect("status", "users may only set the status to 'ready'"))
+		err = errors.ValidationError(err, validation.ReadOnly("status"))
 	}
 
 	// All capabilities must be valid.

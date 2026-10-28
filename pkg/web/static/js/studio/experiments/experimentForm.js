@@ -253,6 +253,27 @@ $(document).on("experiment-updated", function (event) {
   );
 });
 
+// The model list is filtered by modality and tools. If the saved model is no longer in the
+// list, the select falls back to its blank option. Save that blank selection so the stored
+// model and its parameters are cleared, instead of silently keeping a model the user can't see.
+let modelBeforeOptionsSwap = "";
+
+document.body.addEventListener("htmx:beforeSwap", function (evt) {
+  if (evt.detail.elt?.id !== "model-options") return;
+  modelBeforeOptionsSwap = document.getElementById("model_id")?.value || "";
+});
+
+document.body.addEventListener("htmx:afterSettle", function (evt) {
+  if (evt.detail.elt?.id !== "model-options") return;
+  const select = document.getElementById("model_id");
+  const previous = modelBeforeOptionsSwap;
+  modelBeforeOptionsSwap = "";
+
+  if (previous && select && select.value === "") {
+    htmx.trigger(document.getElementById("modelForm"), "change");
+  }
+});
+
 // Handle enabled/disabled parameters. If a parameter is disabled, it should be omitted
 // from the payload so the value is cleared.
 $(document).on("change", ".param-enable", function () {
@@ -260,4 +281,28 @@ $(document).on("change", ".param-enable", function () {
   const input = document.getElementById(`parameters.${tag}`);
   if (!input) return;
   input.disabled = !this.checked;
+});
+
+// The server only clears stored parameters when the PATCH body includes a "parameters"
+// object. If every parameter is disabled, no parameter fields are sent and the key is
+// missing, so the stored values would survive. When the form has parameter checkboxes and
+// none are checked, send an empty object so the server clears them.
+$(document).on("htmx:beforeRequest", function (evt) {
+  const elt = evt.detail?.elt;
+  const form = elt?.id === "modelForm" ? elt : elt?.closest?.("#modelForm");
+  if (!form) return;
+
+  const toggles = form.querySelectorAll(".param-enable");
+  const anyEnabled = Array.from(toggles).some((cb) => cb.checked);
+  if (toggles.length === 0 || anyEnabled) return;
+
+  const xhr = evt.detail.xhr;
+  const send = xhr.send.bind(xhr);
+  xhr.send = (body) => {
+    const payload = JSON.parse(body);
+    if (!("parameters" in payload)) {
+      payload.parameters = {};
+    }
+    send(JSON.stringify(payload));
+  };
 });

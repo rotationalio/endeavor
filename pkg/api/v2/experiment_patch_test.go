@@ -14,12 +14,15 @@ import (
 	"go.rtnl.ai/x/validation"
 )
 
-// A capabilities-only PATCH must not change configuration fields such as parameters,
-// even when the experiment is still in draft mode.
+// A tools-only PATCH must not send or change the model ID or parameters. If the tools
+// filter out the current model, the browser then saves a blank model selection, which is
+// covered by TestExperimentPatchParametersClear.
 func TestExperimentPatchCapabilitiesOnlyPreservesParameters(t *testing.T) {
+	modelID := ulid.Make()
 	experiment := &models.Experiment{
-		Name:   "Original",
-		Status: enum.ExperimentStatusDraft,
+		Name:    "Original",
+		Status:  enum.ExperimentStatusDraft,
+		ModelID: ulid.NullULID{ULID: modelID, Valid: true},
 		Parameters: fields.NullJSONB{
 			JSONB: fields.JSONB(`{"temperature":0.2}`),
 			Valid: true,
@@ -33,6 +36,9 @@ func TestExperimentPatchCapabilitiesOnlyPreservesParameters(t *testing.T) {
 	require.NoError(t, patch.Patch(experiment))
 
 	require.True(t, experiment.Parameters.Valid, "parameters must survive a capabilities-only patch")
+	// The selected model must also survive; the capability filter in the UI does not clear it here.
+	require.True(t, experiment.ModelID.Valid, "model must survive a capabilities-only patch")
+	require.Equal(t, modelID, experiment.ModelID.ULID)
 	require.Equal(t, "Original", experiment.Name)
 	require.Equal(t, enum.ExperimentStatusDraft, experiment.Status)
 	require.NotNil(t, experiment.Capabilities)
@@ -100,6 +106,33 @@ func TestExperimentPatchModelID(t *testing.T) {
 	// A malformed ULID is still rejected.
 	var bad api.ExperimentPatch
 	require.Error(t, json.Unmarshal([]byte(`{"model_id":"not-a-ulid"}`), &bad))
+}
+
+// An empty parameters object clears the stored parameters, while an absent key leaves them.
+func TestExperimentPatchParametersClear(t *testing.T) {
+	experiment := &models.Experiment{
+		Status:     enum.ExperimentStatusDraft,
+		Parameters: fields.NullJSONB{JSONB: fields.JSONB(`{"max_tokens":1000}`), Valid: true},
+	}
+
+	var absent api.ExperimentPatch
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"x"}`), &absent))
+	require.NoError(t, absent.Patch(experiment))
+	require.True(t, experiment.Parameters.Valid, "absent parameters must leave the stored value")
+
+	var empty api.ExperimentPatch
+	require.NoError(t, json.Unmarshal([]byte(`{"parameters":{}}`), &empty))
+	require.NoError(t, empty.Patch(experiment))
+	require.False(t, experiment.Parameters.Valid, "empty parameters must clear the stored value")
+
+	// Saving a blank model selection clears the model and its parameters.
+	experiment.Parameters = fields.NullJSONB{JSONB: fields.JSONB(`{"max_tokens":1000}`), Valid: true}
+	experiment.ModelID = ulid.NullULID{ULID: ulid.Make(), Valid: true}
+	var cleared api.ExperimentPatch
+	require.NoError(t, json.Unmarshal([]byte(`{"model_id":""}`), &cleared))
+	require.NoError(t, cleared.Patch(experiment))
+	require.False(t, experiment.ModelID.Valid)
+	require.False(t, experiment.Parameters.Valid, "clearing the model must clear its parameters")
 }
 
 // Every read-only field sent on a non-draft experiment must be reported, not just the last.

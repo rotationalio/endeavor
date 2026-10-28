@@ -313,11 +313,6 @@
                         }
                         return document.getElementById("model-options")?.dataset.capabilities || "{{ if .Capabilities.HasTool }}tools{{ end }}";
                       })(),
-                      // The model select (#model_id) is only rendered in some states. When it is
-                      // present, use its current value. If nothing is selected, .val() is null, so
-                      // send the zero ULID: the server binds selected_model_id as a ULID and an
-                      // empty string fails with a 400. When the select is absent, fall back to the
-                      // saved experiment model ID (also zero if none).
                       selected_model_id: $("#model_id").length ? ($("#model_id").val() || "00000000000000000000000000") : "{{ .ModelID }}"
                     }'
                     hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
