@@ -171,7 +171,7 @@ func New() (s *Server, err error) {
 	}
 
 	// Initialize Gyro
-	if err = gyro.Init(s.store, gyro.MCPDependencies{
+	if err = gyro.Init(s.store, s.blobs, gyro.MCPDependencies{
 		Selections: mcpStorage,
 		Tools:      toolService,
 		Usage:      mcpStorage,

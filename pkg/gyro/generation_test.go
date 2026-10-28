@@ -4,15 +4,20 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	blobsmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	storemock "go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/attachments"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 )
 
 //=======================
@@ -114,4 +119,86 @@ func TestPersistGenerationWhenUsageFails(t *testing.T) {
 	require.Same(t, persisted, retrieved)
 	backend.AssertCalls(t, storemock.CreateGeneration, 1)
 	backend.AssertCalls(t, storemock.RecordUsage, 1)
+}
+
+// Test that media attachments are persisted along with the generation.
+func TestGenerationWithAttachments(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+
+	var createdMedia []*models.Media
+	backend.OnCreateGeneration = func(generation *models.Generation) (sql.Result, error) {
+		return nil, nil
+	}
+	backend.OnCreateMedia = func(media *models.Media) (sql.Result, error) {
+		createdMedia = append(createdMedia, media)
+		return nil, nil
+	}
+
+	var createdGenerationMedia []*models.GenerationMedia
+	backend.OnCreateGenerationMedia = func(row *models.GenerationMedia) (sql.Result, error) {
+		createdGenerationMedia = append(createdGenerationMedia, row)
+		return nil, nil
+	}
+	backend.OnRecordUsage = func(*models.Generation, string, string) error {
+		return nil
+	}
+
+	blobs := blobsmock.New()
+	blobs.OnPut = func(ctx context.Context, src io.Reader) (uri string, err error) {
+		return "imageURL", nil
+	}
+
+	g := &Gyro{db: st, blobs: blobs}
+	generation := &models.Generation{ExperimentID: ulid.NullULID{ULID: ulid.Make(), Valid: true}}
+	saved, err := g.persistGeneration(context.Background(), generation, &task.Output{
+		Output: "output",
+		Model:  task.Model{Slug: "model"},
+		Attachments: attachments.Attachments{
+			{
+				ID:          ulid.Make(),
+				Filename:    "image.png",
+				ContentType: "image/png",
+				URL:         "https://example.com/image.png",
+				Data:        []byte{0x00, 0x01, 0x02, 0x03},
+			},
+			{
+				ID:          ulid.Make(),
+				Filename:    "image.jpeg",
+				ContentType: "image/jpeg",
+				URL:         "https://example.com/image.jpg",
+				Data:        []byte{0x04, 0x05, 0x06, 0x07},
+			},
+		},
+	}, nil, ulid.Make(), ulid.Make())
+	require.NoError(t, err)
+	require.NotNil(t, saved)
+
+	// Verify the media objects were created.
+	require.Len(t, createdMedia, 2)
+	require.Equal(t, "image.png", createdMedia[0].Name)
+	require.Equal(t, mime.ImagePNG, createdMedia[0].ContentType)
+	require.Equal(t, "imageURL", createdMedia[0].URI)
+	require.Equal(t, modality.Image, createdMedia[0].Modality)
+	require.Greater(t, createdMedia[0].FileSize, int64(0))
+	require.NotEmpty(t, createdMedia[0].Checksum)
+	require.Equal(t, "model", createdMedia[0].GeneratedBy.String)
+
+	require.Equal(t, "image.jpeg", createdMedia[1].Name)
+	require.Equal(t, mime.ImageJPEG, createdMedia[1].ContentType)
+	require.Equal(t, "imageURL", createdMedia[1].URI)
+	require.Equal(t, modality.Image, createdMedia[1].Modality)
+	require.Greater(t, createdMedia[1].FileSize, int64(0))
+	require.NotEmpty(t, createdMedia[1].Checksum)
+	require.Equal(t, "model", createdMedia[1].GeneratedBy.String)
+
+	require.Len(t, createdGenerationMedia, 2)
+	require.Equal(t, saved.ID, createdGenerationMedia[0].GenerationID)
+	require.Equal(t, createdMedia[0].ID, createdGenerationMedia[0].MediaID)
+	require.True(t, createdGenerationMedia[0].IsOutput)
+	require.Equal(t, saved.Created, createdGenerationMedia[0].Created)
+	require.Equal(t, saved.ID, createdGenerationMedia[1].GenerationID)
+	require.Equal(t, createdMedia[1].ID, createdGenerationMedia[1].MediaID)
+	require.True(t, createdGenerationMedia[1].IsOutput)
+	require.Equal(t, saved.Created, createdGenerationMedia[1].Created)
 }

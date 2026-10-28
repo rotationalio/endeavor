@@ -27,6 +27,7 @@ import (
 	"sync"
 
 	"go.opentelemetry.io/otel"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/horizon"
@@ -48,6 +49,7 @@ var (
 // Gyro owns the shared Horizon and Endeavor's execution dependencies.
 type Gyro struct {
 	db            *store.Store
+	blobs         blobs.Store
 	horizon       *horizon.Horizon
 	handler       *horizon.Handler
 	mcpTools      MCPDependencies
@@ -61,12 +63,13 @@ type Gyro struct {
 
 // Init constructs Gyro execution dependencies. If initialization fails, the
 // existing singleton is left unchanged and an error is returned.
-func Init(db *store.Store, mcpTools MCPDependencies) (err error) {
+func Init(db *store.Store, blobs blobs.Store, mcpTools MCPDependencies) (err error) {
 	gyroMu.Lock()
 	defer gyroMu.Unlock()
 
 	g := &Gyro{
 		db:            db,
+		blobs:         blobs,
 		mcpTools:      mcpTools,
 		compassRoutes: make(map[string]struct{}),
 		releaseRoutes: make(map[string]struct{}),
