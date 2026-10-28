@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -56,7 +57,7 @@ type ExperimentPatch struct {
 	InputSchema    *Schema                 `json:"input_schema,omitempty"`
 	OutputModality *modality.Modality      `json:"output_modality,omitempty"`
 	OutputSchema   *Schema                 `json:"output_schema,omitempty"`
-	ModelID        *string                 `json:"model_id,omitempty"`
+	ModelID        *ulid.NullULID          `json:"model_id,omitempty"`
 	ModelName      *string                 `json:"model_name,omitempty"`
 	Renderer       *render.Type            `json:"renderer,omitempty"`
 	Prompts        []*Prompt               `json:"prompts,omitempty"`
@@ -316,15 +317,11 @@ func (p *ExperimentPatch) Patch(experiment *models.Experiment) (err error) {
 			experiment.OutputModality = *p.OutputModality
 		}
 		if p.ModelID != nil {
-			// A blank model ID clears the model.
-			if *p.ModelID == "" {
+			// An invalid or zero model ID clears the model.
+			if !p.ModelID.Valid || p.ModelID.ULID.IsZero() {
 				experiment.ModelID = ulid.NullULID{}
 			} else {
-				var modelID ulid.ULID
-				if err = modelID.UnmarshalText([]byte(*p.ModelID)); err != nil {
-					return err
-				}
-				experiment.ModelID = nullULID(modelID)
+				experiment.ModelID = *p.ModelID
 			}
 		}
 		if p.Renderer != nil && *p.Renderer != render.Unknown {
@@ -410,6 +407,36 @@ func (e *Experiment) Validate(method string) (err error) {
 	return err
 }
 
+// UnmarshalJSON decodes the PATCH body. The model ID is read as raw JSON so that a blank
+// string or null can be treated as an explicit request to clear the model, rather than
+// failing ULID decoding (ulid.NullULID rejects "") or being dropped as an absent field.
+func (p *ExperimentPatch) UnmarshalJSON(data []byte) error {
+	type patchAlias ExperimentPatch
+	aux := struct {
+		*patchAlias
+		ModelID json.RawMessage `json:"model_id,omitempty"`
+	}{patchAlias: (*patchAlias)(p)}
+
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	switch raw := string(aux.ModelID); {
+	case raw == "":
+		// The model_id key was not present; leave the model unchanged.
+		p.ModelID = nil
+	case raw == "null" || raw == `""`:
+		p.ModelID = &ulid.NullULID{}
+	default:
+		var modelID ulid.NullULID
+		if err := json.Unmarshal(aux.ModelID, &modelID); err != nil {
+			return err
+		}
+		p.ModelID = &modelID
+	}
+	return nil
+}
+
 // Validate checks only the fields present in the PATCH body. It normalizes the body first.
 func (p *ExperimentPatch) Validate() (err error) {
 	if p == nil {
@@ -434,14 +461,6 @@ func (p *ExperimentPatch) Validate() (err error) {
 			err = errors.ValidationError(err, validation.Missing("slug"))
 		} else if serr := slugify.Validate(*p.Slug); serr != nil {
 			err = errors.ValidationError(err, validation.Incorrect("slug", serr.Error()))
-		}
-	}
-
-	// A model ID is either blank (to clear the model) or a valid ULID.
-	if p.ModelID != nil && *p.ModelID != "" {
-		var modelID ulid.ULID
-		if uerr := modelID.UnmarshalText([]byte(*p.ModelID)); uerr != nil {
-			err = errors.ValidationError(err, validation.Incorrect("model_id", uerr.Error()))
 		}
 	}
 
