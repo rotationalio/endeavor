@@ -141,7 +141,11 @@ func WithStore(st *store.Store) TestOption {
 		if err != nil {
 			panic(err)
 		}
-		if err := gyro.Init(st, gyro.MCPDependencies{
+		blobs, err := blobs.Open(blobs.Config{URI: "mock:///"})
+		if err != nil {
+			panic(err)
+		}
+		if err := gyro.Init(st, blobs, gyro.MCPDependencies{
 			Selections: storage,
 			Tools:      toolService,
 			Usage:      storage,

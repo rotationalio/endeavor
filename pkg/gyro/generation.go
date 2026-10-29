@@ -68,9 +68,34 @@ func (g *Gyro) persistGeneration(ctx context.Context, generation *models.Generat
 	generation.APICost = sql.NullFloat64{Float64: result.Usage.APICost, Valid: result.Usage.APICost > 0}
 	generation.EnergyCost = sql.NullFloat64{Float64: result.Usage.EnergyCost, Valid: result.Usage.EnergyCost > 0}
 
-	if err = g.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) error {
-		_, err := tx.CreateGeneration(generation)
-		// TODO: Persist generation media attachments in the same transaction.
+	if err = g.db.WithTx(ctx, &sql.TxOptions{ReadOnly: false}, func(tx *store.Txn) (err error) {
+		if _, err = tx.CreateGeneration(generation); err != nil {
+			return err
+		}
+
+		// Create media objects for each attachment.
+		for _, attachment := range result.Attachments {
+			var media *models.Media
+			if media, err = g.createMedia(ctx, attachment); err != nil {
+				return err
+			}
+			media.GeneratedBy = sql.NullString{String: result.Model.Slug, Valid: true}
+			if _, err = tx.CreateMedia(media); err != nil {
+				return err
+			}
+
+			// Create the generation media relation.
+			row := &models.GenerationMedia{
+				GenerationID: generation.ID,
+				MediaID:      media.ID,
+				IsOutput:     true,
+				Created:      fields.Time(result.Finished),
+			}
+			if _, err = tx.CreateGenerationMedia(row); err != nil {
+				return err
+			}
+		}
+
 		return err
 	}); err != nil {
 		// CreateGeneration may assign an ID before the transaction fails.

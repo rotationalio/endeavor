@@ -26,6 +26,7 @@ type Prompt struct {
 type RenderedPrompt struct {
 	Messages []Message   `json:"messages"` // The rendered messages from the prompts.
 	Renderer render.Type `json:"renderer"` // The renderer type used to render the prompts.
+	Error    string      `json:"error"`    // The error message if the prompts could not be rendered.
 }
 
 type Message struct {

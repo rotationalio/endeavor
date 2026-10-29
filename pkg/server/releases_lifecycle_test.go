@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -237,11 +238,14 @@ func newReleaseLifecycleFixture(t *testing.T) *releaseLifecycleFixture {
 		return nil, errors.ErrNotFound
 	}
 
+	blobs, err := blobs.Open(blobs.Config{URI: "mock:///"})
+	require.NoError(t, err)
+
 	previousEnvironment := endpoints.DefaultHorizonEnv()
 	endpoints.SetDefaultHorizonEnv("production")
 	t.Cleanup(func() { endpoints.SetDefaultHorizonEnv(previousEnvironment) })
 	conftest.InstallDaikon(t, config.MockDaikonConfig(), false, nil)
-	require.NoError(t, gyro.Init(st, gyro.MCPDependencies{}))
+	require.NoError(t, gyro.Init(st, blobs, gyro.MCPDependencies{}))
 	t.Cleanup(gyro.Shutdown)
 	f.handler = server.NewHandlerTestServer(st, nil)
 	return f

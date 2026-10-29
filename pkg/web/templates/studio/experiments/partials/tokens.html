@@ -1,7 +1,6 @@
 {{ with .TokenCountResult }}
-    {{ if .Error }}
-        <span class="text-danger">{{ .Error }}</span>
-    {{ else }}
+    {{ if .Count }}
+        Estimated input tokens across selected test cases:
         <span>{{ .Count }}</span>
     {{ end }}
 {{ end }}
