@@ -3,10 +3,8 @@ package api
 import (
 	"database/sql"
 	"encoding/hex"
-	"fmt"
 	"mime/multipart"
 	"net/http"
-	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -22,8 +20,7 @@ import (
 
 const (
 	apiMediaPrefix    = "/v2/media"               // API prefix for media endpoints
-	mediaDLPathTempl  = "/%s/download/%s"         // DownloadURL path template (should match below)
-	MediaDownloadPath = "/:id/download/:filename" // Router path template (should match above)
+	MediaDownloadPath = "/:id/download/:filename" // Router path template
 )
 
 //=============================================================================
@@ -52,7 +49,7 @@ type Media struct {
 	// download URL generation. Only populated when retrieving media metadata
 	// via JSON, not accepted via the multipart form.
 	//
-	// Example: /v2/media/{id}/download/{filename}
+	// Example: https://endeavor.example.com/v2/media/{id}/download/{filename}
 	DownloadURL string `json:"download_url,omitempty"`
 }
 
@@ -94,11 +91,8 @@ type MediaSearchQuery struct {
 //=============================================================================
 
 // NewMedia converts a storev2 media into an API media.
-func NewMedia(m *models.Media, baseURL *url.URL) *Media {
+func NewMedia(m *models.Media) *Media {
 	if m == nil {
-		return nil
-	}
-	if baseURL == nil {
 		return nil
 	}
 
@@ -112,23 +106,32 @@ func NewMedia(m *models.Media, baseURL *url.URL) *Media {
 		Checksum:      hex.EncodeToString(m.Checksum),
 		CreatedBy:     ulidValue(m.CreatedBy),
 		ConvertedFrom: ulidValue(m.ConvertedFrom),
-		DownloadURL:   fmt.Sprintf(apiMediaPrefix+mediaDLPathTempl, m.ID, url.PathEscape(m.Name)),
+		DownloadURL:   GetOrigin().JoinPath(apiMediaPrefix, m.ID.String(), "download", m.Name).String(),
 	}
 }
 
 // NewMediaList builds a paginated media list response.
-func NewMediaList(media []*models.Media, query *paging.PageQuery, baseURL *url.URL) *MediaList {
+func NewMediaList(media []*models.Media, query *paging.PageQuery) *MediaList {
 	out := &MediaList{
 		Page:  paging.NewPage(query),
-		Media: make([]*Media, 0, len(media)),
+		Media: NewMediaAttachments(media),
+	}
+	return out
+}
+
+// NewMediaAttachments builds a list of media attachments for an API response.
+func NewMediaAttachments(attachments []*models.Media) []*Media {
+	if attachments == nil {
+		return nil
 	}
 
-	for _, m := range media {
-		if m == nil {
-			continue
+	out := make([]*Media, 0, len(attachments))
+	for _, attachment := range attachments {
+		if attachment != nil {
+			out = append(out, NewMedia(attachment))
 		}
-		out.Media = append(out.Media, NewMedia(m, baseURL))
 	}
+
 	return out
 }
 

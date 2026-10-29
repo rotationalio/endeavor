@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"mime/multipart"
 	"net/http"
-	"net/url"
 	"testing"
 	"time"
 
@@ -16,8 +15,6 @@ import (
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/validation"
 )
-
-var testBaseURL = &url.URL{Scheme: "https", Host: "endeavor.example.com"}
 
 // Unit tests for APIv2 media types.
 
@@ -114,6 +111,10 @@ func TestMediaValidate(t *testing.T) {
 
 // TestMediaModelRoundTrip verifies store-to-API conversion and back for core media fields.
 func TestMediaModelRoundTrip(t *testing.T) {
+	prevOrigin := api.GetOrigin().String()
+	require.NoError(t, api.SetOrigin("https://endeavor.example.com"))
+	t.Cleanup(func() { require.NoError(t, api.SetOrigin(prevOrigin)) })
+
 	store := &models.Media{
 		Name:          "Test Media",
 		Description:   sql.NullString{String: "Test Description", Valid: true},
@@ -127,9 +128,9 @@ func TestMediaModelRoundTrip(t *testing.T) {
 	store.ID = ulid.Make()
 	store.Created = fields.TimeNow()
 	store.Modified = store.Created
-	out := api.NewMedia(store, testBaseURL)
+	out := api.NewMedia(store)
 	require.Equal(t, store.ID, out.ID)
-	require.Contains(t, out.DownloadURL, "/v2/media/"+store.ID.String()+"/download/")
+	require.Equal(t, "https://endeavor.example.com/v2/media/"+store.ID.String()+"/download/Test%20Media", out.DownloadURL)
 	require.Equal(t, "/v2/media/"+store.ID.String(), out.URL())
 }
 
@@ -151,7 +152,7 @@ func TestMediaModelRoundTripNullableFields(t *testing.T) {
 		store.ID = ulid.Make()
 		store.Created = fields.TimeNow()
 		store.Modified = store.Created
-		out := api.NewMedia(store, testBaseURL)
+		out := api.NewMedia(store)
 		require.Equal(t, store.Description.String, out.Description)
 	})
 
@@ -168,7 +169,7 @@ func TestMediaModelRoundTripNullableFields(t *testing.T) {
 		store.ID = ulid.Make()
 		store.Created = fields.TimeNow()
 		store.Modified = store.Created
-		out := api.NewMedia(store, testBaseURL)
+		out := api.NewMedia(store)
 		require.Equal(t, store.CreatedBy.ULID, out.CreatedBy)
 	})
 
@@ -185,7 +186,7 @@ func TestMediaModelRoundTripNullableFields(t *testing.T) {
 		store.ID = ulid.Make()
 		store.Created = fields.TimeNow()
 		store.Modified = store.Created
-		out := api.NewMedia(store, testBaseURL)
+		out := api.NewMedia(store)
 		require.Equal(t, store.ConvertedFrom.ULID, out.ConvertedFrom)
 	})
 }
@@ -199,7 +200,7 @@ func TestMediaListWrapper(t *testing.T) {
 	query := &paging.PageQuery{PageSize: 1, Offset: 1}
 	list := api.NewMediaList([]*models.Media{
 		{Name: "Test Media", Description: sql.NullString{String: "Test Description", Valid: true}, URI: "https://example.com/test.bin", ContentType: "application/octet-stream", FileSize: 100, Checksum: []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a}, CreatedBy: ulid.NullULID{ULID: ulid.Make(), Valid: true}, ConvertedFrom: ulid.NullULID{ULID: ulid.Make(), Valid: true}},
-	}, query, testBaseURL)
+	}, query)
 	require.NotNil(t, list.Page)
 	require.Equal(t, 1, list.Page.PageSize)
 	require.Equal(t, 1, list.Page.Offset)
