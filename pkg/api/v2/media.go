@@ -42,7 +42,7 @@ type Media struct {
 
 	// When uploading a file with a multipart form, the file will be included.
 	// This field is not populated when retrieving media metadata via JSON.
-	File *multipart.FileHeader `form:"file"`
+	File *multipart.FileHeader `form:"file" json:"-"`
 
 	// The download URL for the media file for authenticated users; for
 	// unauthenticated access, use the "pkg/server/media" grant-based
