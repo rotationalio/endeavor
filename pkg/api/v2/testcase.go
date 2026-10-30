@@ -46,26 +46,14 @@ type TestCaseVersionURLs struct {
 
 // Detail view of a version of a test case.
 type TestCaseVersion struct {
-	ID            ulid.ULID         `json:"id,omitzero,omitempty"`      // readonly field
-	Version       int               `json:"version"`                    // readonly field
-	Context       NestedJSON        `json:"context,omitempty"`          // renders the prompt template, must be empty object
-	ContextType   mime.Type         `json:"context_type,omitempty"`     // must be a text media type if present
-	InputModality modality.Modality `json:"input_modality"`             // support multiple modalities per test case
-	Created       time.Time         `json:"created,omitzero,omitempty"` // readonly field
-	Selected      bool              `json:"selected,omitzero"`          // set when choosing versions for an experiment
-
-	Attachments []*TestCaseAttachment `json:"attachments,omitempty"`
-}
-
-// Description of a file that is associated with a test case version.
-// NOTE: editing attachments must be done through the media API.
-type TestCaseAttachment struct {
-	ID          ulid.ULID `json:"id,omitzero,omitempty"`      // readonly field
-	Name        string    `json:"name"`                       // the name of the file (readonly)
-	Description string    `json:"description,omitzero"`       // optional description of the file (readonly)
-	URL         string    `json:"url"`                        // link to the media file for rendering (readonly)
-	ContentType mime.Type `json:"content_type"`               // the media type of the file (readonly)
-	Created     time.Time `json:"created,omitzero,omitempty"` // timestamp the attachment was created (readonly)
+	ID            ulid.ULID         `json:"id,omitzero,omitempty"`  // readonly field
+	Version       int               `json:"version"`                // readonly field
+	Context       NestedJSON        `json:"context,omitempty"`      // renders the prompt template, must be empty object
+	ContextType   mime.Type         `json:"context_type,omitempty"` // must be a text media type if present
+	InputModality modality.Modality `json:"input_modality"`         // support multiple modalities per test case
+	Created       time.Time         `json:"created,omitzero"`       // readonly field
+	Selected      bool              `json:"selected,omitzero"`      // set when choosing versions for an experiment
+	Attachments   []*Media          `json:"attachments,omitempty"`  // media attachments for the test case
 }
 
 // Used to create a new test case with the first version.
@@ -204,33 +192,15 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 		return nil
 	}
 
-	out := &TestCaseVersion{
+	return &TestCaseVersion{
 		ID:            tv.ID,
 		Version:       tv.Version,
 		Context:       NestedJSON(tv.Context.JSONB),
 		ContextType:   mime.Type(tv.ContextType),
 		InputModality: modality.Modality(tv.InputModality),
 		Created:       tv.Created.Time(),
+		Attachments:   NewMediaAttachments(tv.Attachments),
 	}
-
-	// Add the attachments to the test case version if any
-	if tv.Attachments != nil {
-		out.Attachments = make([]*TestCaseAttachment, 0, len(tv.Attachments))
-		for _, attachment := range tv.Attachments {
-			if attachment != nil {
-				out.Attachments = append(out.Attachments, &TestCaseAttachment{
-					ID:          attachment.ID,
-					Name:        attachment.Name,
-					Description: stringValue(attachment.Description),
-					URL:         attachment.URI,
-					ContentType: mime.Type(attachment.ContentType),
-					Created:     attachment.Created.Time(),
-				})
-			}
-		}
-	}
-
-	return out
 }
 
 // ContextString returns the input context as a human-readable string for display.

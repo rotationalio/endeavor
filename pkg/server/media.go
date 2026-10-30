@@ -79,7 +79,7 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		out = api.NewMediaList(media, &in.PageQuery, s.URL())
+		out = api.NewMediaList(media, &in.PageQuery)
 		data := scene.New(c).WithAPIData(out)
 
 		// The test case edit form renders existing attachments separately from
@@ -168,7 +168,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return nil
 	}
 
-	c.JSON(http.StatusCreated, api.NewMedia(media, s.URL()))
+	c.JSON(http.StatusCreated, api.NewMedia(media))
 	return nil
 }
 
@@ -224,7 +224,7 @@ func (s *Server) RetrieveMedia(htmlName string, delete bool) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		out = api.NewMedia(media, s.URL())
+		out = api.NewMedia(media)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
@@ -381,7 +381,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return nil
 	}
 
-	c.JSON(http.StatusOK, api.NewMedia(out, s.URL()))
+	c.JSON(http.StatusOK, api.NewMedia(out))
 	return nil
 }
 
@@ -463,7 +463,7 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	out = api.NewMediaList(media, &in.PageQuery, s.URL())
+	out = api.NewMediaList(media, &in.PageQuery)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,

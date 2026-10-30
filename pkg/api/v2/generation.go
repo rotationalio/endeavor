@@ -3,7 +3,6 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
-	"net/url"
 	"strings"
 	"time"
 
@@ -133,20 +132,6 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 			continue
 		}
 		out.Generations = append(out.Generations, NewGeneration(g))
-	}
-
-	return out
-}
-
-// NewAttachments builds a list of attachments for a generation API response.
-func NewAttachments(attachments []*models.Media, baseURL *url.URL) []*Media {
-	if attachments == nil {
-		return nil
-	}
-
-	out := make([]*Media, 0, len(attachments))
-	for _, attachment := range attachments {
-		out = append(out, NewMedia(attachment, baseURL))
 	}
 
 	return out
