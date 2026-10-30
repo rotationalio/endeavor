@@ -8,15 +8,87 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/horizon/attachments"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/tidal/filter"
 
 	"go.rtnl.ai/ulid"
 )
+
+// ExperimentPreflight checks if an experiment can be run without executing it.
+func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.Experiment) (err error) {
+	var t *task.Task
+	if t, err = experiment.Horizon(); err != nil {
+		return err
+	}
+
+	// Validate the model's provider.
+	if err = ResolveProvider(ctx, tx, t.Provider); err != nil {
+		return err
+	}
+
+	if err = t.Provider.Validate(); err != nil {
+		return err
+	}
+
+	// Validate that the provider can perform the task.
+	if err = t.Validate(); err != nil {
+		return err
+	}
+
+	if !experiment.ModelID.Valid {
+		return errors.ErrMissingModel
+	}
+
+	var model *models.Model
+	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+		return err
+	}
+
+	if model.IsModerated.Valid && model.IsModerated.Bool {
+		return errors.ErrModelRestricted
+	}
+
+	// Validate that the model supports this experiment.
+	if err = experiment.ValidateModel(model); err != nil {
+		return err
+	}
+
+	// TODO: Validate capabilities.
+
+	// Retrieve experiment test cases.
+	var etcs []*models.ExperimentTestCase
+	if etcs, err = tx.MaterializeExperimentTestCases(filter.Where("experiment_id", filter.Eq, experiment.ID)); err != nil {
+		return err
+	}
+
+	if len(etcs) == 0 {
+		return errors.ErrNoTestCases
+	}
+
+	// All the test cases should render without errors.
+	for _, etc := range etcs {
+		var tcv *models.TestCaseVersion
+		if tcv, err = tx.RetrieveTestCaseVersion(etc.TestCaseVersionID); err != nil {
+			return err
+		}
+
+		var input *task.Input
+		if input, err = tcv.Horizon(); err != nil {
+			return err
+		}
+
+		if _, err = t.Prompts.Render(input.Context); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // ExecuteExperiment prepares an experiment, runs it through the shared
 // [Horizon.Run], and persists its generation.

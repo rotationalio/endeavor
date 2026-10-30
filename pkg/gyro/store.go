@@ -38,8 +38,8 @@ func (g *Gyro) RetrieveDefaultProviderConfig(ctx context.Context) (conf *provide
 
 // ResolveProvider accepts complete explicit configurations, or fills missing
 // fields from the persisted provider and its current default credential.
-func (g *Gyro) ResolveProvider(ctx context.Context, conf *provider.Config) error {
-	if err := conf.Validate(); err == nil {
+func ResolveProvider(ctx context.Context, tx *store.Txn, conf *provider.Config) (err error) {
+	if err = conf.Validate(); err == nil {
 		return nil
 	}
 
@@ -47,98 +47,92 @@ func (g *Gyro) ResolveProvider(ctx context.Context, conf *provider.Config) error
 		return fmt.Errorf("resolve provider: provider ID is required")
 	}
 
-	return g.db.WithReadOnly(ctx, func(tx *store.Txn) error {
-		p, err := tx.RetrieveProvider(conf.ID)
-		if err != nil {
-			return fmt.Errorf("could not resolve provider %s: %w", conf.ID, err)
-		}
+	var p *models.Provider
+	if p, err = tx.RetrieveProvider(conf.ID); err != nil {
+		return fmt.Errorf("could not resolve provider %s: %w", conf.ID, err)
+	}
 
-		resolved, err := providerConfig(ctx, tx, p, ulid.Zero)
-		if err != nil {
-			return err
-		}
+	var resolved *provider.Config
+	if resolved, err = providerConfig(ctx, tx, p, ulid.Zero); err != nil {
+		return err
+	}
 
-		if conf.APIType != provider.APITypeUnknown {
-			resolved.APIType = conf.APIType
-		}
+	if conf.APIType != provider.APITypeUnknown {
+		resolved.APIType = conf.APIType
+	}
 
-		if conf.ProviderType != provider.ProviderTypeUnknown {
-			resolved.ProviderType = conf.ProviderType
-		}
+	if conf.ProviderType != provider.ProviderTypeUnknown {
+		resolved.ProviderType = conf.ProviderType
+	}
 
-		if conf.InferenceEndpoint != "" {
-			resolved.InferenceEndpoint = conf.InferenceEndpoint
-		}
+	if conf.InferenceEndpoint != "" {
+		resolved.InferenceEndpoint = conf.InferenceEndpoint
+	}
 
-		if conf.CatalogEndpoint != "" {
-			resolved.CatalogEndpoint = conf.CatalogEndpoint
-		}
+	if conf.CatalogEndpoint != "" {
+		resolved.CatalogEndpoint = conf.CatalogEndpoint
+	}
 
-		if conf.DefaultModel != "" {
-			resolved.DefaultModel = conf.DefaultModel
-		}
+	if conf.DefaultModel != "" {
+		resolved.DefaultModel = conf.DefaultModel
+	}
 
-		if conf.Credentials != nil {
-			resolved.Credentials = conf.Credentials
-		}
+	if conf.Credentials != nil {
+		resolved.Credentials = conf.Credentials
+	}
 
-		if err := resolved.Validate(); err != nil {
-			return fmt.Errorf("invalid provider %s: %w", conf.ID, err)
-		}
+	if err = resolved.Validate(); err != nil {
+		return fmt.Errorf("invalid provider %s: %w", conf.ID, err)
+	}
 
-		*conf = *resolved
-		return nil
-	})
+	*conf = *resolved
+	return nil
 }
 
-// resolveProvider applies model-specific settings to the associated
+// resolveModelProvider applies model-specific settings to the associated
 // provider, never substituting the global default when that provider is missing.
-func (g *Gyro) resolveProvider(ctx context.Context, modelID ulid.ULID) (conf *provider.Config, err error) {
-	err = g.db.WithReadOnly(ctx, func(tx *store.Txn) error {
-		model, err := tx.RetrieveModel(modelID)
-		if err != nil {
-			return fmt.Errorf("retrieve experiment model %s: %w", modelID, err)
-		}
+func resolveModelProvider(ctx context.Context, tx *store.Txn, modelID ulid.ULID) (conf *provider.Config, err error) {
+	var model *models.Model
+	if model, err = tx.RetrieveModel(modelID); err != nil {
+		return nil, fmt.Errorf("retrieve experiment model %s: %w", modelID, err)
+	}
 
-		var p *models.Provider
-		if model.ProviderID.Valid {
-			p, err = tx.RetrieveProvider(model.ProviderID.ULID)
-		} else {
-			p, err = tx.RetrieveDefaultProvider()
-		}
-		if err != nil {
-			return fmt.Errorf("resolve experiment model provider: %w", err)
-		}
+	var p *models.Provider
+	if model.ProviderID.Valid {
+		p, err = tx.RetrieveProvider(model.ProviderID.ULID)
+	} else {
+		p, err = tx.RetrieveDefaultProvider()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("resolve experiment model provider: %w", err)
+	}
 
-		credentialID := ulid.Zero
-		if model.Credentials.Valid {
-			credentialID = model.Credentials.ULID
-		}
+	credentialID := ulid.Zero
+	if model.Credentials.Valid {
+		credentialID = model.Credentials.ULID
+	}
 
-		if conf, err = providerConfig(ctx, tx, p, credentialID); err != nil {
-			return err
-		}
+	if conf, err = providerConfig(ctx, tx, p, credentialID); err != nil {
+		return nil, err
+	}
 
-		if model.APIType != provider.APITypeUnknown {
-			conf.APIType = model.APIType
-		}
+	if model.APIType != provider.APITypeUnknown {
+		conf.APIType = model.APIType
+	}
 
-		if model.Endpoint.Valid {
-			conf.InferenceEndpoint = model.Endpoint.String
-		}
+	if model.Endpoint.Valid {
+		conf.InferenceEndpoint = model.Endpoint.String
+	}
 
-		if model.Credentials.Valid && conf.Credentials.Type() != model.AuthType {
-			return fmt.Errorf("model %s credential type does not match stored metadata", modelID)
-		}
+	if model.Credentials.Valid && conf.Credentials.Type() != model.AuthType {
+		return nil, fmt.Errorf("model %s credential type does not match stored metadata", modelID)
+	}
 
-		if err := conf.Validate(); err != nil {
-			return fmt.Errorf("invalid provider %s for model %s: %w", conf.ID, modelID, err)
-		}
+	if err := conf.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid provider %s for model %s: %w", conf.ID, modelID, err)
+	}
 
-		return nil
-	})
-
-	return conf, err
+	return conf, nil
 }
 
 // providerConfig builds a Horizon configuration from a stored provider and loads

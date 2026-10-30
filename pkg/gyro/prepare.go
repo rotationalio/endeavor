@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
@@ -80,23 +81,25 @@ func (r *Runner) prepareAttribution(tsk *task.Task) error {
 }
 
 // prepareProvider resolves and validates the provider on a task.
-func (r *Runner) prepareProvider(ctx context.Context, tsk *task.Task, modelID ulid.ULID) error {
-	var err error
-	if !modelID.IsZero() {
-		tsk.Provider, err = r.gyro.resolveProvider(ctx, modelID)
-		if err != nil {
-			return fmt.Errorf("resolve experiment provider: %w", err)
+func (r *Runner) prepareProvider(ctx context.Context, tsk *task.Task, modelID ulid.ULID) (err error) {
+	if err = r.gyro.db.WithReadOnly(ctx, func(tx *store.Txn) error {
+		if !modelID.IsZero() {
+			tsk.Provider, err = resolveModelProvider(ctx, tx, modelID)
+			if err != nil {
+				return fmt.Errorf("resolve experiment provider: %w", err)
+			}
+		} else if tsk.Provider == nil || tsk.Provider.IsZero() {
+			tsk.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx)
+		} else {
+			err = ResolveProvider(ctx, tx, tsk.Provider)
 		}
-	} else if tsk.Provider == nil || tsk.Provider.IsZero() {
-		tsk.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx)
-	} else {
-		err = r.gyro.ResolveProvider(ctx, tsk.Provider)
-	}
-	if err != nil {
+
+		return err
+	}); err != nil {
 		return fmt.Errorf("prepare task provider: %w", err)
 	}
 
-	if err := tsk.Provider.Validate(); err != nil {
+	if err = tsk.Provider.Validate(); err != nil {
 		return fmt.Errorf("invalid provider %s: %w", tsk.Provider.ID, err)
 	}
 	r.providerID = tsk.Provider.ID
