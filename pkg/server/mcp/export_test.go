@@ -3,8 +3,12 @@ package mcp
 import (
 	"slices"
 	"strings"
+	"testing"
 
+	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
+	"go.rtnl.ai/endeavor/pkg/store"
 )
 
 // Summarizes a registered server's route and tool names for package tests.
@@ -46,4 +50,51 @@ func RegisteredTools() []tools.Name {
 	}
 	slices.Sort(names)
 	return names
+}
+
+// ResetForTest clears MCP package state for a test and restores it afterward.
+func ResetForTest(t *testing.T) {
+	t.Helper()
+	packageState.Lock()
+	oldSettings, oldServers, oldRouter := packageState.settings, packageState.servers, packageState.router
+	packageState.settings, packageState.servers, packageState.router = nil, nil, nil
+	packageState.Unlock()
+	t.Cleanup(func() {
+		packageState.Lock()
+		packageState.settings, packageState.servers, packageState.router = oldSettings, oldServers, oldRouter
+		packageState.Unlock()
+	})
+}
+
+// ClaimsContextMiddlewareForTest exposes the claims bridge to external package tests.
+func ClaimsContextMiddlewareForTest() gin.HandlerFunc { return claimsContextMiddleware }
+
+// PlatformToolsForTest returns the named platform tools for catalog tests.
+func PlatformToolsForTest(st *store.Store) tools.Registry { return platformTools(st) }
+
+// ServerConfigForTest exposes the immutable MCP startup policy to external tests.
+type ServerConfigForTest struct {
+	config *serverConfig
+}
+
+// NewServerConfigForTest builds the private startup configuration for tests.
+func NewServerConfigForTest(initial config.MCPServerConfig) (*ServerConfigForTest, error) {
+	cfg, err := newServerConfig(initial)
+	if err != nil {
+		return nil, err
+	}
+	return &ServerConfigForTest{config: cfg}, nil
+}
+
+// Allows reports whether startup policy permits the specified tool.
+func (c *ServerConfigForTest) Allows(name tools.Name, behavior tools.Behavior) bool {
+	return c.config.allows(name, behavior)
+}
+
+// Enabled reports whether the MCP transport is enabled in the test configuration.
+func (c *ServerConfigForTest) Enabled() bool { return c.config.enabled }
+
+// HandlerLoggingDisabled reports the configured handler logging setting.
+func (c *ServerConfigForTest) HandlerLoggingDisabled() bool {
+	return c.config.disableHandlerLogging
 }

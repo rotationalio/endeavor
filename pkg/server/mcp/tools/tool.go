@@ -8,17 +8,24 @@ import (
 // Handler processes one SDK-neutral JSON tool invocation.
 type Handler func(context.Context, json.RawMessage) (json.RawMessage, error)
 
+// Behavior describes the effects of running a tool.
+type Behavior struct {
+	ReadOnly    bool `json:"read_only"`
+	Destructive bool `json:"destructive"`
+	Idempotent  bool `json:"idempotent"`
+}
+
+// Writes reports whether a tool may modify data.
+func (b Behavior) Writes() bool { return !b.ReadOnly || b.Destructive }
+
 // Tool holds the transport-neutral metadata and behavior for one tool.
 type Tool struct {
 	Name        Name
 	Description string
 	InputSchema json.RawMessage
-	Writes      bool
+	Behavior    Behavior
 	Handler     Handler
 }
 
-// ToolOutput holds response metadata shared by structured tool results.
-type ToolOutput struct {
-	// RecommendedContext identifies the MCP path most useful for the result.
-	RecommendedContext string `json:"recommended_context,omitempty"`
-}
+// Writes reports whether a tool may modify data.
+func (t Tool) Writes() bool { return t.Behavior.Writes() }

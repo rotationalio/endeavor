@@ -1,4 +1,4 @@
-package mcp
+package mcp_test
 
 import (
 	"testing"
@@ -6,32 +6,58 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
+	"go.rtnl.ai/endeavor/pkg/server/mcp"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
 	"go.rtnl.ai/endeavor/pkg/store"
 )
 
-// Rejects missing storage before reading config or registering any servers.
+// Checks that initialization rejects a missing store before reading configuration.
 func TestInitRequiresStore(t *testing.T) {
-	err := Init(nil)
-	require.ErrorContains(t, err, "store is required")
+	require.ErrorIs(t, mcp.Init(nil), mcp.ErrStoreRequired)
 }
 
-// Confirms startup registers the platform route and its tool names.
-func TestInitRegistersPlatformServer(t *testing.T) {
+// Checks that startup registers both endpoints, rejects duplicate initialization,
+// and permits restart after shutdown.
+func TestInitRegistersPlatformServerOnce(t *testing.T) {
+	// Start with clean package state and a test configuration that enables all tools.
+	mcp.ResetForTest(t)
 	t.Cleanup(config.Reset)
 	st, err := store.Open("mock:///")
 	require.NoError(t, err)
 	defer st.Close()
 
 	cfg := conftest.Unmarked()
-	cfg.MCP.Server = config.MCPServerConfig{}
+	cfg.MCP.Server = config.MCPServerConfig{Enabled: true, AllowWrites: true}
 	marked, err := cfg.Mark()
 	require.NoError(t, err)
 	require.NoError(t, config.Set(marked))
-	require.NoError(t, Init(st))
-	servers := RegisteredServers()
-	require.Len(t, servers, 1)
+
+	// Initialize and inspect the registered server/tool set.
+	require.NoError(t, mcp.Init(st))
+	servers := mcp.RegisteredServers()
+	require.Len(t, servers, 2)
 	require.Empty(t, servers[0].Route)
-	require.Equal(t, []tools.Name{tools.CreateAgentToolName}, servers[0].Tools)
-	require.Equal(t, []tools.Name{tools.CreateAgentToolName}, RegisteredTools())
+	require.Equal(t, "api", servers[1].Route)
+	require.ElementsMatch(t, []tools.Name{tools.ToolCallToolName, tools.ToolHelpToolName}, servers[1].Tools)
+	require.ElementsMatch(t, []tools.Name{
+		tools.StatusToolName,
+		tools.CreateAgentToolName,
+		tools.ListAgentsToolName,
+		tools.UpdateAgentToolName,
+	}, servers[0].Tools)
+	require.Equal(t, []tools.Name{
+		tools.CreateAgentToolName,
+		tools.ListAgentsToolName,
+		tools.StatusToolName,
+		tools.ToolCallToolName,
+		tools.ToolHelpToolName,
+		tools.UpdateAgentToolName,
+	}, mcp.RegisteredTools())
+	require.ErrorIs(t, mcp.Init(st), mcp.ErrAlreadyInitialized)
+
+	// Shutdown clears the package singleton so a later server lifecycle can initialize.
+	mcp.Shutdown()
+	require.Empty(t, mcp.RegisteredServers())
+	require.NoError(t, mcp.Init(st))
+	require.Len(t, mcp.RegisteredServers(), 2)
 }

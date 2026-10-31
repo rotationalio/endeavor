@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -37,6 +38,161 @@ type AgentList struct {
 
 type AgentListQuery struct {
 	paging.PageQuery
+}
+
+//=============================================================================
+// Input Types
+//=============================================================================
+
+// AgentCreate contains the writable fields accepted when creating an agent.
+type AgentCreate struct {
+	Name        string    `json:"name" jsonschema:"Name of the agent."`
+	Slug        string    `json:"slug,omitempty" jsonschema:"Optional URL slug."`
+	Description string    `json:"description" jsonschema:"Short description of the agent."`
+	BAO         *BAOInput `json:"bao,omitempty" jsonschema:"Optional business-aligned objective."`
+}
+
+// API converts the create request into the API representation.
+func (in AgentCreate) API() (*Agent, error) {
+	out := &Agent{Name: in.Name, Slug: in.Slug, Description: in.Description}
+	if in.BAO != nil {
+		bao, err := in.BAO.API()
+		if err != nil {
+			return nil, err
+		}
+		out.BAO = bao
+	}
+	return out, nil
+}
+
+// BAOInput contains the writable fields of an agent's business objective.
+type BAOInput struct {
+	Objectives string   `json:"objectives" jsonschema:"Business-aligned objective."`
+	KPIs       []KPI    `json:"kpis,omitempty" jsonschema:"Key performance indicators."`
+	EndUsers   []string `json:"end_users,omitempty" jsonschema:"Description of end users or customers."`
+	Sponsor    *Sponsor `json:"sponsor,omitempty" jsonschema:"Sponsor or stakeholder."`
+}
+
+// API converts the writable objective into the API representation.
+func (in *BAOInput) API() (*BAO, error) {
+	if in == nil {
+		return nil, nil
+	}
+	kpis, err := json.Marshal(in.KPIs)
+	if err != nil {
+		return nil, err
+	}
+	out := &BAO{Objectives: in.Objectives}
+	if in.EndUsers != nil {
+		out.EndUsers = append([]string{}, in.EndUsers...)
+	}
+	if in.KPIs != nil {
+		out.KPIs = NestedJSON(kpis)
+	}
+	if in.Sponsor != nil {
+		sponsor, err := json.Marshal(in.Sponsor)
+		if err != nil {
+			return nil, err
+		}
+		out.Sponsor = NestedJSON(sponsor)
+	}
+	return out, nil
+}
+
+// AgentPatch contains optional replacements for writable agent fields. Null
+// fields are treated like omitted fields by JSON decoding.
+type AgentPatch struct {
+	Name        *string   `json:"name,omitempty" jsonschema:"Replacement agent name."`
+	Slug        *string   `json:"slug,omitempty" jsonschema:"Replacement URL slug."`
+	Description *string   `json:"description,omitempty" jsonschema:"Replacement description."`
+	BAO         *BAOInput `json:"bao,omitempty" jsonschema:"Replacement business-aligned objective."`
+}
+
+// Empty reports whether the patch supplies any field replacements.
+func (in AgentPatch) Empty() bool {
+	return in.Name == nil && in.Slug == nil && in.Description == nil && in.BAO == nil
+}
+
+// Patch returns a fresh writable API representation with supplied fields
+// replacing the corresponding values from current.
+func (in AgentPatch) Patch(current *Agent) (*Agent, error) {
+	if current == nil {
+		return nil, errors.New("current agent is required")
+	}
+	out, err := writableAgent(current)
+	if err != nil {
+		return nil, err
+	}
+	if in.Name != nil {
+		out.Name = *in.Name
+	}
+	if in.Slug != nil {
+		out.Slug = *in.Slug
+	}
+	if in.Description != nil {
+		out.Description = *in.Description
+	}
+	if in.BAO != nil {
+		out.BAO, err = in.BAO.API()
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// Put returns a fresh writable API representation, replacing omitted fields
+// with their zero values.
+func (in AgentPatch) Put(_ *Agent) (*Agent, error) {
+	out := &Agent{}
+	if in.Name != nil {
+		out.Name = *in.Name
+	}
+	if in.Slug != nil {
+		out.Slug = *in.Slug
+	}
+	if in.Description != nil {
+		out.Description = *in.Description
+	}
+	if in.BAO != nil {
+		bao, err := in.BAO.API()
+		if err != nil {
+			return nil, err
+		}
+		out.BAO = bao
+	}
+	return out, nil
+}
+
+// writableAgent copies only editable agent fields, omitting identity and
+// computed metadata from the source DTO.
+func writableAgent(current *Agent) (*Agent, error) {
+	out := &Agent{Name: current.Name, Slug: current.Slug, Description: current.Description}
+	if current.BAO != nil {
+		var input BAOInput
+		if len(current.BAO.KPIs) > 0 {
+			if err := json.Unmarshal(current.BAO.KPIs, &input.KPIs); err != nil {
+				return nil, err
+			}
+		}
+		if current.BAO.EndUsers != nil {
+			input.EndUsers = append([]string{}, current.BAO.EndUsers...)
+		}
+		if len(current.BAO.Sponsor) > 0 {
+			var sponsor Sponsor
+			if err := json.Unmarshal(current.BAO.Sponsor, &sponsor); err != nil {
+				return nil, err
+			}
+			input.Sponsor = &sponsor
+		}
+		input.Objectives = current.BAO.Objectives
+		bao, err := input.API()
+		if err != nil {
+			return nil, err
+		}
+		out.BAO = bao
+	}
+	return out, nil
 }
 
 //=============================================================================

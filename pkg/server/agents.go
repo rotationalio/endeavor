@@ -2,17 +2,21 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -26,7 +30,7 @@ func (s *Server) ListAgents(htmlName string) HandlerFunc {
 			err    error
 			in     *api.AgentListQuery
 			out    *api.AgentList
-			agents []*models.Agent
+			agents []*api.Agent
 		)
 
 		in = &api.AgentListQuery{}
@@ -40,11 +44,11 @@ func (s *Server) ListAgents(htmlName string) HandlerFunc {
 			in.PageSize = 5
 		}
 
-		if agents, err = s.store.ListAgents(ctx, in.Filter(DefaultListOrder)); err != nil {
+		if agents, err = operations.Agent.List(ctx, s.store, in.Filter(DefaultListOrder)); err != nil {
 			return s.ReplyStoreError(err, resource.Agent)
 		}
 
-		out = api.NewAgentList(agents, &in.PageQuery)
+		out = &api.AgentList{Page: paging.NewPage(&in.PageQuery), Agents: agents}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -60,30 +64,22 @@ func (s *Server) ListAgents(htmlName string) HandlerFunc {
 func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
 		err   error
-		in    *api.Agent
-		agent *models.Agent
+		in    api.AgentCreate
+		agent *api.Agent
 	)
 
-	in = &api.Agent{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.BindJSON(&in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse agent data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate agent data")
-	}
-
-	if agent, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process agent data")
-	}
-
-	if err = s.store.CreateAgent(ctx, agent); err != nil {
-		return s.ReplyStoreError(err, resource.Agent)
+	if agent, err = operations.Agent.Create(ctx, s.store, in); err != nil {
+		return s.agentOperationError(err, "could not validate agent data")
 	}
 
 	// Telemetry metric
 	telemetry.IncrAgentsCounter(ctx, telemetry.UserAttributes(c)...)
 
+	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {
 		if c.Query("compass") != "" {
 			// Persist the new agent on the session so follow-up Compass HTMX calls
@@ -96,7 +92,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return nil
 	}
 
-	c.JSON(http.StatusCreated, api.NewAgent(agent))
+	c.JSON(http.StatusCreated, agent)
 	return nil
 }
 
@@ -110,25 +106,19 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err   error
-			id    any
-			agent *models.Agent
-			out   *api.Agent
+			agent *api.Agent
 		)
 
-		if id, herr = ParseIdentifier(c, "id"); herr != nil {
-			return herr
-		}
-
-		if agent, err = s.store.RetrieveAgent(ctx, id); err != nil {
+		agent, err = operations.Agent.Retrieve(ctx, s.store, c.Param("id"))
+		if err != nil {
 			return s.ReplyStoreError(err, resource.Agent)
 		}
 
-		out = api.NewAgent(agent)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     out,
+			Data:     agent,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithResource(resource.Agent, out.Name, out.URL(true)).WithAPIData(out),
+			HTMLData: scene.New(c).WithResource(resource.Agent, agent.Name, agent.URL(true)).WithAPIData(agent),
 		})
 
 		return nil
@@ -137,55 +127,51 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 
 func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err   error
-		id    any
-		in    *api.Agent
-		agent *models.Agent
-		old   *models.Agent
+		err        error
+		id         any
+		ulidOrSlug string
+		old        *api.Agent
+		in         api.AgentPatch
+		agent      *api.Agent
+		model      *models.Agent
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
 		return herr
 	}
-
-	if old, err = s.store.RetrieveAgent(ctx, id); err != nil {
+	ulidOrSlug = fmt.Sprint(id)
+	if old, err = operations.Agent.Retrieve(ctx, s.store, ulidOrSlug); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 
-	in = &api.Agent{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.BindJSON(&in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse agent data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate agent data")
+	if c.Request.Method == http.MethodPut {
+		agent, err = operations.Agent.Put(ctx, s.store, ulidOrSlug, in)
+	} else {
+		agent, err = operations.Agent.Patch(ctx, s.store, ulidOrSlug, in)
+	}
+	if err != nil {
+		return s.agentOperationError(err, "could not validate agent data")
 	}
 
-	if agent, err = in.Model(); err != nil {
+	if model, err = agent.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process agent data")
 	}
-
-	// Set the ID to the URL id and update the agent in the store.
-	agent.SetIdentifier(id)
-	agent.BAOID = old.BAOID
-	if err = s.store.UpdateAgent(ctx, agent); err != nil {
-		return s.ReplyStoreError(err, resource.Agent)
-	}
-
 	// Keep dashboard navigation aligned with the updated agent slug.
-	s.UpdateAgentSession(c, agent)
+	s.UpdateAgentSession(c, model)
 
 	// Return update trigger event if an HTMX request.
 	if htmx.IsHTMXRequest(c) {
 		if htmx.RedirectOnSlugChange(c, old.Slug, agent.Slug, "/agents/"+agent.Slug) {
 			return nil
 		}
-
 		htmx.TriggerUpdateEvent(c, resource.Agent)
-		return
+		return nil
 	}
-
-	c.JSON(http.StatusOK, api.NewAgent(agent))
+	c.JSON(http.StatusOK, agent)
 	return nil
 }
 
@@ -199,7 +185,7 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		return herr
 	}
 
-	if err = s.store.DeleteAgent(ctx, id); err != nil {
+	if err = operations.Agent.Delete(ctx, s.store, fmt.Sprint(id)); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 
@@ -213,4 +199,13 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 
 	c.Status(http.StatusNoContent)
 	return nil
+}
+
+// agentOperationError maps validation failures to 422 and delegates other errors to the standard store error response.
+func (s *Server) agentOperationError(err error, message string) *errors.HTTPError {
+	var validationErrors validation.Errors
+	if errors.As(err, &validationErrors) {
+		return api.Error(http.StatusUnprocessableEntity, err, message)
+	}
+	return s.ReplyStoreError(err, resource.Agent)
 }

@@ -5,15 +5,21 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
+	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/gimlet/auth"
 )
 
 var startMu sync.Mutex
 
-// Mounts registered transport and configuration routes; run after router
-// middleware is installed.
+// Start mounts registered MCP routes after router authentication is ready.
 func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 	if router == nil || authHandler == nil {
 		return ErrRouterAndAuthRequired
+	}
+
+	cfg := getSettings()
+	if cfg == nil {
+		return ErrInitRequired
 	}
 
 	startMu.Lock()
@@ -22,9 +28,6 @@ func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 	packageState.Lock()
 	defer packageState.Unlock()
 
-	if packageState.options == nil {
-		return ErrInitRequired
-	}
 	if packageState.router != nil {
 		if packageState.router == router {
 			return nil
@@ -32,9 +35,12 @@ func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 		return ErrRoutesAlreadyStarted
 	}
 
-	mcpGroup := router.Group("/mcp", authHandler)
-	// TODO: PATCH config handler disabled until runtime configuration persistence is researched and planned
-	// mcpGroup.PATCH("/config", patchConfigHandler)
+	if !cfg.enabled {
+		packageState.router = router
+		return nil
+	}
+
+	mcpGroup := router.Group("/mcp", authHandler, claimsContextMiddleware)
 	for _, server := range packageState.servers {
 		mcpGroup.Any(server.route, gin.WrapH(httpHandler(server)))
 	}
@@ -42,13 +48,38 @@ func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 	return nil
 }
 
+// Shutdown clears the registered MCP servers so the package can be initialized
+// again.
+func Shutdown() {
+	startMu.Lock()
+	defer startMu.Unlock()
+
+	packageState.Lock()
+	packageState.settings = nil
+	packageState.servers = nil
+	packageState.router = nil
+	packageState.Unlock()
+}
+
 // Gates transport requests on current server policy before invoking the SDK handler.
 func httpHandler(server *Server) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !runtimeEnabled() {
+		if server.config == nil || !server.config.enabled {
 			http.NotFound(w, r)
 			return
 		}
 		server.handler.ServeHTTP(w, r)
 	})
+}
+
+// Copies the authenticated claims from Gin into the standard HTTP request
+// context before the SDK handler invokes tools.
+func claimsContextMiddleware(c *gin.Context) {
+	claims, err := auth.GetClaims(c)
+	if err != nil || claims == nil {
+		c.AbortWithStatus(http.StatusUnauthorized)
+		return
+	}
+	gimlet.SetContext(c, gimlet.KeyUserClaims, claims)
+	c.Next()
 }

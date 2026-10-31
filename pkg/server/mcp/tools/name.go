@@ -11,18 +11,26 @@ type Name string
 
 // NOTE: ensure every name is registered in [registeredNames] below.
 const (
+	StatusToolName      Name = "status"
 	CreateAgentToolName Name = "create_agent"
+	ListAgentsToolName  Name = "list_agents"
+	UpdateAgentToolName Name = "update_agent"
+	ToolCallToolName    Name = "tool_call"
+	ToolHelpToolName    Name = "tool_help"
 )
 
 // A list of all of the registered canonical tool names.
 var registeredNames = map[Name]struct{}{
+	StatusToolName:      {},
 	CreateAgentToolName: {},
+	ListAgentsToolName:  {},
+	UpdateAgentToolName: {},
 }
 
 // Validates one canonical tool name against the registered names.
 func ParseName(value string) (Name, error) {
 	name := Name(value)
-	if _, ok := registeredNames[name]; !ok {
+	if _, ok := registeredNames[name]; !ok && name != ToolCallToolName && name != ToolHelpToolName {
 		return "", errors.Fmt("unknown MCP tool name %q", value)
 	}
 	return name, nil
