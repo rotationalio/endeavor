@@ -45,6 +45,20 @@ func TestServerConfigRequiresWritesAndValidToolNames(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, cfg.Allows(tools.CreateAgentToolName, tools.Behavior{}))
 
+	// Write access alone must not enable destructive operations; destructive
+	// tools require both permissions, while ordinary writes do not.
+	require.False(t, cfg.Allows(tools.UpdateAgentToolName, tools.Behavior{Destructive: true}), "allow destructive is false but was allowed")
+	cfg, err = mcp.NewServerConfigForTest(config.MCPServerConfig{
+		Enabled: true, AllowWrites: true, AllowDestructive: true,
+	})
+	require.NoError(t, err)
+	require.True(t, cfg.Allows(tools.UpdateAgentToolName, tools.Behavior{Destructive: true}), "allow destructive + allow writes are true but was disallowed")
+	cfg, err = mcp.NewServerConfigForTest(config.MCPServerConfig{
+		Enabled: true, AllowDestructive: true,
+	})
+	require.NoError(t, err)
+	require.False(t, cfg.Allows(tools.UpdateAgentToolName, tools.Behavior{Destructive: true}), "allow writes is false but was allowed")
+
 	for _, input := range []config.MCPServerConfig{
 		{Include: []string{"not_registered"}},
 		{Exclude: []string{"create_agent", "create_agent"}},

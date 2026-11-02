@@ -22,6 +22,7 @@ type MCPClientConfig struct {
 type MCPServerConfig struct {
 	Enabled               bool     `default:"false" desc:"enable Endeavor's inbound MCP server routes"`
 	AllowWrites           bool     `split_words:"true" default:"false" desc:"allow writable MCP tools to modify data"`
+	AllowDestructive      bool     `split_words:"true" default:"false" desc:"allow destructive MCP tools to modify data"`
 	DisableHandlerLogging bool     `split_words:"true" default:"false" desc:"disable MCP SDK HTTP handler logging"`
 	Include               []string `default:"" desc:"MCP tool names to expose; empty includes all registered tools"`
 	Exclude               []string `default:"" desc:"MCP tool names to hide; exclusions take precedence over include"`

@@ -12,6 +12,7 @@ import (
 type serverConfig struct {
 	enabled               bool
 	allowWrites           bool
+	allowDestructive      bool
 	disableHandlerLogging bool
 	include               []tools.Name
 	exclude               []tools.Name
@@ -28,6 +29,7 @@ func newServerConfig(initial config.MCPServerConfig) (*serverConfig, error) {
 	out := &serverConfig{
 		enabled:               initial.Enabled,
 		allowWrites:           initial.AllowWrites,
+		allowDestructive:      initial.AllowDestructive,
 		disableHandlerLogging: initial.DisableHandlerLogging,
 	}
 	var err error
@@ -54,6 +56,11 @@ func (c *serverConfig) allows(name tools.Name, behavior tools.Behavior) bool {
 
 	// Write tools are only allowed if explicitly enabled via allowWrites.
 	if behavior.Writes() && !c.allowWrites {
+		return false
+	}
+
+	// Destructive tools require explicit permission in addition to write access.
+	if behavior.Destructive && !c.allowDestructive {
 		return false
 	}
 

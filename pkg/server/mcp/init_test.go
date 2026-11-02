@@ -27,7 +27,7 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 	defer st.Close()
 
 	cfg := conftest.Unmarked()
-	cfg.MCP.Server = config.MCPServerConfig{Enabled: true, AllowWrites: true}
+	cfg.MCP.Server = config.MCPServerConfig{Enabled: true, AllowWrites: true, AllowDestructive: true}
 	marked, err := cfg.Mark()
 	require.NoError(t, err)
 	require.NoError(t, config.Set(marked))
