@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
@@ -22,22 +23,31 @@ import (
 
 // ExperimentPreflight checks if an experiment can be run without executing it.
 func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.Experiment) (err error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.experiment_preflight", trace.WithAttributes(
+		attrs.ULID(resource.Experiment, experiment.ID),
+	))
+	defer func() { spanEnd("experiment preflight completed", err) }()
+
 	var t *task.Task
 	if t, err = experiment.Horizon(); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.experiment_conversion_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
 	// Validate the model's provider.
 	if err = ResolveProvider(ctx, tx, t.Provider); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.provider_resolution_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
 	if err = t.Provider.Validate(); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.provider_validation_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
 	// Validate that the provider can perform the task.
 	if err = t.Validate(); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.task_validation_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
@@ -47,6 +57,7 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 
 	var model *models.Model
 	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_retrieval_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
@@ -56,6 +67,7 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 
 	// Validate that the model supports this experiment.
 	if err = experiment.ValidateModel(model); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_validation_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
@@ -64,6 +76,7 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 	// Retrieve experiment test cases.
 	var etcs []*models.ExperimentTestCase
 	if etcs, err = tx.MaterializeExperimentTestCases(filter.Where("experiment_id", filter.Eq, experiment.ID)); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.test_cases_retrieval_failed", attribute.String("error.message", err.Error()))
 		return err
 	}
 
@@ -75,15 +88,18 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 	for _, etc := range etcs {
 		var tcv *models.TestCaseVersion
 		if tcv, err = tx.RetrieveTestCaseVersion(etc.TestCaseVersionID); err != nil {
+			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.test_case_version_retrieval_failed", attribute.String("error.message", err.Error()))
 			return err
 		}
 
 		var input *task.Input
 		if input, err = tcv.Horizon(); err != nil {
+			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.test_case_version_conversion_failed", attribute.String("error.message", err.Error()))
 			return err
 		}
 
 		if _, err = t.Prompts.Render(input.Context); err != nil {
+			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.prompt_rendering_failed", attribute.String("error.message", err.Error()))
 			return err
 		}
 	}
