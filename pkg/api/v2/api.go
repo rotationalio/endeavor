@@ -1,13 +1,47 @@
 package api
 
 import (
+	"net/url"
+	"sync"
 	"time"
 
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/validation"
 )
 
-// Implements shared APIv2 reply primitives used by server handlers and clients.
+//===========================================
+// Server origin
+//===========================================
+
+// The server's origin URL; set with [SetOrigin], get with [GetOrigin].
+var origin struct {
+	sync.RWMutex
+	url.URL
+}
+
+// SetOrigin configures the server's API origin URL.
+func SetOrigin(rawOrigin string) (err error) {
+	origin.Lock()
+	defer origin.Unlock()
+	var u *url.URL
+	if u, err = url.Parse(rawOrigin); err != nil {
+		return err
+	}
+	origin.URL = *u
+	return nil
+}
+
+// GetOrigin returns the configured server origin URL.
+func GetOrigin() *url.URL {
+	origin.RLock()
+	defer origin.RUnlock()
+	u := origin.URL
+	return &u
+}
+
+//===========================================
+// Shared APIv2 reply primitives
+//===========================================
 
 // Reply contains standard fields for generic API replies.
 type Reply struct {
@@ -45,6 +79,10 @@ func (d *DTO) Validate(method string) (err error) {
 func (d *DTO) IsZero() bool {
 	return d == nil || (d.ID.IsZero() && d.Created.IsZero() && d.Modified.IsZero())
 }
+
+//===========================================
+// Shared private helpers
+//===========================================
 
 // Merges a single ULID and a slice of ULIDs, removing duplicates.
 func mergeIDs(single ulid.ULID, multiple []ulid.ULID) []ulid.ULID {

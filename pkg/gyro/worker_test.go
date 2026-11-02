@@ -529,7 +529,7 @@ func (s *experimentGenerationSuite) createExperimentWithTestCases(ctx context.Co
 func (s *experimentGenerationSuite) createProvider(ctx context.Context) *models.Provider {
 	p := storesuite.NewProvider()
 	p.ProviderType = provider.ProviderTypeOpenAI
-	p.APIType = provider.APITypeOpenAIResponses
+	p.APIType = provider.APITypeOpenAIResponses // Responses is the primary supported API implementation for Endeavor
 	p.Endpoint = "https://mock.example/inference"
 	p.CatalogURL = "https://mock.example/catalog"
 	s.Require().NoError(s.Store.CreateProvider(ctx, p))

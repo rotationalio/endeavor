@@ -32,9 +32,10 @@ tmp/**
 .vscode
 .zed
 
-# Python venvs
+# Python venvs and caches
 venv/
 .venv/
+__pycache__/
 
 # OS files
 .DS_Store

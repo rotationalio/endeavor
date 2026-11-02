@@ -14,26 +14,21 @@ import (
 
 // RetrieveDefaultProviderConfig loads the application's default provider and its
 // credentials from the same transaction.
-func (g *Gyro) RetrieveDefaultProviderConfig(ctx context.Context) (conf *provider.Config, err error) {
-	err = g.db.WithReadOnly(ctx, func(tx *store.Txn) error {
-		p, err := tx.RetrieveDefaultProvider()
-		if err != nil {
-			return fmt.Errorf("retrieve default provider: %w", err)
-		}
+func RetrieveDefaultProviderConfig(ctx context.Context, tx *store.Txn) (conf *provider.Config, err error) {
+	var p *models.Provider
+	if p, err = tx.RetrieveDefaultProvider(); err != nil {
+		return nil, fmt.Errorf("retrieve default provider: %w", err)
+	}
 
-		conf, err = providerConfig(ctx, tx, p, ulid.Zero)
-		if err != nil {
-			return err
-		}
+	if conf, err = providerConfig(ctx, tx, p, ulid.Zero); err != nil {
+		return nil, err
+	}
 
-		if err := conf.Validate(); err != nil {
-			return fmt.Errorf("invalid default provider %s: %w", p.ID, err)
-		}
+	if err = conf.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid default provider %s: %w", p.ID, err)
+	}
 
-		return nil
-	})
-
-	return conf, err
+	return conf, nil
 }
 
 // ResolveProvider accepts complete explicit configurations, or fills missing

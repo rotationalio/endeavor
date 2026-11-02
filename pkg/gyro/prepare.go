@@ -89,7 +89,7 @@ func (r *Runner) prepareProvider(ctx context.Context, tsk *task.Task, modelID ul
 				return fmt.Errorf("resolve experiment provider: %w", err)
 			}
 		} else if tsk.Provider == nil || tsk.Provider.IsZero() {
-			tsk.Provider, err = r.gyro.RetrieveDefaultProviderConfig(ctx)
+			tsk.Provider, err = RetrieveDefaultProviderConfig(ctx, tx)
 		} else {
 			err = ResolveProvider(ctx, tx, tsk.Provider)
 		}
