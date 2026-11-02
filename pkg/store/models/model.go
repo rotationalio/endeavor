@@ -2,9 +2,11 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/governance"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -478,6 +480,59 @@ func (m *Model) MetadataEqual(other *Model) bool {
 		m.AuthType == other.AuthType &&
 		m.Links.Equal(other.Links) &&
 		m.Restricted == other.Restricted
+}
+
+// Return the unique parameters for the model.
+func (m *Model) ParameterValues() (params map[string]catalog.Parameter, err error) {
+	if !m.Parameters.Valid {
+		return nil, nil
+	}
+
+	var values catalog.Parameters
+	if err = json.Unmarshal(m.Parameters.JSONB, &values); err != nil {
+		return nil, err
+	}
+
+	params = make(map[string]catalog.Parameter)
+	for _, value := range values {
+		params[value.Tag] = value
+	}
+
+	return params, nil
+}
+
+// Validate the model's specified modalities.
+func (m *Model) ValidateModalities(inputModality, outputModality modality.Modality) (err error) {
+	var unsupported []string
+	if m.InputModality.Valid {
+		if missing := inputModality &^ m.InputModality.Modality; missing != 0 {
+			unsupported = append(unsupported, fmt.Sprintf("%s input", missing.String()))
+		}
+	} else if !inputModality.IsZero() {
+		unsupported = append(unsupported, fmt.Sprintf("%s input", inputModality.String()))
+	}
+
+	if m.OutputModality.Valid {
+		if missing := outputModality &^ m.OutputModality.Modality; missing != 0 {
+			unsupported = append(unsupported, fmt.Sprintf("%s output", missing.String()))
+		}
+	} else if !outputModality.IsZero() {
+		unsupported = append(unsupported, fmt.Sprintf("%s output", outputModality.String()))
+	}
+
+	if len(unsupported) > 0 {
+		modalityLabel := "modality"
+		if len(unsupported) > 1 {
+			modalityLabel = "modalities"
+		}
+		return errors.ModalityMismatchError(fmt.Sprintf(
+			"model %q does not support %s",
+			m.Name,
+			strings.Join(unsupported, " or "),
+		) + " " + modalityLabel)
+	}
+
+	return nil
 }
 
 //============================================================================

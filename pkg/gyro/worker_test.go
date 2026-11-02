@@ -449,7 +449,10 @@ func (s *experimentGenerationSuite) SetupTest() {
 	s.Require().NoError(err)
 	s.Provider = s.createProvider(s.Context())
 	conf := &provider.Config{ID: s.Provider.ID}
-	s.Require().NoError(s.Gyro.ResolveProvider(s.Context(), conf))
+	err = s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) error {
+		return gyro.ResolveProvider(s.Context(), tx, conf)
+	})
+	s.Require().NoError(err)
 	s.Mock = providermock.New(conf.ID)
 	s.Mock.OnGenerate = func(_ context.Context, req *provider.Request) (*provider.Response, error) {
 		return &provider.Response{

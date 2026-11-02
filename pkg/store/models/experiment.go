@@ -2,6 +2,7 @@ package models
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/catalog"
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/horizon/schema"
 	"go.rtnl.ai/horizon/task"
@@ -224,6 +226,56 @@ func (e *Experiment) Validate(op tidal.Operation) (err error) {
 		requireMaxLength(e.Name, maxVarchar256),
 		requireMaxLength(e.Slug, maxVarchar256),
 	)
+}
+
+// Return the experiment's parameters.
+func (e *Experiment) ParameterValues() (params map[string]any, err error) {
+	if !e.Parameters.Valid {
+		return nil, nil
+	}
+
+	if err = json.Unmarshal(e.Parameters.JSONB, &params); err != nil {
+		return nil, err
+	}
+	return params, nil
+}
+
+// Validate a model against the experiment configuration.
+func (e *Experiment) ValidateModel(model *Model) (err error) {
+	// Must support input and output modalities.
+	if err = model.ValidateModalities(e.InputModality, e.OutputModality); err != nil {
+		return err
+	}
+
+	// Validate model parameters.
+	var experimentParams map[string]any
+	if experimentParams, err = e.ParameterValues(); err != nil {
+		return err
+	}
+
+	if experimentParams == nil {
+		return nil
+	}
+
+	var modelParams map[string]catalog.Parameter
+	if modelParams, err = model.ParameterValues(); err != nil {
+		return err
+	}
+
+	var unsupported []string
+	for name := range experimentParams {
+		// TODO: Validate parameter values.
+		if _, ok := modelParams[name]; !ok {
+			unsupported = append(unsupported, name)
+		}
+	}
+
+	if len(unsupported) > 0 {
+		names := strings.Join(unsupported, ", ")
+		return fmt.Errorf("experiment parameters are not supported by the model: %s", names)
+	}
+
+	return nil
 }
 
 const (
