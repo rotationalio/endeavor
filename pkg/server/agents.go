@@ -131,7 +131,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		id         any
 		ulidOrSlug string
 		old        *api.Agent
-		in         api.AgentPatch
+		in         api.AgentUpdate
 		agent      *api.Agent
 		model      *models.Agent
 	)

@@ -29,8 +29,8 @@
 //
 // Define writable API request types beside the response DTO in `pkg/api/v2`.
 // For example, [api.AgentCreate.API] converts a create request, while
-// [api.AgentPatch.Patch] and [api.AgentPatch.Put] apply shallow field
-// replacements. Bind [api.AgentPatch] in both HTTP methods and choose the
+// [api.AgentUpdate.Patch] and [api.AgentUpdate.Put] apply shallow field
+// replacements. Bind [api.AgentUpdate] in both HTTP methods and choose the
 // matching conversion for PATCH or PUT.
 //
 // Put shared create, patch, put, list, retrieve, and delete behavior in a
@@ -48,7 +48,7 @@
 //	    in api.AgentCreate) (*api.Agent, error) { /* validate and persist */ }
 //
 //	func (agentOps) Patch(ctx context.Context, st *store.Store,
-//	    ulidOrSlug string, in api.AgentPatch) (*api.Agent, error) { /* load, apply, persist */ }
+//	    ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) { /* load, apply, persist */ }
 //
 //	func (agentOps) List(ctx context.Context, st *store.Store,
 //	    filters filter.ListFilter) ([]*api.Agent, error) { /* query and convert */ }

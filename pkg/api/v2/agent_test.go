@@ -123,37 +123,34 @@ func TestAgentCreateAPIConvertsWritableFields(t *testing.T) {
 	require.Equal(t, "Team", sponsor.Name)
 }
 
-// Checks that PATCH keeps omitted writable values and drops response-only metadata.
-func TestAgentPatchRetainsOmittedFieldsWithoutCopyingReadOnlyData(t *testing.T) {
-	// Include response-only fields in the current DTO to ensure they are not copied.
+// PATCH mutates the loaded agent without altering omitted fields or metadata.
+func TestAgentPatchRetainsOmittedFieldsAndReadOnlyData(t *testing.T) {
 	old := &api.Agent{
 		DTO:  api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 		Name: "old name", Slug: "old-slug", Description: "old description",
 		Usage: &api.Usage{}, Info: &api.AgentInfo{},
 		BAO: &api.BAO{DTO: api.DTO{ID: ulid.Make()}, Objectives: "old objective", KPIs: api.NestedJSON(`[{"criteria":"old"}]`), EndUsers: []string{"users"}},
 	}
-	// Apply only a description replacement.
+	metadata, usage, info, bao := old.DTO, old.Usage, old.Info, old.BAO
 	description := "new description"
-	got, err := (api.AgentPatch{Description: &description}).Patch(old)
+	got, err := (api.AgentUpdate{Description: &description}).Patch(old)
 	require.NoError(t, err)
 	require.Equal(t, "old name", got.Name)
 	require.Equal(t, "old-slug", got.Slug)
 	require.Equal(t, description, got.Description)
-	require.NotSame(t, old, got)
-	require.True(t, got.ID.IsZero())
-	require.True(t, got.Created.IsZero())
-	require.True(t, got.Modified.IsZero())
-	require.Nil(t, got.Usage)
-	require.Nil(t, got.Info)
-	require.True(t, got.BAO.ID.IsZero())
+	require.Same(t, old, got)
+	require.Equal(t, metadata, got.DTO)
+	require.Same(t, usage, got.Usage)
+	require.Same(t, info, got.Info)
+	require.Same(t, bao, got.BAO)
 	require.Equal(t, "old objective", got.BAO.Objectives)
-	require.JSONEq(t, `[{"criteria":"old","status":"unknown"}]`, string(got.BAO.KPIs))
+	require.JSONEq(t, `[{"criteria":"old"}]`, string(got.BAO.KPIs))
 }
 
 // Checks that nested BAO values replace as a whole and null fields are treated as omitted.
 func TestAgentPatchReplacesNestedBAOAndTreatsNullAsOmitted(t *testing.T) {
 	old := &api.Agent{Name: "old", Slug: "old", Description: "old", BAO: &api.BAO{Objectives: "old objective", EndUsers: []string{"old"}}}
-	var request api.AgentPatch
+	var request api.AgentUpdate
 	require.NoError(t, json.Unmarshal([]byte(`{"name":null,"bao":{"objectives":"new","end_users":[]}}`), &request))
 	got, err := request.Patch(old)
 	require.NoError(t, err)
@@ -164,16 +161,115 @@ func TestAgentPatchReplacesNestedBAOAndTreatsNullAsOmitted(t *testing.T) {
 }
 
 // Checks that PUT does not carry omitted writable values forward from the current DTO.
-func TestAgentPatchPutUsesZeroValuesForOmittedFields(t *testing.T) {
-	// Start from a complete resource, then provide only one replacement.
+func TestAgentUpdatePutUsesZeroValuesForOmittedFields(t *testing.T) {
+	// PUT should not preserve omitted editable values, including BAO.
 	old := &api.Agent{Name: "old", Slug: "old", Description: "old", BAO: &api.BAO{Objectives: "old objective"}}
-	// PUT should not preserve omitted editable values.
 	name := "replacement"
-	got, err := (api.AgentPatch{Name: &name}).Put(old)
+	got, err := (api.AgentUpdate{Name: &name}).Put(old)
 	require.NoError(t, err)
+	require.Same(t, old, got)
 	require.Equal(t, "replacement", got.Name)
 	require.Empty(t, got.Slug)
 	require.Empty(t, got.Description)
 	require.Nil(t, got.BAO)
-	require.True(t, (api.AgentPatch{}).Empty())
+	require.True(t, (api.AgentUpdate{}).Empty())
+}
+
+// Checks that PATCH preserves omitted or null fields while PUT clears them.
+func TestAgentUpdateSemantics(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"omitted", `{}`},
+		{"null", `{"name":null,"slug":null,"description":null,"bao":null}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var request api.AgentUpdate
+			require.NoError(t, json.Unmarshal([]byte(tc.body), &request))
+			current := &api.Agent{
+				DTO:  api.DTO{ID: ulid.Make()},
+				Name: "old", Slug: "old", Description: "old",
+				BAO:   &api.BAO{Objectives: "old objective"},
+				Usage: &api.Usage{}, Info: &api.AgentInfo{},
+			}
+			patched, err := request.Patch(current)
+			require.NoError(t, err)
+			require.Equal(t, "old", patched.Name)
+			require.Equal(t, "old", patched.Slug)
+			require.Equal(t, "old", patched.Description)
+			require.Equal(t, "old objective", patched.BAO.Objectives)
+
+			metadata, usage, info := current.DTO, current.Usage, current.Info
+			replaced, err := request.Put(current)
+			require.NoError(t, err)
+			require.Same(t, current, replaced)
+			require.Empty(t, replaced.Name)
+			require.Empty(t, replaced.Slug)
+			require.Empty(t, replaced.Description)
+			require.Nil(t, replaced.BAO)
+			require.Equal(t, metadata, replaced.DTO)
+			require.Same(t, usage, replaced.Usage)
+			require.Same(t, info, replaced.Info)
+		})
+	}
+}
+
+// Checks that PATCH and PUT mutate the target, accepting empty strings and replacing BAO as a whole.
+func TestAgentUpdateReplacesSuppliedFields(t *testing.T) {
+	for _, method := range []string{http.MethodPatch, http.MethodPut} {
+		t.Run(method, func(t *testing.T) {
+			var request api.AgentUpdate
+			require.NoError(t, json.Unmarshal([]byte(`{"name":"new","slug":"","description":"new description","bao":{"objectives":"new objective"}}`), &request))
+			current := &api.Agent{Name: "old", Slug: "old", Description: "old", BAO: &api.BAO{Objectives: "old objective", EndUsers: []string{"old users"}}}
+			var got *api.Agent
+			var err error
+			if method == http.MethodPut {
+				got, err = request.Put(current)
+				require.Same(t, current, got)
+			} else {
+				got, err = request.Patch(current)
+				require.Same(t, current, got)
+			}
+			require.NoError(t, err)
+			require.Equal(t, "new", got.Name)
+			require.Empty(t, got.Slug)
+			require.Equal(t, "new description", got.Description)
+			require.Equal(t, "new objective", got.BAO.Objectives)
+			require.Nil(t, got.BAO.EndUsers)
+		})
+	}
+}
+
+// Checks that update validation allows server metadata but still validates writable fields.
+func TestAgentValidateUpdatePreservesServerMetadata(t *testing.T) {
+	for _, method := range []string{http.MethodPatch, http.MethodPut} {
+		t.Run(method, func(t *testing.T) {
+			agent := &api.Agent{
+				DTO:  api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
+				Name: "agent", Description: "description",
+				Usage: &api.Usage{}, Info: &api.AgentInfo{},
+				BAO: &api.BAO{
+					DTO:        api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
+					Objectives: "objective",
+				},
+			}
+			metadata, baoMetadata := agent.DTO, agent.BAO.DTO
+			require.NoError(t, agent.ValidateUpdate(method))
+			require.Equal(t, metadata, agent.DTO)
+			require.Equal(t, baoMetadata, agent.BAO.DTO)
+			validation.RequireValidationFields(t, agent.Validate(method), "id", "created", "modified", "usage", "info", "bao.id", "bao.created", "bao.modified")
+
+			agent.Name, agent.Description, agent.Slug, agent.BAO.Objectives = "", "", "invalid/slug", ""
+			validation.RequireValidationFields(t, agent.ValidateUpdate(method), "name", "description", "slug", "bao.objectives")
+		})
+	}
+}
+
+// Checks that PATCH and PUT reject a nil target agent.
+func TestAgentUpdateRequiresTarget(t *testing.T) {
+	_, err := (api.AgentUpdate{}).Patch(nil)
+	require.EqualError(t, err, "current agent is required")
+	_, err = (api.AgentUpdate{}).Put(nil)
+	require.EqualError(t, err, "current agent is required")
 }

@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Checks that create normalizes the shared API request before persisting it.
@@ -56,7 +57,7 @@ func TestAgentPatchAppliesFieldsTransactionally(t *testing.T) {
 
 	// Change only the description; all other editable fields should survive.
 	description := "after"
-	out, err := Agent.Patch(context.Background(), st, id.String(), api.AgentPatch{Description: &description})
+	out, err := Agent.Patch(context.Background(), st, id.String(), api.AgentUpdate{Description: &description})
 
 	// Confirm the output and store callback preserve identity and omitted fields.
 	require.NoError(t, err)
@@ -78,14 +79,13 @@ func TestAgentPatchEmptyDoesNotWrite(t *testing.T) {
 	backend.OnRetrieveAgent = func(sql.NamedArg) (*models.Agent, error) { return current, nil }
 
 	// An empty PATCH should return the current API DTO and skip persistence.
-	out, err := Agent.Patch(context.Background(), st, id.String(), api.AgentPatch{})
+	out, err := Agent.Patch(context.Background(), st, id.String(), api.AgentUpdate{})
 	require.NoError(t, err)
 	require.Equal(t, id, out.ID)
 	// Verify no write was attempted for the empty patch.
 	backend.AssertNotCalled(t, mock.UpdateAgent)
 }
 
-// Checks that an empty store result is returned as an allocated DTO slice.
 // Checks that PUT detaches an omitted BAO without deleting its record.
 func TestAgentPutUnlinksOmittedBAO(t *testing.T) {
 	// Arrange an agent with an existing associated BAO.
@@ -106,6 +106,10 @@ func TestAgentPutUnlinksOmittedBAO(t *testing.T) {
 		return nil
 	}
 	backend.OnUpdateAgent = func(agent *models.Agent) error {
+		require.Equal(t, agentID, agent.ID)
+		require.Equal(t, "Replacement", agent.Name)
+		require.Equal(t, "replacement description", agent.Description.String)
+		require.Empty(t, agent.Slug)
 		require.False(t, agent.BAOID.Valid)
 		require.Nil(t, agent.BAO)
 		return nil
@@ -113,13 +117,30 @@ func TestAgentPutUnlinksOmittedBAO(t *testing.T) {
 
 	// PUT supplies required values but omits BAO, so the association is removed.
 	name, description := "Replacement", "replacement description"
-	out, err := Agent.Put(context.Background(), st, agentID.String(), api.AgentPatch{Name: &name, Description: &description})
+	out, err := Agent.Put(context.Background(), st, agentID.String(), api.AgentUpdate{Name: &name, Description: &description})
 	require.NoError(t, err)
 
 	// Confirm the API result has no BAO and the stored BAO record was only unlinked.
 	require.Nil(t, out.BAO)
 	backend.AssertCalls(t, mock.UpdateBAO, 1)
 	backend.AssertCalls(t, mock.DeleteBAO, 0)
+}
+
+// Checks that PUT rejects omitted required fields without writing to storage.
+func TestAgentPutRejectsMissingRequiredFields(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+	id := ulid.Make()
+	backend.OnRetrieveAgent = func(sql.NamedArg) (*models.Agent, error) {
+		return &models.Agent{
+			BaseModel: tidal.BaseModel{ID: id}, Name: "Original",
+			Description: sql.NullString{String: "original description", Valid: true},
+		}, nil
+	}
+	_, err = Agent.Put(context.Background(), st, id.String(), api.AgentUpdate{})
+	validation.RequireValidationFields(t, err, "name", "description")
+	backend.AssertNotCalled(t, mock.UpdateAgent)
 }
 
 // Checks that an empty store result is returned as an allocated DTO slice.

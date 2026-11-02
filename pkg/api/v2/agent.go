@@ -99,100 +99,74 @@ func (in *BAOInput) API() (*BAO, error) {
 	return out, nil
 }
 
-// AgentPatch contains optional replacements for writable agent fields. Null
-// fields are treated like omitted fields by JSON decoding.
-type AgentPatch struct {
+// AgentUpdate contains writable fields for PATCH and PUT requests. JSON null and
+// omitted fields both decode to nil: PATCH preserves them, while PUT clears them.
+type AgentUpdate struct {
 	Name        *string   `json:"name,omitempty" jsonschema:"Replacement agent name."`
 	Slug        *string   `json:"slug,omitempty" jsonschema:"Replacement URL slug."`
 	Description *string   `json:"description,omitempty" jsonschema:"Replacement description."`
 	BAO         *BAOInput `json:"bao,omitempty" jsonschema:"Replacement business-aligned objective."`
 }
 
-// Empty reports whether the patch supplies any field replacements.
-func (in AgentPatch) Empty() bool {
+// Empty reports whether the update supplies any non-nil field replacements.
+func (in AgentUpdate) Empty() bool {
 	return in.Name == nil && in.Slug == nil && in.Description == nil && in.BAO == nil
 }
 
-// Patch returns a fresh writable API representation with supplied fields
-// replacing the corresponding values from current.
-func (in AgentPatch) Patch(current *Agent) (*Agent, error) {
+// Patch replaces only non-nil writable fields on current and returns it.
+// Nil [AgentUpdate] fields, identity, and read-only metadata remain unchanged
+// on current.
+func (in AgentUpdate) Patch(current *Agent) (*Agent, error) {
 	if current == nil {
 		return nil, errors.New("current agent is required")
 	}
-	out, err := writableAgent(current)
+	var bao *BAO
+	if in.BAO != nil {
+		var err error
+		if bao, err = in.BAO.API(); err != nil {
+			return nil, err
+		}
+	}
+	if in.Name != nil {
+		current.Name = *in.Name
+	}
+	if in.Slug != nil {
+		current.Slug = *in.Slug
+	}
+	if in.Description != nil {
+		current.Description = *in.Description
+	}
+	if in.BAO != nil {
+		current.BAO = bao
+	}
+	return current, nil
+}
+
+// Put replaces every writable field on current and returns it. Nil fields
+// on [AgentUpdate] become zero values on current, including a nil BAO.
+func (in AgentUpdate) Put(current *Agent) (*Agent, error) {
+	if current == nil {
+		return nil, errors.New("current agent is required")
+	}
+	bao, err := in.BAO.API()
 	if err != nil {
 		return nil, err
 	}
-	if in.Name != nil {
-		out.Name = *in.Name
-	}
-	if in.Slug != nil {
-		out.Slug = *in.Slug
-	}
-	if in.Description != nil {
-		out.Description = *in.Description
-	}
-	if in.BAO != nil {
-		out.BAO, err = in.BAO.API()
-		if err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
 
-// Put returns a fresh writable API representation, replacing omitted fields
-// with their zero values.
-func (in AgentPatch) Put(_ *Agent) (*Agent, error) {
-	out := &Agent{}
+	current.Name = ""
 	if in.Name != nil {
-		out.Name = *in.Name
+		current.Name = *in.Name
 	}
+	current.Slug = ""
 	if in.Slug != nil {
-		out.Slug = *in.Slug
+		current.Slug = *in.Slug
 	}
+	current.Description = ""
 	if in.Description != nil {
-		out.Description = *in.Description
+		current.Description = *in.Description
 	}
-	if in.BAO != nil {
-		bao, err := in.BAO.API()
-		if err != nil {
-			return nil, err
-		}
-		out.BAO = bao
-	}
-	return out, nil
-}
-
-// writableAgent copies only editable agent fields, omitting identity and
-// computed metadata from the source DTO.
-func writableAgent(current *Agent) (*Agent, error) {
-	out := &Agent{Name: current.Name, Slug: current.Slug, Description: current.Description}
-	if current.BAO != nil {
-		var input BAOInput
-		if len(current.BAO.KPIs) > 0 {
-			if err := json.Unmarshal(current.BAO.KPIs, &input.KPIs); err != nil {
-				return nil, err
-			}
-		}
-		if current.BAO.EndUsers != nil {
-			input.EndUsers = append([]string{}, current.BAO.EndUsers...)
-		}
-		if len(current.BAO.Sponsor) > 0 {
-			var sponsor Sponsor
-			if err := json.Unmarshal(current.BAO.Sponsor, &sponsor); err != nil {
-				return nil, err
-			}
-			input.Sponsor = &sponsor
-		}
-		input.Objectives = current.BAO.Objectives
-		bao, err := input.API()
-		if err != nil {
-			return nil, err
-		}
-		out.BAO = bao
-	}
-	return out, nil
+	current.BAO = bao
+	return current, nil
 }
 
 //=============================================================================
@@ -307,9 +281,21 @@ func (a *Agent) Model() (*models.Agent, error) {
 // Agent Validation
 //=============================================================================
 
-func (a *Agent) Validate(method string) (err error) {
+func (a *Agent) Validate(method string) error {
+	return a.validate(method, true)
+}
+
+// ValidateUpdate validates a loaded agent after applying an AgentUpdate. Read-only
+// fields are server-owned here; AgentUpdate cannot supply or modify them.
+func (a *Agent) ValidateUpdate(method string) error {
+	return a.validate(method, false)
+}
+
+func (a *Agent) validate(method string, checkReadOnly bool) (err error) {
 	a.Normalize()
-	err = a.DTO.Validate(method)
+	if checkReadOnly {
+		err = a.DTO.Validate(method)
+	}
 
 	if a.Name == "" {
 		err = validation.Error(err, validation.Missing("name"))
@@ -332,7 +318,15 @@ func (a *Agent) Validate(method string) (err error) {
 			baoMethod = http.MethodPost
 		}
 
-		if berr := a.BAO.Validate(baoMethod); berr != nil {
+		bao := a.BAO
+		if !checkReadOnly {
+			// Exclude server-owned metadata only from the validation view.
+			bao.Normalize()
+			copy := *bao
+			copy.DTO = DTO{}
+			bao = &copy
+		}
+		if berr := bao.Validate(baoMethod); berr != nil {
 			var verrs validation.Errors
 			if errors.As(berr, &verrs) {
 				err = errors.ValidationError(err, verrs.Prefix("bao")...)
@@ -342,11 +336,11 @@ func (a *Agent) Validate(method string) (err error) {
 		}
 	}
 
-	if a.Usage != nil {
+	if checkReadOnly && a.Usage != nil {
 		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
 
-	if a.Info != nil {
+	if checkReadOnly && a.Info != nil {
 		err = validation.Error(err, validation.ReadOnly("info"))
 	}
 

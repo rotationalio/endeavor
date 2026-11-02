@@ -40,17 +40,17 @@ func (agentOps) Create(ctx context.Context, st *store.Store, in api.AgentCreate)
 }
 
 // Patch applies supplied fields to an agent selected by ULID or slug.
-func (agentOps) Patch(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentPatch) (*api.Agent, error) {
+func (agentOps) Patch(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) {
 	return updateAgent(ctx, st, ulidOrSlug, in, http.MethodPatch)
 }
 
-// Put replaces an agent's writable representation using AgentPatch semantics.
-func (agentOps) Put(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentPatch) (*api.Agent, error) {
+// Put replaces an agent's writable representation using AgentUpdate input.
+func (agentOps) Put(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) {
 	return updateAgent(ctx, st, ulidOrSlug, in, http.MethodPut)
 }
 
-// updateAgent applies an [api.AgentPatch] to an agent selected by ULID or slug.
-func updateAgent(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentPatch, method string) (out *api.Agent, err error) {
+// updateAgent applies an [api.AgentUpdate] to an agent selected by ULID or slug.
+func updateAgent(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate, method string) (out *api.Agent, err error) {
 	identifier, err := parseULIDOrSlug(ulidOrSlug)
 	if err != nil {
 		return nil, err
@@ -77,7 +77,7 @@ func updateAgent(ctx context.Context, st *store.Store, ulidOrSlug string, in api
 			return err
 		}
 		updatedAPI.Normalize()
-		if err := updatedAPI.Validate(method); err != nil {
+		if err := updatedAPI.ValidateUpdate(method); err != nil {
 			return err
 		}
 

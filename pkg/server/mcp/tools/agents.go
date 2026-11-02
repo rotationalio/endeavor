@@ -13,8 +13,8 @@ import (
 
 // UpdateAgentInput identifies an agent and supplies its field replacements.
 type UpdateAgentInput struct {
-	Identifier string         `json:"identifier" jsonschema:"Agent ULID or slug."`
-	Agent      api.AgentPatch `json:"agent" jsonschema:"Writable fields to replace."`
+	Identifier string          `json:"identifier" jsonschema:"Agent ULID or slug."`
+	Agent      api.AgentUpdate `json:"agent" jsonschema:"Writable fields to replace."`
 }
 
 // ListAgentsInput retrieves one agent or lists agents with optional filters.
