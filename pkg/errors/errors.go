@@ -88,6 +88,7 @@ var (
 
 	// Experiment Run Errors
 	ErrMissingModel          = ExperimentNotReady("no model configured for experiment")
+	ErrModelRestricted       = ExperimentNotReady("model is restricted by a governance policy")
 	ErrMissingContextType    = ExperimentNotReady("no context type configured for experiment")
 	ErrMissingInputModality  = ExperimentNotReady("no input modality configured for experiment")
 	ErrMissingOutputModality = ExperimentNotReady("no output modality configured for experiment")
