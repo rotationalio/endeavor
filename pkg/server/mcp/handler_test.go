@@ -3,22 +3,58 @@ package mcp_test
 import (
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
-	mcpserver "go.rtnl.ai/endeavor/pkg/server/mcp"
+	"go.rtnl.ai/endeavor/pkg/server/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/gimlet"
+	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/ulid"
 )
 
-// Checks authentication, disabled transport behavior, and config route availability.
-func TestStartMountsDisabledTransportAndAuthenticatedConfig(t *testing.T) {
-	// TODO: PATCH config handler disabled until runtime configuration persistence is researched and planned
-	t.Skip("PATCH config handler disabled until runtime configuration persistence is researched and planned")
+// Checks that verified Gin claims are available from the standard request context.
+func TestClaimsContextMiddlewareCopiesAuthenticatedClaims(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	claims := &auth.Claims{}
+	claims.SetSubjectID(auth.SubjectUser, ulid.Make())
 
+	router := gin.New()
+	authentication := func(c *gin.Context) {
+		gimlet.Set(c, gimlet.KeyUserClaims, claims)
+		c.Next()
+	}
+	router.GET("/claims", authentication, mcp.ClaimsContextMiddlewareForTest(), func(c *gin.Context) {
+		value, ok := gimlet.Get(c.Request.Context(), gimlet.KeyUserClaims)
+		require.True(t, ok)
+		require.Same(t, claims, value)
+		c.Status(http.StatusNoContent)
+	})
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/claims", nil))
+	require.Equal(t, http.StatusNoContent, response.Code)
+}
+
+// Checks that requests without claims are rejected before reaching the SDK handler.
+func TestClaimsContextMiddlewareRejectsMissingClaims(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/claims", mcp.ClaimsContextMiddlewareForTest(), func(c *gin.Context) {
+		c.Status(http.StatusNoContent)
+	})
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/claims", nil))
+	require.Equal(t, http.StatusUnauthorized, response.Code)
+}
+
+// Checks that disabled startup mounts no MCP routes, including the removed config route.
+func TestStartMountsDisabledTransportWithoutConfigRoute(t *testing.T) {
+	// Start a fresh MCP package with the transport disabled.
+	mcp.ResetForTest(t)
 	t.Cleanup(config.Reset)
 	gin.SetMode(gin.TestMode)
 	st, err := store.Open("mock:///")
@@ -29,56 +65,19 @@ func TestStartMountsDisabledTransportAndAuthenticatedConfig(t *testing.T) {
 	marked, err := cfg.Mark()
 	require.NoError(t, err)
 	require.NoError(t, config.Set(marked))
-	require.NoError(t, mcpserver.Init(st))
+	require.NoError(t, mcp.Init(st))
 
+	// Mount the routes and verify the transport remains absent.
 	router := gin.New()
-	auth := func(c *gin.Context) {
-		if c.GetHeader("Authorization") != "Bearer qa-token" {
-			c.AbortWithStatus(http.StatusUnauthorized)
-			return
-		}
+	authentication := func(c *gin.Context) {
+		claims := &auth.Claims{}
+		claims.SetSubjectID(auth.SubjectUser, ulid.Make())
+		gimlet.Set(c, gimlet.KeyUserClaims, claims)
 		c.Next()
 	}
-	require.NoError(t, mcpserver.Start(router, auth))
+	require.NoError(t, mcp.Start(router, authentication))
 
-	t.Run("config endpoint requires authentication", func(t *testing.T) {
-		response := httptest.NewRecorder()
-		request := httptest.NewRequest(http.MethodPatch, "/mcp/config", strings.NewReader(`{"enabled":true}`))
-		router.ServeHTTP(response, request)
-		require.Equal(t, http.StatusUnauthorized, response.Code)
-	})
-
-	t.Run("disabled MCP transport returns not found", func(t *testing.T) {
-		response := httptest.NewRecorder()
-		request := httptest.NewRequest(http.MethodPost, "/mcp", nil)
-		request.Header.Set("Authorization", "Bearer qa-token")
-		router.ServeHTTP(response, request)
-		require.Equal(t, http.StatusNotFound, response.Code)
-	})
-
-	t.Run("authenticated config patch enables the transport", func(t *testing.T) {
-		response := httptest.NewRecorder()
-		request := httptest.NewRequest(http.MethodPatch, "/mcp/config", strings.NewReader(`{"enabled":true}`))
-		request.Header.Set("Content-Type", "application/json")
-		request.Header.Set("Authorization", "Bearer qa-token")
-		router.ServeHTTP(response, request)
-		require.Equal(t, http.StatusOK, response.Code)
-	})
-
-	t.Run("invalid config patch does not change runtime settings", func(t *testing.T) {
-		response := httptest.NewRecorder()
-		request := httptest.NewRequest(http.MethodPatch, "/mcp/config", strings.NewReader(`{"enabled":false,"include":["unknown"]}`))
-		request.Header.Set("Content-Type", "application/json")
-		request.Header.Set("Authorization", "Bearer qa-token")
-		router.ServeHTTP(response, request)
-		require.Equal(t, http.StatusBadRequest, response.Code)
-	})
-
-	t.Run("enabled MCP transport forwards requests to the SDK", func(t *testing.T) {
-		response := httptest.NewRecorder()
-		request := httptest.NewRequest(http.MethodGet, "/mcp", nil)
-		request.Header.Set("Authorization", "Bearer qa-token")
-		router.ServeHTTP(response, request)
-		require.NotEqual(t, http.StatusNotFound, response.Code)
-	})
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/mcp", nil))
+	require.Equal(t, http.StatusNotFound, response.Code)
 }

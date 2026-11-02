@@ -392,7 +392,8 @@ func (s *Server) Shutdown() (err error) {
 	// subsequent server initialization.
 	gyro.Shutdown()
 
-	// Shutdown the MCP subsystem after the task queue has stopped.
+	// Shutdown MCP subsystems after the task queue has stopped.
+	mcpserver.Shutdown()
 	mcp.Shutdown()
 
 	// Shutdown OAuth after MCP no longer needs its FlowManager.

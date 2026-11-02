@@ -3,8 +3,6 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"testing"
-
 	"net/http"
 	"path"
 	"strings"
@@ -14,24 +12,24 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
-
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
+	"go.rtnl.ai/x/rlog"
 )
 
 var tracer = otel.Tracer("go.rtnl.ai/endeavor/pkg/server/mcp")
 
-// The shared state of the MCP server package.
+// The shared route/server state is changed only during startup.
 var packageState struct {
 	sync.RWMutex
-	options *RuntimeOptions
-	servers []*Server
-	router  *gin.Engine
+	settings *serverConfig // Set once during Init; read through getSettings.
+	servers  []*Server
+	router   *gin.Engine
 }
 
-// Holds the identity, endpoint, and descriptive details exposed by an MCP server.
+// Metadata describes an MCP server exposed by Endeavor.
 type Metadata struct {
 	Name        string
 	Title       string
@@ -40,52 +38,50 @@ type Metadata struct {
 	Endpoint    string
 }
 
-// Groups one SDK server with its route and tool registry.
+// Server adapts a neutral tool registry to the MCP SDK and HTTP transport.
 type Server struct {
 	route    string
 	registry tools.Registry
+	config   *serverConfig
 	sdk      *sdk.Server
 	handler  http.Handler
 }
 
-// Adapts neutral tool definitions into an SDK server with shared runtime policy.
-// Startup must establish the shared runtime configuration before construction.
+// NewServer builds a server using the startup configuration established by Init.
 func NewServer(metadata Metadata, registry tools.Registry) (*Server, error) {
-	options := currentRuntimeOptions()
-	if options == nil {
+	cfg := getSettings()
+	if cfg == nil {
 		return nil, ErrInitRequired
 	}
-	return newServer(metadata, registry, options.Clone())
+	return newServer(metadata, registry, cfg)
 }
 
-// Builds a server using the shared runtime settings supplied by initialization.
-func newServer(metadata Metadata, registry tools.Registry, options *RuntimeOptions) (*Server, error) {
+func newServer(metadata Metadata, registry tools.Registry, cfg *serverConfig) (*Server, error) {
 	if err := registry.Validate(); err != nil {
 		return nil, err
 	}
-	if options == nil {
+	if cfg == nil {
 		return nil, ErrInitRequired
 	}
 
+	// Validate endpoint
 	endpointHasLeadingSlash := strings.HasPrefix(metadata.Endpoint, "/")
 	endpointHasBackslash := strings.Contains(metadata.Endpoint, "\\")
 	endpointIsUnclean := path.Clean(metadata.Endpoint) != metadata.Endpoint
 	endpointIsCurrentDirectory := metadata.Endpoint == "."
-	invalidEndpoint := endpointHasLeadingSlash ||
-		endpointHasBackslash ||
-		endpointIsUnclean ||
-		endpointIsCurrentDirectory
+	invalidEndpoint := endpointHasLeadingSlash || endpointHasBackslash || endpointIsUnclean || endpointIsCurrentDirectory
 	if metadata.Endpoint != "" && invalidEndpoint {
 		return nil, ErrInvalidServerRoute
 	}
-
 	if metadata.Name == "" || metadata.Version == "" {
 		return nil, ErrServerMetadataRequired
 	}
 
+	// Prepare and return server
 	server := &Server{
 		route:    metadata.Endpoint,
 		registry: append(tools.Registry(nil), registry...),
+		config:   cfg,
 		sdk: sdk.NewServer(&sdk.Implementation{
 			Name:        metadata.Name,
 			Title:       metadata.Title,
@@ -93,49 +89,65 @@ func newServer(metadata Metadata, registry tools.Registry, options *RuntimeOptio
 			Version:     metadata.Version,
 		}, nil),
 	}
+	server.registerTools()
 
-	server.syncTools(options)
+	options := &sdk.StreamableHTTPOptions{Stateless: true}
+	if !cfg.disableHandlerLogging {
+		options.Logger = rlog.Default().Logger
+	}
 
 	server.handler = sdk.NewStreamableHTTPHandler(
 		func(*http.Request) *sdk.Server { return server.sdk },
-		&sdk.StreamableHTTPOptions{Stateless: true},
+		options,
 	)
 	return server, nil
 }
 
-// Synchronizes the SDK-visible tools with the current runtime policy.
-func (s *Server) syncTools(options *RuntimeOptions) {
+func (s *Server) registerTools() {
 	for _, tool := range s.registry {
-		if options.allows(tool.Name, tool.Writes) {
-			s.sdk.AddTool(&sdk.Tool{
-				Name:        string(tool.Name),
-				Description: tool.Description,
-				InputSchema: json.RawMessage(append([]byte(nil), tool.InputSchema...)),
-			}, s.adaptHandler(tool))
-		} else {
-			s.sdk.RemoveTools(string(tool.Name))
+		if !s.config.allows(tool.Name, tool.Behavior) {
+			continue
 		}
+		serverTool := &sdk.Tool{
+			Name:        string(tool.Name),
+			Description: tool.Description,
+			InputSchema: json.RawMessage(append([]byte(nil), tool.InputSchema...)),
+			Annotations: &sdk.ToolAnnotations{
+				ReadOnlyHint:    tool.Behavior.ReadOnly,
+				DestructiveHint: boolPointer(tool.Behavior.Destructive),
+				IdempotentHint:  tool.Behavior.Idempotent,
+				OpenWorldHint:   boolPointer(false),
+			},
+		}
+		s.sdk.AddTool(serverTool, s.adaptHandler(tool))
 	}
 }
 
-// Wraps a neutral handler with policy checks and SDK result conversion.
+func boolPointer(value bool) *bool { return &value }
+
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
-	return func(ctx context.Context, request *sdk.CallToolRequest) (result *sdk.CallToolResult, err error) {
+	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(
 			attribute.String("mcp.tool.name", string(tool.Name)),
 		))
-		defer func() { spanEnd("MCP tool call completed", err) }()
+		var executionErr error
+		defer func() { spanEnd("MCP tool call completed", executionErr) }()
 
-		if !runtimeAllows(tool.Name, tool.Writes) {
+		if !s.config.allows(tool.Name, tool.Behavior) {
 			return toolError("tool is disabled"), nil
 		}
 
-		var rawResult json.RawMessage
-		rawResult, err = tool.Handler(ctx, request.Params.Arguments)
+		var raw json.RawMessage
+		if request != nil && request.Params != nil {
+			raw = request.Params.Arguments
+		}
+		if len(raw) == 0 {
+			raw = json.RawMessage(`{}`)
+		}
+		result, err := tool.Handler(ctx, raw)
 		if err != nil {
-			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed",
-				attribute.String("mcp.tool.name", string(tool.Name)),
-			)
+			executionErr = err
+			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attribute.String("mcp.tool.name", string(tool.Name)))
 			var safeErr *tools.ToolError
 			if errors.As(err, &safeErr) {
 				return toolError(safeErr.Message()), nil
@@ -143,52 +155,22 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			return toolError("tool execution failed"), nil
 		}
 
-		var structured any
-		if err = json.Unmarshal(rawResult, &structured); err != nil {
-			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json",
-				attribute.String("mcp.tool.name", string(tool.Name)),
-			)
+		var structured map[string]any
+		if err = json.Unmarshal(result, &structured); err != nil || structured == nil {
+			if err == nil {
+				err = errors.New("tool output must be a JSON object")
+			}
+			executionErr = err
+			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(tool.Name)))
 			return toolError("tool returned an invalid result"), nil
 		}
-
 		return &sdk.CallToolResult{
-			Content:           []sdk.Content{&sdk.TextContent{Text: string(rawResult)}},
+			Content:           []sdk.Content{&sdk.TextContent{Text: string(result)}},
 			StructuredContent: structured,
 		}, nil
 	}
 }
 
-// Converts a safe message into an MCP tool error result.
 func toolError(message string) *sdk.CallToolResult {
-	return &sdk.CallToolResult{
-		Content: []sdk.Content{&sdk.TextContent{Text: message}},
-		IsError: true,
-	}
-}
-
-// Enables MCP server for tests with the given options.
-func EnableMCPForTest(t *testing.T, options *RuntimeOptions) {
-	t.Helper()
-
-	packageState.Lock()
-	defer packageState.Unlock()
-
-	original := packageState.options
-	t.Cleanup(func() {
-		packageState.Lock()
-		defer packageState.Unlock()
-		packageState.options = original
-		if original != nil {
-			for _, server := range packageState.servers {
-				server.syncTools(original)
-			}
-		}
-	})
-
-	packageState.options = options.Clone()
-	if packageState.options != nil {
-		for _, server := range packageState.servers {
-			server.syncTools(packageState.options)
-		}
-	}
+	return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: message}}, IsError: true}
 }

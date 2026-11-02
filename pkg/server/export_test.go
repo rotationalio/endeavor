@@ -15,6 +15,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/mcp"
+	mcpserver "go.rtnl.ai/endeavor/pkg/server/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
@@ -39,9 +40,16 @@ func NewForTest(tb testing.TB, opts ...TestOption) *Server {
 	if err != nil {
 		tb.Fatalf("server.NewForTest: %v", err)
 	}
+	initialStore := s.store
 	for _, opt := range opts {
 		opt(s)
 	}
+	tb.Cleanup(func() {
+		mcpserver.Shutdown()
+		if initialStore != nil && initialStore != s.store {
+			_ = initialStore.Close()
+		}
+	})
 	return s
 }
 
@@ -152,9 +160,9 @@ func WithStore(st *store.Store) TestOption {
 		}); err != nil {
 			panic(err)
 		}
-		if s.store != nil {
-			_ = s.store.Close()
-		}
+
+		// MCP routes are already mounted by New and still reference its store, so
+		// keep that store open until the test server is cleaned up.
 		s.store = st
 	}
 }

@@ -311,6 +311,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.RetrieveAgent(agentDetailTemplate)))
 			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))
 			agents.GET("/:id/delete", Handler("api.v2.deleteAgentModal", s.RetrieveAgent(agentDeleteTemplate)))
+			agents.PATCH("/:id", Handler("api.v2.patchAgent", s.UpdateAgent))
 			agents.PUT("/:id", Handler("api.v2.updateAgent", s.UpdateAgent))
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
 			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks(tasksListTemplate)))

@@ -6,9 +6,9 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 )
 
-// Copies startup settings into local runtime state and registers server
-// definitions and tools.
-func Init(st *store.Store) (err error) {
+// Init reads MCP configuration once and registers its servers before requests
+// are accepted. Call it once during application startup.
+func Init(st *store.Store) error {
 	if st == nil {
 		return ErrStoreRequired
 	}
@@ -17,31 +17,28 @@ func Init(st *store.Store) (err error) {
 	if err != nil {
 		return errors.Fmt("mcp: load application config: %w", err)
 	}
-
-	// Initialize runtime options
-	options, err := NewRuntimeOptions(appConfig.MCP.Server)
+	cfg, err := newServerConfig(appConfig.MCP.Server)
 	if err != nil {
 		return err
+	}
+
+	servers := make([]*Server, 0, len(initializers))
+	for _, initialize := range initializers {
+		server, err := initialize(st, cfg)
+		if err != nil {
+			return err
+		}
+		servers = append(servers, server)
 	}
 
 	packageState.Lock()
 	defer packageState.Unlock()
 
-	packageState.options = options
-	packageState.router = nil // Router is set in [Start]
-	packageState.servers = nil
-
-	for _, initFunc := range initializers {
-		server, err := initFunc(st)
-		if err != nil {
-			return err
-		}
-		packageState.servers = append(packageState.servers, server)
+	if packageState.settings != nil {
+		return ErrAlreadyInitialized
 	}
+	packageState.settings = cfg
+	packageState.servers = servers
+	packageState.router = nil
 	return nil
-}
-
-// List of server initializer functions.
-var initializers = []func(*store.Store) (*Server, error){
-	newPlatformServer,
 }

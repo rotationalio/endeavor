@@ -76,6 +76,7 @@ var testEnv = contest.Env{
 	"ENDEAVOR_MCP_CLIENT_INTEGRATION_REFRESH_INTERVAL":               "1s",
 	"ENDEAVOR_MCP_SERVER_ENABLED":                                    "true",
 	"ENDEAVOR_MCP_SERVER_ALLOW_WRITES":                               "true",
+	"ENDEAVOR_MCP_SERVER_ALLOW_DESTRUCTIVE":                          "true",
 	"ENDEAVOR_MCP_SERVER_INCLUDE":                                    "create_agent",
 	"ENDEAVOR_MCP_SERVER_EXCLUDE":                                    "create_agent",
 	"ENDEAVOR_CATALOG_SYNC_CONTROLLER_INTERVAL":                      "10m",
@@ -192,10 +193,11 @@ var validConfig = config.Config{
 			IntegrationRefreshInterval: 1 * time.Second,
 		},
 		Server: config.MCPServerConfig{
-			Enabled:     true,
-			AllowWrites: true,
-			Include:     []string{"create_agent"},
-			Exclude:     []string{"create_agent"},
+			Enabled:          true,
+			AllowWrites:      true,
+			AllowDestructive: true,
+			Include:          []string{"create_agent"},
+			Exclude:          []string{"create_agent"},
 		},
 	},
 	Catalog: config.CatalogConfig{
