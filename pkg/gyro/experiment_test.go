@@ -63,12 +63,38 @@ func TestExperimentPreflight(t *testing.T) {
 		})
 	}
 
+	t.Run("missing model", func(t *testing.T) {
+		err := preflight(context.Background(), &models.Experiment{})
+		require.ErrorIs(t, err, errors.ErrMissingModel)
+	})
+
+	t.Run("model restricted", func(t *testing.T) {
+		backend.OnRetrieveModel = func(id sql.NamedArg) (*models.Model, error) {
+			return &models.Model{
+				Restricted: true,
+			}, nil
+		}
+
+		err := preflight(context.Background(), &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}})
+		require.ErrorIs(t, err, errors.ErrModelRestricted)
+	})
+
+	t.Run("invalid model", func(t *testing.T) {
+		backend.OnRetrieveModel = func(id sql.NamedArg) (*models.Model, error) {
+			return model, nil
+		}
+
+		err := preflight(context.Background(), &models.Experiment{InputModality: modality.Image, ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}})
+		require.Error(t, err)
+		require.ErrorContains(t, err, "does not support Image input")
+	})
+
 	t.Run("missing provider", func(t *testing.T) {
 		backend.OnRetrieveProvider = func(id sql.NamedArg) (*models.Provider, error) {
 			return nil, errors.ErrNotFound
 		}
 
-		err := preflight(context.Background(), &models.Experiment{Model: model})
+		err := preflight(context.Background(), &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}})
 		require.ErrorIs(t, err, errors.ErrNotFound)
 	})
 
@@ -87,43 +113,19 @@ func TestExperimentPreflight(t *testing.T) {
 				AuthType: auth.TypeAPIKey,
 			}, nil
 		}
+		model.OutputModality = modality.NullModality{Valid: true, Modality: modality.Image}
 
-		err := preflight(context.Background(), &models.Experiment{OutputModality: modality.Image, Model: model})
+		err := preflight(context.Background(), &models.Experiment{OutputModality: modality.Image, ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}})
 		require.Error(t, err)
 		require.ErrorContains(t, err, "output modality Image is not supported by the provider")
 	})
 
-	t.Run("model restricted", func(t *testing.T) {
-		backend.OnRetrieveModel = func(id sql.NamedArg) (*models.Model, error) {
-			return &models.Model{
-				IsModerated: sql.NullBool{
-					Bool:  true,
-					Valid: true,
-				},
-			}, nil
-		}
-
-		err := preflight(context.Background(), &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}, Model: model})
-		require.ErrorIs(t, err, errors.ErrModelRestricted)
-	})
-
-	t.Run("invalid model", func(t *testing.T) {
-		backend.OnRetrieveModel = func(id sql.NamedArg) (*models.Model, error) {
-			return model, nil
-		}
-
-		err := preflight(context.Background(), &models.Experiment{InputModality: modality.Image, ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}, Model: model})
-		require.Error(t, err)
-		require.ErrorContains(t, err, "does not support Image input")
-	})
-
 	t.Run("missing test cases", func(t *testing.T) {
-		model.InputModality = modality.NullModality{Valid: true, Modality: modality.Image}
 		backend.OnListExperimentTestCases = func(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
 			return mock.SliceCursor([]*models.ExperimentTestCase{}), nil
 		}
 
-		err := preflight(context.Background(), &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}, Model: model})
+		err := preflight(context.Background(), &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}})
 		require.ErrorIs(t, err, errors.ErrNoTestCases)
 	})
 
@@ -141,7 +143,7 @@ func TestExperimentPreflight(t *testing.T) {
 			}, nil
 		}
 
-		experiment := &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}, Model: model}
+		experiment := &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}}
 		prompts := templates.Templates{
 			{
 				Index:    0,
@@ -167,7 +169,7 @@ func TestExperimentPreflight(t *testing.T) {
 			}), nil
 		}
 
-		experiment := &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}, Model: model}
+		experiment := &models.Experiment{ModelID: ulid.NullULID{Valid: true, ULID: ulid.Make()}}
 		prompts := templates.Templates{
 			{
 				Index:    0,
