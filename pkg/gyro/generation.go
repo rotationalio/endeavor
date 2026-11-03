@@ -73,7 +73,25 @@ func (g *Gyro) persistGeneration(ctx context.Context, generation *models.Generat
 			return err
 		}
 
-		// Create media objects for each attachment.
+		// Link the original input media to this generation. These media rows
+		// already exist on the test case version, so do not copy their blobs or
+		// create new media records here.
+		for _, media := range generation.InputAttachments {
+			if media == nil {
+				continue
+			}
+			row := &models.GenerationMedia{
+				GenerationID: generation.ID,
+				MediaID:      media.ID,
+				IsOutput:     false,
+				Created:      generation.Created,
+			}
+			if _, err = tx.CreateGenerationMedia(row); err != nil {
+				return err
+			}
+		}
+
+		// Create media objects for each output attachment.
 		for _, attachment := range result.Attachments {
 			var media *models.Media
 			if media, err = g.createMedia(ctx, attachment); err != nil {

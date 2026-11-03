@@ -40,7 +40,6 @@ const (
 	mediaTestCasesTemplate = "studio/testcases/partials/media_list.html"
 	mediaEditTemplate      = "workspace/media/forms/edit.html"
 	mediaDeleteTemplate    = "components/modals/delete.html"
-	mediaThumbnailTemplate = "workspace/media/partials/thumbnail.html"
 )
 
 // ListMedia returns a paginated list of media.
@@ -236,13 +235,13 @@ func (s *Server) RetrieveMedia(htmlName string, delete bool) HandlerFunc {
 }
 
 // RetrieveMediaThumbnail retrieves a media thumbnail by ID.
-func (s *Server) RetrieveMediaThumbnail(htmlName string) HandlerFunc {
+func (s *Server) RetrieveMediaThumbnail() HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
 			err   error
 			id    ulid.ULID
 			media *models.Media
-			out   *api.MediaThumbnail
+			data  []byte
 		)
 
 		if id, herr = ParseULID(c, "id"); herr != nil {
@@ -259,42 +258,40 @@ func (s *Server) RetrieveMediaThumbnail(htmlName string) HandlerFunc {
 		}
 
 		if !media.ThumbsURI.Valid {
-			// Generate the thumbnail if not exists
+			// Generate the thumbnail if it does not exist yet.
 			var img io.ReadCloser
 			if img, err = s.blobs.Get(ctx, media.URI); err != nil {
 				return api.Error(http.StatusInternalServerError, err, "could not retrieve media file")
 			}
 			defer img.Close()
 
-			var data []byte
 			if data, err = images.Thumbnail(img, media.ContentType, s.conf.Images.Thumbnail.Width, s.conf.Images.Thumbnail.Height, s.conf.Images.Thumbnail.InterpolationFilter); err != nil {
 				return api.Error(http.StatusInternalServerError, err, "could not generate thumbnail")
 			}
 
-			// Save the thumbnail to the blob store
+			// Save the thumbnail to blob storage, but serve it only through this
+			// authenticated endpoint; storage URIs are not browser-safe URLs.
 			var uri string
 			if uri, err = s.blobs.Put(ctx, bytes.NewReader(data)); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
 				return api.Error(http.StatusInternalServerError, err, "could not store thumbnail")
 			}
 
-			// Update the media object with the new thumbnail URI
 			media.ThumbsURI = sql.NullString{String: uri, Valid: true}
 			if err = s.store.UpdateMedia(ctx, media); err != nil {
 				return s.ReplyStoreError(err, resource.Media)
 			}
-		}
-
-		out = &api.MediaThumbnail{
-			URL: media.ThumbsURI.String,
-		}
-
-		if media.Description.Valid {
-			out.Alt = media.Description.String
 		} else {
-			out.Alt = media.Name
+			var thumbnail io.ReadCloser
+			if thumbnail, err = s.blobs.Get(ctx, media.ThumbsURI.String); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not retrieve media thumbnail")
+			}
+			defer thumbnail.Close()
+			if data, err = io.ReadAll(thumbnail); err != nil {
+				return api.Error(http.StatusInternalServerError, err, "could not read media thumbnail")
+			}
 		}
 
-		c.HTML(http.StatusOK, htmlName, scene.New(c).WithAPIData(out))
+		c.Data(http.StatusOK, media.ContentType.String(), data)
 		return nil
 	}
 }

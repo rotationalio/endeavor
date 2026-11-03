@@ -34,7 +34,6 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
-	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/docs"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
@@ -463,10 +462,10 @@ func (s *Server) setupRoutes() (err error) {
 			media.GET("/testcases", htmx.Only, Handler("api.v2.listMediaTestCases", s.ListMedia(mediaTestCasesTemplate)))
 			media.POST("", Handler("api.v2.createMedia", s.CreateMedia))
 			media.GET("/search", Handler("api.v2.searchMedia", s.SearchMedia))
-			media.GET("/:id/thumbnail", htmx.Only, Handler("api.v2.retrieveMediaThumbnail", s.RetrieveMediaThumbnail(mediaThumbnailTemplate)))
+			media.GET("/:id/thumbnail", Handler("api.v2.retrieveMediaThumbnail", s.RetrieveMediaThumbnail()))
 			media.GET("/:id/edit", Handler("api.v2.editMedia", s.RetrieveMedia(mediaEditTemplate, false)))
 			media.GET("/:id/delete", Handler("api.v2.deleteMediaModal", s.RetrieveMedia(mediaDeleteTemplate, true)))
-			media.GET(api.MediaDownloadPath, Handler("api.v2.downloadMedia", s.DownloadMedia))
+			media.GET("/:id/download/:filename", Handler("api.v2.downloadMedia", s.DownloadMedia))
 			media.PATCH("/:id", Handler("api.v2.updateMedia", s.UpdateMedia))
 			media.DELETE("/:id", Handler("api.v2.deleteMedia", s.DeleteMedia))
 		}

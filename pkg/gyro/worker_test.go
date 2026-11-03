@@ -337,6 +337,14 @@ func (s *experimentGenerationSuite) TestExecuteExperimentAttachments() {
 	s.Require().NoError(err)
 	s.Require().Equal("attachment summary", generation.OutputText.String)
 	s.Mock.AssertCalled(s.T(), providermock.Generate, 1)
+
+	// Stage 5: verify the generation links the original media record as input.
+	// This confirms generation persistence records the association without
+	// replacing the test-case media with a newly created media row.
+	saved, err := s.Store.RetrieveGeneration(ctx, generation.ID)
+	s.Require().NoError(err)
+	s.Require().Len(saved.InputAttachments, 1)
+	s.Require().Equal(media.ID, saved.InputAttachments[0].ID)
 }
 
 // Finalization failures stop retries, retaining any generation already committed.
