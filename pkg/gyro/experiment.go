@@ -28,6 +28,27 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 	))
 	defer func() { spanEnd("experiment preflight completed", err) }()
 
+	if !experiment.ModelID.Valid {
+		return errors.ErrMissingModel
+	}
+
+	var model *models.Model
+	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_retrieval_failed", attribute.String("error.message", err.Error()))
+		return err
+	}
+
+	if model.Restricted {
+		return errors.ErrModelRestricted
+	}
+
+	// Validate that the model supports this experiment.
+	if err = experiment.ValidateModel(model); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_validation_failed", attribute.String("error.message", err.Error()))
+		return errors.Join(errors.ErrInvalidModel, err)
+	}
+	experiment.Model = model
+
 	var t *task.Task
 	if t, err = experiment.Horizon(); err != nil {
 		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.experiment_conversion_failed", attribute.String("error.message", err.Error()))
@@ -40,35 +61,10 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 		return err
 	}
 
-	if err = t.Provider.Validate(); err != nil {
-		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.provider_validation_failed", attribute.String("error.message", err.Error()))
-		return err
-	}
-
 	// Validate that the provider can perform the task.
 	if err = t.Validate(); err != nil {
 		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.task_validation_failed", attribute.String("error.message", err.Error()))
-		return err
-	}
-
-	if !experiment.ModelID.Valid {
-		return errors.ErrMissingModel
-	}
-
-	var model *models.Model
-	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
-		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_retrieval_failed", attribute.String("error.message", err.Error()))
-		return err
-	}
-
-	if model.IsModerated.Valid && model.IsModerated.Bool {
-		return errors.ErrModelRestricted
-	}
-
-	// Validate that the model supports this experiment.
-	if err = experiment.ValidateModel(model); err != nil {
-		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_validation_failed", attribute.String("error.message", err.Error()))
-		return err
+		return errors.Join(errors.ErrIncompatibleProvider, err)
 	}
 
 	// TODO: Validate capabilities.
@@ -100,7 +96,7 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 
 		if _, err = t.Prompts.Render(input.Context); err != nil {
 			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.prompt_rendering_failed", attribute.String("error.message", err.Error()))
-			return err
+			return errors.Join(errors.ErrPromptRender, err)
 		}
 	}
 	return nil

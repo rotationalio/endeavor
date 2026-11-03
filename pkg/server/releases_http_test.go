@@ -323,7 +323,7 @@ func newHTTPRelease(tb testing.TB, taskID, environmentID ulid.ULID, version semv
 	snapshot, err := json.Marshal(&task.Task{
 		Slug:     "http-release-task",
 		Model:    task.Model{Slug: modelSlug},
-		Input:    &schema.Input{Modality: modality.Text},
+		Input:    &schema.Input{Modality: modality.Text | modality.Document},
 		Output:   &schema.Output{},
 		Prompts:  templates.Templates{{Index: 0, Role: prompts.RoleUser, Content: "{{ .context }}", Renderer: render.Go}},
 		Provider: providerConfig,
