@@ -18,10 +18,7 @@ import (
 	"go.rtnl.ai/x/validation"
 )
 
-const (
-	apiMediaPrefix    = "/v2/media"               // API prefix for media endpoints
-	MediaDownloadPath = "/:id/download/:filename" // Router path template
-)
+const apiMediaPrefix = "/v2/media"
 
 //=============================================================================
 // Media Types

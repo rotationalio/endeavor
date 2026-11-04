@@ -102,10 +102,6 @@ func (s *Server) RetrieveGeneration(htmlName string) HandlerFunc {
 			out.NextID = next.ID
 		}
 
-		// Add attachments to the generation
-		out.InputAttachments = api.NewMediaAttachments(generation.InputAttachments)
-		out.OutputAttachments = api.NewMediaAttachments(generation.OutputAttachments)
-
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
