@@ -9,13 +9,11 @@
             <form id="testDeploymentForm" class="test-release-form" data-input="testDeploymentInput"
                 hx-encoding="multipart/form-data" hx-post="/v2/releases/{{ .ID }}/test" hx-target="#testDeploymentResults"
                 hx-swap="innerHTML" hx-indicator="#testDeploymentSpinner" hx-disabled-elt="#testDeploymentSubmit">
-                {{ with .Experiment }}
-                    {{ if .InputModality.IsText }}
-                        <label for="testDeploymentInput" class="form-label fw-semibold">Input Context</label>
-                        <textarea class="form-control" id="testDeploymentInput" name="input" rows="8"
-                            style="height: 12rem; min-height: 12rem;"
-                            placeholder="Enter input context to test this deployment"></textarea>
-                    {{ end }}
+                {{ if .HasInputContext }}
+                    <label for="testDeploymentInput" class="form-label fw-semibold">Input Context</label>
+                    <textarea class="form-control" id="testDeploymentInput" name="input" rows="8"
+                        style="height: 12rem; min-height: 12rem;"
+                        placeholder="Enter input context to test this deployment"></textarea>
                 {{ end }}
                 {{ if .InputMimeTypes }}
                     <label for="testDeploymentAttachments" class="form-label fw-semibold mt-3">Attachments</label>

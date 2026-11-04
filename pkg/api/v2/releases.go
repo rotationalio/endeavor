@@ -45,8 +45,9 @@ type Release struct {
 	Environment *Environment `json:"environment,omitempty"`
 	Endpoint    string       `json:"endpoint,omitempty"`
 
-	// Attachment media types accepted for the input modality, taken from its experiment.
-	InputMimeTypes []string `json:"input_mimetypes,omitempty"`
+	// Input capabilities of the release, taken from its experiment.
+	HasInputContext bool     `json:"has_input_context"`         // true if the experiment has an input context type
+	InputMimeTypes  []string `json:"input_mimetypes,omitempty"` // attachment media types accepted for the input modality
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -221,19 +222,25 @@ func NewRelease(v *models.Release) *Release {
 		out.RetiredOn = v.RetiredOn.Time
 	}
 	if out.Experiment != nil {
-		out.InputMimeTypes = InputMimeTypes(out.Experiment.InputModality)
+		out.HasInputContext = out.Experiment.ContextType != ""
+		out.InputMimeTypes = InputMimeTypes(out.Experiment.InputModality, out.Experiment.ContextType)
 	}
 
 	return out
 }
 
 // InputMimeTypes returns the attachment media types accepted for each modality set
-// in the input modality. JSON is excluded because it is a context type, not an
-// attachment. Modalities without a known attachment type contribute nothing.
-func InputMimeTypes(m modality.Modality) []string {
+// in the input modality. Text attachments accept any text type when no context type
+// is configured, otherwise they accept the configured context type. Modalities without
+// a known attachment type contribute nothing.
+func InputMimeTypes(m modality.Modality, contextType string) []string {
 	var out []string
 	if m.IsText() {
-		out = append(out, string(mime.TextAll))
+		if contextType == "" {
+			out = append(out, string(mime.TextAll))
+		} else {
+			out = append(out, contextType)
+		}
 	}
 	if m.IsImage() {
 		out = append(out, string(mime.ImageAll))
