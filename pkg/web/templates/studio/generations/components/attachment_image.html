@@ -1,8 +1,10 @@
 {{ define "attachment-image" }}
 <div class="generation-attachment-card card text-center border rounded h-100 d-flex flex-column">
   <a href="{{ .DownloadURL }}" class="glightbox" data-type="image">
-    <div class="generation-attachment-preview p-2 mb-1 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto">
-      <img src="/v2/media/{{ .ID }}/thumbnail" alt="{{ .Name }}" width="100" height="100" loading="lazy" class="rounded">
+    <div id="thumbnail-img-{{ .ID }}"
+      class="generation-attachment-preview p-2 mb-1 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto placeholder-glow"
+      hx-get="/v2/media/{{.ID}}/thumbnail/ui" hx-trigger="revealed">
+      <span class="placeholder w-100 h-100"></span>
     </div>
   </a>
   <div class="mb-3">

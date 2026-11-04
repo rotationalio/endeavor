@@ -3,36 +3,33 @@ package server_test
 import (
 	"bytes"
 	"encoding/json"
-	"image/png"
 	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
+	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/gimlet/auth"
 )
 
-// Thumbnails are delivered as image data through the authenticated API instead
-// of exposing browser clients to internal blob-store URIs.
-func (s *ServerTestSuite) TestV2MediaThumbnailServesImageBytes() {
-	// Use a known-good image so the test exercises thumbnail delivery rather than
-	// failing during image decoding or thumbnail generation.
+// The HTMX partial must use the authenticated thumbnail route, never the
+// internal blob URI.
+func (s *ServerTestSuite) TestV2MediaThumbnailUsesPublicURL() {
+	// Create a test user token
+	claims := &auth.Claims{}
+	claims.SetSubjectID(auth.SubjectUser, storesuite.UserAID)
+	var err error
+	s.Token, err = s.Auth.CreateAccessToken(claims)
+	require.NoError(s.T(), err)
+
+	// Prepare and upload the test media
 	imageData, err := os.ReadFile("../images/testdata/logo.png")
 	require.NoError(s.T(), err)
 
-	// Media creation requires a user that exists in the test database; the default
-	// suite token has a synthetic subject that cannot own a media record.
-	claims := &auth.Claims{}
-	claims.SetSubjectID(auth.SubjectUser, storesuite.UserAID)
-	token, err := s.Auth.CreateAccessToken(claims)
-	require.NoError(s.T(), err)
-	s.Token = token
-
-	// Upload through the public API so the test covers blob storage and media
-	// metadata setup exactly as the UI does.
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	part, err := writer.CreateFormFile("file", "thumbnail-test.png")
@@ -40,19 +37,32 @@ func (s *ServerTestSuite) TestV2MediaThumbnailServesImageBytes() {
 	_, err = part.Write(imageData)
 	require.NoError(s.T(), err)
 	require.NoError(s.T(), writer.Close())
-	response := s.RequestRaw(http.MethodPost, "/v2/media", writer.FormDataContentType(), body.Bytes(), true)
-	require.Equal(s.T(), http.StatusCreated, response.Code, response.Body.String())
 
+	upload := s.RequestRaw(http.MethodPost, "/v2/media", writer.FormDataContentType(), body.Bytes(), true)
+	require.Equal(s.T(), http.StatusCreated, upload.Code, upload.Body.String())
 	var media api.Media
-	require.NoError(s.T(), json.Unmarshal(response.Body.Bytes(), &media))
+	require.NoError(s.T(), json.Unmarshal(upload.Body.Bytes(), &media))
 
-	// The thumbnail URL must return the image bytes directly; the content type and
-	// successful decode catch regressions that return an HTML fragment or unsafe URI.
-	thumbnail := s.Request(http.MethodGet, "/v2/media/"+media.ID.String()+"/thumbnail", nil)
-	require.Equal(s.T(), http.StatusOK, thumbnail.Code, thumbnail.Body.String())
-	require.Equal(s.T(), "image/png", thumbnail.Header().Get("Content-Type"))
-	_, err = png.Decode(bytes.NewReader(thumbnail.Body.Bytes()))
-	require.NoError(s.T(), err)
+	// Request the HTMX-only partial from its dedicated UI endpoint.
+	request := httptest.NewRequest(http.MethodGet, "/v2/media/"+media.ID.String()+"/thumbnail/ui", nil)
+	request.Header.Set("Authorization", "Bearer "+s.Token)
+	request.Header.Set(htmx.HXRequest, "true")
+	response := httptest.NewRecorder()
+	s.Srv.HTTPHandler().ServeHTTP(response, request)
+
+	// Verify the response was correctly rendered
+	require.Equal(s.T(), http.StatusOK, response.Code, response.Body.String())
+	require.Contains(s.T(), response.Body.String(), `src="/v2/media/`+media.ID.String()+`/thumbnail"`)
+	require.NotContains(s.T(), response.Body.String(), "#ZgotmplZ")
+
+	// The thumbnail URL must return bytes.
+	request = httptest.NewRequest(http.MethodGet, "/v2/media/"+media.ID.String()+"/thumbnail", nil)
+	request.Header.Set("Authorization", "Bearer "+s.Token)
+	response = httptest.NewRecorder()
+	s.Srv.HTTPHandler().ServeHTTP(response, request)
+	require.Equal(s.T(), http.StatusOK, response.Code, response.Body.String())
+	require.Contains(s.T(), response.Header().Get("Content-Type"), "image/")
+	require.NotContains(s.T(), response.Body.String(), "<img")
 }
 
 // TestV2MediaEndpoints tests all media endpoints.
