@@ -3,7 +3,7 @@
   <a href="{{ .DownloadURL }}" class="glightbox" data-type="image">
     <div id="thumbnail-img-{{ .ID }}"
       class="generation-attachment-preview p-2 mb-1 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto placeholder-glow"
-      hx-get="/v2/media/{{.ID}}/thumbnail" hx-trigger="revealed">
+      hx-get="/v2/media/{{.ID}}/thumbnail/ui" hx-trigger="revealed">
       <span class="placeholder w-100 h-100"></span>
     </div>
   </a>

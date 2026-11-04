@@ -65,6 +65,19 @@ func (tx *Txn) retrieveGenerationMedia(generationID ulid.ULID, isOutput bool) (o
 	return out, nil
 }
 
+// RetrieveGenerationAttachments populates the input and output media associations
+// on a generation without reloading the generation row or its examples.
+func (tx *Txn) RetrieveGenerationAttachments(generation *models.Generation) (err error) {
+	if generation == nil {
+		return nil
+	}
+	if generation.InputAttachments, err = tx.retrieveGenerationMedia(generation.ID, false); err != nil {
+		return err
+	}
+	generation.OutputAttachments, err = tx.retrieveGenerationMedia(generation.ID, true)
+	return err
+}
+
 func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, err error) {
 	if b, ok := tx.Tx.(GenerationStore); ok {
 		return b.RetrieveGeneration(id)
@@ -75,11 +88,7 @@ func (tx *Txn) RetrieveGeneration(id ulid.ULID) (generation *models.Generation, 
 	}
 
 	// Retrieve media attachments
-	if generation.InputAttachments, err = tx.retrieveGenerationMedia(id, false); err != nil {
-		return nil, err
-	}
-
-	if generation.OutputAttachments, err = tx.retrieveGenerationMedia(id, true); err != nil {
+	if err = tx.RetrieveGenerationAttachments(generation); err != nil {
 		return nil, err
 	}
 

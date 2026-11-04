@@ -17,8 +17,8 @@ type Media struct {
 	tidal.BaseModel
 	Name          string            // File name; defaults to the original 'filename.ext'
 	Description   sql.NullString    // Optional description for the file
-	URI           string            // Location where this file is stored
-	ThumbsURI     sql.NullString    // Location where the thumbnail is stored if available
+	URI           string            // Internal blob-store URI; not a public link. Use /v2/media/{id}/download/{filename} to serve the file.
+	ThumbsURI     sql.NullString    // Internal blob-store URI for the cached thumbnail; not a public link. Use /v2/media/{id}/thumbnail to serve it.
 	ContentType   mime.Type         // MIME type; defaults to 'application/octet-stream'
 	Modality      modality.Modality // Modality derived from the content type
 	FileSize      int64             // Size of the file in bytes

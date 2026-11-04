@@ -202,3 +202,59 @@ func TestGenerationWithAttachments(t *testing.T) {
 	require.True(t, createdGenerationMedia[1].IsOutput)
 	require.Equal(t, saved.Created, createdGenerationMedia[1].Created)
 }
+
+// Input media is reused across generations; persistence only creates new
+// generation-media links and never copies the source media or its blob.
+func TestGenerationInputMediaIsLinkedWithoutRecreatingMedia(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+
+	// The mock backend does not assign database IDs, so assign a distinct ID to
+	// each persisted generation for the association assertions below.
+	backend.OnCreateGeneration = func(generation *models.Generation) (sql.Result, error) {
+		generation.ID = ulid.Make()
+		return nil, nil
+	}
+
+	// Track any media-row writes separately from the generation-media links.
+	// Input persistence should hit only the latter.
+	var links []*models.GenerationMedia
+	backend.OnCreateGenerationMedia = func(link *models.GenerationMedia) (sql.Result, error) {
+		links = append(links, link)
+		return nil, nil
+	}
+	backend.OnRecordUsage = func(*models.Generation, string, string) error {
+		return nil
+	}
+	backend.OnCreateMedia = func(media *models.Media) (sql.Result, error) {
+		// should not be called
+		return nil, nil
+	}
+
+	// Both generations represent attempts using the same persisted test-case
+	// input media; the second models a retry/new execution.
+	inputMedia := &models.Media{}
+	inputMedia.ID = ulid.Make()
+	g := &Gyro{db: st}
+	generations := []*models.Generation{
+		{ExperimentID: ulid.NullULID{ULID: ulid.Make(), Valid: true}, InputAttachments: []*models.Media{inputMedia}},
+		{ExperimentID: ulid.NullULID{ULID: ulid.Make(), Valid: true}, InputAttachments: []*models.Media{inputMedia}},
+	}
+
+	for _, generation := range generations {
+		saved, err := g.persistGeneration(context.Background(), generation, &task.Output{}, nil, ulid.Zero, ulid.Zero)
+		require.NoError(t, err)
+		require.Same(t, generation, saved)
+	}
+
+	// Neither attempt created the input media record; each got its own link
+	// to the original media ID, marked as input rather than output.
+	backend.AssertNotCalled(t, storemock.CreateMedia)
+	require.Len(t, links, 2, "not all input media links were created")
+	for i, link := range links {
+		require.Equal(t, generations[i].ID, link.GenerationID)
+		require.Equal(t, inputMedia.ID, link.MediaID)
+		require.False(t, link.IsOutput)
+	}
+	require.NotEqual(t, links[0].GenerationID, links[1].GenerationID)
+}
