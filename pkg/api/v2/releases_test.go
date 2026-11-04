@@ -10,6 +10,7 @@ import (
 	. "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -83,6 +84,17 @@ func TestReleaseListQueryMergesIdentifierFilters(t *testing.T) {
 
 // Verifies each supported Release list option produces the expected database
 // filter behavior, including precedence and mutually exclusive options.
+// Verifies attachment media types are derived per modality and that JSON, a context
+// type, is not offered as an attachment.
+func TestInputMimeTypes(t *testing.T) {
+	require.Empty(t, InputMimeTypes(0))
+	require.Equal(t, []string{"text/plain", "text/markdown"}, InputMimeTypes(modality.Text))
+	require.Equal(t, []string{"image/*"}, InputMimeTypes(modality.Image))
+	require.Equal(t, []string{"audio/*", "video/*"}, InputMimeTypes(modality.Audio|modality.Video))
+	require.Equal(t, []string{"application/pdf"}, InputMimeTypes(modality.Document))
+	require.Empty(t, InputMimeTypes(modality.Spatial))
+}
+
 func TestReleaseListQueryFilterOptions(t *testing.T) {
 	taskID := ulid.Make()
 	environmentID := ulid.Make()

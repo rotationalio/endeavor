@@ -414,6 +414,7 @@ func (s *Server) setupRoutes() (err error) {
 			releases.POST("/horizon/export/:filename", Handler("api.v2.exportReleases", s.ExportReleases))
 			releases.GET("/horizon/export", htmx.Only, Handler("ui.v2.listReleaseHorizonOptions", s.ListReleaseHorizonOptions))
 			releases.GET("/:id/delete", htmx.Only, Handler("api.v2.deleteReleaseModal", s.RetrieveRelease(taskDeleteTemplate)))
+			releases.GET("/sandbox/inputs", htmx.Only, Handler("ui.v2.sandboxReleaseInputs", s.SandboxReleaseInputs(sandboxInputsTemplate)))
 			releases.GET("/:id/test", htmx.Only, Handler("api.v2.testReleaseModal", s.RetrieveRelease(testReleaseTemplate)))
 			releases.POST("/:id/test", Handler("api.v2.testRelease", s.TestRelease(testReleaseOutput)))
 			releases.GET("/:id", Handler("api.v2.retrieveRelease", s.RetrieveRelease(releaseDetailTemplate)))

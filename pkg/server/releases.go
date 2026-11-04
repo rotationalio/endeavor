@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-
+	stdmime "mime"
+	"mime/multipart"
 	"net/http"
+	"net/textproto"
 
 	"os"
 	"path"
@@ -563,9 +565,10 @@ func (s *Server) CreateTaskRelease(ctx context.Context, c *gin.Context) (herr *e
 }
 
 const (
-	testReleaseTemplate = "studio/tasks/forms/test.html"
-	testReleaseOutput   = "studio/tasks/partials/test_output.html"
-	taskSandboxTemplate = "studio/tasks/partials/sandbox.html"
+	testReleaseTemplate   = "studio/tasks/forms/test.html"
+	testReleaseOutput     = "studio/tasks/partials/test_output.html"
+	taskSandboxTemplate   = "studio/tasks/partials/sandbox.html"
+	sandboxInputsTemplate = "studio/tasks/partials/sandbox_inputs.html"
 )
 
 // RetrieveRelease returns a Release by ID and optionally renders the supplied
@@ -604,6 +607,84 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 	}
 }
 
+// SandboxReleaseInputs renders the sandbox test form for the release selected in the
+// sandbox dropdown. An empty selection renders nothing.
+func (s *Server) SandboxReleaseInputs(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		var (
+			err     error
+			id      ulid.ULID
+			release *models.Release
+		)
+
+		selected := strings.TrimSpace(c.Query("release_id"))
+		if selected == "" {
+			c.Data(http.StatusOK, binding.MIMEHTML, nil)
+			return nil
+		}
+
+		if id, err = ulid.Parse(selected); err != nil {
+			return api.Error(http.StatusBadRequest, err, "invalid release identifier")
+		}
+
+		if release, err = s.store.RetrieveRelease(ctx, id); err != nil {
+			return s.ReplyStoreError(err, resource.Release)
+		}
+
+		c.HTML(http.StatusOK, htmlName, scene.New(c).WithAPIData(api.NewRelease(release)))
+		return nil
+	}
+}
+
+// releaseTestMultipart encodes the release test input and its attachments as multipart
+// form data for horizon. The input text is a JSON-encoded string in the "context" field,
+// which horizon parses as JSON. Each attachment is a file part that keeps the content
+// type it was uploaded with.
+func releaseTestMultipart(in *api.ReleaseTestForm) (*bytes.Buffer, string, error) {
+	buf := &bytes.Buffer{}
+	writer := multipart.NewWriter(buf)
+
+	if in.Input != "" {
+		text, err := json.Marshal(in.Input)
+		if err != nil {
+			return nil, "", err
+		}
+		if err = writer.WriteField("context", string(text)); err != nil {
+			return nil, "", err
+		}
+	}
+
+	for _, fh := range in.Attachments {
+		src, err := fh.Open()
+		if err != nil {
+			return nil, "", err
+		}
+
+		mediaType := fh.Header.Get("Content-Type")
+		if mediaType == "" {
+			mediaType = "application/octet-stream"
+		}
+
+		header := make(textproto.MIMEHeader)
+		header.Set("Content-Disposition", stdmime.FormatMediaType("form-data", map[string]string{"name": "attachments", "filename": fh.Filename}))
+		header.Set("Content-Type", mediaType)
+
+		part, err := writer.CreatePart(header)
+		if err == nil {
+			_, err = io.Copy(part, src)
+		}
+		src.Close()
+		if err != nil {
+			return nil, "", err
+		}
+	}
+
+	if err := writer.Close(); err != nil {
+		return nil, "", err
+	}
+	return buf, writer.FormDataContentType(), nil
+}
+
 // Test a deployed release with the provided context.
 func (s *Server) TestRelease(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
@@ -622,9 +703,12 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 		}
 
 		in = &api.ReleaseTestForm{}
-		if err = c.ShouldBindJSON(in); err != nil {
+		var form *multipart.Form
+		if form, err = c.MultipartForm(); err != nil {
 			return api.Error(http.StatusBadRequest, err, "could not parse release test data")
 		}
+		in.Input = c.PostForm("input")
+		in.Attachments = form.File["attachments"]
 
 		if err = in.Validate(); err != nil {
 			return api.Error(http.StatusUnprocessableEntity, err, "could not validate release test data")
@@ -650,12 +734,14 @@ func (s *Server) TestRelease(htmlName string) HandlerFunc {
 			}
 		}
 
-		// Marshal the input as JSON.
-		if data, err = json.Marshal(in); err != nil {
-			return api.Error(http.StatusInternalServerError, err, "could not marshal release test input")
+		// Encode the input and attachments as multipart form data for horizon. The
+		// content type includes the boundary, so it must be sent with the body.
+		body, contentType, err := releaseTestMultipart(in)
+		if err != nil {
+			return api.Error(http.StatusInternalServerError, err, "could not encode release test input")
 		}
 
-		if rep, err = httpc.PostWithContext(ctx, endpoint, bytes.NewReader(data)); err != nil {
+		if rep, err = httpc.PostWithContext(ctx, endpoint, contentType, body); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not test release")
 		}
 		defer rep.Body.Close()
