@@ -88,10 +88,10 @@ func TestReleaseListQueryMergesIdentifierFilters(t *testing.T) {
 // type, is not offered as an attachment.
 func TestInputMimeTypes(t *testing.T) {
 	require.Empty(t, InputMimeTypes(0))
-	require.Equal(t, []string{"text/plain", "text/markdown"}, InputMimeTypes(modality.Text))
+	require.Equal(t, []string{"text/*"}, InputMimeTypes(modality.Text))
 	require.Equal(t, []string{"image/*"}, InputMimeTypes(modality.Image))
 	require.Equal(t, []string{"audio/*", "video/*"}, InputMimeTypes(modality.Audio|modality.Video))
-	require.Equal(t, []string{"application/pdf"}, InputMimeTypes(modality.Document))
+	require.Equal(t, []string{"application/*"}, InputMimeTypes(modality.Document))
 	require.Empty(t, InputMimeTypes(modality.Spatial))
 }
 

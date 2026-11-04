@@ -233,7 +233,7 @@ func NewRelease(v *models.Release) *Release {
 func InputMimeTypes(m modality.Modality) []string {
 	var out []string
 	if m.IsText() {
-		out = append(out, string(mime.TextPlain), string(mime.TextMarkdown))
+		out = append(out, string(mime.TextAll))
 	}
 	if m.IsImage() {
 		out = append(out, string(mime.ImageAll))
@@ -245,7 +245,7 @@ func InputMimeTypes(m modality.Modality) []string {
 		out = append(out, string(mime.VideoAll))
 	}
 	if m.IsDocument() {
-		out = append(out, string(mime.ApplicationPDF))
+		out = append(out, string(mime.ApplicationAll))
 	}
 	return out
 }
