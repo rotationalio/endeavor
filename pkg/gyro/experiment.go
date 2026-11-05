@@ -147,8 +147,11 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 		return nil, err
 	}
 
-	// Add attachments from the test case version if available.
+	// Add attachments from the test case version if available. Keep the
+	// original media records on the generation so persistence can link them
+	// without creating duplicate media rows or blobs.
 	if len(etc.TestCaseVersion.Attachments) > 0 {
+		generation.InputAttachments = etc.TestCaseVersion.Attachments
 		input.Attachments = make([]*attachments.Attachment, 0, len(etc.TestCaseVersion.Attachments))
 		for _, media := range etc.TestCaseVersion.Attachments {
 			attachment := &attachments.Attachment{
