@@ -29,7 +29,7 @@ func TestAgentCreateValidatesAndReturnsAPIModel(t *testing.T) {
 	}
 
 	// Create an agent using the shared API request.
-	out, err := Agent.Create(context.Background(), st, api.AgentCreate{
+	out, err := CreateAgent(context.Background(), st, api.AgentCreate{
 		Name: " Example ", Description: " Description ",
 	})
 	require.NoError(t, err)
@@ -57,7 +57,7 @@ func TestAgentPatchAppliesFieldsTransactionally(t *testing.T) {
 
 	// Change only the description; all other editable fields should survive.
 	description := "after"
-	out, err := Agent.Patch(context.Background(), st, id.String(), api.AgentUpdate{Description: &description})
+	out, err := PatchAgent(context.Background(), st, id.String(), api.AgentUpdate{Description: &description})
 
 	// Confirm the output and store callback preserve identity and omitted fields.
 	require.NoError(t, err)
@@ -79,7 +79,7 @@ func TestAgentPatchEmptyDoesNotWrite(t *testing.T) {
 	backend.OnRetrieveAgent = func(sql.NamedArg) (*models.Agent, error) { return current, nil }
 
 	// An empty PATCH should return the current API DTO and skip persistence.
-	out, err := Agent.Patch(context.Background(), st, id.String(), api.AgentUpdate{})
+	out, err := PatchAgent(context.Background(), st, id.String(), api.AgentUpdate{})
 	require.NoError(t, err)
 	require.Equal(t, id, out.ID)
 	// Verify no write was attempted for the empty patch.
@@ -117,7 +117,7 @@ func TestAgentPutUnlinksOmittedBAO(t *testing.T) {
 
 	// PUT supplies required values but omits BAO, so the association is removed.
 	name, description := "Replacement", "replacement description"
-	out, err := Agent.Put(context.Background(), st, agentID.String(), api.AgentUpdate{Name: &name, Description: &description})
+	out, err := PutAgent(context.Background(), st, agentID.String(), api.AgentUpdate{Name: &name, Description: &description})
 	require.NoError(t, err)
 
 	// Confirm the API result has no BAO and the stored BAO record was only unlinked.
@@ -138,7 +138,7 @@ func TestAgentPutRejectsMissingRequiredFields(t *testing.T) {
 			Description: sql.NullString{String: "original description", Valid: true},
 		}, nil
 	}
-	_, err = Agent.Put(context.Background(), st, id.String(), api.AgentUpdate{})
+	_, err = PutAgent(context.Background(), st, id.String(), api.AgentUpdate{})
 	validation.RequireValidationFields(t, err, "name", "description")
 	backend.AssertNotCalled(t, mock.UpdateAgent)
 }
@@ -151,7 +151,7 @@ func TestAgentListReturnsNonNilEmptySlice(t *testing.T) {
 	backend.OnListAgents = func(filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
 		return mock.SliceCursor([]*models.Agent{}), nil
 	}
-	out, err := Agent.List(context.Background(), st, filter.New())
+	out, err := ListAgents(context.Background(), st, filter.New())
 	require.NoError(t, err)
 	require.NotNil(t, out)
 	require.Empty(t, out)
@@ -168,6 +168,6 @@ func TestAgentDeleteResolvesULIDBeforeStore(t *testing.T) {
 		require.Equal(t, id, arg.Value)
 		return nil, nil
 	}
-	require.NoError(t, Agent.Delete(context.Background(), st, id.String()))
+	require.NoError(t, DeleteAgent(context.Background(), st, id.String()))
 	backend.AssertCalls(t, mock.DeleteAgent, 1)
 }

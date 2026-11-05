@@ -45,7 +45,7 @@ func CreateAgentTool(st *store.Store) Tool {
 	return typedTool(CreateAgentToolName, "Create an agent.",
 		Behavior{ReadOnly: false, Destructive: false, Idempotent: false},
 		func(ctx context.Context, in api.AgentCreate) (*api.Agent, error) {
-			out, err := operations.Agent.Create(ctx, st, in)
+			out, err := operations.CreateAgent(ctx, st, in)
 			return out, safeOperationError("invalid create_agent arguments", err)
 		},
 	)
@@ -61,7 +61,7 @@ func ListAgentsTool(st *store.Store) Tool {
 				if in.Name != "" || in.PageSize != 0 || in.Offset != 0 {
 					return nil, NewToolError("identifier cannot be combined with name or pagination", nil)
 				}
-				agent, err := operations.Agent.Retrieve(ctx, st, in.Identifier)
+				agent, err := operations.RetrieveAgent(ctx, st, in.Identifier)
 				if err != nil {
 					return nil, safeOperationError("unable to retrieve agent", err)
 				}
@@ -78,7 +78,7 @@ func ListAgentsTool(st *store.Store) Tool {
 			if in.Name != "" {
 				filters.And("name", filter.Eq, in.Name)
 			}
-			agents, err := operations.Agent.List(ctx, st, filters)
+			agents, err := operations.ListAgents(ctx, st, filters)
 			if err != nil {
 				return nil, safeOperationError("unable to list agents", err)
 			}
@@ -100,7 +100,7 @@ func UpdateAgentTool(st *store.Store) Tool {
 	return typedTool(UpdateAgentToolName, "Replace supplied agent fields; omitted fields are unchanged.",
 		Behavior{ReadOnly: false, Destructive: true, Idempotent: false},
 		func(ctx context.Context, in UpdateAgentInput) (*api.Agent, error) {
-			out, err := operations.Agent.Patch(ctx, st, in.Identifier, in.Agent)
+			out, err := operations.PatchAgent(ctx, st, in.Identifier, in.Agent)
 			return out, safeOperationError("invalid update_agent arguments", err)
 		},
 	)
