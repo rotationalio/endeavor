@@ -283,26 +283,19 @@ $(document).on("change", ".param-enable", function () {
   input.disabled = !this.checked;
 });
 
-// The server only clears stored parameters when the PATCH body includes a "parameters"
-// object. If every parameter is disabled, no parameter fields are sent and the key is
-// missing, so the stored values would survive. When the form has parameter checkboxes and
-// none are checked, send an empty object so the server clears them.
-$(document).on("htmx:beforeRequest", function (evt) {
-  const elt = evt.detail?.elt;
-  const form = elt?.id === "modelForm" ? elt : elt?.closest?.("#modelForm");
+// Send "parameters": {} when every parameter is disabled so the server clears stored values.
+// Otherwise drop the hidden `parameters` input (draft.html) to avoid conflicting with parameters.*.
+$(document).on("htmx:configRequest", function (evt) {
+  const form = evt.detail.elt?.closest?.("#modelForm");
   if (!form) return;
 
+  // Only send {} once the parameter list has loaded and every toggle is off. Before it loads,
+  // or when the model has no parameters, leave the stored parameters untouched.
   const toggles = form.querySelectorAll(".param-enable");
   const anyEnabled = Array.from(toggles).some((cb) => cb.checked);
-  if (toggles.length === 0 || anyEnabled) return;
-
-  const xhr = evt.detail.xhr;
-  const send = xhr.send.bind(xhr);
-  xhr.send = (body) => {
-    const payload = JSON.parse(body);
-    if (!("parameters" in payload)) {
-      payload.parameters = {};
-    }
-    send(JSON.stringify(payload));
-  };
+  if (toggles.length > 0 && !anyEnabled) {
+    evt.detail.parameters.set("parameters", "{}");
+  } else {
+    evt.detail.parameters.delete("parameters");
+  }
 });

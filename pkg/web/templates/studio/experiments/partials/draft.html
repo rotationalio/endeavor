@@ -318,6 +318,8 @@
                     hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
                   </div>
                   <div id="model-parameters" hx-get="/v2/experiments/{{ .ID }}/parameters" hx-trigger="load, change from:#model-options" hx-swap="innerHTML" hx-target="this"></div>
+                  <!-- Sends "parameters": {} when every parameter is disabled so the server clears stored values. See experimentForm.js. -->
+                  <input type="hidden" name="parameters" value="{}" data-json-type="object">
                 </form>
               </div>
             </div>
