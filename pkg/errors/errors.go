@@ -88,6 +88,9 @@ var (
 
 	// Experiment Run Errors
 	ErrMissingModel          = ExperimentNotReady("no model configured for experiment")
+	ErrInvalidModel          = ExperimentNotReady("model is not valid for this experiment")
+	ErrModelRestricted       = ExperimentNotReady("model is restricted by a governance policy")
+	ErrIncompatibleProvider  = ExperimentNotReady("model provider is not compatible with this experiment")
 	ErrMissingContextType    = ExperimentNotReady("no context type configured for experiment")
 	ErrMissingInputModality  = ExperimentNotReady("no input modality configured for experiment")
 	ErrMissingOutputModality = ExperimentNotReady("no output modality configured for experiment")
@@ -95,6 +98,7 @@ var (
 	ErrNoToolsCapability     = ExperimentNotReady("model does not support tools capabilities")
 	ErrMissingRenderer       = ExperimentNotReady("no renderer configured for experiment")
 	ErrMissingPrompts        = ExperimentNotReady("no prompts configured for experiment")
+	ErrPromptRender          = ExperimentNotReady("could not render prompts for this experiment")
 	ErrNoTestCases           = ExperimentNotReady("no test cases available for experiment")
 	ErrNotRunnableState      = ExperimentNotReady("experiment must be marked as ready to be run")
 	ErrImmutableExperiment   = ExperimentNotReady("once experiments are executed, their inference parameters cannot be changed")

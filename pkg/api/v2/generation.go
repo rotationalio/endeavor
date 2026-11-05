@@ -3,7 +3,6 @@ package api
 // Generation API types and conversions for storev2 generations.
 
 import (
-	"net/url"
 	"strings"
 	"time"
 
@@ -88,26 +87,28 @@ func NewGeneration(g *models.Generation) *Generation {
 	}
 
 	out := &Generation{
-		DTO:            DTO{ID: g.ID, Created: g.Created.Time(), Modified: g.Modified.Time()},
-		ReleaseID:      ulidValue(g.ReleaseID),
-		ExperimentID:   ulidValue(g.ExperimentID),
-		Title:          stringValue(g.Title),
-		Error:          stringValue(g.Error),
-		Context:        jsonValue(g.Context),
-		InputModality:  modalityValue(g.InputModality),
-		OutputModality: modalityValue(g.OutputModality),
-		OutputText:     stringValue(g.OutputText),
-		Started:        g.Started.Time(),
-		Latency:        int64Ptr(g.Latency),
-		Invocations:    int64Ptr(g.Invocations),
-		ToolCalls:      int64Ptr(g.ToolCalls),
-		InputTokens:    int64Ptr(g.InputTokens),
-		OutputTokens:   int64Ptr(g.OutputTokens),
-		TotalTokens:    int64Ptr(g.TotalTokens),
-		TokenUsage:     jsonValue(g.TokenUsage),
-		APICost:        float64Ptr(g.APICost),
-		EnergyCost:     float64Ptr(g.EnergyCost),
-		EnergyUsage:    jsonValue(g.EnergyUsage),
+		DTO:               DTO{ID: g.ID, Created: g.Created.Time(), Modified: g.Modified.Time()},
+		ReleaseID:         ulidValue(g.ReleaseID),
+		ExperimentID:      ulidValue(g.ExperimentID),
+		Title:             stringValue(g.Title),
+		Error:             stringValue(g.Error),
+		Context:           jsonValue(g.Context),
+		InputModality:     modalityValue(g.InputModality),
+		OutputModality:    modalityValue(g.OutputModality),
+		OutputText:        stringValue(g.OutputText),
+		Started:           g.Started.Time(),
+		Latency:           int64Ptr(g.Latency),
+		Invocations:       int64Ptr(g.Invocations),
+		ToolCalls:         int64Ptr(g.ToolCalls),
+		InputTokens:       int64Ptr(g.InputTokens),
+		OutputTokens:      int64Ptr(g.OutputTokens),
+		TotalTokens:       int64Ptr(g.TotalTokens),
+		TokenUsage:        jsonValue(g.TokenUsage),
+		APICost:           float64Ptr(g.APICost),
+		EnergyCost:        float64Ptr(g.EnergyCost),
+		EnergyUsage:       jsonValue(g.EnergyUsage),
+		InputAttachments:  NewMediaAttachments(g.InputAttachments),
+		OutputAttachments: NewMediaAttachments(g.OutputAttachments),
 	}
 
 	out.Prompt, _ = UnmarshalMessages(g.Prompt)
@@ -133,20 +134,6 @@ func NewGenerationList(generations []*models.Generation, query *GenerationListQu
 			continue
 		}
 		out.Generations = append(out.Generations, NewGeneration(g))
-	}
-
-	return out
-}
-
-// NewAttachments builds a list of attachments for a generation API response.
-func NewAttachments(attachments []*models.Media, baseURL *url.URL) []*Media {
-	if attachments == nil {
-		return nil
-	}
-
-	out := make([]*Media, 0, len(attachments))
-	for _, attachment := range attachments {
-		out = append(out, NewMedia(attachment, baseURL))
 	}
 
 	return out

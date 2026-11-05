@@ -1,97 +1,26 @@
-// Package mcp provides Endeavor's inbound MCP servers on the main Gin router.
+// Package mcp mounts MCP servers on Endeavor's HTTP router.
 //
-// # Adding tools
+// # Lifecycle
 //
-//   - Add the canonical string name in `tools/name.go` and add it to
-//     [tools.registeredNames] so that [tools.ParseName] recognizes it.
-//   - Put each tool in its own file, such as `tools/create_agent.go`. Define
-//     the [tools.Tool] there and set [tools.Tool.Writes] to `true` for write
-//     operations and `false` for read-only operations.
-//   - Add the tool to the explicit [tools.Registry] in the server file that
-//     exposes it. A registry must contain only the tools intended for that
-//     server.
-//   - Put shared tool types in `tools/tool.go`, safe errors in `tools/error.go`,
-//     and registry validation in `tools/registry.go`.
-//   - Embed [tools.ToolOutput] in a tool-specific output type to include shared
-//     result fields alongside fields specific to that operation. Return safe
-//     errors using [tools.NewToolError].
-//   - Test the tool factory directly with a mock store by calling
-//     [tools.Tool.Handler]. These tests do not need [Init], [Start], Gin, or an
-//     MCP client.
-//   - Reuse shared API, service, or store logic for validation and persistence,
-//     such as using the API types to validate inputs. Do not call a Gin handler
-//     from a tool or duplicate business rules there.
+// Call [Init] once after application configuration and the store are ready. It
+// builds the registered servers and captures startup settings. After the Gin
+// router and authentication middleware are ready, call [Start] to mount the MCP
+// routes. Requests pass through authentication, the claims-context bridge,
+// startup policy, and the SDK handler. Settings are read-only while serving;
+// call [Shutdown] before initializing a new server lifecycle with changed settings.
 //
-// Direct tool test with a mock store:
+// # Adding a server endpoint
 //
-//	tool := tools.CreateAgentTool(mockStore)
-//	result, err := tool.Handler(ctx, json.RawMessage(
-//	    `{"name":"Example","description":"Example agent"}`,
-//	))
+// Add an [Initializer] that builds a [tools.Registry] and a [Server]. Set
+// [Metadata.Endpoint] to the route segment; [Start] mounts the server under
+// `/mcp/{endpoint}`. Define the [Initializer] type and initializer list in
+// `initializers.go`, then add the new server initializer to the list. Keep each
+// [tools.Registry] limited to tools intended for that endpoint.
 //
-// # Registering and mounting servers
+// For example, the platform server exposes named tools at `/mcp`, while the
+// generic API server can expose a filtered registry at `/mcp/api`.
 //
-//   - Create one registry for each MCP server in its server file. Each registry
-//     contains only its tools, and each server uses a route relative to the
-//     shared `/mcp` Gin group.
-//   - In the server file, create a small initializer that builds the registry
-//     and server metadata, then calls the server constructor. Add the initializer
-//     to the [initializers] list in `init.go`.
-//   - Initialization reads the application config with [config.Get], copies its
-//     server settings into local runtime state, and runs each registered
-//     initializer while holding the package-state mutex.
-//   - Construction converts neutral [tools.Tool] definitions to SDK definitions
-//     and installs the shared HTTP and per-tool policy wrappers.
-//   - After Gin middleware and normal authentication are configured, call
-//     [Start] to mount all registered server routes and the authenticated
-//     config route once.
-//   - The HTTP wrapper checks the server-enabled setting on every request
-//     and returns 404 without calling the SDK handler when disabled. The tool
-//     wrapper checks server enablement, include/exclude selection, and the
-//     writable-tools setting before calling the tool handler. Runtime
-//     tool-list changes are synchronized to the SDK server without changing
-//     Gin's route table.
-//
-// Server registration follows this pattern in its server file:
-//
-//	func newPlatformServer(st *store.Store) (*Server, error) {
-//	    registry := tools.Registry{tools.CreateAgentTool(st)}
-//	    return newServer(Metadata{
-//	        Name: pkg.Slug, Version: pkg.Version(true), Endpoint: "",
-//	    }, registry, packageState.options)
-//	}
-//
-// Add the initializer to [initializers] so [Init] registers the server.
-//
-// Application server initialization calls only [Init] and [Start]:
-//
-//	if err := mcpserver.Init(st); err != nil {
-//	    return err
-//	}
-//
-//	// After authentication middleware has been installed:
-//	if err := mcpserver.Start(router, authHandler); err != nil {
-//	    return err
-//	}
-//
-// # Configuration
-//
-// The inbound-server settings are held in [config.MCPServerConfig].
-//
-// TODO: PATCH config handler disabled until runtime configuration persistence
-// is researched and planned.
-//
-// # Connecting and authentication
-//
-// Configure the MCP client with the endpoint URL supplied for the deployment
-// and add this header to MCP requests:
-//
-//	Authorization: Bearer <access-token>
-//
-// Endeavor uses its normal authentication middleware for MCP transport and
-// config requests. Quarterdeck API credentials are a client ID and secret;
-// exchange them through Quarterdeck's existing authentication endpoint and
-// use the returned access token. Endeavor does not accept the raw client
-// ID/secret as a bearer token and the MCP server does not perform credential
-// exchange or token refresh.
+// This package owns MCP transport, claims-context bridging, SDK result
+// adaptation, and tool policy. A tool must receive authenticated caller scope;
+// application operations must still authorize access to their resources.
 package mcp

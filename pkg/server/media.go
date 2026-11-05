@@ -79,7 +79,7 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		out = api.NewMediaList(media, &in.PageQuery, s.URL())
+		out = api.NewMediaList(media, &in.PageQuery)
 		data := scene.New(c).WithAPIData(out)
 
 		// The test case edit form renders existing attachments separately from
@@ -168,7 +168,7 @@ func (s *Server) CreateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return nil
 	}
 
-	c.JSON(http.StatusCreated, api.NewMedia(media, s.URL()))
+	c.JSON(http.StatusCreated, api.NewMedia(media))
 	return nil
 }
 
@@ -224,7 +224,7 @@ func (s *Server) RetrieveMedia(htmlName string, delete bool) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		out = api.NewMedia(media, s.URL())
+		out = api.NewMedia(media)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
@@ -235,68 +235,101 @@ func (s *Server) RetrieveMedia(htmlName string, delete bool) HandlerFunc {
 	}
 }
 
-// RetrieveMediaThumbnail retrieves a media thumbnail by ID.
-func (s *Server) RetrieveMediaThumbnail(htmlName string) HandlerFunc {
-	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-		var (
-			err   error
-			id    ulid.ULID
-			media *models.Media
-			out   *api.MediaThumbnail
-		)
+// Streams thumbnail bytes for an image by ID.
+func (s *Server) RetrieveMediaThumbnail(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	id, herr := ParseULID(c, "id")
+	if herr != nil {
+		return herr
+	}
 
-		if id, herr = ParseULID(c, "id"); herr != nil {
+	media, err := s.store.RetrieveMedia(ctx, id)
+	if err != nil {
+		return s.ReplyStoreError(err, resource.Media)
+	}
+
+	if herr = s.ensureMediaThumbnail(ctx, media); herr != nil {
+		return herr
+	}
+
+	thumbnail, err := s.blobs.Get(ctx, media.ThumbsURI.String)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not retrieve thumbnail")
+	}
+	defer thumbnail.Close()
+
+	prefix := make([]byte, 512)
+	n, err := io.ReadFull(thumbnail, prefix)
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return api.Error(http.StatusInternalServerError, err, "could not read thumbnail")
+	}
+
+	contentType := http.DetectContentType(prefix[:n])
+	reader := io.MultiReader(bytes.NewReader(prefix[:n]), thumbnail)
+	c.DataFromReader(http.StatusOK, -1, contentType, reader, nil)
+	return nil
+}
+
+// Renders the HTMX thumbnail partial for an image.
+func (s *Server) RetrieveMediaThumbnailUI(htmlName string) HandlerFunc {
+	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+		id, herr := ParseULID(c, "id")
+		if herr != nil {
 			return herr
 		}
 
-		if media, err = s.store.RetrieveMedia(ctx, id); err != nil {
+		media, err := s.store.RetrieveMedia(ctx, id)
+		if err != nil {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		// Thumbnail only available for image types
-		if !media.ContentType.IsImage() {
-			return api.Error(http.StatusBadRequest, errors.ErrUnsupportedMediaType, "thumbnail is only available for image media")
+		if herr = s.ensureMediaThumbnail(ctx, media); herr != nil {
+			return herr
 		}
 
-		if !media.ThumbsURI.Valid {
-			// Generate the thumbnail if not exists
-			var img io.ReadCloser
-			if img, err = s.blobs.Get(ctx, media.URI); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not retrieve media file")
-			}
-			defer img.Close()
-
-			var data []byte
-			if data, err = images.Thumbnail(img, media.ContentType, s.conf.Images.Thumbnail.Width, s.conf.Images.Thumbnail.Height, s.conf.Images.Thumbnail.InterpolationFilter); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not generate thumbnail")
-			}
-
-			// Save the thumbnail to the blob store
-			var uri string
-			if uri, err = s.blobs.Put(ctx, bytes.NewReader(data)); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
-				return api.Error(http.StatusInternalServerError, err, "could not store thumbnail")
-			}
-
-			// Update the media object with the new thumbnail URI
-			media.ThumbsURI = sql.NullString{String: uri, Valid: true}
-			if err = s.store.UpdateMedia(ctx, media); err != nil {
-				return s.ReplyStoreError(err, resource.Media)
-			}
-		}
-
-		out = &api.MediaThumbnail{
-			URL: media.ThumbsURI.String,
-		}
-
+		alt := media.Name
 		if media.Description.Valid {
-			out.Alt = media.Description.String
-		} else {
-			out.Alt = media.Name
+			alt = media.Description.String
 		}
 
+		out := &api.MediaThumbnail{URL: "/v2/media/" + media.ID.String() + "/thumbnail", Alt: alt}
 		c.HTML(http.StatusOK, htmlName, scene.New(c).WithAPIData(out))
 		return nil
 	}
+}
+
+// Ensures that the thumbnail for the given media is generated and stored in
+// the blob store. Returns an error for non-image media or if the thumbnail
+// could not be generated.
+func (s *Server) ensureMediaThumbnail(ctx context.Context, media *models.Media) *errors.HTTPError {
+	if !media.ContentType.IsImage() {
+		return api.Error(http.StatusBadRequest, errors.ErrUnsupportedMediaType, "thumbnail is only available for image media")
+	}
+
+	if media.ThumbsURI.Valid {
+		return nil
+	}
+
+	img, err := s.blobs.Get(ctx, media.URI)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not retrieve media file")
+	}
+	defer img.Close()
+
+	data, err := images.Thumbnail(img, media.ContentType, s.conf.Images.Thumbnail.Width, s.conf.Images.Thumbnail.Height, s.conf.Images.Thumbnail.InterpolationFilter)
+	if err != nil {
+		return api.Error(http.StatusInternalServerError, err, "could not generate thumbnail")
+	}
+
+	uri, err := s.blobs.Put(ctx, bytes.NewReader(data))
+	if err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
+		return api.Error(http.StatusInternalServerError, err, "could not store thumbnail")
+	}
+
+	media.ThumbsURI = sql.NullString{String: uri, Valid: true}
+	if err = s.store.UpdateMedia(ctx, media); err != nil {
+		return s.ReplyStoreError(err, resource.Media)
+	}
+	return nil
 }
 
 // DownloadMedia retrieves a media file by ID and provides it as a download.
@@ -381,7 +414,7 @@ func (s *Server) UpdateMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return nil
 	}
 
-	c.JSON(http.StatusOK, api.NewMedia(out, s.URL()))
+	c.JSON(http.StatusOK, api.NewMedia(out))
 	return nil
 }
 
@@ -463,7 +496,7 @@ func (s *Server) SearchMedia(ctx context.Context, c *gin.Context) (herr *errors.
 		return s.ReplyStoreError(err, resource.Media)
 	}
 
-	out = api.NewMediaList(media, &in.PageQuery, s.URL())
+	out = api.NewMediaList(media, &in.PageQuery)
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,

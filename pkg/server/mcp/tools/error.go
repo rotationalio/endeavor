@@ -1,5 +1,12 @@
 package tools
 
+import (
+	"fmt"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/x/validation"
+)
+
 // ToolError represents a failure with a message approved for returning to the model.
 type ToolError struct {
 	message string
@@ -27,4 +34,20 @@ func (e *ToolError) Error() string {
 // Unwrap returns the underlying cause for error-chain inspection.
 func (e *ToolError) Unwrap() error {
 	return e.cause
+}
+
+// safeOperationError exposes field-level validation and not-found details while
+// keeping unexpected application and store errors private from the model.
+func safeOperationError(message string, err error) error {
+	if err == nil {
+		return nil
+	}
+	var validationErrors validation.Errors
+	if errors.As(err, &validationErrors) {
+		return NewToolError(fmt.Sprintf("%s: %s", message, validationErrors.Error()), err)
+	}
+	if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.TidalErrNotFound) {
+		return NewToolError("agent not found", err)
+	}
+	return err
 }

@@ -337,6 +337,14 @@ func (s *experimentGenerationSuite) TestExecuteExperimentAttachments() {
 	s.Require().NoError(err)
 	s.Require().Equal("attachment summary", generation.OutputText.String)
 	s.Mock.AssertCalled(s.T(), providermock.Generate, 1)
+
+	// Stage 5: verify the generation links the original media record as input.
+	// This confirms generation persistence records the association without
+	// replacing the test-case media with a newly created media row.
+	saved, err := s.Store.RetrieveGeneration(ctx, generation.ID)
+	s.Require().NoError(err)
+	s.Require().Len(saved.InputAttachments, 1)
+	s.Require().Equal(media.ID, saved.InputAttachments[0].ID)
 }
 
 // Finalization failures stop retries, retaining any generation already committed.
@@ -449,7 +457,10 @@ func (s *experimentGenerationSuite) SetupTest() {
 	s.Require().NoError(err)
 	s.Provider = s.createProvider(s.Context())
 	conf := &provider.Config{ID: s.Provider.ID}
-	s.Require().NoError(s.Gyro.ResolveProvider(s.Context(), conf))
+	err = s.Store.WithReadOnly(s.Context(), func(tx *store.Txn) error {
+		return gyro.ResolveProvider(s.Context(), tx, conf)
+	})
+	s.Require().NoError(err)
 	s.Mock = providermock.New(conf.ID)
 	s.Mock.OnGenerate = func(_ context.Context, req *provider.Request) (*provider.Response, error) {
 		return &provider.Response{
@@ -526,7 +537,7 @@ func (s *experimentGenerationSuite) createExperimentWithTestCases(ctx context.Co
 func (s *experimentGenerationSuite) createProvider(ctx context.Context) *models.Provider {
 	p := storesuite.NewProvider()
 	p.ProviderType = provider.ProviderTypeOpenAI
-	p.APIType = provider.APITypeOpenAIChatCompletions
+	p.APIType = provider.APITypeOpenAIResponses // Responses is the primary supported API implementation for Endeavor
 	p.Endpoint = "https://mock.example/inference"
 	p.CatalogURL = "https://mock.example/catalog"
 	s.Require().NoError(s.Store.CreateProvider(ctx, p))

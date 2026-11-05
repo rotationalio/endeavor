@@ -77,6 +77,9 @@ func (s *ServerTestSuite) SetupSuite() {
 			conf.Auth.QuarterdeckURL = s.Auth.URL().String()
 			conf.Auth.Audience = authtest.Audience
 			conf.Blobs.URI = "file://" + s.T().TempDir()
+			conf.MCP.Server.Enabled = true
+			conf.MCP.Server.AllowWrites = true
+			conf.MCP.Server.AllowDestructive = true
 			conf.Coffer.Enabled = false
 			conf.Coffer.Keys = nil
 		},

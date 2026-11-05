@@ -18,6 +18,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
+	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/catalog"
 	"go.rtnl.ai/endeavor/pkg/coffer"
@@ -89,6 +90,11 @@ func New() (s *Server, err error) {
 	// Load the configuration from the environment.
 	if s.conf, err = config.Get(); err != nil {
 		return nil, err
+	}
+
+	// Set the public origin URL for API responses.
+	if err = api.SetOrigin(s.conf.Origin); err != nil {
+		return nil, fmt.Errorf("api init: %w", err)
 	}
 
 	// Connect to the configured database store.
@@ -386,7 +392,8 @@ func (s *Server) Shutdown() (err error) {
 	// subsequent server initialization.
 	gyro.Shutdown()
 
-	// Shutdown the MCP subsystem after the task queue has stopped.
+	// Shutdown MCP subsystems after the task queue has stopped.
+	mcpserver.Shutdown()
 	mcp.Shutdown()
 
 	// Shutdown OAuth after MCP no longer needs its FlowManager.

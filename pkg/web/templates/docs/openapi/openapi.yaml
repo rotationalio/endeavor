@@ -3326,6 +3326,26 @@ paths:
       operationId: deleteV2GenerationComment
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
+  /v2/media/{id}/thumbnail:
+    parameters:
+      - $ref: "#/components/parameters/resourceId"
+    get:
+      tags: [Media]
+      summary: Retrieve media thumbnail
+      description: Returns the generated thumbnail image bytes for image media.
+      operationId: retrieveV2MediaThumbnail
+      responses:
+        "200":
+          description: Thumbnail image bytes
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
   /v2/media/{id}/download/{filename}:
     parameters:
       - $ref: "#/components/parameters/resourceId"

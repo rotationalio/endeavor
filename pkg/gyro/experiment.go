@@ -5,18 +5,102 @@ import (
 	"database/sql"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	mediaserve "go.rtnl.ai/endeavor/pkg/server/media"
+	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/telemetry/attrs"
 	teltrace "go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	"go.rtnl.ai/horizon/attachments"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/tidal/filter"
 
 	"go.rtnl.ai/ulid"
 )
+
+// ExperimentPreflight checks if an experiment can be run without executing it.
+func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.Experiment) (err error) {
+	ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "gyro.experiment_preflight", trace.WithAttributes(
+		attrs.ULID(resource.Experiment, experiment.ID),
+	))
+	defer func() { spanEnd("experiment preflight completed", err) }()
+
+	if !experiment.ModelID.Valid {
+		return errors.ErrMissingModel
+	}
+
+	var model *models.Model
+	if model, err = tx.RetrieveModel(experiment.ModelID.ULID); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_retrieval_failed", attribute.String("error.message", err.Error()))
+		return err
+	}
+
+	if model.Restricted {
+		return errors.ErrModelRestricted
+	}
+
+	// Validate that the model supports this experiment.
+	if err = experiment.ValidateModel(model); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.model_validation_failed", attribute.String("error.message", err.Error()))
+		return errors.Join(errors.ErrInvalidModel, err)
+	}
+	experiment.Model = model
+
+	var t *task.Task
+	if t, err = experiment.Horizon(); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.experiment_conversion_failed", attribute.String("error.message", err.Error()))
+		return err
+	}
+
+	// Validate the model's provider.
+	if err = ResolveProvider(ctx, tx, t.Provider); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.provider_resolution_failed", attribute.String("error.message", err.Error()))
+		return err
+	}
+
+	// Validate that the provider can perform the task.
+	if err = t.Validate(); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.task_validation_failed", attribute.String("error.message", err.Error()))
+		return errors.Join(errors.ErrIncompatibleProvider, err)
+	}
+
+	// TODO: Validate capabilities.
+
+	// Retrieve experiment test cases.
+	var etcs []*models.ExperimentTestCase
+	if etcs, err = tx.MaterializeExperimentTestCases(filter.Where("experiment_id", filter.Eq, experiment.ID)); err != nil {
+		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.test_cases_retrieval_failed", attribute.String("error.message", err.Error()))
+		return err
+	}
+
+	if len(etcs) == 0 {
+		return errors.ErrNoTestCases
+	}
+
+	// All the test cases should render without errors.
+	for _, etc := range etcs {
+		var tcv *models.TestCaseVersion
+		if tcv, err = tx.RetrieveTestCaseVersion(etc.TestCaseVersionID); err != nil {
+			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.test_case_version_retrieval_failed", attribute.String("error.message", err.Error()))
+			return err
+		}
+
+		var input *task.Input
+		if input, err = tcv.Horizon(); err != nil {
+			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.test_case_version_conversion_failed", attribute.String("error.message", err.Error()))
+			return err
+		}
+
+		if _, err = t.Prompts.Render(input.Context); err != nil {
+			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.prompt_rendering_failed", attribute.String("error.message", err.Error()))
+			return errors.Join(errors.ErrPromptRender, err)
+		}
+	}
+	return nil
+}
 
 // ExecuteExperiment prepares an experiment, runs it through the shared
 // [Horizon.Run], and persists its generation.
@@ -63,8 +147,11 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 		return nil, err
 	}
 
-	// Add attachments from the test case version if available.
+	// Add attachments from the test case version if available. Keep the
+	// original media records on the generation so persistence can link them
+	// without creating duplicate media rows or blobs.
 	if len(etc.TestCaseVersion.Attachments) > 0 {
+		generation.InputAttachments = etc.TestCaseVersion.Attachments
 		input.Attachments = make([]*attachments.Attachment, 0, len(etc.TestCaseVersion.Attachments))
 		for _, media := range etc.TestCaseVersion.Attachments {
 			attachment := &attachments.Attachment{

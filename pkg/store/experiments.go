@@ -446,33 +446,8 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 	}
 
 	// Check the modalities
-	var unsupported []string
-	if model.InputModality.Valid {
-		// The model must support every modality requested by the experiment. A
-		// multimodal model may support additional modalities.
-		if missing := experiment.InputModality &^ model.InputModality.Modality; missing != 0 {
-			unsupported = append(unsupported, fmt.Sprintf("%s input", missing.String()))
-		}
-	}
-
-	if model.OutputModality.Valid {
-		// The model must support every modality requested by the experiment. A
-		// multimodal model may support additional modalities.
-		if missing := experiment.OutputModality &^ model.OutputModality.Modality; missing != 0 {
-			unsupported = append(unsupported, fmt.Sprintf("%s output", missing.String()))
-		}
-	}
-
-	if len(unsupported) > 0 {
-		modalityLabel := "modality"
-		if len(unsupported) > 1 {
-			modalityLabel = "modalities"
-		}
-		return errors.ModalityMismatchError(fmt.Sprintf(
-			"model %q does not support %s",
-			model.Name,
-			strings.Join(unsupported, " or "),
-		) + " " + modalityLabel)
+	if err = model.ValidateModalities(experiment.InputModality, experiment.OutputModality); err != nil {
+		return err
 	}
 
 	// If there are tool integrations, the model must support the tools capability.

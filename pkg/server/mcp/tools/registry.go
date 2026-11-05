@@ -22,6 +22,9 @@ func (r Registry) Validate() error {
 		}
 		seen[tool.Name] = struct{}{}
 
+		if tool.Behavior.ReadOnly && tool.Behavior.Destructive {
+			return errors.Fmt("MCP tool %q cannot be both read-only and destructive", tool.Name)
+		}
 		if tool.Description == "" {
 			return errors.Fmt("MCP tool %q requires a description", tool.Name)
 		}

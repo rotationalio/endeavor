@@ -215,6 +215,16 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 				}
 				return err
 			}
+
+			// Perform preflight check to ensure the experiment can be run.
+			if err = gyro.ExperimentPreflight(ctx, tx, experiment); err != nil {
+				var notReady errors.ExperimentNotReady
+				if errors.As(err, &notReady) {
+					return api.Error(http.StatusUnprocessableEntity, notReady, notReady.Error())
+				} else {
+					return api.Error(http.StatusInternalServerError, err, "could not run experiment")
+				}
+			}
 		}
 
 		return nil
@@ -482,6 +492,15 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
 				}
 				return err
+			}
+
+			if err = gyro.ExperimentPreflight(ctx, tx, experiment); err != nil {
+				var notReady errors.ExperimentNotReady
+				if errors.As(err, &notReady) {
+					return api.Error(http.StatusUnprocessableEntity, notReady, notReady.Error())
+				} else {
+					return api.Error(http.StatusInternalServerError, err, "could not run experiment")
+				}
 			}
 		}
 
