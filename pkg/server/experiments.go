@@ -19,6 +19,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -68,24 +69,7 @@ func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "could not parse experiment list query")
 		}
 
-		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
-			// Check that the task exists and fetch the ULID.
-			if taskULID, err = tx.TaskExists(taskID); err != nil {
-				return err
-			}
-
-			// Fetch the list of experiments from the database.
-			filter := in.Filter(DefaultListOrder).And("task_id", filter.Eq, taskULID)
-			if cursor, err := tx.ListExperiments(filter); err != nil {
-				return err
-			} else {
-				if experiments, err = cursor.List(); err != nil {
-					return err
-				}
-			}
-
-			return nil
-		}); err != nil {
+		if out, err = operations.ListExperiments(ctx, s.store, taskID, in); err != nil {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
 
@@ -112,12 +96,12 @@ func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 // that it is ready for execution before it is created.
 func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err        error
-		in         *api.Experiment
-		experiment *models.Experiment
-		taskID     any
-		claims     *auth.Claims
-		userID     ulid.ULID
+		err    error
+		in     *api.Experiment
+		taskID any
+		claims *auth.Claims
+		userID ulid.ULID
+		out    *api.Experiment
 	)
 
 	// Parse the task ID from the URL parameters
@@ -150,114 +134,31 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
-	}
-
-	if experiment, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process experiment data")
-	}
-
-	// If the experiment is not marked as ready, mark it as draft.
-	if experiment.Status != enum.ExperimentStatusReady {
-		experiment.Status = enum.ExperimentStatusDraft
-	}
-
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if experiment.TaskID, err = tx.TaskExists(taskID); err != nil {
-			return err
-		}
-
-		// If the experiment doesn't have a name, generate a default name from the task.
-		if experiment.Name == "" {
-			if experiment.Name, err = tx.NextExperimentName(taskID); err != nil {
-				return err
-			}
-		}
-
-		// TODO: need to handle ErrDBReference for Model slugs/IDs.
-		if _, err = tx.CreateExperiment(experiment); err != nil {
-			return err
-		}
-
-		// If this is a user, create a review for the experiment.
-		if !userID.IsZero() {
-			if _, err = tx.CreateReview(&models.Review{
-				ExperimentID: experiment.ID,
-				UserID:       userID,
-				Status:       enum.ReviewStatusInvited,
-			}); err != nil {
-				return err
-			}
-		}
-
-		// If there are capabilities, reconcile them with the database.
-		if in.Capabilities != nil {
-			var capabilities models.ExperimentCapabilities
-			if capabilities, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
-				return err
-			}
-			experiment.Capabilities = &capabilities
-		}
-
-		// If the experiment is marked as ready, check if it can be run. If not,
-		// rollback the transaction and return an error. Note: readiness must be done
-		// in the database layer, not the API layer.
-		if experiment.Status == enum.ExperimentStatusReady {
-			if err = tx.ExperimentReady(experiment.ID); err != nil {
-				var modalityMismatch errors.ModalityMismatchError
-				if errors.As(err, &modalityMismatch) {
-					return api.Error(http.StatusUnprocessableEntity, modalityMismatch, "")
-				}
-				var notReady errors.ExperimentNotReady
-				if errors.As(err, &notReady) {
-					return api.Error(http.StatusUnprocessableEntity, notReady, "experiment is not ready to be executed")
-				}
-				return err
-			}
-
-			// Perform preflight check to ensure the experiment can be run.
-			if err = gyro.ExperimentPreflight(ctx, tx, experiment); err != nil {
-				var notReady errors.ExperimentNotReady
-				if errors.As(err, &notReady) {
-					return api.Error(http.StatusUnprocessableEntity, notReady, notReady.Error())
-				} else {
-					return api.Error(http.StatusInternalServerError, err, "could not run experiment")
-				}
-			}
-		}
-
-		return nil
-	}); err != nil {
-		switch e := err.(type) {
-		case *errors.HTTPError:
-			return e
-		default:
-			return s.ReplyStoreError(err, resource.Experiment)
-		}
+	if out, err = operations.CreateExperiment(ctx, s.store, taskID, userID, in); err != nil {
+		return s.operationError(err, "could not validate experiment data")
 	}
 
 	telemetry.IncrExperimentsCounter(ctx, telemetry.UserAttributes(c)...)
 
 	// Schedule the experiment to run if it is marked as ready.
-	if experiment.Status == enum.ExperimentStatusReady {
-		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
+	if out.Status == enum.ExperimentStatusReady {
+		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: out.ID, EnqueueAll: true}); err != nil {
 			return api.Error(http.StatusInternalServerError, err, "could not schedule experiment to run")
 		}
 	}
 
 	// Depending on the state of the experiment, redirect to the appropriate view.
 	if htmx.IsHTMXRequest(c) {
-		if experiment.Status == enum.ExperimentStatusDraft {
-			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.ID.String()+"/edit?created=1")
+		if out.Status == enum.ExperimentStatusDraft {
+			htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+out.ID.String()+"/edit?created=1")
 			return nil
 		}
-		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+experiment.Slug)
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+out.Slug)
 		return nil
 	}
 
 	// Return a JSON response for the created experiment.
-	c.JSON(http.StatusCreated, api.NewExperiment(experiment))
+	c.JSON(http.StatusCreated, out)
 	return nil
 }
 
@@ -588,11 +489,10 @@ func (s *Server) DeleteExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err      error
-		id       any
-		original *models.Experiment
-		clone    *models.Experiment
-		userID   ulid.ULID
+		err    error
+		id     any
+		out    *api.Experiment
+		userID ulid.ULID
 	)
 
 	// Parse the experiment ID from the URL parameters
@@ -605,112 +505,16 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Experiment, id))
 
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (terr error) {
-		// Retrieve the original experiment from the database
-		if original, terr = tx.RetrieveExperiment(id); terr != nil {
-			return terr
-		}
-
-		// Create a new usage record for the cloned experiment.
-		usage := &models.Usage{}
-		if _, terr = tx.CreateUsage(usage); terr != nil {
-			return terr
-		}
-
-		// Clone the original experiment, replacing fields as necessary.
-		clone = original.Clone()
-		clone.UsageID = ulid.NullULID{ULID: usage.ID}
-
-		if _, terr = tx.CreateExperiment(clone); terr != nil {
-			return terr
-		}
-		if _, terr = tx.CreateReview(&models.Review{
-			ExperimentID: clone.ID,
-			UserID:       userID,
-			Status:       enum.ReviewStatusInvited,
-		}); terr != nil {
-			return terr
-		}
-
-		// Handle experiment associations by cloning those as well.
-		listFilter := filter.Where("experiment_id", filter.Eq, original.ID)
-
-		// Clone Test Cases (and remove associated generation)
-		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
-		// PostgreSQL connection. Materialize the rows before cloning the test cases.
-		// TODO: can this be made into a SQL query to avoid the extra round trips?
-		var testcases []*models.ExperimentTestCase
-		if testcases, terr = tx.MaterializeExperimentTestCases(listFilter); terr != nil {
-			return terr
-		}
-
-		for _, testcase := range testcases {
-			if _, terr = tx.CreateExperimentTestCase(testcase.Clone(clone.ID)); terr != nil {
-				return terr
-			}
-		}
-
-		// Clone MCP Prompts
-		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
-		// PostgreSQL connection. Materialize the rows before cloning the prompts.
-		// TODO: can this be made into a SQL query to avoid the extra round trips?
-		var prompts []*models.ExperimentPrompt
-		if prompts, terr = tx.MaterializeExperimentPrompts(listFilter); terr != nil {
-			return terr
-		}
-
-		for _, prompt := range prompts {
-			if _, terr = tx.CreateExperimentPrompt(prompt.Clone(clone.ID)); terr != nil {
-				return err
-			}
-		}
-
-		// Clone MCP Resources
-		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
-		// PostgreSQL connection. Materialize the rows before cloning the resources.
-		// TODO: can this be made into a SQL query to avoid the extra round trips?
-		var resources []*models.ExperimentResource
-		if resources, terr = tx.MaterializeExperimentResources(listFilter); terr != nil {
-			return terr
-		}
-
-		for _, resource := range resources {
-			if _, terr = tx.CreateExperimentResource(resource.Clone(clone.ID)); terr != nil {
-				return terr
-			}
-		}
-
-		// Clone MCP Tools
-		// NOTE: Keeping the cursor open while reusing the transaction can invalidate the
-		// PostgreSQL connection. Materialize the rows before cloning the tools.
-		// TODO: can this be made into a SQL query to avoid the extra round trips?
-		var tools []*models.ExperimentTool
-		if tools, terr = tx.MaterializeExperimentTools(listFilter); terr != nil {
-			return terr
-		}
-
-		for _, tool := range tools {
-			if _, terr = tx.CreateExperimentTool(tool.Clone(clone.ID)); terr != nil {
-				return terr
-			}
-		}
-
-		// Load experiment capability associations
-		if terr = tx.LoadExperimentCapabilities(clone); terr != nil {
-			return terr
-		}
-
-		return nil
-	}); err != nil {
+	if out, err = operations.CloneExperiment(ctx, s.store, id, userID); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+clone.ID.String()+"/edit")
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+out.ID.String()+"/edit")
 		return nil
 	}
 
-	c.JSON(http.StatusCreated, api.NewExperiment(clone))
+	c.JSON(http.StatusCreated, out)
 	return nil
 }
 

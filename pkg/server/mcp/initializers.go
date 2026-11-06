@@ -22,6 +22,13 @@ func platformTools(st *store.Store) tools.Registry {
 		tools.CreateAgentTool(st),
 		tools.ListAgentsTool(st),
 		tools.UpdateAgentTool(st),
+		tools.CreateExperimentTool(st),
+		tools.GetExperimentTool(st),
+		tools.UpdateExperimentTestCasesTool(st),
+		tools.RunExperimentTool(st),
+		tools.CloneExperimentTool(st),
+		tools.ListExperimentsTool(st),
+		tools.CompareExperimentsTool(st),
 	}
 }
 

@@ -155,6 +155,13 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			return toolError("tool execution failed"), nil
 		}
 
+		// Execute post-hook if present.
+		if tool.After != nil {
+			if err = tool.After(ctx, result); err != nil {
+				return toolError(err.Error()), nil
+			}
+		}
+
 		var structured map[string]any
 		if err = json.Unmarshal(result, &structured); err != nil || structured == nil {
 			if err == nil {

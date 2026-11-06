@@ -16,7 +16,6 @@ import (
 	"go.rtnl.ai/endeavor/pkg/telemetry"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -73,7 +72,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 	}
 
 	if agent, err = operations.CreateAgent(ctx, s.store, in); err != nil {
-		return s.agentOperationError(err, "could not validate agent data")
+		return s.operationError(err, "could not validate agent data")
 	}
 
 	// Telemetry metric
@@ -154,7 +153,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		agent, err = operations.PatchAgent(ctx, s.store, ulidOrSlug, in)
 	}
 	if err != nil {
-		return s.agentOperationError(err, "could not validate agent data")
+		return s.operationError(err, "could not validate agent data")
 	}
 
 	if model, err = agent.Model(); err != nil {
@@ -199,13 +198,4 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 
 	c.Status(http.StatusNoContent)
 	return nil
-}
-
-// agentOperationError maps validation failures to 422 and delegates other errors to the standard store error response.
-func (s *Server) agentOperationError(err error, message string) *errors.HTTPError {
-	var validationErrors validation.Errors
-	if errors.As(err, &validationErrors) {
-		return api.Error(http.StatusUnprocessableEntity, err, message)
-	}
-	return s.ReplyStoreError(err, resource.Agent)
 }

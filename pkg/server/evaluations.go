@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -164,15 +165,9 @@ func (s *Server) ListEvaluationsSummary(ctx context.Context, c *gin.Context) (he
 // experiments in the UI.
 func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err               error
-		in                *api.EvaluationCompareQuery
-		out               *api.EvaluationComparison
-		experiment        *models.Experiment
-		comparedTo        *models.Experiment
-		experimentSummary *models.EvaluationSummary
-		comparedToSummary *models.EvaluationSummary
-		experiments       []*models.Experiment
-		experimentList    *api.ExperimentList
+		err error
+		in  *api.EvaluationCompareQuery
+		out *api.EvaluationComparison
 	)
 
 	in = &api.EvaluationCompareQuery{}
@@ -180,65 +175,8 @@ func (s *Server) CompareEvaluations(ctx context.Context, c *gin.Context) (herr *
 		return api.Error(http.StatusBadRequest, err, "could not parse evaluation compare query")
 	}
 
-	if err = in.Validate(); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate evaluation compare query")
-	}
-
-	if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		if experiment, err = tx.RetrieveExperiment(in.ExperimentID); err != nil {
-			return err
-		}
-
-		experimentFilter := filter.New().Where("task_id", filter.Eq, experiment.TaskID)
-		var cursor tidal.Cursor[*models.Experiment]
-		if cursor, err = tx.ListExperiments(experimentFilter); err != nil {
-			return err
-		}
-		defer cursor.CloseRows()
-
-		if experiments, err = cursor.List(); err != nil {
-			return err
-		}
-
-		if in.CompareExperimentID.IsZero() {
-			for _, exp := range experiments {
-				if exp != nil && !exp.ID.Equals(in.ExperimentID) {
-					in.CompareExperimentID = exp.ID
-					break
-				}
-			}
-		}
-
-		if in.CompareExperimentID.IsZero() {
-			return api.Error(http.StatusPreconditionFailed, err, "no other experiments to compare to")
-		}
-
-		// Retrieve the experiment to compare
-		if comparedTo, err = tx.RetrieveExperiment(in.CompareExperimentID); err != nil {
-			return err
-		}
-
-		if !experiment.TaskID.Equals(comparedTo.TaskID) {
-			return api.Error(http.StatusUnprocessableEntity, err, "experiments must belong to the same task")
-		}
-
-		// Retrieve the experiment summaries
-		if experimentSummary, err = tx.EvaluationSummary(in.ExperimentID); err != nil {
-			return err
-		}
-
-		if comparedToSummary, err = tx.EvaluationSummary(in.CompareExperimentID); err != nil {
-			return err
-		}
-
-		return nil
-	}); err != nil {
-		return s.ReplyHTTPError(err, resource.Evaluation)
-	}
-
-	experimentList = api.NewExperimentList(experiments, nil)
-	if out, err = api.NewEvaluationComparison(experiment.TaskID, api.NewExperiment(experiment), api.NewExperiment(comparedTo), experimentList.Experiments, experimentSummary, comparedToSummary); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not create evaluation comparison")
+	if out, err = operations.CompareExperiments(ctx, s.store, in); err != nil {
+		return s.operationError(err, "invalid compare query")
 	}
 
 	c.HTML(http.StatusOK, evaluationsCompareTemplate, scene.New(c).WithAPIData(out))

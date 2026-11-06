@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/http"
-	"slices"
 	"strconv"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/requisition"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -23,7 +23,6 @@ import (
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/task"
-	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -979,7 +978,7 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 	var (
 		err          error
 		experimentID ulid.ULID
-		experiment   *models.Experiment
+		out          *api.Experiment
 	)
 
 	// Parse the experiment from the URL path parameters.
@@ -992,64 +991,13 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 		return api.Error(http.StatusBadRequest, err, "could not parse test case version IDs")
 	}
 
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		// Retrieve the list of test case versions for the experiment.
-		query := filter.New()
-		query = query.Where("experiment_id", filter.Eq, experimentID)
-
-		var cursor tidal.Cursor[*models.ExperimentTestCase]
-		if cursor, err = tx.ListExperimentTestCases(query); err != nil {
-			return err
-		}
-		defer cursor.CloseRows()
-
-		var etcs []*models.ExperimentTestCase
-		if etcs, err = cursor.List(); err != nil {
-			return err
-		}
-
-		// Remove any test case versions that are not in the list.
-		exists := make(map[ulid.ULID]bool)
-		for _, etc := range etcs {
-			exists[etc.TestCaseVersionID] = true
-
-			if !slices.Contains(in.TestCaseVersionIDs, etc.TestCaseVersionID) {
-				if _, err = tx.DeleteExperimentTestCase(etc.ExperimentID, etc.TestCaseVersionID); err != nil {
-					return err
-				}
-			}
-		}
-
-		// Add any test case version that need to be associated.
-		for _, id := range in.TestCaseVersionIDs {
-			if !exists[id] {
-				etc := &models.ExperimentTestCase{
-					ExperimentID:      experimentID,
-					TestCaseVersionID: id,
-					Status:            status.Pending,
-				}
-				if _, err = tx.CreateExperimentTestCase(etc); err != nil && !errors.Is(err, errors.ErrAlreadyExists) {
-					return err
-				}
-			}
-		}
-		return nil
-	}); err != nil {
-		switch e := err.(type) {
-		case *errors.HTTPError:
-			return e
-		default:
-			return s.ReplyStoreError(err, resource.TestCase)
-		}
-	}
-
-	if experiment, err = s.store.RetrieveExperiment(ctx, experimentID); err != nil {
+	if out, err = operations.UpdateExperimentTestCases(ctx, s.store, experimentID, in); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
 
 	if htmx.IsHTMXRequest(c) {
 		htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
-		c.HTML(http.StatusOK, experimentStatusTemplate, api.NewExperiment(experiment).FormStatusView(api.FormSectionTestCases))
+		c.HTML(http.StatusOK, experimentStatusTemplate, out.FormStatusView(api.FormSectionTestCases))
 		return nil
 	}
 

@@ -15,8 +15,17 @@ const (
 	CreateAgentToolName Name = "create_agent"
 	ListAgentsToolName  Name = "list_agents"
 	UpdateAgentToolName Name = "update_agent"
-	ToolCallToolName    Name = "tool_call"
-	ToolHelpToolName    Name = "tool_help"
+
+	CreateExperimentToolName          Name = "create_experiment"
+	GetExperimentToolName             Name = "get_experiment"
+	UpdateExperimentTestCasesToolName Name = "update_experiment_test_cases"
+	RunExperimentToolName             Name = "run_experiment"
+	CloneExperimentToolName           Name = "clone_experiment"
+	ListExperimentsToolName           Name = "list_experiments"
+	CompareExperimentsToolName        Name = "compare_experiments"
+
+	ToolCallToolName Name = "tool_call"
+	ToolHelpToolName Name = "tool_help"
 )
 
 // A list of all of the registered canonical tool names.
@@ -25,6 +34,14 @@ var registeredNames = map[Name]struct{}{
 	CreateAgentToolName: {},
 	ListAgentsToolName:  {},
 	UpdateAgentToolName: {},
+
+	CreateExperimentToolName:          {},
+	GetExperimentToolName:             {},
+	UpdateExperimentTestCasesToolName: {},
+	RunExperimentToolName:             {},
+	CloneExperimentToolName:           {},
+	ListExperimentsToolName:           {},
+	CompareExperimentsToolName:        {},
 }
 
 // Validates one canonical tool name against the registered names.
