@@ -47,7 +47,7 @@ func safeOperationError(message string, err error) error {
 		return NewToolError(fmt.Sprintf("%s: %s", message, validationErrors.Error()), err)
 	}
 	if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.TidalErrNotFound) {
-		return NewToolError("agent not found", err)
+		return NewToolError("resource not found", err)
 	}
 	return err
 }

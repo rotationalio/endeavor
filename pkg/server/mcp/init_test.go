@@ -44,14 +44,24 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 		tools.CreateAgentToolName,
 		tools.ListAgentsToolName,
 		tools.UpdateAgentToolName,
+		tools.ListTasksToolName,
+		tools.CreateTaskToolName,
+		tools.UpdateTaskToolName,
+		tools.ListTestCasesToolName,
+		tools.CreateTestCaseToolName,
 	}, servers[0].Tools)
 	require.Equal(t, []tools.Name{
 		tools.CreateAgentToolName,
+		tools.CreateTaskToolName,
+		tools.CreateTestCaseToolName,
 		tools.ListAgentsToolName,
+		tools.ListTasksToolName,
+		tools.ListTestCasesToolName,
 		tools.StatusToolName,
 		tools.ToolCallToolName,
 		tools.ToolHelpToolName,
 		tools.UpdateAgentToolName,
+		tools.UpdateTaskToolName,
 	}, mcp.RegisteredTools())
 	require.ErrorIs(t, mcp.Init(st), mcp.ErrAlreadyInitialized)
 
