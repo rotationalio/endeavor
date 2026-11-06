@@ -102,14 +102,16 @@ func Post(url string, body io.Reader) (_ *http.Response, err error) {
 	return DefaultClient.Do(req)
 }
 
-func PostWithContext(ctx context.Context, url string, body io.Reader) (_ *http.Response, err error) {
+// PostWithContext posts the body with the given Content-Type. Multipart bodies need
+// the boundary from their writer, so the caller supplies the full content type.
+func PostWithContext(ctx context.Context, url, contentType string, body io.Reader) (_ *http.Response, err error) {
 	var req *http.Request
 	if req, err = http.NewRequestWithContext(ctx, http.MethodPost, url, body); err != nil {
 		return nil, err
 	}
 
 	// Set request headeers
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 
 	// Use bearer token from the context if available.
 	if tok, ok := bearerTokenFromContext(ctx); ok {

@@ -3,6 +3,7 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"time"
@@ -11,9 +12,11 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/semver"
 	"go.rtnl.ai/x/validation"
 )
@@ -41,6 +44,10 @@ type Release struct {
 	Experiment  *Experiment  `json:"experiment,omitempty"`
 	Environment *Environment `json:"environment,omitempty"`
 	Endpoint    string       `json:"endpoint,omitempty"`
+
+	// Input capabilities of the release, taken from its experiment.
+	HasInputContext bool     `json:"has_input_context"`         // true if the experiment has an input context type
+	InputMimeTypes  []string `json:"input_mimetypes,omitempty"` // attachment media types accepted for the input modality
 }
 
 // ReleaseList is the paginated list response for releases.
@@ -214,7 +221,39 @@ func NewRelease(v *models.Release) *Release {
 	if v.IsRetired() {
 		out.RetiredOn = v.RetiredOn.Time
 	}
+	if out.Experiment != nil {
+		out.HasInputContext = out.Experiment.ContextType != ""
+		out.InputMimeTypes = InputMimeTypes(out.Experiment.InputModality, out.Experiment.ContextType)
+	}
 
+	return out
+}
+
+// InputMimeTypes returns the attachment media types accepted for each modality set
+// in the input modality. Text attachments accept any text type when no context type
+// is configured, otherwise they accept the configured context type. Modalities without
+// a known attachment type contribute nothing.
+func InputMimeTypes(m modality.Modality, contextType string) []string {
+	var out []string
+	if m.IsText() {
+		if contextType == "" {
+			out = append(out, string(mime.TextAll))
+		} else {
+			out = append(out, contextType)
+		}
+	}
+	if m.IsImage() {
+		out = append(out, string(mime.ImageAll))
+	}
+	if m.IsAudio() {
+		out = append(out, string(mime.AudioAll))
+	}
+	if m.IsVideo() {
+		out = append(out, string(mime.VideoAll))
+	}
+	if m.IsDocument() {
+		out = append(out, string(mime.ApplicationAll))
+	}
 	return out
 }
 
@@ -281,7 +320,8 @@ type ReleasePatchForm struct {
 
 // ReleaseTestForm contains context for testing a deployed release.
 type ReleaseTestForm struct {
-	Input string `json:"input"`
+	Input       string                  `json:"input"`
+	Attachments []*multipart.FileHeader `json:"-"` // multipart requests only
 }
 
 type ReleaseTestResponse struct {
@@ -295,7 +335,7 @@ func (f *ReleaseTestForm) Normalize() {
 
 func (f *ReleaseTestForm) Validate() (err error) {
 	f.Normalize()
-	if f.Input == "" {
+	if f.Input == "" && len(f.Attachments) == 0 {
 		return validation.Missing("input")
 	}
 	return nil
