@@ -46,11 +46,6 @@ document.body.addEventListener("htmx:afterSettle", () => {
     formValidation(editTestCaseForm);
   }
 
-  const sandboxTestForm = "#sandboxTestForm";
-  if (document.querySelector(sandboxTestForm)) {
-    formValidation(sandboxTestForm);
-  }
-
   const copyEndpointBtn = document.querySelectorAll(".copy-endpoint-btn");
   copyEndpointBtn.forEach((btn) => {
     const endpoint = btn.parentElement?.nextElementSibling;
