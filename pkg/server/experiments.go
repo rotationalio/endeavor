@@ -47,12 +47,11 @@ const (
 func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err         error
-			taskID      any
-			taskULID    ulid.ULID
-			in          *api.ExperimentListQuery
-			out         *api.ExperimentList
-			experiments []*models.Experiment
+			err      error
+			taskID   any
+			taskULID ulid.ULID
+			in       *api.ExperimentListQuery
+			out      *api.ExperimentList
 		)
 
 		// Parse the task ID from the URL parameters
@@ -78,7 +77,6 @@ func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 		// TODO: BindStudioSession should take either a ULID or a slug.
 		s.BindStudioSession(c, StudioViewTask(taskULID))
 
-		out = api.NewExperimentList(experiments, &in.PageQuery)
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
