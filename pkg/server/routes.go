@@ -350,6 +350,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/scores", Handler("api.v2.listExperimentScores", s.ExperimentScores))
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
 			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
+			experiments.POST("/:id/refine", Handler("api.v2.refineExperiment", s.RefineExperiment))
 			experiments.GET("/:id/parameters", Handler("api.v2.retrieveModelParameters", s.RetrieveModelParameters))
 
 			comments := experiments.Group("/:id/comments")
@@ -564,6 +565,7 @@ func (s *Server) setupRoutes() (err error) {
 
 			tasks.GET("/:id/experiments", Handler("api.v2.listExperiments", s.ListExperiments(experimentsListTemplate)))
 			tasks.POST("/:id/experiments", Handler("api.v2.createExperiment", s.CreateExperiment))
+			tasks.POST("/:id/refine/history", Handler("api.v2.refineExperimentHistory", s.RefineExperimentHistory))
 			tasks.GET("/:id/experiments/options", htmx.Only, Handler("api.v2.listTaskExperimentsOptions", s.ListExperiments(experimentsOptionsTemplate)))
 
 			tasks.GET("/:id/testcases", Handler("api.v2.listTaskTestCases", s.ListTaskTestCases))

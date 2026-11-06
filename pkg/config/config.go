@@ -55,6 +55,7 @@ type Config struct {
 	Backup            BackupConfig
 	Coffer            CofferConfig
 	Compass           CompassConfig
+	Refine            RefineConfig
 	Images            images.Config
 	cookieDomain      string
 	processed         bool

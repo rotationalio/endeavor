@@ -11,6 +11,12 @@
           <i class="fas fa-fw fa-plus"></i>
           <span>Experiment</span>
         </button>
+        <!-- Temporary: writes a new draft experiment from every experiment this task has had. -->
+        <button type="button" id="refineHistoryBtn" hx-post="/v2/tasks/{{ $taskID }}/refine/history" hx-swap="none"
+          hx-disabled-elt="this" class="btn btn-primary">
+          <i class="fas fa-fw fa-wand-magic-sparkles"></i>
+          <span>Refine from history</span>
+        </button>
         <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#experimentExportModal">
           <i class="fas fa-fw fa-file-export"></i>
           <span>Export</span>

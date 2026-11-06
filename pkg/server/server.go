@@ -62,6 +62,7 @@ type Server struct {
 	authHandler gin.HandlerFunc
 	blobs       blobs.Store
 	compass     compass.Client
+	refine      *compass.RefineClient
 	conf        config.Config
 
 	errc    chan error
@@ -127,6 +128,17 @@ func New() (s *Server, err error) {
 	// Create the compass client
 	if s.compass, err = compass.New(s.conf.Compass.Base, compass.WithBackoff(s.conf.Compass.Backoff), compass.WithMaxRetries(s.conf.Compass.MaxRetries)); err != nil {
 		return nil, err
+	}
+
+	// Create the refine client if the refinement releases are configured.
+	if s.conf.Refine.Enabled() {
+		r := s.conf.Refine
+		if s.refine, err = compass.NewRefineClient(r.URL, r.AuthURL, r.ClientID, r.ClientSecret, s.conf.Compass.Timeout); err != nil {
+			return nil, err
+		}
+		if r.AccessToken != "" {
+			s.refine.WithUserTokens(r.AccessToken, r.RefreshToken)
+		}
 	}
 
 	// Initialize the claims issuer for JWT tokens.

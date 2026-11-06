@@ -325,7 +325,33 @@
         </div>
       </div>
       <div class="d-flex justify-content-between">
-        <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
+        <div>
+          <a href="/tasks/{{ $taskID }}" class="btn btn-outline-secondary">Cancel</a>
+          <!-- Temporary: refines the checked parts of this draft with the refinement releases. -->
+          <div id="refineFeatures" class="d-inline-flex align-items-center gap-3 ms-3">
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="features" value="prompts" id="refine_prompts">
+              <label class="form-check-label" for="refine_prompts">Prompts</label>
+            </div>
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="features" value="description" id="refine_description">
+              <label class="form-check-label" for="refine_description">Description</label>
+            </div>
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="features" value="model" id="refine_model">
+              <label class="form-check-label" for="refine_model">Model</label>
+            </div>
+            <div class="form-check mb-0">
+              <input class="form-check-input" type="checkbox" name="features" value="model_params" id="refine_model_params">
+              <label class="form-check-label" for="refine_model_params">Model parameters</label>
+            </div>
+            <button type="button" id="refineExperimentBtn" class="btn btn-outline-primary"
+              hx-post="/v2/experiments/{{ .ID }}/refine" hx-include="#refineFeatures" hx-swap="none" hx-disabled-elt="this"
+              hx-on::after-request="if (event.detail.successful) window.location.reload()">
+              Refine
+            </button>
+          </div>
+        </div>
         <!-- TODO: Give user ability to choose renderer -->
         <div>
           <span id="formSavedIndicator" class="text-muted me-3" role="status">Last saved: {{ template "humanized_timestamp" .Modified }}</span>
