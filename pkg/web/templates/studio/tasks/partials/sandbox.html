@@ -8,8 +8,9 @@
     <div class="row mb-4">
       <div class="col-md-6">
         <label for="sandboxRelease" class="form-label fw-semibold">Deployment<span class="text-danger">*</span></label>
-        <select id="sandboxRelease" class="form-select select2" data-toggle="select2"
-          data-placeholder="Select a deployment">
+        <select id="sandboxRelease" name="release_id" class="form-select select2" data-toggle="select2"
+          data-placeholder="Select a deployment" hx-get="/v2/releases/sandbox/inputs" hx-trigger="change"
+          hx-target="#sandboxInputs" hx-swap="innerHTML">
           <option></option>
           {{ range .Releases }}
           <option value="{{ .ID }}">{{ .Experiment.Name }} — {{ .Environment.Name }} (v{{ .Version }})</option>
@@ -19,18 +20,7 @@
     </div>
     <div class="row g-4">
       <div class="col-md-6">
-        <form id="sandboxTestForm" class="test-release-form" data-input="sandboxInput" hx-ext="form-json"
-          hx-target="#sandboxTestResults" hx-swap="innerHTML" hx-indicator="#sandboxTestSpinner"
-          hx-disabled-elt="#sandboxTestSubmit">
-          <label for="sandboxInput" class="form-label fw-semibold">Input Context<span class="text-danger">*</span></label>
-          <textarea class="form-control" id="sandboxInput" name="input" rows="8" required
-            style="height: 12rem; min-height: 12rem;"
-            placeholder="Enter input context to test this deployment"></textarea>
-          <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="btn btn-outline-secondary clear-test-input-btn d-none">Clear</button>
-            <button id="sandboxTestSubmit" type="submit" class="btn btn-primary" disabled>Test</button>
-          </div>
-        </form>
+        <div id="sandboxInputs"></div>
       </div>
       <div class="col-md-6">
         <label for="sandboxOutput" class="form-label fw-semibold">Output</label>

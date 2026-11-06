@@ -23,33 +23,6 @@ export function initializeReleaseModalEvents() {
   });
 }
 
-// Point the sandbox form at /v2/releases/:id/test once a deployment is selected.
-// Unlike the test deployment modal, the release ID is not known when the form is
-// first rendered, so hx-post has to be set here instead of in the template.
-document.body.addEventListener("change", (event) => {
-  if (event.target?.id !== "sandboxRelease") {
-    return;
-  }
-
-  const form = document.getElementById("sandboxTestForm");
-  const submit = document.getElementById("sandboxTestSubmit");
-  if (!form || !submit) {
-    return;
-  }
-
-  const releaseID = event.target.value;
-  if (!releaseID) {
-    form.removeAttribute("hx-post");
-    submit.disabled = true;
-  } else {
-    form.setAttribute("hx-post", `/v2/releases/${releaseID}/test`);
-    submit.disabled = false;
-  }
-  // HTMX wires hx-* attributes when a node is processed. Changing hx-post after
-  // the form has already settled is ignored unless we process the form again.
-  htmx.process(form);
-});
-
 // Find the output panel for a test form via its hx-target. The panel sits outside
 // the form, so we cannot use closest() from the form itself.
 function testOutputPanel(form) {

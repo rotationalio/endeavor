@@ -1,0 +1,22 @@
+{{ with .ReleaseDetail }}
+<form id="sandboxTestForm" class="test-release-form" data-input="sandboxInput" hx-encoding="multipart/form-data"
+    hx-post="/v2/releases/{{ .ID }}/test" hx-target="#sandboxTestResults" hx-swap="innerHTML"
+    hx-indicator="#sandboxTestSpinner" hx-disabled-elt="#sandboxTestSubmit">
+    {{ if .HasInputContext }}
+        <label for="sandboxInput" class="form-label fw-semibold">Input Context</label>
+        <textarea class="form-control" id="sandboxInput" name="input" rows="8"
+            style="height: 12rem; min-height: 12rem;"
+            placeholder="Enter input context to test this deployment"></textarea>
+    {{ end }}
+    {{ if .InputMimeTypes }}
+        <label for="sandboxAttachments" class="form-label fw-semibold mt-3">Attachments</label>
+        <input type="file" class="form-control" id="sandboxAttachments" name="attachments" multiple
+            accept="{{ join .InputMimeTypes "," }}">
+        <div class="form-text">Accepted types: {{ join .InputMimeTypes ", " }}</div>
+    {{ end }}
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-outline-secondary clear-test-input-btn d-none">Clear</button>
+        <button id="sandboxTestSubmit" type="submit" class="btn btn-primary">Test</button>
+    </div>
+</form>
+{{ end }}

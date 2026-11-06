@@ -7,13 +7,20 @@
     <div class="row g-4">
         <div class="col-md-6">
             <form id="testDeploymentForm" class="test-release-form" data-input="testDeploymentInput"
-                hx-post="/v2/releases/{{ .ID }}/test" hx-ext="form-json" hx-target="#testDeploymentResults"
+                hx-encoding="multipart/form-data" hx-post="/v2/releases/{{ .ID }}/test" hx-target="#testDeploymentResults"
                 hx-swap="innerHTML" hx-indicator="#testDeploymentSpinner" hx-disabled-elt="#testDeploymentSubmit">
-                <label for="testDeploymentInput" class="form-label fw-semibold">Input Context<span
-                        class="text-danger">*</span></label>
-                <textarea class="form-control" id="testDeploymentInput" name="input" rows="8" required
-                    style="height: 12rem; min-height: 12rem;"
-                    placeholder="Enter input context to test this deployment"></textarea>
+                {{ if .HasInputContext }}
+                    <label for="testDeploymentInput" class="form-label fw-semibold">Input Context</label>
+                    <textarea class="form-control" id="testDeploymentInput" name="input" rows="8"
+                        style="height: 12rem; min-height: 12rem;"
+                        placeholder="Enter input context to test this deployment"></textarea>
+                {{ end }}
+                {{ if .InputMimeTypes }}
+                    <label for="testDeploymentAttachments" class="form-label fw-semibold mt-3">Attachments</label>
+                    <input type="file" class="form-control" id="testDeploymentAttachments" name="attachments" multiple
+                        accept="{{ join .InputMimeTypes "," }}">
+                    <div class="form-text">Accepted types: {{ join .InputMimeTypes ", " }}</div>
+                {{ end }}
                 <div class="d-flex justify-content-end gap-2 mt-3">
                     <button type="button" class="btn btn-outline-secondary clear-test-input-btn d-none">Clear</button>
                     <button id="testDeploymentSubmit" type="submit" class="btn btn-primary">Test</button>
