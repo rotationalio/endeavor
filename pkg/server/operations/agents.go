@@ -11,15 +11,8 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// Agent exposes the shared agent operations used by HTTP and MCP adapters.
-var Agent agentOps
-
-// agentOps has shared persistence methods for [api.Agent] for use with different
-// API adapters.
-type agentOps struct{}
-
 // Create validates and persists an agent created from an API request.
-func (agentOps) Create(ctx context.Context, st *store.Store, in api.AgentCreate) (*api.Agent, error) {
+func CreateAgent(ctx context.Context, st *store.Store, in api.AgentCreate) (*api.Agent, error) {
 	out, err := in.API()
 	if err != nil {
 		return nil, err
@@ -40,12 +33,12 @@ func (agentOps) Create(ctx context.Context, st *store.Store, in api.AgentCreate)
 }
 
 // Patch applies supplied fields to an agent selected by ULID or slug.
-func (agentOps) Patch(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) {
+func PatchAgent(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) {
 	return updateAgent(ctx, st, ulidOrSlug, in, http.MethodPatch)
 }
 
 // Put replaces an agent's writable representation using AgentUpdate input.
-func (agentOps) Put(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) {
+func PutAgent(ctx context.Context, st *store.Store, ulidOrSlug string, in api.AgentUpdate) (*api.Agent, error) {
 	return updateAgent(ctx, st, ulidOrSlug, in, http.MethodPut)
 }
 
@@ -124,7 +117,7 @@ func updateAgent(ctx context.Context, st *store.Store, ulidOrSlug string, in api
 }
 
 // List returns API agent DTOs for the supplied store filter.
-func (agentOps) List(ctx context.Context, st *store.Store, filters filter.ListFilter) ([]*api.Agent, error) {
+func ListAgents(ctx context.Context, st *store.Store, filters filter.ListFilter) ([]*api.Agent, error) {
 	models, err := st.ListAgents(ctx, filters)
 	if err != nil {
 		return nil, errors.Fmt("list agents: %w", err)
@@ -139,7 +132,7 @@ func (agentOps) List(ctx context.Context, st *store.Store, filters filter.ListFi
 }
 
 // Retrieve returns the agent selected by ULID or slug.
-func (agentOps) Retrieve(ctx context.Context, st *store.Store, ulidOrSlug string) (*api.Agent, error) {
+func RetrieveAgent(ctx context.Context, st *store.Store, ulidOrSlug string) (*api.Agent, error) {
 	identifier, err := parseULIDOrSlug(ulidOrSlug)
 	if err != nil {
 		return nil, err
@@ -152,7 +145,7 @@ func (agentOps) Retrieve(ctx context.Context, st *store.Store, ulidOrSlug string
 }
 
 // Delete removes the agent selected by ULID or slug.
-func (agentOps) Delete(ctx context.Context, st *store.Store, ulidOrSlug string) error {
+func DeleteAgent(ctx context.Context, st *store.Store, ulidOrSlug string) error {
 	identifier, err := parseULIDOrSlug(ulidOrSlug)
 	if err != nil {
 		return err

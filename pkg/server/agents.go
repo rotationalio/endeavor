@@ -44,7 +44,7 @@ func (s *Server) ListAgents(htmlName string) HandlerFunc {
 			in.PageSize = 5
 		}
 
-		if agents, err = operations.Agent.List(ctx, s.store, in.Filter(DefaultListOrder)); err != nil {
+		if agents, err = operations.ListAgents(ctx, s.store, in.Filter(DefaultListOrder)); err != nil {
 			return s.ReplyStoreError(err, resource.Agent)
 		}
 
@@ -72,7 +72,7 @@ func (s *Server) CreateAgent(ctx context.Context, c *gin.Context) *errors.HTTPEr
 		return api.Error(http.StatusBadRequest, err, "could not parse agent data")
 	}
 
-	if agent, err = operations.Agent.Create(ctx, s.store, in); err != nil {
+	if agent, err = operations.CreateAgent(ctx, s.store, in); err != nil {
 		return s.agentOperationError(err, "could not validate agent data")
 	}
 
@@ -109,7 +109,7 @@ func (s *Server) RetrieveAgent(htmlName string) HandlerFunc {
 			agent *api.Agent
 		)
 
-		agent, err = operations.Agent.Retrieve(ctx, s.store, c.Param("id"))
+		agent, err = operations.RetrieveAgent(ctx, s.store, c.Param("id"))
 		if err != nil {
 			return s.ReplyStoreError(err, resource.Agent)
 		}
@@ -140,7 +140,7 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		return herr
 	}
 	ulidOrSlug = fmt.Sprint(id)
-	if old, err = operations.Agent.Retrieve(ctx, s.store, ulidOrSlug); err != nil {
+	if old, err = operations.RetrieveAgent(ctx, s.store, ulidOrSlug); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 
@@ -149,9 +149,9 @@ func (s *Server) UpdateAgent(ctx context.Context, c *gin.Context) (herr *errors.
 	}
 
 	if c.Request.Method == http.MethodPut {
-		agent, err = operations.Agent.Put(ctx, s.store, ulidOrSlug, in)
+		agent, err = operations.PutAgent(ctx, s.store, ulidOrSlug, in)
 	} else {
-		agent, err = operations.Agent.Patch(ctx, s.store, ulidOrSlug, in)
+		agent, err = operations.PatchAgent(ctx, s.store, ulidOrSlug, in)
 	}
 	if err != nil {
 		return s.agentOperationError(err, "could not validate agent data")
@@ -185,7 +185,7 @@ func (s *Server) DeleteAgent(ctx context.Context, c *gin.Context) (herr *errors.
 		return herr
 	}
 
-	if err = operations.Agent.Delete(ctx, s.store, fmt.Sprint(id)); err != nil {
+	if err = operations.DeleteAgent(ctx, s.store, fmt.Sprint(id)); err != nil {
 		return s.ReplyStoreError(err, resource.Agent)
 	}
 
