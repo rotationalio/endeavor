@@ -57,14 +57,24 @@ export function initializeMediaDropzone() {
   }
 
   for (const fileInput of fileInputs) {
+    // HTMX re-runs this after every swap, so bind each input only once.
+    if (fileInput.dataset.dropzoneBound) continue;
+
     const fileDropzone = fileInput.closest("form")?.querySelector(".media-dropzone");
     if (!fileDropzone) continue;
+    fileInput.dataset.dropzoneBound = "true";
 
-    // Keep the filename shown in the dropzone synchronized with the selected file.
+    // Remember the prompt text so it can be restored when the selection is cleared.
+    const label = fileDropzone.querySelector(".media-dropzone-text");
+    if (label && label.dataset.defaultText === undefined) {
+      label.dataset.defaultText = label.textContent;
+    }
+
+    // Keep the filename shown in the dropzone synchronized with the selected files.
     fileInput.addEventListener("change", (event) => {
-      const file = event.target.files[0];
-      if (!file) return;
-      showSelectedFile(file);
+      const files = event.target.files;
+      if (files.length === 0) return;
+      showSelectedFiles(fileInput, files);
     });
 
     ["dragenter", "dragover", "dragleave", "drop"].forEach((eventName) => {
@@ -91,20 +101,39 @@ export function initializeMediaDropzone() {
           event.preventDefault();
           event.stopPropagation();
           fileDropzone.classList.remove("file-dropzone-active");
-          const file = event.dataTransfer.files[0];
-          if (!file) return;
-          fileInput.files = event.dataTransfer.files;
-          showSelectedFile(file);
+
+          // Single-file inputs keep only the first dropped file.
+          const dropped = Array.from(event.dataTransfer.files);
+          const selected = fileInput.multiple ? dropped : dropped.slice(0, 1);
+          if (selected.length === 0) return;
+
+          const transfer = new DataTransfer();
+          selected.forEach((file) => transfer.items.add(file));
+          fileInput.files = transfer.files;
+          showSelectedFiles(fileInput, transfer.files);
         }
       });
     });
   }
 }
 
-function showSelectedFile(file) {
-  const filenames = document.querySelectorAll(".media-dropzone-text");
-  // Update each active dropzone because create and edit forms can coexist.
-  for (const filename of filenames) {
-    filename.textContent = file.name;
+// Restore a form's dropzones to their empty state, e.g. when its inputs are cleared.
+export function resetMediaDropzone(form) {
+  for (const fileInput of form.querySelectorAll(".media-file")) {
+    fileInput.value = "";
+  }
+  for (const label of form.querySelectorAll(".media-dropzone-text")) {
+    if (label.dataset.defaultText !== undefined) {
+      label.textContent = label.dataset.defaultText;
+    }
+  }
+}
+
+function showSelectedFiles(fileInput, files) {
+  // Scope to the input's form so unrelated dropzones on the page are not changed.
+  const scope = fileInput.closest("form") ?? document;
+  const names = Array.from(files, (file) => file.name).join(", ");
+  for (const filename of scope.querySelectorAll(".media-dropzone-text")) {
+    filename.textContent = names;
   }
 }
