@@ -2,14 +2,17 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -19,7 +22,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
-	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //============================================================================
@@ -37,7 +40,7 @@ func (s *Server) ListTasks(htmlName string) HandlerFunc {
 			err     error
 			in      *api.TaskListQuery
 			out     *api.TaskList
-			tasks   []*models.Task
+			tasks   []*api.Task
 			agentID any
 		)
 
@@ -55,26 +58,11 @@ func (s *Server) ListTasks(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "could not parse task list query")
 		}
 
-		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
-			var agentULID ulid.ULID
-			if agentULID, err = tx.AgentExists(agentID); err != nil {
-				return err
-			}
-
-			filter := in.Filter(DefaultListOrder).And("agent_id", filter.Eq, agentULID)
-			if cursor, err := tx.ListTasks(filter); err != nil {
-				return err
-			} else {
-				if tasks, err = cursor.List(); err != nil {
-					return err
-				}
-			}
-			return nil
-		}); err != nil {
-			return s.ReplyStoreError(err, resource.Task)
+		if tasks, err = operations.ListTasks(ctx, s.store, fmt.Sprint(agentID), in.Filter(DefaultListOrder)); err != nil {
+			return s.taskOperationError(err, "could not validate task query")
 		}
 
-		out = api.NewTaskList(tasks, &in.PageQuery)
+		out = &api.TaskList{Page: paging.NewPage(&in.PageQuery), Tasks: tasks}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -89,8 +77,8 @@ func (s *Server) ListTasks(htmlName string) HandlerFunc {
 func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err     error
-		in      *api.Task
-		task    *models.Task
+		in      api.TaskCreate
+		task    *api.Task
 		agentID any
 	)
 
@@ -102,29 +90,12 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	// Set the agentID on the span
 	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Agent, agentID))
 
-	in = &api.Task{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.BindJSON(&in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse task data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate task data")
-	}
-
-	if task, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process task data")
-	}
-
-	// Associate the task with the agent and create the task in the database
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if task.AgentID, err = tx.AgentExists(agentID); err != nil {
-			return err
-		}
-
-		_, err = tx.CreateTask(task)
-		return err
-	}); err != nil {
-		return s.ReplyStoreError(err, resource.Task)
+	if task, err = operations.CreateTask(ctx, s.store, fmt.Sprint(agentID), in); err != nil {
+		return s.taskOperationError(err, "could not validate task data")
 	}
 
 	// Telemetry Task Created Metric
@@ -141,7 +112,7 @@ func (s *Server) CreateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 	}
 
 	// Return a JSON response for the created task.
-	c.JSON(http.StatusCreated, api.NewTask(task))
+	c.JSON(http.StatusCreated, task)
 	return nil
 }
 
@@ -204,11 +175,12 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 
 func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err  error
-		id   any
-		in   *api.Task
-		task *models.Task
-		old  *models.Task
+		err   error
+		id    any
+		in    api.TaskUpdate
+		task  *api.Task
+		old   *models.Task
+		model *models.Task
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -219,26 +191,26 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return s.ReplyStoreError(err, resource.Task)
 	}
 
-	in = &api.Task{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.BindJSON(&in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse task data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate task data")
+	// The task route is not nested under an agent, so use the task's owner.
+	agentID := old.AgentID.String()
+	taskID := old.ID.String()
+	if c.Request.Method == http.MethodPut {
+		task, err = operations.PutTask(ctx, s.store, agentID, taskID, in)
+	} else {
+		task, err = operations.PatchTask(ctx, s.store, agentID, taskID, in)
+	}
+	if err != nil {
+		return s.taskOperationError(err, "could not validate task data")
 	}
 
-	if task, err = in.Model(); err != nil {
+	if model, err = task.Model(); err != nil {
 		return api.Error(http.StatusInternalServerError, err, "could not process task data")
 	}
-
-	// Ensure the model ID is set from the URL parameters and update
-	task.SetIdentifier(id)
-	if err = s.store.UpdateTask(ctx, task); err != nil {
-		return s.ReplyStoreError(err, resource.Task)
-	}
-
-	s.UpdateTaskSession(c, task)
+	s.UpdateTaskSession(c, model)
 
 	// Handle HTMX requests
 	if htmx.IsHTMXRequest(c) {
@@ -249,8 +221,17 @@ func (s *Server) UpdateTask(ctx context.Context, c *gin.Context) (herr *errors.H
 		return nil
 	}
 
-	c.JSON(http.StatusOK, api.NewTask(task))
+	c.JSON(http.StatusOK, task)
 	return nil
+}
+
+// taskOperationError maps validation failures to 422 and delegates other errors to the standard store error response.
+func (s *Server) taskOperationError(err error, message string) *errors.HTTPError {
+	var validationErrors validation.Errors
+	if errors.As(err, &validationErrors) {
+		return api.Error(http.StatusUnprocessableEntity, err, message)
+	}
+	return s.ReplyStoreError(err, resource.Task)
 }
 
 func (s *Server) DeleteTask(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
