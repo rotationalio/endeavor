@@ -117,7 +117,7 @@ export function initializeMediaDropzone() {
   }
 }
 
-// Restore a form's dropzones to their empty state, e.g. when its inputs are cleared.
+// Restore a form's dropzones to its empty state, e.g. when its inputs are cleared.
 export function resetMediaDropzone(form) {
   for (const fileInput of form.querySelectorAll(".media-file")) {
     fileInput.value = "";
