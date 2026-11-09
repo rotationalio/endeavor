@@ -51,6 +51,7 @@ func CreateTestCaseTool(st *store.Store) Tool {
 			out, err := operations.CreateTestCase(ctx, st, *form)
 			return out, safeOperationError("invalid create_test_case arguments", err)
 		},
+		nil,
 	)
 }
 
@@ -95,6 +96,7 @@ func ListTestCasesTool(st *store.Store) Tool {
 			}
 			return &api.TestCaseList{Page: page, TestCases: testCases}, nil
 		},
+		nil,
 	)
 }
 

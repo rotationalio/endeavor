@@ -8,6 +8,9 @@ import (
 // Handler processes one SDK-neutral JSON tool invocation.
 type Handler func(context.Context, json.RawMessage) (json.RawMessage, error)
 
+// PostHook is a function executed after a tool handler.
+type PostHook func(context.Context, json.RawMessage) error
+
 // Behavior describes the effects of running a tool.
 type Behavior struct {
 	ReadOnly    bool `json:"read_only"`
@@ -25,6 +28,7 @@ type Tool struct {
 	InputSchema json.RawMessage
 	Behavior    Behavior
 	Handler     Handler
+	After       PostHook
 }
 
 // Writes reports whether a tool may modify data.

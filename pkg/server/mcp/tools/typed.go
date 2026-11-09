@@ -12,7 +12,7 @@ type TypedHandler[Input, Output any] func(context.Context, Input) (Output, error
 
 // typedTool builds a tool schema and adapts a typed handler to the neutral
 // JSON handler used by the MCP SDK boundary.
-func typedTool[Input, Output any](name Name, description string, behavior Behavior, handle TypedHandler[Input, Output]) Tool {
+func typedTool[Input, Output any](name Name, description string, behavior Behavior, handle TypedHandler[Input, Output], after PostHook) Tool {
 	return Tool{
 		Name:        name,
 		Description: description,
@@ -29,6 +29,7 @@ func typedTool[Input, Output any](name Name, description string, behavior Behavi
 			}
 			return json.Marshal(out)
 		},
+		After: after,
 	}
 }
 

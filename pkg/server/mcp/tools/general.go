@@ -58,5 +58,6 @@ func StatusTool(st *store.Store) Tool {
 			}
 			return out, nil
 		},
+		nil,
 	)
 }

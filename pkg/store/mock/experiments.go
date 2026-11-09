@@ -15,15 +15,16 @@ import (
 //===========================================================================
 
 const (
-	ListExperiments        = "ListExperiments"
-	CreateExperiment       = "CreateExperiment"
-	ExperimentExists       = "ExperimentExists"
-	RetrieveExperiment     = "RetrieveExperiment"
-	UpdateExperiment       = "UpdateExperiment"
-	DeleteExperiment       = "DeleteExperiment"
-	CreateExperiments      = "CreateExperiments"
-	UpdateExperimentStatus = "UpdateExperimentStatus"
-	ExperimentReady        = "ExperimentReady"
+	ListExperiments            = "ListExperiments"
+	CreateExperiment           = "CreateExperiment"
+	ExperimentExists           = "ExperimentExists"
+	RetrieveExperiment         = "RetrieveExperiment"
+	UpdateExperiment           = "UpdateExperiment"
+	DeleteExperiment           = "DeleteExperiment"
+	CreateExperiments          = "CreateExperiments"
+	UpdateExperimentStatus     = "UpdateExperimentStatus"
+	ExperimentReady            = "ExperimentReady"
+	LoadExperimentCapabilities = "LoadExperimentCapabilities"
 )
 
 func (s *Store) ListExperiments(filter filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
@@ -111,6 +112,14 @@ func (s *Store) ExperimentReady(experimentID ulid.ULID) error {
 		return s.OnExperimentReady(experimentID)
 	}
 	panic(errors.Fmt("%s callback is not mocked", ExperimentReady))
+}
+
+func (s *Store) LoadExperimentCapabilities(experiment *models.Experiment) error {
+	if s.OnLoadExperimentCapabilities != nil {
+		s.calls[LoadExperimentCapabilities]++
+		return s.OnLoadExperimentCapabilities(experiment)
+	}
+	panic(errors.Fmt("%s callback is not mocked", LoadExperimentCapabilities))
 }
 
 //===========================================================================

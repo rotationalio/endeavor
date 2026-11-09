@@ -475,6 +475,10 @@ func (tx *Txn) LoadExperimentCapabilities(experiment *models.Experiment) error {
 		return nil
 	}
 
+	if b, ok := tx.Tx.(ExperimentStore); ok {
+		return b.LoadExperimentCapabilities(experiment)
+	}
+
 	capabilities := make(models.ExperimentCapabilities, 0)
 	rows, err := tx.Query(experimentCapabilitiesSQL, sql.Named("experiment_id", experiment.ID))
 	if err != nil {

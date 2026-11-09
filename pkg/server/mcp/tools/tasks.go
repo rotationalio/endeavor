@@ -103,6 +103,7 @@ func CreateTaskTool(st *store.Store) Tool {
 			out, err := operations.CreateTask(ctx, st, in.Agent, in.Task)
 			return out, safeOperationError("invalid create_task arguments", err)
 		},
+		nil,
 	)
 }
 
@@ -114,6 +115,7 @@ func UpdateTaskTool(st *store.Store) Tool {
 			out, err := operations.PatchTask(ctx, st, in.Agent, in.Identifier, in.Task)
 			return out, safeOperationError("invalid update_task arguments", err)
 		},
+		nil,
 	)
 }
 
@@ -154,6 +156,7 @@ func ListTasksTool(st *store.Store) Tool {
 			}
 			return &api.TaskList{Page: page, Tasks: tasks}, nil
 		},
+		nil,
 	)
 }
 

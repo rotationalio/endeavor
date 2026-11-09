@@ -1,0 +1,349 @@
+package tools_test
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
+	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
+	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
+	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/mock"
+	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/horizon/prompts/templates"
+	"go.rtnl.ai/horizon/provider"
+	"go.rtnl.ai/horizon/provider/auth"
+	"go.rtnl.ai/horizon/render"
+	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/conn"
+	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
+)
+
+type mockPurser struct{}
+
+func (m *mockPurser) Store(ctx context.Context, namespace string, data []byte) (string, error) {
+	return "", nil
+}
+
+func (m *mockPurser) Retrieve(ctx context.Context, namespace string, id string) ([]byte, error) {
+	return json.RawMessage(`{"type": "api_key", "api_key": "secret"}`), nil
+}
+
+func (m *mockPurser) Update(ctx context.Context, namespace string, id string, data []byte) error {
+	return nil
+}
+
+func (m *mockPurser) Delete(ctx context.Context, namespace string, id string) error {
+	return nil
+}
+
+func TestCreateExperimentTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) {
+		return ulid.Make(), nil
+	}
+	backend.OnCreateExperiment = func(*models.Experiment) (sql.Result, error) {
+		return nil, nil
+	}
+
+	// Invoke the tool handle
+	request := api.ExperimentCreate{
+		TaskID:         "test-task-id",
+		Name:           "Test Experiment",
+		Description:    "Test Description",
+		ContextType:    "application/json",
+		InputModality:  modality.Text,
+		OutputModality: modality.Text,
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	result, err := tools.CreateExperimentTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+
+	var out api.Experiment
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, request.Name, out.Name)
+	require.Equal(t, request.Description, out.Description)
+	require.Equal(t, enum.ExperimentStatusDraft, out.Status)
+	require.Equal(t, request.ContextType, out.ContextType)
+	require.Equal(t, request.InputModality, out.InputModality)
+	require.Equal(t, request.OutputModality, out.OutputModality)
+}
+
+func TestGetExperimentTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	id := ulid.Make()
+	backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
+		return &models.Experiment{
+			BaseModel: tidal.BaseModel{ID: id},
+			Name:      "Test Experiment",
+		}, nil
+	}
+
+	request := tools.ExperimentID{
+		Experiment: id.String(),
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	result, err := tools.GetExperimentTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+
+	var out api.Experiment
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, id.String(), out.ID.String())
+}
+
+func TestListExperimentsTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) {
+		return ulid.Make(), nil
+	}
+	backend.OnListExperiments = func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
+		return mock.SliceCursor([]*models.Experiment{{Name: "Test Experiment", BaseModel: tidal.BaseModel{ID: ulid.Make()}}}), nil
+	}
+
+	request := tools.ListExperimentsInput{
+		Task: "test-task-id",
+		Query: &api.ExperimentListQuery{
+			PageQuery: paging.PageQuery{
+				PageSize: 1,
+			},
+		},
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+
+	var out api.ExperimentList
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Len(t, out.Experiments, 1)
+	require.Equal(t, "Test Experiment", out.Experiments[0].Name)
+}
+
+func TestUpdateExperimentTestCasesTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	testCaseVersionIDs := []ulid.ULID{ulid.Make(), ulid.Make()}
+	backend.OnListExperimentTestCases = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
+		return mock.SliceCursor([]*models.ExperimentTestCase{{ExperimentID: ulid.Make(), TestCaseVersionID: testCaseVersionIDs[0]}}), nil
+	}
+	backend.OnCreateExperimentTestCase = func(*models.ExperimentTestCase) (sql.Result, error) {
+		return nil, nil
+	}
+	backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
+		return &models.Experiment{
+			BaseModel: tidal.BaseModel{ID: ulid.Make()},
+		}, nil
+	}
+
+	request := tools.UpdateExperimentTestCasesInput{
+		ExperimentID: ulid.Make(),
+		TestCaseVersions: &api.TestCaseVersions{
+			TestCaseVersionIDs: testCaseVersionIDs,
+		},
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	_, err = tools.UpdateExperimentTestCasesTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+}
+
+func TestRunExperimentTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	credentials.SetTransactionPurser(func(tx conn.Tx) (credentials.SecretPurser, error) {
+		return &mockPurser{}, nil
+	})
+
+	model := &models.Model{
+		BaseModel:  tidal.BaseModel{ID: ulid.Make()},
+		Name:       "Test Model",
+		Slug:       "test-model",
+		ProviderID: ulid.NullULID{Valid: true, ULID: ulid.Make()},
+	}
+
+	// Return a draft experiment ready to be run.
+	prompts := templates.Templates{
+		{
+			Index:    0,
+			Role:     prompts.RoleUser,
+			Content:  "Test Prompt: {{ .Context }}",
+			Renderer: render.Go,
+		},
+	}
+	promptsJSON, err := json.Marshal(prompts)
+	require.NoError(t, err)
+
+	experiment := &models.Experiment{
+		BaseModel: tidal.BaseModel{ID: ulid.Make()},
+		Status:    enum.ExperimentStatusDraft,
+		Name:      "Test Experiment",
+		ModelID:   ulid.NullULID{Valid: true, ULID: model.ID},
+		Prompts:   fields.NullJSONB{Valid: true, JSONB: promptsJSON},
+	}
+
+	backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
+		return experiment, nil
+	}
+	backend.OnUpdateExperiment = func(*models.Experiment) error {
+		return nil
+	}
+	backend.OnExperimentReady = func(ulid.ULID) error {
+		return nil
+	}
+	backend.OnRetrieveModel = func(sql.NamedArg) (*models.Model, error) {
+		return model, nil
+	}
+	backend.OnRetrieveProvider = func(sql.NamedArg) (*models.Provider, error) {
+		return &models.Provider{
+			BaseModel:    tidal.BaseModel{ID: model.ProviderID.ULID},
+			ProviderType: provider.ProviderTypeOpenAI,
+			Endpoint:     "http://example.com",
+			CatalogURL:   "http://example.com/models",
+			APIType:      provider.APITypeOpenAIChatCompletions,
+		}, nil
+	}
+	backend.OnRetrieveDefaultProviderCredential = func(providerID ulid.ULID) (*models.ProviderCredential, error) {
+		return &models.ProviderCredential{
+			AuthType: auth.TypeAPIKey,
+		}, nil
+	}
+	backend.OnListExperimentTestCases = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
+		return mock.SliceCursor([]*models.ExperimentTestCase{{ExperimentID: experiment.ID, TestCaseVersionID: ulid.Make()}}), nil
+	}
+	backend.OnRetrieveTestCaseVersion = func(id ulid.ULID) (*models.TestCaseVersion, error) {
+		return &models.TestCaseVersion{
+			Context: fields.NullJSONB{Valid: true, JSONB: fields.JSONB(json.RawMessage(`{"context": "value"}`))},
+		}, nil
+	}
+
+	request := tools.ExperimentID{
+		Experiment: experiment.ID.String(),
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	result, err := tools.RunExperimentTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+
+	var out api.Experiment
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, experiment.ID.String(), out.ID.String())
+}
+
+func TestCloneExperimentTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	experiment := &models.Experiment{
+		BaseModel: tidal.BaseModel{ID: ulid.Make()},
+		ModelID:   ulid.NullULID{Valid: true, ULID: ulid.Make()},
+	}
+	backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
+		return experiment, nil
+	}
+	backend.OnCreateUsage = func(*models.Usage) (sql.Result, error) {
+		return nil, nil
+	}
+	backend.OnCreateExperiment = func(*models.Experiment) (sql.Result, error) {
+		return nil, nil
+	}
+	backend.OnListExperimentTestCases = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
+		return mock.SliceCursor([]*models.ExperimentTestCase{}), nil
+	}
+	backend.OnListExperimentPrompts = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentPrompt], error) {
+		return mock.SliceCursor([]*models.ExperimentPrompt{}), nil
+	}
+	backend.OnListExperimentResources = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentResource], error) {
+		return mock.SliceCursor([]*models.ExperimentResource{}), nil
+	}
+	backend.OnListExperimentTools = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
+		return mock.SliceCursor([]*models.ExperimentTool{}), nil
+	}
+	backend.OnLoadExperimentCapabilities = func(*models.Experiment) error {
+		return nil
+	}
+
+	request := tools.ExperimentID{
+		Experiment: experiment.ID.String(),
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	result, err := tools.CloneExperimentTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+
+	var out api.Experiment
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, experiment.ModelID.ULID.String(), out.ModelID.String())
+}
+
+func TestCompareExperimentsTool(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	taskID := ulid.Make()
+	backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
+		return &models.Experiment{
+			BaseModel: tidal.BaseModel{ID: ulid.Make()},
+			TaskID:    taskID,
+		}, nil
+	}
+	backend.OnListExperiments = func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error) {
+		return mock.SliceCursor([]*models.Experiment{
+			{
+				BaseModel: tidal.BaseModel{ID: ulid.Make()},
+				TaskID:    taskID,
+			},
+		}), nil
+	}
+	backend.OnListMetricsForTask = func(any, *filter.Filter) (tidal.Cursor[*models.Metric], error) {
+		return mock.SliceCursor([]*models.Metric{}), nil
+	}
+	backend.OnListGenerations = func(filter.ListFilter) (tidal.Cursor[*models.Generation], error) {
+		return mock.SliceCursor([]*models.Generation{}), nil
+	}
+
+	request := api.EvaluationCompareQuery{
+		ExperimentID:        ulid.Make(),
+		CompareExperimentID: ulid.Make(),
+	}
+	data, err := json.Marshal(request)
+	require.NoError(t, err)
+
+	result, err := tools.CompareExperimentsTool(st).Handler(context.Background(), data)
+	require.NoError(t, err)
+
+	var out api.EvaluationComparison
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, taskID.String(), out.TaskID.String())
+}

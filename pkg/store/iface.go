@@ -205,6 +205,7 @@ type ExperimentStore interface {
 	DeleteExperiment(sql.NamedArg) (sql.Result, error)
 	UpdateExperimentStatus(ulid.ULID) error
 	ExperimentReady(ulid.ULID) error
+	LoadExperimentCapabilities(*models.Experiment) error
 }
 
 type ExperimentTestCaseStore interface {

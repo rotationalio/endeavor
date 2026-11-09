@@ -146,14 +146,15 @@ type Store struct {
 	OnCreateExperiments          func([]*models.Experiment) error
 
 	// ExperimentStore callbacks
-	OnListExperiments        func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
-	OnCreateExperiment       func(*models.Experiment) (sql.Result, error)
-	OnExperimentExists       func(sql.NamedArg) (ulid.ULID, error)
-	OnRetrieveExperiment     func(sql.NamedArg) (*models.Experiment, error)
-	OnUpdateExperiment       func(*models.Experiment) error
-	OnDeleteExperiment       func(sql.NamedArg) (sql.Result, error)
-	OnUpdateExperimentStatus func(ulid.ULID) error
-	OnExperimentReady        func(ulid.ULID) error
+	OnListExperiments            func(filter.ListFilter) (tidal.Cursor[*models.Experiment], error)
+	OnCreateExperiment           func(*models.Experiment) (sql.Result, error)
+	OnExperimentExists           func(sql.NamedArg) (ulid.ULID, error)
+	OnRetrieveExperiment         func(sql.NamedArg) (*models.Experiment, error)
+	OnUpdateExperiment           func(*models.Experiment) error
+	OnDeleteExperiment           func(sql.NamedArg) (sql.Result, error)
+	OnUpdateExperimentStatus     func(ulid.ULID) error
+	OnExperimentReady            func(ulid.ULID) error
+	OnLoadExperimentCapabilities func(*models.Experiment) error
 
 	// ExperimentTestCaseStore callbacks
 	OnListTestCasesForExperiment func(sql.NamedArg, filter.ListFilter) (tidal.Cursor[*models.TestCase], error)

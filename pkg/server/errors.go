@@ -7,7 +7,9 @@ import (
 	"github.com/gin-gonic/gin/binding"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
+	"go.rtnl.ai/x/validation"
 )
 
 // TODO: these should be moved to the errors package and not be hardcoded here.
@@ -50,4 +52,24 @@ func (s *Server) InternalError(c *gin.Context) {
 		HTMLData: scene.New(c).Error(nil),
 		JSONData: api.InternalError,
 	})
+}
+
+// operationError maps errors to the appropriate HTTP status error to distinguish
+// between 4XX and 5XX errors.
+func (s *Server) operationError(err error, message string) *errors.HTTPError {
+	var (
+		validationErrors validation.Errors
+		modalityMismatch errors.ModalityMismatchError
+		notReady         errors.ExperimentNotReady
+	)
+	switch {
+	case errors.As(err, &validationErrors):
+		return api.Error(http.StatusUnprocessableEntity, err, message)
+	case errors.As(err, &modalityMismatch):
+		return api.Error(http.StatusUnprocessableEntity, modalityMismatch, "")
+	case errors.As(err, &notReady):
+		return api.Error(http.StatusUnprocessableEntity, notReady, notReady.Error())
+	default:
+		return s.ReplyStoreError(err, resource.Agent)
+	}
 }

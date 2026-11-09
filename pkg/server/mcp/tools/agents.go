@@ -48,6 +48,7 @@ func CreateAgentTool(st *store.Store) Tool {
 			out, err := operations.CreateAgent(ctx, st, in)
 			return out, safeOperationError("invalid create_agent arguments", err)
 		},
+		nil,
 	)
 }
 
@@ -92,6 +93,7 @@ func ListAgentsTool(st *store.Store) Tool {
 			}
 			return &api.AgentList{Page: page, Agents: agents}, nil
 		},
+		nil,
 	)
 }
 
@@ -103,6 +105,7 @@ func UpdateAgentTool(st *store.Store) Tool {
 			out, err := operations.PatchAgent(ctx, st, in.Identifier, in.Agent)
 			return out, safeOperationError("invalid update_agent arguments", err)
 		},
+		nil,
 	)
 }
 
