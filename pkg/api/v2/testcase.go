@@ -73,6 +73,81 @@ type TestCaseForm struct {
 	ExperimentID ulid.ULID `json:"experiment_id,omitzero"` // optional experiment ID to associate with the test case (only on create)
 }
 
+// TestCaseCreate is the schema-friendly request for creating a test case with an
+// optional initial version. It carries the same fields as [TestCaseForm] using
+// strings and arrays that a JSON schema can describe, and converts to the form so
+// validation and persistence stay shared.
+type TestCaseCreate struct {
+	Title         string         `json:"title" jsonschema:"Title of the test case."`
+	Description   string         `json:"description,omitempty" jsonschema:"Optional description of the test case."`
+	Context       string         `json:"context,omitempty" jsonschema:"Input context as text, or a JSON document when context_type is an application type."`
+	ContextJSON   map[string]any `json:"context_json,omitempty" jsonschema:"Input context as a JSON object, instead of context."`
+	ContextType   string         `json:"context_type,omitempty" jsonschema:"Media type of the context, such as text/plain or application/json."`
+	InputModality []string       `json:"input_modality,omitempty" jsonschema:"Input modalities such as text, image, audio, video, or document. Required with an initial version."`
+	Attachments   []string       `json:"attachments,omitempty" jsonschema:"ULIDs of existing media to attach to the initial version."`
+	TaskID        string         `json:"task_id,omitempty" jsonschema:"ULID of a task to associate the test case with."`
+	ExperimentID  string         `json:"experiment_id,omitempty" jsonschema:"ULID of an experiment to select the initial version for. Requires an initial version."`
+}
+
+// Form converts the request into a [TestCaseForm]. Malformed identifiers,
+// modalities, and context are reported as validation errors.
+func (in TestCaseCreate) Form() (*TestCaseForm, error) {
+	var err error
+	out := &TestCaseForm{
+		Title:       in.Title,
+		Description: in.Description,
+		Context:     in.Context,
+		ContextType: mime.Type(in.ContextType),
+	}
+
+	if len(in.ContextJSON) > 0 {
+		data, merr := json.Marshal(in.ContextJSON)
+		if merr != nil {
+			err = validation.Error(err, validation.Incorrect("context_json", merr.Error()))
+		}
+		out.ContextJSON = NestedJSON(data)
+	}
+
+	if len(in.InputModality) > 0 {
+		mod, merr := modality.Parse(in.InputModality)
+		if merr != nil {
+			err = validation.Error(err, validation.Incorrect("input_modality", merr.Error()))
+		}
+		out.InputModality = mod
+	}
+
+	for i, attachment := range in.Attachments {
+		id, perr := ulid.Parse(strings.TrimSpace(attachment))
+		if perr != nil {
+			err = validation.Error(err, validation.Incorrect("attachments", "must be a ULID").Index(i))
+			continue
+		}
+		out.Attachments = append(out.Attachments, id)
+	}
+
+	var ferr *validation.FieldError
+	if out.TaskID, ferr = parseOptionalULID("task_id", in.TaskID); ferr != nil {
+		err = validation.Error(err, ferr)
+	}
+	if out.ExperimentID, ferr = parseOptionalULID("experiment_id", in.ExperimentID); ferr != nil {
+		err = validation.Error(err, ferr)
+	}
+	return out, err
+}
+
+// parseOptionalULID parses a ULID string, treating an empty value as the zero ULID.
+func parseOptionalULID(field, value string) (ulid.ULID, *validation.FieldError) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return ulid.Zero, nil
+	}
+	id, err := ulid.Parse(value)
+	if err != nil {
+		return ulid.Zero, validation.Incorrect(field, "must be a ULID")
+	}
+	return id, nil
+}
+
 // GoldenExampleRequest is the request body for setting a generation as a golden example.
 type GoldenExampleRequest struct {
 	GenerationID ulid.ULID `json:"generation_id,omitzero"`
@@ -347,6 +422,34 @@ func (t *TestCaseForm) encodeContext() (data json.RawMessage, err error) {
 		}
 		return json.Marshal(context)
 	}
+}
+
+// HasVersion reports whether the form carries any initial version content. A form
+// with only a title and description describes a test case without versions.
+func (t *TestCaseForm) HasVersion() bool {
+	t.Normalize()
+	return !t.ContextType.IsUnknown() ||
+		t.Context != "" ||
+		!t.ContextJSON.IsZero() ||
+		!t.InputModality.IsZero() ||
+		len(t.Attachments) > 0
+}
+
+// ValidateCreate validates a create request whose initial version is optional.
+// A form without version content only needs a title and cannot be associated
+// with an experiment, since experiments select specific versions.
+func (t *TestCaseForm) ValidateCreate() (err error) {
+	if t.HasVersion() {
+		return t.Validate(http.MethodPost)
+	}
+
+	if t.Title == "" {
+		err = validation.Error(err, validation.Missing("title"))
+	}
+	if !t.ExperimentID.IsZero() {
+		err = validation.Error(err, validation.Incorrect("experiment_id", "experiment associations require an initial version"))
+	}
+	return err
 }
 
 func (t *TestCaseForm) Validate(method string) (err error) {

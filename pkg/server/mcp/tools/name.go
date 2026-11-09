@@ -11,20 +11,30 @@ type Name string
 
 // NOTE: ensure every name is registered in [registeredNames] below.
 const (
-	StatusToolName      Name = "status"
-	CreateAgentToolName Name = "create_agent"
-	ListAgentsToolName  Name = "list_agents"
-	UpdateAgentToolName Name = "update_agent"
-	ToolCallToolName    Name = "tool_call"
-	ToolHelpToolName    Name = "tool_help"
+	StatusToolName         Name = "status"
+	CreateAgentToolName    Name = "create_agent"
+	ListAgentsToolName     Name = "list_agents"
+	UpdateAgentToolName    Name = "update_agent"
+	ListTasksToolName      Name = "list_tasks"
+	CreateTaskToolName     Name = "create_task"
+	UpdateTaskToolName     Name = "update_task"
+	ListTestCasesToolName  Name = "list_test_cases"
+	CreateTestCaseToolName Name = "create_test_case"
+	ToolCallToolName       Name = "tool_call"
+	ToolHelpToolName       Name = "tool_help"
 )
 
 // A list of all of the registered canonical tool names.
 var registeredNames = map[Name]struct{}{
-	StatusToolName:      {},
-	CreateAgentToolName: {},
-	ListAgentsToolName:  {},
-	UpdateAgentToolName: {},
+	StatusToolName:         {},
+	CreateAgentToolName:    {},
+	ListAgentsToolName:     {},
+	UpdateAgentToolName:    {},
+	ListTasksToolName:      {},
+	CreateTaskToolName:     {},
+	UpdateTaskToolName:     {},
+	ListTestCasesToolName:  {},
+	CreateTestCaseToolName: {},
 }
 
 // Validates one canonical tool name against the registered names.
