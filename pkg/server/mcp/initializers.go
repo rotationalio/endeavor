@@ -29,6 +29,11 @@ func platformTools(st *store.Store) tools.Registry {
 		tools.CloneExperimentTool(st),
 		tools.ListExperimentsTool(st),
 		tools.CompareExperimentsTool(st),
+		tools.ListTasksTool(st),
+		tools.CreateTaskTool(st),
+		tools.UpdateTaskTool(st),
+		tools.ListTestCasesTool(st),
+		tools.CreateTestCaseTool(st),
 	}
 }
 

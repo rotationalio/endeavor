@@ -10,8 +10,18 @@
     {{ end }}
     {{ if .InputMimeTypes }}
         <label for="sandboxAttachments" class="form-label fw-semibold mt-3">Attachments</label>
-        <input type="file" class="form-control" id="sandboxAttachments" name="attachments" multiple
+        <input type="file" class="d-none media-file" id="sandboxAttachments" name="attachments" multiple
             accept="{{ join .InputMimeTypes "," }}">
+        <!-- Dropzone -->
+        <label for="sandboxAttachments" class="w-100 mb-0">
+            <div class="file-dropzone media-dropzone text-center p-4 rounded">
+                <div class="mb-3 text-muted">
+                    <i class="align-middle fas fa-fw fa-upload fs-1"></i>
+                </div>
+                <h4 class="mb-2">Drop files here or click to browse</h4>
+                <p class="mb-0 media-dropzone-text">Select files from your device</p>
+            </div>
+        </label>
         <div class="form-text">Accepted types: {{ join .InputMimeTypes ", " }}</div>
     {{ end }}
     <div class="d-flex justify-content-end gap-2 mt-3">

@@ -6,6 +6,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
@@ -29,6 +30,59 @@ type Task struct {
 	Metrics      []*Metric      `json:"metrics,omitempty"`      // optional field on create to directly assign metrics; readonly on update.
 	Usage        *Usage         `json:"usage,omitempty"`        // readonly field
 	IsDeployable bool           `json:"-"`                      // return if task has at least one experiment that can be deployed in htmx response
+}
+
+// TaskCreate contains the writable fields accepted when creating a task.
+type TaskCreate struct {
+	Name        string `json:"name" jsonschema:"Name of the task."`
+	Slug        string `json:"slug,omitempty" jsonschema:"Optional URL slug; computed from the name if omitted."`
+	Description string `json:"description" jsonschema:"Short description of the task."`
+}
+
+// API converts the create request into the API representation.
+func (in TaskCreate) API() (*Task, error) {
+	return &Task{Name: in.Name, Slug: in.Slug, Description: in.Description}, nil
+}
+
+// TaskUpdate contains writable fields for PATCH and PUT requests. JSON null and
+// omitted fields both decode to nil: PATCH preserves them, while PUT clears them.
+// Status, agent, usage, and other server-owned fields cannot be supplied.
+type TaskUpdate struct {
+	Name        *string `json:"name,omitempty" jsonschema:"Replacement task name."`
+	Slug        *string `json:"slug,omitempty" jsonschema:"Replacement URL slug."`
+	Description *string `json:"description,omitempty" jsonschema:"Replacement description."`
+}
+
+// Empty reports whether the update supplies any non-nil field replacements.
+func (in TaskUpdate) Empty() bool {
+	return in.Name == nil && in.Slug == nil && in.Description == nil
+}
+
+// Patch replaces only non-nil writable fields on current and returns it.
+func (in TaskUpdate) Patch(current *Task) (*Task, error) {
+	if current == nil {
+		return nil, errors.New("current task is required")
+	}
+	if in.Name != nil {
+		current.Name = *in.Name
+	}
+	if in.Slug != nil {
+		current.Slug = *in.Slug
+	}
+	if in.Description != nil {
+		current.Description = *in.Description
+	}
+	return current, nil
+}
+
+// Put replaces every writable field on current and returns it. Nil fields on
+// [TaskUpdate] become zero values on current.
+func (in TaskUpdate) Put(current *Task) (*Task, error) {
+	if current == nil {
+		return nil, errors.New("current task is required")
+	}
+	current.Name, current.Slug, current.Description = "", "", ""
+	return in.Patch(current)
 }
 
 type TaskCounts struct {
@@ -193,6 +247,25 @@ func (t *Task) Validate(method string) (err error) {
 		err = validation.Error(err, validation.ReadOnly("usage"))
 	}
 
+	return err
+}
+
+// ValidateUpdate validates a loaded task after applying a TaskUpdate. Read-only
+// fields are server-owned here; TaskUpdate cannot supply or modify them.
+func (t *Task) ValidateUpdate() (err error) {
+	t.Normalize()
+
+	if t.Name == "" {
+		err = validation.Error(err, validation.Missing("name"))
+	}
+	if t.Description == "" {
+		err = validation.Error(err, validation.Missing("description"))
+	}
+	if t.Slug != "" {
+		if verr := slugify.Validate(t.Slug); verr != nil {
+			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
+		}
+	}
 	return err
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/requisition"
 	"go.rtnl.ai/endeavor/pkg/server/operations"
@@ -26,6 +27,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 const (
@@ -374,8 +376,7 @@ func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api
 	var (
 		err       error
 		in        *api.TestCaseListQuery
-		query     *filter.Filter
-		testcases []*models.TestCase
+		testcases []*api.TestCase
 	)
 	// Parse the query parameters.
 	in = &api.TestCaseListQuery{}
@@ -388,34 +389,22 @@ func (s *Server) listTestCases(ctx context.Context, c *gin.Context, fn func(*api
 		in = fn(in)
 	}
 
-	// Validate the query parameters.
-	if err = in.Validate(); err != nil {
-		return nil, api.Error(http.StatusUnprocessableEntity, err, "could not validate test case list query")
+	// Validate and execute the query via the shared operation.
+	if testcases, err = operations.ListTestCases(ctx, s.store, in); err != nil {
+		return nil, s.testCaseOperationError(err, "could not validate test case list query")
 	}
 
-	// Execute the query for the test cases, joining on the associated type if necessary.
-	query = in.Filter(DefaultListOrder)
-	if param, ok := in.AgentParam("agent_"); ok {
-		if testcases, err = s.store.ListTestCasesForAgent(ctx, param, query); err != nil {
-			return nil, s.ReplyStoreError(err, resource.TestCase)
-		}
-	} else if param, ok := in.TaskParam("task_"); ok {
-		if testcases, err = s.store.ListTestCasesForTask(ctx, param, query, in.ContextType, in.InputModality); err != nil {
-			return nil, s.ReplyStoreError(err, resource.TestCase)
-		}
-	} else if param, ok := in.ExperimentParam("experiment_"); ok {
-		if testcases, err = s.store.ListTestCasesForExperiment(ctx, param, query); err != nil {
-			return nil, s.ReplyStoreError(err, resource.TestCase)
-		}
-	} else {
-		if testcases, err = s.store.ListTestCases(ctx, query); err != nil {
-			return nil, s.ReplyStoreError(err, resource.TestCase)
-		}
-	}
-
-	out = api.NewTestCaseList(testcases, &in.PageQuery)
+	out = &api.TestCaseList{Page: paging.NewPage(&in.PageQuery), TestCases: testcases}
 	return out, nil
+}
 
+// testCaseOperationError maps validation failures to 422 and delegates other errors to the standard store error response.
+func (s *Server) testCaseOperationError(err error, message string) *errors.HTTPError {
+	var validationErrors validation.Errors
+	if errors.As(err, &validationErrors) {
+		return api.Error(http.StatusUnprocessableEntity, err, message)
+	}
+	return s.ReplyStoreError(err, resource.TestCase)
 }
 
 // Validate the test case form against the media in the database. This method returns
@@ -455,79 +444,16 @@ func (s *Server) validateTestCaseAttachments(tx *store.Txn, in *api.TestCaseForm
 func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		in  *api.TestCaseForm
-		tc  *models.TestCase
-		tv  *models.TestCaseVersion
+		in  api.TestCaseForm
+		tc  *api.TestCase
 	)
 
-	in = &api.TestCaseForm{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.BindJSON(&in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse test case form data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate test case form data")
-	}
-
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if tc, tv, err = s.validateTestCaseAttachments(tx, in); err != nil {
-			return err
-		}
-
-		// Create the test case and its ID
-		if _, err = tx.CreateTestCase(tc); err != nil {
-			return err
-		}
-
-		// Associate the test case version with the newly created test case.
-		tv.TestCaseID = tc.ID
-		if _, err = tx.CreateTestCaseVersion(tv); err != nil {
-			return err
-		}
-
-		// Handle any attachments on the version.
-		for _, attachment := range in.Attachments {
-			if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
-				TestCaseVersionID: tv.ID,
-				MediaID:           attachment,
-			}); err != nil {
-				return err
-			}
-		}
-
-		// Handle any associations on create only
-		if !in.TaskID.IsZero() {
-			if _, err = tx.CreateTaskTestCase(&models.TaskTestCase{
-				TaskID:     in.TaskID,
-				TestCaseID: tc.ID,
-			}); err != nil {
-				return err
-			}
-		}
-
-		// NOTE: associate the version with the experiment, not the whole test case.
-		if !in.ExperimentID.IsZero() {
-			if _, err = tx.CreateExperimentTestCase(&models.ExperimentTestCase{
-				ExperimentID:      in.ExperimentID,
-				TestCaseVersionID: tv.ID,
-			}); err != nil {
-				return err
-			}
-		}
-
-		// Retrieve the test case to return to the frontend.
-		if tc, err = tx.RetrieveTestCase(tc.ID); err != nil {
-			return err
-		}
-
-		return nil
-	}); err != nil {
-		switch e := err.(type) {
-		case *errors.HTTPError:
-			return e
-		default:
-			return s.ReplyStoreError(err, resource.TestCase)
-		}
+	if tc, err = operations.CreateTestCase(ctx, s.store, in); err != nil {
+		return s.testCaseOperationError(err, "could not validate test case form data")
 	}
 
 	if htmx.IsHTMXRequest(c) {
@@ -535,7 +461,7 @@ func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 		return nil
 	}
 
-	c.JSON(http.StatusCreated, api.NewTestCase(tc))
+	c.JSON(http.StatusCreated, tc)
 	return nil
 }
 

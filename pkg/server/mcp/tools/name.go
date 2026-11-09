@@ -24,6 +24,13 @@ const (
 	ListExperimentsToolName           Name = "list_experiments"
 	CompareExperimentsToolName        Name = "compare_experiments"
 
+	ListTasksToolName  Name = "list_tasks"
+	CreateTaskToolName Name = "create_task"
+	UpdateTaskToolName Name = "update_task"
+
+	ListTestCasesToolName  Name = "list_test_cases"
+	CreateTestCaseToolName Name = "create_test_case"
+
 	ToolCallToolName Name = "tool_call"
 	ToolHelpToolName Name = "tool_help"
 )
@@ -42,6 +49,13 @@ var registeredNames = map[Name]struct{}{
 	CloneExperimentToolName:           {},
 	ListExperimentsToolName:           {},
 	CompareExperimentsToolName:        {},
+
+	ListTasksToolName:  {},
+	CreateTaskToolName: {},
+	UpdateTaskToolName: {},
+
+	ListTestCasesToolName:  {},
+	CreateTestCaseToolName: {},
 }
 
 // Validates one canonical tool name against the registered names.
