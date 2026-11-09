@@ -1,5 +1,6 @@
 import { clearFormErrors } from "../../main.js";
 import "../../utils/output.js";
+import { resetMediaDropzone } from "../../workspace/media/index.js";
 
 export function initializeReleaseModalEvents() {
   document.body.addEventListener("release-deleted", (e) => {
@@ -36,6 +37,9 @@ function clearTestForm(form) {
   if (textarea) {
     textarea.value = "";
   }
+
+  // Drop any selected attachments and restore the dropzone prompt.
+  resetMediaDropzone(form);
 
   const panel = testOutputPanel(form);
   if (panel) {
