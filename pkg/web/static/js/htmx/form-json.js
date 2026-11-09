@@ -21,7 +21,7 @@
       xhr.overrideMimeType('text/json')
 
       for (const [key, value] of parameters.entries()) {
-        const input = elt.querySelector(`[name="${key}"]`)
+        const input = findInput(elt, key)
         
         // Skip empty values for inputs with the data-omit-empty attribute.
         if (input && input.dataset.omitEmpty !== undefined && value === '') {
@@ -52,6 +52,24 @@
       return (JSON.stringify(object))
     }
   })
+
+  // Finds the input for a parameter name. Looks inside the element first, then in any
+  // elements pulled in via hx-include (e.g. a button that includes several forms).
+  function findInput(elt, key) {
+    const selector = `[name="${CSS.escape(key)}"]`
+    const found = elt.querySelector(selector)
+    if (found) return found
+
+    const include = elt.getAttribute('hx-include')
+    if (!include) return null
+
+    for (const root of document.querySelectorAll(include)) {
+      if (root.matches(selector)) return root
+      const child = root.querySelector(selector)
+      if (child) return child
+    }
+    return null
+  }
 
   function convertValue(input, value, inputType) {
     // Check inputs for a data-json-type attribute and set the type.
