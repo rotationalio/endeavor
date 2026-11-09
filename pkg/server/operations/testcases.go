@@ -11,7 +11,6 @@ import (
 	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/ulid"
-	"go.rtnl.ai/x/mime"
 	"go.rtnl.ai/x/validation"
 )
 
@@ -186,7 +185,7 @@ func validateAttachments(tx *store.Txn, in *api.TestCaseForm) error {
 			return errors.Fmt("retrieve attachment: %w", err)
 		}
 
-		kind := DetectModality(media.ContentType)
+		kind := modality.FromMimeType(media.ContentType)
 		if allowed&kind == 0 {
 			return errors.ValidationError(nil, validation.Incorrect("attachments",
 				"attachment is not compatible with input modality: "+in.InputModality.String()))
@@ -199,20 +198,4 @@ func validateAttachments(tx *store.Txn, in *api.TestCaseForm) error {
 			"no attachments provided for modalities: "+missing.String()))
 	}
 	return nil
-}
-
-// DetectModality maps a media type to the input modality it satisfies.
-func DetectModality(mimeType mime.Type) modality.Modality {
-	switch {
-	case mimeType.IsText():
-		return modality.Text
-	case mimeType.IsImage():
-		return modality.Image
-	case mimeType.IsVideo():
-		return modality.Video
-	case mimeType.IsAudio():
-		return modality.Audio
-	default:
-		return modality.Document
-	}
 }
