@@ -380,13 +380,15 @@ func experimentStatusIsPolling(status enum.ExperimentStatus) bool {
 // slug, and description can be changed via a PATCH request.
 func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err            error
-		id             any
-		in             *api.Experiment
-		experiment     *models.Experiment
-		oldSlug        string
-		previousStatus enum.ExperimentStatus
-		shouldSchedule bool
+		err             error
+		id              any
+		in              *api.Experiment
+		patch           *api.ExperimentPatch
+		experiment      *models.Experiment
+		oldSlug         string
+		previousStatus  enum.ExperimentStatus
+		hasCapabilities bool
+		shouldSchedule  bool
 	)
 
 	if id, herr = ParseIdentifier(c, "id"); herr != nil {
@@ -395,9 +397,21 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Experiment, id))
 
-	in = &api.Experiment{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
+	// PUT requests replace the experiment, while PATCH requests only update the fields
+	// included in the request body.
+	switch c.Request.Method {
+	case http.MethodPut:
+		in = &api.Experiment{}
+		if err = c.BindJSON(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
+		}
+	case http.MethodPatch:
+		patch = &api.ExperimentPatch{}
+		if err = c.BindJSON(patch); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse experiment patch")
+		}
+	default:
+		return api.Error(http.StatusMethodNotAllowed, ErrNotAllowed, "method not allowed")
 	}
 
 	// Must start the transaction before validating the experiment data as the
@@ -418,14 +432,14 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return api.Error(http.StatusBadRequest, errors.ErrImmutableExperiment, "experiments in non-draft state can only be updated via PATCH requests")
 		}
 
-		// Provide the current experiment status to the validator.
-		if err = in.ValidateForStatus(c.Request.Method, experiment.Status); err != nil {
-			return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
-		}
-
 		// Perform PUT or PATCH semantics to the experiment.
 		switch c.Request.Method {
 		case http.MethodPut:
+			// Provide the current experiment status to the validator.
+			if err = in.Validate(c.Request.Method); err != nil {
+				return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment data")
+			}
+
 			// Overwrite the experiment with the data from the request body.
 			if experiment, err = in.Model(); err != nil {
 				return api.Error(http.StatusInternalServerError, err, "could not process experiment data")
@@ -433,12 +447,19 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 
 			// Ensure the experiment ID is set from the URL parameters before update.
 			experiment.SetIdentifier(id)
+			hasCapabilities = in.Capabilities != nil
 		case http.MethodPatch:
+			// Provide the current experiment status to the validator.
+			if err = patch.ValidateForStatus(experiment.Status); err != nil {
+				return api.Error(http.StatusUnprocessableEntity, err, "could not validate experiment patch")
+			}
+
 			// Patch the experiment with the data from the request body.
 			// TODO: create a database patch method for better SQL performance.
-			if err = in.Patch(experiment); err != nil {
+			if err = patch.Patch(experiment); err != nil {
 				return api.Error(http.StatusUnprocessableEntity, err, "could not patch experiment data")
 			}
+			hasCapabilities = patch.Capabilities != nil
 		default:
 			return api.Error(http.StatusMethodNotAllowed, ErrNotAllowed, "method not allowed")
 		}
@@ -449,7 +470,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 
 		// If there are capabilities, reconcile them with the database.
-		if in.Capabilities != nil {
+		if hasCapabilities {
 			var capabilities models.ExperimentCapabilities
 			if capabilities, err = tx.ReconcileExperimentCapabilities(experiment.ID, *experiment.Capabilities); err != nil {
 				return err
@@ -847,7 +868,7 @@ func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Contex
 		id           any
 		err          error
 		capabilities api.ExperimentCapabilities
-		patcher      api.Experiment
+		patcher      api.ExperimentPatch
 		experiment   *models.Experiment
 	)
 
@@ -858,7 +879,8 @@ func (s *Server) UpdateExperimentCapabilities(ctx context.Context, c *gin.Contex
 	if err = c.BindJSON(&capabilities); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment capabilities")
 	}
-	patcher = api.Experiment{Capabilities: &capabilities}
+	// Only the capabilities are patched; all other fields are left unchanged.
+	patcher = api.ExperimentPatch{Capabilities: &capabilities}
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
 		if experiment, err = tx.RetrieveExperiment(id); err != nil {
