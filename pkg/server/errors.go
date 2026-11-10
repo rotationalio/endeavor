@@ -2,10 +2,6 @@ package server
 
 import (
 	"net/http"
-	"regexp"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -83,12 +79,13 @@ func (s *Server) operationError(err error, message string) *errors.HTTPError {
 // experimentPreflightError maps gyro preflight failures to stable client-facing
 // messages and error_code values.
 func experimentPreflightError(err error) *errors.HTTPError {
+	var notReady errors.ExperimentNotReady
 	switch {
 	case errors.Is(err, errors.ErrPromptRender):
 		return api.ErrorWithCode(
 			http.StatusUnprocessableEntity,
 			err,
-			promptRenderUserMessage(err),
+			err.Error(),
 			api.ErrorCodePromptRender,
 		)
 	case errors.Is(err, errors.ErrInvalidModel):
@@ -98,75 +95,14 @@ func experimentPreflightError(err error) *errors.HTTPError {
 			err.Error(),
 			api.ErrorCodeInvalidModel,
 		)
-	}
-
-	var notReady errors.ExperimentNotReady
-	if errors.As(err, &notReady) {
+	case errors.As(err, &notReady):
 		return api.ErrorWithCode(
 			http.StatusUnprocessableEntity,
 			err,
 			err.Error(),
 			api.ErrorCodeExperimentNotReady,
 		)
+	default:
+		return api.Error(http.StatusInternalServerError, err, "could not run experiment")
 	}
-
-	return api.Error(http.StatusInternalServerError, err, "could not run experiment")
-}
-
-// promptRenderUserMessage builds the Run/preflight prompt error shown to users.
-func promptRenderUserMessage(err error) string {
-	const base = "Prompt error:"
-	if detail := cleanPromptRenderDetail(err); detail != "" {
-		return base + " " + detail
-	}
-	return base
-}
-
-// cleanPromptRenderDetail extracts the template-engine cause from a joined
-// preflight error and strips the "template: name:line:" prefix.
-func cleanPromptRenderDetail(err error) string {
-	if err == nil {
-		return ""
-	}
-
-	// errors.Join implements Unwrap() []error; there is no stdlib helper to list causes.
-	type joinedErrors interface{ Unwrap() []error }
-	if joined, ok := err.(joinedErrors); ok {
-		for _, cause := range joined.Unwrap() {
-			if cause == nil || cause.Error() == errors.ErrPromptRender.Error() {
-				continue
-			}
-			return cleanTemplateErrorText(cause.Error())
-		}
-	}
-
-	detail := cleanTemplateErrorText(err.Error())
-	if detail == "" || strings.EqualFold(detail, errors.ErrPromptRender.Error()) {
-		return ""
-	}
-	return detail
-}
-
-// Matches Go text/template errors like "template: :4: unexpected EOF" or
-// "template: name:12: function "foo" not defined".
-var templateErrorPrefix = regexp.MustCompile(`(?i)^template:\s*[^:]*:\d+:\s*`)
-
-// cleanTemplateErrorText turns "template: :4: unexpected EOF" into "Unexpected EOF".
-func cleanTemplateErrorText(msg string) string {
-	msg = strings.TrimSpace(msg)
-	if msg == "" {
-		return ""
-	}
-
-	msg = templateErrorPrefix.ReplaceAllString(msg, "")
-	msg = strings.TrimSpace(msg)
-	if msg == "" {
-		return ""
-	}
-
-	r, size := utf8.DecodeRuneInString(msg)
-	if unicode.IsLower(r) {
-		msg = string(unicode.ToUpper(r)) + msg[size:]
-	}
-	return msg
 }

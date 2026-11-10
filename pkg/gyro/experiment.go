@@ -96,7 +96,7 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 
 		if _, err = t.Prompts.Render(input.Context); err != nil {
 			teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.prompt_rendering_failed", attribute.String("error.message", err.Error()))
-			return errors.Join(errors.ErrPromptRender, err)
+			return errors.NewPromptRenderError(err)
 		}
 	}
 	return nil

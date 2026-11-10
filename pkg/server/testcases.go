@@ -1020,7 +1020,7 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 		// of a 4XX error to the user. Strip the "template: name:line:" prefix so the
 		// preview matches the cleaned detail shown on Run failures.
 		out = &api.RenderedPrompt{
-			Error: cleanTemplateErrorText(err.Error()),
+			Error: errors.CleanTemplateErrorText(err.Error()),
 		}
 	} else {
 		out = api.NewRenderedPrompt(msgs, in.Renderer)
