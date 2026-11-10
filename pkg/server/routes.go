@@ -351,6 +351,7 @@ func (s *Server) setupRoutes() (err error) {
 			experiments.GET("/:id/testcases", Handler("api.v2.listExperimentTestCases", s.ListExperimentTestCases))
 			experiments.POST("/:id/testcases", Handler("api.v2.updateExperimentTestCases", s.UpdateExperimentTestCases))
 			experiments.GET("/:id/parameters", Handler("api.v2.retrieveModelParameters", s.RetrieveModelParameters))
+			experiments.GET("/:id/prompts/system", htmx.Only, Handler("ui.v2.experimentSystemPrompt", s.ExperimentSystemPrompt))
 
 			comments := experiments.Group("/:id/comments")
 			{

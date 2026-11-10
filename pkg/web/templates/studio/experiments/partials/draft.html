@@ -198,26 +198,26 @@
 
                 <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s"
                   hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status" hx-params="not testcase_id">
-                  {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
                   {{ range .Prompts }}
-                  {{ if eq .Index 0 }} {{ $systemPrompt = .Template }} {{ end }}
                   {{ if eq .Index 1 }} {{ $userPrompt = .Template }} {{ end }}
                   {{ end }}
                   <div class="row">
                     <div class="col-6">
                       <div class="mb-4">
-                        <label for="prompts_system" class="form-label fw-semibold" style="margin-bottom: 18px;">System
-                          Prompt<span class="text-danger ms-1">*</span></label>
-                        <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3"
-                          required>{{ $systemPrompt }}</textarea>
+                        <!-- Swapped when the output modality changes, like the model options. Set the target and swap explicitly so the form's are not inherited. -->
+                        <div id="systemPrompt" hx-get="/v2/experiments/{{ .ID }}/prompts/system"
+                          hx-vals='js:{output_modality: ($("#output_modality").val() || []).join("|")}'
+                          hx-trigger="change from:#output_modality" hx-target="this" hx-swap="innerHTML">
+                          {{ template "systemPrompt" . }}
+                        </div>
                         <input type="hidden" name="prompts.0.index" value="0" data-json-type="number">
                         <input type="hidden" name="prompts.0.role" value="system">
                         <input type="hidden" name="prompts.0.renderer" value="go">
                       </div>
                       <div class="mb-4">
                         <label for="prompts_task" class="form-label fw-semibold" style="margin-bottom: 18px;">
-                          User Prompt<span class="text-danger ms-1">*</span>
+                          <span id="prompts_task_label">{{ template "userPromptLabel" . }}</span><span class="text-danger ms-1">*</span>
                         </label>
                         <i class="fas fa-circle-info ms-1" data-bs-toggle="tooltip" data-bs-placement="top"
                           title="Use `&#123;&#123; .context &#125;&#125;` to insert the test case if the selected input context type is text/plain or text/markdown. When the selected input context type is application/json data, use `&#123;&#123; .key &#125;&#125;` to insert a specific value, such as `&#123;&#123; .question &#125;&#125;` to insert the value of the question key."></i>

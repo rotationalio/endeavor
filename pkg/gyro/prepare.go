@@ -80,6 +80,14 @@ func (r *Runner) prepareAttribution(tsk *task.Task) error {
 	return nil
 }
 
+// useDecisionsAPIType gives decisions tasks the decisions API type. Neither a provider nor a
+// release carries it, since chat and responses providers cannot serve decision models.
+func useDecisionsAPIType(tsk *task.Task) {
+	if tsk.Output != nil && tsk.Output.Modality.IsDecisions() {
+		tsk.Provider.APIType = provider.APITypeDecisions
+	}
+}
+
 // prepareProvider resolves and validates the provider on a task.
 func (r *Runner) prepareProvider(ctx context.Context, tsk *task.Task, modelID ulid.ULID) (err error) {
 	if err = r.gyro.db.WithReadOnly(ctx, func(tx *store.Txn) error {
@@ -98,6 +106,8 @@ func (r *Runner) prepareProvider(ctx context.Context, tsk *task.Task, modelID ul
 	}); err != nil {
 		return fmt.Errorf("prepare task provider: %w", err)
 	}
+
+	useDecisionsAPIType(tsk)
 
 	if err = tsk.Provider.Validate(); err != nil {
 		return fmt.Errorf("invalid provider %s: %w", tsk.Provider.ID, err)

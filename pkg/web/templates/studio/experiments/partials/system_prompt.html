@@ -1,0 +1,4 @@
+{{ with .ExperimentDetail }}
+{{ template "systemPrompt" . }}
+<span id="prompts_task_label" hx-swap-oob="true">{{ template "userPromptLabel" . }}</span>
+{{ end }}

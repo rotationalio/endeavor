@@ -30,6 +30,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/web/scene"
 	"go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/horizon/archive"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/render"
@@ -161,12 +162,13 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 }
 
 const (
-	experimentDetailTemplate     = "studio/experiments/partials/single.html"
-	experimentEditTemplate       = "studio/experiments/partials/draft.html"
-	experimentEditFormTemplate   = "studio/experiments/forms/edit.html"
-	experimentDeleteTemplate     = "components/modals/delete.html"
-	experimentStatusTemplate     = "studio/experiments/components/status_indicators.html"
-	experimentStatusPollTemplate = "studio/experiments/components/status.html"
+	experimentDetailTemplate       = "studio/experiments/partials/single.html"
+	experimentEditTemplate         = "studio/experiments/partials/draft.html"
+	experimentEditFormTemplate     = "studio/experiments/forms/edit.html"
+	experimentSystemPromptTemplate = "studio/experiments/partials/system_prompt.html"
+	experimentDeleteTemplate       = "components/modals/delete.html"
+	experimentStatusTemplate       = "studio/experiments/components/status_indicators.html"
+	experimentStatusPollTemplate   = "studio/experiments/components/status.html"
 )
 
 func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
@@ -224,6 +226,37 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 		})
 		return nil
 	}
+}
+
+// ExperimentSystemPrompt is an HTMX-only endpoint that renders the system prompt inputs for
+// the output modality in the query. The modality may not be saved yet, so it overrides the
+// experiment's, the same way the model options use the modalities in their query.
+func (s *Server) ExperimentSystemPrompt(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err        error
+		id         any
+		experiment *models.Experiment
+		in         struct {
+			OutputModality modality.Modality `form:"output_modality"`
+		}
+	)
+
+	if id, herr = ParseIdentifier(c, "id"); herr != nil {
+		return herr
+	}
+
+	if err = c.BindQuery(&in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse system prompt query")
+	}
+
+	if experiment, err = s.store.RetrieveExperiment(ctx, id); err != nil {
+		return s.ReplyStoreError(err, resource.Experiment)
+	}
+
+	out := api.NewExperiment(experiment)
+	out.OutputModality = in.OutputModality
+	c.HTML(http.StatusOK, experimentSystemPromptTemplate, scene.New(c).WithAPIData(out))
+	return nil
 }
 
 // ExperimentStatus is an HTMX-only endpoint that renders a status fragment for an

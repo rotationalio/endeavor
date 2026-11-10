@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -664,12 +665,22 @@ func (e *Experiment) sectionComplete(id string) bool {
 	case FormSectionModel:
 		return !e.ModelID.IsZero()
 	case FormSectionPrompts:
-		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != ""
+		return len(e.Prompts) == 2 && e.Prompts[0] != nil && strings.TrimSpace(e.Prompts[0].Template) != "" && e.Prompts[1] != nil && strings.TrimSpace(e.Prompts[1].Template) != "" &&
+			(!e.OutputModality.IsDecisions() || validDecisionsSpec(e.Prompts[0].Template))
 	case FormSectionTestCases:
 		return e.Info != nil && e.Info.TestCaseCount > 0
 	default:
 		return false
 	}
+}
+
+// validDecisionsSpec reports whether a decisions experiment's system prompt holds valid
+// questions or fields JSON. The draft form's decisions builder writes this JSON.
+func validDecisionsSpec(template string) bool {
+	var spec provider.Decisions
+	decoder := json.NewDecoder(strings.NewReader(template))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(&spec) == nil && spec.Validate() == nil
 }
 
 // ExperimentFormStatus builds the template data for a form section status icon.

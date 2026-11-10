@@ -61,6 +61,8 @@ func ExperimentPreflight(ctx context.Context, tx *store.Txn, experiment *models.
 		return err
 	}
 
+	useDecisionsAPIType(t)
+
 	// Validate that the provider can perform the task.
 	if err = t.Validate(); err != nil {
 		teltrace.AddSpanEvent(ctx, "gyro.experiment_preflight.task_validation_failed", attribute.String("error.message", err.Error()))
