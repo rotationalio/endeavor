@@ -4,16 +4,11 @@
 // prompt. This replaces the system prompt textarea with inputs and writes the JSON they
 // describe back into #prompts_system, which is what is saved and sent to Horizon.
 
-const QUESTION_TYPES = [
-  ["noul", "Yes / No"],
-  ["choice", "Choice"],
-  ["score", "Score"],
-];
-
-const TYPE_HELP = {
-  noul: "A yes/no question. The model answers with how likely the answer is yes. Optionally describe what yes and no mean here.",
-  choice: "Pick one of several options. Add each option with a short description of when it applies.",
-  score: "Rate on an ordered scale. Add the levels from lowest to highest (for example: poor, fair, good, excellent). The model answers with where on the scale the input falls.",
+// Each question type maps to [label, help text].
+const QUESTION_TYPES = {
+  noul: ["Yes / No", "A yes/no question. The model answers with how likely the answer is yes. Optionally describe what yes and no mean here."],
+  choice: ["Choice", "Pick one of several options. Add each option with a short description of when it applies."],
+  score: ["Score", "Rate on an ordered scale. Add the levels from lowest to highest (for example: poor, fair, good, excellent). The model answers with where on the scale the input falls."],
 };
 
 // Creates an element. Special props: class, text. Other props are set as attributes.
@@ -40,7 +35,7 @@ function button(action, label) {
 // An info icon explaining a question type. Rows are added after the page's tooltips are
 // initialized, so each icon sets up its own.
 function typeHelp(type) {
-  const icon = el("i", { class: "db-q-help fas fa-fw fa-circle-info text-muted", "data-bs-toggle": "tooltip", "data-bs-placement": "top", title: TYPE_HELP[type] });
+  const icon = el("i", { class: "db-q-help fas fa-fw fa-circle-info text-muted", "data-bs-toggle": "tooltip", "data-bs-placement": "top", title: QUESTION_TYPES[type][1] });
   if (typeof bootstrap !== "undefined") bootstrap.Tooltip.getOrCreateInstance(icon);
   return icon;
 }
@@ -88,7 +83,7 @@ function nextQuestionId(root) {
 
 function questionRow(id, question = {}) {
   const type = question.type || "noul";
-  const typeSelect = el("select", { class: "form-select form-select-sm db-q-type" }, ...QUESTION_TYPES.map(([value, label]) => el("option", { value, text: label })));
+  const typeSelect = el("select", { class: "form-select form-select-sm db-q-type" }, ...Object.entries(QUESTION_TYPES).map(([value, [label]]) => el("option", { value, text: label })));
   typeSelect.value = type;
 
   const criteria = el("div", { class: "db-q-criteria" });
@@ -120,29 +115,25 @@ function renderBuilder(root, spec = {}) {
 
 // ---- Reading ---------------------------------------------------------------
 
+// Returns the criteria, or undefined when empty so it is left out of the JSON.
+function orUndefined(criteria) {
+  return (Array.isArray(criteria) ? criteria.length : Object.keys(criteria).length) ? criteria : undefined;
+}
+
 function readCriteria(row, type) {
+  const value = (selector) => row.querySelector(selector)?.value.trim();
+
   if (type === "noul") {
-    const criteria = {};
-    const yes = row.querySelector(".db-noul-true")?.value.trim();
-    const no = row.querySelector(".db-noul-false")?.value.trim();
-    if (yes) criteria.true = yes;
-    if (no) criteria.false = no;
-    return Object.keys(criteria).length ? criteria : undefined;
+    const answers = [["true", value(".db-noul-true")], ["false", value(".db-noul-false")]];
+    return orUndefined(Object.fromEntries(answers.filter(([, text]) => text)));
   }
 
   if (type === "choice") {
-    const criteria = {};
-    row.querySelectorAll(".db-option").forEach((option) => {
-      const name = option.querySelector(".db-option-name").value.trim();
-      if (name) criteria[name] = option.querySelector(".db-option-desc").value.trim();
-    });
-    return Object.keys(criteria).length ? criteria : undefined;
+    const options = Array.from(row.querySelectorAll(".db-option"), (option) => [option.querySelector(".db-option-name").value.trim(), option.querySelector(".db-option-desc").value.trim()]);
+    return orUndefined(Object.fromEntries(options.filter(([name]) => name)));
   }
 
-  const levels = Array.from(row.querySelectorAll(".db-level-label"))
-    .map((input) => input.value.trim())
-    .filter(Boolean);
-  return levels.length ? levels : undefined;
+  return orUndefined(Array.from(row.querySelectorAll(".db-level-label"), (input) => input.value.trim()).filter(Boolean));
 }
 
 // Reads the questions, skipping any without instructions since there is nothing to decide.
@@ -215,8 +206,8 @@ function onChange(root, event) {
     renderCriteria(row.querySelector(".db-q-criteria"), event.target.value);
 
     const icon = row.querySelector(".db-q-help");
-    icon.setAttribute("data-bs-original-title", TYPE_HELP[event.target.value]);
-    bootstrap.Tooltip.getInstance(icon)?.setContent({ ".tooltip-inner": TYPE_HELP[event.target.value] });
+    bootstrap.Tooltip.getInstance(icon)?.dispose();
+    icon.replaceWith(typeHelp(event.target.value));
   }
   writeSystemPrompt(root);
 }

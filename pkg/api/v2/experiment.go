@@ -677,10 +677,8 @@ func (e *Experiment) sectionComplete(id string) bool {
 // validDecisionsSpec reports whether a decisions experiment's system prompt holds valid
 // questions or fields JSON. The draft form's decisions builder writes this JSON.
 func validDecisionsSpec(template string) bool {
-	var spec provider.Decisions
-	decoder := json.NewDecoder(strings.NewReader(template))
-	decoder.DisallowUnknownFields()
-	return decoder.Decode(&spec) == nil && spec.Validate() == nil
+	spec, err := provider.ParseDecisions(template)
+	return err == nil && spec.Validate() == nil
 }
 
 // ExperimentFormStatus builds the template data for a form section status icon.

@@ -3,20 +3,19 @@
 {{ $systemPrompt := "" }}
 {{ range .Prompts }}
   {{ if eq .Index 0 }}
-    {{ $systemPrompt = .Template }}{{ end }}
+    {{ $systemPrompt = .Template }}
   {{ end }}
-  {{ if .OutputModality.IsDecisions }}
-    <!-- The builder JS (decisionsBuilder.js) writes its questions JSON into this hidden textarea. -->
-    <textarea class="d-none" id="prompts_system" name="prompts.0.template">{{ $systemPrompt }}</textarea>
-    <div id="decisionsBuilder"></div>
-  {{ else }}
-    <label for="prompts_system" class="form-label fw-semibold" style="margin-bottom: 18px;">
-      System Prompt<span class="text-danger ms-1">*</span>
-    </label>
-    <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3"required>
-      {{ $systemPrompt }}
-    </textarea>
-  {{ end }}
+{{ end }}
+{{ if .OutputModality.IsDecisions }}
+  <!-- The builder JS (decisionsBuilder.js) writes its questions JSON into this hidden textarea. -->
+  <textarea class="d-none" id="prompts_system" name="prompts.0.template">{{ $systemPrompt }}</textarea>
+  <div id="decisionsBuilder"></div>
+{{ else }}
+  <label for="prompts_system" class="form-label fw-semibold" style="margin-bottom: 18px;">
+    System Prompt<span class="text-danger ms-1">*</span>
+  </label>
+  <textarea class="form-control" id="prompts_system" name="prompts.0.template" rows="3" required>{{ $systemPrompt }}</textarea>
+{{ end }}
 {{ end }}
 
 {{/* The label for the user prompt, which is the state to decide on for decisions models. */}}
