@@ -67,9 +67,42 @@ func (s *Server) operationError(err error, message string) *errors.HTTPError {
 		return api.Error(http.StatusUnprocessableEntity, err, message)
 	case errors.As(err, &modalityMismatch):
 		return api.Error(http.StatusUnprocessableEntity, modalityMismatch, "")
+	case errors.Is(err, errors.ErrPromptRender), errors.Is(err, errors.ErrInvalidModel):
+		return experimentPreflightError(err)
 	case errors.As(err, &notReady):
-		return api.Error(http.StatusUnprocessableEntity, notReady, notReady.Error())
+		return experimentPreflightError(err)
 	default:
 		return s.ReplyStoreError(err, resource.Agent)
+	}
+}
+
+// experimentPreflightError maps gyro preflight failures to stable client-facing
+// messages and error_code values.
+func experimentPreflightError(err error) *errors.HTTPError {
+	var notReady errors.ExperimentNotReady
+	switch {
+	case errors.Is(err, errors.ErrPromptRender):
+		return api.ErrorWithCode(
+			http.StatusUnprocessableEntity,
+			err,
+			err.Error(),
+			api.ErrorCodePromptRender,
+		)
+	case errors.Is(err, errors.ErrInvalidModel):
+		return api.ErrorWithCode(
+			http.StatusUnprocessableEntity,
+			err,
+			err.Error(),
+			api.ErrorCodeInvalidModel,
+		)
+	case errors.As(err, &notReady):
+		return api.ErrorWithCode(
+			http.StatusUnprocessableEntity,
+			err,
+			err.Error(),
+			api.ErrorCodeExperimentNotReady,
+		)
+	default:
+		return api.Error(http.StatusInternalServerError, err, "could not run experiment")
 	}
 }

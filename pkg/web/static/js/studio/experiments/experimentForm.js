@@ -283,19 +283,91 @@ $(document).on("change", ".param-enable", function () {
   input.disabled = !this.checked;
 });
 
-// Send "parameters": {} when every parameter is disabled so the server clears stored values.
-// Otherwise drop the hidden `parameters` input (draft.html) to avoid conflicting with parameters.*.
-$(document).on("htmx:configRequest", function (evt) {
-  const form = evt.detail.elt?.closest?.("#modelForm");
+/* 
+If any parameter toggle is on, drop the bare "parameters" key so nested parameters.*
+can build the object. If none are on, leave the hidden input alone so form-json
+sends {}. 
+FormData.set("parameters", "{}") should not be used because it encodes a JSON string and
+breaks Experiment.ParameterValues() on the server.
+*/
+document.body.addEventListener("htmx:configRequest", (evt) => {
+  const elt = evt.detail.elt;
+  if (!elt) return;
+
+  const includeAttrValue = elt.getAttribute?.("hx-include") || "";
+
+  // Run Experiment is outside #modelForm but hx-includes it; check include as well
+  // as closest(), or cleanup is skipped and the Run payload keeps a bad parameters key.
+  const form =
+    elt.closest?.("#modelForm") ||
+    (includeAttrValue.includes("#modelForm") ? document.getElementById("modelForm") : null);
   if (!form) return;
 
-  // Only send {} once the parameter list has loaded and every toggle is off. Before it loads,
-  // or when the model has no parameters, leave the stored parameters untouched.
   const toggles = form.querySelectorAll(".param-enable");
-  const anyEnabled = Array.from(toggles).some((cb) => cb.checked);
-  if (toggles.length > 0 && !anyEnabled) {
-    evt.detail.parameters.set("parameters", "{}");
-  } else {
+  const paramsEnabled = Array.from(toggles).some((cb) => cb.checked);
+  if (paramsEnabled) {
     evt.detail.parameters.delete("parameters");
+  }
+});
+
+function runExperimentErrorElements() {
+  const wrapper = document.getElementById("runExperimentError");
+  const target = wrapper?.querySelector("[data-error]");
+  if (!wrapper || !target) return null;
+  return { wrapper, target };
+}
+
+function showRunExperimentError(message) {
+  const els = runExperimentErrorElements();
+  if (!els) return;
+
+  els.wrapper.classList.remove("d-none");
+  els.target.textContent = message;
+}
+
+function clearRunExperimentError() {
+  const els = runExperimentErrorElements();
+  if (!els) return;
+
+  els.wrapper.classList.add("d-none");
+  els.target.replaceChildren();
+}
+
+// Hide the error alert message wrapper instead of using Bootstrap's data-bs-dismiss which removes the
+// alert node and prevents it from appearing again on a later run failure.
+document.body.addEventListener("click", (e) => {
+  if (e.target?.closest?.("#runExperimentErrorClose")) {
+    clearRunExperimentError();
+  }
+});
+
+// Ensure toast errors are not also displayed if an error alert message is displayed inside the form.
+document.body.addEventListener("htmx:responseError", (e) => {
+    if (e.detail.elt?.id !== "runExperimentBtn") return;
+
+    const status = e.detail.xhr?.status;
+    if (status !== 422) return;
+
+    e.preventDefault();
+
+    let error;
+    try {
+      error = JSON.parse(e.detail.xhr.responseText);
+    } catch (err) {
+      console.error("Failed to parse experiment run error response:", err);
+      showRunExperimentError("An unknown error occurred");
+      return;
+    }
+
+    showRunExperimentError(error?.error || "An unknown error occurred");
+  },
+  // Capture phase so preventDefault runs before main.js's bubble htmx:responseError
+ // listener, which would otherwise display a toast when e.defaultPrevented is still false.
+  true,
+);
+
+document.body.addEventListener("htmx:beforeRequest", (e) => {
+  if (e.detail.elt?.id === "runExperimentBtn") {
+    clearRunExperimentError();
   }
 });

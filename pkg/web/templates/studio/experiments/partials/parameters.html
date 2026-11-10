@@ -8,20 +8,20 @@
   <div class="flex-grow-1">
     <label for="parameters.{{ .Tag }}">{{ .Display }}</label>
     {{ if eq .Widget.String "select" }}
-    <select id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}">
+    <select id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}" {{ if not .Enabled }}disabled{{ end }}>
       <option value="">Select an option</option>
       {{ range .Options }}
       <option value="{{ . }}">{{ . }}</option>
       {{ end }}
     </select>
     {{ else if eq .Widget.String "checkbox" }}
-    <input type="checkbox" id="parameter.{{ .Tag }}" name="parameter.{{ .Tag }}">
+    <input type="checkbox" id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}" {{ if not .Enabled }}disabled{{ end }}>
     {{ else if eq .Widget.String "number" }}
     <input type="number" id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}" value="{{ .Value }}" min="{{ .Min }}" max="{{ .Max }}" step="{{ .Step }}" {{ if not .Enabled }}disabled{{ end }}>
     {{ else if eq .Widget.String "text-area" }}
-    <textarea id="parameter.{{ .Tag }}" name="parameter.{{ .Tag }}"></textarea>
+    <textarea id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}" {{ if not .Enabled }}disabled{{ end }}></textarea>
     {{ else }}
-    <input type="text" id="parameter.{{ .Tag }}" name="parameter.{{ .Tag }}">
+    <input type="text" id="parameters.{{ .Tag }}" name="parameters.{{ .Tag }}" {{ if not .Enabled }}disabled{{ end }}>
     {{ end }}
   </div>
 </div>

@@ -157,7 +157,8 @@ func TestExperimentPreflight(t *testing.T) {
 		experiment.Prompts = fields.NullJSONB{Valid: true, JSONB: fields.JSONB(data)}
 		err = preflight(context.Background(), experiment)
 		require.Error(t, err)
-		require.ErrorContains(t, err, "unclosed action")
+		require.ErrorIs(t, err, errors.ErrPromptRender)
+		require.ErrorContains(t, err, "Unclosed action")
 	})
 
 	t.Run("preflight good", func(t *testing.T) {

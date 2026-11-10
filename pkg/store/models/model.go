@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -482,18 +483,51 @@ func (m *Model) MetadataEqual(other *Model) bool {
 		m.Restricted == other.Restricted
 }
 
-// Return the unique parameters for the model.
-func (m *Model) ParameterValues() (params map[string]catalog.Parameter, err error) {
-	if !m.Parameters.Valid {
+// DecodeParameters unmarshals model parameter JSON, accepting both the current
+// catalog.Parameters array shape and the legacy object wrapper used before the
+// external horizon package switch:
+//
+//	{"parameters":[...], "capabilities":[...]}
+func DecodeParameters(raw []byte) (values catalog.Parameters, err error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil, nil
 	}
 
+	// Current shape is a JSON array of Parameter objects.
+	if trimmed[0] == '[' {
+		if err = json.Unmarshal(trimmed, &values); err != nil {
+			return nil, err
+		}
+		return values, nil
+	}
+
+	// Legacy shape wrapped the parameter list in an object.
+	var legacy struct {
+		Parameters []catalog.Parameter `json:"parameters"`
+	}
+	if err = json.Unmarshal(trimmed, &legacy); err != nil {
+		return nil, err
+	}
+	return catalog.Parameters(legacy.Parameters), nil
+}
+
+// DecodeParameters returns the model's documented parameter controls.
+func (m *Model) DecodeParameters() (catalog.Parameters, error) {
+	if !m.Parameters.Valid {
+		return nil, nil
+	}
+	return DecodeParameters(m.Parameters.JSONB)
+}
+
+// Return the unique parameters for the model.
+func (m *Model) ParameterValues() (params map[string]catalog.Parameter, err error) {
 	var values catalog.Parameters
-	if err = json.Unmarshal(m.Parameters.JSONB, &values); err != nil {
+	if values, err = m.DecodeParameters(); err != nil {
 		return nil, err
 	}
 
-	params = make(map[string]catalog.Parameter)
+	params = make(map[string]catalog.Parameter, len(values))
 	for _, value := range values {
 		params[value.Tag] = value
 	}
