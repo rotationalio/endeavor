@@ -197,6 +197,55 @@ func TestExperimentStatus(t *testing.T) {
 	}
 }
 
+// Verifies PUT preserves the loaded 'draft' status when status is omitted or
+// unknown.
+func (s *ServerTestSuite) TestUpdateExperimentPreservesDraftStatus() {
+	ctx := s.Context()
+
+	// Create the experiment to try to PUT with an unknown status.
+	experiment := suite.NewExperiment()
+	require.NoError(s.T(), s.DBStore.CreateExperiment(ctx, experiment))
+	before, err := s.DBStore.RetrieveExperiment(ctx, experiment.ID)
+	require.NoError(s.T(), err)
+
+	for _, tc := range []struct {
+		name          string
+		includeStatus bool
+	}{
+		{name: "omitted"},
+		{name: "unknown", includeStatus: true},
+	} {
+		s.Run(tc.name, func() {
+			// Prepare the unknown status for the PUT with name update to ensure
+			// it was updated.
+			body, err := json.Marshal(api.NewExperiment(before))
+			require.NoError(s.T(), err)
+			var payload map[string]json.RawMessage
+			require.NoError(s.T(), json.Unmarshal(body, &payload))
+			delete(payload, "id")
+			delete(payload, "created")
+			delete(payload, "modified")
+			payload["name"] = json.RawMessage(`"Updated draft"`)
+			payload["status"] = json.RawMessage(`"unknown"`)
+			if !tc.includeStatus {
+				delete(payload, "status")
+			}
+			body, err = json.Marshal(payload)
+			require.NoError(s.T(), err)
+
+			// PUT it
+			response := s.RequestRaw(http.MethodPut, "/v2/experiments/"+experiment.ID.String(), "application/json", body, true)
+			require.Equal(s.T(), http.StatusOK, response.Code, response.Body.String())
+			after, err := s.DBStore.RetrieveExperiment(ctx, experiment.ID)
+			require.NoError(s.T(), err)
+
+			// The status should remain as 'draft'.
+			require.Equal(s.T(), enum.ExperimentStatusDraft, after.Status)
+			require.Equal(s.T(), "Updated draft", after.Name)
+		})
+	}
+}
+
 // Ensures that UpdateExperimentCapabilities updates the experiment's
 // capabilities alone.
 func (s *ServerTestSuite) TestUpdateExperimentCapabilities() {
