@@ -47,6 +47,7 @@ func GetOrigin() *url.URL {
 type Reply struct {
 	Success     bool        `json:"success"`
 	Error       string      `json:"error,omitempty"`
+	ErrorCode   string      `json:"error_code,omitempty"`
 	ErrorDetail ErrorDetail `json:"error_detail,omitempty"`
 }
 

@@ -12,6 +12,13 @@ import (
 // Error Replies
 //=============================================================================
 
+// Stable experiment error code values for client-side handling.
+const (
+	ErrorCodePromptRender       = "prompt_render"
+	ErrorCodeInvalidModel       = "invalid_model"
+	ErrorCodeExperimentNotReady = "experiment_not_ready"
+)
+
 var (
 	NotFound      = Reply{Success: false, Error: "resource not found"}
 	NotAllowed    = Reply{Success: false, Error: "method not allowed"}
@@ -20,11 +27,16 @@ var (
 
 // Error constructs a new reply for an error value.
 func Error(status int, err error, msg string) *errors.HTTPError {
+	return ErrorWithCode(status, err, msg, "")
+}
+
+// ErrorWithCode constructs a reply that includes a stable error_code for clients.
+func ErrorWithCode(status int, err error, msg, code string) *errors.HTTPError {
 	if err == nil {
 		return &errors.HTTPError{
 			Status: status,
 			Err:    errors.ErrUnknown,
-			Reply:  Reply{Success: false, Error: errors.ErrUnknown.Error()},
+			Reply:  Reply{Success: false, Error: errors.ErrUnknown.Error(), ErrorCode: code},
 		}
 	}
 
@@ -35,11 +47,13 @@ func Error(status int, err error, msg string) *errors.HTTPError {
 	herr := &errors.HTTPError{
 		Status: status,
 		Err:    err,
-		Reply:  Reply{Success: false, Error: msg},
+		Reply:  Reply{Success: false, Error: msg, ErrorCode: code},
 	}
 
 	if verr, ok := err.(validation.Errors); ok {
-		herr.Reply = validationReply(verr)
+		reply := validationReply(verr)
+		reply.ErrorCode = code
+		herr.Reply = reply
 	}
 
 	return herr
