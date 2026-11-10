@@ -17,8 +17,10 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	ssuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/params"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/auth"
+	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
 	"go.rtnl.ai/tidal/suite/fixtures"
 	"go.rtnl.ai/ulid"
@@ -304,4 +306,32 @@ func TestModelListQueryFilterClause(t *testing.T) {
 	clause = query.Filter().Clause()
 	require.Contains(t, clause, "AND published >= ")
 	require.NotContains(t, clause, " published <= ")
+}
+
+func TestNewModelParametersLegacyObject(t *testing.T) {
+	model := &models.Model{
+		Parameters: fields.NullJSONB{
+			Valid: true,
+			JSONB: fields.JSONB(`{
+				"parameters":[
+					{"tag":"temperature","display":"Temperature","category":"parameter"},
+					{"tag":"tools","display":"Tools","category":"capability"}
+				],
+				"capabilities":[{"tag":"tools","display":"Tools"}]
+			}`),
+		},
+	}
+	experiment := &models.Experiment{
+		Parameters: fields.NullJSONB{
+			Valid: true,
+			JSONB: fields.JSONB(`{"temperature":0.4}`),
+		},
+	}
+
+	out, err := api.NewModelParameters(model, experiment)
+	require.NoError(t, err)
+	require.Len(t, out, 1)
+	require.Equal(t, params.Temperature, out[0].Tag)
+	require.Equal(t, 0.4, out[0].Value)
+	require.True(t, out[0].Enabled)
 }
