@@ -1017,9 +1017,10 @@ func promptRenderTestCase(_ context.Context, c *gin.Context, tc *models.TestCase
 	if msgs, err = templates.Render(in.Horizon(), input.Context); err != nil {
 		// We expect failed renders to be a part of the normal application flow when
 		// the user is editing prompts, therefore we return a 200 OK response instead
-		// of a 4XX error to the user.
+		// of a 4XX error to the user. Strip the "template: name:line:" prefix so the
+		// preview matches the cleaned detail shown on Run failures.
 		out = &api.RenderedPrompt{
-			Error: err.Error(),
+			Error: errors.CleanTemplateErrorText(err.Error()),
 		}
 	} else {
 		out = api.NewRenderedPrompt(msgs, in.Renderer)

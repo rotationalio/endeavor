@@ -16,7 +16,7 @@ import {
 import { bindTruncateToggles } from "./utils/text.js";
 
 // Initialize and set Notyf config to display toast notifications.
-const notyf = new Notyf({
+export const notyf = new Notyf({
   duration: 5000,
   ripple: false,
 });

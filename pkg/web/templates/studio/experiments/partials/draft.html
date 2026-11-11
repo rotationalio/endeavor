@@ -92,6 +92,17 @@
               </li>
             </ul>
 
+            {{/* Hide via JS (do not use data-bs-dismiss="alert") so the markup stays and can be shown again on the next Run failure. */}}
+            <div id="runExperimentError" class="d-none data-error-wrapper mt-3 mb-0">
+              <div class="alert bg-danger text-white rounded-3 d-flex align-items-center gap-2 py-2 px-3 mb-0" role="alert">
+                <i class="fa-solid fa-circle-exclamation flex-shrink-0" aria-hidden="true"></i>
+                <p class="fw-semibold mb-0 flex-grow-1" data-error data-error-show-closest=".data-error-wrapper"></p>
+                <button type="button" id="runExperimentErrorClose" class="btn btn-link text-white text-decoration-none p-0 border-0 flex-shrink-0 lh-1" aria-label="Close">
+                  <i class="fa-solid fa-xmark fa-lg" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
             <div class="tab-content shadow-none px-0">
               <div class="tab-pane active" id="model" role="tabpanel">
                 <div class="mb-4">
@@ -318,7 +329,7 @@
                     hx-trigger="load, change from:#input_modality, change from:#output_modality, experiment-updated from:body" hx-swap="innerHTML" hx-target="this">
                   </div>
                   <div id="model-parameters" hx-get="/v2/experiments/{{ .ID }}/parameters" hx-trigger="load, change from:#model-options" hx-swap="innerHTML" hx-target="this"></div>
-                  <!-- Sends "parameters": {} when every parameter is disabled so the server clears stored values. See experimentForm.js. -->
+                  <!-- Sends parameters: {} (object) when no parameters.* fields are included. See experimentForm.js. -->
                   <input type="hidden" name="parameters" value="{}" data-json-type="object">
                 </form>
               </div>
