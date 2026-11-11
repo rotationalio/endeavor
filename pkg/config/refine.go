@@ -31,6 +31,11 @@ type RefineConfig struct {
 	HistoryAgent string `split_words:"true" desc:"the agent slug of the experiment history refinement release"`
 	HistoryTask  string `split_words:"true" desc:"the task slug of the experiment history refinement release"`
 	HistoryURL   string `split_words:"true" desc:"optional direct endpoint of the history release; overrides URL, agent, and task"`
+
+	// The LLM judge release (scores and comments on every generation of an experiment as the Compass user).
+	JudgeAgent string `split_words:"true" desc:"the agent slug of the LLM judge release"`
+	JudgeTask  string `split_words:"true" desc:"the task slug of the LLM judge release"`
+	JudgeURL   string `split_words:"true" desc:"optional direct endpoint of the judge release; overrides URL, agent, and task"`
 }
 
 // Enabled returns true if the refinement releases have been configured.

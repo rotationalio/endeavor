@@ -706,7 +706,7 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 	}
 
 	if htmx.IsHTMXRequest(c) {
-		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+clone.ID.String()+"/edit")
+		htmx.Redirect(c, http.StatusSeeOther, "/experiments/"+clone.ID.String()+"/edit?cloned_from="+original.ID.String())
 		return nil
 	}
 

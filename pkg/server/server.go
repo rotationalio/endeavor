@@ -139,6 +139,13 @@ func New() (s *Server, err error) {
 		if r.AccessToken != "" {
 			s.refine.WithUserTokens(r.AccessToken, r.RefreshToken)
 		}
+
+		// The Compass user reviews experiments when it is invited, so it must exist.
+		if s.judgeEnabled() {
+			if err = s.ensureCompassUser(context.Background()); err != nil {
+				return nil, fmt.Errorf("compass user init: %w", err)
+			}
+		}
 	}
 
 	// Initialize the claims issuer for JWT tokens.

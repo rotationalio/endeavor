@@ -18,6 +18,7 @@ import (
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/rlog"
 )
 
@@ -72,6 +73,31 @@ func (s *Server) loadRefineInput(ctx context.Context, c *gin.Context) (*refineIn
 	}
 
 	apiExperiment := api.NewExperiment(experiment)
+	experimentInput := refineExperimentInput(apiExperiment)
+
+	// A cloned draft is refined with the generations and comments of the experiment
+	// it was cloned from. An experiment from scratch has none (left blank).
+	if cloneID := c.PostForm("cloned_from"); cloneID != "" {
+		sourceID, perr := ulid.Parse(cloneID)
+		if perr != nil {
+			return nil, api.Error(http.StatusBadRequest, perr, "invalid cloned_from experiment id")
+		}
+		if sourceID != experiment.ID {
+			source, serr := s.store.RetrieveExperiment(ctx, sourceID)
+			if serr != nil {
+				return nil, s.ReplyStoreError(serr, resource.Experiment)
+			}
+			if source.TaskID == experiment.TaskID {
+				var sourceInput map[string]any
+				if sourceInput, herr = s.historyExperimentInput(ctx, source, metrics); herr != nil {
+					return nil, herr
+				}
+				experimentInput["generation_feedback"] = sourceInput["generation_feedback"]
+				experimentInput["comments"] = sourceInput["comments"]
+			}
+		}
+	}
+
 	return &refineInput{
 		experiment: apiExperiment,
 		model:      experiment,
@@ -79,7 +105,7 @@ func (s *Server) loadRefineInput(ctx context.Context, c *gin.Context) (*refineIn
 		base: map[string]any{
 			"agent":      refineAgentInput(agent),
 			"task":       map[string]any{"name": task.Name, "description": task.Description.String},
-			"experiment": refineExperimentInput(apiExperiment),
+			"experiment": experimentInput,
 			"metrics":    refineMetricsInput(metrics),
 		},
 	}, nil

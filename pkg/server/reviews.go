@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/compass"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -130,9 +131,10 @@ func (s *Server) ListReviewers(ctx context.Context, c *gin.Context) (herr *error
 // InviteReviewers creates review assignments for the requested users.
 func (s *Server) InviteReviewers(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
-		err    error
-		in     *api.InviteReviewers
-		userID ulid.ULID
+		err           error
+		in            *api.InviteReviewers
+		userID        ulid.ULID
+		inviteCompass bool
 	)
 
 	if userID, herr = userFromClaims(c); herr != nil {
@@ -160,8 +162,12 @@ func (s *Server) InviteReviewers(ctx context.Context, c *gin.Context) (herr *err
 			}
 			seen[reviewerID] = struct{}{}
 
-			if _, err = tx.RetrieveUser(sql.Named("id", reviewerID)); err != nil {
+			var reviewer *models.User
+			if reviewer, err = tx.RetrieveUser(sql.Named("id", reviewerID)); err != nil {
 				return err
+			}
+			if reviewer.Email == compass.JudgeUserEmail {
+				inviteCompass = true
 			}
 
 			if _, err = tx.CreateReview(&models.Review{
@@ -190,6 +196,11 @@ func (s *Server) InviteReviewers(ctx context.Context, c *gin.Context) (herr *err
 		return nil
 	}); err != nil {
 		return s.ReplyStoreError(err, resource.Review)
+	}
+
+	// Inviting the Compass user starts its review of the experiment.
+	if inviteCompass {
+		s.startJudge(in.ExperimentID)
 	}
 
 	if htmx.TriggerCreateEvent(c, resource.Review) {

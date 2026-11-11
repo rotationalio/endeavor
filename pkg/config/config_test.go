@@ -97,6 +97,9 @@ var testEnv = contest.Env{
 	"ENDEAVOR_REFINE_HISTORY_AGENT":                                  "compass3",
 	"ENDEAVOR_REFINE_HISTORY_TASK":                                   "experiment-history-refinement-3",
 	"ENDEAVOR_REFINE_HISTORY_URL":                                    "https://qa.example.com/api/compass3/experiment-history-refinement-3",
+	"ENDEAVOR_REFINE_JUDGE_AGENT":                                    "compass3",
+	"ENDEAVOR_REFINE_JUDGE_TASK":                                     "llm-as-a-judge-3",
+	"ENDEAVOR_REFINE_JUDGE_URL":                                      "https://qa.example.com/api/compass3/llm-as-a-judge-3",
 	"ENDEAVOR_COMPASS_TIMEOUT":                                       "150s",
 	"ENDEAVOR_TASKS_ENABLE_LOADER":                                   "true",
 	"ENDEAVOR_TASKS_LOADER_PATH":                                     "/dev/export/tasks/zipfile.zip",
@@ -218,6 +221,9 @@ var validConfig = config.Config{
 		HistoryAgent:     "compass3",
 		HistoryTask:      "experiment-history-refinement-3",
 		HistoryURL:       "https://qa.example.com/api/compass3/experiment-history-refinement-3",
+		JudgeAgent:       "compass3",
+		JudgeTask:        "llm-as-a-judge-3",
+		JudgeURL:         "https://qa.example.com/api/compass3/llm-as-a-judge-3",
 	},
 	MCP: config.MCPConfig{
 		Client: config.MCPClientConfig{
