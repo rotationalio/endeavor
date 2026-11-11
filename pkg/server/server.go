@@ -102,11 +102,6 @@ func New() (s *Server, err error) {
 		return nil, err
 	}
 
-	// Initialize inbound MCP tools.
-	if err = mcpserver.Init(s.store); err != nil {
-		return nil, fmt.Errorf("mcp server init: %w", err)
-	}
-
 	// Initialize the Purser's coffer secret store when coffer is enabled. Tests that
 	// do not exercise coffer leave [config.CofferConfig.Enabled] false (the default in
 	// [conftest.Unmarked]) so [server.New] succeeds against a fresh mock store.
@@ -122,6 +117,15 @@ func New() (s *Server, err error) {
 	// Connect to the configured blob store.
 	if s.blobs, err = blobs.Open(s.conf.Blobs); err != nil {
 		return nil, err
+	}
+
+	// Initialize inbound MCP tools with the same blob and release-route services as the API.
+	if err = mcpserver.Init(mcpserver.Dependencies{
+		Store:         s.store,
+		BlobStore:     s.blobs,
+		RefreshRoutes: s.RegisterDeployedReleaseRoutes,
+	}); err != nil {
+		return nil, fmt.Errorf("mcp server init: %w", err)
 	}
 
 	// Create the compass client
@@ -262,7 +266,7 @@ func (s *Server) loadHorizonRoutes(ctx context.Context) error {
 		}
 	}
 
-	if err := s.registerDeployedReleaseRoutes(ctx); err != nil {
+	if err := s.RegisterDeployedReleaseRoutes(ctx); err != nil {
 		return fmt.Errorf("restore deployed Horizon routes: %w", err)
 	}
 	return nil

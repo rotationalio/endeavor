@@ -11,11 +11,15 @@ type Name string
 
 // NOTE: ensure every name is registered in [registeredNames] below.
 const (
-	StatusToolName      Name = "status"
+	// General tools
+	StatusToolName Name = "status"
+
+	// Agent tools
 	CreateAgentToolName Name = "create_agent"
 	ListAgentsToolName  Name = "list_agents"
 	UpdateAgentToolName Name = "update_agent"
 
+	// Experiment tools
 	CreateExperimentToolName          Name = "create_experiment"
 	GetExperimentToolName             Name = "get_experiment"
 	UpdateExperimentTestCasesToolName Name = "update_experiment_test_cases"
@@ -24,13 +28,24 @@ const (
 	ListExperimentsToolName           Name = "list_experiments"
 	CompareExperimentsToolName        Name = "compare_experiments"
 
+	// Task tools
 	ListTasksToolName  Name = "list_tasks"
 	CreateTaskToolName Name = "create_task"
 	UpdateTaskToolName Name = "update_task"
 
+	// Test case tools
 	ListTestCasesToolName  Name = "list_test_cases"
 	CreateTestCaseToolName Name = "create_test_case"
 
+	// Release tools
+	ListReleasesToolName  Name = "list_releases"
+	GetReleaseToolName    Name = "get_release"
+	CreateReleaseToolName Name = "create_release"
+	DeployReleaseToolName Name = "deploy_release"
+	RetireReleaseToolName Name = "retire_release"
+	CallReleaseToolName   Name = "call_release"
+
+	// Tool call (/mcp/api) tools
 	ToolCallToolName Name = "tool_call"
 	ToolHelpToolName Name = "tool_help"
 )
@@ -56,6 +71,13 @@ var registeredNames = map[Name]struct{}{
 
 	ListTestCasesToolName:  {},
 	CreateTestCaseToolName: {},
+
+	ListReleasesToolName:  {},
+	GetReleaseToolName:    {},
+	CreateReleaseToolName: {},
+	DeployReleaseToolName: {},
+	RetireReleaseToolName: {},
+	CallReleaseToolName:   {},
 }
 
 // Validates one canonical tool name against the registered names.

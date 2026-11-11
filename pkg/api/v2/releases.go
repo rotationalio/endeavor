@@ -300,22 +300,15 @@ func NewReleaseList(versions []*models.Release, query *paging.PageQuery) *Releas
 }
 
 //============================================================================
-// Release Forms
+// Release Inputs
 //============================================================================
 
-// ReleaseCreateForm allows the front end to create a new Release in the specified environment(s).
-type ReleaseCreateForm struct {
+// ReleaseCreate contains the fields for creating a Release in the specified environments.
+type ReleaseCreate struct {
 	Task         string   `json:"task_id,omitempty"`
 	Experiment   string   `json:"experiment_id"` // The ULID or slug of the experiment to deploy.
 	Environments []string `json:"environments"`  // The ULIDs or slugs of the environments to deploy the Release to.
 	Version      string   `json:"version"`       // The semantic version of the Release to deploy.
-}
-
-// ReleasePatchForm contains mutable Release deployment metadata.
-type ReleasePatchForm struct {
-	ProviderID *string    `json:"provider_id,omitempty"`
-	DeployedOn *time.Time `json:"deployed_on,omitempty"`
-	RetiredOn  *time.Time `json:"retired_on,omitempty"`
 }
 
 // ReleaseTestForm contains context for testing a deployed release.
@@ -351,16 +344,20 @@ func (f *ReleaseTestForm) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// ReleaseUpdateForm is the PUT form for Release metadata.
-type ReleaseUpdateForm = ReleasePatchForm
+// ReleaseUpdate contains mutable Release deployment metadata for PUT and PATCH requests.
+type ReleaseUpdate struct {
+	ProviderID *string    `json:"provider_id,omitempty"`
+	DeployedOn *time.Time `json:"deployed_on,omitempty"`
+	RetiredOn  *time.Time `json:"retired_on,omitempty"`
+}
 
-// HasChanges reports whether an update form contains at least one mutable field.
-func (f *ReleasePatchForm) HasChanges() bool {
+// HasChanges reports whether at least one mutable field was supplied.
+func (f *ReleaseUpdate) HasChanges() bool {
 	return f != nil && (f.ProviderID != nil || f.DeployedOn != nil || f.RetiredOn != nil)
 }
 
-// Merge applies supplied deployment metadata onto a stored Release.
-func (f *ReleasePatchForm) Merge(release *models.Release) error {
+// Patch applies only the supplied deployment metadata to a stored Release.
+func (f *ReleaseUpdate) Patch(release *models.Release) error {
 	if f == nil || release == nil {
 		return nil
 	}
@@ -384,8 +381,8 @@ func (f *ReleasePatchForm) Merge(release *models.Release) error {
 	return nil
 }
 
-// Update replaces mutable deployment metadata on a stored Release.
-func (f *ReleasePatchForm) Update(release *models.Release) error {
+// Put replaces mutable deployment metadata on a stored Release.
+func (f *ReleaseUpdate) Put(release *models.Release) error {
 	if f == nil || release == nil {
 		return nil
 	}
@@ -455,7 +452,7 @@ func (f *ReleaseCloneForm) EnvironmentsIDs() (out []any, herr *errors.HTTPError)
 }
 
 // Normalize trims identifiers and the semantic version supplied in the form.
-func (f *ReleaseCreateForm) Normalize() {
+func (f *ReleaseCreate) Normalize() {
 	f.Task = strings.TrimSpace(f.Task)
 	f.Experiment = strings.TrimSpace(f.Experiment)
 	for i, env := range f.Environments {
@@ -464,10 +461,11 @@ func (f *ReleaseCreateForm) Normalize() {
 	f.Version = strings.TrimSpace(f.Version)
 }
 
-// Model converts the form and resolved identifiers into a store Release model.
-// Call [ReleaseCreateForm.Validate] before using this method, or the [Release.Version]
-// may be invalid.
-func (f *ReleaseCreateForm) Model(taskID, experimentID, environmentID ulid.ULID) *models.Release {
+// Model returns a store Release model populated by the given identifiers, which
+// must be resolved from the slug or ULID strings from the [ReleaseCreate]
+// model. Call [ReleaseCreate.Validate] before using this method, or the
+// [Release.Version] may be invalid.
+func (f *ReleaseCreate) Model(taskID, experimentID, environmentID ulid.ULID) *models.Release {
 	out := &models.Release{
 		TaskID:        taskID,
 		ExperimentID:  ulid.NullULID{ULID: experimentID, Valid: true},
@@ -478,7 +476,7 @@ func (f *ReleaseCreateForm) Model(taskID, experimentID, environmentID ulid.ULID)
 }
 
 // Validate checks the required identifiers and semantic version for Release creation.
-func (f *ReleaseCreateForm) Validate() (err error) {
+func (f *ReleaseCreate) Validate() (err error) {
 	f.Normalize()
 
 	err = errors.ValidationError(err, ValidateIdentifier("task_id", f.Task))
@@ -504,7 +502,7 @@ func (f *ReleaseCreateForm) Validate() (err error) {
 }
 
 // ExperimentID resolves the experiment identifier as a ULID or slug.
-func (f *ReleaseCreateForm) ExperimentID() (any, *errors.HTTPError) {
+func (f *ReleaseCreate) ExperimentID() (any, *errors.HTTPError) {
 	if uid, err := ulid.Parse(f.Experiment); err == nil {
 		return uid, nil
 	}
@@ -517,7 +515,7 @@ func (f *ReleaseCreateForm) ExperimentID() (any, *errors.HTTPError) {
 }
 
 // TaskID resolves the task identifier as a ULID or slug.
-func (f *ReleaseCreateForm) TaskID() (any, *errors.HTTPError) {
+func (f *ReleaseCreate) TaskID() (any, *errors.HTTPError) {
 	if uid, err := ulid.Parse(f.Task); err == nil {
 		return uid, nil
 	}
@@ -528,7 +526,7 @@ func (f *ReleaseCreateForm) TaskID() (any, *errors.HTTPError) {
 }
 
 // EnvironmentsIDs resolves each environment identifier as a ULID or slug.
-func (f *ReleaseCreateForm) EnvironmentsIDs() (out []any, herr *errors.HTTPError) {
+func (f *ReleaseCreate) EnvironmentsIDs() (out []any, herr *errors.HTTPError) {
 	out = make([]any, 0, len(f.Environments))
 	for _, env := range f.Environments {
 		if uid, err := ulid.Parse(env); err == nil {

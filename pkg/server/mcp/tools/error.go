@@ -42,8 +42,7 @@ func safeOperationError(message string, err error) error {
 	if err == nil {
 		return nil
 	}
-	var validationErrors validation.Errors
-	if errors.As(err, &validationErrors) {
+	if validationErrors, ok := errors.AsType[validation.Errors](err); ok {
 		return NewToolError(fmt.Sprintf("%s: %s", message, validationErrors.Error()), err)
 	}
 	if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.TidalErrNotFound) {

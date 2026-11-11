@@ -44,13 +44,41 @@ func TestReleaseLifecycleConversion(t *testing.T) {
 
 // Verifies PATCH decoding records only the mutable fields supplied by the
 // client.
-func TestReleasePatchFormTracksSuppliedFields(t *testing.T) {
-	var form ReleasePatchForm
+func TestReleaseUpdatePatchTracksSuppliedFields(t *testing.T) {
+	var form ReleaseUpdate
 	require.NoError(t, json.Unmarshal([]byte(`{"retired_on":"2026-08-11T12:00:00Z"}`), &form))
 	require.True(t, form.HasChanges())
 	require.Nil(t, form.ProviderID)
 	require.Nil(t, form.DeployedOn)
 	require.NotNil(t, form.RetiredOn)
+}
+
+// Verifies PATCH preserves omitted fields while PUT clears them.
+func TestReleaseUpdatePatchAndPut(t *testing.T) {
+	// Start with all mutable fields populated to distinguish PATCH from PUT.
+	deployed := time.Date(2026, 8, 11, 12, 0, 0, 0, time.UTC)
+	retired := deployed.Add(time.Hour)
+	patchRetired := retired.Add(time.Hour)
+	providerID := ulid.Make()
+	release := &models.Release{
+		ProviderID: ulid.NullULID{ULID: providerID, Valid: true},
+		DeployedOn: sql.NullTime{Time: deployed, Valid: true},
+		RetiredOn:  sql.NullTime{Time: retired, Valid: true},
+	}
+
+	// PATCH updates the supplied retirement time and preserves omitted fields.
+	patch := &ReleaseUpdate{RetiredOn: &patchRetired}
+	require.NoError(t, patch.Patch(release))
+	require.Equal(t, deployed, release.DeployedOn.Time)
+	require.Equal(t, patchRetired, release.RetiredOn.Time)
+	require.Equal(t, providerID, release.ProviderID.ULID)
+
+	// PUT clears omitted mutable fields.
+	put := &ReleaseUpdate{}
+	require.NoError(t, put.Put(release))
+	require.False(t, release.DeployedOn.Valid)
+	require.False(t, release.RetiredOn.Valid)
+	require.False(t, release.ProviderID.Valid)
 }
 
 // Verifies singular and plural identifier filters are merged and deduplicated
@@ -97,6 +125,8 @@ func TestInputMimeTypes(t *testing.T) {
 	require.Empty(t, InputMimeTypes(modality.Spatial, ""))
 }
 
+// Verifies release query options produce the expected pagination, identifier,
+// version, and lifecycle filter clauses.
 func TestReleaseListQueryFilterOptions(t *testing.T) {
 	taskID := ulid.Make()
 	environmentID := ulid.Make()
