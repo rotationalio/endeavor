@@ -142,7 +142,12 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 		reason := "auth_handler_rejected"
 		entries := -1
 		defer func() {
+			// Count the cache size metric.
+			tokens.RLock()
+			entries = len(tokens.tokens)
+			tokens.RUnlock()
 			span.SetAttributes(attribute.Int("oscar.cache_entries", entries))
+
 			if success {
 				tracing.AddSpanEvent(ctx, "oscar.authentication.succeeded")
 				end("authentication succeeded", nil)
@@ -249,7 +254,6 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 				tokens.tokens[key] = accessToken
 				tokens.expires[key] = expiresAt
 			}
-			entries = len(tokens.tokens) // Count the cache size metric.
 			tokens.Unlock()
 		}
 
