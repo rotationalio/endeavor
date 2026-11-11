@@ -91,7 +91,6 @@ func TestGetTool(t *testing.T) {
 		lookupCalls++
 		require.Equal(t, id, got)
 		release := releaseModel(id)
-		release.Task.Usage = &models.Usage{} // TODO: work around for stats.Statistics NaN error; remove later
 		return release, nil
 	}
 
@@ -103,7 +102,6 @@ func TestGetTool(t *testing.T) {
 		require.NoError(t, json.Unmarshal(result, &out))
 		require.Equal(t, id, out.ID)
 		require.NotNil(t, out.Task)
-		require.Nil(t, out.Task.Usage) // TODO: work around for stats.Statistics NaN error; remove later
 		require.Equal(t, 1, lookupCalls)
 	})
 

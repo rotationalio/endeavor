@@ -100,11 +100,6 @@ func GetReleaseTool(st *store.Store) Tool {
 			if err != nil {
 				return nil, safeOperationError("invalid get_release arguments", err)
 			}
-
-			// TODO: Remove this workaround once stats.Statistics can encode empty samples as JSON.
-			if out != nil && out.Task != nil {
-				out.Task.Usage = nil
-			}
 			return out, nil
 		}, nil,
 	)
@@ -134,11 +129,6 @@ func DeployReleaseTool(st *store.Store, refresh func(context.Context) error) Too
 			if err != nil {
 				return nil, safeOperationError("unable to deploy release", err)
 			}
-
-			// TODO: Remove this workaround once stats.Statistics can encode empty samples as JSON.
-			if out != nil && out.Task != nil {
-				out.Task.Usage = nil
-			}
 			return out, nil
 		}, nil,
 	)
@@ -156,11 +146,6 @@ func RetireReleaseTool(st *store.Store, refresh func(context.Context) error) Too
 			out, err := operations.RetireRelease(ctx, st, id, refresh)
 			if err != nil {
 				return nil, safeOperationError("unable to retire release", err)
-			}
-
-			// TODO: Remove this workaround once stats.Statistics can encode empty samples as JSON.
-			if out != nil && out.Task != nil {
-				out.Task.Usage = nil
 			}
 			return out, nil
 		}, nil,
