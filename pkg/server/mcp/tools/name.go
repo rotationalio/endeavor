@@ -52,11 +52,15 @@ const (
 
 // A list of all of the registered canonical tool names.
 var registeredNames = map[Name]struct{}{
-	StatusToolName:      {},
+	// General tools
+	StatusToolName: {},
+
+	// Agent tools
 	CreateAgentToolName: {},
 	ListAgentsToolName:  {},
 	UpdateAgentToolName: {},
 
+	// Experiment tools
 	CreateExperimentToolName:          {},
 	GetExperimentToolName:             {},
 	UpdateExperimentTestCasesToolName: {},
@@ -65,13 +69,16 @@ var registeredNames = map[Name]struct{}{
 	ListExperimentsToolName:           {},
 	CompareExperimentsToolName:        {},
 
+	// Task tools
 	ListTasksToolName:  {},
 	CreateTaskToolName: {},
 	UpdateTaskToolName: {},
 
+	// Test case tools
 	ListTestCasesToolName:  {},
 	CreateTestCaseToolName: {},
 
+	// Release tools
 	ListReleasesToolName:  {},
 	GetReleaseToolName:    {},
 	CreateReleaseToolName: {},

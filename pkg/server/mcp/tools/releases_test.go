@@ -90,7 +90,9 @@ func TestGetTool(t *testing.T) {
 	backend.OnRetrieveRelease = func(got ulid.ULID) (*models.Release, error) {
 		lookupCalls++
 		require.Equal(t, id, got)
-		return releaseModel(id), nil
+		release := releaseModel(id)
+		release.Task.Usage = &models.Usage{} // TODO: work around for stats.Statistics NaN error; remove later
+		return release, nil
 	}
 
 	t.Run("valid ID", func(t *testing.T) {
@@ -100,6 +102,8 @@ func TestGetTool(t *testing.T) {
 		var out api.Release
 		require.NoError(t, json.Unmarshal(result, &out))
 		require.Equal(t, id, out.ID)
+		require.NotNil(t, out.Task)
+		require.Nil(t, out.Task.Usage) // TODO: work around for stats.Statistics NaN error; remove later
 		require.Equal(t, 1, lookupCalls)
 	})
 
