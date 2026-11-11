@@ -170,6 +170,11 @@ var (
 	Unwrap = errors.Unwrap
 )
 
+// AsType reports whether err or any error it wraps is assignable to T.
+func AsType[T error](err error) (T, bool) {
+	return errors.AsType[T](err)
+}
+
 // Experiment readiness errors
 type ExperimentNotReady string
 

@@ -16,7 +16,7 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// Checks that verified Gin claims are available from the standard request context.
+// Checks that authenticated claims and the access token reach the MCP request context.
 func TestClaimsContextMiddlewareCopiesAuthenticatedClaims(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	claims := &auth.Claims{}
@@ -25,12 +25,16 @@ func TestClaimsContextMiddlewareCopiesAuthenticatedClaims(t *testing.T) {
 	router := gin.New()
 	authentication := func(c *gin.Context) {
 		gimlet.Set(c, gimlet.KeyUserClaims, claims)
+		gimlet.Set(c, gimlet.KeyAccessToken, "test-token")
 		c.Next()
 	}
 	router.GET("/claims", authentication, mcp.ClaimsContextMiddlewareForTest(), func(c *gin.Context) {
 		value, ok := gimlet.Get(c.Request.Context(), gimlet.KeyUserClaims)
 		require.True(t, ok)
 		require.Same(t, claims, value)
+		token, ok := gimlet.Get(c.Request.Context(), gimlet.KeyAccessToken)
+		require.True(t, ok)
+		require.Equal(t, "test-token", token)
 		c.Status(http.StatusNoContent)
 	})
 
@@ -65,7 +69,7 @@ func TestStartMountsDisabledTransportWithoutConfigRoute(t *testing.T) {
 	marked, err := cfg.Mark()
 	require.NoError(t, err)
 	require.NoError(t, config.Set(marked))
-	require.NoError(t, mcp.Init(st))
+	require.NoError(t, mcp.Init(mcp.Dependencies{Store: st}))
 
 	// Mount the routes and verify the transport remains absent.
 	router := gin.New()

@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
+	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/gyro"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	mcpserver "go.rtnl.ai/endeavor/pkg/server/mcp"
@@ -92,6 +93,11 @@ func LoadHorizonRoutesForTest(ctx context.Context, s *Server) error {
 // NewHandlerTestServer creates a minimal server for release handler tests.
 func NewHandlerTestServer(st *store.Store, blobs blobs.Store) *Server {
 	return &Server{store: st, blobs: blobs}
+}
+
+// Exposes release error adaptation without publishing it in the production API.
+func ReleaseOperationErrorForTest(s *Server, err error, message string) *errors.HTTPError {
+	return s.releaseOperationError(err, message)
 }
 
 // StoreMultipartFileForTest exposes multipart file storage to external tests.
