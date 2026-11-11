@@ -3,11 +3,10 @@ package mcp
 import (
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
-	"go.rtnl.ai/endeavor/pkg/store"
 )
 
 // Initializer builds one MCP server using the application store and startup policy.
-type Initializer func(*store.Store, *serverConfig) (*Server, error)
+type Initializer func(Dependencies, *serverConfig) (*Server, error)
 
 // The list of servers exposed by this MCP package.
 var initializers = []Initializer{
@@ -16,30 +15,36 @@ var initializers = []Initializer{
 }
 
 // platformTools creates the named platform tool definitions.
-func platformTools(st *store.Store) tools.Registry {
+func platformTools(deps Dependencies) tools.Registry {
 	return tools.Registry{
-		tools.StatusTool(st),
-		tools.CreateAgentTool(st),
-		tools.ListAgentsTool(st),
-		tools.UpdateAgentTool(st),
-		tools.CreateExperimentTool(st),
-		tools.GetExperimentTool(st),
-		tools.UpdateExperimentTestCasesTool(st),
-		tools.RunExperimentTool(st),
-		tools.CloneExperimentTool(st),
-		tools.ListExperimentsTool(st),
-		tools.CompareExperimentsTool(st),
-		tools.ListTasksTool(st),
-		tools.CreateTaskTool(st),
-		tools.UpdateTaskTool(st),
-		tools.ListTestCasesTool(st),
-		tools.CreateTestCaseTool(st),
+		tools.StatusTool(deps.Store),
+		tools.CreateAgentTool(deps.Store),
+		tools.ListAgentsTool(deps.Store),
+		tools.UpdateAgentTool(deps.Store),
+		tools.CreateExperimentTool(deps.Store),
+		tools.GetExperimentTool(deps.Store),
+		tools.UpdateExperimentTestCasesTool(deps.Store),
+		tools.RunExperimentTool(deps.Store),
+		tools.CloneExperimentTool(deps.Store),
+		tools.ListExperimentsTool(deps.Store),
+		tools.CompareExperimentsTool(deps.Store),
+		tools.ListTasksTool(deps.Store),
+		tools.CreateTaskTool(deps.Store),
+		tools.UpdateTaskTool(deps.Store),
+		tools.ListTestCasesTool(deps.Store),
+		tools.CreateTestCaseTool(deps.Store),
+		tools.ListReleasesTool(deps.Store),
+		tools.GetReleaseTool(deps.Store),
+		tools.CreateReleaseTool(deps.Store),
+		tools.DeployReleaseTool(deps.Store, deps.RefreshRoutes),
+		tools.RetireReleaseTool(deps.Store, deps.RefreshRoutes),
+		tools.CallReleaseTool(deps.Store, deps.BlobStore),
 	}
 }
 
 // newPlatformServer builds the MCP server that exposes named platform tools.
-func newPlatformServer(st *store.Store, cfg *serverConfig) (*Server, error) {
-	registry := platformTools(st)
+func newPlatformServer(deps Dependencies, cfg *serverConfig) (*Server, error) {
+	registry := platformTools(deps)
 
 	return newServer(Metadata{
 		Name:        pkg.Slug,
@@ -50,9 +55,9 @@ func newPlatformServer(st *store.Store, cfg *serverConfig) (*Server, error) {
 }
 
 // newAPIServer builds the generic API server from the platform tool definitions.
-func newAPIServer(st *store.Store, cfg *serverConfig) (*Server, error) {
+func newAPIServer(deps Dependencies, cfg *serverConfig) (*Server, error) {
 	available := make(tools.Registry, 0)
-	for _, tool := range platformTools(st) {
+	for _, tool := range platformTools(deps) {
 		if cfg.allows(tool.Name, tool.Behavior) {
 			available = append(available, tool)
 		}

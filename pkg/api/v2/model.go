@@ -354,14 +354,12 @@ func NewModelParameters(model *models.Model, experiment *models.Experiment) (out
 		return out, nil
 	}
 
-	modelParams := jsonValue(model.Parameters)
-	if modelParams.IsZero() {
-		return out, nil
-	}
-
 	var values catalog.Parameters
-	if err = json.Unmarshal(modelParams, &values); err != nil {
+	if values, err = model.DecodeParameters(); err != nil {
 		return nil, err
+	}
+	if len(values) == 0 {
+		return out, nil
 	}
 
 	configured := make(map[string]any)

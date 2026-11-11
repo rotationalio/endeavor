@@ -13,7 +13,7 @@ import (
 
 // Checks that initialization rejects a missing store before reading configuration.
 func TestInitRequiresStore(t *testing.T) {
-	require.ErrorIs(t, mcp.Init(nil), mcp.ErrStoreRequired)
+	require.ErrorIs(t, mcp.Init(mcp.Dependencies{}), mcp.ErrStoreRequired)
 }
 
 // Checks that startup registers both endpoints, rejects duplicate initialization,
@@ -33,7 +33,7 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 	require.NoError(t, config.Set(marked))
 
 	// Initialize and inspect the registered server/tool set.
-	require.NoError(t, mcp.Init(st))
+	require.NoError(t, mcp.Init(mcp.Dependencies{Store: st}))
 	servers := mcp.RegisteredServers()
 	require.Len(t, servers, 2)
 	require.Empty(t, servers[0].Route)
@@ -56,6 +56,12 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 		tools.UpdateTaskToolName,
 		tools.ListTestCasesToolName,
 		tools.CreateTestCaseToolName,
+		tools.ListReleasesToolName,
+		tools.GetReleaseToolName,
+		tools.CreateReleaseToolName,
+		tools.DeployReleaseToolName,
+		tools.RetireReleaseToolName,
+		tools.CallReleaseToolName,
 	}, servers[0].Tools)
 	require.ElementsMatch(t, []tools.Name{
 		tools.CreateAgentToolName,
@@ -76,12 +82,18 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 		tools.ListExperimentsToolName,
 		tools.CompareExperimentsToolName,
 		tools.UpdateTaskToolName,
+		tools.ListReleasesToolName,
+		tools.GetReleaseToolName,
+		tools.CreateReleaseToolName,
+		tools.DeployReleaseToolName,
+		tools.RetireReleaseToolName,
+		tools.CallReleaseToolName,
 	}, mcp.RegisteredTools())
-	require.ErrorIs(t, mcp.Init(st), mcp.ErrAlreadyInitialized)
+	require.ErrorIs(t, mcp.Init(mcp.Dependencies{Store: st}), mcp.ErrAlreadyInitialized)
 
 	// Shutdown clears the package singleton so a later server lifecycle can initialize.
 	mcp.Shutdown()
 	require.Empty(t, mcp.RegisteredServers())
-	require.NoError(t, mcp.Init(st))
+	require.NoError(t, mcp.Init(mcp.Dependencies{Store: st}))
 	require.Len(t, mcp.RegisteredServers(), 2)
 }

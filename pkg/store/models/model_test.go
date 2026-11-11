@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/errors"
 	. "go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
+	"go.rtnl.ai/tidal/fields"
 	tsuite "go.rtnl.ai/tidal/suite"
 )
 
@@ -115,4 +116,58 @@ func TestModel_ValidateInvalid(t *testing.T) {
 			require.ErrorIs(t, err, tc.err)
 		})
 	}
+}
+
+func TestDecodeParameters(t *testing.T) {
+	t.Run("array shape", func(t *testing.T) {
+		values, err := DecodeParameters([]byte(`[
+			{"tag":"temperature","display":"Temperature","category":"parameter"},
+			{"tag":"max_tokens","display":"Max Tokens","category":"parameter"}
+		]`))
+		require.NoError(t, err)
+		require.Len(t, values, 2)
+		require.Equal(t, "temperature", values[0].Tag)
+		require.Equal(t, "max_tokens", values[1].Tag)
+	})
+
+	t.Run("legacy object shape", func(t *testing.T) {
+		values, err := DecodeParameters([]byte(`{
+			"parameters":[
+				{"tag":"temperature","display":"Temperature","category":"parameter"},
+				{"tag":"top_p","display":"Top P","category":"parameter"}
+			],
+			"capabilities":[{"tag":"tools","display":"Tools"}]
+		}`))
+		require.NoError(t, err)
+		require.Len(t, values, 2)
+		require.Equal(t, "temperature", values[0].Tag)
+		require.Equal(t, "top_p", values[1].Tag)
+	})
+
+	t.Run("empty and null", func(t *testing.T) {
+		values, err := DecodeParameters(nil)
+		require.NoError(t, err)
+		require.Nil(t, values)
+
+		values, err = DecodeParameters([]byte("null"))
+		require.NoError(t, err)
+		require.Nil(t, values)
+	})
+}
+
+func TestModelParameterValuesLegacyObject(t *testing.T) {
+	model := &Model{
+		Parameters: fields.NullJSONB{
+			Valid: true,
+			JSONB: fields.JSONB(`{
+				"parameters":[{"tag":"temperature","display":"Temperature","category":"parameter"}],
+				"capabilities":[{"tag":"tools","display":"Tools"}]
+			}`),
+		},
+	}
+
+	params, err := model.ParameterValues()
+	require.NoError(t, err)
+	require.Len(t, params, 1)
+	require.Equal(t, "Temperature", params["temperature"].Display)
 }

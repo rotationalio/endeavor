@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/gin-gonic/gin"
+	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth"
 )
@@ -72,14 +73,24 @@ func httpHandler(server *Server) http.Handler {
 	})
 }
 
-// Copies the authenticated claims from Gin into the standard HTTP request
-// context before the SDK handler invokes tools.
+// Copies authenticated request values into the standard HTTP request context
+// before the SDK handler invokes tools.
 func claimsContextMiddleware(c *gin.Context) {
+	// Set claims
 	claims, err := auth.GetClaims(c)
 	if err != nil || claims == nil {
 		c.AbortWithStatus(http.StatusUnauthorized)
 		return
 	}
 	gimlet.SetContext(c, gimlet.KeyUserClaims, claims)
+
+	// Set the access token
+	if token, ok := gimlet.Get(c, gimlet.KeyAccessToken); ok {
+		if accessToken, ok := token.(string); ok && accessToken != "" {
+			gimlet.SetContext(c, gimlet.KeyAccessToken, accessToken)
+			ctx := httpc.ContextWithBearer(c.Request.Context(), accessToken)
+			c.Request = c.Request.WithContext(ctx)
+		}
+	}
 	c.Next()
 }
