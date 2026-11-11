@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/auth/quarterdeck"
 	"go.rtnl.ai/ulid"
 )
 
@@ -79,7 +80,7 @@ func TestStartMountsDisabledTransportWithoutConfigRoute(t *testing.T) {
 		gimlet.Set(c, gimlet.KeyUserClaims, claims)
 		c.Next()
 	}
-	require.NoError(t, mcp.Start(router, authentication))
+	require.NoError(t, mcp.Start(router, &quarterdeck.Quarterdeck{}, authentication))
 
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/mcp", nil))
