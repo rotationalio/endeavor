@@ -3,11 +3,16 @@
 // # Lifecycle
 //
 // Call [Init] once after application configuration and the store are ready. It
-// builds the registered servers and captures startup settings. After the Gin
-// router and authentication middleware are ready, call [Start] to mount the MCP
-// routes. Requests pass through authentication, the claims-context bridge,
-// startup policy, and the SDK handler. Settings are read-only while serving;
-// call [Shutdown] before initializing a new server lifecycle with changed settings.
+// builds the registered servers and captures startup settings.  [Init] receives
+// [Dependencies] for the store, blob store, and release-route refresh callback.
+// Add new tool dependencies to [Dependencies] and wire them through
+// initialization and tool registration when needed.
+//
+// After the Gin router and authentication middleware are ready, call [Start] to
+// mount the MCP routes. Requests pass through authentication, the claims-context
+// bridge, startup policy, and the SDK handler. Settings are read-only while
+// serving; call [Shutdown] before initializing a new server lifecycle with
+// changed settings.
 //
 // # Adding a server endpoint
 //

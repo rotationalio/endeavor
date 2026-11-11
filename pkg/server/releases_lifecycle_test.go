@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
@@ -19,6 +20,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/server"
 	"go.rtnl.ai/endeavor/pkg/server/endpoints"
 	"go.rtnl.ai/endeavor/pkg/store"
+	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
@@ -168,9 +170,59 @@ func TestReleaseLifecycle(t *testing.T) {
 	}
 }
 
+// Verifies both creation endpoints retain the missing resource's specific error
+// message.
+func TestReleaseCreateLookupErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		fail func(*mock.Store)
+	}{
+		{"task", func(backend *mock.Store) {
+			backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) { return ulid.Zero, errors.ErrNotFound }
+		}},
+		{"experiment", func(backend *mock.Store) {
+			backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) { return nil, errors.ErrNotFound }
+		}},
+		{"environment", func(backend *mock.Store) {
+			backend.OnEnvironmentExists = func(sql.NamedArg) (ulid.ULID, error) { return ulid.Zero, errors.ErrNotFound }
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Reuse the lifecycle setup, failing only the selected resource lookup.
+			f := newReleaseLifecycleFixture(t)
+			tc.fail(f.backend)
+
+			for _, taskScoped := range []bool{false, true} {
+				_, err := f.create(t, taskScoped)
+
+				herr, ok := errors.AsType[*errors.HTTPError](err)
+				require.True(t, ok)
+				require.Equal(t, http.StatusNotFound, herr.Status)
+				require.Equal(t, api.Reply{Success: false, Error: tc.name + " not found"}, herr.Reply)
+			}
+		})
+	}
+}
+
+// Verifies an invalid stored snapshot remains a deployment failure, not a
+// request error.
+func TestDeployReleaseInvalidSnapshot(t *testing.T) {
+	f := newReleaseLifecycleFixture(t)
+	f.seedRelease(false, false)
+	f.release.Horizon = fields.JSONB(`{invalid JSON`)
+
+	_, err := f.releaseAction(http.MethodPost, f.handler.DeployRelease)
+
+	herr, ok := errors.AsType[*errors.HTTPError](err)
+	require.True(t, ok)
+	require.Equal(t, http.StatusInternalServerError, herr.Status)
+	require.Equal(t, api.Reply{Success: false, Error: "could not deploy release"}, herr.Reply)
+}
+
 // releaseLifecycleFixture provides an isolated mock store and runtime registry
 // for one release lifecycle case.
 type releaseLifecycleFixture struct {
+	backend          *mock.Store
 	handler          *server.Server
 	taskID           ulid.ULID
 	experimentID     ulid.ULID
@@ -191,6 +243,7 @@ func newReleaseLifecycleFixture(t *testing.T) *releaseLifecycleFixture {
 	t.Cleanup(func() { require.NoError(t, st.Close()) })
 
 	f := &releaseLifecycleFixture{
+		backend:       backend,
 		taskID:        ulid.Make(),
 		experimentID:  ulid.Make(),
 		environmentID: ulid.Make(),

@@ -70,7 +70,9 @@ func ResetForTest(t *testing.T) {
 func ClaimsContextMiddlewareForTest() gin.HandlerFunc { return claimsContextMiddleware }
 
 // PlatformToolsForTest returns the named platform tools for catalog tests.
-func PlatformToolsForTest(st *store.Store) tools.Registry { return platformTools(st) }
+func PlatformToolsForTest(st *store.Store) tools.Registry {
+	return platformTools(Dependencies{Store: st})
+}
 
 // ServerConfigForTest exposes the immutable MCP startup policy to external tests.
 type ServerConfigForTest struct {

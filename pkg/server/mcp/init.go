@@ -1,15 +1,29 @@
 package mcp
 
 import (
+	"context"
+
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/store"
 )
 
+// Dependencies supplies application services required by MCP tools. Add new tool
+// dependencies here and wire them through Init when needed.
+type Dependencies struct {
+	// Store is the application store used by platform tools.
+	Store *store.Store
+	// BlobStore reads attachment content for release calls.
+	BlobStore blobs.Store
+	// RefreshRoutes republishes active release routes after deployment changes.
+	RefreshRoutes func(context.Context) error
+}
+
 // Init reads MCP configuration once and registers its servers before requests
 // are accepted. Call it once during application startup.
-func Init(st *store.Store) error {
-	if st == nil {
+func Init(deps Dependencies) error {
+	if deps.Store == nil {
 		return ErrStoreRequired
 	}
 
@@ -24,7 +38,7 @@ func Init(st *store.Store) error {
 
 	servers := make([]*Server, 0, len(initializers))
 	for _, initialize := range initializers {
-		server, err := initialize(st, cfg)
+		server, err := initialize(deps, cfg)
 		if err != nil {
 			return err
 		}
