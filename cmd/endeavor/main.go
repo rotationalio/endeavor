@@ -103,6 +103,18 @@ func main() {
 							},
 						},
 					},
+					{
+						Name:   "fix-usage",
+						Usage:  "Reset usage statistics that have invalid values",
+						Action: runFixUsage,
+						Flags: []cli.Flag{
+							&cli.BoolFlag{
+								Name:    "verbose",
+								Aliases: []string{"v"},
+								Usage:   "log updated usage IDs",
+							},
+						},
+					},
 				},
 			},
 			//===========================================================================
@@ -319,6 +331,18 @@ func runRestoreCLI(ctx context.Context, cmd *cli.Command) error {
 		Verbose:          cmd.Bool("verbose"),
 	}
 	if err := clirunners.RunDBRestore(ctx, opts); err != nil {
+		return cli.Exit(err, 1)
+	}
+	return nil
+}
+
+// runFixUsage runs the db fix-usage operator command.
+func runFixUsage(ctx context.Context, cmd *cli.Command) error {
+	opts := clirunners.DBFixUsageOptions{
+		DSN:     cmd.String("dsn"),
+		Verbose: cmd.Bool("verbose"),
+	}
+	if err := clirunners.RunDBFixUsage(ctx, opts); err != nil {
 		return cli.Exit(err, 1)
 	}
 	return nil
