@@ -80,6 +80,7 @@ func TestAcceptBasicAPIKeyMiddleware(t *testing.T) {
 			c.Next()
 		}))
 		router.GET("/", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+		router.GET("/mcp", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 		return router, &authCalls, &exchanges, slowExchangeStarted
 	}
 
@@ -146,6 +147,31 @@ func TestAcceptBasicAPIKeyMiddleware(t *testing.T) {
 			require.EqualValues(t, tt.wantAuthExchanges, exchanges.Load())
 		})
 	}
+
+	t.Run("browser gets local header helper while MCP requests still authenticate", func(t *testing.T) {
+		router, authCalls, exchanges, _ := setup(t)
+
+		// A browser navigation gets the helper without sending credentials to the server.
+		browserRequest := httptest.NewRequest(http.MethodGet, "/mcp", nil)
+		browserRequest.Header.Set("Accept", "text/html")
+		browserResponse := httptest.NewRecorder()
+		router.ServeHTTP(browserResponse, browserRequest)
+		require.Equal(t, http.StatusOK, browserResponse.Code)
+		require.Contains(t, browserResponse.Body.String(), "does not send or save your credentials")
+		require.Contains(t, browserResponse.Body.String(), `"Basic " + btoa(binary)`)
+		require.Equal(t, "no-store", browserResponse.Header().Get("Cache-Control"))
+		require.Zero(t, authCalls.Load())
+		require.Zero(t, exchanges.Load())
+
+		// An MCP client that does not accept HTML still goes through authentication.
+		mcpRequest := httptest.NewRequest(http.MethodGet, "/mcp", nil)
+		mcpRequest.Header.Set("Accept", "application/json")
+		mcpRequest.Header.Set("Authorization", "Bearer "+accessToken)
+		mcpResponse := httptest.NewRecorder()
+		router.ServeHTTP(mcpResponse, mcpRequest)
+		require.Equal(t, http.StatusNoContent, mcpResponse.Code)
+		require.EqualValues(t, 1, authCalls.Load())
+	})
 
 	t.Run("slow exchange times out without blocking cached requests", func(t *testing.T) {
 		router, _, exchanges, slowExchangeStarted := setup(t)

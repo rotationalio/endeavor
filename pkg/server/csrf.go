@@ -15,15 +15,6 @@ import (
 // missing-metadata fallback. Route authentication still validates every request.
 func csrfProtection(conf config.CSRFConfig, issuer auth.Authenticator) gin.HandlerFunc {
 	opts := append(conf.Options(), csrf.WithFallback(func(c *gin.Context) bool {
-		// Only MCP validates Basic credentials; adds verified Basic auth
-		// fallback.
-		if route := c.FullPath(); route == "/mcp" || strings.HasPrefix(route, "/mcp/") {
-			if _, _, ok := c.Request.BasicAuth(); ok {
-				traceCSRFEvent(c, "csrf.request.accepted_by_fallback")
-				return true
-			}
-		}
-
 		// Adds verified Bearer token fallback.
 		if issuer == nil {
 			return false
@@ -44,6 +35,17 @@ func csrfProtection(conf config.CSRFConfig, issuer auth.Authenticator) gin.Handl
 	// The middleware checks and adds a trace event for rejections.
 	middleware := csrf.Middleware(opts...)
 	return func(c *gin.Context) {
+		// MCP API-key requests use an explicit Basic header, which route auth
+		// validates after CSRF. Keep this exception scoped to MCP routes.
+		route := c.FullPath()
+		if route == "/mcp" || strings.HasPrefix(route, "/mcp/") {
+			if _, _, ok := c.Request.BasicAuth(); ok {
+				traceCSRFEvent(c, "csrf.request.accepted_by_fallback")
+				c.Next()
+				return
+			}
+		}
+
 		middleware(c)
 		if c.Writer.Header().Get(conf.ErrorHeader()) == csrf.ErrorRequestRejected {
 			traceCSRFEvent(c, "csrf.request.rejected")

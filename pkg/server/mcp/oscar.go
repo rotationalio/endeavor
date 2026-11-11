@@ -60,6 +60,57 @@ type tokenCache struct {
 	expires map[string]time.Time
 }
 
+const basicAuthHeaderPage = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endeavor MCP authorization header</title>
+</head>
+<body>
+<main>
+<h1>Endeavor MCP authorization header</h1>
+<p>Enter the client ID and client secret from Quarterdeck. This page creates the standard Basic authorization value in your browser; it does not send or save your credentials.</p>
+<div id="credentials">
+<p><label for="client-id">Client ID</label><br><input id="client-id" autocomplete="off" required></p>
+<p><label for="client-secret">Client secret</label><br><input id="client-secret" type="password" autocomplete="off" required></p>
+<button id="generate" type="button">Generate header</button>
+</div>
+<p><label for="authorization">Authorization header value</label><br><textarea id="authorization" rows="3" cols="64" readonly></textarea></p>
+<button id="copy" type="button" disabled>Copy value</button>
+<p id="status" role="status">Treat the generated value like a password.</p>
+</main>
+<script>
+"use strict";
+const clientID = document.getElementById("client-id");
+const clientSecret = document.getElementById("client-secret");
+const generate = document.getElementById("generate");
+const output = document.getElementById("authorization");
+const copy = document.getElementById("copy");
+const status = document.getElementById("status");
+generate.addEventListener("click", () => {
+  if (!clientID.reportValidity() || !clientSecret.reportValidity()) return;
+  const credentials = clientID.value + ":" + clientSecret.value;
+  const bytes = new TextEncoder().encode(credentials);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  output.value = "Basic " + btoa(binary);
+  copy.disabled = false;
+  status.textContent = "Header generated locally. Treat it like a password.";
+});
+copy.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(output.value);
+    status.textContent = "Header copied. Treat it like a password.";
+  } catch {
+    output.select();
+    status.textContent = "Could not copy automatically; select and copy the value.";
+  }
+});
+</script>
+</body>
+</html>`
+
 // Exchanges a Basic API key for a bearer token before running the normal auth
 // middleware. This is a temporary banana peel until OIDC/OAuth is fully
 // supported for MCP API-key authentication.
@@ -70,6 +121,18 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 	}
 
 	return func(c *gin.Context) {
+		// Serve a browser-only credential helper at the MCP root when a browser
+		// requests HTML; MCP clients continue through the normal auth flow.
+		path := c.Request.URL.Path
+		acceptsHTML := strings.Contains(strings.ToLower(c.GetHeader("Accept")), "text/html")
+		if c.Request.Method == http.MethodGet && (path == "/mcp" || path == "/mcp/") && acceptsHTML {
+			c.Header("Cache-Control", "no-store")
+			c.Header("Referrer-Policy", "no-referrer")
+			c.Header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(basicAuthHeaderPage))
+			return
+		}
+
 		ctx, span, end := tracing.StartSpan(c.Request.Context(), tracer, "oscar.authenticate")
 		c.Request = c.Request.WithContext(ctx)
 
