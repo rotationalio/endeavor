@@ -1,6 +1,8 @@
 package server
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -9,10 +11,20 @@ import (
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
-// csrfProtection applies Fetch Metadata policy globally and checks verified bearer credentials only through Gimlet's metadata fallback.
+// Apply Fetch Metadata policy globally, allowing API credentials through the
+// missing-metadata fallback. Route authentication still validates every request.
 func csrfProtection(conf config.CSRFConfig, issuer auth.Authenticator) gin.HandlerFunc {
-	// Add a verified bearer token fallback.
 	opts := append(conf.Options(), csrf.WithFallback(func(c *gin.Context) bool {
+		// Only MCP validates Basic credentials; adds verified Basic auth
+		// fallback.
+		if route := c.FullPath(); route == "/mcp" || strings.HasPrefix(route, "/mcp/") {
+			if _, _, ok := c.Request.BasicAuth(); ok {
+				traceCSRFEvent(c, "csrf.request.accepted_by_fallback")
+				return true
+			}
+		}
+
+		// Adds verified Bearer token fallback.
 		if issuer == nil {
 			return false
 		}

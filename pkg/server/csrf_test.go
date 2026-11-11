@@ -16,19 +16,19 @@ import (
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
-// Ensures only verified bearer credentials pass the missing-metadata fallback,
-// while cookies, untrusted origins, and explicit cross-site writes remain rejected.
-func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
+// Ensures verified bearers and MCP Basic headers pass the missing-metadata
+// fallback, while cookies, untrusted origins, and cross-site writes remain rejected.
+func TestCSRFProtectionUsesAPICredentialFallback(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	conf := config.CSRFConfig{
 		Namespace:       "endeavor",
 		ExpectedOrigins: []string{"https://app.example.com"},
 	}
 	tests := []struct {
-		name, method, site, origin, referer, bearer, access string
-		refresh                                             bool
-		allowed                                             bool
-		verifyBearer                                        bool
+		name, method, path, site, origin, referer, bearer, access string
+		refresh                                                   bool
+		allowed                                                   bool
+		verifyBearer                                              bool
 	}{
 		{
 			name:    "safe GET",
@@ -63,6 +63,56 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 			bearer:       "Bearer verified",
 			allowed:      true,
 			verifyBearer: true,
+		},
+		{
+			name:    "MCP Basic fallback",
+			path:    "/mcp",
+			bearer:  "Basic Y2xpZW50OnNlY3JldA==",
+			allowed: true,
+		},
+		{
+			name:    "MCP API Basic fallback",
+			path:    "/mcp/api",
+			bearer:  "Basic Y2xpZW50OnNlY3JldA==",
+			allowed: true,
+		},
+		{
+			name:    "MCP bad credentials are left to auth",
+			path:    "/mcp",
+			bearer:  "Basic d3Jvbmc6Y3JlZHM=",
+			allowed: true,
+		},
+		{
+			name:   "Basic cannot bypass CSRF on other routes",
+			bearer: "Basic Y2xpZW50OnNlY3JldA==",
+		},
+		{
+			name:   "MCP prefix lookalike is not exempt",
+			path:   "/mcp-other",
+			bearer: "Basic Y2xpZW50OnNlY3JldA==",
+		},
+		{
+			name:   "malformed Basic cannot use fallback",
+			path:   "/mcp",
+			bearer: "Basic invalid",
+		},
+		{
+			name:   "Basic cannot override cross site",
+			path:   "/mcp",
+			site:   "cross-site",
+			bearer: "Basic Y2xpZW50OnNlY3JldA==",
+		},
+		{
+			name:   "Basic cannot override untrusted origin",
+			path:   "/mcp",
+			origin: "https://evil.example",
+			bearer: "Basic Y2xpZW50OnNlY3JldA==",
+		},
+		{
+			name:    "Basic cannot override untrusted referer",
+			path:    "/mcp",
+			referer: "https://evil.example/path",
+			bearer:  "Basic Y2xpZW50OnNlY3JldA==",
 		},
 		{
 			name:   "bearer cannot override cross site",
@@ -151,9 +201,13 @@ func TestCSRFProtectionUsesBearerFallbackOnly(t *testing.T) {
 			if method == "" {
 				method = http.MethodPost
 			}
-			router.Handle(method, "/action", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+			path := test.path
+			if path == "" {
+				path = "/action"
+			}
+			router.Handle(method, path, func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
-			request := httptest.NewRequest(method, "https://auth.example.com/action", nil)
+			request := httptest.NewRequest(method, "https://auth.example.com"+path, nil)
 			for name, value := range map[string]string{
 				csrf.HeaderSecFetchSite: test.site,
 				csrf.HeaderOrigin:       test.origin,
@@ -199,7 +253,7 @@ func (v *csrfTestVerifier) Verify(token string) (*auth.Claims, error) {
 	return &auth.Claims{}, nil
 }
 
-// Confirms CSRF rejections and bearer-fallback acceptance are traced, while ordinary policy acceptance is not.
+// Confirms CSRF rejections and API-credential fallback acceptance are traced, while ordinary policy acceptance is not.
 func TestCSRFProtectionTraceEvents(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	conf := config.CSRFConfig{
@@ -208,6 +262,7 @@ func TestCSRFProtectionTraceEvents(t *testing.T) {
 	}
 	tests := []struct {
 		name           string
+		path           string
 		fetchSite      string
 		bearer         string
 		expectedEvent  string
@@ -221,6 +276,13 @@ func TestCSRFProtectionTraceEvents(t *testing.T) {
 		{
 			name:           "verified bearer fallback emits event",
 			bearer:         "Bearer verified",
+			expectedEvent:  "csrf.request.accepted_by_fallback",
+			expectedStatus: http.StatusNoContent,
+		},
+		{
+			name:           "MCP Basic fallback emits event",
+			path:           "/mcp",
+			bearer:         "Basic Y2xpZW50OnNlY3JldA==",
 			expectedEvent:  "csrf.request.accepted_by_fallback",
 			expectedStatus: http.StatusNoContent,
 		},
@@ -239,9 +301,13 @@ func TestCSRFProtectionTraceEvents(t *testing.T) {
 
 			router := gin.New()
 			router.Use(csrfProtection(conf, &csrfTestVerifier{}))
-			router.POST("/action", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+			path := test.path
+			if path == "" {
+				path = "/action"
+			}
+			router.POST(path, func(c *gin.Context) { c.Status(http.StatusNoContent) })
 
-			request := httptest.NewRequest(http.MethodPost, "https://auth.example.com/action", nil)
+			request := httptest.NewRequest(http.MethodPost, "https://auth.example.com"+path, nil)
 			request = request.WithContext(spanCtx)
 			if test.fetchSite != "" {
 				request.Header.Set(csrf.HeaderSecFetchSite, test.fetchSite)
