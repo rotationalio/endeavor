@@ -124,7 +124,7 @@ func DecodeSnapshot(data []byte) (*task.Task, error) {
 			slog.Any("capability_ids", ids),
 			slog.String("action", "delete and recreate the release to snapshot named capabilities"),
 		)
-		return nil, fmt.Errorf("Horizon task snapshot contains capability IDs %v; release must be deleted and re-created to snapshot named capabilities", ids)
+		return nil, fmt.Errorf("horizon task snapshot contains capability IDs %v; release must be deleted and re-created to snapshot named capabilities", ids)
 	}
 
 	return &tsk, nil
