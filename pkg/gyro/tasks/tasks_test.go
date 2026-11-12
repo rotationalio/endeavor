@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/prompts"
 )
 
@@ -81,6 +82,77 @@ func assertJSONGolden(t *testing.T, want json.RawMessage, got any, stage string)
 	data, err := json.Marshal(got)
 	require.NoError(t, err, stage)
 	require.JSONEq(t, string(want), string(data), stage)
+}
+
+// Snapshot decoding upgrades JSON shapes but preserves legacy tool IDs as strings.
+func TestDecodeHorizonTaskFormats(t *testing.T) {
+	tests := []struct {
+		name         string
+		input        string
+		capabilities []capabilities.Name
+		prompt       string
+	}{
+		{
+			name: "legacy grouped named capabilities and template prompt",
+			input: `{"version":"1","snapshot":{"prompts":[{"index":0,"role":"system","template":"Legacy prompt","renderer":"go"}],` +
+				`"capabilities":{"tools":["github__search","github__create"]}}}`,
+			capabilities: []capabilities.Name{"github__create", "github__search"},
+			prompt:       "Legacy prompt",
+		},
+		{
+			name: "legacy boolean capability set and template prompt",
+			input: `{"version":"1","snapshot":{"prompts":[{"index":0,"role":"system","template":"Legacy prompt","renderer":"go"}],` +
+				`"capabilities":{"tool-b":true,"tool-disabled":false,"tool-a":true}}}`,
+			capabilities: []capabilities.Name{"tool-a", "tool-b"},
+			prompt:       "Legacy prompt",
+		},
+		{
+			name: "current flat capabilities and content prompt",
+			input: `{"version":"2","snapshot":{"prompts":[{"index":0,"role":"system","content":"Current prompt","renderer":"go"}],` +
+				`"capabilities":["tool-a","tool-b"]}}`,
+			capabilities: []capabilities.Name{"tool-a", "tool-b"},
+			prompt:       "Current prompt",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			decoded, err := DecodeSnapshot([]byte(test.input))
+			require.NoError(t, err)
+			require.Equal(t, test.capabilities, decoded.Capabilities)
+			require.Len(t, decoded.Prompts, 1)
+			require.Equal(t, test.prompt, decoded.Prompts[0].Content)
+		})
+	}
+}
+
+// ULID-valued capabilities cannot be executed as current named capabilities.
+func TestDecodeSnapshotRejectsCapabilityIDs(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{
+			name:  "legacy grouped tool IDs",
+			input: `{"version":"1","snapshot":{"capabilities":{"tools":["01ARZ3NDEKTSV4RRFFQ69G5FBA"]}}}`,
+		},
+		{
+			name:  "legacy boolean capability key",
+			input: `{"version":"1","snapshot":{"capabilities":{"01ARZ3NDEKTSV4RRFFQ69G5FBA":true}}}`,
+		},
+		{
+			name:  "current flat capability ID",
+			input: `{"version":"2","snapshot":{"capabilities":["01ARZ3NDEKTSV4RRFFQ69G5FBA"]}}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := DecodeSnapshot([]byte(test.input))
+			require.ErrorContains(t, err, "release must be deleted and re-created")
+			require.ErrorContains(t, err, "named capabilities")
+		})
+	}
 }
 
 // Unsupported versions and legacy formats that cannot be upgraded losslessly fail clearly.

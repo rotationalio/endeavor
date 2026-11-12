@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/render"
@@ -149,12 +150,26 @@ func UnmarshalHorizon(jsonb fields.NullJSONB) ([]*Prompt, error) {
 		return nil, nil
 	}
 
-	var prompts prompts.Prompts
-	if err := json.Unmarshal(jsonb.JSONB, &prompts); err != nil {
+	// Stored prompts use "template" in the legacy format and "content" in the
+	// current format. DecodeExperimentPrompts normalizes both to Horizon content;
+	// the API still exposes that value as Template below.
+	prompts, err := models.DecodeExperimentPrompts(jsonb.JSONB)
+	if err != nil {
 		return nil, err
 	}
 
-	return ConvertHorizon(prompts), nil
+	out := make([]*Prompt, len(prompts))
+	for i, prompt := range prompts {
+		if prompt == nil {
+			continue
+		}
+		out[i] = &Prompt{
+			Index:    prompt.Index,
+			Role:     prompt.Role,
+			Template: prompt.Content,
+		}
+	}
+	return out, nil
 }
 
 // MarshalHorizon from a slice of API prompts into a nullable JSONB field.

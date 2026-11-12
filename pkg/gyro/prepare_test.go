@@ -13,6 +13,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/metadata"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/auth"
@@ -112,8 +113,9 @@ func TestRunnerPrepareRelease(t *testing.T) {
 			Usage:      testToolUsageRecorder{},
 		})
 		tsk := &task.Task{
-			ID:    releaseID,
-			Model: task.Model{Slug: "mock/model"},
+			ID:           releaseID,
+			Model:        task.Model{Slug: "mock/model"},
+			Capabilities: []capabilities.Name{"stale__name"},
 			Provider: &provider.Config{
 				ID:           ulid.Make(),
 				ProviderType: provider.ProviderTypeMock,
@@ -128,8 +130,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, releaseID, selections.releaseID)
 		require.Equal(t, []mcp.ToolID{selectedID}, loader.ids)
-		require.Len(t, tsk.Capabilities, 1)
-		require.Equal(t, "github__search", string(tsk.Capabilities[0]))
+		require.Equal(t, []capabilities.Name{"github__search"}, tsk.Capabilities)
 	})
 
 	for _, test := range []struct {

@@ -420,18 +420,14 @@ func (tx *Txn) ExperimentReady(experimentID ulid.ULID) (err error) {
 		return errors.ErrMissingPrompts
 	}
 
-	// Unmarshal the prompts to check if they are valid.
-	var messages prompts.Prompts
-	if err = experiment.Prompts.JSONB.UnmarshalTo(&messages); err != nil {
-		return errors.ErrMissingPrompts
-	}
-
-	if len(messages) == 0 {
+	// Decode current and legacy prompt formats before checking readiness.
+	messages, err := models.DecodeExperimentPrompts(experiment.Prompts.JSONB)
+	if err != nil || len(messages) == 0 {
 		return errors.ErrMissingPrompts
 	}
 
 	for _, message := range messages {
-		if message.Role == prompts.RoleUnknown || message.Content == "" {
+		if message == nil || message.Role == prompts.RoleUnknown || message.Content == "" {
 			return errors.ErrMissingPrompts
 		}
 	}

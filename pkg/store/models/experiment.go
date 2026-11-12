@@ -14,6 +14,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/modality"
+	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/catalog"
@@ -353,6 +354,48 @@ func (e *Experiment) AttachHorizon(loader HorizonLoader) (err error) {
 	return nil
 }
 
+// Converts stored prompt JSON into Horizon templates. It accepts both the
+// legacy "template" field and the current "content" field.
+func DecodeExperimentPrompts(data []byte) (templates.Templates, error) {
+	var stored []*struct {
+		Index    uint            `json:"index"`
+		Role     prompts.Role    `json:"role"`
+		Content  json.RawMessage `json:"content"`
+		Template json.RawMessage `json:"template"`
+		Renderer render.Type     `json:"renderer"`
+	}
+	if err := json.Unmarshal(data, &stored); err != nil {
+		return nil, fmt.Errorf("decode experiment prompts: %w", err)
+	}
+
+	out := make(templates.Templates, len(stored))
+	for i, prompt := range stored {
+		if prompt == nil {
+			continue
+		}
+
+		content := prompt.Content
+		if len(content) == 0 {
+			content = prompt.Template
+		}
+
+		var text string
+		if len(content) > 0 {
+			if err := json.Unmarshal(content, &text); err != nil {
+				return nil, fmt.Errorf("decode experiment prompt %d content: %w", i, err)
+			}
+		}
+
+		out[i] = &templates.Template{
+			Index:    prompt.Index,
+			Role:     prompt.Role,
+			Content:  text,
+			Renderer: prompt.Renderer,
+		}
+	}
+	return out, nil
+}
+
 // Horizon converts the experiment into a frozen Horizon task for execution and
 // release snapshots. The experiment's associated Model must be loaded so the
 // provider model slug is copied onto the task.
@@ -417,9 +460,11 @@ func (e *Experiment) Horizon() (*task.Task, error) {
 	// NOTE: Prompts should never be nil otherwise horizon will not execute.
 	// NOTE: we expect that the prompts are serialized as horizon Prompt objects by default.
 	if e.Prompts.Valid {
-		if err := e.Prompts.JSONB.UnmarshalTo(&task.Prompts); err != nil {
-			return nil, fmt.Errorf("decode experiment prompts: %w", err)
+		prompts, err := DecodeExperimentPrompts(e.Prompts.JSONB)
+		if err != nil {
+			return nil, err
 		}
+		task.Prompts = prompts
 	}
 
 	if err := execution.Stamp(task, execution.Experiment); err != nil {

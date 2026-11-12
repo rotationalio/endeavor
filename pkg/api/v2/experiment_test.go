@@ -11,6 +11,8 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/prompts"
+	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/validation"
 )
@@ -19,8 +21,46 @@ import (
 // Experiment Validation
 //============================================================================
 
-// Reserves coverage for validating complete experiment payloads.
+// TODO: Reserves coverage for validating complete experiment payloads.
 func TestExperiment_Validate(t *testing.T) {}
+
+// Both legacy template fields and current content fields must remain visible in the API.
+func TestNewExperimentDecodesPromptFormats(t *testing.T) {
+	tests := []struct {
+		name     string
+		stored   string
+		expected string
+	}{
+		{
+			name:     "legacy template field",
+			stored:   `[{"index":0,"role":"system","template":"Legacy prompt","renderer":"go"}]`,
+			expected: "Legacy prompt",
+		},
+		{
+			name:     "current content field",
+			stored:   `[{"index":0,"role":"system","content":"Current prompt","renderer":"go"}]`,
+			expected: "Current prompt",
+		},
+		{
+			name:     "current content takes precedence",
+			stored:   `[{"index":0,"role":"system","content":"Current prompt","template":"Legacy prompt","renderer":"go"}]`,
+			expected: "Current prompt",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			stored := &models.Experiment{
+				Prompts: fields.NullJSONB{JSONB: fields.JSONB(test.stored), Valid: true},
+			}
+
+			got := api.NewExperiment(stored)
+			require.Len(t, got.Prompts, 1)
+			require.Equal(t, prompts.RoleSystem, got.Prompts[0].Role)
+			require.Equal(t, test.expected, got.Prompts[0].Template)
+		})
+	}
+}
 
 // Verifies capability selections preserve their values through a round trip.
 func TestExperimentCapabilities_RoundTrip(t *testing.T) {

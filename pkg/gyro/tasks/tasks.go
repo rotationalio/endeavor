@@ -36,11 +36,16 @@ package tasks
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"sort"
 
+	"go.rtnl.ai/horizon/capabilities"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/rlog"
 )
 
 const (
@@ -113,6 +118,15 @@ func DecodeSnapshot(data []byte) (*task.Task, error) {
 	if err := json.Unmarshal(snapshot, &tsk); err != nil {
 		return nil, fmt.Errorf("decode Horizon task: %w", err)
 	}
+
+	if ids := legacyCapabilityIDs(tsk.Capabilities); len(ids) > 0 {
+		rlog.WarnAttrs(context.Background(), "Horizon task snapshot contains legacy capability IDs",
+			slog.Any("capability_ids", ids),
+			slog.String("action", "delete and recreate the release to snapshot named capabilities"),
+		)
+		return nil, fmt.Errorf("Horizon task snapshot contains capability IDs %v; release must be deleted and re-created to snapshot named capabilities", ids)
+	}
+
 	return &tsk, nil
 }
 
@@ -176,7 +190,8 @@ func upgradeV1ToV2(snapshot json.RawMessage) (json.RawMessage, error) {
 		return json.Marshal(fields) // Return modified JSON.
 	}
 
-	// V1 used an object here; V2 expects a slice of capability names.
+	// V1 stored capabilities either as a grouped object of string slices or as
+	// a boolean name set; V2 represents both as a flat slice of names.
 	var legacy map[string]json.RawMessage
 	if err := json.Unmarshal(trimmed, &legacy); err != nil {
 		return nil, fmt.Errorf("decode legacy capabilities object: %w", err)
@@ -186,16 +201,40 @@ func upgradeV1ToV2(snapshot json.RawMessage) (json.RawMessage, error) {
 		return json.Marshal(fields) // Return modified JSON.
 	}
 
-	// Boolean values make this object a lossless name set. Other object shapes
-	// may contain capability data that cannot safely be inferred or discarded.
-	names := make([]string, 0, len(legacy))
+	// Legacy snapshots have used either grouped capability arrays (such as
+	// tools/resources/prompts) or a boolean name set. Detect the grouped shape
+	// before decoding so each is normalized to the current flat name slice.
+	grouped := false
 	for name, raw := range legacy {
-		var enabled bool
-		if err := json.Unmarshal(raw, &enabled); err != nil {
-			return nil, fmt.Errorf("legacy capabilities object has unsupported entry %q; release must be deleted and re-deployed or re-snapshotted", name)
+		if isCapabilityGroup(name) && isJSONArray(raw) {
+			grouped = true
+			break
 		}
-		if enabled {
-			names = append(names, name)
+	}
+
+	names := make([]string, 0, len(legacy))
+	if grouped {
+		for name, raw := range legacy {
+			if !isCapabilityGroup(name) {
+				return nil, fmt.Errorf("legacy capabilities object has unsupported entry %q; release must be deleted and re-deployed or re-snapshotted", name)
+			}
+			var group []string
+			if err := json.Unmarshal(raw, &group); err != nil {
+				return nil, fmt.Errorf("decode legacy capability group %q: %w", name, err)
+			}
+			names = append(names, group...)
+		}
+	} else {
+		// Boolean values make this object a lossless name set. Other object shapes
+		// may contain capability data that cannot safely be inferred or discarded.
+		for name, raw := range legacy {
+			var enabled bool
+			if err := json.Unmarshal(raw, &enabled); err != nil {
+				return nil, fmt.Errorf("legacy capabilities object has unsupported entry %q; release must be deleted and re-deployed or re-snapshotted", name)
+			}
+			if enabled {
+				names = append(names, name)
+			}
 		}
 	}
 
@@ -203,4 +242,31 @@ func upgradeV1ToV2(snapshot json.RawMessage) (json.RawMessage, error) {
 	sort.Strings(names)
 	fields["capabilities"], _ = json.Marshal(names)
 	return json.Marshal(fields)
+}
+
+// legacyCapabilityIDs returns capability values that are ULIDs rather than names.
+func legacyCapabilityIDs(names []capabilities.Name) []string {
+	var ids []string
+	for _, name := range names {
+		if _, err := ulid.Parse(string(name)); err == nil {
+			ids = append(ids, string(name))
+		}
+	}
+	return ids
+}
+
+// Reports whether a legacy capability key names a supported group.
+func isCapabilityGroup(name string) bool {
+	switch name {
+	case "tools", "resources", "prompts":
+		return true
+	default:
+		return false
+	}
+}
+
+// Checks whether a raw JSON value has an array at its top level.
+func isJSONArray(value json.RawMessage) bool {
+	trimmed := bytes.TrimSpace(value)
+	return len(trimmed) > 0 && trimmed[0] == '['
 }
