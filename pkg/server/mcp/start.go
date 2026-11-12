@@ -8,13 +8,14 @@ import (
 	httpc "go.rtnl.ai/endeavor/pkg/http"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth"
+	"go.rtnl.ai/gimlet/auth/quarterdeck"
 )
 
 var startMu sync.Mutex
 
 // Start mounts registered MCP routes after router authentication is ready.
-func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
-	if router == nil || authHandler == nil {
+func Start(router *gin.Engine, auth *quarterdeck.Quarterdeck, authHandler gin.HandlerFunc) error {
+	if router == nil || auth == nil || authHandler == nil {
 		return ErrRouterAndAuthRequired
 	}
 
@@ -41,7 +42,12 @@ func Start(router *gin.Engine, authHandler gin.HandlerFunc) error {
 		return nil
 	}
 
-	mcpGroup := router.Group("/mcp", authHandler, claimsContextMiddleware)
+	authMiddleware, err := AcceptBasicAPIKeyMiddleware(auth)
+	if err != nil {
+		return err
+	}
+
+	mcpGroup := router.Group("/mcp", authMiddleware, authHandler, claimsContextMiddleware)
 	for _, server := range packageState.servers {
 		mcpGroup.Any(server.route, gin.WrapH(httpHandler(server)))
 	}

@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 )
 
 // ToolCallInput selects a named tool and provides its arguments.
@@ -57,7 +58,7 @@ func APITools(registry Registry) Registry {
 				}
 				tool, ok := byName[in.Tool]
 				if !ok {
-					return nil, NewToolError("unknown or unavailable tool", nil)
+					return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil)
 				}
 				arguments := in.Input
 				if len(arguments) == 0 {
@@ -86,7 +87,7 @@ func APITools(registry Registry) Registry {
 				if in.Tool != "" {
 					tool, ok := byName[in.Tool]
 					if !ok {
-						return nil, NewToolError("unknown or unavailable tool", nil)
+						return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil)
 					}
 					entry := helpEntry(tool, true)
 					return json.Marshal(ToolHelpOutput{Tool: &entry})

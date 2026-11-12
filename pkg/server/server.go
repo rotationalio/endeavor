@@ -218,7 +218,7 @@ func New() (s *Server, err error) {
 
 	// Mount MCP handlers after the main router's authentication middleware is
 	// ready.
-	if err = mcpserver.Start(s.router, s.authHandler); err != nil {
+	if err = mcpserver.Start(s.router, s.auth, s.authHandler); err != nil {
 		return nil, fmt.Errorf("mcp server routes: %w", err)
 	}
 

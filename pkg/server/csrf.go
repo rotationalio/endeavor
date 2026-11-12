@@ -1,6 +1,8 @@
 package server
 
 import (
+	"strings"
+
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -9,10 +11,11 @@ import (
 	csrf "go.rtnl.ai/gimlet/csrf/secfetch"
 )
 
-// csrfProtection applies Fetch Metadata policy globally and checks verified bearer credentials only through Gimlet's metadata fallback.
+// Apply Fetch Metadata policy globally, allowing API credentials through the
+// missing-metadata fallback. Route authentication still validates every request.
 func csrfProtection(conf config.CSRFConfig, issuer auth.Authenticator) gin.HandlerFunc {
-	// Add a verified bearer token fallback.
 	opts := append(conf.Options(), csrf.WithFallback(func(c *gin.Context) bool {
+		// Adds verified Bearer token fallback.
 		if issuer == nil {
 			return false
 		}
@@ -32,6 +35,17 @@ func csrfProtection(conf config.CSRFConfig, issuer auth.Authenticator) gin.Handl
 	// The middleware checks and adds a trace event for rejections.
 	middleware := csrf.Middleware(opts...)
 	return func(c *gin.Context) {
+		// MCP API-key requests use an explicit Basic header, which route auth
+		// validates after CSRF. Keep this exception scoped to MCP routes.
+		route := c.FullPath()
+		if route == "/mcp" || strings.HasPrefix(route, "/mcp/") {
+			if _, _, ok := c.Request.BasicAuth(); ok {
+				traceCSRFEvent(c, "csrf.request.accepted_by_fallback")
+				c.Next()
+				return
+			}
+		}
+
 		middleware(c)
 		if c.Writer.Header().Get(conf.ErrorHeader()) == csrf.ErrorRequestRejected {
 			traceCSRFEvent(c, "csrf.request.rejected")
