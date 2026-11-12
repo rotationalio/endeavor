@@ -344,6 +344,13 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 				return api.Error(http.StatusInternalServerError, err, "could not process experiment data")
 			}
 
+			// Ensure status stays the same if omitted from the PUT to prevent
+			// experiment editing lock-outs requiring manual intervention in the
+			// database.
+			if experiment.Status == enum.ExperimentStatusUnknown {
+				experiment.Status = previousStatus
+			}
+
 			// Ensure the experiment ID is set from the URL parameters before update.
 			experiment.SetIdentifier(id)
 			hasCapabilities = in.Capabilities != nil

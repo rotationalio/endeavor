@@ -26,7 +26,7 @@ func NewExperiment() *models.Experiment {
 		OutputModality: 2,
 		OutputSchemaID: ulid.NullULID{},
 		Renderer:       render.Go,
-		Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[{"name":"create"}]`), Valid: true},
+		Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[{"index":0,"role":"user","content":"{{ .context }}","renderer":"go"}]`), Valid: true},
 		Parameters:     fields.NullJSONB{JSONB: fields.JSONB(`{"temperature":0.1}`), Valid: true},
 	}
 }
@@ -46,7 +46,7 @@ func UpdateExperiment(e *models.Experiment) {
 	e.OutputModality = 4
 	e.OutputSchemaID = ulid.NullULID{}
 	e.Renderer = render.Go
-	e.Prompts = fields.NullJSONB{JSONB: fields.JSONB(`[{"name":"update"}]`), Valid: true}
+	e.Prompts = fields.NullJSONB{JSONB: fields.JSONB(`[{"index":0,"role":"user","content":"{{ .context }}","renderer":"go"}]`), Valid: true}
 	e.Parameters = fields.NullJSONB{JSONB: fields.JSONB(`{"temperature":0.9}`), Valid: true}
 }
 
