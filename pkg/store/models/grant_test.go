@@ -2,6 +2,7 @@ package models_test
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/store/suite"
@@ -183,13 +184,15 @@ func TestGrant_Redeem(t *testing.T) {
 	})
 
 	t.Run("expired grant", func(t *testing.T) {
-		grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Millisecond, 1)
-		require.NoError(t, err)
+		synctest.Test(t, func(t *testing.T) {
+			grant, rawToken, err := models.NewGrant(enum.GrantKindMediaServe, ulid.MakeSecure(), time.Millisecond, 1)
+			require.NoError(t, err)
 
-		time.Sleep(2 * time.Millisecond)
+			time.Sleep(2 * time.Millisecond)
 
-		_, _, err = grant.Redeem(rawToken)
-		require.ErrorIs(t, err, apperrors.ErrGrantExpired)
+			_, _, err = grant.Redeem(rawToken)
+			require.ErrorIs(t, err, apperrors.ErrGrantExpired)
+		})
 	})
 
 	t.Run("exhausted grant", func(t *testing.T) {
