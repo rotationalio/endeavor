@@ -42,7 +42,12 @@ func Start(router *gin.Engine, auth *quarterdeck.Quarterdeck, authHandler gin.Ha
 		return nil
 	}
 
-	mcpGroup := router.Group("/mcp", AcceptBasicAPIKeyMiddleware(auth, authHandler), claimsContextMiddleware)
+	authMiddleware, err := AcceptBasicAPIKeyMiddleware(auth)
+	if err != nil {
+		return err
+	}
+
+	mcpGroup := router.Group("/mcp", authMiddleware, authHandler, claimsContextMiddleware)
 	for _, server := range packageState.servers {
 		mcpGroup.Any(server.route, gin.WrapH(httpHandler(server)))
 	}

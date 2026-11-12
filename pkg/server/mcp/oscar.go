@@ -4,12 +4,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/attribute"
 	"go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	gimletauth "go.rtnl.ai/gimlet/auth"
@@ -56,8 +58,8 @@ var oscarRequestTTL = 8 * time.Second
 
 type tokenCache struct {
 	sync.RWMutex
-	tokens  map[string]string
-	expires map[string]time.Time
+	tokens  map[[sha256.Size]byte]string
+	expires map[[sha256.Size]byte]time.Time
 }
 
 const basicAuthHeaderPage = `<!doctype html>
@@ -111,25 +113,39 @@ copy.addEventListener("click", async () => {
 </body>
 </html>`
 
-// Exchanges a Basic API key for a bearer token before running the normal auth
-// middleware. This is a temporary banana peel until OIDC/OAuth is fully
+// Exchanges a Basic API key for a bearer token before continuing to the normal
+// auth middleware. This is a temporary banana peel until OIDC/OAuth is fully
 // supported for MCP API-key authentication.
-func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.HandlerFunc) gin.HandlerFunc {
+func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck) (gin.HandlerFunc, error) {
 	tokens := tokenCache{
-		tokens:  make(map[string]string),
-		expires: make(map[string]time.Time),
+		tokens:  make(map[[sha256.Size]byte]string),
+		expires: make(map[[sha256.Size]byte]time.Time),
 	}
+
+	// Perform discovery once to obtain the authentication endpoint.
+	discoveryCtx, cancel := context.WithTimeout(context.Background(), oscarRequestTTL)
+	defer cancel()
+
+	configuration, err := auth.Config(discoveryCtx)
+	if err != nil {
+		return nil, fmt.Errorf("discover Quarterdeck authentication endpoint: %w", err)
+	}
+	if configuration == nil || configuration.Issuer == "" {
+		return nil, errors.New("discover Quarterdeck authentication endpoint: missing issuer in OpenID configuration")
+	}
+	authenticateEndpoint := strings.TrimRight(configuration.Issuer, "/") + "/v1/authenticate"
 
 	return func(c *gin.Context) {
 		// Serve a browser-only credential helper at the MCP root when a browser
 		// requests HTML; MCP clients continue through the normal auth flow.
 		path := c.Request.URL.Path
-		acceptsHTML := strings.Contains(strings.ToLower(c.GetHeader("Accept")), "text/html")
-		if c.Request.Method == http.MethodGet && (path == "/mcp" || path == "/mcp/") && acceptsHTML {
+		if c.Request.Method == http.MethodGet && (path == "/mcp" || path == "/mcp/") &&
+			c.NegotiateFormat(binding.MIMEJSON, binding.MIMEHTML) == binding.MIMEHTML {
 			c.Header("Cache-Control", "no-store")
 			c.Header("Referrer-Policy", "no-referrer")
 			c.Header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 			c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(basicAuthHeaderPage))
+			c.Abort()
 			return
 		}
 
@@ -138,7 +154,6 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 
 		// Record every normal exit without exposing credentials, tokens, or
 		// response bodies.
-		success := false
 		reason := "auth_handler_rejected"
 		entries := -1
 		defer func() {
@@ -148,7 +163,7 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 			tokens.RUnlock()
 			span.SetAttributes(attribute.Int("oscar.cache_entries", entries))
 
-			if success {
+			if !c.IsAborted() {
 				tracing.AddSpanEvent(ctx, "oscar.authentication.succeeded")
 				end("authentication succeeded", nil)
 			} else {
@@ -161,17 +176,12 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 		// token, otherwise fall back to the normal auth handler.
 		clientID, clientSecret, ok := c.Request.BasicAuth()
 		if !ok {
-			authHandler(c)
-			if !c.IsAborted() {
-				success = true
-				c.Next()
-			}
+			c.Next()
 			return
 		}
 
 		// Determine if we have an unexpired access token in the cache.
-		hash := sha256.Sum256([]byte(c.GetHeader("Authorization")))
-		key := string(hash[:])
+		key := sha256.Sum256([]byte(c.GetHeader("Authorization")))
 		accessToken := ""
 		tokens.RLock()
 		if accessToken = tokens.tokens[key]; !tokens.expires[key].After(time.Now()) {
@@ -181,28 +191,17 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 		span.SetAttributes(attribute.Bool("oscar.cache_hit", accessToken != ""))
 
 		if accessToken == "" {
-			// Bound discovery and exchange together without lock to prevent
-			// blocking other requests that use the cache.
+			// Bound the token exchange without locking the cache so other requests
+			// can continue using cached tokens.
 			exchangeCtx, cancel := context.WithTimeout(ctx, oscarRequestTTL)
 			defer cancel()
 
-			configuration, err := auth.Config(exchangeCtx)
-			if err != nil || configuration == nil || configuration.Issuer == "" {
-				reason = "discovery_failed"
-				if exchangeCtx.Err() != nil {
-					reason = "discovery_canceled_or_timed_out"
-				}
-				c.AbortWithStatus(http.StatusUnauthorized)
-				return
-			}
-
-			endpoint := strings.TrimRight(configuration.Issuer, "/") + "/v1/authenticate"
 			requestBody := struct {
 				ClientID     string `json:"client_id"`
 				ClientSecret string `json:"client_secret"`
 			}{ClientID: clientID, ClientSecret: clientSecret}
 
-			request, err := auth.NewRequest(exchangeCtx, http.MethodPost, endpoint, requestBody)
+			request, err := auth.NewRequest(exchangeCtx, http.MethodPost, authenticateEndpoint, requestBody)
 			if err != nil {
 				reason = "request_construction_failed"
 				if exchangeCtx.Err() != nil {
@@ -258,10 +257,6 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck, authHandler gin.
 		}
 
 		c.Request.Header.Set("Authorization", "Bearer "+accessToken)
-		authHandler(c)
-		if !c.IsAborted() {
-			success = true
-			c.Next()
-		}
-	}
+		c.Next()
+	}, nil
 }
