@@ -89,7 +89,9 @@ func (s *Server) setupRoutes() (err error) {
 		// CORS configuration allows the front-end to make cross-origin requests
 		cors.New(s.conf.CORS()),
 
-		// CSRF runs globally before route authentication so verified bearers can bypass policy checks.
+		// CSRF runs globally before route authentication so verified API
+		// authentication can bypass policy checks while still being
+		// authenticated after this middleware runs.
 		csrfProtection(s.conf.CSRF, s.auth),
 
 		// Session middleware keeps track of application state in cookies
@@ -108,8 +110,8 @@ func (s *Server) setupRoutes() (err error) {
 		}
 	}
 
-	// Instantiate route authentication; the global CSRF middleware has already
-	// checked request metadata or verified an explicitly supplied bearer token.
+	// Instantiate route authentication after the global CSRF policy.
+	// Passing CSRF does not establish authentication.
 	if s.authHandler, err = auth.Authenticate(s.auth); err != nil {
 		return err
 	}

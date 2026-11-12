@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 )
 
 // ToolCallInput selects a named tool and provides its arguments.
@@ -36,8 +37,8 @@ type ToolHelpOutput struct {
 	Tool  *ToolHelpEntry  `json:"tool,omitempty"`
 }
 
-// APITools builds the two generic tools over an existing named-tool registry.
-// The supplied registry should contain only tools enabled by server policy.
+// Builds the generic tools over a named-tool registry containing only tools
+// enabled by server policy.
 func APITools(registry Registry) Registry {
 	byName := make(map[string]Tool, len(registry))
 	for _, tool := range registry {
@@ -57,7 +58,7 @@ func APITools(registry Registry) Registry {
 				}
 				tool, ok := byName[in.Tool]
 				if !ok {
-					return nil, NewToolError("unknown or unavailable tool", nil)
+					return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil)
 				}
 				arguments := in.Input
 				if len(arguments) == 0 {
@@ -86,7 +87,7 @@ func APITools(registry Registry) Registry {
 				if in.Tool != "" {
 					tool, ok := byName[in.Tool]
 					if !ok {
-						return nil, NewToolError("unknown or unavailable tool", nil)
+						return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil)
 					}
 					entry := helpEntry(tool, true)
 					return json.Marshal(ToolHelpOutput{Tool: &entry})
