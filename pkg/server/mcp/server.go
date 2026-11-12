@@ -7,6 +7,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -114,16 +115,14 @@ func (s *Server) registerTools() {
 			InputSchema: json.RawMessage(append([]byte(nil), tool.InputSchema...)),
 			Annotations: &sdk.ToolAnnotations{
 				ReadOnlyHint:    tool.Behavior.ReadOnly,
-				DestructiveHint: boolPointer(tool.Behavior.Destructive),
+				DestructiveHint: new(tool.Behavior.Destructive),
 				IdempotentHint:  tool.Behavior.Idempotent,
-				OpenWorldHint:   boolPointer(false),
+				OpenWorldHint:   new(false),
 			},
 		}
 		s.sdk.AddTool(serverTool, s.adaptHandler(tool))
 	}
 }
-
-func boolPointer(value bool) *bool { return &value }
 
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
@@ -131,15 +130,20 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			attribute.String("mcp.tool.name", string(tool.Name)),
 		))
 		var executionErr error
-		defer func() { spanEnd("MCP tool call completed", executionErr) }()
-
-		if !s.config.allows(tool.Name, tool.Behavior) {
-			return toolError("tool is disabled"), nil
-		}
-
 		var raw json.RawMessage
+		var result json.RawMessage
+		success := false
+		started := time.Now()
+		defer func() {
+			spanEnd("MCP tool call completed", executionErr)
+			recordToolCall(ctx, tool, raw, result, success, time.Since(started))
+		}()
+
 		if request != nil && request.Params != nil {
 			raw = request.Params.Arguments
+		}
+		if !s.config.allows(tool.Name, tool.Behavior) {
+			return toolError("tool is disabled"), nil
 		}
 		if len(raw) == 0 {
 			raw = json.RawMessage(`{}`)
@@ -158,6 +162,7 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 		// Execute post-hook if present.
 		if tool.After != nil {
 			if err = tool.After(ctx, result); err != nil {
+				executionErr = err
 				return toolError(err.Error()), nil
 			}
 		}
@@ -171,6 +176,7 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(tool.Name)))
 			return toolError("tool returned an invalid result"), nil
 		}
+		success = true
 		return &sdk.CallToolResult{
 			Content:           []sdk.Content{&sdk.TextContent{Text: string(result)}},
 			StructuredContent: structured,

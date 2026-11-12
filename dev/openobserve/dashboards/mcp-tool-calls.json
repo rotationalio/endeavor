@@ -1,0 +1,459 @@
+{
+  "version": 8,
+  "dashboardId": "",
+  "title": "MCP Tool Calls",
+  "description": "Endeavor MCP tool metrics with rolling-window views and cumulative call totals.",
+  "role": "",
+  "owner": "",
+  "tabs": [
+    {
+      "tabId": "mcp-tool-metrics",
+      "name": "Rolling windows",
+      "panels": [
+        {
+          "id": "tool-calls",
+          "type": "line",
+          "title": "Calls per tool (last 30m)",
+          "description": "Rounded rolling 30-minute call count by canonical tool name.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "round(sum by (endeavor_mcp_tool_name) (increase(endeavor_mcp_server_tool_calls[30m])))",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "calls",
+                    "alias": "calls",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 96,
+            "h": 12,
+            "i": 1
+          }
+        },
+        {
+          "id": "tool-success",
+          "type": "line",
+          "title": "Success and failure per tool (last 30m)",
+          "description": "Rounded call counts grouped by canonical tool name and outcome.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "round(sum by (endeavor_mcp_tool_name, endeavor_mcp_tool_success) (increase(endeavor_mcp_server_tool_calls[30m])))",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "calls",
+                    "alias": "calls",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name} success={endeavor_mcp_tool_success}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 96,
+            "h": 12,
+            "i": 2
+          }
+        },
+        {
+          "id": "tool-duration-p95",
+          "type": "line",
+          "title": "P95 duration by tool",
+          "description": "95th percentile duration in seconds over 30 minutes; tools without calls are omitted.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "histogram_quantile(0.95, sum by (le, endeavor_mcp_tool_name) (rate(endeavor_mcp_server_tool_duration_bucket[30m]))) and on (endeavor_mcp_tool_name) (sum by (endeavor_mcp_tool_name) (increase(endeavor_mcp_server_tool_calls[30m])) > 0)",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "duration",
+                    "alias": "duration",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 12,
+            "w": 192,
+            "h": 12,
+            "i": 3
+          }
+        },
+        {
+          "id": "tool-input-bytes",
+          "type": "line",
+          "title": "Average input size by tool",
+          "description": "Average argument size in bytes over 30 minutes; tools without calls are omitted.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "(sum by (endeavor_mcp_tool_name) (rate(endeavor_mcp_server_tool_input_bytes_sum[30m])) / sum by (endeavor_mcp_tool_name) (rate(endeavor_mcp_server_tool_input_bytes_count[30m]))) and on (endeavor_mcp_tool_name) (sum by (endeavor_mcp_tool_name) (increase(endeavor_mcp_server_tool_calls[30m])) > 0)",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "bytes",
+                    "alias": "bytes",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 24,
+            "w": 96,
+            "h": 12,
+            "i": 4
+          }
+        },
+        {
+          "id": "tool-output-bytes",
+          "type": "line",
+          "title": "Average output size by tool",
+          "description": "Average response size in bytes over 30 minutes; tools without calls are omitted.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "(sum by (endeavor_mcp_tool_name) (rate(endeavor_mcp_server_tool_output_bytes_sum[30m])) / sum by (endeavor_mcp_tool_name) (rate(endeavor_mcp_server_tool_output_bytes_count[30m]))) and on (endeavor_mcp_tool_name) (sum by (endeavor_mcp_tool_name) (increase(endeavor_mcp_server_tool_calls[30m])) > 0)",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "bytes",
+                    "alias": "bytes",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 24,
+            "w": 96,
+            "h": 12,
+            "i": 5
+          }
+        }
+      ]
+    },
+    {
+      "tabId": "mcp-tool-totals",
+      "name": "Totals",
+      "panels": [
+        {
+          "id": "total-tool-calls",
+          "type": "line",
+          "title": "Cumulative calls by tool",
+          "description": "Cumulative calls observed since the current server process started; counters may reset when Endeavor restarts.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (endeavor_mcp_tool_name) (endeavor_mcp_server_tool_calls)",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "calls",
+                    "alias": "calls",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 0,
+            "w": 96,
+            "h": 12,
+            "i": 6
+          }
+        },
+        {
+          "id": "total-tool-outcomes",
+          "type": "line",
+          "title": "Cumulative calls by tool and outcome",
+          "description": "Cumulative calls grouped by tool name and success outcome since the current server process started.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (endeavor_mcp_tool_name, endeavor_mcp_tool_success) (endeavor_mcp_server_tool_calls)",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "calls",
+                    "alias": "calls",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_tool_name} success={endeavor_mcp_tool_success}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 96,
+            "y": 0,
+            "w": 96,
+            "h": 12,
+            "i": 7
+          }
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "list": [],
+    "showDynamicFilters": false
+  },
+  "defaultDatetimeDuration": {
+    "type": "relative",
+    "relativeTimePeriod": "15m",
+    "startTime": null,
+    "endTime": null
+  }
+}

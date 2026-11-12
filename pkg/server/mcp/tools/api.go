@@ -37,8 +37,8 @@ type ToolHelpOutput struct {
 	Tool  *ToolHelpEntry  `json:"tool,omitempty"`
 }
 
-// APITools builds the two generic tools over an existing named-tool registry.
-// The supplied registry should contain only tools enabled by server policy.
+// Builds the generic tools over a named-tool registry containing only tools
+// enabled by server policy.
 func APITools(registry Registry) Registry {
 	byName := make(map[string]Tool, len(registry))
 	for _, tool := range registry {
