@@ -12,6 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/stretchr/testify/require"
+	"go.rtnl.ai/endeavor/pkg/config"
+	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server/mcp"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
 )
@@ -24,6 +26,7 @@ func TestAcceptBasicAPIKeyMiddlewareDiscoveryFailure(t *testing.T) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
 	defer authServer.Close()
+	setQuarterdeckConfig(t, authServer.URL)
 
 	qd, err := quarterdeck.New(authServer.URL+"/.well-known/openid-configuration", "audience",
 		quarterdeck.NoRun(), quarterdeck.NoSync(), quarterdeck.WithClient(authServer.Client()))
@@ -83,6 +86,7 @@ func TestAcceptBasicAPIKeyMiddleware(t *testing.T) {
 			}
 		}))
 		t.Cleanup(authServer.Close)
+		setQuarterdeckConfig(t, authServer.URL)
 
 		qd, err := quarterdeck.New(authServer.URL+"/.well-known/openid-configuration", "audience",
 			quarterdeck.NoRun(), quarterdeck.NoSync(), quarterdeck.WithClient(authServer.Client()))
@@ -260,4 +264,13 @@ func TestAcceptBasicAPIKeyMiddleware(t *testing.T) {
 			t.Fatal("exchange did not respect its eight-second timeout")
 		}
 	})
+}
+
+// Configure application discovery to use the test auth server and reset global config afterward.
+func setQuarterdeckConfig(t *testing.T, url string) {
+	t.Helper()
+	conf := conftest.Config()
+	conf.Auth.QuarterdeckURL = url
+	require.NoError(t, config.Set(conf))
+	t.Cleanup(config.Reset)
 }

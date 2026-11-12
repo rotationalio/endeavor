@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"go.opentelemetry.io/otel/attribute"
+	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/telemetry/tracing"
 	gimletauth "go.rtnl.ai/gimlet/auth"
 	"go.rtnl.ai/gimlet/auth/quarterdeck"
@@ -122,11 +123,23 @@ func AcceptBasicAPIKeyMiddleware(auth *quarterdeck.Quarterdeck) (gin.HandlerFunc
 		expires: make(map[[sha256.Size]byte]time.Time),
 	}
 
-	// Perform discovery once to obtain the authentication endpoint.
+	// Discover with a separate Quarterdeck client so this lookup does not mark
+	// discovery as cached on the authenticator before its JWKS has been loaded.
 	discoveryCtx, cancel := context.WithTimeout(context.Background(), oscarRequestTTL)
 	defer cancel()
 
-	configuration, err := auth.Config(discoveryCtx)
+	appConfig, err := config.Get()
+	if err != nil {
+		return nil, fmt.Errorf("load Quarterdeck config for discovery: %w", err)
+	}
+	discoveryAuth, err := quarterdeck.New(
+		appConfig.Auth.ConfigURL(), appConfig.Auth.Audience,
+		quarterdeck.NoRun(), quarterdeck.NoSync(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create Quarterdeck discovery client: %w", err)
+	}
+	configuration, err := discoveryAuth.Config(discoveryCtx)
 	if err != nil {
 		return nil, fmt.Errorf("discover Quarterdeck authentication endpoint: %w", err)
 	}
