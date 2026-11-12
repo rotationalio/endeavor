@@ -464,12 +464,6 @@ func (s *Server) RetrieveRelease(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Release)
 		}
 
-		// TODO: Fix NAN error in stats package.
-		// This is a temporary workaround to avoid the NAN error.
-		if out.Task != nil {
-			out.Task.Usage = nil
-		}
-
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
