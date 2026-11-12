@@ -45,6 +45,10 @@ func Init(deps Dependencies) error {
 		servers = append(servers, server)
 	}
 
+	if err := initializeToolMetrics(); err != nil {
+		return err
+	}
+
 	packageState.Lock()
 	defer packageState.Unlock()
 
