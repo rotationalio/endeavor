@@ -71,5 +71,5 @@ func TestToolCallRejectsUnavailableTool(t *testing.T) {
 
 	// A name not present in the registry must not be dispatched.
 	_, err := call.Handler(context.Background(), json.RawMessage(`{"tool":"create_agent","input":{}}`))
-	require.Error(t, err)
+	require.ErrorContains(t, err, `tool name "create_agent" is unknown or unavailable`)
 }
