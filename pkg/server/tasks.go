@@ -143,12 +143,6 @@ func (s *Server) RetrieveTask(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Task)
 		}
 
-		// TODO: Fix NaN error in stats package.
-		// This is a temporary workaround to avoid the NaN error.
-		if task != nil {
-			task.Usage = nil
-		}
-
 		// NOTE: the handling for the delete modal is handled the same way as edit.
 		out = api.NewTask(task)
 		data := scene.New(c).WithResource(resource.Task, out.Name, out.URL(true)).WithAPIData(out)
