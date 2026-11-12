@@ -31,6 +31,39 @@ func (s *modelSuite) TestExperimentCRUDConformance() {
 	})
 }
 
+// Both legacy template fields and current content fields must convert to Horizon prompts.
+func TestExperimentHorizonDecodesPromptFormats(t *testing.T) {
+	tests := []struct {
+		name     string
+		stored   string
+		expected string
+	}{
+		{
+			name:     "legacy template field",
+			stored:   `[{"index":0,"role":"system","template":"Legacy prompt","renderer":"go"}]`,
+			expected: "Legacy prompt",
+		},
+		{
+			name:     "current content field",
+			stored:   `[{"index":0,"role":"system","content":"Current prompt","renderer":"go"}]`,
+			expected: "Current prompt",
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			experiment := suite.NewExperiment()
+			experiment.Model = &Model{Slug: "openrouter/model"}
+			experiment.Prompts = fields.NullJSONB{JSONB: fields.JSONB(test.stored), Valid: true}
+
+			tsk, err := experiment.Horizon()
+			require.NoError(t, err)
+			require.Len(t, tsk.Prompts, 1)
+			require.Equal(t, test.expected, tsk.Prompts[0].Content)
+		})
+	}
+}
+
 // Copies the selected model slug to the Horizon task.
 func TestExperiment_HorizonCopiesModelSlug(t *testing.T) {
 	experiment := suite.NewExperiment()
