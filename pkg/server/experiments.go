@@ -68,7 +68,7 @@ func (s *Server) ListExperiments(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "could not parse experiment list query")
 		}
 
-		if out, err = operations.ListExperiments(ctx, s.store, taskID, in); err != nil {
+		if out, err = operations.ListExperiments(ctx, s.store, fmt.Sprint(taskID), in); err != nil {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
 
@@ -132,7 +132,7 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		return api.Error(http.StatusBadRequest, err, "could not parse experiment data")
 	}
 
-	if out, err = operations.CreateExperiment(ctx, s.store, taskID, userID, in); err != nil {
+	if out, err = operations.CreateExperiment(ctx, s.store, fmt.Sprint(taskID), userID, in); err != nil {
 		return s.operationError(err, "could not validate experiment data")
 	}
 
@@ -526,7 +526,7 @@ func (s *Server) CloneExperiment(ctx context.Context, c *gin.Context) (herr *err
 
 	trace.SpanFromContext(ctx).SetAttributes(attrs.Identifier(resource.Experiment, id))
 
-	if out, err = operations.CloneExperiment(ctx, s.store, id, userID); err != nil {
+	if out, err = operations.CloneExperiment(ctx, s.store, fmt.Sprint(id), userID); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
 

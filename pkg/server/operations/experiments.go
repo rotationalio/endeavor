@@ -19,7 +19,12 @@ import (
 )
 
 // Create validates and persists an experiment created from an API request.
-func CreateExperiment(ctx context.Context, st *store.Store, taskID any, userID ulid.ULID, in *api.Experiment) (out *api.Experiment, err error) {
+func CreateExperiment(ctx context.Context, st *store.Store, task string, userID ulid.ULID, in *api.Experiment) (out *api.Experiment, err error) {
+	var identifier any
+	if identifier, err = parseULIDOrSlug(task); err != nil {
+		return nil, err
+	}
+
 	var experiment *models.Experiment
 
 	if err = in.Validate(http.MethodPost); err != nil {
@@ -36,13 +41,13 @@ func CreateExperiment(ctx context.Context, st *store.Store, taskID any, userID u
 	}
 
 	if err = st.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if experiment.TaskID, err = tx.TaskExists(taskID); err != nil {
+		if experiment.TaskID, err = tx.TaskExists(identifier); err != nil {
 			return err
 		}
 
 		// If the experiment doesn't have a name, generate a default name from the task.
 		if experiment.Name == "" {
-			if experiment.Name, err = tx.NextExperimentName(taskID); err != nil {
+			if experiment.Name, err = tx.NextExperimentName(identifier); err != nil {
 				return err
 			}
 		}
@@ -95,22 +100,32 @@ func CreateExperiment(ctx context.Context, st *store.Store, taskID any, userID u
 }
 
 // GetExperiment retrieves an experiment from the database.
-func GetExperiment(ctx context.Context, st *store.Store, id any) (out *api.Experiment, err error) {
+func GetExperiment(ctx context.Context, st *store.Store, ulidOrSlug string) (out *api.Experiment, err error) {
+	var identifier any
+	if identifier, err = parseULIDOrSlug(ulidOrSlug); err != nil {
+		return nil, err
+	}
+
 	var experiment *models.Experiment
-	if experiment, err = st.RetrieveExperiment(ctx, id); err != nil {
+	if experiment, err = st.RetrieveExperiment(ctx, identifier); err != nil {
 		return nil, err
 	}
 	return api.NewExperiment(experiment), nil
 }
 
 // ListExperiments lists experiments from the database.
-func ListExperiments(ctx context.Context, st *store.Store, task any, in *api.ExperimentListQuery) (out *api.ExperimentList, err error) {
+func ListExperiments(ctx context.Context, st *store.Store, task string, in *api.ExperimentListQuery) (out *api.ExperimentList, err error) {
+	var identifier any
+	if identifier, err = parseULIDOrSlug(task); err != nil {
+		return nil, err
+	}
+
 	var experiments []*models.Experiment
 
 	if err = st.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		// Check that the task exists and fetch the ULID.
 		var taskID ulid.ULID
-		if taskID, err = tx.TaskExists(task); err != nil {
+		if taskID, err = tx.TaskExists(identifier); err != nil {
 			return err
 		}
 
@@ -191,11 +206,16 @@ func UpdateExperimentTestCases(ctx context.Context, st *store.Store, experimentI
 }
 
 // RunExperiment sets an experiment to ready status.
-func RunExperiment(ctx context.Context, st *store.Store, id any) (out *api.Experiment, err error) {
+func RunExperiment(ctx context.Context, st *store.Store, ulidOrSlug string) (out *api.Experiment, err error) {
+	var identifier any
+	if identifier, err = parseULIDOrSlug(ulidOrSlug); err != nil {
+		return nil, err
+	}
+
 	var experiment *models.Experiment
 
 	if err = st.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if experiment, err = tx.RetrieveExperiment(id); err != nil {
+		if experiment, err = tx.RetrieveExperiment(identifier); err != nil {
 			return err
 		}
 
@@ -227,13 +247,18 @@ func RunExperiment(ctx context.Context, st *store.Store, id any) (out *api.Exper
 }
 
 // CloneExperiment clones an experiment from an existing experiment.
-func CloneExperiment(ctx context.Context, st *store.Store, experimentID any, userID ulid.ULID) (out *api.Experiment, err error) {
+func CloneExperiment(ctx context.Context, st *store.Store, experiment string, userID ulid.ULID) (out *api.Experiment, err error) {
+	var identifier any
+	if identifier, err = parseULIDOrSlug(experiment); err != nil {
+		return nil, err
+	}
+
 	var clone *models.Experiment
 
 	if err = st.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
 		// Retrieve the original experiment from the database
 		var original *models.Experiment
-		if original, err = tx.RetrieveExperiment(experimentID); err != nil {
+		if original, err = tx.RetrieveExperiment(identifier); err != nil {
 			return err
 		}
 

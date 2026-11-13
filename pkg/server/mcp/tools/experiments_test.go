@@ -58,29 +58,51 @@ func TestCreateExperimentTool(t *testing.T) {
 		return nil, nil
 	}
 
-	// Invoke the tool handle
 	request := api.ExperimentCreate{
-		TaskID:         "test-task-id",
 		Name:           "Test Experiment",
 		Description:    "Test Description",
 		ContextType:    "application/json",
 		InputModality:  modality.Text,
 		OutputModality: modality.Text,
 	}
-	data, err := json.Marshal(request)
-	require.NoError(t, err)
 
-	result, err := tools.CreateExperimentTool(st).Handler(context.Background(), data)
-	require.NoError(t, err)
+	t.Run("slug", func(t *testing.T) {
+		request.TaskID = "test-task-slug"
 
-	var out api.Experiment
-	require.NoError(t, json.Unmarshal(result, &out))
-	require.Equal(t, request.Name, out.Name)
-	require.Equal(t, request.Description, out.Description)
-	require.Equal(t, enum.ExperimentStatusDraft, out.Status)
-	require.Equal(t, request.ContextType, out.ContextType)
-	require.Equal(t, request.InputModality, out.InputModality)
-	require.Equal(t, request.OutputModality, out.OutputModality)
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.CreateExperimentTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.Experiment
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, request.Name, out.Name)
+		require.Equal(t, request.Description, out.Description)
+		require.Equal(t, enum.ExperimentStatusDraft, out.Status)
+		require.Equal(t, request.ContextType, out.ContextType)
+		require.Equal(t, request.InputModality, out.InputModality)
+		require.Equal(t, request.OutputModality, out.OutputModality)
+	})
+
+	t.Run("ulid", func(t *testing.T) {
+		request.TaskID = ulid.Make().String()
+
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.CreateExperimentTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.Experiment
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, request.Name, out.Name)
+		require.Equal(t, request.Description, out.Description)
+		require.Equal(t, enum.ExperimentStatusDraft, out.Status)
+		require.Equal(t, request.ContextType, out.ContextType)
+		require.Equal(t, request.InputModality, out.InputModality)
+		require.Equal(t, request.OutputModality, out.OutputModality)
+	})
 }
 
 func TestGetExperimentTool(t *testing.T) {
@@ -96,18 +118,35 @@ func TestGetExperimentTool(t *testing.T) {
 		}, nil
 	}
 
-	request := tools.ExperimentID{
-		Experiment: id.String(),
-	}
-	data, err := json.Marshal(request)
-	require.NoError(t, err)
+	request := tools.ExperimentID{}
 
-	result, err := tools.GetExperimentTool(st).Handler(context.Background(), data)
-	require.NoError(t, err)
+	t.Run("slug", func(t *testing.T) {
+		request.Experiment = "test-experiment-slug"
 
-	var out api.Experiment
-	require.NoError(t, json.Unmarshal(result, &out))
-	require.Equal(t, id.String(), out.ID.String())
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.GetExperimentTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.Experiment
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, id.String(), out.ID.String())
+	})
+
+	t.Run("ulid", func(t *testing.T) {
+		request.Experiment = id.String()
+
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.GetExperimentTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.Experiment
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, id.String(), out.ID.String())
+	})
 }
 
 func TestListExperimentsTool(t *testing.T) {
@@ -123,23 +162,42 @@ func TestListExperimentsTool(t *testing.T) {
 	}
 
 	request := tools.ListExperimentsInput{
-		Task: "test-task-id",
 		Query: &api.ExperimentListQuery{
 			PageQuery: paging.PageQuery{
 				PageSize: 1,
 			},
 		},
 	}
-	data, err := json.Marshal(request)
-	require.NoError(t, err)
 
-	result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
-	require.NoError(t, err)
+	t.Run("slug", func(t *testing.T) {
+		request.Task = "test-task-slug"
 
-	var out api.ExperimentList
-	require.NoError(t, json.Unmarshal(result, &out))
-	require.Len(t, out.Experiments, 1)
-	require.Equal(t, "Test Experiment", out.Experiments[0].Name)
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.ExperimentList
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Len(t, out.Experiments, 1)
+		require.Equal(t, "Test Experiment", out.Experiments[0].Name)
+	})
+
+	t.Run("ulid", func(t *testing.T) {
+		request.Task = ulid.Make().String()
+
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.ExperimentList
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Len(t, out.Experiments, 1)
+		require.Equal(t, "Test Experiment", out.Experiments[0].Name)
+	})
 }
 
 func TestUpdateExperimentTestCasesTool(t *testing.T) {

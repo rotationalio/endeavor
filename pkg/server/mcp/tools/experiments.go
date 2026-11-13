@@ -15,7 +15,7 @@ import (
 
 // ExperimentID identifies an experiment by ULID or slug.
 type ExperimentID struct {
-	Experiment string `json:"experiment" jsonschema:"The ULID or slug of the experiment to retrieve."`
+	Experiment string `json:"experiment" jsonschema:"The ULID or slug of the experiment."`
 }
 
 // ListExperimentsInput carries required fields for the list_experiments tool.
