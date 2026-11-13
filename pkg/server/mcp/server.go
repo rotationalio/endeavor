@@ -161,13 +161,13 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 				attribute.String("mcp.tool.name", string(tool.Name)),
 				attribute.String("mcp.tool.input_schema.hash", schemaHash),
 			}
-			var safeErr *tools.ToolError
+			safeErr, isSafe := errors.AsType[*tools.ToolError](err)
 			// Record the field path, never argument values.
-			if errors.As(err, &safeErr) && safeErr.Field() != "" {
+			if isSafe && safeErr.Field() != "" {
 				attrs = append(attrs, attribute.String("mcp.tool.input.error_field", safeErr.Field()))
 			}
 			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attrs...)
-			if safeErr != nil {
+			if isSafe {
 				return toolError(safeErr.Message()), nil
 			}
 			return toolError("tool execution failed"), nil
