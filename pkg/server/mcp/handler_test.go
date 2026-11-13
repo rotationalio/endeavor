@@ -1,6 +1,8 @@
 package mcp_test
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -10,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/config/conftest"
 	"go.rtnl.ai/endeavor/pkg/server/mcp"
+	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/gimlet"
 	"go.rtnl.ai/gimlet/auth"
@@ -85,4 +88,52 @@ func TestStartMountsDisabledTransportWithoutConfigRoute(t *testing.T) {
 	response := httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/mcp", nil))
 	require.Equal(t, http.StatusNotFound, response.Code)
+}
+
+// Invoke an MCP tool from an HTTP request.
+func TestToolHandler(t *testing.T) {
+	mcp.ResetForTest(t)
+	t.Cleanup(config.Reset)
+	gin.SetMode(gin.TestMode)
+	st, err := store.Open("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+	cfg := conftest.Unmarked()
+	cfg.MCP.Server = config.MCPServerConfig{Enabled: true, AllowWrites: true}
+	marked, err := cfg.Mark()
+	require.NoError(t, err)
+	require.NoError(t, config.Set(marked))
+	require.NoError(t, mcp.Init(mcp.Dependencies{Store: st}))
+
+	router := gin.New()
+	authentication := func(c *gin.Context) {
+		claims := &auth.Claims{}
+		claims.SetSubjectID(auth.SubjectUser, ulid.Make())
+		gimlet.Set(c, gimlet.KeyUserClaims, claims)
+		c.Next()
+	}
+	require.NoError(t, mcp.Start(router, &quarterdeck.Quarterdeck{}, authentication))
+
+	payload := map[string]any{
+		"jsonrpc": "2.0",
+		"id":      1,
+		"method":  "tools/call",
+		"params": map[string]any{
+			"name": "create_agent",
+			"arguments": tools.ToolCallInput{
+				Tool:  "create_agent",
+				Input: json.RawMessage(`{"name":"test","description":"test"}`),
+			},
+		},
+	}
+	data, err := json.Marshal(payload)
+	require.NoError(t, err)
+
+	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBuffer(data))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, req)
+	require.Equal(t, http.StatusOK, response.Code)
 }
