@@ -343,7 +343,7 @@ func TestCloneExperimentTool(t *testing.T) {
 	backend.OnListExperimentResources = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentResource], error) {
 		return mock.SliceCursor([]*models.ExperimentResource{}), nil
 	}
-	backend.OnListExperimentTools = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
+	backend.OnListExperimentsTool = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
 		return mock.SliceCursor([]*models.ExperimentTool{}), nil
 	}
 	backend.OnLoadExperimentCapabilities = func(*models.Experiment) error {

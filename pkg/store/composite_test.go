@@ -99,7 +99,7 @@ func (s *storeSuite) TestAssociationCRUDRoundTrips() {
 				return s.Store.CreateExperimentTool(ctx, suite.NewExperimentTool())
 			},
 			list: func() (int, error) {
-				rows, err := s.Store.ListExperimentTools(ctx, filter.Where("experiment_id", filter.Eq, suite.ExperimentID))
+				rows, err := s.Store.ListExperimentsTool(ctx, filter.Where("experiment_id", filter.Eq, suite.ExperimentID))
 				return len(rows), err
 			},
 			retrieve: func() error {

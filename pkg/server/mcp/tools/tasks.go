@@ -25,28 +25,26 @@ type UpdateTaskInput struct {
 	Task       api.TaskUpdate `json:"task" jsonschema:"Writable fields to replace."`
 }
 
-// ListTasksInput retrieves one task or lists the tasks of an agent.
+// GetTaskInput identifies one task under an agent.
+type GetTaskInput struct {
+	Agent      string `json:"agent" jsonschema:"Agent ULID or slug that owns the task."`
+	Identifier string `json:"identifier" jsonschema:"Task ULID or slug."`
+}
+
+// ListTasksInput lists the tasks of an agent.
 type ListTasksInput struct {
-	Agent      string `json:"agent" jsonschema:"Agent ULID or slug that owns the tasks."`
-	Identifier string `json:"identifier,omitempty" jsonschema:"Retrieve one task by ULID or slug."`
-	Name       string `json:"name,omitempty" jsonschema:"Filter by exact task name."`
-	State      string `json:"state,omitempty" jsonschema:"Filter by task state: draft, experimenting, or deployed."`
-	PageSize   int    `json:"page_size,omitempty" jsonschema:"Maximum number of tasks to return."`
-	Offset     int    `json:"offset,omitempty" jsonschema:"Number of tasks to skip."`
-	Compact    bool   `json:"compact,omitempty" jsonschema:"Return only the basic task fields."`
+	Agent    string `json:"agent" jsonschema:"Agent ULID or slug that owns the tasks."`
+	Name     string `json:"name,omitempty" jsonschema:"Filter by exact task name."`
+	State    string `json:"state,omitempty" jsonschema:"Filter by task state: draft, experimenting, or deployed."`
+	PageSize int    `json:"page_size,omitempty" jsonschema:"Maximum number of tasks to return."`
+	Offset   int    `json:"offset,omitempty" jsonschema:"Number of tasks to skip."`
+	Compact  bool   `json:"compact,omitempty" jsonschema:"Return only the basic task fields."`
 }
 
 // Validate checks that the input is internally consistent.
 func (in ListTasksInput) Validate() error {
 	if in.Agent == "" {
 		return NewToolError("agent is required", nil)
-	}
-
-	if in.Identifier != "" {
-		if in.Name != "" || in.State != "" || in.PageSize != 0 || in.Offset != 0 {
-			return NewToolError("identifier cannot be combined with name, state, or pagination", nil)
-		}
-		return nil
 	}
 
 	if in.State != "" {
@@ -119,28 +117,34 @@ func UpdateTaskTool(st *store.Store) Tool {
 	)
 }
 
-// ListTasksTool registers combined task list and retrieve behavior.
+// GetTaskTool registers single-task retrieval under an agent.
+func GetTaskTool(st *store.Store) Tool {
+	return typedTool(GetTaskToolName, "Get one task of an agent by ULID or slug.",
+		Behavior{ReadOnly: true, Idempotent: true},
+		func(ctx context.Context, in GetTaskInput) (*api.Task, error) {
+			if in.Agent == "" {
+				return nil, NewToolError("agent is required", nil)
+			}
+			if in.Identifier == "" {
+				return nil, NewToolError("identifier is required", nil)
+			}
+			out, err := operations.RetrieveTask(ctx, st, in.Agent, in.Identifier)
+			return out, safeOperationError("unable to retrieve task", err)
+		},
+		nil,
+	)
+}
+
+// ListTasksTool registers task listing with filtering and pagination.
 func ListTasksTool(st *store.Store) Tool {
-	return typedTool(ListTasksToolName, "List an agent's tasks, filtered by name or state, or retrieve one by identifier.",
+	return typedTool(ListTasksToolName, "List an agent's tasks, filtered by name or state.",
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in ListTasksInput) (any, error) {
 			if err := in.Validate(); err != nil {
 				return nil, err
 			}
 
-			// Retrieve a single task if an identifier is specified.
-			if in.Identifier != "" {
-				task, err := operations.RetrieveTask(ctx, st, in.Agent, in.Identifier)
-				if err != nil {
-					return nil, safeOperationError("unable to retrieve task", err)
-				}
-				if in.Compact {
-					return TaskResults[TaskSummary]{Tasks: []TaskSummary{taskSummary(task)}}, nil
-				}
-				return TaskResults[*api.Task]{Tasks: []*api.Task{task}}, nil
-			}
-
-			// Otherwise list with paging and filters.
+			// List with paging and filters.
 			tasks, err := operations.ListTasks(ctx, st, in.Agent, in.Filter("-created"))
 			if err != nil {
 				return nil, safeOperationError("unable to list tasks", err)

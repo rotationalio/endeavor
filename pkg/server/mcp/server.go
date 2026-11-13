@@ -126,11 +126,20 @@ func (s *Server) registerTools() {
 
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(
-			attribute.String("mcp.tool.name", string(tool.Name)),
-		))
-		var executionErr error
 		var raw json.RawMessage
+		if request != nil && request.Params != nil {
+			raw = request.Params.Arguments
+		}
+
+		// For the generic tool_call wrapper, record the resolved tool name so spans
+		// match the per-tool metrics; the wrapper name is kept as its own attribute.
+		resolved, _, _ := toolCallMetricValues(tool, raw, nil)
+		spanAttrs := []attribute.KeyValue{attribute.String("mcp.tool.name", string(resolved))}
+		if resolved != tool.Name {
+			spanAttrs = append(spanAttrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
+		}
+		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(spanAttrs...))
+		var executionErr error
 		var result json.RawMessage
 		success := false
 		started := time.Now()
@@ -139,9 +148,6 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			recordToolCall(ctx, tool, raw, result, success, time.Since(started))
 		}()
 
-		if request != nil && request.Params != nil {
-			raw = request.Params.Arguments
-		}
 		if !s.config.allows(tool.Name, tool.Behavior) {
 			return toolError("tool is disabled"), nil
 		}
@@ -151,7 +157,7 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 		result, err := tool.Handler(ctx, raw)
 		if err != nil {
 			executionErr = err
-			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attribute.String("mcp.tool.name", string(tool.Name)))
+			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attribute.String("mcp.tool.name", string(resolved)))
 			var safeErr *tools.ToolError
 			if errors.As(err, &safeErr) {
 				return toolError(safeErr.Message()), nil
@@ -173,7 +179,7 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 				err = errors.New("tool output must be a JSON object")
 			}
 			executionErr = err
-			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(tool.Name)))
+			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(resolved)))
 			return toolError("tool returned an invalid result"), nil
 		}
 		success = true

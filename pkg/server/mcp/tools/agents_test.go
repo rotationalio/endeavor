@@ -44,26 +44,56 @@ func TestListAgentsToolReturnsAPIListAndCompactProjection(t *testing.T) {
 	require.JSONEq(t, `{"page":{"page_size":25},"agents":[{"id":"`+id.String()+`","name":"Example","slug":"example","description":""}]}`, string(result))
 }
 
-// Checks identifier retrieval and rejects ambiguous identifier-plus-filter input.
-func TestListAgentsToolRetrievesOneAndRejectsConflictingSelectors(t *testing.T) {
+// Checks get_agent returns a single agent by ULID or slug and reports missing agents.
+func TestGetAgentTool(t *testing.T) {
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	defer st.Close()
 	id := ulid.Make()
 	backend.OnRetrieveAgent = func(arg sql.NamedArg) (*models.Agent, error) {
-		require.Equal(t, "id", arg.Name)
-		require.Equal(t, id, arg.Value)
+		if arg.Name == "slug" && arg.Value == "missing" {
+			return nil, tidal.ErrNotFound
+		}
 		return &models.Agent{Name: "Example", Slug: "example", BaseModel: tidal.BaseModel{ID: id}}, nil
 	}
 
-	// A ULID selects the retrieve path; adding a list filter must be rejected.
-	result, err := ListAgentsTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"`+id.String()+`","compact":true}`))
-	require.NoError(t, err)
-	require.JSONEq(t, `{"page":null,"agents":[{"id":"`+id.String()+`","name":"Example","slug":"example","description":""}]}`, string(result))
+	for _, identifier := range []string{id.String(), "example"} {
+		result, err := GetAgentTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"`+identifier+`"}`))
+		require.NoError(t, err)
+		var out api.Agent
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, id, out.ID)
+		require.NotContains(t, string(result), `"agents"`)
+	}
 
-	_, err = ListAgentsTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"example","name":"Example"}`))
+	_, err = GetAgentTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"missing"}`))
+	require.ErrorContains(t, err, "resource not found")
+	for _, raw := range []string{`{}`, `{"identifier":"example","name":"x"}`} {
+		_, err = GetAgentTool(st).Handler(context.Background(), json.RawMessage(raw))
+		require.Error(t, err, raw)
+	}
+}
+
+// Checks list_agents is list-only: it no longer accepts an identifier and applies pagination.
+func TestListAgentsToolIsListOnly(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+	backend.OnListAgents = func(filter.ListFilter) (tidal.Cursor[*models.Agent], error) {
+		return mock.SliceCursor([]*models.Agent{}), nil
+	}
+
+	_, err = ListAgentsTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"example"}`))
 	require.Error(t, err)
-	backend.AssertCalls(t, mock.RetrieveAgent, 1)
+	backend.AssertNotCalled(t, mock.RetrieveAgent)
+
+	result, err := ListAgentsTool(st).Handler(context.Background(), json.RawMessage(`{"page_size":5,"offset":10}`))
+	require.NoError(t, err)
+	var out api.AgentList
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, 5, out.Page.PageSize)
+	require.Equal(t, 10, out.Page.Offset)
+	require.NotNil(t, out.Agents)
 }
 
 // Checks that update_agent requires the selector envelope and rejects unknown patch fields.

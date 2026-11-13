@@ -165,7 +165,7 @@ type Store struct {
 	OnDeleteExperimentTestCase   func(ulid.ULID, ulid.ULID) (sql.Result, error)
 
 	// ExperimentToolStore callbacks
-	OnListExperimentTools    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error)
+	OnListExperimentsTool    func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error)
 	OnCreateExperimentTool   func(*models.ExperimentTool) (sql.Result, error)
 	OnRetrieveExperimentTool func(ulid.ULID, ulid.ULID) (*models.ExperimentTool, error)
 	OnDeleteExperimentTool   func(ulid.ULID, ulid.ULID) (sql.Result, error)

@@ -17,13 +17,17 @@ type UpdateAgentInput struct {
 	Agent      api.AgentUpdate `json:"agent" jsonschema:"Writable fields to replace."`
 }
 
-// ListAgentsInput retrieves one agent or lists agents with optional filters.
+// GetAgentInput identifies the agent to retrieve.
+type GetAgentInput struct {
+	Identifier string `json:"identifier" jsonschema:"Agent ULID or slug."`
+}
+
+// ListAgentsInput lists agents with optional filters.
 type ListAgentsInput struct {
-	Identifier string `json:"identifier,omitempty" jsonschema:"Retrieve one agent by ULID or slug."`
-	Name       string `json:"name,omitempty" jsonschema:"Filter by exact agent name."`
-	PageSize   int    `json:"page_size,omitempty" jsonschema:"Maximum number of agents to return."`
-	Offset     int    `json:"offset,omitempty" jsonschema:"Number of agents to skip."`
-	Compact    bool   `json:"compact,omitempty" jsonschema:"Return only the basic agent fields."`
+	Name     string `json:"name,omitempty" jsonschema:"Filter by exact agent name."`
+	PageSize int    `json:"page_size,omitempty" jsonschema:"Maximum number of agents to return."`
+	Offset   int    `json:"offset,omitempty" jsonschema:"Number of agents to skip."`
+	Compact  bool   `json:"compact,omitempty" jsonschema:"Return only the basic agent fields."`
 }
 
 // AgentSummary is the compact agent projection returned by list_agents.
@@ -52,27 +56,26 @@ func CreateAgentTool(st *store.Store) Tool {
 	)
 }
 
-// ListAgentsTool registers combined agent list and retrieve behavior.
+// GetAgentTool registers single-agent retrieval by ULID or slug.
+func GetAgentTool(st *store.Store) Tool {
+	return typedTool(GetAgentToolName, "Get one agent by ULID or slug.",
+		Behavior{ReadOnly: true, Idempotent: true},
+		func(ctx context.Context, in GetAgentInput) (*api.Agent, error) {
+			if in.Identifier == "" {
+				return nil, NewToolError("identifier is required", nil)
+			}
+			out, err := operations.RetrieveAgent(ctx, st, in.Identifier)
+			return out, safeOperationError("unable to retrieve agent", err)
+		},
+		nil,
+	)
+}
+
+// ListAgentsTool registers agent listing with filtering and pagination.
 func ListAgentsTool(st *store.Store) Tool {
-	return typedTool(ListAgentsToolName, "List agents or retrieve one by identifier.",
+	return typedTool(ListAgentsToolName, "List agents, optionally filtered by name.",
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in ListAgentsInput) (any, error) {
-			// Retrieve agent by identifier if specified
-			if in.Identifier != "" {
-				if in.Name != "" || in.PageSize != 0 || in.Offset != 0 {
-					return nil, NewToolError("identifier cannot be combined with name or pagination", nil)
-				}
-				agent, err := operations.RetrieveAgent(ctx, st, in.Identifier)
-				if err != nil {
-					return nil, safeOperationError("unable to retrieve agent", err)
-				}
-				result := AgentResults[*api.Agent]{Agents: []*api.Agent{agent}}
-				if in.Compact {
-					return AgentResults[AgentSummary]{Agents: []AgentSummary{summary(agent)}}, nil
-				}
-				return result, nil
-			}
-
 			// List agents with pagination and filtering
 			query := paging.PageQuery{PageSize: in.PageSize, Offset: in.Offset}
 			filters := query.Filter("-created")

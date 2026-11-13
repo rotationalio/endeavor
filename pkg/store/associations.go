@@ -254,16 +254,16 @@ func (s *Store) DeleteExperimentResource(ctx context.Context, experimentID, reso
 
 // --- Txn Methods ---
 
-func (tx *Txn) ListExperimentTools(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
+func (tx *Txn) ListExperimentsTool(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
 	if b, ok := tx.Tx.(ExperimentToolStore); ok {
-		return b.ListExperimentTools(filter)
+		return b.ListExperimentsTool(filter)
 	}
 	return crud.ExperimentTools.List(tx.Tx, filter)
 }
 
 func (tx *Txn) MaterializeExperimentTools(filter filter.ListFilter) (out []*models.ExperimentTool, err error) {
 	var cursor tidal.Cursor[*models.ExperimentTool]
-	if cursor, err = tx.ListExperimentTools(filter); err != nil {
+	if cursor, err = tx.ListExperimentsTool(filter); err != nil {
 		return nil, err
 	}
 	defer cursor.CloseRows()
@@ -293,10 +293,10 @@ func (tx *Txn) DeleteExperimentTool(experimentID, toolID ulid.ULID) (sql.Result,
 
 // --- Store Methods ---
 
-func (s *Store) ListExperimentTools(ctx context.Context, filter filter.ListFilter) (out []*models.ExperimentTool, err error) {
+func (s *Store) ListExperimentsTool(ctx context.Context, filter filter.ListFilter) (out []*models.ExperimentTool, err error) {
 	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
 		var cursor tidal.Cursor[*models.ExperimentTool]
-		if cursor, terr = tx.ListExperimentTools(filter); terr != nil {
+		if cursor, terr = tx.ListExperimentsTool(filter); terr != nil {
 			return terr
 		}
 		defer cursor.CloseRows()

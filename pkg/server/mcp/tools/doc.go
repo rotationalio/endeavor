@@ -21,9 +21,22 @@
 //	    )
 //	}
 //
-// Use a small adapter when MCP input adds a path identifier, combines retrieve
-// and list, or returns a compact projection. Keep that adaptation in the
-// resource file; do not repeat validation or persistence there.
+// Use a small adapter when MCP input adds a path identifier or returns a
+// compact projection. Keep that adaptation in the resource file; do not repeat
+// validation or persistence there.
+//
+// Retrieve and list are separate tools: get_* takes an identifier and returns
+// one resource DTO, while list_* takes filters and paging and returns a
+// collection envelope. Do not combine them behind an optional identifier.
+//
+// # Deprecation of the list identifier parameter
+//
+// list_agents, list_tasks, and list_test_cases previously accepted an optional
+// identifier that returned a one-element list. That parameter was removed
+// without a deprecation period, because inputs are decoded strictly and a
+// silently ignored identifier would return an unrelated list. Callers sending
+// it now receive an invalid-arguments error and must switch to get_agent,
+// get_task, or get_test_case.
 //
 // # Adding a resource
 //
