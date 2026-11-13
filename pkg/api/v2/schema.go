@@ -30,6 +30,35 @@ type Schema struct {
 	Data        string `json:"data,omitzero"`
 }
 
+// SchemaInput is the writable subset of [Schema], without id, created, or modified.
+type SchemaInput struct {
+	Name        string `json:"name" jsonschema:"Name of the schema."`
+	Slug        string `json:"slug,omitzero" jsonschema:"Optional URL slug."`
+	Description string `json:"description,omitzero" jsonschema:"Optional description."`
+	Strict      *bool  `json:"strict,omitempty" jsonschema:"Whether the schema is enforced strictly."`
+	MimeType    string `json:"mime_type" jsonschema:"Mime type of the schema data, e.g. application/schema+json."`
+	Version     string `json:"version" jsonschema:"Schema version."`
+	URI         string `json:"uri,omitzero" jsonschema:"Optional URI of the schema."`
+	Data        string `json:"data,omitzero" jsonschema:"The schema document as a string."`
+}
+
+// API converts the input to a [Schema]; a nil receiver returns nil.
+func (in *SchemaInput) API() *Schema {
+	if in == nil {
+		return nil
+	}
+	return &Schema{
+		Name:        in.Name,
+		Slug:        in.Slug,
+		Description: in.Description,
+		Strict:      in.Strict,
+		MimeType:    in.MimeType,
+		Version:     in.Version,
+		URI:         in.URI,
+		Data:        in.Data,
+	}
+}
+
 // SchemaList is the paginated list response for schemas.
 type SchemaList struct {
 	Page    *paging.Page `json:"page"`

@@ -2,6 +2,8 @@ package mcp
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"path"
@@ -125,9 +127,13 @@ func (s *Server) registerTools() {
 }
 
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
+	// Hash the schema once so spans can identify schema mismatches.
+	schemaSum := sha256.Sum256(tool.InputSchema)
+	schemaHash := hex.EncodeToString(schemaSum[:8])
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(
 			attribute.String("mcp.tool.name", string(tool.Name)),
+			attribute.String("mcp.tool.input_schema.hash", schemaHash),
 		))
 		var executionErr error
 		var raw json.RawMessage
@@ -151,9 +157,17 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 		result, err := tool.Handler(ctx, raw)
 		if err != nil {
 			executionErr = err
-			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attribute.String("mcp.tool.name", string(tool.Name)))
+			attrs := []attribute.KeyValue{
+				attribute.String("mcp.tool.name", string(tool.Name)),
+				attribute.String("mcp.tool.input_schema.hash", schemaHash),
+			}
 			var safeErr *tools.ToolError
-			if errors.As(err, &safeErr) {
+			// Record the field path, never argument values.
+			if errors.As(err, &safeErr) && safeErr.Field() != "" {
+				attrs = append(attrs, attribute.String("mcp.tool.input.error_field", safeErr.Field()))
+			}
+			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attrs...)
+			if safeErr != nil {
 				return toolError(safeErr.Message()), nil
 			}
 			return toolError("tool execution failed"), nil
