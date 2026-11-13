@@ -33,3 +33,6 @@ type Tool struct {
 
 // Writes reports whether a tool may modify data.
 func (t Tool) Writes() bool { return t.Behavior.Writes() }
+
+// SchemaHash returns a stable short hash of the tool's advertised input schema.
+func (t Tool) SchemaHash() string { return SchemaHash(t.InputSchema) }

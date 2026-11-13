@@ -38,16 +38,16 @@ func decodeInput[T any](raw json.RawMessage) (T, error) {
 	var out T
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 || raw[0] != '{' {
-		return out, NewToolError("arguments must be a JSON object", nil)
+		return out, NewDecodeError("arguments must be a JSON object", nil)
 	}
 
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&out); err != nil {
-		return out, NewToolError("invalid tool arguments", err)
+		return out, NewDecodeError("invalid tool arguments", err)
 	}
 	if err := decoder.Decode(new(any)); err != io.EOF {
-		return out, NewToolError("arguments must contain one JSON object", err)
+		return out, NewDecodeError("arguments must contain one JSON object", err)
 	}
 	return out, nil
 }

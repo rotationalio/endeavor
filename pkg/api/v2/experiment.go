@@ -413,6 +413,11 @@ func (e *Experiment) Validate(method string) (err error) {
 		err = validation.Error(err, validation.ReadOnly("status"))
 	}
 
+	// Parameters are LLM options such as {"max_tokens": 4096}; omit or use an object.
+	if !e.Parameters.IsObjectOrNull() {
+		err = validation.Error(err, validation.Incorrect("parameters", "must be a JSON object"))
+	}
+
 	// Handle required fields on PUT requests only.
 	if method == http.MethodPut {
 		if e.InputModality.IsZero() {
@@ -516,6 +521,10 @@ func (p *ExperimentPatch) Validate() (err error) {
 	// sends it to start a run. All other statuses are managed by the system.
 	if p.Status != nil && *p.Status != enum.ExperimentStatusUnknown && *p.Status != enum.ExperimentStatusReady {
 		err = errors.ValidationError(err, validation.ReadOnly("status"))
+	}
+
+	if !p.Parameters.IsObjectOrNull() {
+		err = errors.ValidationError(err, validation.Incorrect("parameters", "must be a JSON object"))
 	}
 
 	// All capabilities must be valid.

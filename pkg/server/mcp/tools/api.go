@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+
+	"go.rtnl.ai/endeavor/pkg/errors"
 )
 
 // ToolCallInput selects a named tool and provides its arguments.
@@ -66,6 +68,11 @@ func APITools(registry Registry) Registry {
 				}
 				result, err := tool.Handler(ctx, arguments)
 				if err != nil {
+					// Let callers attribute the failure to the tool that was run.
+					var toolErr *ToolError
+					if errors.As(err, &toolErr) {
+						toolErr.withDispatched(tool)
+					}
 					return nil, err
 				}
 				if !json.Valid(result) {

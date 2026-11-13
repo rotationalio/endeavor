@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"path"
 	"strings"
@@ -121,13 +122,23 @@ func (s *Server) registerTools() {
 			},
 		}
 		s.sdk.AddTool(serverTool, s.adaptHandler(tool))
+
+		// Log the schema hash so clients and server can be compared.
+		rlog.InfoAttrs(context.Background(), "MCP tool registered",
+			slog.String("mcp.server", s.route),
+			slog.String("mcp.tool.name", string(tool.Name)),
+			slog.String("mcp.tool.schema_hash", tool.SchemaHash()),
+		)
 	}
 }
 
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
+	// The schema is fixed once the tool is registered, so hash it once.
+	schemaHash := tool.SchemaHash()
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(
 			attribute.String("mcp.tool.name", string(tool.Name)),
+			attribute.String("mcp.tool.schema_hash", schemaHash),
 		))
 		var executionErr error
 		var raw json.RawMessage
@@ -154,6 +165,24 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attribute.String("mcp.tool.name", string(tool.Name)))
 			var safeErr *tools.ToolError
 			if errors.As(err, &safeErr) {
+				// Log the field path of decode failures, never argument values.
+				// Attribute the failure to the tool tool_call dispatched to, if any.
+				failed := tool
+				if dispatched := safeErr.Dispatched(); dispatched != nil {
+					failed = *dispatched
+				}
+				if safeErr.IsDecodeFailure() && len(failed.InputSchema) > 0 {
+					field := safeErr.Field()
+					if field == "" {
+						field = "unknown"
+					}
+					rlog.WarnAttrs(ctx, "MCP tool arguments failed decoding",
+						slog.String("mcp.tool.name", string(failed.Name)),
+						slog.String("mcp.tool.schema_hash", failed.SchemaHash()),
+						slog.String("mcp.tool.field", field),
+						slog.String("error_type", safeErr.CauseType()),
+					)
+				}
 				return toolError(safeErr.Message()), nil
 			}
 			return toolError("tool execution failed"), nil

@@ -24,6 +24,57 @@ import (
 // TODO: Reserves coverage for validating complete experiment payloads.
 func TestExperiment_Validate(t *testing.T) {}
 
+// Parameters must be omitted, null, or a JSON object.
+func TestExperiment_ValidateParameters(t *testing.T) {
+	tests := []struct {
+		name       string
+		parameters string
+		wantErr    bool
+	}{
+		{"object", `{"max_tokens":4096,"max_tool_turns":3}`, false},
+		{"object with whitespace", ` {"max_tokens": 1}`, false},
+		{"empty object", `{}`, false},
+		{"null", `null`, false},
+		{"empty array", `[]`, true},
+		{"non-empty array", `[1,2]`, true},
+		{"empty string", `""`, true},
+		{"string", `"max_tokens"`, true},
+		{"number", `4096`, true},
+		{"boolean", `true`, true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var experiment api.Experiment
+			require.NoError(t, json.Unmarshal([]byte(`{"parameters":`+tc.parameters+`}`), &experiment))
+			err := experiment.Validate(http.MethodPost)
+
+			var patch api.ExperimentPatch
+			require.NoError(t, json.Unmarshal([]byte(`{"name":"x","parameters":`+tc.parameters+`}`), &patch))
+			patchErr := patch.Validate()
+
+			if tc.wantErr {
+				require.ErrorContains(t, err, "parameters")
+				require.ErrorContains(t, patchErr, "parameters")
+			} else {
+				require.NoError(t, err)
+				require.NoError(t, patchErr)
+			}
+		})
+	}
+}
+
+// Omitting parameters is valid.
+func TestExperiment_ValidateParametersOmitted(t *testing.T) {
+	var experiment api.Experiment
+	require.NoError(t, json.Unmarshal([]byte(`{}`), &experiment))
+	require.NoError(t, experiment.Validate(http.MethodPost))
+
+	var patch api.ExperimentPatch
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"x"}`), &patch))
+	require.NoError(t, patch.Validate())
+}
+
 // Both legacy template fields and current content fields must remain visible in the API.
 func TestNewExperimentDecodesPromptFormats(t *testing.T) {
 	tests := []struct {
