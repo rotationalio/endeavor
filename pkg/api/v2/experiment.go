@@ -168,14 +168,14 @@ type ExperimentCreate struct {
 	Description    string            `json:"description,omitempty" jsonschema:"Optional description of the experiment."`
 	ContextType    string            `json:"context_type,omitempty" jsonschema:"Required mime type for text context, usually text/plain or application/json."`
 	InputModality  modality.Modality `json:"input_modality" jsonschema:"Expected modalities for the input data, e.g. Text,Image"`
-	InputSchema    *Schema           `json:"input_schema,omitzero,omitempty" jsonschema:"Optional schema for the input context."`
+	InputSchema    *SchemaInput      `json:"input_schema,omitzero,omitempty" jsonschema:"Optional schema for the input context."`
 	OutputModality modality.Modality `json:"output_modality" jsonschema:"Expected modalities for the output, e.g. Text,Image"`
-	OutputSchema   *Schema           `json:"output_schema,omitzero,omitempty" jsonschema:"Optional schema for the output."`
+	OutputSchema   *SchemaInput      `json:"output_schema,omitzero,omitempty" jsonschema:"Optional schema for the output."`
 	ModelID        ulid.ULID         `json:"model_id,omitzero" jsonschema:"ID of the model to use for the experiment."`
 	ModelName      string            `json:"model_name,omitzero" jsonschema:"Name of the model to use for the experiment."`
 	Renderer       render.Type       `json:"renderer" jsonschema:"Renderer used to render prompts with the context, e.g. sprintf, jinja, go."`
 	Prompts        []*Prompt         `json:"prompts" jsonschema:"Prompts for the experiment."`
-	Parameters     NestedJSON        `json:"parameters" jsonschema:"Model parameters for the experiment."`
+	Parameters     NestedJSON        `json:"parameters,omitempty" jsonschema:"Optional model parameters as a JSON object, e.g. {\"max_tokens\":4096}."`
 	// Capabilities are replaced on PUT; nil leaves them unchanged on PATCH.
 	Capabilities *ExperimentCapabilities `json:"capabilities,omitempty" jsonschema:"Optional tool and model capabilities made available to the experiment."`
 }
@@ -188,9 +188,9 @@ func (in ExperimentCreate) API() *Experiment {
 		Description:    in.Description,
 		ContextType:    in.ContextType,
 		InputModality:  in.InputModality,
-		InputSchema:    in.InputSchema,
+		InputSchema:    in.InputSchema.API(),
 		OutputModality: in.OutputModality,
-		OutputSchema:   in.OutputSchema,
+		OutputSchema:   in.OutputSchema.API(),
 		ModelID:        in.ModelID,
 		ModelName:      in.ModelName,
 		Renderer:       in.Renderer,
