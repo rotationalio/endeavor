@@ -218,7 +218,7 @@ type ExperimentTestCaseStore interface {
 }
 
 type ExperimentToolStore interface {
-	ListExperimentsTool(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error)
+	ListExperimentTools(filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error)
 	CreateExperimentTool(*models.ExperimentTool) (sql.Result, error)
 	RetrieveExperimentTool(experimentID, toolID ulid.ULID) (*models.ExperimentTool, error)
 	DeleteExperimentTool(experimentID, toolID ulid.ULID) (sql.Result, error)

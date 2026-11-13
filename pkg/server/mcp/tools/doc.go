@@ -29,15 +29,6 @@
 // one resource DTO, while list_* takes filters and paging and returns a
 // collection envelope. Do not combine them behind an optional identifier.
 //
-// # Deprecation of the list identifier parameter
-//
-// list_agents, list_tasks, and list_test_cases previously accepted an optional
-// identifier that returned a one-element list. That parameter was removed
-// without a deprecation period, because inputs are decoded strictly and a
-// silently ignored identifier would return an unrelated list. Callers sending
-// it now receive an invalid-arguments error and must switch to get_agent,
-// get_task, or get_test_case.
-//
 // # Adding a resource
 //
 // Define writable API request types beside the response DTO in `pkg/api/v2`.

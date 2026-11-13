@@ -187,18 +187,18 @@ func (s *Store) DeleteExperimentResource(experimentID, resourceID ulid.ULID) (sq
 //===========================================================================
 
 const (
-	ListExperimentsTool    = "ListExperimentsTool"
+	ListExperimentTools    = "ListExperimentTools"
 	CreateExperimentTool   = "CreateExperimentTool"
 	RetrieveExperimentTool = "RetrieveExperimentTool"
 	DeleteExperimentTool   = "DeleteExperimentTool"
 )
 
-func (s *Store) ListExperimentsTool(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
-	if s.OnListExperimentsTool != nil {
-		s.calls[ListExperimentsTool]++
-		return s.OnListExperimentsTool(filter)
+func (s *Store) ListExperimentTools(filter filter.ListFilter) (tidal.Cursor[*models.ExperimentTool], error) {
+	if s.OnListExperimentTools != nil {
+		s.calls[ListExperimentTools]++
+		return s.OnListExperimentTools(filter)
 	}
-	panic(errors.Fmt("%s callback is not mocked", ListExperimentsTool))
+	panic(errors.Fmt("%s callback is not mocked", ListExperimentTools))
 }
 
 func (s *Store) CreateExperimentTool(experimentTool *models.ExperimentTool) (sql.Result, error) {

@@ -84,7 +84,7 @@ func (s *Server) ListIntegrationOptions(ctx context.Context, c *gin.Context) *er
 
 // Get integrations saved to the experiment.
 func (s *Server) integrationIDForExperiment(ctx context.Context, experimentID ulid.ULID) ulid.ULID {
-	toolRows, err := s.store.ListExperimentsTool(ctx, filter.Where("experiment_id", filter.Eq, experimentID))
+	toolRows, err := s.store.ListExperimentTools(ctx, filter.Where("experiment_id", filter.Eq, experimentID))
 	if err != nil || len(toolRows) == 0 {
 		return ulid.ULID{}
 	}
@@ -332,7 +332,7 @@ func (s *Server) IntegrationCard(ctx context.Context, c *gin.Context) (herr *err
 	// Check for tools selected on the experiment via experiment_tools associations so
 	// the tools card can render checkbox state consistently.
 	if experimentID, err := ulid.Parse(c.Query("experiment_id")); err == nil && !experimentID.IsZero() {
-		toolRows, listErr := s.store.ListExperimentsTool(c.Request.Context(), filter.Where("experiment_id", filter.Eq, experimentID))
+		toolRows, listErr := s.store.ListExperimentTools(c.Request.Context(), filter.Where("experiment_id", filter.Eq, experimentID))
 		if listErr == nil && len(toolRows) > 0 {
 			for _, row := range toolRows {
 				selectedTools[row.ToolID.String()] = true
