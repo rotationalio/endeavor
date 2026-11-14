@@ -10,6 +10,7 @@ import (
 // ToolError represents a failure with a message approved for returning to the model.
 type ToolError struct {
 	message string
+	field   string
 	cause   error
 }
 
@@ -19,6 +20,18 @@ func NewToolError(message string, cause error) *ToolError {
 		message = "tool request failed"
 	}
 	return &ToolError{message: message, cause: cause}
+}
+
+// WithField records the input field path that caused the failure. It holds
+// field names only, never argument values.
+func (e *ToolError) WithField(field string) *ToolError {
+	e.field = field
+	return e
+}
+
+// Field returns the input field path that caused the failure, if known.
+func (e *ToolError) Field() string {
+	return e.field
 }
 
 // Message returns the safe message associated with the failure.

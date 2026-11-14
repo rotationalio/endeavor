@@ -44,7 +44,11 @@ func decodeInput[T any](raw json.RawMessage) (T, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&out); err != nil {
-		return out, NewToolError("invalid tool arguments", err)
+		field := inputErrorField[T](raw)
+		if field == "" {
+			return out, NewToolError("invalid tool arguments", err)
+		}
+		return out, NewToolError("invalid tool arguments: check field "+field, err).WithField(field)
 	}
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return out, NewToolError("arguments must contain one JSON object", err)

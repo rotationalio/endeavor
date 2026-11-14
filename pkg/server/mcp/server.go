@@ -2,6 +2,8 @@ package mcp
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"path"
@@ -125,6 +127,9 @@ func (s *Server) registerTools() {
 }
 
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
+	// Hash the schema once so spans can identify schema mismatches.
+	schemaSum := sha256.Sum256(tool.InputSchema)
+	schemaHash := hex.EncodeToString(schemaSum[:8])
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 		var raw json.RawMessage
 		if request != nil && request.Params != nil {
@@ -134,7 +139,10 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 		// For the generic tool_call wrapper, record the resolved tool name so spans
 		// match the per-tool metrics; the wrapper name is kept as its own attribute.
 		resolved, _, _ := toolCallMetricValues(tool, raw, nil)
-		spanAttrs := []attribute.KeyValue{attribute.String("mcp.tool.name", string(resolved))}
+		spanAttrs := []attribute.KeyValue{
+			attribute.String("mcp.tool.name", string(resolved)),
+			attribute.String("mcp.tool.input_schema.hash", schemaHash),
+		}
 		if resolved != tool.Name {
 			spanAttrs = append(spanAttrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
 		}
@@ -157,9 +165,20 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 		result, err := tool.Handler(ctx, raw)
 		if err != nil {
 			executionErr = err
-			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attribute.String("mcp.tool.name", string(resolved)))
-			var safeErr *tools.ToolError
-			if errors.As(err, &safeErr) {
+			attrs := []attribute.KeyValue{
+				attribute.String("mcp.tool.name", string(resolved)),
+				attribute.String("mcp.tool.input_schema.hash", schemaHash),
+			}
+			if resolved != tool.Name {
+				attrs = append(attrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
+			}
+			safeErr, isSafe := errors.AsType[*tools.ToolError](err)
+			// Record the field path, never argument values.
+			if isSafe && safeErr.Field() != "" {
+				attrs = append(attrs, attribute.String("mcp.tool.input.error_field", safeErr.Field()))
+			}
+			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attrs...)
+			if isSafe {
 				return toolError(safeErr.Message()), nil
 			}
 			return toolError("tool execution failed"), nil

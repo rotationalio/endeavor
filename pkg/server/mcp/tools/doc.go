@@ -10,6 +10,10 @@
 // [Behavior] explicitly. Return the API response DTO unless the tool needs an
 // intentional MCP-only projection.
 //
+// Input schemas advertise ULIDs as strings, and other types that marshal as
+// text or JSON as strings or any JSON value. Schema inference panics on byte or
+// integer arrays; give such a type a wire schema in schemaTypes.
+//
 // A tool can delegate directly to a shared operation:
 //
 //	func CreateAgentTool(st *store.Store) Tool {
