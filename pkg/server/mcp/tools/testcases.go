@@ -65,7 +65,7 @@ func GetTestCaseTool(st *store.Store) Tool {
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in GetTestCaseInput) (*api.TestCase, error) {
 			if in.Identifier == "" {
-				return nil, NewToolError("identifier is required", nil)
+				return nil, NewToolError("identifier is required", nil).WithOutcome(OutcomeInvalidArgs)
 			}
 			out, err := operations.RetrieveTestCase(ctx, st, in.Identifier)
 			return out, safeOperationError("unable to retrieve test case", err)

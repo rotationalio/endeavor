@@ -44,13 +44,15 @@ type ListTasksInput struct {
 // Validate checks that the input is internally consistent.
 func (in ListTasksInput) Validate() error {
 	if in.Agent == "" {
-		return NewToolError("agent is required", nil)
+		return NewToolError("agent is required", nil).WithOutcome(OutcomeInvalidArgs)
 	}
 
 	if in.State != "" {
 		state, err := enum.ParseTaskState(in.State)
 		if err != nil || state == enum.TaskStateUnknown {
-			return NewToolError("state must be one of: draft, experimenting, deployed", err)
+			return NewToolError("state must be one of: draft, experimenting, deployed", err).
+				WithOutcome(OutcomeInvalidArgs).
+				WithCategory(CategoryInvalidValue)
 		}
 	}
 	return nil
@@ -123,10 +125,10 @@ func GetTaskTool(st *store.Store) Tool {
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in GetTaskInput) (*api.Task, error) {
 			if in.Agent == "" {
-				return nil, NewToolError("agent is required", nil)
+				return nil, NewToolError("agent is required", nil).WithOutcome(OutcomeInvalidArgs)
 			}
 			if in.Identifier == "" {
-				return nil, NewToolError("identifier is required", nil)
+				return nil, NewToolError("identifier is required", nil).WithOutcome(OutcomeInvalidArgs)
 			}
 			out, err := operations.RetrieveTask(ctx, st, in.Agent, in.Identifier)
 			return out, safeOperationError("unable to retrieve task", err)

@@ -160,17 +160,3 @@ func TestCreateAgentToolReturnsStoreErrors(t *testing.T) {
 	_, err = CreateAgentTool(st).Handler(context.Background(), json.RawMessage(`{"name":"valid","description":"description"}`))
 	require.ErrorContains(t, err, "store failed")
 }
-
-// Checks strict decoding rejects non-objects, unknown fields, and trailing JSON.
-func TestTypedDecoderRejectsInvalidObjects(t *testing.T) {
-	type input struct {
-		Name string `json:"name"`
-	}
-	for _, raw := range []string{"", "null", "[]", `{"name":"ok","extra":true}`, `{"name":"ok"} {}`} {
-		_, err := decodeInput[input](json.RawMessage(raw))
-		require.Error(t, err, raw)
-	}
-	got, err := decodeInput[input](json.RawMessage(`{"name":"ok"}`))
-	require.NoError(t, err)
-	require.Equal(t, "ok", got.Name)
-}

@@ -1,6 +1,10 @@
 package mcp
 
 import (
+	"context"
+
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
 )
@@ -54,10 +58,10 @@ func newPlatformServer(deps Dependencies, cfg *serverConfig) (*Server, error) {
 		Title:       pkg.Title,
 		Description: "Endeavor platform tools",
 		Version:     pkg.Version(true),
-	}, registry, cfg)
+	}, instrumentTools(registry, attribute.String("mcp.endpoint", "/mcp")), cfg)
 }
 
-// newAPIServer builds the generic API server from the platform tool definitions.
+// Builds the generic API server from the platform tool definitions.
 func newAPIServer(deps Dependencies, cfg *serverConfig) (*Server, error) {
 	available := make(tools.Registry, 0)
 	for _, tool := range platformTools(deps) {
@@ -68,9 +72,24 @@ func newAPIServer(deps Dependencies, cfg *serverConfig) (*Server, error) {
 
 	return newServer(Metadata{
 		Name:        pkg.Slug + "-api",
-		Title:       pkg.Title + " API",
-		Description: "Endeavor tools through a generic API interface",
+		Title:       pkg.Title + " 2-tool API",
+		Description: "Endeavor tools through a generic 2-tool API interface",
 		Version:     pkg.Version(true),
 		Endpoint:    "api",
-	}, tools.APITools(available), cfg)
+	}, instrumentAPITools(available), cfg)
+}
+
+// Instruments inner handlers and help while leaving dispatch itself uncounted.
+func instrumentAPITools(registry tools.Registry) tools.Registry {
+	endpoint := attribute.String("mcp.endpoint", "/mcp/api")
+	inner := instrumentTools(registry, endpoint)
+	api := tools.APITools(inner, func(ctx context.Context, tool tools.Tool, err error) {
+		// Only wrapper-owned failures reach this hook; inner failures already have a span.
+		attributes := toolTraceAttributes(tool, endpoint)
+		ctx, span := tracer.Start(ctx, "mcp.tool.call", trace.WithAttributes(attributes...))
+		defer span.End()
+		recordToolFailure(ctx, err, attributes...)
+	})
+	api[1] = instrumentTool(api[1], endpoint)
+	return api
 }

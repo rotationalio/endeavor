@@ -53,7 +53,9 @@ func ListReleasesTool(st *store.Store) Tool {
 						if id, parseErr := ulid.Parse(value); parseErr == nil {
 							identifier = id
 						} else if validationErr := api.ValidateIdentifier("task", in.Task); validationErr != nil {
-							return NewToolError(validationErr.Error(), validationErr)
+							return NewToolError(validationErr.Error(), validationErr).
+								WithOutcome(OutcomeInvalidArgs).
+								WithCategory(CategoryInvalidValue)
 						}
 						if query.TaskID, err = tx.TaskExists(identifier); err != nil {
 							return err
@@ -65,7 +67,9 @@ func ListReleasesTool(st *store.Store) Tool {
 						if id, parseErr := ulid.Parse(value); parseErr == nil {
 							identifier = id
 						} else if validationErr := api.ValidateIdentifier("environment", in.Environment); validationErr != nil {
-							return NewToolError(validationErr.Error(), validationErr)
+							return NewToolError(validationErr.Error(), validationErr).
+								WithOutcome(OutcomeInvalidArgs).
+								WithCategory(CategoryInvalidValue)
 						}
 						if query.EnvironmentID, err = tx.EnvironmentExists(identifier); err != nil {
 							return err
