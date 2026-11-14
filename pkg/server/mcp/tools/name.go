@@ -16,6 +16,7 @@ const (
 
 	// Agent tools
 	CreateAgentToolName Name = "create_agent"
+	GetAgentToolName    Name = "get_agent"
 	ListAgentsToolName  Name = "list_agents"
 	UpdateAgentToolName Name = "update_agent"
 
@@ -29,11 +30,13 @@ const (
 	CompareExperimentsToolName        Name = "compare_experiments"
 
 	// Task tools
+	GetTaskToolName    Name = "get_task"
 	ListTasksToolName  Name = "list_tasks"
 	CreateTaskToolName Name = "create_task"
 	UpdateTaskToolName Name = "update_task"
 
 	// Test case tools
+	GetTestCaseToolName    Name = "get_test_case"
 	ListTestCasesToolName  Name = "list_test_cases"
 	CreateTestCaseToolName Name = "create_test_case"
 
@@ -57,6 +60,7 @@ var registeredNames = map[Name]struct{}{
 
 	// Agent tools
 	CreateAgentToolName: {},
+	GetAgentToolName:    {},
 	ListAgentsToolName:  {},
 	UpdateAgentToolName: {},
 
@@ -70,11 +74,13 @@ var registeredNames = map[Name]struct{}{
 	CompareExperimentsToolName:        {},
 
 	// Task tools
+	GetTaskToolName:    {},
 	ListTasksToolName:  {},
 	CreateTaskToolName: {},
 	UpdateTaskToolName: {},
 
 	// Test case tools
+	GetTestCaseToolName:    {},
 	ListTestCasesToolName:  {},
 	CreateTestCaseToolName: {},
 

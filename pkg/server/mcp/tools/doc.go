@@ -25,9 +25,13 @@
 //	    )
 //	}
 //
-// Use a small adapter when MCP input adds a path identifier, combines retrieve
-// and list, or returns a compact projection. Keep that adaptation in the
-// resource file; do not repeat validation or persistence there.
+// Use a small adapter when MCP input adds a path identifier or returns a
+// compact projection. Keep that adaptation in the resource file; do not repeat
+// validation or persistence there.
+//
+// Retrieve and list are separate tools: get_* takes an identifier and returns
+// one resource DTO, while list_* takes filters and paging and returns a
+// collection envelope. Do not combine them behind an optional identifier.
 //
 // # Adding a resource
 //

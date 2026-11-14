@@ -87,8 +87,8 @@ func TestListTestCasesToolScopesByTask(t *testing.T) {
 	require.Empty(t, out.TestCases)
 }
 
-// Checks single retrieval by ULID, including the latest version ID.
-func TestListTestCasesToolRetrievesOne(t *testing.T) {
+// Checks get_test_case retrieval by ULID, including the latest version, and not-found handling.
+func TestGetTestCaseTool(t *testing.T) {
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	defer st.Close()
@@ -101,9 +101,43 @@ func TestListTestCasesToolRetrievesOne(t *testing.T) {
 		}, nil
 	}
 
-	result, err := ListTestCasesTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"`+caseID.String()+`","compact":true}`))
+	result, err := GetTestCaseTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"`+caseID.String()+`"}`))
 	require.NoError(t, err)
-	require.JSONEq(t, `{"page":null,"testcases":[{"id":"`+caseID.String()+`","title":"Greeting","description":"","latest_version_id":"`+versionID.String()+`","latest_version":2}]}`, string(result))
+	var out api.TestCase
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, caseID, out.ID)
+	require.Equal(t, versionID, out.Latest.ID)
+	require.NotContains(t, string(result), `"testcases"`)
+
+	backend.OnRetrieveTestCase = func(ulid.ULID) (*models.TestCase, error) { return nil, tidal.ErrNotFound }
+	_, err = GetTestCaseTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"`+ulid.Make().String()+`"}`))
+	require.ErrorContains(t, err, "resource not found")
+
+	for _, raw := range []string{`{}`, `{"identifier":"not-a-ulid"}`, `{"identifier":"` + caseID.String() + `","task":"t"}`} {
+		_, err = GetTestCaseTool(st).Handler(context.Background(), json.RawMessage(raw))
+		require.Error(t, err, raw)
+	}
+}
+
+// Checks list_test_cases no longer accepts an identifier and applies pagination.
+func TestListTestCasesToolIsListOnly(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+	backend.OnListTestCases = func(filter.ListFilter) (tidal.Cursor[*models.TestCase], error) {
+		return mock.SliceCursor([]*models.TestCase{}), nil
+	}
+
+	_, err = ListTestCasesTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"`+ulid.Make().String()+`"}`))
+	require.Error(t, err)
+	backend.AssertNotCalled(t, mock.RetrieveTestCase)
+
+	result, err := ListTestCasesTool(st).Handler(context.Background(), json.RawMessage(`{"page_size":4,"offset":8}`))
+	require.NoError(t, err)
+	var out api.TestCaseList
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, 4, out.Page.PageSize)
+	require.Equal(t, 8, out.Page.Offset)
 }
 
 // Checks invalid selectors and arguments are rejected before touching the store.
@@ -114,8 +148,6 @@ func TestListTestCasesToolRejectsInvalidInput(t *testing.T) {
 
 	tool := ListTestCasesTool(st)
 	for _, raw := range []string{
-		`{"identifier":"not-a-ulid"}`,
-		`{"identifier":"` + ulid.Make().String() + `","task":"t"}`,
 		`{"agent":"a","task":"t"}`,
 		`{"task":"Not A Slug!"}`,
 		`{"unknown":true}`,

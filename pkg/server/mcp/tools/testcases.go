@@ -10,10 +10,14 @@ import (
 	"go.rtnl.ai/ulid"
 )
 
-// ListTestCasesInput retrieves one test case or lists test cases. At most one of
-// agent, task, or experiment may be used to narrow the list.
+// GetTestCaseInput identifies the test case to retrieve.
+type GetTestCaseInput struct {
+	Identifier string `json:"identifier" jsonschema:"Test case ULID."`
+}
+
+// ListTestCasesInput lists test cases. At most one of agent, task, or
+// experiment may be used to narrow the list.
 type ListTestCasesInput struct {
-	Identifier string `json:"identifier,omitempty" jsonschema:"Retrieve one test case by ULID."`
 	Agent      string `json:"agent,omitempty" jsonschema:"List test cases for an agent ULID or slug."`
 	Task       string `json:"task,omitempty" jsonschema:"List test cases for a task ULID or slug."`
 	Experiment string `json:"experiment,omitempty" jsonschema:"List test cases for an experiment ULID or slug."`
@@ -55,27 +59,27 @@ func CreateTestCaseTool(st *store.Store) Tool {
 	)
 }
 
-// ListTestCasesTool registers combined test case list and retrieve behavior.
+// GetTestCaseTool registers single test case retrieval by ULID.
+func GetTestCaseTool(st *store.Store) Tool {
+	return typedTool(GetTestCaseToolName, "Get one test case, with its latest version, by ULID.",
+		Behavior{ReadOnly: true, Idempotent: true},
+		func(ctx context.Context, in GetTestCaseInput) (*api.TestCase, error) {
+			if in.Identifier == "" {
+				return nil, NewToolError("identifier is required", nil)
+			}
+			out, err := operations.RetrieveTestCase(ctx, st, in.Identifier)
+			return out, safeOperationError("unable to retrieve test case", err)
+		},
+		nil,
+	)
+}
+
+// ListTestCasesTool registers test case listing with an optional selector and pagination.
 func ListTestCasesTool(st *store.Store) Tool {
-	return typedTool(ListTestCasesToolName, "List test cases with their latest version IDs, or retrieve one by identifier.",
+	return typedTool(ListTestCasesToolName, "List test cases with their latest version IDs.",
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in ListTestCasesInput) (any, error) {
-			// Retrieve a single test case if an identifier is specified.
-			if in.Identifier != "" {
-				if in.Agent != "" || in.Task != "" || in.Experiment != "" || in.PageSize != 0 || in.Offset != 0 {
-					return nil, NewToolError("identifier cannot be combined with agent, task, experiment, or pagination", nil)
-				}
-				testCase, err := operations.RetrieveTestCase(ctx, st, in.Identifier)
-				if err != nil {
-					return nil, safeOperationError("unable to retrieve test case", err)
-				}
-				if in.Compact {
-					return TestCaseResults[TestCaseSummary]{TestCases: []TestCaseSummary{testCaseSummary(testCase)}}, nil
-				}
-				return TestCaseResults[*api.TestCase]{TestCases: []*api.TestCase{testCase}}, nil
-			}
-
-			// Otherwise list with paging and the optional selector.
+			// List with paging and the optional selector.
 			query := &api.TestCaseListQuery{
 				PageQuery:  paging.PageQuery{PageSize: in.PageSize, Offset: in.Offset},
 				Agent:      in.Agent,

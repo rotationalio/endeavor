@@ -57,8 +57,8 @@ func TestListTasksToolReturnsAPIListAndCompactProjection(t *testing.T) {
 	require.JSONEq(t, `{"page":{"page_size":25},"tasks":[{"id":"`+taskID.String()+`","name":"Summarize","slug":"summarize","description":"","status":"draft"}]}`, string(result))
 }
 
-// Checks single retrieval, ownership enforcement, and ambiguous selectors.
-func TestListTasksToolRetrievesOne(t *testing.T) {
+// Checks get_task retrieval, ownership enforcement, and required arguments.
+func TestGetTaskTool(t *testing.T) {
 	st, backend, err := store.OpenMock("mock:///")
 	require.NoError(t, err)
 	defer st.Close()
@@ -72,20 +72,52 @@ func TestListTasksToolRetrievesOne(t *testing.T) {
 		}, nil
 	}
 
-	result, err := ListTasksTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"summarize"}`))
-	require.NoError(t, err)
-	var out TaskResults[*api.Task]
-	require.NoError(t, json.Unmarshal(result, &out))
-	require.Len(t, out.Tasks, 1)
-	require.Equal(t, taskID, out.Tasks[0].ID)
+	for _, identifier := range []string{"summarize", taskID.String()} {
+		result, err := GetTaskTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"`+identifier+`"}`))
+		require.NoError(t, err)
+		var out api.Task
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, taskID, out.ID)
+		require.NotContains(t, string(result), `"tasks"`)
+	}
 
 	// A task owned by a different agent is not returned.
 	backend.OnAgentExists = func(sql.NamedArg) (ulid.ULID, error) { return ulid.Make(), nil }
-	_, err = ListTasksTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"other","identifier":"summarize"}`))
+	_, err = GetTaskTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"other","identifier":"summarize"}`))
 	require.Error(t, err)
 
-	_, err = ListTasksTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"summarize","name":"x"}`))
+	// A missing task is reported as not found.
+	backend.OnAgentExists = func(sql.NamedArg) (ulid.ULID, error) { return agentID, nil }
+	backend.OnRetrieveTask = func(sql.NamedArg) (*models.Task, error) { return nil, tidal.ErrNotFound }
+	_, err = GetTaskTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"nope"}`))
+	require.ErrorContains(t, err, "resource not found")
+
+	for _, raw := range []string{`{}`, `{"agent":"my-agent"}`, `{"identifier":"summarize"}`, `{"agent":"a","identifier":"s","name":"x"}`} {
+		_, err = GetTaskTool(st).Handler(context.Background(), json.RawMessage(raw))
+		require.Error(t, err, raw)
+	}
+}
+
+// Checks list_tasks no longer accepts an identifier and applies pagination.
+func TestListTasksToolIsListOnly(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+	backend.OnAgentExists = func(sql.NamedArg) (ulid.ULID, error) { return ulid.Make(), nil }
+	backend.OnListTasks = func(filter.ListFilter) (tidal.Cursor[*models.Task], error) {
+		return mock.SliceCursor([]*models.Task{}), nil
+	}
+
+	_, err = ListTasksTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"a","identifier":"t"}`))
 	require.Error(t, err)
+	backend.AssertNotCalled(t, mock.RetrieveTask)
+
+	result, err := ListTasksTool(st).Handler(context.Background(), json.RawMessage(`{"agent":"a","page_size":3,"offset":6}`))
+	require.NoError(t, err)
+	var out api.TaskList
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, 3, out.Page.PageSize)
+	require.Equal(t, 6, out.Page.Offset)
 }
 
 // Checks invalid input is rejected before touching the store.

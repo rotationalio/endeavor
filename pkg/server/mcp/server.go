@@ -131,12 +131,23 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 	schemaSum := sha256.Sum256(tool.InputSchema)
 	schemaHash := hex.EncodeToString(schemaSum[:8])
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(
-			attribute.String("mcp.tool.name", string(tool.Name)),
-			attribute.String("mcp.tool.input_schema.hash", schemaHash),
-		))
-		var executionErr error
 		var raw json.RawMessage
+		if request != nil && request.Params != nil {
+			raw = request.Params.Arguments
+		}
+
+		// For the generic tool_call wrapper, record the resolved tool name so spans
+		// match the per-tool metrics; the wrapper name is kept as its own attribute.
+		resolved, _, _ := toolCallMetricValues(tool, raw, nil)
+		spanAttrs := []attribute.KeyValue{
+			attribute.String("mcp.tool.name", string(resolved)),
+			attribute.String("mcp.tool.input_schema.hash", schemaHash),
+		}
+		if resolved != tool.Name {
+			spanAttrs = append(spanAttrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
+		}
+		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(spanAttrs...))
+		var executionErr error
 		var result json.RawMessage
 		success := false
 		started := time.Now()
@@ -145,9 +156,6 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 			recordToolCall(ctx, tool, raw, result, success, time.Since(started))
 		}()
 
-		if request != nil && request.Params != nil {
-			raw = request.Params.Arguments
-		}
 		if !s.config.allows(tool.Name, tool.Behavior) {
 			return toolError("tool is disabled"), nil
 		}
@@ -158,8 +166,11 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 		if err != nil {
 			executionErr = err
 			attrs := []attribute.KeyValue{
-				attribute.String("mcp.tool.name", string(tool.Name)),
+				attribute.String("mcp.tool.name", string(resolved)),
 				attribute.String("mcp.tool.input_schema.hash", schemaHash),
+			}
+			if resolved != tool.Name {
+				attrs = append(attrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
 			}
 			safeErr, isSafe := errors.AsType[*tools.ToolError](err)
 			// Record the field path, never argument values.
@@ -187,7 +198,7 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 				err = errors.New("tool output must be a JSON object")
 			}
 			executionErr = err
-			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(tool.Name)))
+			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(resolved)))
 			return toolError("tool returned an invalid result"), nil
 		}
 		success = true
