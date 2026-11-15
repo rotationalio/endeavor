@@ -39,9 +39,9 @@ func TestToolInputErrorsReportSafeCategories(t *testing.T) {
 		{
 			name:         "nested field",
 			tool:         tools.ListExperimentsTool(nil),
-			input:        `{"task":"task","query":{"TaskIDs":[42]}}`,
-			wantMessage:  "invalid tool arguments: field query.TaskIDs[0] must be a string",
-			wantField:    "query.TaskIDs[0]",
+			input:        `{"task":"task","query":{"task_ids":[42]}}`,
+			wantMessage:  "invalid tool arguments: field query.task_ids[0] must be a string",
+			wantField:    "query.task_ids[0]",
 			wantCategory: tools.CategoryWrongType,
 		},
 	}

@@ -21,7 +21,7 @@ type ExperimentID struct {
 // ListExperimentsInput carries required fields for the list_experiments tool.
 type ListExperimentsInput struct {
 	Task  string                   `json:"task" jsonschema:"The ULID or slug of the task to list experiments for."`
-	Query *api.ExperimentListQuery `json:"query" jsonschema:"Optional query parameters for filtering experiments."`
+	Query *api.ExperimentListQuery `json:"query,omitempty" jsonschema:"Optional query parameters for filtering experiments."`
 }
 
 // UpdateExperimentTestCasesInput carries required fields for the update_experiment_test_cases tool.
@@ -72,7 +72,11 @@ func ListExperimentsTool(st *store.Store) Tool {
 	return typedTool(ListExperimentsToolName, "List experiments.",
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in ListExperimentsInput) (*api.ExperimentList, error) {
-			out, err := operations.ListExperiments(ctx, st, in.Task, in.Query)
+			query := in.Query
+			if query == nil {
+				query = &api.ExperimentListQuery{}
+			}
+			out, err := operations.ListExperiments(ctx, st, in.Task, query)
 			return out, safeOperationError("invalid list_experiments arguments", err)
 		},
 		nil,
