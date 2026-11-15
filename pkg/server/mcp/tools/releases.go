@@ -238,7 +238,9 @@ func modifyCallReleaseSchema(inputSchema json.RawMessage) json.RawMessage {
 func callRelease(ctx context.Context, st *store.Store, blobStore blobs.Store, releaseID ulid.ULID, input string, attachmentIDs []ulid.ULID) (*api.ReleaseTestResponse, error) {
 	input = strings.TrimSpace(input)
 	if input == "" && len(attachmentIDs) == 0 {
-		return nil, errors.New("input or at least one attachment is required")
+		return nil, NewToolError("input or at least one attachment is required", nil).
+			WithOutcome(OutcomeInvalidArgs).
+			WithCategory(CategoryInvalidValue)
 	}
 
 	// Resolve a live endpoint before opening any attachment content.

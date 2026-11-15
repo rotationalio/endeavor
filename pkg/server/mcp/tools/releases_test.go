@@ -243,6 +243,10 @@ func TestCallReleaseToolRequiresInputOrAttachments(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := tool.Handler(context.Background(), json.RawMessage(tc.arguments))
 			require.ErrorContains(t, err, "input or at least one attachment is required")
+			toolErr, ok := err.(*tools.ToolError)
+			require.True(t, ok)
+			require.Equal(t, tools.OutcomeInvalidArgs, toolErr.Outcome())
+			require.Equal(t, tools.CategoryInvalidValue, toolErr.Category())
 		})
 	}
 }
