@@ -353,10 +353,14 @@ func TestTestCaseCreateContextJSON(t *testing.T) {
 		_, version, err := input.Models()
 		require.NoError(t, err)
 		require.Equal(t, mime.ApplicationJSON, version.ContextType)
+		require.True(t, version.Context.Valid)
 		require.JSONEq(t, mustJSON(t, context), string(version.Context.JSONB))
 
 		response, err := json.Marshal(api.NewTestCaseVersion(version))
 		require.NoError(t, err)
+		var responseFields map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal(response, &responseFields))
+		require.JSONEq(t, mustJSON(t, context), string(responseFields["context"]))
 		require.NotContains(t, string(response), "context_json")
 	}
 

@@ -27,6 +27,7 @@ func TestUpdateTestCase(t *testing.T) {
 	putTitle := "Replacement title"
 	putContext := `{"customer":"put"}`
 	putContextType := mime.ApplicationJSON
+	emptyContext := map[string]any{}
 	putModality := modality.Text
 	attachmentID := ulid.Make()
 	attachmentIDs := []ulid.ULID{attachmentID}
@@ -41,6 +42,15 @@ func TestUpdateTestCase(t *testing.T) {
 		wantAttachment  ulid.ULID
 		wantNewVersion  bool
 	}{
+		{
+			name:            "empty object context update",
+			method:          http.MethodPatch,
+			update:          api.TestCaseUpdate{ContextJSON: &emptyContext},
+			wantTitle:       "Original title",
+			wantDescription: "Original description",
+			wantContext:     `{}`,
+			wantNewVersion:  true,
+		},
 		{
 			name:            "metadata update",
 			method:          http.MethodPatch,
@@ -139,6 +149,8 @@ func TestUpdateTestCase(t *testing.T) {
 				require.True(t, test.wantNewVersion)
 				require.Equal(t, 4, version.Version)
 				require.Equal(t, ulid.NullULID{ULID: generationID, Valid: true}, version.GenerationID)
+				require.True(t, version.Context.Valid)
+				require.JSONEq(t, test.wantContext, string(version.Context.JSONB))
 				version.ID = ulid.Make()
 				current.Latest = version
 				return nil, nil

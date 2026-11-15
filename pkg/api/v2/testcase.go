@@ -208,12 +208,16 @@ func (in TestCaseUpdate) Model(current *models.TestCase, method string) (*models
 		return &updated, nil, nil
 	}
 	versionContext := latest.Context
-	if versionContext.IsZero() {
+	if versionContext.IsZero() && !latest.ContextType.IsApplication() {
 		versionContext = NestedJSON(`{"context":""}`)
+	}
+	nullableContext := nullJSON(versionContext)
+	if latest.ContextType.IsApplication() {
+		nullableContext.Valid = true
 	}
 	version := &models.TestCaseVersion{
 		TestCaseID:    current.ID,
-		Context:       nullJSON(versionContext),
+		Context:       nullableContext,
 		ContextType:   latest.ContextType,
 		InputModality: latest.InputModality,
 	}
@@ -452,10 +456,9 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 	}
 }
 
-// ContextString returns the input context as a human-readable string for display.
-// Empty or zero-valued context returns an empty string.
+// Returns application/json context as formatted JSON and text context as its string value.
 func (t *TestCaseVersion) ContextString() (_ string, err error) {
-	if t == nil || t.Context.IsZero() {
+	if t == nil || (t.Context.IsZero() && !t.ContextType.IsApplication()) {
 		return "", nil
 	}
 
@@ -550,6 +553,10 @@ func (t *TestCaseCreate) Models() (tc *models.TestCase, tv *models.TestCaseVersi
 		return nil, nil, err
 	}
 	tv.Context = nullJSON(NestedJSON(data))
+	if !t.ContextType.IsUnknown() {
+		// An explicit context type makes even an empty JSON value present input.
+		tv.Context.Valid = true
+	}
 
 	// Attachments on the form are media IDs. Changed() compares []*Media by ID, so map
 	// those IDs to stubs for a fair comparison.
