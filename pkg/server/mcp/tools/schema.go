@@ -148,3 +148,22 @@ func inferInputSchemaOrPanic[T any]() json.RawMessage {
 	rejectIntegerArrays("", decoded)
 	return encoded
 }
+
+// Removes fields that are accepted by another API surface but not MCP.
+func omitInputSchemaProperties(encoded json.RawMessage, names ...string) json.RawMessage {
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(encoded, &schema); err != nil {
+		panic(errors.Fmt("decode MCP input schema for filtering: %w", err))
+	}
+	for _, name := range names {
+		delete(schema.Properties, name)
+		schema.Required = slices.DeleteFunc(schema.Required, func(required string) bool {
+			return required == name
+		})
+	}
+	filtered, err := json.Marshal(schema)
+	if err != nil {
+		panic(errors.Fmt("encode filtered MCP input schema: %w", err))
+	}
+	return filtered
+}

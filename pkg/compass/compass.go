@@ -206,29 +206,26 @@ func (tc *TestCase) Validate() error {
 	return nil
 }
 
-// Convert a compass test case into a test case form.
-// TODO: Compass should be returning this, but for now a type conversion is used.
-func (tc *TestCase) TestCaseForm() *api.TestCaseForm {
+// Converts Compass context into writable test-case fields, inferring its media type.
+func (tc *TestCase) ToTestCaseCreate() *api.TestCaseCreate {
 	if tc == nil {
 		return nil
 	}
 
-	form := &api.TestCaseForm{
-		Title: tc.Name,
+	input := &api.TestCaseCreate{
+		Title:         tc.Name,
+		Context:       tc.TestCase,
+		InputModality: modality.Text,
 	}
 
 	// Infer if this is a JSON object or a plain text string.
-	form.Context = tc.TestCase
 	if json.Valid([]byte(tc.TestCase)) {
-		form.ContextType = mime.ApplicationJSON
+		input.ContextType = mime.ApplicationJSON
 	} else {
-		form.ContextType = mime.TextPlain
+		input.ContextType = mime.TextPlain
 	}
 
-	// Only text modality is supported for now.
-	form.InputModality = modality.Text
-
-	return form
+	return input
 }
 
 func (d *GenerateDomainRequest) Validate() error {

@@ -2,6 +2,7 @@ package operations
 
 import (
 	"context"
+	"net/http"
 	"strings"
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
@@ -94,11 +95,9 @@ func latestVersion(tx *store.Txn, testCaseID ulid.ULID) (*models.TestCaseVersion
 	return version, nil
 }
 
-// CreateTestCase validates and persists a test case from an API form. The initial
-// version is optional: a form with only a title and description creates a test
-// case with no versions. Attachments and task or experiment associations are
-// verified to exist before anything is written.
-func CreateTestCase(ctx context.Context, st *store.Store, in api.TestCaseForm) (*api.TestCase, error) {
+// Validates and persists a test case, optionally with an initial version. Attachments
+// and associations are checked before anything is written.
+func CreateTestCase(ctx context.Context, st *store.Store, in api.TestCaseCreate) (*api.TestCase, error) {
 	if err := in.ValidateCreate(); err != nil {
 		return nil, err
 	}
@@ -111,7 +110,7 @@ func CreateTestCase(ctx context.Context, st *store.Store, in api.TestCaseForm) (
 		}
 		withVersion := in.HasVersion()
 		if withVersion {
-			if err := validateAttachments(tx, &in); err != nil {
+			if err := validateAttachments(tx, version); err != nil {
 				return err
 			}
 		}
@@ -173,14 +172,81 @@ func CreateTestCase(ctx context.Context, st *store.Store, in api.TestCaseForm) (
 	return api.NewTestCase(created), nil
 }
 
-// validateAttachments checks that every attachment exists and that the media
-// types match the input modality, reporting problems as validation errors.
-func validateAttachments(tx *store.Txn, in *api.TestCaseForm) error {
-	allowed := in.InputModality
-	missing := in.InputModality &^ modality.Text
+// Applies writable changes and creates a version only when context, modality, or
+// attachments differ from the latest stored version.
+func UpdateTestCase(ctx context.Context, st *store.Store, id ulid.ULID, method string, update api.TestCaseUpdate) (*api.TestCase, error) {
+	if method != http.MethodPut && method != http.MethodPatch {
+		return nil, errors.Fmt("unsupported test case update method %q", method)
+	}
 
-	for _, attachment := range in.Attachments {
-		media, err := tx.RetrieveMedia(attachment)
+	var updated *models.TestCase
+	err := st.WithTx(ctx, nil, func(tx *store.Txn) error {
+		current, err := tx.RetrieveTestCase(id)
+		if err != nil {
+			return errors.Fmt("retrieve test case: %w", err)
+		}
+		testCase, version, err := update.Model(current, method)
+		if err != nil {
+			return err
+		}
+		if version != nil {
+			if err := validateAttachments(tx, version); err != nil {
+				return err
+			}
+		}
+		if err := tx.UpdateTestCase(testCase); err != nil {
+			return errors.Fmt("update test case: %w", err)
+		}
+
+		if version != nil {
+			latest := current.Latest
+			changed := latest == nil
+			if latest == nil {
+				version.Version = 1
+			} else if latest.Changed(version) {
+				version.Version = latest.Version + 1
+				changed = true
+			}
+			if changed {
+				if _, err := tx.CreateTestCaseVersion(version); err != nil {
+					return errors.Fmt("create test case version: %w", err)
+				}
+				for _, attachment := range version.Attachments {
+					if _, err := tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
+						TestCaseVersionID: version.ID,
+						MediaID:           attachment.ID,
+					}); err != nil {
+						return errors.Fmt("create test case attachment: %w", err)
+					}
+				}
+			}
+		}
+
+		if updated, err = tx.RetrieveTestCase(id); err != nil {
+			return errors.Fmt("retrieve test case: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.NewTestCase(updated), nil
+}
+
+// Checks that every attachment exists and that its media type matches the
+// version modality, reporting problems as validation errors.
+func validateAttachments(tx *store.Txn, version *models.TestCaseVersion) error {
+	if version == nil {
+		return nil
+	}
+	allowed := version.InputModality
+	missing := version.InputModality &^ modality.Text
+
+	for _, attachment := range version.Attachments {
+		if attachment == nil {
+			continue
+		}
+		media, err := tx.RetrieveMedia(attachment.ID)
 		if err != nil {
 			return errors.Fmt("retrieve attachment: %w", err)
 		}
@@ -188,7 +254,7 @@ func validateAttachments(tx *store.Txn, in *api.TestCaseForm) error {
 		kind := modality.FromMimeType(media.ContentType)
 		if allowed&kind == 0 {
 			return errors.ValidationError(nil, validation.Incorrect("attachments",
-				"attachment is not compatible with input modality: "+in.InputModality.String()))
+				"attachment is not compatible with input modality: "+version.InputModality.String()))
 		}
 		missing &^= kind
 	}

@@ -7,11 +7,31 @@ import (
 	"go.rtnl.ai/x/validation"
 )
 
-// ToolError represents a failure with a message approved for returning to the model.
+const (
+	// OutcomeInvalidArgs identifies a caller-supplied argument failure.
+	OutcomeInvalidArgs = "invalid_args"
+	// OutcomeNotFound identifies a requested tool or resource that is unavailable.
+	OutcomeNotFound = "not_found"
+	// OutcomeInternal identifies an unexpected tool execution failure.
+	OutcomeInternal = "internal"
+
+	// CategoryMissingField identifies a required input field that was omitted or blank.
+	CategoryMissingField = "missing_field"
+	// CategoryWrongType identifies a JSON value with the wrong type.
+	CategoryWrongType = "wrong_type"
+	// CategoryUnknownField identifies an unrecognized JSON field.
+	CategoryUnknownField = "unknown_field"
+	// CategoryInvalidValue identifies a value that could not be parsed or validated.
+	CategoryInvalidValue = "invalid_value"
+)
+
+// ToolError represents a failure with a safe message approved for returning to the model.
 type ToolError struct {
-	message string
-	field   string
-	cause   error
+	message  string
+	field    string
+	outcome  string
+	category string
+	cause    error
 }
 
 // NewToolError creates a tool failure with a safe message and optional cause.
@@ -19,13 +39,36 @@ func NewToolError(message string, cause error) *ToolError {
 	if message == "" {
 		message = "tool request failed"
 	}
-	return &ToolError{message: message, cause: cause}
+	return &ToolError{message: message, outcome: OutcomeInternal, cause: cause}
 }
 
-// WithField records the input field path that caused the failure. It holds
-// field names only, never argument values.
+// Adds the broad result category used in failure traces.
+func (e *ToolError) WithOutcome(outcome string) *ToolError {
+	e.outcome = outcome
+	return e
+}
+
+// Adds a specific input error category used in failure traces.
+func (e *ToolError) WithCategory(category string) *ToolError {
+	e.category = category
+	return e
+}
+
+// Provides the broad result category for this failure.
+func (e *ToolError) Outcome() string {
+	return e.outcome
+}
+
+// Provides the specific failure category, if known.
+func (e *ToolError) Category() string {
+	return e.category
+}
+
+// WithField records a non-empty input field path, never an argument value.
 func (e *ToolError) WithField(field string) *ToolError {
-	e.field = field
+	if field != "" {
+		e.field = field
+	}
 	return e
 }
 
@@ -56,10 +99,12 @@ func safeOperationError(message string, err error) error {
 		return nil
 	}
 	if validationErrors, ok := errors.AsType[validation.Errors](err); ok {
-		return NewToolError(fmt.Sprintf("%s: %s", message, validationErrors.Error()), err)
+		return NewToolError(fmt.Sprintf("%s: %s", message, validationErrors.Error()), err).
+			WithOutcome(OutcomeInvalidArgs).
+			WithCategory(CategoryInvalidValue)
 	}
 	if errors.Is(err, errors.ErrNotFound) || errors.Is(err, errors.TidalErrNotFound) {
-		return NewToolError("resource not found", err)
+		return NewToolError("resource not found", err).WithOutcome(OutcomeNotFound)
 	}
 	return err
 }

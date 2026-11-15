@@ -37,43 +37,66 @@ type ToolHelpOutput struct {
 	Tool  *ToolHelpEntry  `json:"tool,omitempty"`
 }
 
-// Builds the generic tools over a named-tool registry containing only tools
-// enabled by server policy.
-func APITools(registry Registry) Registry {
+// Builds generic tools over a policy-approved registry. The optional error callback
+// reports wrapper-owned failures, never delegated handler errors.
+func APITools(registry Registry, onCallError func(context.Context, Tool, error)) Registry {
 	byName := make(map[string]Tool, len(registry))
 	for _, tool := range registry {
 		byName[string(tool.Name)] = tool
 	}
 
-	return Registry{
-		{
-			Name:        ToolCallToolName,
-			Description: "Call one available Endeavor tool by name.",
-			InputSchema: json.RawMessage(`{"type":"object","properties":{"tool":{"type":"string","description":"Canonical tool name to invoke."},"input":{"type":"object","description":"Arguments for the selected tool."}},"required":["tool"],"additionalProperties":false}`),
-			Behavior:    Behavior{Destructive: true},
-			Handler: func(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
-				in, err := decodeInput[ToolCallInput](raw)
-				if err != nil {
-					return nil, err
+	var call Tool
+	call = Tool{
+		Name:        ToolCallToolName,
+		Description: "Call one available Endeavor tool by name.",
+		InputSchema: json.RawMessage(`{"type":"object","properties":{"tool":{"type":"string","description":"Canonical tool name to invoke."},"input":{"type":"object","description":"Arguments for the selected tool."}},"required":["tool"],"additionalProperties":false}`),
+		Behavior:    Behavior{Destructive: true},
+		Handler: func(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
+			in, err := decodeInput[ToolCallInput](raw)
+			if err != nil {
+				if onCallError != nil {
+					onCallError(ctx, call, err)
 				}
-				tool, ok := byName[in.Tool]
-				if !ok {
-					return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil)
+				return nil, err
+			}
+			tool, ok := byName[in.Tool]
+			if !ok {
+				err = NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil).
+					WithOutcome(OutcomeNotFound)
+				if onCallError != nil {
+					onCallError(ctx, call, err)
 				}
-				arguments := in.Input
-				if len(arguments) == 0 {
-					arguments = json.RawMessage(`{}`)
+				return nil, err
+			}
+			arguments := in.Input
+			if len(arguments) == 0 {
+				arguments = json.RawMessage(`{}`)
+			}
+			result, err := tool.Handler(ctx, arguments)
+			if err != nil {
+				return nil, err
+			}
+			if !json.Valid(result) {
+				err = NewToolError("selected tool returned invalid JSON", nil).WithOutcome(OutcomeInternal)
+				if onCallError != nil {
+					onCallError(ctx, call, err)
 				}
-				result, err := tool.Handler(ctx, arguments)
-				if err != nil {
-					return nil, err
+				return nil, err
+			}
+			output, err := json.Marshal(ToolCallOutput{Tool: in.Tool, Result: result})
+			if err != nil {
+				err = NewToolError("could not encode tool response", err).WithOutcome(OutcomeInternal)
+				if onCallError != nil {
+					onCallError(ctx, call, err)
 				}
-				if !json.Valid(result) {
-					return nil, NewToolError("selected tool returned invalid JSON", nil)
-				}
-				return json.Marshal(ToolCallOutput{Tool: in.Tool, Result: result})
-			},
+				return nil, err
+			}
+			return output, nil
 		},
+	}
+
+	return Registry{
+		call,
 		{
 			Name:        ToolHelpToolName,
 			Description: "List available Endeavor tools or inspect one tool's input schema.",
@@ -87,7 +110,8 @@ func APITools(registry Registry) Registry {
 				if in.Tool != "" {
 					tool, ok := byName[in.Tool]
 					if !ok {
-						return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil)
+						return nil, NewToolError(fmt.Sprintf("tool name %q is unknown or unavailable", in.Tool), nil).
+							WithOutcome(OutcomeNotFound)
 					}
 					entry := helpEntry(tool, true)
 					return json.Marshal(ToolHelpOutput{Tool: &entry})

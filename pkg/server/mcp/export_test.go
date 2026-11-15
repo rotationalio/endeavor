@@ -1,11 +1,19 @@
 package mcp
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -72,6 +80,68 @@ func ClaimsContextMiddlewareForTest() gin.HandlerFunc { return claimsContextMidd
 // PlatformToolsForTest returns the named platform tools for catalog tests.
 func PlatformToolsForTest(st *store.Store) tools.Registry {
 	return platformTools(Dependencies{Store: st})
+}
+
+// Builds a direct or generic API server for adapter tests.
+func NewServerForTest(registry, innerTools tools.Registry) (*Server, error) {
+	cfg, err := newServerConfig(config.MCPServerConfig{
+		Enabled: true, AllowWrites: true, AllowDestructive: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	endpoint := ""
+	if innerTools != nil {
+		endpoint = "api"
+		registry = instrumentAPITools(innerTools)
+	} else {
+		registry = instrumentTools(registry, attribute.String("mcp.endpoint", "/mcp"))
+	}
+	return newServer(Metadata{Name: "test", Version: "test", Endpoint: endpoint}, registry, cfg)
+}
+
+// Invokes one registered handler through the MCP response adapter.
+func (s *Server) CallToolForTest(ctx context.Context, name tools.Name, arguments json.RawMessage) (*sdk.CallToolResult, error) {
+	for _, tool := range s.registry {
+		if tool.Name == name {
+			handler := s.adaptHandler(tool)
+			return handler(ctx, &sdk.CallToolRequest{Params: &sdk.CallToolParamsRaw{Arguments: arguments}})
+		}
+	}
+	return nil, fmt.Errorf("test tool %q is not registered", name)
+}
+
+// Uses an isolated tracer and restores the package tracer after the test.
+func UseTracerForTest(t *testing.T, provider trace.TracerProvider) {
+	t.Helper()
+	previous := tracer
+	tracer = provider.Tracer("go.rtnl.ai/endeavor/pkg/server/mcp")
+	t.Cleanup(func() { tracer = previous })
+}
+
+// Initializes metrics and restores prior instruments at cleanup.
+func InitializeToolMetricsForTest(t *testing.T) error {
+	t.Helper()
+	toolMetrics.Lock()
+	previous := struct {
+		calls        metric.Int64Counter
+		duration     metric.Float64Histogram
+		inputLength  metric.Int64Histogram
+		outputLength metric.Int64Histogram
+	}{toolMetrics.calls, toolMetrics.duration, toolMetrics.inputLength, toolMetrics.outputLength}
+	toolMetrics.Unlock()
+	if err := initializeToolMetrics(); err != nil {
+		return err
+	}
+	t.Cleanup(func() {
+		toolMetrics.Lock()
+		toolMetrics.calls = previous.calls
+		toolMetrics.duration = previous.duration
+		toolMetrics.inputLength = previous.inputLength
+		toolMetrics.outputLength = previous.outputLength
+		toolMetrics.Unlock()
+	})
+	return nil
 }
 
 // ServerConfigForTest exposes the immutable MCP startup policy to external tests.

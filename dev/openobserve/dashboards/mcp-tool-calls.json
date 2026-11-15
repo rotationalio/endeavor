@@ -314,6 +314,67 @@
             "h": 12,
             "i": 5
           }
+        },
+        {
+          "id": "tool-wrapped-usage",
+          "type": "line",
+          "title": "Calls by endpoint (last 30m)",
+          "description": "Rounded rolling 30-minute call counts by MCP endpoint. Excludes tool_help and older metrics without an endpoint label.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "round(sum by (endeavor_mcp_endpoint) (increase(endeavor_mcp_server_tool_calls{endeavor_mcp_endpoint!=\"\", endeavor_mcp_tool_name!=\"tool_help\"}[30m])))",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "calls",
+                    "alias": "calls",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_endpoint}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 36,
+            "w": 192,
+            "h": 12,
+            "i": 8
+          }
         }
       ]
     },
@@ -441,6 +502,67 @@
             "w": 96,
             "h": 12,
             "i": 7
+          }
+        },
+        {
+          "id": "total-tool-wrapped-usage",
+          "type": "line",
+          "title": "Cumulative calls by endpoint",
+          "description": "Cumulative call counters by MCP endpoint. Excludes tool_help and older metrics without an endpoint label. Counters may reset when Endeavor restarts.",
+          "config": {
+            "show_legends": true,
+            "legends_position": null,
+            "line_interpolation": "linear",
+            "base_map": null,
+            "map_view": null
+          },
+          "queryType": "promql",
+          "queries": [
+            {
+              "query": "sum by (endeavor_mcp_endpoint) (endeavor_mcp_server_tool_calls{endeavor_mcp_endpoint!=\"\", endeavor_mcp_tool_name!=\"tool_help\"})",
+              "vrlFunctionQuery": null,
+              "customQuery": true,
+              "fields": {
+                "stream": "default",
+                "stream_type": "metrics",
+                "x": [
+                  {
+                    "label": "timestamp",
+                    "alias": "timestamp",
+                    "column": "_timestamp",
+                    "color": null
+                  }
+                ],
+                "y": [
+                  {
+                    "label": "calls",
+                    "alias": "calls",
+                    "column": "value",
+                    "color": null
+                  }
+                ],
+                "z": [],
+                "filter": {
+                  "type": "list",
+                  "values": [],
+                  "column": null,
+                  "operator": null,
+                  "value": null,
+                  "logicalOperator": "AND",
+                  "filterType": "list"
+                }
+              },
+              "config": {
+                "promql_legend": "{endeavor_mcp_endpoint}"
+              }
+            }
+          ],
+          "layout": {
+            "x": 0,
+            "y": 12,
+            "w": 192,
+            "h": 12,
+            "i": 9
           }
         }
       ]

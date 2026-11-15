@@ -5624,7 +5624,9 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {}
+              "schema": {
+                "$ref": "#/components/schemas/TestCaseCreate"
+              }
             }
           }
         },
@@ -5659,11 +5661,14 @@
         ],
         "summary": "Update a test case",
         "operationId": "updateV2TestCase",
+        "description": "Replaces writable test case fields; omitted writable fields are cleared.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": {}
+              "schema": {
+                "$ref": "#/components/schemas/TestCaseUpdate"
+              }
             }
           }
         },
@@ -7710,6 +7715,105 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Task"
+            }
+          }
+        }
+      },
+      "TestCaseCreate": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Required test case title"
+          },
+          "description": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string",
+            "description": "Text context, or JSON text when context_type is application/json"
+          },
+          "context_json": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Optional convenience object for application/json context; cannot be combined with non-blank context or context_type"
+          },
+          "context_type": {
+            "type": "string",
+            "description": "Context media type, such as text/plain or application/json"
+          },
+          "input_modality": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "description": "Input modality name or names"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ULID"
+            },
+            "description": "Existing media to attach to the initial version"
+          },
+          "task_id": {
+            "$ref": "#/components/schemas/ULID"
+          },
+          "experiment_id": {
+            "$ref": "#/components/schemas/ULID",
+            "description": "Experiment to associate with the initial version"
+          }
+        }
+      },
+      "TestCaseUpdate": {
+        "type": "object",
+        "description": "Fields omitted from this PUT request are cleared. context_json is a convenience object and cannot be combined with non-blank context or context_type.",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string",
+            "description": "Text context, or JSON text when context_type is application/json"
+          },
+          "context_json": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Optional convenience object for application/json context"
+          },
+          "context_type": {
+            "type": "string"
+          },
+          "input_modality": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ULID"
             }
           }
         }

@@ -20,7 +20,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
 	"go.rtnl.ai/endeavor/pkg/web/scene"
-	"go.rtnl.ai/horizon/modality"
+
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/task"
@@ -407,44 +407,11 @@ func (s *Server) testCaseOperationError(err error, message string) *errors.HTTPE
 	return s.ReplyStoreError(err, resource.TestCase)
 }
 
-// Validate the test case form against the media in the database. This method returns
-// api.Error if the attachments are not compatible with the input modality.
-func (s *Server) validateTestCaseAttachments(tx *store.Txn, in *api.TestCaseForm) (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
-	if tc, tv, err = in.Models(); err != nil {
-		return nil, nil, err
-	}
-
-	// Ensure the input modality is compatible with the attachments.
-	allowed := in.InputModality
-	missing := in.InputModality &^ modality.Text
-
-	for _, attachment := range in.Attachments {
-		var media *models.Media
-		if media, err = tx.RetrieveMedia(attachment); err != nil {
-			return nil, nil, err
-		}
-
-		modality := detectModality(media.ContentType)
-		if allowed&modality == 0 {
-			return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("attachment is not compatible with input modality: %s", in.InputModality.String()))
-		}
-		missing &^= modality
-	}
-
-	if missing != 0 {
-		return nil, nil, api.Error(http.StatusUnprocessableEntity, errors.ErrAttachmentType, fmt.Sprintf("no attachments provided for modalities: %s", missing.String()))
-	}
-
-	return tc, tv, nil
-}
-
-// Creates a new test case along with the first test case version using the supplied
-// TestCaseForm data. The test case doesn't have to be associated with a task or an
-// experiment, but if it is, then then the association is also created.
+// Creates a new test case with an optional initial version and associations.
 func (s *Server) CreateTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
-		in  api.TestCaseForm
+		in  api.TestCaseCreate
 		tc  *api.TestCase
 	)
 
@@ -599,80 +566,24 @@ func (s *Server) RetrieveTestCaseVersion(htmlName string) HandlerFunc {
 // new test case version where appropriate. If only the test case name, description,
 // etc. is being updated, a new version is not created. If the test case version has
 // changed w.r.t the latest version, a new version is created.
-//
-// This endpoint uses the TestCaseForm for input and returns the test case detail.
 func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 	var (
 		err error
 		id  ulid.ULID
-		in  *api.TestCaseForm
-		tc  *models.TestCase
-		tv  *models.TestCaseVersion
+		in  api.TestCaseUpdate
+		tc  *api.TestCase
 	)
 
 	if id, herr = ParseULID(c, "id"); herr != nil {
 		return herr
 	}
 
-	in = &api.TestCaseForm{}
-	if err = c.BindJSON(in); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not parse test case form data")
+	if err = c.BindJSON(&in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse test case update")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate test case form data")
-	}
-
-	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) (err error) {
-		if tc, tv, err = s.validateTestCaseAttachments(tx, in); err != nil {
-			return err
-		}
-
-		// Ensure the model IDs are set from the URL parameters.
-		tc.ID = id
-		tv.TestCaseID = id
-
-		// Update the test case.
-		if err = tx.UpdateTestCase(tc); err != nil {
-			return err
-		}
-
-		// Retrieve the latest version of the test case for comparison.
-		var latestVersion *models.TestCaseVersion
-		if latestVersion, err = tx.RetrieveLatestTestCaseVersion(tc.ID); err != nil {
-			return err
-		}
-
-		// If the test case version has changed, create a new version of the test case.
-		if latestVersion.Changed(tv) {
-			tv.Version = latestVersion.Version + 1
-			if _, err = tx.CreateTestCaseVersion(tv); err != nil {
-				return err
-			}
-
-			// Handle any attachments on the version.
-			for _, attachment := range in.Attachments {
-				if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
-					TestCaseVersionID: tv.ID,
-					MediaID:           attachment,
-				}); err != nil {
-					return err
-				}
-			}
-		}
-
-		// Retrieve the test case to return to the frontend.
-		if tc, err = tx.RetrieveTestCase(tc.ID); err != nil {
-			return err
-		}
-		return nil
-	}); err != nil {
-		switch e := err.(type) {
-		case *errors.HTTPError:
-			return e
-		default:
-			return s.ReplyStoreError(err, resource.TestCase)
-		}
+	if tc, err = operations.UpdateTestCase(ctx, s.store, id, c.Request.Method, in); err != nil {
+		return s.testCaseOperationError(err, "could not validate test case update")
 	}
 
 	// Handle HTMX requests as necessary.
@@ -681,7 +592,7 @@ func (s *Server) UpdateTestCase(ctx context.Context, c *gin.Context) (herr *erro
 		return nil
 	}
 
-	c.JSON(http.StatusOK, api.NewTestCase(tc))
+	c.JSON(http.StatusOK, tc)
 	return nil
 }
 

@@ -20,7 +20,7 @@ type catalogTool struct {
 func TestToolCatalogContextSize(t *testing.T) {
 	// Build both catalogs from the same available platform tool definitions.
 	named := mcp.PlatformToolsForTest(nil)
-	generic := tools.APITools(named)
+	generic := tools.APITools(named, nil)
 
 	// Serialize the metadata a client needs to discover each catalog.
 	namedSize := catalogCharacterCount(t, named)

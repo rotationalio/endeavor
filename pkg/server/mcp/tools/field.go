@@ -14,6 +14,8 @@ func inputErrorField[T any](raw []byte) string {
 	return failingField(reflect.TypeFor[T](), raw, "")
 }
 
+// Walks the input shape to locate a JSON value that cannot decode to its Go
+// field.
 func failingField(t reflect.Type, raw json.RawMessage, path string) string {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()

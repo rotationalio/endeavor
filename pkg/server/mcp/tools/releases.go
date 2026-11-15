@@ -2,10 +2,12 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/blobs"
@@ -53,7 +55,9 @@ func ListReleasesTool(st *store.Store) Tool {
 						if id, parseErr := ulid.Parse(value); parseErr == nil {
 							identifier = id
 						} else if validationErr := api.ValidateIdentifier("task", in.Task); validationErr != nil {
-							return NewToolError(validationErr.Error(), validationErr)
+							return NewToolError(validationErr.Error(), validationErr).
+								WithOutcome(OutcomeInvalidArgs).
+								WithCategory(CategoryInvalidValue)
 						}
 						if query.TaskID, err = tx.TaskExists(identifier); err != nil {
 							return err
@@ -65,7 +69,9 @@ func ListReleasesTool(st *store.Store) Tool {
 						if id, parseErr := ulid.Parse(value); parseErr == nil {
 							identifier = id
 						} else if validationErr := api.ValidateIdentifier("environment", in.Environment); validationErr != nil {
-							return NewToolError(validationErr.Error(), validationErr)
+							return NewToolError(validationErr.Error(), validationErr).
+								WithOutcome(OutcomeInvalidArgs).
+								WithCategory(CategoryInvalidValue)
 						}
 						if query.EnvironmentID, err = tx.EnvironmentExists(identifier); err != nil {
 							return err
@@ -154,7 +160,7 @@ func RetireReleaseTool(st *store.Store, refresh func(context.Context) error) Too
 
 // CallReleaseTool registers a deployed release call with existing media attachments.
 func CallReleaseTool(st *store.Store, blobStore blobs.Store) Tool {
-	return typedTool(CallReleaseToolName, "Call a deployed release. Attachments must be uploaded outside MCP; pass their media ULIDs.",
+	tool := typedTool(CallReleaseToolName, "Call a deployed release. Attachments must be uploaded outside MCP; pass their media ULIDs.",
 		Behavior{ReadOnly: false, Idempotent: false},
 		func(ctx context.Context, in CallReleaseInput) (*api.ReleaseTestResponse, error) {
 			releaseID, err := api.ParseULID("release_id", in.ReleaseID)
@@ -191,13 +197,50 @@ func CallReleaseTool(st *store.Store, blobStore blobs.Store) Tool {
 			return out, nil
 		}, nil,
 	)
+
+	tool.InputSchema = modifyCallReleaseSchema(tool.InputSchema)
+	return tool
+}
+
+// Adds the text-or-attachments constraint to the generated schema at tool
+// registration. Schema encoding failures panic, so ensure this is only called
+// in server init.
+func modifyCallReleaseSchema(inputSchema json.RawMessage) json.RawMessage {
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(inputSchema, &schema); err != nil {
+		panic(fmt.Errorf("decode call_release input schema: %w", err))
+	}
+
+	minAttachments := 1
+	schema.AnyOf = []*jsonschema.Schema{
+		{
+			Required: []string{"input"},
+			Properties: map[string]*jsonschema.Schema{
+				"input": {Type: "string", Pattern: `\S`},
+			},
+		},
+		{
+			Required: []string{"attachments"},
+			Properties: map[string]*jsonschema.Schema{
+				"attachments": {Type: "array", MinItems: &minAttachments},
+			},
+		},
+	}
+
+	encoded, err := json.Marshal(schema)
+	if err != nil {
+		panic(fmt.Errorf("encode call_release input schema: %w", err))
+	}
+	return encoded
 }
 
 // Sends context and stored media attachments to a deployed release.
 func callRelease(ctx context.Context, st *store.Store, blobStore blobs.Store, releaseID ulid.ULID, input string, attachmentIDs []ulid.ULID) (*api.ReleaseTestResponse, error) {
 	input = strings.TrimSpace(input)
 	if input == "" && len(attachmentIDs) == 0 {
-		return nil, errors.New("input or at least one attachment is required")
+		return nil, NewToolError("input or at least one attachment is required", nil).
+			WithOutcome(OutcomeInvalidArgs).
+			WithCategory(CategoryInvalidValue)
 	}
 
 	// Resolve a live endpoint before opening any attachment content.

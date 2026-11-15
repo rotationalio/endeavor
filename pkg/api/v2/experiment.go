@@ -74,14 +74,14 @@ type ExperimentList struct {
 type ExperimentListQuery struct {
 	paging.PageQuery
 
-	AgentIDs []ulid.ULID             `form:"agent_ids,parser=encoding.TextUnmarshaler"`
-	TaskIDs  []ulid.ULID             `form:"task_ids,parser=encoding.TextUnmarshaler"`
-	Statuses []enum.ExperimentStatus `form:"status,parser=encoding.TextUnmarshaler"`
+	AgentIDs []ulid.ULID             `json:"agent_ids,omitempty" form:"agent_ids,parser=encoding.TextUnmarshaler"`
+	TaskIDs  []ulid.ULID             `json:"task_ids,omitempty" form:"task_ids,parser=encoding.TextUnmarshaler"`
+	Statuses []enum.ExperimentStatus `json:"status,omitempty" form:"status,parser=encoding.TextUnmarshaler"`
 
-	CreatedAfter   time.Time `form:"created_after"`
-	CreatedBefore  time.Time `form:"created_before"`
-	ModifiedAfter  time.Time `form:"modified_after"`
-	ModifiedBefore time.Time `form:"modified_before"`
+	CreatedAfter   time.Time `json:"created_after,omitzero" form:"created_after"`
+	CreatedBefore  time.Time `json:"created_before,omitzero" form:"created_before"`
+	ModifiedAfter  time.Time `json:"modified_after,omitzero" form:"modified_after"`
+	ModifiedBefore time.Time `json:"modified_before,omitzero" form:"modified_before"`
 }
 
 // Filter converts Experiment list query parameters into a database filter.

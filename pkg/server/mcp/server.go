@@ -15,6 +15,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
@@ -56,9 +57,10 @@ func NewServer(metadata Metadata, registry tools.Registry) (*Server, error) {
 	if cfg == nil {
 		return nil, ErrInitRequired
 	}
-	return newServer(metadata, registry, cfg)
+	return newServer(metadata, instrumentTools(registry, attribute.String("mcp.endpoint", path.Join("/mcp", metadata.Endpoint))), cfg)
 }
 
+// Validates endpoint metadata and adapts one neutral registry to the MCP SDK.
 func newServer(metadata Metadata, registry tools.Registry, cfg *serverConfig) (*Server, error) {
 	if err := registry.Validate(); err != nil {
 		return nil, err
@@ -106,6 +108,7 @@ func newServer(metadata Metadata, registry tools.Registry, cfg *serverConfig) (*
 	return server, nil
 }
 
+// Exposes policy-approved tools to the SDK with their schemas and behavior hints.
 func (s *Server) registerTools() {
 	for _, tool := range s.registry {
 		if !s.config.allows(tool.Name, tool.Behavior) {
@@ -126,82 +129,28 @@ func (s *Server) registerTools() {
 	}
 }
 
+// Converts neutral handler results into the shared MCP response format.
 func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
-	// Hash the schema once so spans can identify schema mismatches.
-	schemaSum := sha256.Sum256(tool.InputSchema)
-	schemaHash := hex.EncodeToString(schemaSum[:8])
 	return func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
 		var raw json.RawMessage
 		if request != nil && request.Params != nil {
 			raw = request.Params.Arguments
 		}
-
-		// For the generic tool_call wrapper, record the resolved tool name so spans
-		// match the per-tool metrics; the wrapper name is kept as its own attribute.
-		resolved, _, _ := toolCallMetricValues(tool, raw, nil)
-		spanAttrs := []attribute.KeyValue{
-			attribute.String("mcp.tool.name", string(resolved)),
-			attribute.String("mcp.tool.input_schema.hash", schemaHash),
-		}
-		if resolved != tool.Name {
-			spanAttrs = append(spanAttrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
-		}
-		ctx, _, spanEnd := teltrace.StartSpan(ctx, tracer, "mcp.tool.call", trace.WithAttributes(spanAttrs...))
-		var executionErr error
-		var result json.RawMessage
-		success := false
-		started := time.Now()
-		defer func() {
-			spanEnd("MCP tool call completed", executionErr)
-			recordToolCall(ctx, tool, raw, result, success, time.Since(started))
-		}()
-
 		if !s.config.allows(tool.Name, tool.Behavior) {
-			return toolError("tool is disabled"), nil
+			return toolError("tool execution failed"), nil
 		}
 		if len(raw) == 0 {
 			raw = json.RawMessage(`{}`)
 		}
+
 		result, err := tool.Handler(ctx, raw)
 		if err != nil {
-			executionErr = err
-			attrs := []attribute.KeyValue{
-				attribute.String("mcp.tool.name", string(resolved)),
-				attribute.String("mcp.tool.input_schema.hash", schemaHash),
-			}
-			if resolved != tool.Name {
-				attrs = append(attrs, attribute.String("mcp.tool.wrapper", string(tool.Name)))
-			}
-			safeErr, isSafe := errors.AsType[*tools.ToolError](err)
-			// Record the field path, never argument values.
-			if isSafe && safeErr.Field() != "" {
-				attrs = append(attrs, attribute.String("mcp.tool.input.error_field", safeErr.Field()))
-			}
-			teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attrs...)
-			if isSafe {
-				return toolError(safeErr.Message()), nil
-			}
-			return toolError("tool execution failed"), nil
+			return toolError(safeToolMessage(err)), nil
 		}
-
-		// Execute post-hook if present.
-		if tool.After != nil {
-			if err = tool.After(ctx, result); err != nil {
-				executionErr = err
-				return toolError(err.Error()), nil
-			}
-		}
-
 		var structured map[string]any
 		if err = json.Unmarshal(result, &structured); err != nil || structured == nil {
-			if err == nil {
-				err = errors.New("tool output must be a JSON object")
-			}
-			executionErr = err
-			teltrace.AddSpanEvent(ctx, "mcp.tool.output.invalid_json", attribute.String("mcp.tool.name", string(resolved)))
 			return toolError("tool returned an invalid result"), nil
 		}
-		success = true
 		return &sdk.CallToolResult{
 			Content:           []sdk.Content{&sdk.TextContent{Text: string(result)}},
 			StructuredContent: structured,
@@ -209,6 +158,94 @@ func (s *Server) adaptHandler(tool tools.Tool) sdk.ToolHandler {
 	}
 }
 
+// Copies the registry and instruments its handlers without changing their tool contracts.
+func instrumentTools(registry tools.Registry, attributes ...attribute.KeyValue) tools.Registry {
+	instrumented := make(tools.Registry, len(registry))
+	for i, tool := range registry {
+		instrumented[i] = instrumentTool(tool, attributes...)
+	}
+	return instrumented
+}
+
+// Gives actual tool executions one shared validation, trace, and metrics path.
+func instrumentTool(tool tools.Tool, attributes ...attribute.KeyValue) tools.Tool {
+	if tool.Handler == nil {
+		return tool
+	}
+	spanAttrs := toolTraceAttributes(tool, attributes...)
+	handle := tool.Handler
+	after := tool.After
+	tool.After = nil // The post-hook runs here for both direct and delegated calls.
+	tool.Handler = func(ctx context.Context, raw json.RawMessage) (result json.RawMessage, err error) {
+		ctx, span := tracer.Start(ctx, "mcp.tool.call", trace.WithAttributes(spanAttrs...))
+		started := time.Now()
+		defer func() {
+			if err != nil {
+				recordToolFailure(ctx, err, spanAttrs...)
+			} else {
+				span.SetStatus(codes.Ok, "MCP tool call completed")
+			}
+			recordToolCall(ctx, tool.Name, raw, result, err == nil, time.Since(started), attributes...)
+			span.End()
+		}()
+
+		// Run the same handler and post-hook before checking the shared output contract.
+		result, err = handle(ctx, raw)
+		if err != nil {
+			return result, err
+		}
+		if after != nil {
+			if err = after(ctx, result); err != nil {
+				return result, err
+			}
+		}
+		var structured map[string]any
+		if err = json.Unmarshal(result, &structured); err != nil || structured == nil {
+			return result, tools.NewToolError("tool returned an invalid result", err).WithOutcome(tools.OutcomeInternal)
+		}
+		return result, nil
+	}
+	return tool
+}
+
+// Identifies the executed tool and schema without recording any argument values.
+func toolTraceAttributes(tool tools.Tool, attributes ...attribute.KeyValue) []attribute.KeyValue {
+	schemaSum := sha256.Sum256(tool.InputSchema)
+	return append([]attribute.KeyValue{
+		attribute.String("mcp.tool.name", string(tool.Name)),
+		attribute.String("mcp.tool.input_schema.hash", hex.EncodeToString(schemaSum[:8])),
+	}, attributes...)
+}
+
+// Records safe failure details on the current tool span, never the raw cause.
+func recordToolFailure(ctx context.Context, err error, attributes ...attribute.KeyValue) {
+	outcome := tools.OutcomeInternal
+	attributes = append([]attribute.KeyValue(nil), attributes...)
+	if safeErr, ok := errors.AsType[*tools.ToolError](err); ok {
+		if safeErr.Outcome() != "" {
+			outcome = safeErr.Outcome()
+		}
+		if safeErr.Category() != "" {
+			attributes = append(attributes, attribute.String("mcp.tool.input.error_category", safeErr.Category()))
+		}
+		if safeErr.Field() != "" {
+			attributes = append(attributes, attribute.String("mcp.tool.input.error_field", safeErr.Field()))
+		}
+	}
+	attributes = append(attributes, attribute.String("mcp.tool.error.outcome", outcome))
+	teltrace.AddSpanEvent(ctx, "mcp.tool.execution.failed", attributes...)
+	trace.SpanFromContext(ctx).SetStatus(codes.Error, safeToolMessage(err))
+}
+
+// Returns only the caller-safe message, hiding unexpected errors and decoder causes.
+func safeToolMessage(err error) string {
+	if safeErr, ok := errors.AsType[*tools.ToolError](err); ok {
+		return safeErr.Message()
+	}
+	return "tool execution failed"
+}
+
+// Builds an MCP error result containing only a caller-safe message.
 func toolError(message string) *sdk.CallToolResult {
 	return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: message}}, IsError: true}
 }

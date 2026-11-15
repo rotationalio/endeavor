@@ -305,7 +305,7 @@ func NewReleaseList(versions []*models.Release, query *paging.PageQuery) *Releas
 
 // ReleaseCreate contains the fields for creating a Release in the specified environments.
 type ReleaseCreate struct {
-	Task         string   `json:"task_id,omitempty"`
+	Task         string   `json:"task_id"`
 	Experiment   string   `json:"experiment_id"` // The ULID or slug of the experiment to deploy.
 	Environments []string `json:"environments"`  // The ULIDs or slugs of the environments to deploy the Release to.
 	Version      string   `json:"version"`       // The semantic version of the Release to deploy.

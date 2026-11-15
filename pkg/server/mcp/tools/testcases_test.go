@@ -181,7 +181,8 @@ func createTestCaseStore(t *testing.T) (*store.Store, *mock.Store, ulid.ULID, ul
 	return st, backend, caseID, versionID
 }
 
-// Checks that the create_test_case input schema uses schema-friendly types.
+// Confirms MCP exposes canonical context fields and hides the HTTP convenience
+// field context_json.
 func TestCreateTestCaseToolSchema(t *testing.T) {
 	tool := CreateTestCaseTool(nil)
 	require.NoError(t, Registry{tool}.Validate())
@@ -190,6 +191,9 @@ func TestCreateTestCaseToolSchema(t *testing.T) {
 	require.Equal(t, []any{"title"}, schema["required"])
 	properties := schema["properties"].(map[string]any)
 	require.Equal(t, "string", properties["task_id"].(map[string]any)["type"])
+	require.Contains(t, properties, "context")
+	require.Contains(t, properties, "context_type")
+	require.NotContains(t, properties, "context_json")
 }
 
 // Checks that create_test_case builds the case and its initial version from API input.

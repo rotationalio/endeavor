@@ -122,8 +122,8 @@ func TestInputSchemasAdvertiseULIDStrings(t *testing.T) {
 		{CreateExperimentTool(nil), []string{"capabilities", "[]", "id"}},
 		{CreateAgentTool(nil), []string{"bao", "sponsor", "user_id"}},
 		{UpdateAgentTool(nil), []string{"agent", "bao", "sponsor", "user_id"}},
-		{ListExperimentsTool(nil), []string{"query", "AgentIDs", "[]"}},
-		{ListExperimentsTool(nil), []string{"query", "TaskIDs", "[]"}},
+		{ListExperimentsTool(nil), []string{"query", "agent_ids", "[]"}},
+		{ListExperimentsTool(nil), []string{"query", "task_ids", "[]"}},
 		{CompareExperimentsTool(nil), []string{"experiment_id"}},
 		{CompareExperimentsTool(nil), []string{"compare_experiment_id"}},
 		{UpdateExperimentTestCasesTool(nil), []string{"experiment_id"}},
@@ -219,7 +219,7 @@ func TestDecodeInputULIDStringsAndJSONObjects(t *testing.T) {
 	})
 
 	t.Run("list_experiments", func(t *testing.T) {
-		raw := `{"task":"t","query":{"AgentIDs":["` + id.String() + `"],"TaskIDs":["` + id.String() + `"]}}`
+		raw := `{"task":"t","query":{"agent_ids":["` + id.String() + `"],"task_ids":["` + id.String() + `"]}}`
 		in, err := decodeInput[ListExperimentsInput](json.RawMessage(raw))
 		require.NoError(t, err)
 		require.Equal(t, []ulid.ULID{id}, in.Query.AgentIDs)
@@ -286,8 +286,8 @@ func TestDecodeInputErrorFields(t *testing.T) {
 			"test_case_versions.test_case_version_ids[1]", decodeErr[UpdateExperimentTestCasesInput]},
 		{"wrong json type", `{"experiment_id":[1,2],"test_case_versions":null}`,
 			"experiment_id", decodeErr[UpdateExperimentTestCasesInput]},
-		{"embedded query field", `{"task":"t","query":{"TaskIDs":["secret-value"]}}`,
-			"query.TaskIDs[0]", decodeErr[ListExperimentsInput]},
+		{"embedded query field", `{"task":"t","query":{"task_ids":["secret-value"]}}`,
+			"query.task_ids[0]", decodeErr[ListExperimentsInput]},
 		{"nested capability id", `{"capabilities":[{"type":"integration_tool","id":"secret-value"}]}`,
 			"capabilities[0].id", decodeErr[api.ExperimentCreate]},
 		{"sponsor user_id", `{"name":"a","description":"d","bao":{"objectives":"o","sponsor":{"user_id":"secret-value"}}}`,

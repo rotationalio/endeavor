@@ -62,7 +62,7 @@ func GetAgentTool(st *store.Store) Tool {
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in GetAgentInput) (*api.Agent, error) {
 			if in.Identifier == "" {
-				return nil, NewToolError("identifier is required", nil)
+				return nil, NewToolError("identifier is required", nil).WithOutcome(OutcomeInvalidArgs)
 			}
 			out, err := operations.RetrieveAgent(ctx, st, in.Identifier)
 			return out, safeOperationError("unable to retrieve agent", err)

@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
-	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/coffer/credentials"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/server/mcp/tools"
@@ -161,43 +160,57 @@ func TestListExperimentsTool(t *testing.T) {
 		return mock.SliceCursor([]*models.Experiment{{Name: "Test Experiment", BaseModel: tidal.BaseModel{ID: ulid.Make()}}}), nil
 	}
 
-	request := tools.ListExperimentsInput{
-		Query: &api.ExperimentListQuery{
-			PageQuery: paging.PageQuery{
-				PageSize: 1,
-			},
-		},
+	// Exercise task resolution and query shapes against the same fixture.
+	for _, tc := range []struct {
+		name  string
+		task  string
+		query json.RawMessage
+	}{
+		{"slug", "test-task-slug", json.RawMessage(`{"page_size":1}`)},
+		{"ulid", ulid.Make().String(), json.RawMessage(`{"page_size":1}`)},
+		{"omitted query", "test-task-slug", nil},
+		{"empty query", "test-task-slug", json.RawMessage(`{}`)},
+		{"null query", "test-task-slug", json.RawMessage(`null`)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := struct {
+				Task  string          `json:"task"`
+				Query json.RawMessage `json:"query,omitempty"`
+			}{Task: tc.task, Query: tc.query}
+			data, err := json.Marshal(request)
+			require.NoError(t, err)
+
+			result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
+			require.NoError(t, err)
+
+			var out api.ExperimentList
+			require.NoError(t, json.Unmarshal(result, &out))
+			require.Len(t, out.Experiments, 1)
+			require.Equal(t, "Test Experiment", out.Experiments[0].Name)
+		})
 	}
 
-	t.Run("slug", func(t *testing.T) {
-		request.Task = "test-task-slug"
+	// Missing and blank task values must fail before the operation reaches storage.
+	for _, tc := range []struct {
+		name string
+		args string
+	}{
+		{name: "missing", args: `{"query":{}}`},
+		{name: "empty", args: `{"task":""}`},
+		{name: "whitespace", args: `{"task":" \t "}`},
+	} {
+		t.Run("required task/"+tc.name, func(t *testing.T) {
+			_, err := tools.ListExperimentsTool(st).Handler(context.Background(), json.RawMessage(tc.args))
+			require.Error(t, err)
 
-		data, err := json.Marshal(request)
-		require.NoError(t, err)
-
-		result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
-		require.NoError(t, err)
-
-		var out api.ExperimentList
-		require.NoError(t, json.Unmarshal(result, &out))
-		require.Len(t, out.Experiments, 1)
-		require.Equal(t, "Test Experiment", out.Experiments[0].Name)
-	})
-
-	t.Run("ulid", func(t *testing.T) {
-		request.Task = ulid.Make().String()
-
-		data, err := json.Marshal(request)
-		require.NoError(t, err)
-
-		result, err := tools.ListExperimentsTool(st).Handler(context.Background(), data)
-		require.NoError(t, err)
-
-		var out api.ExperimentList
-		require.NoError(t, json.Unmarshal(result, &out))
-		require.Len(t, out.Experiments, 1)
-		require.Equal(t, "Test Experiment", out.Experiments[0].Name)
-	})
+			var toolErr *tools.ToolError
+			require.ErrorAs(t, err, &toolErr)
+			require.Equal(t, tools.OutcomeInvalidArgs, toolErr.Outcome())
+			require.Equal(t, tools.CategoryMissingField, toolErr.Category())
+			require.Equal(t, "task", toolErr.Field())
+			require.Equal(t, "task is required", toolErr.Message())
+		})
+	}
 }
 
 func TestUpdateExperimentTestCasesTool(t *testing.T) {

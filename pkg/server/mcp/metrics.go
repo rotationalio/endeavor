@@ -75,11 +75,8 @@ func initializeToolMetrics() error {
 	return nil
 }
 
-// Records one call using the delegated tool name and payload when the generic
-// API endpoint is used. Payload contents are never emitted.
-func recordToolCall(ctx context.Context, tool tools.Tool, input, output json.RawMessage, success bool, duration time.Duration) {
-	name, input, output := toolCallMetricValues(tool, input, output)
-
+// Records an actual tool execution using its own arguments, result, and telemetry dimensions.
+func recordToolCall(ctx context.Context, name tools.Name, input, output json.RawMessage, success bool, duration time.Duration, attributes ...attribute.KeyValue) {
 	toolMetrics.RLock()
 	calls := toolMetrics.calls
 	callDuration := toolMetrics.duration
@@ -87,7 +84,12 @@ func recordToolCall(ctx context.Context, tool tools.Tool, input, output json.Raw
 	outputLength := toolMetrics.outputLength
 	toolMetrics.RUnlock()
 
-	options := metric.WithAttributeSet(attribute.NewSet(toolCallAttributes(ctx, name, success)...))
+	dimensions := toolCallAttributes(ctx, name, success)
+	for _, item := range attributes {
+		item.Key = attrs.Key(string(item.Key))
+		dimensions = append(dimensions, item)
+	}
+	options := metric.WithAttributeSet(attribute.NewSet(dimensions...))
 	if calls != nil {
 		calls.Add(ctx, 1, options)
 	}
@@ -102,34 +104,7 @@ func recordToolCall(ctx context.Context, tool tools.Tool, input, output json.Raw
 	}
 }
 
-// Generic API calls measure the selected tool's payloads rather than the wrapper JSON.
-func toolCallMetricValues(tool tools.Tool, input, output json.RawMessage) (tools.Name, json.RawMessage, json.RawMessage) {
-	if tool.Name != tools.ToolCallToolName {
-		return tool.Name, input, output
-	}
-
-	var request tools.ToolCallInput
-	if err := json.Unmarshal(input, &request); err != nil {
-		return tool.Name, input, output
-	}
-	name, err := tools.ParseName(request.Tool)
-	if err != nil || name == tools.ToolCallToolName || name == tools.ToolHelpToolName {
-		return tool.Name, input, output
-	}
-
-	arguments := request.Input
-	if len(arguments) == 0 {
-		arguments = json.RawMessage(`{}`)
-	}
-
-	var response tools.ToolCallOutput
-	if json.Unmarshal(output, &response) == nil && response.Tool == string(name) {
-		output = response.Result
-	}
-	return name, arguments, output
-}
-
-// Adds consistent tool, outcome, and caller dimensions. The service instance ID
+// Adds tool, outcome, and caller dimensions. The service instance ID
 // is inherited from the OpenTelemetry resource.
 func toolCallAttributes(ctx context.Context, name tools.Name, success bool) []attribute.KeyValue {
 	attributes := []attribute.KeyValue{

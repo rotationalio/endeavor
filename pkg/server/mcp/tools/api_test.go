@@ -25,7 +25,7 @@ func TestToolCallDelegatesToNamedTool(t *testing.T) {
 	}}
 
 	// Invoke the generic dispatcher and inspect both the delegated input and result.
-	call := APITools(registry)[0]
+	call := APITools(registry, nil)[0]
 	result, err := call.Handler(context.Background(), json.RawMessage(`{"tool":"status","input":{"key":"value"}}`))
 	require.NoError(t, err)
 	require.Equal(t, map[string]string{"key": "value"}, received)
@@ -45,7 +45,7 @@ func TestToolHelpListsToolsAndReturnsDetails(t *testing.T) {
 		Behavior:    Behavior{ReadOnly: true},
 		Handler:     func(context.Context, json.RawMessage) (json.RawMessage, error) { return json.RawMessage(`{}`), nil },
 	}}
-	help := APITools(registry)[1]
+	help := APITools(registry, nil)[1]
 
 	// Request the index, then the detailed schema.
 	index, err := help.Handler(context.Background(), json.RawMessage(`{}`))
@@ -67,7 +67,7 @@ func TestToolHelpListsToolsAndReturnsDetails(t *testing.T) {
 // Checks that generic tools cannot invoke tools outside their allowed registry.
 func TestToolCallRejectsUnavailableTool(t *testing.T) {
 	// Build the generic tools with an empty allowlisted registry.
-	call := APITools(nil)[0]
+	call := APITools(nil, nil)[0]
 
 	// A name not present in the registry must not be dispatched.
 	_, err := call.Handler(context.Background(), json.RawMessage(`{"tool":"create_agent","input":{}}`))

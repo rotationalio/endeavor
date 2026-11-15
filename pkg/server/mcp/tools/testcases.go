@@ -45,18 +45,22 @@ type TestCaseResults[T any] struct {
 // initial version is optional: omit the context and modality fields to create a
 // test case with no versions.
 func CreateTestCaseTool(st *store.Store) Tool {
-	return typedTool(CreateTestCaseToolName, "Create a test case, with an optional initial version.",
+	tool := typedTool(CreateTestCaseToolName, "Create a test case, with an optional initial version.",
 		Behavior{ReadOnly: false, Destructive: false, Idempotent: false},
 		func(ctx context.Context, in api.TestCaseCreate) (*api.TestCase, error) {
-			form, err := in.Form()
-			if err != nil {
-				return nil, safeOperationError("invalid create_test_case arguments", err)
+			if in.ContextJSON != nil {
+				return nil, NewToolError("context_json is available through the HTTP API; use context and context_type in MCP", nil).
+					WithOutcome(OutcomeInvalidArgs).
+					WithCategory(CategoryUnknownField).
+					WithField("context_json")
 			}
-			out, err := operations.CreateTestCase(ctx, st, *form)
+			out, err := operations.CreateTestCase(ctx, st, in)
 			return out, safeOperationError("invalid create_test_case arguments", err)
 		},
 		nil,
 	)
+	tool.InputSchema = omitInputSchemaProperties(tool.InputSchema, "context_json")
+	return tool
 }
 
 // GetTestCaseTool registers single test case retrieval by ULID.
@@ -65,7 +69,7 @@ func GetTestCaseTool(st *store.Store) Tool {
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in GetTestCaseInput) (*api.TestCase, error) {
 			if in.Identifier == "" {
-				return nil, NewToolError("identifier is required", nil)
+				return nil, NewToolError("identifier is required", nil).WithOutcome(OutcomeInvalidArgs)
 			}
 			out, err := operations.RetrieveTestCase(ctx, st, in.Identifier)
 			return out, safeOperationError("unable to retrieve test case", err)
