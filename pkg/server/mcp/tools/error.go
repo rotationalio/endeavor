@@ -15,6 +15,8 @@ const (
 	// OutcomeInternal identifies an unexpected tool execution failure.
 	OutcomeInternal = "internal"
 
+	// CategoryMissingField identifies a required input field that was omitted or blank.
+	CategoryMissingField = "missing_field"
 	// CategoryWrongType identifies a JSON value with the wrong type.
 	CategoryWrongType = "wrong_type"
 	// CategoryUnknownField identifies an unrecognized JSON field.

@@ -189,6 +189,28 @@ func TestListExperimentsTool(t *testing.T) {
 			require.Equal(t, "Test Experiment", out.Experiments[0].Name)
 		})
 	}
+
+	// Missing and blank task values must fail before the operation reaches storage.
+	for _, tc := range []struct {
+		name string
+		args string
+	}{
+		{name: "missing", args: `{"query":{}}`},
+		{name: "empty", args: `{"task":""}`},
+		{name: "whitespace", args: `{"task":" \t "}`},
+	} {
+		t.Run("required task/"+tc.name, func(t *testing.T) {
+			_, err := tools.ListExperimentsTool(st).Handler(context.Background(), json.RawMessage(tc.args))
+			require.Error(t, err)
+
+			var toolErr *tools.ToolError
+			require.ErrorAs(t, err, &toolErr)
+			require.Equal(t, tools.OutcomeInvalidArgs, toolErr.Outcome())
+			require.Equal(t, tools.CategoryMissingField, toolErr.Category())
+			require.Equal(t, "task", toolErr.Field())
+			require.Equal(t, "task is required", toolErr.Message())
+		})
+	}
 }
 
 func TestUpdateExperimentTestCasesTool(t *testing.T) {

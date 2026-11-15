@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/daikon"
@@ -72,6 +73,12 @@ func ListExperimentsTool(st *store.Store) Tool {
 	return typedTool(ListExperimentsToolName, "List experiments.",
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in ListExperimentsInput) (*api.ExperimentList, error) {
+			if strings.TrimSpace(in.Task) == "" {
+				return nil, NewToolError("task is required", nil).
+					WithOutcome(OutcomeInvalidArgs).
+					WithCategory(CategoryMissingField).
+					WithField("task")
+			}
 			query := in.Query
 			if query == nil {
 				query = &api.ExperimentListQuery{}
