@@ -187,10 +187,10 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 
 	if err = s.store.WithTx(ctx, nil, func(tx *store.Txn) error {
 		var (
-			generation *models.Generation
-			tc         *models.TestCase
-			tv         *models.TestCaseVersion
-			form       *api.TestCaseForm
+			generation    *models.Generation
+			tc            *models.TestCase
+			tv            *models.TestCaseVersion
+			testCaseInput *api.TestCaseCreate
 		)
 
 		if generation, err = tx.RetrieveGeneration(id); err != nil {
@@ -205,12 +205,12 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 
 		// Create the test case from the generation
 		// TODO: Add attachments for the input case.
-		form = api.NewTestCaseForm(generation, in.FromInput)
+		testCaseInput = api.NewTestCaseCreate(generation, in.FromInput)
 		if in.Name != "" {
-			form.Title = in.Name
+			testCaseInput.Title = in.Name
 		}
 
-		if tc, tv, err = form.Models(); err != nil {
+		if tc, tv, err = testCaseInput.Models(); err != nil {
 			return err
 		}
 
@@ -227,7 +227,7 @@ func (s *Server) TestCaseFromGeneration(ctx context.Context, c *gin.Context) (he
 			return err
 		}
 
-		for _, attachment := range form.Attachments {
+		for _, attachment := range testCaseInput.Attachments {
 			if _, err = tx.CreateTestCaseAttachment(&models.TestCaseAttachment{
 				TestCaseVersionID: tv.ID,
 				MediaID:           attachment,

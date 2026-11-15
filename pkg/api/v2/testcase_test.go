@@ -2,8 +2,10 @@ package api_test
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
@@ -120,12 +122,12 @@ func TestTestCaseVersion(t *testing.T) {
 	})
 }
 
-func TestTestCaseForm(t *testing.T) {
+func TestTestCaseCreate(t *testing.T) {
 	// TODO: impelement tests
 	t.Run("Models", func(t *testing.T) {})
 
 	t.Run("Normalize", func(t *testing.T) {
-		input := &api.TestCaseForm{
+		input := &api.TestCaseCreate{
 			Title:       "  Red Line Drawing  ",
 			Description: "\t \t \n  This is a test description for a red line drawing  \t\n\r",
 			Context:     `{"color": "red", "style": "line drawing"}`,
@@ -141,7 +143,7 @@ func TestTestCaseForm(t *testing.T) {
 			ExperimentID: ulid.MustParse("01KY7Q34DV6SVNHRH538KAH2Q3"),
 		}
 
-		expected := &api.TestCaseForm{
+		expected := &api.TestCaseCreate{
 			Title:       "Red Line Drawing",
 			Description: "This is a test description for a red line drawing",
 			Context:     `{"color": "red", "style": "line drawing"}`,
@@ -160,7 +162,7 @@ func TestTestCaseForm(t *testing.T) {
 
 	t.Run("Validate", func(t *testing.T) {
 		t.Run("Valid", func(t *testing.T) {
-			testCases := []*api.TestCaseForm{
+			testCases := []*api.TestCaseCreate{
 				{
 					Title:         "Red Line Drawing",
 					Description:   "This is a test description for a red line drawing",
@@ -194,7 +196,7 @@ func TestTestCaseForm(t *testing.T) {
 			})
 
 			t.Run("MethodPost", func(t *testing.T) {
-				additionTestCases := []*api.TestCaseForm{
+				additionTestCases := []*api.TestCaseCreate{
 					{
 						Title:         "Red Line Drawing",
 						Description:   "This is a test description for a red line drawing",
@@ -239,11 +241,11 @@ func TestTestCaseForm(t *testing.T) {
 
 		t.Run("Invalid", func(t *testing.T) {
 			testCases := []struct {
-				input *api.TestCaseForm
+				input *api.TestCaseCreate
 				err   *validation.FieldError
 			}{
 				{
-					input: &api.TestCaseForm{
+					input: &api.TestCaseCreate{
 						Description: "This is a test description for a red line drawing",
 						Context:     `{"color": "red", "style": "line drawing"}`,
 						ContextType: mime.ApplicationJSON,
@@ -251,21 +253,21 @@ func TestTestCaseForm(t *testing.T) {
 					err: validation.Missing("title"),
 				},
 				{
-					input: &api.TestCaseForm{
+					input: &api.TestCaseCreate{
 						Title:       "Red Line Drawing",
 						ContextType: mime.TextPlain,
 					},
 					err: validation.Missing("context"),
 				},
 				{
-					input: &api.TestCaseForm{
+					input: &api.TestCaseCreate{
 						Title:   "Red Line Drawing",
 						Context: `{"context": "create a red line drawing"}`,
 					},
 					err: validation.OneOfMissing("context_type", "input_modality"),
 				},
 				{
-					input: &api.TestCaseForm{
+					input: &api.TestCaseCreate{
 						Title:       "Red Line Drawing",
 						Context:     `{"context": "create a red line drawing"}`,
 						ContextType: mime.ImagePNG,
@@ -273,13 +275,13 @@ func TestTestCaseForm(t *testing.T) {
 					err: validation.Incorrect("context_type", "context type must be text or application"),
 				},
 				{
-					input: &api.TestCaseForm{
+					input: &api.TestCaseCreate{
 						Title: "Red Line Drawing",
 					},
 					err: validation.OneOfMissing("context_type", "input_modality"),
 				},
 				{
-					input: &api.TestCaseForm{
+					input: &api.TestCaseCreate{
 						Title:       "Red Line Drawing",
 						Context:     `{"color": "red", "style": "line drawing"}`,
 						ContextType: mime.ApplicationJSON,
@@ -290,11 +292,11 @@ func TestTestCaseForm(t *testing.T) {
 
 			t.Run("MethodPut", func(t *testing.T) {
 				additionalTestCases := []struct {
-					input *api.TestCaseForm
+					input *api.TestCaseCreate
 					err   *validation.FieldError
 				}{
 					{
-						input: &api.TestCaseForm{
+						input: &api.TestCaseCreate{
 							Title:         "Minimal",
 							Context:       `{"color": "red", "style": "line drawing"}`,
 							ContextType:   mime.ApplicationJSON,
@@ -304,7 +306,7 @@ func TestTestCaseForm(t *testing.T) {
 						err: validation.Incorrect("task_id", "task associations are only allowed on create"),
 					},
 					{
-						input: &api.TestCaseForm{
+						input: &api.TestCaseCreate{
 							Title:         "Minimal",
 							Context:       `{"color": "red", "style": "line drawing"}`,
 							ContextType:   mime.ApplicationJSON,
@@ -336,6 +338,115 @@ func TestTestCaseForm(t *testing.T) {
 	})
 }
 
+// Confirms object context input normalizes into structured JSON and rejects
+// conflicting representations.
+func TestTestCaseCreateContextJSON(t *testing.T) {
+	for _, context := range []map[string]any{{}, {"customer_name": "Avery"}} {
+		input := &api.TestCaseCreate{
+			Title:         "Structured context",
+			InputModality: modality.Text,
+			ContextJSON:   &context,
+		}
+
+		err := input.ValidateCreate()
+		require.NoError(t, err)
+		_, version, err := input.Models()
+		require.NoError(t, err)
+		require.Equal(t, mime.ApplicationJSON, version.ContextType)
+		require.JSONEq(t, mustJSON(t, context), string(version.Context.JSONB))
+
+		response, err := json.Marshal(api.NewTestCaseVersion(version))
+		require.NoError(t, err)
+		require.NotContains(t, string(response), "context_json")
+	}
+
+	context := map[string]any{"customer_name": "Avery"}
+	conflicting := &api.TestCaseCreate{
+		Title:         "Conflict",
+		Context:       `{"customer_name":"Jordan"}`,
+		ContextType:   mime.ApplicationJSON,
+		InputModality: modality.Text,
+		ContextJSON:   &context,
+	}
+	require.ErrorContains(t, conflicting.ValidateCreate(), "cannot be combined with context or context_type")
+}
+
+// Confirms updates preserve read-only metadata while applying PATCH and PUT semantics.
+func TestTestCaseUpdateConversions(t *testing.T) {
+	created := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
+	caseID, versionID, attachmentID := ulid.Make(), ulid.Make(), ulid.Make()
+	current := &api.TestCase{
+		DTO:         api.DTO{ID: caseID, Created: created},
+		Title:       "Current title",
+		Description: "Current description",
+		Latest: &api.TestCaseVersion{
+			ID:            versionID,
+			Version:       3,
+			Context:       api.NestedJSON(`{"context":"before"}`),
+			ContextType:   mime.TextPlain,
+			InputModality: modality.Text,
+			Created:       created,
+			Attachments:   []*api.Media{{DTO: api.DTO{ID: attachmentID}}},
+		},
+	}
+
+	// PATCH changes only supplied fields and preserves identity and version metadata.
+	description := "Patched description"
+	patched, err := (api.TestCaseUpdate{Description: &description}).Patch(current)
+	require.NoError(t, err)
+	require.Equal(t, caseID, patched.ID)
+	require.Equal(t, created, patched.Created)
+	require.Equal(t, "Current title", patched.Title)
+	require.Equal(t, description, patched.Description)
+	require.Equal(t, versionID, patched.Latest.ID)
+	require.Equal(t, created, patched.Latest.Created)
+	require.Equal(t, current.Latest.Context, patched.Latest.Context)
+	require.Equal(t, attachmentID, patched.Latest.Attachments[0].ID)
+
+	// PUT clears omitted writable fields but retains read-only metadata from current.
+	title := "Replacement title"
+	text := `{"customer_name":"Avery"}`
+	contextType := mime.ApplicationJSON
+	modalityValue := modality.Text
+	put, err := (api.TestCaseUpdate{
+		Title:         &title,
+		Context:       &text,
+		ContextType:   &contextType,
+		InputModality: &modalityValue,
+	}).Put(current)
+	require.NoError(t, err)
+	require.Equal(t, caseID, put.ID)
+	require.Equal(t, created, put.Created)
+	require.Equal(t, title, put.Title)
+	require.Empty(t, put.Description)
+	require.Equal(t, versionID, put.Latest.ID)
+	require.Equal(t, created, put.Latest.Created)
+	require.JSONEq(t, text, string(put.Latest.Context))
+	require.Empty(t, put.Latest.Attachments)
+
+	// An empty PUT zeros every writable field without erasing identity or version metadata.
+	emptyPut, err := (api.TestCaseUpdate{}).Put(current)
+	require.NoError(t, err)
+	require.Equal(t, caseID, emptyPut.ID)
+	require.Equal(t, created, emptyPut.Created)
+	require.Empty(t, emptyPut.Title)
+	require.Empty(t, emptyPut.Description)
+	require.Equal(t, versionID, emptyPut.Latest.ID)
+	require.Equal(t, 3, emptyPut.Latest.Version)
+	require.Equal(t, created, emptyPut.Latest.Created)
+	require.Empty(t, emptyPut.Latest.Context)
+	require.True(t, emptyPut.Latest.ContextType.IsUnknown())
+	require.Zero(t, emptyPut.Latest.InputModality)
+	require.Empty(t, emptyPut.Latest.Attachments)
+
+	// The object convenience field replaces both context values when used alone.
+	contextJSON := map[string]any{}
+	fromObject, err := (api.TestCaseUpdate{ContextJSON: &contextJSON}).Patch(current)
+	require.NoError(t, err)
+	require.JSONEq(t, `{}`, string(fromObject.Latest.Context))
+	require.Equal(t, mime.ApplicationJSON, fromObject.Latest.ContextType)
+}
+
 // TODO: impelement tests
 func TestTestCaseListQuery(t *testing.T) {
 	t.Run("Normalize", func(t *testing.T) {})
@@ -350,4 +461,12 @@ func TestTestCaseListQuery(t *testing.T) {
 	t.Run("AgentParam", func(t *testing.T) {})
 	t.Run("TaskParam", func(t *testing.T) {})
 	t.Run("ExperimentParam", func(t *testing.T) {})
+}
+
+// Serializes a value for JSON equality assertions.
+func mustJSON(t *testing.T, value any) string {
+	t.Helper()
+	data, err := json.Marshal(value)
+	require.NoError(t, err)
+	return string(data)
 }

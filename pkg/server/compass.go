@@ -429,15 +429,15 @@ func (s *Server) CreateCompassTestCases(htmlName string) HandlerFunc {
 				distinctTasks = append(distinctTasks, dbTask)
 
 				for _, tc := range g.TestCases {
-					// Build the test case form from the request data.
-					form := tc.TestCaseForm()
-					if err = form.Validate(http.MethodPost); err != nil {
+					// Build the test case input from the request data.
+					input := tc.ToTestCaseCreate()
+					if err = input.ValidateCreate(); err != nil {
 						return api.Error(http.StatusUnprocessableEntity, err, "invalid test case")
 					}
 
 					var tv *models.TestCaseVersion
 					var tc *models.TestCase
-					if tc, tv, err = form.Models(); err != nil {
+					if tc, tv, err = input.Models(); err != nil {
 						return api.Error(http.StatusInternalServerError, err, "could not convert test case data")
 					}
 

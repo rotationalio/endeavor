@@ -22,8 +22,8 @@ import (
 
 const contextKey = "context"
 
-// Detail view of a test case (can be versioned to support different modalities).
-// NOTE: this is a read-only data structure, use TestCaseForm to create or update a test case.
+// Detail view of a test case and its versions. Writable fields are supplied through
+// the shared create and update request types.
 type TestCase struct {
 	DTO
 	Title         string                 `json:"title"`
@@ -56,96 +56,270 @@ type TestCaseVersion struct {
 	Attachments   []*Media          `json:"attachments,omitempty"`  // media attachments for the test case
 }
 
-// Used to create a new test case with the first version.
-type TestCaseForm struct {
-	Title         string            `json:"title"`                  // required title of the test case
-	Description   string            `json:"description,omitzero"`   // optional description of the test case
-	Context       string            `json:"context,omitzero"`       // renders the prompt template, must be empty object
-	ContextJSON   NestedJSON        `json:"context_json,omitempty"` // renders the prompt template as a JSON object
-	ContextType   mime.Type         `json:"context_type,omitempty"` // must be a text media type if present
-	InputModality modality.Modality `json:"input_modality"`         // must contain text modality if context type is present
+// Writable fields for creating a test case and its optional initial version.
+type TestCaseCreate struct {
+	Title         string            `json:"title" jsonschema:"Title of the test case."`                                                             // required title of the test case
+	Description   string            `json:"description,omitzero" jsonschema:"Optional description of the test case."`                               // optional description of the test case
+	Context       string            `json:"context,omitzero" jsonschema:"Input context as text, or JSON text with application/json."`               // text input or JSON text when ContextType is application/json
+	ContextType   mime.Type         `json:"context_type,omitempty" jsonschema:"Media type of the context, such as text/plain or application/json."` // must be a text media type if present
+	InputModality modality.Modality `json:"input_modality,omitempty" jsonschema:"Input modalities such as text, image, audio, video, or document."` // must contain text modality if context type is present
+
+	// An optional convenience for supplying application/json context as an object.
+	ContextJSON *map[string]any `json:"context_json,omitempty"`
 
 	// Attachments must be created using the media API and associated with the test case version.
-	Attachments []ulid.ULID `json:"attachments,omitempty"` // optional attachments to associate with the test case
+	Attachments []ulid.ULID `json:"attachments,omitempty" jsonschema:"ULIDs of existing media to attach to the initial version."` // optional attachments to associate with the test case
 
 	// Associations are only allowed on create.
-	TaskID       ulid.ULID `json:"task_id,omitzero"`       // optional task ID to associate with the test case (only on create)
-	ExperimentID ulid.ULID `json:"experiment_id,omitzero"` // optional experiment ID to associate with the test case (only on create)
+	TaskID       ulid.ULID `json:"task_id,omitempty" jsonschema:"ULID of a task to associate the test case with."`                // optional task ID to associate with the test case (only on create)
+	ExperimentID ulid.ULID `json:"experiment_id,omitempty" jsonschema:"ULID of an experiment to select the initial version for."` // optional experiment ID to associate with the test case (only on create)
 }
 
-// TestCaseCreate is the schema-friendly request for creating a test case with an
-// optional initial version. It carries the same fields as [TestCaseForm] using
-// strings and arrays that a JSON schema can describe, and converts to the form so
-// validation and persistence stay shared.
-type TestCaseCreate struct {
-	Title         string         `json:"title" jsonschema:"Title of the test case."`
-	Description   string         `json:"description,omitempty" jsonschema:"Optional description of the test case."`
-	Context       string         `json:"context,omitempty" jsonschema:"Input context as text, or a JSON document when context_type is an application type."`
-	ContextJSON   map[string]any `json:"context_json,omitempty" jsonschema:"Input context as a JSON object, instead of context."`
-	ContextType   string         `json:"context_type,omitempty" jsonschema:"Media type of the context, such as text/plain or application/json."`
-	InputModality []string       `json:"input_modality,omitempty" jsonschema:"Input modalities such as text, image, audio, video, or document. Required with an initial version."`
-	Attachments   []string       `json:"attachments,omitempty" jsonschema:"ULIDs of existing media to attach to the initial version."`
-	TaskID        string         `json:"task_id,omitempty" jsonschema:"ULID of a task to associate the test case with."`
-	ExperimentID  string         `json:"experiment_id,omitempty" jsonschema:"ULID of an experiment to select the initial version for. Requires an initial version."`
+// Writable fields for replacing all or part of an existing test case.
+type TestCaseUpdate struct {
+	Title         *string            `json:"title,omitempty" jsonschema:"Replacement test case title."`
+	Description   *string            `json:"description,omitempty" jsonschema:"Replacement description."`
+	Context       *string            `json:"context,omitempty" jsonschema:"Replacement text context or JSON text for application/json."`
+	ContextType   *mime.Type         `json:"context_type,omitempty" jsonschema:"Replacement context media type."`
+	InputModality *modality.Modality `json:"input_modality,omitempty" jsonschema:"Replacement input modalities."`
+
+	// A convenience for supplying application/json context as an object.
+	ContextJSON *map[string]any `json:"context_json,omitempty"`
+
+	Attachments *[]ulid.ULID `json:"attachments,omitempty" jsonschema:"Replacement media attachment ULIDs."`
 }
 
-// Form converts the request into a [TestCaseForm]. Malformed identifiers,
-// modalities, and context are reported as validation errors.
-func (in TestCaseCreate) Form() (*TestCaseForm, error) {
+// Applies only supplied fields and preserves the current test case's read-only data.
+func (in TestCaseUpdate) Patch(current *TestCase) (*TestCase, error) {
+	if current == nil {
+		return nil, errors.New("current test case is required")
+	}
+	out := *current
+	if current.Latest != nil {
+		latest := *current.Latest
+		latest.Attachments = slices.Clone(current.Latest.Attachments)
+		out.Latest = &latest
+	}
+	if in.Title != nil {
+		out.Title = *in.Title
+	}
+	if in.Description != nil {
+		out.Description = *in.Description
+	}
+
+	if in.ContextJSON != nil {
+		context := ""
+		contextType := mime.Type("")
+		if in.Context != nil {
+			context = *in.Context
+		}
+		if in.ContextType != nil {
+			contextType = *in.ContextType
+		}
+		if err := applyContextJSON(&context, &contextType, in.ContextJSON); err != nil {
+			return nil, err
+		}
+		if err := out.setContext(context, contextType); err != nil {
+			return nil, err
+		}
+	} else if in.Context != nil || in.ContextType != nil {
+		if out.Latest == nil {
+			out.Latest = &TestCaseVersion{}
+		}
+		contextType := out.Latest.ContextType
+		if in.ContextType != nil {
+			contextType = *in.ContextType
+			out.Latest.ContextType = contextType
+		}
+		if in.Context != nil {
+			if err := out.setContext(*in.Context, contextType); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if in.InputModality != nil {
+		if out.Latest == nil {
+			out.Latest = &TestCaseVersion{}
+		}
+		out.Latest.InputModality = *in.InputModality
+	}
+	if in.Attachments != nil {
+		if out.Latest == nil {
+			out.Latest = &TestCaseVersion{}
+		}
+		out.Latest.Attachments = make([]*Media, len(*in.Attachments))
+		for i, id := range *in.Attachments {
+			out.Latest.Attachments[i] = &Media{DTO: DTO{ID: id}}
+		}
+	}
+	return &out, nil
+}
+
+// Replaces writable fields with supplied values, zeroing omitted fields while preserving identity and metadata.
+func (in TestCaseUpdate) Put(current *TestCase) (*TestCase, error) {
+	if current == nil {
+		return nil, errors.New("current test case is required")
+	}
+	out := *current
+	out.Title, out.Description = "", ""
+	if current.Latest != nil {
+		latest := *current.Latest
+		latest.Context = nil
+		latest.ContextType = mime.Type("")
+		latest.InputModality = 0
+		latest.Attachments = nil
+		out.Latest = &latest
+	} else {
+		out.Latest = &TestCaseVersion{}
+	}
+	return in.Patch(&out)
+}
+
+// Converts an update to store models while retaining server-owned fields from the current record.
+func (in TestCaseUpdate) Model(current *models.TestCase, method string) (*models.TestCase, *models.TestCaseVersion, error) {
+	if current == nil {
+		return nil, nil, errors.New("current test case is required")
+	}
+
+	currentAPI := NewTestCase(current)
+	var updatedAPI *TestCase
 	var err error
-	out := &TestCaseForm{
-		Title:       in.Title,
-		Description: in.Description,
-		Context:     in.Context,
-		ContextType: mime.Type(in.ContextType),
+	switch method {
+	case http.MethodPut:
+		updatedAPI, err = in.Put(currentAPI)
+	case http.MethodPatch:
+		updatedAPI, err = in.Patch(currentAPI)
+	default:
+		return nil, nil, errors.New("test case update method must be PUT or PATCH")
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := updatedAPI.Validate(); err != nil {
+		return nil, nil, err
 	}
 
-	if len(in.ContextJSON) > 0 {
-		data, merr := json.Marshal(in.ContextJSON)
-		if merr != nil {
-			err = validation.Error(err, validation.Incorrect("context_json", merr.Error()))
-		}
-		out.ContextJSON = NestedJSON(data)
+	updated := *current
+	updated.Title = updatedAPI.Title
+	updated.Description = nullString(updatedAPI.Description)
+	latest := updatedAPI.Latest
+	if latest == nil {
+		return &updated, nil, nil
 	}
-
-	if len(in.InputModality) > 0 {
-		mod, merr := modality.Parse(in.InputModality)
-		if merr != nil {
-			err = validation.Error(err, validation.Incorrect("input_modality", merr.Error()))
-		}
-		out.InputModality = mod
+	versionContext := latest.Context
+	if versionContext.IsZero() {
+		versionContext = NestedJSON(`{"context":""}`)
 	}
-
-	for i, attachment := range in.Attachments {
-		id, perr := ulid.Parse(strings.TrimSpace(attachment))
-		if perr != nil {
-			err = validation.Error(err, validation.Incorrect("attachments", "must be a ULID").Index(i))
+	version := &models.TestCaseVersion{
+		TestCaseID:    current.ID,
+		Context:       nullJSON(versionContext),
+		ContextType:   latest.ContextType,
+		InputModality: latest.InputModality,
+	}
+	if current.Latest != nil {
+		version.GenerationID = current.Latest.GenerationID
+	}
+	for _, attachment := range latest.Attachments {
+		if attachment == nil {
 			continue
 		}
-		out.Attachments = append(out.Attachments, id)
+		media := &models.Media{}
+		media.ID = attachment.ID
+		version.Attachments = append(version.Attachments, media)
 	}
-
-	var ferr *validation.FieldError
-	if out.TaskID, ferr = parseOptionalULID("task_id", in.TaskID); ferr != nil {
-		err = validation.Error(err, ferr)
-	}
-	if out.ExperimentID, ferr = parseOptionalULID("experiment_id", in.ExperimentID); ferr != nil {
-		err = validation.Error(err, ferr)
-	}
-	return out, err
+	slices.SortFunc(version.Attachments, func(a, b *models.Media) int {
+		return a.ID.Compare(b.ID)
+	})
+	return &updated, version, nil
 }
 
-// parseOptionalULID parses a ULID string, treating an empty value as the zero ULID.
-func parseOptionalULID(field, value string) (ulid.ULID, *validation.FieldError) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return ulid.Zero, nil
+// Validates the complete writable test-case representation.
+func (t *TestCase) Validate() (err error) {
+	if t == nil {
+		return errors.New("test case is required")
 	}
-	id, err := ulid.Parse(value)
+
+	t.Title = strings.TrimSpace(t.Title)
+	t.Description = strings.TrimSpace(t.Description)
+	if t.Title == "" {
+		err = validation.Error(err, validation.Missing("title"))
+	}
+
+	context := ""
+	contextType := mime.Type("")
+	inputModality := modality.Modality(0)
+	if t.Latest == nil {
+		return err
+	}
+
+	contextType = t.Latest.ContextType
+	inputModality = t.Latest.InputModality
+	var contextErr error
+	context, contextErr = t.Latest.ContextString()
+	if contextErr != nil {
+		err = validation.Error(err, validation.Incorrect("context", contextErr.Error()))
+		context = ""
+	}
+	return validation.Error(err, validateTestCaseVersion(context, contextType, inputModality))
+}
+
+// Enforces the shared context, media type, and modality rules for a test case version.
+func validateTestCaseVersion(context string, contextType mime.Type, inputModality modality.Modality) (err error) {
+	if contextType.IsUnknown() && inputModality.IsZero() {
+		err = validation.Error(err, validation.OneOfMissing("context_type", "input_modality"))
+	}
+
+	if !contextType.IsUnknown() {
+		if context == "" {
+			err = validation.Error(err, validation.Missing("context"))
+		}
+		if typeErr := contextType.Validate(); typeErr != nil {
+			err = validation.Error(err, validation.Incorrect("context_type", typeErr.Error()))
+		} else if (!contextType.IsText() && !contextType.IsApplication()) || contextType.IsUnknown() {
+			err = validation.Error(err, validation.Incorrect("context_type", "context type must be text or application"))
+		}
+
+		if _, contextErr := (&TestCaseCreate{Context: context, ContextType: contextType}).encodeContext(); contextErr != nil {
+			err = validation.Error(err, validation.Incorrect("context", contextErr.Error()))
+		}
+		if !inputModality.IsText() {
+			err = validation.Error(err, validation.Incorrect("input_modality", "input modality must contain text if context is present"))
+		}
+	}
+	return err
+}
+
+// Stores context in the structured format returned by the API.
+func (t *TestCase) setContext(context string, contextType mime.Type) error {
+	input := TestCaseCreate{Context: strings.TrimSpace(context), ContextType: contextType}
+	data, err := input.encodeContext()
 	if err != nil {
-		return ulid.Zero, validation.Incorrect(field, "must be a ULID")
+		return validation.Error(nil, validation.Incorrect("context", err.Error()))
 	}
-	return id, nil
+	if t.Latest == nil {
+		t.Latest = &TestCaseVersion{}
+	}
+	t.Latest.Context = NestedJSON(data)
+	t.Latest.ContextType = contextType
+	return nil
+}
+
+// Converts the optional object convenience field into canonical JSON context.
+func applyContextJSON(context *string, contextType *mime.Type, input *map[string]any) error {
+	if input == nil {
+		return nil
+	}
+	if strings.TrimSpace(*context) != "" || !contextType.IsUnknown() {
+		return validation.Error(nil, validation.Incorrect("context_json", "cannot be combined with context or context_type"))
+	}
+	data, err := json.Marshal(*input)
+	if err != nil {
+		return validation.Error(nil, validation.Incorrect("context_json", err.Error()))
+	}
+	*context = string(data)
+	*contextType = mime.ApplicationJSON
+	return nil
 }
 
 // GoldenExampleRequest is the request body for setting a generation as a golden example.
@@ -305,16 +479,13 @@ func (t *TestCaseVersion) ContextString() (_ string, err error) {
 	}
 }
 
-//============================================================================
-// TestCaseForm Methods
-//============================================================================
-
-func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
+// Derives test-case input from a generation for the convert endpoint.
+func NewTestCaseCreate(g *models.Generation, fromInput bool) *TestCaseCreate {
 	if g == nil {
 		return nil
 	}
 
-	out := &TestCaseForm{}
+	out := &TestCaseCreate{}
 
 	if g.Title.Valid {
 		out.Title = g.Title.String
@@ -324,7 +495,7 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 		if g.Context.Valid {
 			// TODO: Set the context type correctly rather than assuming
 			// application/json.
-			out.ContextJSON = NestedJSON(g.Context.JSONB)
+			out.Context = string(g.Context.JSONB)
 			out.ContextType = mime.ApplicationJSON
 		}
 
@@ -353,11 +524,15 @@ func NewTestCaseForm(g *models.Generation, fromInput bool) *TestCaseForm {
 	return out
 }
 
-func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
+// Converts writable fields into the store models used for persistence.
+func (t *TestCaseCreate) Models() (tc *models.TestCase, tv *models.TestCaseVersion, err error) {
 	if t == nil {
 		return nil, nil, nil
 	}
 
+	if err = t.normalizeContextJSON(); err != nil {
+		return nil, nil, err
+	}
 	t.Normalize()
 
 	tc = &models.TestCase{
@@ -390,7 +565,8 @@ func (t *TestCaseForm) Models() (tc *models.TestCase, tv *models.TestCaseVersion
 	return tc, tv, nil
 }
 
-func (t *TestCaseForm) Normalize() {
+// Trims user-provided strings and removes zero-valued attachment IDs.
+func (t *TestCaseCreate) Normalize() {
 	if t == nil {
 		return
 	}
@@ -405,11 +581,8 @@ func (t *TestCaseForm) Normalize() {
 	})
 }
 
-func (t *TestCaseForm) encodeContext() (data json.RawMessage, err error) {
-	if !t.ContextJSON.IsZero() {
-		return json.RawMessage(t.ContextJSON), nil
-	}
-
+// Encodes text contexts in the prompt-template object format and preserves JSON contexts.
+func (t *TestCaseCreate) encodeContext() (data json.RawMessage, err error) {
 	if t.ContextType.IsApplication() {
 		if !json.Valid([]byte(t.Context)) {
 			return nil, errors.New("expected a valid JSON object")
@@ -424,21 +597,34 @@ func (t *TestCaseForm) encodeContext() (data json.RawMessage, err error) {
 	}
 }
 
-// HasVersion reports whether the form carries any initial version content. A form
-// with only a title and description describes a test case without versions.
-func (t *TestCaseForm) HasVersion() bool {
+// Applies the optional object convenience field before validation or storage.
+func (t *TestCaseCreate) normalizeContextJSON() error {
+	if t == nil || t.ContextJSON == nil {
+		return nil
+	}
+	if err := applyContextJSON(&t.Context, &t.ContextType, t.ContextJSON); err != nil {
+		return err
+	}
+	t.ContextJSON = nil
+	return nil
+}
+
+// Reports whether the request carries initial version content.
+func (t *TestCaseCreate) HasVersion() bool {
 	t.Normalize()
 	return !t.ContextType.IsUnknown() ||
 		t.Context != "" ||
-		!t.ContextJSON.IsZero() ||
+		t.ContextJSON != nil ||
 		!t.InputModality.IsZero() ||
 		len(t.Attachments) > 0
 }
 
-// ValidateCreate validates a create request whose initial version is optional.
-// A form without version content only needs a title and cannot be associated
-// with an experiment, since experiments select specific versions.
-func (t *TestCaseForm) ValidateCreate() (err error) {
+// Validates a request whose initial version is optional. Without version content,
+// only a title is required and experiment association is not allowed.
+func (t *TestCaseCreate) ValidateCreate() (err error) {
+	if err = t.normalizeContextJSON(); err != nil {
+		return err
+	}
 	if t.HasVersion() {
 		return t.Validate(http.MethodPost)
 	}
@@ -452,41 +638,18 @@ func (t *TestCaseForm) ValidateCreate() (err error) {
 	return err
 }
 
-func (t *TestCaseForm) Validate(method string) (err error) {
+// Validates writable fields and restricts task and experiment associations to creates.
+func (t *TestCaseCreate) Validate(method string) (err error) {
+	if err = t.normalizeContextJSON(); err != nil {
+		return err
+	}
 	t.Normalize()
 
 	if t.Title == "" {
 		err = validation.Error(err, validation.Missing("title"))
 	}
 
-	// Either context type or input modality must be present.
-	if t.ContextType.IsUnknown() && t.InputModality.IsZero() {
-		err = validation.Error(err, validation.OneOfMissing("context_type", "input_modality"))
-	}
-
-	if !t.ContextType.IsUnknown() {
-		if t.Context == "" {
-			err = validation.Error(err, validation.Missing("context"))
-		}
-
-		if merr := t.ContextType.Validate(); merr != nil {
-			err = validation.Error(err, validation.Incorrect("context_type", merr.Error()))
-		} else {
-			// Context type must be text or application types.
-			if (!t.ContextType.IsText() && !t.ContextType.IsApplication()) || t.ContextType.IsUnknown() {
-				err = validation.Error(err, validation.Incorrect("context_type", "context type must be text or application"))
-			}
-		}
-
-		if _, cerr := t.encodeContext(); cerr != nil {
-			err = validation.Error(err, validation.Incorrect("context", cerr.Error()))
-		}
-
-		// Text modality must be present if context type is present.
-		if !t.InputModality.IsText() {
-			err = validation.Error(err, validation.Incorrect("input_modality", "input modality must contain text if context is present"))
-		}
-	}
+	err = validation.Error(err, validateTestCaseVersion(t.Context, t.ContextType, t.InputModality))
 
 	// Associations are only allowed on create.
 	if method != http.MethodPost {
