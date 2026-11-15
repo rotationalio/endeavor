@@ -185,27 +185,66 @@ func TestCallTool(t *testing.T) {
 		return io.NopCloser(strings.NewReader("image bytes")), nil
 	}
 
-	// Send text and the stored media ID through the public tool handler.
-	arguments, err := json.Marshal(tools.CallReleaseInput{
-		ReleaseID: releaseID.String(), Input: "describe this", Attachments: []string{mediaID.String()},
-	})
-	require.NoError(t, err)
-	var result []byte
-	err = endpoints.WithBaseURL(endpoint.URL+"/api", func() error {
-		result, err = tools.CallReleaseTool(st, blobStore).Handler(context.Background(), arguments)
-		return err
-	})
-	require.NoError(t, err)
+	// Exercise each accepted input shape through the registered tool handler.
+	for _, tc := range []struct {
+		name        string
+		input       string
+		attachments bool
+	}{
+		{name: "text only", input: "describe this"},
+		{name: "attachments only", attachments: true},
+		{name: "text and attachments", input: "describe this", attachments: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := tools.CallReleaseInput{ReleaseID: releaseID.String(), Input: tc.input}
+			if tc.attachments {
+				in.Attachments = []string{mediaID.String()}
+			}
+			// Send each payload through the public tool handler.
+			arguments, err := json.Marshal(in)
+			require.NoError(t, err)
 
-	// Verify both the user-facing output and the file forwarded to the endpoint.
-	var out api.ReleaseTestResponse
-	require.NoError(t, json.Unmarshal(result, &out))
-	require.Equal(t, "called", out.OutputText)
-	got := <-captured
-	require.NoError(t, got.err)
-	require.Equal(t, "image.png", got.filename)
-	require.Equal(t, "image/png", got.contentType)
-	require.Equal(t, "image bytes", string(got.body))
+			var result []byte
+			err = endpoints.WithBaseURL(endpoint.URL+"/api", func() error {
+				result, err = tools.CallReleaseTool(st, blobStore).Handler(context.Background(), arguments)
+				return err
+			})
+			require.NoError(t, err)
+
+			// Verify the response and the multipart data for this payload.
+			var out api.ReleaseTestResponse
+			require.NoError(t, json.Unmarshal(result, &out))
+			require.Equal(t, "called", out.OutputText)
+			got := <-captured
+			require.NoError(t, got.err)
+			require.Equal(t, tc.input, got.input)
+			if tc.attachments {
+				require.Equal(t, "image.png", got.filename)
+				require.Equal(t, "image/png", got.contentType)
+				require.Equal(t, "image bytes", string(got.body))
+			}
+		})
+	}
+}
+
+// Confirms missing and whitespace-only payloads are rejected by the handler.
+func TestCallReleaseToolRequiresInputOrAttachments(t *testing.T) {
+	tool := tools.CallReleaseTool(nil, nil)
+	releaseID := ulid.Make().String()
+
+	// Invalid payloads fail before the handler needs a store or release endpoint.
+	for _, tc := range []struct {
+		name      string
+		arguments string
+	}{
+		{name: "missing input and attachments", arguments: `{"release_id":"` + releaseID + `"}`},
+		{name: "whitespace input", arguments: `{"release_id":"` + releaseID + `","input":" \t "}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := tool.Handler(context.Background(), json.RawMessage(tc.arguments))
+			require.ErrorContains(t, err, "input or at least one attachment is required")
+		})
+	}
 }
 
 // Builds the minimal stored release needed by the MCP tool tests.
@@ -220,6 +259,7 @@ func releaseModel(id ulid.ULID) *models.Release {
 
 // capturedReleaseCall holds the attachment fields read by the local endpoint.
 type capturedReleaseCall struct {
+	input       string
 	filename    string
 	contentType string
 	body        []byte
@@ -243,13 +283,23 @@ func readReleaseCall(r *http.Request) capturedReleaseCall {
 		return capturedReleaseCall{err: err}
 	}
 	defer r.MultipartForm.RemoveAll()
+	call := capturedReleaseCall{}
+	if context := r.FormValue("context"); context != "" {
+		if err := json.Unmarshal([]byte(context), &call.input); err != nil {
+			return capturedReleaseCall{err: err}
+		}
+	}
+	if len(r.MultipartForm.File["attachments"]) == 0 {
+		return call
+	}
+
 	file, header, err := r.FormFile("attachments")
 	if err != nil {
 		return capturedReleaseCall{err: err}
 	}
 	defer file.Close()
-	body, err := io.ReadAll(file)
-	return capturedReleaseCall{
-		filename: header.Filename, contentType: header.Header.Get("Content-Type"), body: body, err: err,
-	}
+	call.filename = header.Filename
+	call.contentType = header.Header.Get("Content-Type")
+	call.body, call.err = io.ReadAll(file)
+	return call
 }
