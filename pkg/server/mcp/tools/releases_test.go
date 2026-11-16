@@ -131,11 +131,13 @@ func TestCreateTool(t *testing.T) {
 		}, nil
 	}
 
-	// Capture whether the create operation persisted this as a staged release.
+	// Capture the created release identity and whether it was persisted as staged.
 	var staged bool
+	var createdReleaseID ulid.ULID
 	backend.OnCreateRelease = func(release *models.Release) error {
 		staged = !release.DeployedOn.Valid
-		release.ID = ulid.Make()
+		createdReleaseID = ulid.Make()
+		release.ID = createdReleaseID
 		return nil
 	}
 
@@ -151,6 +153,10 @@ func TestCreateTool(t *testing.T) {
 	var out api.ReleaseList
 	require.NoError(t, json.Unmarshal(result, &out))
 	require.Len(t, out.Releases, 1)
+	require.Equal(t, createdReleaseID, out.Releases[0].ID)
+	require.Equal(t, taskID, out.Releases[0].TaskID)
+	require.Equal(t, environmentID, out.Releases[0].EnvironmentID)
+	require.Equal(t, "1.2.3", out.Releases[0].Version.String())
 	require.True(t, staged)
 }
 
