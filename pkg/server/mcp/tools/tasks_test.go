@@ -257,12 +257,17 @@ func TestUpdateTaskToolPatchesFieldsAndPreservesServerOwned(t *testing.T) {
 
 // Checks empty updates, invalid values, and tasks owned by another agent never reach persistence.
 func TestUpdateTaskToolRejectsInvalidAndSkipsNoops(t *testing.T) {
-	st, backend, _, _ := updateTaskStore(t)
+	st, backend, _, taskID := updateTaskStore(t)
 	tool := UpdateTaskTool(st)
 
 	// An empty patch returns the current task without writing.
-	_, err := tool.Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"summarize","task":{}}`))
+	result, err := tool.Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"summarize","task":{}}`))
 	require.NoError(t, err)
+	var out api.Task
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, taskID, out.ID)
+	require.Equal(t, "Summarize", out.Name)
+	require.Equal(t, enum.TaskStateExperimenting, out.Status)
 
 	_, err = tool.Handler(context.Background(), json.RawMessage(`{"agent":"my-agent","identifier":"summarize","task":{"name":" "}}`))
 	require.ErrorContains(t, err, "name")

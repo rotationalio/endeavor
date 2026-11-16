@@ -165,18 +165,22 @@ func createTestCaseStore(t *testing.T) (*store.Store, *mock.Store, ulid.ULID, ul
 	require.NoError(t, err)
 	t.Cleanup(func() { st.Close() })
 	caseID, versionID := ulid.Make(), ulid.Make()
+	var createdTitle string
+	var latestVersion *models.TestCaseVersion
 	backend.OnCreateTestCase = func(tc *models.TestCase) (sql.Result, error) {
 		tc.ID = caseID
+		createdTitle = tc.Title
 		return nil, nil
 	}
 	backend.OnCreateTestCaseVersion = func(tv *models.TestCaseVersion) (sql.Result, error) {
 		require.Equal(t, caseID, tv.TestCaseID)
 		tv.ID = versionID
+		latestVersion = tv
 		return nil, nil
 	}
 	backend.OnRetrieveTestCase = func(id ulid.ULID) (*models.TestCase, error) {
 		require.Equal(t, caseID, id)
-		return &models.TestCase{BaseModel: tidal.BaseModel{ID: caseID}, Title: "Greeting"}, nil
+		return &models.TestCase{BaseModel: tidal.BaseModel{ID: caseID}, Title: createdTitle, Latest: latestVersion}, nil
 	}
 	return st, backend, caseID, versionID
 }
@@ -198,7 +202,7 @@ func TestCreateTestCaseToolSchema(t *testing.T) {
 
 // Checks that create_test_case builds the case and its initial version from API input.
 func TestCreateTestCaseToolCreatesWithVersion(t *testing.T) {
-	st, backend, caseID, _ := createTestCaseStore(t)
+	st, backend, caseID, versionID := createTestCaseStore(t)
 	taskID := ulid.Make()
 	backend.OnTaskExists = func(arg sql.NamedArg) (ulid.ULID, error) { return taskID, nil }
 	backend.OnCreateTaskTestCase = func(link *models.TaskTestCase) (sql.Result, error) {
@@ -214,6 +218,8 @@ func TestCreateTestCaseToolCreatesWithVersion(t *testing.T) {
 	require.NoError(t, json.Unmarshal(result, &out))
 	require.Equal(t, caseID, out.ID)
 	require.Equal(t, "Greeting", out.Title)
+	require.NotNil(t, out.Latest)
+	require.Equal(t, versionID, out.Latest.ID)
 	backend.AssertCalls(t, mock.CreateTestCase, 1)
 	backend.AssertCalls(t, mock.CreateTestCaseVersion, 1)
 	backend.AssertCalls(t, mock.CreateTaskTestCase, 1)
@@ -221,10 +227,15 @@ func TestCreateTestCaseToolCreatesWithVersion(t *testing.T) {
 
 // Checks that a title-only request creates a test case without a version.
 func TestCreateTestCaseToolCreatesWithoutVersion(t *testing.T) {
-	st, backend, _, _ := createTestCaseStore(t)
+	st, backend, caseID, _ := createTestCaseStore(t)
 
-	_, err := CreateTestCaseTool(st).Handler(context.Background(), json.RawMessage(`{"title":"Bare"}`))
+	result, err := CreateTestCaseTool(st).Handler(context.Background(), json.RawMessage(`{"title":"Bare"}`))
 	require.NoError(t, err)
+	var out api.TestCase
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, caseID, out.ID)
+	require.Equal(t, "Bare", out.Title)
+	require.Nil(t, out.Latest)
 	backend.AssertCalls(t, mock.CreateTestCase, 1)
 	backend.AssertNotCalled(t, mock.CreateTestCaseVersion)
 }

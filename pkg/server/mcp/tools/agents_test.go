@@ -108,6 +108,39 @@ func TestUpdateAgentToolUsesPatchEnvelope(t *testing.T) {
 	require.Error(t, err)
 }
 
+// Checks that update_agent returns the updated API model.
+func TestUpdateAgentToolReturnsUpdatedModel(t *testing.T) {
+	st, backend, err := store.OpenMock("mock:///")
+	require.NoError(t, err)
+	defer st.Close()
+
+	id := ulid.Make()
+	backend.OnRetrieveAgent = func(sql.NamedArg) (*models.Agent, error) {
+		return &models.Agent{
+			BaseModel:   tidal.BaseModel{ID: id},
+			Name:        "Original",
+			Slug:        "original",
+			Description: sql.NullString{String: "description", Valid: true},
+		}, nil
+	}
+	backend.OnUpdateAgent = func(agent *models.Agent) error {
+		require.Equal(t, id, agent.ID)
+		require.Equal(t, "Renamed", agent.Name)
+		return nil
+	}
+
+	result, err := UpdateAgentTool(st).Handler(context.Background(), json.RawMessage(`{"identifier":"original","agent":{"name":"Renamed"}}`))
+	require.NoError(t, err)
+
+	var out api.Agent
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, id, out.ID)
+	require.Equal(t, "Renamed", out.Name)
+	require.Equal(t, "original", out.Slug)
+	require.Equal(t, "description", out.Description)
+	backend.AssertCalls(t, mock.UpdateAgent, 1)
+}
+
 // Checks that create_agent converts shared API input and returns the API response DTO.
 func TestCreateAgentToolUsesAPIRequestAndResponse(t *testing.T) {
 	st, backend, err := store.OpenMock("mock:///")
