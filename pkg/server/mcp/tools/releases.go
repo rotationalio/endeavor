@@ -160,7 +160,7 @@ func RetireReleaseTool(st *store.Store, refresh func(context.Context) error) Too
 
 // CallReleaseTool registers a deployed release call with existing media attachments.
 func CallReleaseTool(st *store.Store, blobStore blobs.Store) Tool {
-	tool := typedTool(CallReleaseToolName, "Call a deployed release. Attachments must be uploaded outside MCP; pass their media ULIDs.",
+	tool := typedTool(CallReleaseToolName, "Call a deployed release. Input attachments must be referenced by their media ULID in the request.",
 		Behavior{ReadOnly: false, Idempotent: false},
 		func(ctx context.Context, in CallReleaseInput) (*api.ReleaseTestResponse, error) {
 			releaseID, err := api.ParseULID("release_id", in.ReleaseID)

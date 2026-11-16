@@ -40,6 +40,9 @@ const (
 	ListTestCasesToolName  Name = "list_test_cases"
 	CreateTestCaseToolName Name = "create_test_case"
 
+	// Media tools
+	ListMediaToolName Name = "list_media"
+
 	// Release tools
 	ListReleasesToolName  Name = "list_releases"
 	GetReleaseToolName    Name = "get_release"
@@ -83,6 +86,9 @@ var registeredNames = map[Name]struct{}{
 	GetTestCaseToolName:    {},
 	ListTestCasesToolName:  {},
 	CreateTestCaseToolName: {},
+
+	// Media tools
+	ListMediaToolName: {},
 
 	// Release tools
 	ListReleasesToolName:  {},
