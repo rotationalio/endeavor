@@ -10,7 +10,7 @@ import (
 
 // Exposes selectable models and their stable IDs to MCP clients.
 func ListModelsTool(st *store.Store) Tool {
-	return typedTool(ListModelsToolName, "List available models.",
+	tool := typedTool(ListModelsToolName, "List available models.",
 		Behavior{ReadOnly: true, Idempotent: true},
 		func(ctx context.Context, in api.ModelListQuery) (*api.ModelList, error) {
 			out, err := operations.ListModels(ctx, st, &in)
@@ -18,4 +18,6 @@ func ListModelsTool(st *store.Store) Tool {
 		},
 		nil,
 	)
+	tool.InputSchema = omitInputSchemaProperties(tool.InputSchema, "selected_model_id")
+	return tool
 }
