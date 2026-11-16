@@ -102,6 +102,32 @@ func TestCreateExperimentTool(t *testing.T) {
 		require.Equal(t, request.InputModality, out.InputModality)
 		require.Equal(t, request.OutputModality, out.OutputModality)
 	})
+
+	t.Run("model name", func(t *testing.T) {
+		// Validates that a model name can be resolved to a model ID when
+		// creating an experiment.
+		taskID, modelID := ulid.Make(), ulid.Make()
+		backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) { return taskID, nil }
+		backend.OnListModels = func(filter.ListFilter) (tidal.Cursor[*models.Model], error) {
+			return mock.SliceCursor([]*models.Model{{BaseModel: tidal.BaseModel{ID: modelID}, Name: "Test Model"}}), nil
+		}
+		backend.OnCreateExperiment = func(experiment *models.Experiment) (sql.Result, error) {
+			require.Equal(t, modelID, experiment.ModelID.ULID)
+			return nil, nil
+		}
+
+		request.TaskID = taskID.String()
+		request.ModelName = "Test Model"
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.CreateExperimentTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.Experiment
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, modelID, out.ModelID)
+	})
 }
 
 func TestGetExperimentTool(t *testing.T) {

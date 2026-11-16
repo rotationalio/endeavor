@@ -1,6 +1,38 @@
 package server_test
 
-import "testing"
+import (
+	"net/http"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+	api "go.rtnl.ai/endeavor/pkg/api/v2"
+	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
+)
+
+// Checks that a stored model appears in the HTTP collection response.
+func (s *ServerTestSuite) TestListModels() {
+	// Add a model and request the public list.
+	ctx := s.Context()
+	model := storesuite.NewModel()
+	s.Require().NoError(s.DBStore.CreateModel(ctx, model))
+
+	path := "/v2/models?page_size=1000"
+	// Verify the HTTP response contains the stored model.
+	response := s.Request(http.MethodGet, path, nil)
+	require.Equal(s.T(), http.StatusOK, response.Code)
+
+	// Find the fixture in the returned public catalog.
+	var result api.ModelList
+	s.DecodeJSON(response, &result)
+	found := false
+	for _, listed := range result.Models {
+		if listed.ID == model.ID {
+			found = true
+			break
+		}
+	}
+	require.True(s.T(), found)
+}
 
 // TestV2ModelsEndpoints tests all model endpoints.
 func (s *ServerTestSuite) TestV2ModelsEndpoints() {

@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -92,29 +93,13 @@ func (s *Server) ListModelOptions(ctx context.Context, c *gin.Context) *errors.H
 // response so callers may return them directly to the user.
 func (s *Server) fetchModelList(ctx context.Context, query *api.ModelListQuery) (*api.ModelList, *errors.HTTPError) {
 	var (
-		queryFilter *filter.Filter
-		err         error
-		modelRows   []*models.Model
+		out *api.ModelList
+		err error
 	)
 
-	var out *api.ModelList
-	if err := s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-		queryFilter = query.Filter(DefaultListOrder)
-
-		var cursor tidal.Cursor[*models.Model]
-		if cursor, err = tx.ListModels(queryFilter); err != nil {
-			return err
-		}
-		defer cursor.CloseRows()
-		if modelRows, err = cursor.List(); err != nil {
-			return err
-		}
-		out = api.NewModelList(modelRows, &query.PageQuery)
-		return nil
-	}); err != nil {
+	if out, err = operations.ListModels(ctx, s.store, query); err != nil {
 		return nil, s.ReplyStoreError(err, resource.Model)
 	}
-
 	return out, nil
 }
 

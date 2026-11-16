@@ -2,9 +2,11 @@ package operations
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
@@ -16,6 +18,7 @@ import (
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 // Create validates and persists an experiment created from an API request.
@@ -45,6 +48,10 @@ func CreateExperiment(ctx context.Context, st *store.Store, task string, userID 
 			return err
 		}
 
+		if err = resolveExperimentModel(tx, experiment); err != nil {
+			return err
+		}
+
 		// If the experiment doesn't have a name, generate a default name from the task.
 		if experiment.Name == "" {
 			if experiment.Name, err = tx.NextExperimentName(identifier); err != nil {
@@ -52,7 +59,6 @@ func CreateExperiment(ctx context.Context, st *store.Store, task string, userID 
 			}
 		}
 
-		// TODO: need to handle ErrDBReference for Model slugs/IDs.
 		if _, err = tx.CreateExperiment(experiment); err != nil {
 			return err
 		}
@@ -97,6 +103,38 @@ func CreateExperiment(ctx context.Context, st *store.Store, task string, userID 
 	}
 
 	return api.NewExperiment(experiment), nil
+}
+
+// Uses an explicit model ID when present; otherwise, resolves the name only
+// when it uniquely matches a selectable model.
+func resolveExperimentModel(tx *store.Txn, experiment *models.Experiment) error {
+	if experiment.ModelID.Valid && !experiment.ModelID.ULID.IsZero() {
+		return nil
+	}
+
+	modelName := strings.TrimSpace(experiment.ModelName.String)
+	if modelName == "" {
+		return nil
+	}
+
+	query := (&api.ModelListQuery{}).Filter("-created").And("name", filter.Eq, modelName)
+	cursor, err := tx.ListModels(query)
+	if err != nil {
+		return errors.Fmt("resolve experiment model: %w", err)
+	}
+	defer cursor.CloseRows()
+
+	matches, err := cursor.List()
+	if err != nil {
+		return errors.Fmt("resolve experiment model: %w", err)
+	}
+	if len(matches) != 1 {
+		return errors.ValidationError(nil, validation.Incorrect("model_name", "must match exactly one available model"))
+	}
+
+	experiment.ModelID = ulid.NullULID{ULID: matches[0].ID, Valid: true}
+	experiment.ModelName = sql.NullString{String: matches[0].Name, Valid: true}
+	return nil
 }
 
 // GetExperiment retrieves an experiment from the database.

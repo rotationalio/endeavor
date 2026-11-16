@@ -12,6 +12,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -21,6 +22,7 @@ import (
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 //=============================================================================
@@ -30,10 +32,9 @@ import (
 // ListGenerations returns a paginated list of generations.
 func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err         error
-		in          *api.GenerationListQuery
-		generations []*models.Generation
-		out         *api.GenerationList
+		err error
+		in  *api.GenerationListQuery
+		out *api.GenerationList
 	)
 
 	in = &api.GenerationListQuery{}
@@ -41,15 +42,12 @@ func (s *Server) ListGenerations(ctx context.Context, c *gin.Context) *errors.HT
 		return api.Error(http.StatusBadRequest, err, "could not parse generation list query")
 	}
 
-	if err = in.Validate(); err != nil {
-		return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
-	}
-
-	if generations, err = s.store.ListGenerations(ctx, in.Filter(DefaultListOrder)); err != nil {
+	if out, err = operations.ListGenerations(ctx, s.store, in); err != nil {
+		if _, ok := errors.AsType[validation.Errors](err); ok {
+			return api.Error(http.StatusBadRequest, err, "could not validate generation list query")
+		}
 		return s.ReplyStoreError(err, resource.Generation)
 	}
-
-	out = api.NewGenerationList(generations, in)
 
 	c.Negotiate(http.StatusOK, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
@@ -69,37 +67,17 @@ const (
 func (s *Server) RetrieveGeneration(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err        error
-			id         ulid.ULID
-			generation *models.Generation
-			prev       *models.Generation
-			next       *models.Generation
-			out        *api.Generation
+			err error
+			id  ulid.ULID
+			out *api.Generation
 		)
 
 		if id, herr = ParseULID(c, "id"); herr != nil {
 			return herr
 		}
 
-		if err = s.store.WithReadOnly(ctx, func(tx *store.Txn) error {
-			if generation, err = tx.RetrieveGeneration(id); err != nil {
-				return err
-			}
-
-			if prev, next, err = tx.RetrievePrevNextGenerations(generation); err != nil {
-				return err
-			}
-			return nil
-		}); err != nil {
-			return s.ReplyStoreError(err, resource.Generation)
-		}
-
-		out = api.NewGeneration(generation)
-		if prev != nil {
-			out.PrevID = prev.ID
-		}
-		if next != nil {
-			out.NextID = next.ID
+		if out, err = operations.GetGeneration(ctx, s.store, id); err != nil {
+			return s.ReplyHTTPError(err, resource.Generation)
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{

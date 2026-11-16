@@ -13,9 +13,9 @@ const (
 
 // PageQuery describes standard list query parameters for APIv2 routes.
 type PageQuery struct {
-	PageSize int      `json:"page_size,omitempty" form:"page_size"`
-	Offset   int      `json:"offset,omitempty" form:"offset"`
-	OrderBy  []string `json:"order_by,omitempty" form:"order_by"`
+	PageSize int      `json:"page_size,omitempty" form:"page_size" jsonschema:"Maximum number of results to return."`
+	Offset   int      `json:"offset,omitempty" form:"offset" jsonschema:"Number of results to skip."`
+	OrderBy  []string `json:"order_by,omitempty" form:"order_by" jsonschema:"Field names to order by; prefix a field with '-' for descending order."`
 }
 
 // Page describes the pagination metadata returned with list responses.
