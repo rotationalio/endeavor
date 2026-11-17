@@ -72,12 +72,12 @@ type GenerationList struct {
 	Generations  []*Generation `json:"generations"`
 }
 
-// GenerationListQuery binds list query parameters for generations. Only one of
+// GenerationListQuery binds list query parameters for generations. At most one of
 // experiment_id or release_id may be provided.
 type GenerationListQuery struct {
 	paging.PageQuery
-	ExperimentID ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id,parser=encoding.TextUnmarshaler"`
-	ReleaseID    ulid.ULID `json:"release_id,omitzero" form:"release_id,parser=encoding.TextUnmarshaler"`
+	ExperimentID ulid.ULID `json:"experiment_id,omitzero" form:"experiment_id,parser=encoding.TextUnmarshaler" jsonschema:"Optional experiment ULID filter; mutually exclusive with release_id."`
+	ReleaseID    ulid.ULID `json:"release_id,omitzero" form:"release_id,parser=encoding.TextUnmarshaler" jsonschema:"Optional release ULID filter; mutually exclusive with experiment_id."`
 }
 
 // NewGeneration converts a store generation into an API generation.

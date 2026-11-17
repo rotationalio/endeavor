@@ -93,26 +93,25 @@ type ModelList struct {
 type ModelListQuery struct {
 	paging.PageQuery
 
-	Restricted       *bool                   `json:"restricted,omitzero" form:"restricted"`                                               // Return models that have the matching Restricted flag (default is false).
-	ProviderID       ulid.ULID               `json:"provider_id,omitzero" form:"provider_id"`                                             // Return models that are associated with this provider ID.
-	Author           string                  `json:"author,omitzero" form:"author"`                                                       // Return models that have this author.
-	PublishedAfter   time.Time               `json:"published_after,omitzero" form:"published_after"`                                     // Return models published after this time.
-	PublishedBefore  time.Time               `json:"published_before,omitzero" form:"published_before"`                                   // Return models published before this time.
-	InputModality    modality.Modality       `json:"input_modality,omitzero" form:"input_modality"`                                       // Return models with this exact input modality.
-	OutputModality   modality.Modality       `json:"output_modality,omitzero" form:"output_modality"`                                     // Return models with this exact output modality.
-	ContextSizeAbove int32                   `json:"context_size_above,omitzero" form:"context_size_above"`                               // Return models with a context size greater than this value.
-	Capabilities     catalog.ModelCapability `json:"capabilities,omitzero" form:"capabilities"`                                           // Return models that support these capabilities.
-	InputCostLimit   float64                 `json:"input_cost_limit,omitzero" form:"input_cost_limit"`                                   // Return models with an input cost less than this value.
-	OutputCostLimit  float64                 `json:"output_cost_limit,omitzero" form:"output_cost_limit"`                                 // Return models with an output cost less than this value.
-	TPMLimit         int32                   `json:"tpm_limit,omitzero" form:"tpm_limit"`                                                 // Return models with a TPM limit greater than this value.
-	RPMLimit         int32                   `json:"rpm_limit,omitzero" form:"rpm_limit"`                                                 // Return models with an RPM limit greater than this value.
-	IsModerated      *bool                   `json:"is_moderated,omitzero" form:"is_moderated"`                                           // Return models that have the matching IsModerated flag (default returns all models).
-	APIType          provider.APIType        `json:"api_type,omitzero" form:"api_type"`                                                   // Return models that have this API type.
-	AuthType         auth.Type               `json:"auth_type,omitzero" form:"auth_type"`                                                 // Return models that have this authentication type.
-	SelectedModelID  ulid.ULID               `json:"selected_model_id,omitzero" form:"selected_model_id,parser=encoding.TextUnmarshaler"` // Currently selected model ID.
+	Restricted       *bool                   `json:"restricted,omitzero" form:"restricted" jsonschema:"Filter by restricted status; defaults to false."`                    // Return models that have the matching Restricted flag (default is false).
+	ProviderID       ulid.ULID               `json:"provider_id,omitzero" form:"provider_id" jsonschema:"Filter by provider ULID."`                                         // Return models that are associated with this provider ID.
+	Author           string                  `json:"author,omitzero" form:"author" jsonschema:"Filter by exact author name."`                                               // Return models that have this author.
+	PublishedAfter   time.Time               `json:"published_after,omitzero" form:"published_after" jsonschema:"Return models published on or after this time."`           // Return models published after this time.
+	PublishedBefore  time.Time               `json:"published_before,omitzero" form:"published_before" jsonschema:"Return models published on or before this time."`        // Return models published before this time.
+	InputModality    modality.Modality       `json:"input_modality,omitzero" form:"input_modality" jsonschema:"Filter by exact input modality."`                            // Return models with this exact input modality.
+	OutputModality   modality.Modality       `json:"output_modality,omitzero" form:"output_modality" jsonschema:"Filter by exact output modality."`                         // Return models with this exact output modality.
+	ContextSizeAbove int32                   `json:"context_size_above,omitzero" form:"context_size_above" jsonschema:"Filter for models with at least this context size."` // Return models with a context size greater than this value.
+	Capabilities     catalog.ModelCapability `json:"capabilities,omitzero" form:"capabilities" jsonschema:"Filter by supported model capabilities."`                        // Return models that support these capabilities.
+	InputCostLimit   float64                 `json:"input_cost_limit,omitzero" form:"input_cost_limit" jsonschema:"Maximum input cost per million tokens."`                 // Return models with an input cost less than this value.
+	OutputCostLimit  float64                 `json:"output_cost_limit,omitzero" form:"output_cost_limit" jsonschema:"Maximum output cost per million tokens."`              // Return models with an output cost less than this value.
+	TPMLimit         int32                   `json:"tpm_limit,omitzero" form:"tpm_limit" jsonschema:"Minimum tokens-per-minute limit."`                                     // Return models with a TPM limit greater than this value.
+	RPMLimit         int32                   `json:"rpm_limit,omitzero" form:"rpm_limit" jsonschema:"Minimum requests-per-minute limit."`                                   // Return models with an RPM limit greater than this value.
+	IsModerated      *bool                   `json:"is_moderated,omitzero" form:"is_moderated" jsonschema:"Filter by moderation status."`                                   // Return models that have the matching IsModerated flag (default returns all models).
+	APIType          provider.APIType        `json:"api_type,omitzero" form:"api_type" jsonschema:"Filter by provider API type."`                                           // Return models that have this API type.
+	AuthType         auth.Type               `json:"auth_type,omitzero" form:"auth_type" jsonschema:"Filter by authentication type."`                                       // Return models that have this authentication type.
+	SelectedModelID  ulid.ULID               `json:"selected_model_id,omitzero" form:"selected_model_id,parser=encoding.TextUnmarshaler"`                                   // Currently selected model ID.
 
 	// TODO: by license slug (can't do it with this filter interface because we need a join or a subquery)
-	// TODO: filter by modality (need to determine how to do so efficiently since modalities are packed integers)
 }
 
 func (q *ModelListQuery) Filter(defaultOrder ...string) *filter.Filter {

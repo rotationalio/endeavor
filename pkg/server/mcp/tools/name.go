@@ -20,6 +20,9 @@ const (
 	ListAgentsToolName  Name = "list_agents"
 	UpdateAgentToolName Name = "update_agent"
 
+	// Model tools
+	ListModelsToolName Name = "list_models"
+
 	// Experiment tools
 	CreateExperimentToolName          Name = "create_experiment"
 	GetExperimentToolName             Name = "get_experiment"
@@ -28,6 +31,10 @@ const (
 	CloneExperimentToolName           Name = "clone_experiment"
 	ListExperimentsToolName           Name = "list_experiments"
 	CompareExperimentsToolName        Name = "compare_experiments"
+
+	// Generation tools
+	GetGenerationToolName   Name = "get_generation"
+	ListGenerationsToolName Name = "list_generations"
 
 	// Task tools
 	GetTaskToolName    Name = "get_task"
@@ -67,6 +74,9 @@ var registeredNames = map[Name]struct{}{
 	ListAgentsToolName:  {},
 	UpdateAgentToolName: {},
 
+	// Model tools
+	ListModelsToolName: {},
+
 	// Experiment tools
 	CreateExperimentToolName:          {},
 	GetExperimentToolName:             {},
@@ -75,6 +85,10 @@ var registeredNames = map[Name]struct{}{
 	CloneExperimentToolName:           {},
 	ListExperimentsToolName:           {},
 	CompareExperimentsToolName:        {},
+
+	// Generation tools
+	GetGenerationToolName:   {},
+	ListGenerationsToolName: {},
 
 	// Task tools
 	GetTaskToolName:    {},

@@ -20,6 +20,7 @@ import (
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/provider/auth"
 	"go.rtnl.ai/horizon/render"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/conn"
 	"go.rtnl.ai/tidal/fields"
@@ -101,6 +102,34 @@ func TestCreateExperimentTool(t *testing.T) {
 		require.Equal(t, request.ContextType, out.ContextType)
 		require.Equal(t, request.InputModality, out.InputModality)
 		require.Equal(t, request.OutputModality, out.OutputModality)
+	})
+
+	t.Run("model name", func(t *testing.T) {
+		// Validates that a model name can be resolved to a model ID when
+		// creating an experiment.
+		taskID, modelID := ulid.Make(), ulid.Make()
+		backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) { return taskID, nil }
+		backend.OnModelExistsByName = func(name string, providerID *ulid.ULID) (ulid.ULID, error) {
+			require.Equal(t, "Test Model", name)
+			require.Nil(t, providerID)
+			return modelID, nil
+		}
+		backend.OnCreateExperiment = func(experiment *models.Experiment) (sql.Result, error) {
+			require.Equal(t, modelID, experiment.ModelID.ULID)
+			return nil, nil
+		}
+
+		request.TaskID = taskID.String()
+		request.ModelName = "Test Model"
+		data, err := json.Marshal(request)
+		require.NoError(t, err)
+
+		result, err := tools.CreateExperimentTool(st).Handler(context.Background(), data)
+		require.NoError(t, err)
+
+		var out api.Experiment
+		require.NoError(t, json.Unmarshal(result, &out))
+		require.Equal(t, modelID, out.ModelID)
 	})
 }
 
@@ -218,21 +247,24 @@ func TestUpdateExperimentTestCasesTool(t *testing.T) {
 	require.NoError(t, err)
 	defer st.Close()
 
+	experimentID := ulid.Make()
 	testCaseVersionIDs := []ulid.ULID{ulid.Make(), ulid.Make()}
+	var createdAssociation *models.ExperimentTestCase
 	backend.OnListExperimentTestCases = func(filter.ListFilter) (tidal.Cursor[*models.ExperimentTestCase], error) {
-		return mock.SliceCursor([]*models.ExperimentTestCase{{ExperimentID: ulid.Make(), TestCaseVersionID: testCaseVersionIDs[0]}}), nil
+		return mock.SliceCursor([]*models.ExperimentTestCase{{ExperimentID: experimentID, TestCaseVersionID: testCaseVersionIDs[0]}}), nil
 	}
-	backend.OnCreateExperimentTestCase = func(*models.ExperimentTestCase) (sql.Result, error) {
+	backend.OnCreateExperimentTestCase = func(row *models.ExperimentTestCase) (sql.Result, error) {
+		createdAssociation = row
 		return nil, nil
 	}
 	backend.OnRetrieveExperiment = func(sql.NamedArg) (*models.Experiment, error) {
 		return &models.Experiment{
-			BaseModel: tidal.BaseModel{ID: ulid.Make()},
+			BaseModel: tidal.BaseModel{ID: experimentID},
 		}, nil
 	}
 
 	request := tools.UpdateExperimentTestCasesInput{
-		ExperimentID: ulid.Make(),
+		ExperimentID: experimentID,
 		TestCaseVersions: &api.TestCaseVersions{
 			TestCaseVersionIDs: testCaseVersionIDs,
 		},
@@ -240,8 +272,16 @@ func TestUpdateExperimentTestCasesTool(t *testing.T) {
 	data, err := json.Marshal(request)
 	require.NoError(t, err)
 
-	_, err = tools.UpdateExperimentTestCasesTool(st).Handler(context.Background(), data)
+	result, err := tools.UpdateExperimentTestCasesTool(st).Handler(context.Background(), data)
 	require.NoError(t, err)
+
+	var out api.Experiment
+	require.NoError(t, json.Unmarshal(result, &out))
+	require.Equal(t, experimentID, out.ID)
+	require.NotNil(t, createdAssociation)
+	require.Equal(t, experimentID, createdAssociation.ExperimentID)
+	require.Equal(t, testCaseVersionIDs[1], createdAssociation.TestCaseVersionID)
+	require.Equal(t, status.Pending, createdAssociation.Status)
 }
 
 func TestRunExperimentTool(t *testing.T) {

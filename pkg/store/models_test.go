@@ -1,6 +1,8 @@
 package store_test
 
 import (
+	"database/sql"
+
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/tidal"
@@ -20,6 +22,19 @@ func (s *storeSuite) TestModelCRUDRoundTrip() {
 	model := suite.NewModel()
 	require.NoError(s.T(), s.Store.CreateModel(ctx, model))
 	require.False(s.T(), model.ID.IsZero())
+
+	modelID, err := s.Store.ModelExistsByName(ctx, model.Name, nil)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), model.ID, modelID)
+
+	providerID := suite.ProviderID
+	modelID, err = s.Store.ModelExistsByName(ctx, model.Name, &providerID)
+	require.NoError(s.T(), err)
+	require.Equal(s.T(), model.ID, modelID)
+
+	providerID = ulid.Make()
+	_, err = s.Store.ModelExistsByName(ctx, model.Name, &providerID)
+	require.ErrorIs(s.T(), err, sql.ErrNoRows)
 
 	rows, err := s.Store.ListModels(ctx, filter.Where("id", filter.Eq, model.ID))
 	require.NoError(s.T(), err)

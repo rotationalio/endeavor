@@ -95,8 +95,8 @@ func UpdateExperimentTestCasesTool(st *store.Store) Tool {
 	return typedTool(UpdateExperimentTestCasesToolName, "Update the test cases for an experiment.",
 		Behavior{ReadOnly: false, Destructive: false, Idempotent: true},
 		func(ctx context.Context, in UpdateExperimentTestCasesInput) (*api.Experiment, error) {
-			_, err := operations.UpdateExperimentTestCases(ctx, st, in.ExperimentID, in.TestCaseVersions)
-			return nil, safeOperationError("invalid update_experiment_test_cases arguments", err)
+			out, err := operations.UpdateExperimentTestCases(ctx, st, in.ExperimentID, in.TestCaseVersions)
+			return out, safeOperationError("invalid update_experiment_test_cases arguments", err)
 		},
 		nil,
 	)

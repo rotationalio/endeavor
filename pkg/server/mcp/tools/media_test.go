@@ -41,10 +41,8 @@ func TestListMediaTool(t *testing.T) {
 		return mock.SliceCursor(media), nil
 	}
 
-	in := tools.ListMediaInput{
-		Query: &api.MediaListQuery{
-			Modality: modality.Image,
-		},
+	in := &api.MediaListQuery{
+		Modality: modality.Image,
 	}
 
 	data, err := json.Marshal(in)

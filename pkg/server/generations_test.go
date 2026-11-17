@@ -63,6 +63,7 @@ func (s *ServerTestSuite) TestGenerationAttachments() {
 		s.DecodeJSON(response, &result)
 		require.Len(s.T(), result.Generations, 1)
 		require.Equal(s.T(), generation.ID, result.Generations[0].ID)
+		require.Equal(s.T(), "conformance output", result.Generations[0].OutputText)
 
 		var rawList struct {
 			Generations []map[string]json.RawMessage `json:"generations"`
@@ -89,6 +90,68 @@ func (s *ServerTestSuite) TestGenerationAttachments() {
 		require.Len(s.T(), detail.OutputAttachments, 1)
 		require.Equal(s.T(), output.ID, detail.OutputAttachments[0].ID)
 	})
+}
+
+// Checks that generation listings include the expected fields.
+func (s *ServerTestSuite) TestListGenerations() {
+	ctx := s.Context()
+	experiment := storesuite.NewExperiment()
+	require.NoError(s.T(), s.DBStore.CreateExperiment(ctx, experiment))
+
+	generation := storesuite.NewGeneration()
+	generation.ReleaseID = ulid.NullULID{}
+	generation.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(s.T(), s.DBStore.CreateGeneration(ctx, generation))
+
+	listPath := fmt.Sprintf("/v2/generations?experiment_id=%s", experiment.ID)
+	response := s.Request(http.MethodGet, listPath, nil)
+	require.Equal(s.T(), http.StatusOK, response.Code)
+
+	var list api.GenerationList
+	s.DecodeJSON(response, &list)
+	require.Equal(s.T(), experiment.ID, list.ExperimentID)
+	require.Len(s.T(), list.Generations, 1)
+	require.Equal(s.T(), generation.ID, list.Generations[0].ID)
+	require.Equal(s.T(), experiment.ID, list.Generations[0].ExperimentID)
+	require.Equal(s.T(), generation.Title.String, list.Generations[0].Title)
+	require.Equal(s.T(), generation.Started.Time(), list.Generations[0].Started)
+	require.Equal(s.T(), "conformance output", list.Generations[0].OutputText)
+}
+
+// Ensures that getting a generation returns the expected fields.
+func (s *ServerTestSuite) TestGetGeneration() {
+	ctx := s.Context()
+	experiment := storesuite.NewExperiment()
+	require.NoError(s.T(), s.DBStore.CreateExperiment(ctx, experiment))
+
+	older := storesuite.NewGeneration()
+	older.ReleaseID = ulid.NullULID{}
+	older.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(s.T(), s.DBStore.CreateGeneration(ctx, older))
+
+	generation := storesuite.NewGeneration()
+	generation.ReleaseID = ulid.NullULID{}
+	generation.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(s.T(), s.DBStore.CreateGeneration(ctx, generation))
+
+	newer := storesuite.NewGeneration()
+	newer.ReleaseID = ulid.NullULID{}
+	newer.ExperimentID = ulid.NullULID{ULID: experiment.ID, Valid: true}
+	require.NoError(s.T(), s.DBStore.CreateGeneration(ctx, newer))
+
+	response := s.Request(http.MethodGet, "/v2/generations/"+generation.ID.String(), nil)
+	require.Equal(s.T(), http.StatusOK, response.Code)
+
+	var detail api.Generation
+	s.DecodeJSON(response, &detail)
+	require.Equal(s.T(), generation.ID, detail.ID)
+	require.Equal(s.T(), experiment.ID, detail.ExperimentID)
+	require.Equal(s.T(), generation.Title.String, detail.Title)
+	require.Equal(s.T(), generation.Error.String, detail.Error)
+	require.Equal(s.T(), generation.Started.Time(), detail.Started)
+	require.Equal(s.T(), newer.ID, detail.PrevID)
+	require.Equal(s.T(), older.ID, detail.NextID)
+	require.Equal(s.T(), "conformance output", detail.OutputText)
 }
 
 // TestV2GenerationsEndpoints tests all generation endpoints.

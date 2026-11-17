@@ -71,9 +71,9 @@ type MediaList struct {
 // MediaListQuery binds list query parameters for media.
 type MediaListQuery struct {
 	paging.PageQuery
-	ContentType mime.Type         `form:"content_type" json:"content_type,omitempty"`
-	Modality    modality.Modality `form:"modality" json:"modality,omitempty"`
-	CreatedBy   ulid.ULID         `form:"created_by" json:"created_by,omitempty"`
+	ContentType mime.Type         `form:"content_type" json:"content_type,omitempty" jsonschema:"Optional content type for filtering media."`
+	Modality    modality.Modality `form:"modality" json:"modality,omitempty" jsonschema:"Optional modalities for filtering media."`
+	CreatedBy   ulid.ULID         `form:"created_by" json:"created_by,omitempty" jsonschema:"Optional ULID for filtering media by creator."`
 }
 
 // MediaSearchQuery extends a MediaListQuery with a text search query.

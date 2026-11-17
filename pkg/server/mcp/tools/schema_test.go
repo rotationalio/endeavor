@@ -16,7 +16,9 @@ func allSchemaTools() []Tool {
 	var st *store.Store
 	return []Tool{
 		CreateAgentTool(st), ListAgentsTool(st), UpdateAgentTool(st),
+		ListModelsTool(st),
 		CreateExperimentTool(st), GetExperimentTool(st), ListExperimentsTool(st),
+		GetGenerationTool(st), ListGenerationsTool(st),
 		UpdateExperimentTestCasesTool(st), RunExperimentTool(st), CloneExperimentTool(st),
 		CompareExperimentsTool(st), StatusTool(st), ListReleasesTool(st), GetReleaseTool(st),
 		CreateReleaseTool(st), CreateTaskTool(st), UpdateTaskTool(st), ListTasksTool(st),
@@ -136,6 +138,121 @@ func TestInputSchemasAdvertiseULIDStrings(t *testing.T) {
 		}
 		require.Contains(t, []any{"string", nil}, node["type"], "%s %v", tc.tool.Name, tc.path)
 		require.Equal(t, ulidPattern, node["pattern"], "%s %v", tc.tool.Name, tc.path)
+	}
+}
+
+// Checks the generation list schema allows at most one parent filter.
+func TestListGenerationsSchemaAllowsAtMostOneParent(t *testing.T) {
+
+	var schema jsonschema.Schema
+	require.NoError(t, json.Unmarshal(ListGenerationsTool(nil).InputSchema, &schema))
+	resolved, err := schema.Resolve(nil)
+	require.NoError(t, err)
+
+	experimentID, releaseID := ulid.Make().String(), ulid.Make().String()
+	cases := []struct {
+		name      string
+		input     map[string]any
+		wantValid bool
+	}{
+		{
+			name:      "experiment",
+			input:     map[string]any{"experiment_id": experimentID},
+			wantValid: true,
+		},
+		{
+			name:      "release",
+			input:     map[string]any{"release_id": releaseID},
+			wantValid: true,
+		},
+		{
+			name:      "neither",
+			input:     map[string]any{},
+			wantValid: true,
+		},
+		{
+			name:      "both",
+			input:     map[string]any{"experiment_id": experimentID, "release_id": releaseID},
+			wantValid: false,
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			err := resolved.Validate(&test.input)
+			if test.wantValid {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+		})
+	}
+}
+
+// Confirms the at-most-one constraint excludes every pair in a larger field set.
+func TestAtMostOneInputSchemaProperties(t *testing.T) {
+	encoded := json.RawMessage(`{"type":"object","properties":{"alpha":{},"beta":{},"gamma":{}}}`)
+	encoded = allowAtMostOneInputSchemaProperties(encoded, "alpha", "beta", "gamma")
+
+	var schema jsonschema.Schema
+	require.NoError(t, json.Unmarshal(encoded, &schema))
+	resolved, err := schema.Resolve(nil)
+	require.NoError(t, err)
+
+	cases := []struct {
+		name      string
+		input     map[string]any
+		wantValid bool
+	}{
+		{
+			name:      "none",
+			input:     map[string]any{},
+			wantValid: true,
+		},
+		{
+			name:      "alpha",
+			input:     map[string]any{"alpha": true},
+			wantValid: true,
+		},
+		{
+			name:      "beta",
+			input:     map[string]any{"beta": true},
+			wantValid: true,
+		},
+		{
+			name:      "gamma",
+			input:     map[string]any{"gamma": true},
+			wantValid: true,
+		},
+		{
+			name:      "alpha and beta",
+			input:     map[string]any{"alpha": true, "beta": true},
+			wantValid: false,
+		},
+		{
+			name:      "alpha and gamma",
+			input:     map[string]any{"alpha": true, "gamma": true},
+			wantValid: false,
+		},
+		{
+			name:      "beta and gamma",
+			input:     map[string]any{"beta": true, "gamma": true},
+			wantValid: false,
+		},
+		{
+			name:      "all",
+			input:     map[string]any{"alpha": true, "beta": true, "gamma": true},
+			wantValid: false,
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			err := resolved.Validate(&test.input)
+			if test.wantValid {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+		})
 	}
 }
 

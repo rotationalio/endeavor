@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
@@ -166,4 +167,25 @@ func omitInputSchemaProperties(encoded json.RawMessage, names ...string) json.Ra
 		panic(errors.Fmt("encode filtered MCP input schema: %w", err))
 	}
 	return filtered
+}
+
+// Limits a tool input schema to at most one of the named properties.
+func allowAtMostOneInputSchemaProperties(encoded json.RawMessage, names ...string) json.RawMessage {
+	var schema jsonschema.Schema
+	if err := json.Unmarshal(encoded, &schema); err != nil {
+		panic(errors.Fmt("decode MCP input schema for constraint: %w", err))
+	}
+	schema.Description = "At most one of these optional properties may be provided: " + strings.Join(names, ", ") + "."
+	for i, name := range names {
+		for _, other := range names[i+1:] {
+			schema.AllOf = append(schema.AllOf, &jsonschema.Schema{
+				Not: &jsonschema.Schema{Required: []string{name, other}},
+			})
+		}
+	}
+	constrained, err := json.Marshal(schema)
+	if err != nil {
+		panic(errors.Fmt("encode constrained MCP input schema: %w", err))
+	}
+	return constrained
 }
