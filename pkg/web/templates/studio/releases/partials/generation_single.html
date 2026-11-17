@@ -12,6 +12,119 @@
     </div>
   </div>
 </section>
+
+<!-- Generation Usage Metrics -->
+<section>
+  <div class="card mb-4">
+    <div class="card-body">
+      <h3 class="card-title">Usage</h3>
+      <div class="row g-4">
+        <!-- Estimated Cost -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Estimated Cost</span>
+                <h3 class="h2 mb-0">{{ if .APICost }}${{ roundDecimals .APICost 4 }}{{ else }}&mdash;{{ end }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Tokens -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted"># of Tokens</span>
+                <h3 class="h2 mb-0">{{ if .TotalTokens }}{{ .TotalTokens }}{{ else }}&mdash;{{ end }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-hashtag text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input Tokens -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Input Tokens</span>
+                <h3 class="h2 mb-0">{{ if .InputTokens }}{{ .InputTokens }}{{ else }}&mdash;{{ end }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-arrow-right-to-bracket text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Tokens -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Output Tokens</span>
+                <h3 class="h2 mb-0">{{ if .OutputTokens }}{{ .OutputTokens }}{{ else }}&mdash;{{ end }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-arrow-right-from-bracket text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inference Calls -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Inference Calls</span>
+                <h3 class="h2 mb-0">{{ if .Invocations }}{{ .Invocations }}{{ else }}&mdash;{{ end }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-arrow-up-wide-short text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool Calls -->
+        <div class="col-12 col-sm-6 col-xl">
+          <div class="border p-3 h-100">
+            <div class="d-flex align-items-start">
+              <div class="flex-grow-1">
+                <span class="text-muted">Tool Calls</span>
+                <h3 class="h2 mb-0">{{ if .ToolCalls }}{{ .ToolCalls }}{{ else }}&mdash;{{ end }}</h3>
+              </div>
+              <div class="d-inline-block ms-3">
+                <div class="stat">
+                  <i class="align-middle fas fa-fw fa-screwdriver-wrench text-primary"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="row">
     <div class="col-12">

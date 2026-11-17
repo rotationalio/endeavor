@@ -30,6 +30,99 @@
   </div>
 </section>
 
+<!-- Release Usage Metrics -->
+<div class="card mb-4">
+  <div class="card-body">
+    <h3 class="card-title">Usage</h3>
+    <div class="row g-4">
+      <!-- Estimated Cost -->
+      <div class="col-12 col-sm-6 col-xl">
+        <div class="border p-3 h-100">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <span class="text-muted">Estimated Cost</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}${{ roundDecimals .APICost.Total 2 }}{{ else }}&mdash;{{ end }}</h3>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Avg. Latency -->
+      <div class="col-12 col-sm-6 col-xl">
+        <div class="border p-3 h-100">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <span class="text-muted">Avg. Latency</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ roundDecimals .AvgLatencyMS 2 }}ms{{ else }}&mdash;{{ end }}</h3>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle fas fa-fw fa-stopwatch text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- # of Generations -->
+      <div class="col-12 col-sm-6 col-xl">
+        <div class="border p-3 h-100">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <span class="text-muted"># of Generations</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations }}{{ else }}&mdash;{{ end }}</h3>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle fas fa-fw fa-arrow-up-wide-short text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- # of Tokens -->
+      <div class="col-12 col-sm-6 col-xl">
+        <div class="border p-3 h-100">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <span class="text-muted"># of Tokens</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ .TotalTokens.Total }}{{ else }}&mdash;{{ end }}</h3>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle fas fa-fw fa-hashtag text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Rate -->
+      <div class="col-12 col-sm-6 col-xl">
+        <div class="border p-3 h-100">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <span class="text-muted">Error Rate</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ if .Invocations }}{{ roundDecimals .ErrorRate 2 }}%{{ else }}&mdash;{{ end }}{{ else }}&mdash;{{ end }}</h3>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle fas fa-fw fa-triangle-exclamation text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div hx-get="/v2/releases/{{ .ID }}/generations" hx-trigger="load">
   <div class="spinner-border text-primary" role="status">
     <span class="visually-hidden">Loading...</span>
