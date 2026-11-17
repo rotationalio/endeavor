@@ -264,11 +264,12 @@ type Store struct {
 	OnDeleteNotification   func(ulid.ULID) (sql.Result, error)
 
 	// ModelStore callbacks
-	OnListModels    func(filter.ListFilter) (tidal.Cursor[*models.Model], error)
-	OnCreateModel   func(*models.Model) (sql.Result, error)
-	OnRetrieveModel func(sql.NamedArg) (*models.Model, error)
-	OnUpdateModel   func(*models.Model) error
-	OnDeleteModel   func(sql.NamedArg) (sql.Result, error)
+	OnModelExistsByName func(string, *ulid.ULID) (ulid.ULID, error)
+	OnListModels        func(filter.ListFilter) (tidal.Cursor[*models.Model], error)
+	OnCreateModel       func(*models.Model) (sql.Result, error)
+	OnRetrieveModel     func(sql.NamedArg) (*models.Model, error)
+	OnUpdateModel       func(*models.Model) error
+	OnDeleteModel       func(sql.NamedArg) (sql.Result, error)
 
 	// ModelGovernancePolicyStore callbacks
 	OnListModelGovernancePolicies   func(filter.ListFilter) (tidal.Cursor[*models.ModelGovernancePolicy], error)

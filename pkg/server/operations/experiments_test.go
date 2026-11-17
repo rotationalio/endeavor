@@ -9,11 +9,8 @@ import (
 	api "go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
-	"go.rtnl.ai/endeavor/pkg/store/mock"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/modality"
-	"go.rtnl.ai/tidal"
-	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
 )
 
@@ -39,11 +36,10 @@ func TestCreateExperiment(t *testing.T) {
 				wantModelID = ulid.Make()
 			}
 			backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) { return taskID, nil }
-			backend.OnListModels = func(filter.ListFilter) (tidal.Cursor[*models.Model], error) {
-				return mock.SliceCursor([]*models.Model{{
-					BaseModel: tidal.BaseModel{ID: wantModelID},
-					Name:      "Example model",
-				}}), nil
+			backend.OnModelExistsByName = func(name string, providerID *ulid.ULID) (ulid.ULID, error) {
+				require.Equal(t, "Example model", name)
+				require.Nil(t, providerID)
+				return wantModelID, nil
 			}
 			backend.OnCreateExperiment = func(experiment *models.Experiment) (sql.Result, error) {
 				require.Equal(t, taskID, experiment.TaskID)

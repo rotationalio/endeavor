@@ -3,6 +3,7 @@ package operations
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -117,23 +118,17 @@ func resolveExperimentModel(tx *store.Txn, experiment *models.Experiment) error 
 		return nil
 	}
 
-	query := (&api.ModelListQuery{}).Filter("-created").And("name", filter.Eq, modelName)
-	cursor, err := tx.ListModels(query)
+	// TODO: Resolve by provider ID and model slug once both are available in the MCP API.
+	modelID, err := tx.ModelExistsByName(modelName, nil)
 	if err != nil {
+		if stderrors.Is(err, sql.ErrNoRows) {
+			return errors.ValidationError(nil, validation.Incorrect("model_name", "must match exactly one available model"))
+		}
 		return errors.Fmt("resolve experiment model: %w", err)
 	}
-	defer cursor.CloseRows()
 
-	matches, err := cursor.List()
-	if err != nil {
-		return errors.Fmt("resolve experiment model: %w", err)
-	}
-	if len(matches) != 1 {
-		return errors.ValidationError(nil, validation.Incorrect("model_name", "must match exactly one available model"))
-	}
-
-	experiment.ModelID = ulid.NullULID{ULID: matches[0].ID, Valid: true}
-	experiment.ModelName = sql.NullString{String: matches[0].Name, Valid: true}
+	experiment.ModelID = ulid.NullULID{ULID: modelID, Valid: true}
+	experiment.ModelName = sql.NullString{String: modelName, Valid: true}
 	return nil
 }
 
