@@ -57,6 +57,9 @@ func platformTools(deps Dependencies) tools.Registry {
 		tools.ListTestCasesTool(deps.Store),
 		tools.CreateTestCaseTool(deps.Store),
 
+		// Media tools
+		tools.ListMediaTool(deps.Store),
+
 		// Release tools
 		tools.ListReleasesTool(deps.Store),
 		tools.GetReleaseTool(deps.Store),

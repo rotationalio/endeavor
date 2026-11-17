@@ -43,6 +43,7 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 		tools.GetTestCaseToolName,
 		tools.ListTestCasesToolName,
 		tools.CreateTestCaseToolName,
+		tools.ListMediaToolName,
 		tools.ListReleasesToolName,
 		tools.GetReleaseToolName,
 		tools.CreateReleaseToolName,

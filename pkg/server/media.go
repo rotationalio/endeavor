@@ -17,6 +17,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/errors"
 	"go.rtnl.ai/endeavor/pkg/images"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
@@ -47,11 +48,9 @@ const (
 func (s *Server) ListMedia(htmlName string) HandlerFunc {
 	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
 		var (
-			err         error
-			in          *api.MediaListQuery
-			media       []*models.Media
-			out         *api.MediaList
-			queryFilter *filter.Filter
+			err error
+			in  *api.MediaListQuery
+			out *api.MediaList
 		)
 
 		// Parse URL parameters from the input request.
@@ -60,26 +59,11 @@ func (s *Server) ListMedia(htmlName string) HandlerFunc {
 			return api.Error(http.StatusBadRequest, err, "could not parse media list query")
 		}
 
-		// Create a filter from the query parameters.
-		queryFilter = in.Filter(DefaultListOrder)
-		if in.ContentType != "" {
-			queryFilter.And("content_type", filter.Eq, in.ContentType)
-		}
-		// Filter media by modality bitmask. Modalities are stored as bit flags, so
-		// multiple values can be combined in one query (e.g. image|audio).
-		// (modality & mask) != 0 matches rows that include any of the requested bits.
-		if !in.Modality.IsZero() {
-			queryFilter.And(fmt.Sprintf("modality %s %d", filter.BitAnd, in.Modality), filter.Ne, 0)
-		}
-		if !in.CreatedBy.IsZero() {
-			queryFilter.And("created_by", filter.Eq, in.CreatedBy)
-		}
-
-		if media, err = s.store.ListMedia(ctx, queryFilter); err != nil {
+		// List media from the database.
+		if out, err = operations.ListMedia(ctx, s.store, in); err != nil {
 			return s.ReplyStoreError(err, resource.Media)
 		}
 
-		out = api.NewMediaList(media, &in.PageQuery)
 		data := scene.New(c).WithAPIData(out)
 
 		// The test case edit form renders existing attachments separately from
