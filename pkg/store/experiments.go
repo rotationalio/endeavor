@@ -218,6 +218,13 @@ func (tx *Txn) RetrieveExperiment(ulidOrSlug any) (experiment *models.Experiment
 		return nil, err
 	}
 
+	// Load the usage association for the experiment
+	if experiment.UsageID.Valid {
+		if experiment.Usage, err = tx.RetrieveUsage(experiment.UsageID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
 	// TODO: load the TODO'ed associations that are commented on the models.Experiment
 
 	return experiment, nil
