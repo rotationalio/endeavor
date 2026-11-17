@@ -109,8 +109,10 @@ func TestCreateExperimentTool(t *testing.T) {
 		// creating an experiment.
 		taskID, modelID := ulid.Make(), ulid.Make()
 		backend.OnTaskExists = func(sql.NamedArg) (ulid.ULID, error) { return taskID, nil }
-		backend.OnListModels = func(filter.ListFilter) (tidal.Cursor[*models.Model], error) {
-			return mock.SliceCursor([]*models.Model{{BaseModel: tidal.BaseModel{ID: modelID}, Name: "Test Model"}}), nil
+		backend.OnModelExistsByName = func(name string, providerID *ulid.ULID) (ulid.ULID, error) {
+			require.Equal(t, "Test Model", name)
+			require.Nil(t, providerID)
+			return modelID, nil
 		}
 		backend.OnCreateExperiment = func(experiment *models.Experiment) (sql.Result, error) {
 			require.Equal(t, modelID, experiment.ModelID.ULID)
