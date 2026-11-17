@@ -21,11 +21,19 @@ var initializers = []Initializer{
 // platformTools creates the named platform tool definitions.
 func platformTools(deps Dependencies) tools.Registry {
 	return tools.Registry{
+		// General tools
 		tools.StatusTool(deps.Store),
+
+		// Agent tools
 		tools.CreateAgentTool(deps.Store),
 		tools.GetAgentTool(deps.Store),
 		tools.ListAgentsTool(deps.Store),
 		tools.UpdateAgentTool(deps.Store),
+
+		// Model tools
+		tools.ListModelsTool(deps.Store),
+
+		// Experiment tools
 		tools.CreateExperimentTool(deps.Store),
 		tools.GetExperimentTool(deps.Store),
 		tools.UpdateExperimentTestCasesTool(deps.Store),
@@ -33,13 +41,23 @@ func platformTools(deps Dependencies) tools.Registry {
 		tools.CloneExperimentTool(deps.Store),
 		tools.ListExperimentsTool(deps.Store),
 		tools.CompareExperimentsTool(deps.Store),
+
+		// Generation tools
+		tools.GetGenerationTool(deps.Store),
+		tools.ListGenerationsTool(deps.Store),
+
+		// Task tools
 		tools.GetTaskTool(deps.Store),
 		tools.ListTasksTool(deps.Store),
 		tools.CreateTaskTool(deps.Store),
 		tools.UpdateTaskTool(deps.Store),
+
+		// Test case tools
 		tools.GetTestCaseTool(deps.Store),
 		tools.ListTestCasesTool(deps.Store),
 		tools.CreateTestCaseTool(deps.Store),
+
+		// Release tools
 		tools.ListReleasesTool(deps.Store),
 		tools.GetReleaseTool(deps.Store),
 		tools.CreateReleaseTool(deps.Store),

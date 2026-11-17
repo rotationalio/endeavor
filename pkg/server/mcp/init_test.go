@@ -19,6 +19,40 @@ func TestInitRequiresStore(t *testing.T) {
 // Checks that startup registers both endpoints, rejects duplicate initialization,
 // and permits restart after shutdown.
 func TestInitRegistersPlatformServerOnce(t *testing.T) {
+	// New platform tools should be added here.
+	expectedTools := []tools.Name{
+		tools.StatusToolName,
+		tools.CreateAgentToolName,
+		tools.GetAgentToolName,
+		tools.ListAgentsToolName,
+		tools.UpdateAgentToolName,
+		tools.ListModelsToolName,
+		tools.CreateExperimentToolName,
+		tools.GetExperimentToolName,
+		tools.UpdateExperimentTestCasesToolName,
+		tools.RunExperimentToolName,
+		tools.CloneExperimentToolName,
+		tools.ListExperimentsToolName,
+		tools.CompareExperimentsToolName,
+		tools.GetGenerationToolName,
+		tools.ListGenerationsToolName,
+		tools.GetTaskToolName,
+		tools.ListTasksToolName,
+		tools.CreateTaskToolName,
+		tools.UpdateTaskToolName,
+		tools.GetTestCaseToolName,
+		tools.ListTestCasesToolName,
+		tools.CreateTestCaseToolName,
+		tools.ListReleasesToolName,
+		tools.GetReleaseToolName,
+		tools.CreateReleaseToolName,
+		tools.DeployReleaseToolName,
+		tools.RetireReleaseToolName,
+		tools.CallReleaseToolName,
+		tools.ToolCallToolName,
+		tools.ToolHelpToolName,
+	}
+
 	// Start with clean package state and a test configuration that enables all tools.
 	mcp.ResetForTest(t)
 	t.Cleanup(config.Reset)
@@ -39,62 +73,16 @@ func TestInitRegistersPlatformServerOnce(t *testing.T) {
 	require.Empty(t, servers[0].Route)
 	require.Equal(t, "api", servers[1].Route)
 	require.ElementsMatch(t, []tools.Name{tools.ToolCallToolName, tools.ToolHelpToolName}, servers[1].Tools)
-	require.ElementsMatch(t, []tools.Name{
-		tools.StatusToolName,
-		tools.CreateAgentToolName,
-		tools.GetAgentToolName,
-		tools.ListAgentsToolName,
-		tools.UpdateAgentToolName,
-		tools.CreateExperimentToolName,
-		tools.GetExperimentToolName,
-		tools.UpdateExperimentTestCasesToolName,
-		tools.RunExperimentToolName,
-		tools.CloneExperimentToolName,
-		tools.ListExperimentsToolName,
-		tools.CompareExperimentsToolName,
-		tools.GetTaskToolName,
-		tools.ListTasksToolName,
-		tools.CreateTaskToolName,
-		tools.UpdateTaskToolName,
-		tools.GetTestCaseToolName,
-		tools.ListTestCasesToolName,
-		tools.CreateTestCaseToolName,
-		tools.ListReleasesToolName,
-		tools.GetReleaseToolName,
-		tools.CreateReleaseToolName,
-		tools.DeployReleaseToolName,
-		tools.RetireReleaseToolName,
-		tools.CallReleaseToolName,
-	}, servers[0].Tools)
-	require.ElementsMatch(t, []tools.Name{
-		tools.CreateAgentToolName,
-		tools.CreateTaskToolName,
-		tools.CreateTestCaseToolName,
-		tools.GetAgentToolName,
-		tools.GetTaskToolName,
-		tools.GetTestCaseToolName,
-		tools.ListAgentsToolName,
-		tools.ListTasksToolName,
-		tools.ListTestCasesToolName,
-		tools.StatusToolName,
-		tools.ToolCallToolName,
-		tools.ToolHelpToolName,
-		tools.UpdateAgentToolName,
-		tools.CreateExperimentToolName,
-		tools.GetExperimentToolName,
-		tools.UpdateExperimentTestCasesToolName,
-		tools.RunExperimentToolName,
-		tools.CloneExperimentToolName,
-		tools.ListExperimentsToolName,
-		tools.CompareExperimentsToolName,
-		tools.UpdateTaskToolName,
-		tools.ListReleasesToolName,
-		tools.GetReleaseToolName,
-		tools.CreateReleaseToolName,
-		tools.DeployReleaseToolName,
-		tools.RetireReleaseToolName,
-		tools.CallReleaseToolName,
-	}, mcp.RegisteredTools())
+
+	// The platform server excludes the tools exposed on the /mcp/api server.
+	platformTools := make([]tools.Name, 0, len(expectedTools)-len(servers[1].Tools))
+	for _, name := range expectedTools {
+		if name != tools.ToolCallToolName && name != tools.ToolHelpToolName {
+			platformTools = append(platformTools, name)
+		}
+	}
+	require.ElementsMatch(t, platformTools, servers[0].Tools)
+	require.ElementsMatch(t, expectedTools, mcp.RegisteredTools())
 	require.ErrorIs(t, mcp.Init(mcp.Dependencies{Store: st}), mcp.ErrAlreadyInitialized)
 
 	// Shutdown clears the package singleton so a later server lifecycle can initialize.

@@ -291,6 +291,7 @@ func (e *Experiment) URL(deleted bool) string {
 	}
 }
 
+// Converts an API experiment into the store representation.
 func (e *Experiment) Model() (out *models.Experiment, err error) {
 	if e == nil {
 		return nil, nil
@@ -309,6 +310,7 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		OutputTypes:    nullStringArray(e.OutputTypes),
 		OutputModality: e.OutputModality,
 		ModelID:        nullULID(e.ModelID),
+		ModelName:      nullString(e.ModelName),
 		Renderer:       e.Renderer,
 		Parameters:     nullJSON(e.Parameters),
 		Capabilities:   e.Capabilities.Model(),

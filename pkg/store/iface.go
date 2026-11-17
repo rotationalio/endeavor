@@ -347,6 +347,7 @@ type MetricStore interface {
 }
 
 type ModelStore interface {
+	ModelExistsByName(name string, providerID *ulid.ULID) (ulid.ULID, error)
 	ListModels(filter.ListFilter) (tidal.Cursor[*models.Model], error)
 	CreateModel(*models.Model) (sql.Result, error)
 	RetrieveModel(sql.NamedArg) (*models.Model, error)

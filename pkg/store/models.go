@@ -7,10 +7,10 @@ import (
 	"database/sql"
 
 	"go.rtnl.ai/endeavor/pkg/store/crud"
-
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -20,6 +20,7 @@ import (
 const (
 	deleteOrphanModelsSQL   = `DELETE FROM models WHERE provider_id IS NULL AND NOT EXISTS (SELECT 1 FROM experiments WHERE experiments.model_id = models.id)`
 	restrictOrphanModelsSQL = `UPDATE models SET restricted = TRUE WHERE provider_id IS NULL AND EXISTS (SELECT 1 FROM experiments WHERE experiments.model_id = models.id)`
+	modelExistsByNameSQL    = `SELECT id FROM models WHERE name = :name AND restricted = FALSE`
 )
 
 // CleanupOrphanModels deletes unreferenced orphan models and restricts models
@@ -30,6 +31,27 @@ func (tx *Txn) CleanupOrphanModels() error {
 	}
 	_, err := tx.Exec(restrictOrphanModelsSQL)
 	return err
+}
+
+// Returns the ULID of an available model with the given name. Filters by
+// providerID if it is non-nil and non-zero. Does not return restricted models.
+func (tx *Txn) ModelExistsByName(name string, providerID *ulid.ULID) (id ulid.ULID, err error) {
+	if b, ok := tx.Tx.(ModelStore); ok {
+		return b.ModelExistsByName(name, providerID)
+	}
+
+	query := modelExistsByNameSQL
+	args := []sql.NamedArg{sql.Named("name", name)}
+
+	if providerID != nil && !providerID.IsZero() {
+		query += ` AND provider_id = :provider_id`
+		args = append(args, sql.Named("provider_id", *providerID))
+	}
+
+	if err = tx.QueryRow(query, args...).Scan(&id); err != nil {
+		return ulid.Zero, err
+	}
+	return id, nil
 }
 
 func (tx *Txn) ListModels(filter *filter.Filter) (tidal.Cursor[*models.Model], error) {
@@ -123,6 +145,16 @@ func (tx *Txn) DeleteModel(ulidOrSlug any) (_ sql.Result, err error) {
 //===========================================================================
 // Store Methods
 //===========================================================================
+
+// Returns the ULID of an available model with the given name. Filters by
+// providerID if it is non-nil and non-zero. Does not return restricted models.
+func (s *Store) ModelExistsByName(ctx context.Context, name string, providerID *ulid.ULID) (id ulid.ULID, err error) {
+	err = s.WithReadOnly(ctx, func(tx *Txn) (terr error) {
+		id, terr = tx.ModelExistsByName(name, providerID)
+		return terr
+	})
+	return id, err
+}
 
 // TODO: have the ListModels method return a tidal.Page[*models.Model] so that
 // we can close the transaction and do a complete read of the tidal page. For

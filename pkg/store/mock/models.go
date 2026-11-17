@@ -7,6 +7,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
+	"go.rtnl.ai/ulid"
 )
 
 //===========================================================================
@@ -14,12 +15,21 @@ import (
 //===========================================================================
 
 const (
-	ListModels    = "ListModels"
-	CreateModel   = "CreateModel"
-	RetrieveModel = "RetrieveModel"
-	UpdateModel   = "UpdateModel"
-	DeleteModel   = "DeleteModel"
+	ModelExistsByName = "ModelExistsByName"
+	ListModels        = "ListModels"
+	CreateModel       = "CreateModel"
+	RetrieveModel     = "RetrieveModel"
+	UpdateModel       = "UpdateModel"
+	DeleteModel       = "DeleteModel"
 )
+
+func (s *Store) ModelExistsByName(name string, providerID *ulid.ULID) (ulid.ULID, error) {
+	if s.OnModelExistsByName != nil {
+		s.calls[ModelExistsByName]++
+		return s.OnModelExistsByName(name, providerID)
+	}
+	panic(errors.Fmt("%s callback is not mocked", ModelExistsByName))
+}
 
 func (s *Store) ListModels(filter filter.ListFilter) (tidal.Cursor[*models.Model], error) {
 	if s.OnListModels != nil {
