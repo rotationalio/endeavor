@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"go.rtnl.ai/endeavor/pkg/blobs"
 	"go.rtnl.ai/endeavor/pkg/gyro/execution"
 	"go.rtnl.ai/endeavor/pkg/mcp"
 	"go.rtnl.ai/endeavor/pkg/store"
@@ -108,8 +109,8 @@ func ResolveExecutionPolicyForTest(initial execution.Kind, tsk *task.Task) (exec
 	return runner.kind, err
 }
 
-func NewRunnerWithStoreForTest(st *store.Store, deps MCPDependencies) *Runner {
-	return &Runner{gyro: &Gyro{db: st, mcpTools: deps}}
+func NewRunnerWithStoreForTest(st *store.Store, blob blobs.Store, deps MCPDependencies) *Runner {
+	return &Runner{gyro: &Gyro{db: st, blobs: blob, mcpTools: deps}}
 }
 
 func RunnerGenerationForTest(r *Runner) *models.Generation { return r.generation }

@@ -40,7 +40,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) {
 			return nil, errors.ErrNotFound
 		}
-		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
+		runner := gyro.NewRunnerWithStoreForTest(st, nil, gyro.MCPDependencies{})
 		tsk := &task.Task{ID: ulid.Make()}
 		require.NoError(t, execution.Stamp(tsk, execution.Release))
 
@@ -61,7 +61,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		}
 		release.ID = releaseID
 		backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
-		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
+		runner := gyro.NewRunnerWithStoreForTest(st, nil, gyro.MCPDependencies{})
 		tsk := &task.Task{
 			ID:    releaseID,
 			Name:  "Human Readable Task",
@@ -107,7 +107,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 		}
 		selections := &releaseToolSelectionStub{ids: []mcp.ToolID{selectedID}}
 		loader := &testToolLoader{set: toolSet}
-		runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{
+		runner := gyro.NewRunnerWithStoreForTest(st, nil, gyro.MCPDependencies{
 			Selections: selections,
 			Tools:      loader,
 			Usage:      testToolUsageRecorder{},
@@ -152,7 +152,7 @@ func TestRunnerPrepareRelease(t *testing.T) {
 			release.ID = releaseID
 			backend.OnRetrieveRelease = func(ulid.ULID) (*models.Release, error) { return release, nil }
 			selections := &releaseToolSelectionStub{err: test.selectionErr, ids: test.ids}
-			runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{Selections: selections})
+			runner := gyro.NewRunnerWithStoreForTest(st, nil, gyro.MCPDependencies{Selections: selections})
 			tsk := &task.Task{ID: releaseID}
 			require.NoError(t, execution.Stamp(tsk, execution.Release))
 
@@ -199,7 +199,7 @@ func TestRunnerPrepareProviderFailures(t *testing.T) {
 				require.Equal(t, providerID, id.Value)
 				return nil, errors.ErrNotFound
 			}
-			runner := gyro.NewRunnerWithStoreForTest(st, gyro.MCPDependencies{})
+			runner := gyro.NewRunnerWithStoreForTest(st, nil, gyro.MCPDependencies{})
 			tsk := &task.Task{ID: release.ID}
 			require.NoError(t, execution.Stamp(tsk, execution.Release))
 
