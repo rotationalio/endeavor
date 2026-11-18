@@ -5,12 +5,14 @@ package server
 
 import (
 	"context"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"go.rtnl.ai/endeavor/pkg/blobs"
+	bmock "go.rtnl.ai/endeavor/pkg/blobs/mock"
 	"go.rtnl.ai/endeavor/pkg/config"
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/errors"
@@ -21,6 +23,7 @@ import (
 	mcpstore "go.rtnl.ai/endeavor/pkg/store/mcp/adapter"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/horizon/task"
+	"go.rtnl.ai/ulid"
 )
 
 //=============================================================================
@@ -155,11 +158,11 @@ func WithStore(st *store.Store) TestOption {
 		if err != nil {
 			panic(err)
 		}
-		blobs, err := blobs.Open(blobs.Config{URI: "mock:///"})
-		if err != nil {
-			panic(err)
+		b := bmock.New()
+		b.OnPut = func(ctx context.Context, src io.Reader) (uri string, err error) {
+			return "mock://" + ulid.Make().String(), nil
 		}
-		if err := gyro.Init(st, blobs, gyro.MCPDependencies{
+		if err := gyro.Init(st, b, gyro.MCPDependencies{
 			Selections: storage,
 			Tools:      toolService,
 			Usage:      storage,
