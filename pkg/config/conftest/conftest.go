@@ -192,7 +192,7 @@ func PrepareTestConfig(t *testing.T, s *tsuite.DatabaseSuite, opts TestConfigOpt
 
 // LoadEnv sets ENDEAVOR_STATIC_ROOT and applies [dotEnvKeysForTests] from the repository
 // root .env when present. CI may set the same variables in the workflow environment.
-func LoadEnv(t *testing.T) {
+func LoadEnv(t testing.TB) {
 	t.Helper()
 	os.Setenv("ENDEAVOR_STATIC_ROOT", StaticDir())
 	os.Setenv("RADISH_DATABASE_URL", "mock:///")
@@ -272,7 +272,7 @@ func StaticDir() string {
 }
 
 // ModuleRoot returns the absolute path to the repository root (directory with go.mod).
-func ModuleRoot(t *testing.T) (rootDir string) {
+func ModuleRoot(t testing.TB) (rootDir string) {
 	t.Helper()
 
 	_, filename, _, ok := runtime.Caller(0)
@@ -314,7 +314,7 @@ var dotEnvKeysForTests = []string{
 }
 
 // loadDotEnvKeys reads .env and sets only [dotEnvKeysForTests] in the process environment.
-func loadDotEnvKeys(t *testing.T) {
+func loadDotEnvKeys(t testing.TB) {
 	t.Helper()
 	envPath := filepath.Join(ModuleRoot(t), ".env")
 	m, err := godotenv.Read(envPath)
