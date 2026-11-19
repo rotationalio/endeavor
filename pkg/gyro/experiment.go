@@ -151,10 +151,10 @@ func (g *Gyro) ExecuteExperiment(ctx context.Context, etc *models.ExperimentTest
 	// original media records on the generation so persistence can link them
 	// without creating duplicate media rows or blobs.
 	if len(etc.TestCaseVersion.Attachments) > 0 {
-		generation.InputAttachments = etc.TestCaseVersion.Attachments
 		input.Attachments = make([]*attachments.Attachment, 0, len(etc.TestCaseVersion.Attachments))
 		for _, media := range etc.TestCaseVersion.Attachments {
 			attachment := &attachments.Attachment{
+				ID:          media.ID,
 				ContentType: media.ContentType.String(),
 				Filename:    media.Name,
 			}
