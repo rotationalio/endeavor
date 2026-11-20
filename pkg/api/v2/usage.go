@@ -23,6 +23,15 @@ func (u *Usage) AvgLatencyMS() float64 {
 	return u.Latency.Mean() / 1000000
 }
 
+// ErrorRate returns the percentage (0-100) of invocations that resulted in an
+// error. It returns 0 if there have been no invocations.
+func (u *Usage) ErrorRate() float64 {
+	if u.Invocations == 0 {
+		return 0
+	}
+	return float64(u.Errors) / float64(u.Invocations) * 100
+}
+
 //=============================================================================
 // Usage Constructors
 //=============================================================================
