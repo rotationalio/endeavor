@@ -60,94 +60,97 @@
 
   <!-- Stat Cards Row -->
   {{ if gt .Status 3 }}
-  {{ with .Usage }}
-  <div class="d-flex flex-row align-items-center justify-content-between">
-    <!-- Estimated Cost -->
-    <div class="flex-fill d-flex">
-      <div class="card flex-fill border-0 shadow-none">
-        <div class="card-body py-4">
+  <div class="card mb-4">
+    <div class="card-body">
+      <h3 class="card-title">Usage</h3>
+      <div class="row g-4">
+      <!-- Estimated Cost -->
+      <div class="col-12 col-sm">
+        <div class="border p-3">
           <div class="d-flex align-items-start">
             <div class="flex-grow-1">
-              <h3 class="mb-2">${{ .APICost.Total }}</h3>
-              <p class="mb-2">Estimated Cost</p>
+              <span class="text-muted">Estimated Cost</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}${{ roundDecimals .APICost.Total 2 }}{{ else }}&mdash;{{ end }}</h3>
             </div>
             <div class="d-inline-block ms-3">
               <div class="stat">
-                <i class="align-middle text-primary fas fa-fw fa-dollar-sign"></i>
+                <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Vertical Divider 1 -->
-    <div class="vr mx-3" style="height: 80px;"></div>
-
-    <!-- Run Duration -->
-    <div class="flex-fill d-flex">
-      <div class="card flex-fill border-0 shadow-none">
-        <div class="card-body py-4">
+      <!-- Avg. Latency -->
+      <div class="col-12 col-sm">
+        <div class="border p-3">
           <div class="d-flex align-items-start">
             <div class="flex-grow-1">
-              <h3 class="mb-2">{{ roundDecimals .AvgLatencyMS 2 }}ms</h3>
-              <p class="mb-2">Avg. Latency</p>
+              <span class="text-muted">Avg. Latency</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ roundDecimals .AvgLatencyMS 2 }}ms{{ else }}&mdash;{{ end }}</h3>
             </div>
             <div class="d-inline-block ms-3">
               <div class="stat">
-                <i class="align-middle text-primary fas fa-fw fa-stopwatch"></i>
+                <i class="align-middle fas fa-fw fa-stopwatch text-primary"></i>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Vertical Divider 2 -->
-    <div class="vr mx-3" style="height: 80px;"></div>
-
-    <!-- # of Generations -->
-    <div class="flex-fill d-flex">
-      <div class="card flex-fill border-0 shadow-none">
-        <div class="card-body py-4">
+      <!-- # of Generations -->
+      <div class="col-12 col-sm">
+        <div class="border p-3">
           <div class="d-flex align-items-start">
             <div class="flex-grow-1">
-              <h3 class="mb-2">{{ .Invocations }}</h3>
-              <p class="mb-2"># of Generations</p>
+              <span class="text-muted"># of Generations</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ .Invocations }}{{ else }}&mdash;{{ end }}</h3>
             </div>
             <div class="d-inline-block ms-3">
               <div class="stat">
-                <i class="align-middle text-primary fas fa-fw fa-pen-nib"></i>
+                <i class="align-middle fas fa-fw fa-arrow-up-wide-short text-primary"></i>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Vertical Divider 2 -->
-    <div class="vr mx-3" style="height: 80px;"></div>
-
-    <!-- # of Tokens -->
-    <div class="flex-fill d-flex">
-      <div class="card flex-fill border-0 shadow-none">
-        <div class="card-body py-4">
+      <!-- # of Tokens -->
+      <div class="col-12 col-sm">
+        <div class="border p-3">
           <div class="d-flex align-items-start">
             <div class="flex-grow-1">
-              <h3 class="mb-2">{{ .TotalTokens.Total }}</h3>
-              <p class="mb-2"># of Tokens</p>
+              <span class="text-muted"># of Tokens</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ .TotalTokens.Total }}{{ else }}&mdash;{{ end }}</h3>
             </div>
             <div class="d-inline-block ms-3">
               <div class="stat">
-                <i class="align-middle text-primary fas fa-fw fa-font"></i>
+                <i class="align-middle fas fa-fw fa-hashtag text-primary"></i>
               </div>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Error Rate -->
+      <div class="col-12 col-sm">
+        <div class="border p-3">
+          <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+              <span class="text-muted">Error Rate</span>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ if .Invocations }}{{ roundDecimals .ErrorRate 2 }}%{{ else }}&mdash;{{ end }}{{ else }}&mdash;{{ end }}</h3>
+            </div>
+            <div class="d-inline-block ms-3">
+              <div class="stat">
+                <i class="align-middle fas fa-fw fa-triangle-exclamation text-primary"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
       </div>
     </div>
   </div>
-  {{ end }}
   {{ end }}
   <!-- end Stat Cards Row -->
 </section>
