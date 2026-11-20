@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/ulid"
+	"go.rtnl.ai/x/validation"
 )
 
 type OperationsMetrics struct {
@@ -22,19 +24,30 @@ func NewOperationsMetrics(metrics *models.OperationMetrics) *OperationsMetrics {
 	}
 }
 
-type UsageMetrics struct {
-	EnergyCost   float64 `json:"energy_cost"`
-	InputTokens  int64   `json:"input_tokens"`
-	OutputTokens int64   `json:"output_tokens"`
-	TotalTokens  int64   `json:"total_tokens"`
+type UsageInfo struct {
+	EstimatedCost float64 `json:"estimated_cost"`
+	EnergyCost    float64 `json:"energy_cost"`
+	InputTokens   int64   `json:"input_tokens"`
+	OutputTokens  int64   `json:"output_tokens"`
+	TotalTokens   int64   `json:"total_tokens"`
+	Generations   int64   `json:"generations"`
 }
 
-func NewUsageMetrics(usage *models.Usage) *UsageMetrics {
-	return &UsageMetrics{
-		EnergyCost:   usage.EnergyCost.Total(),
-		InputTokens:  usage.InputTokens.Total(),
-		OutputTokens: usage.OutputTokens.Total(),
-		TotalTokens:  usage.TotalTokens.Total(),
+func (u *UsageInfo) CostPerGeneration() float64 {
+	if u.Generations == 0 {
+		return 0
+	}
+	return u.EstimatedCost / float64(u.Generations)
+}
+
+func NewUsageInfo(usage *models.Usage) *UsageInfo {
+	return &UsageInfo{
+		EstimatedCost: usage.APICost.Total(),
+		EnergyCost:    usage.EnergyCost.Total(),
+		InputTokens:   usage.InputTokens.Total(),
+		OutputTokens:  usage.OutputTokens.Total(),
+		TotalTokens:   usage.TotalTokens.Total(),
+		Generations:   int64(usage.Invocations),
 	}
 }
 
@@ -56,4 +69,57 @@ func NewPerformanceMetrics(usage *models.Usage) *PerformanceMetrics {
 		MaxLatency:   usage.Latency.Maximum(),
 		TotalLatency: usage.Latency.Total(),
 	}
+}
+
+// UsageMetricsQuery defines query parameters for aggregated usage metrics.
+type UsageMetricsQuery struct {
+	Start   time.Time `json:"start" form:"start"`
+	End     time.Time `json:"end" form:"end"`
+	AgentID ulid.ULID `json:"agent_id,omitempty" form:"agent_id"`
+	TaskID  ulid.ULID `json:"task_id,omitempty" form:"task_id"`
+}
+
+func (r *UsageMetricsQuery) Normalize() {
+	if r.Start.IsZero() {
+		r.Start = time.Now().AddDate(0, 0, -30)
+	}
+
+	if r.End.IsZero() {
+		r.End = time.Now()
+	}
+}
+
+func (r *UsageMetricsQuery) Validate() (err error) {
+	r.Normalize()
+
+	if r.Start.After(r.End) {
+		err = validation.Error(err, validation.Incorrect("start", "must be before end"))
+	}
+
+	return err
+}
+
+type AgentUsage struct {
+	UsageInfo
+	ID    ulid.ULID `json:"id"`
+	Name  string    `json:"name"`
+	Share float64   `json:"share"`
+}
+
+type Series struct {
+	Name string `json:"name"`
+	Data []any  `json:"data"`
+}
+
+type ChartData struct {
+	Name       string    `json:"name"`
+	Series     []*Series `json:"series"`
+	Categories []any     `json:"categories"`
+}
+
+// UsageMetrics contains aggregated usage metrics over a time period.
+type UsageMetrics struct {
+	UsageInfo
+	Agents []*AgentUsage `json:"agents"`
+	Charts []*ChartData  `json:"charts"`
 }

@@ -51,8 +51,18 @@ func (s *Server) UsageMetrics(htmlName string) HandlerFunc {
 		var (
 			err   error
 			usage *models.Usage
+			in    *api.UsageMetricsQuery
 			out   *api.UsageMetrics
 		)
+
+		in = &api.UsageMetricsQuery{}
+		if err = c.BindQuery(in); err != nil {
+			return api.Error(http.StatusBadRequest, err, "could not parse usage metrics query")
+		}
+
+		if err = in.Validate(); err != nil {
+			return api.Error(http.StatusUnprocessableEntity, err, "could not validate usage metrics query")
+		}
 
 		// Retrieve usage metrics. If the global metrics do not exist, then a
 		// zero-value is returned.
@@ -64,7 +74,10 @@ func (s *Server) UsageMetrics(htmlName string) HandlerFunc {
 			}
 		}
 
-		out = api.NewUsageMetrics(usage)
+		// TODO: Query aggregated usage metrics over the given time period.
+		out = &api.UsageMetrics{
+			UsageInfo: *api.NewUsageInfo(usage),
+		}
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
