@@ -428,6 +428,12 @@ func (tx *Txn) RetrieveRelease(id ulid.ULID) (release *models.Release, err error
 		}
 	}
 
+	if release.Usage == nil && release.UsageID.Valid {
+		if release.Usage, err = tx.RetrieveUsage(release.UsageID.ULID); err != nil {
+			return nil, err
+		}
+	}
+
 	return release, nil
 }
 

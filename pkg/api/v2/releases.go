@@ -44,6 +44,7 @@ type Release struct {
 	Experiment  *Experiment  `json:"experiment,omitempty"`
 	Environment *Environment `json:"environment,omitempty"`
 	Endpoint    string       `json:"endpoint,omitempty"`
+	Usage       *Usage       `json:"usage,omitempty"`
 
 	// Input capabilities of the release, taken from its experiment.
 	HasInputContext bool     `json:"has_input_context"`         // true if the experiment has an input context type
@@ -214,6 +215,7 @@ func NewRelease(v *models.Release) *Release {
 		Task:          NewTask(v.Task),
 		Experiment:    NewExperiment(v.Experiment),
 		Environment:   NewEnvironment(v.Environment),
+		Usage:         NewUsage(v.Usage),
 	}
 	if v.DeployedOn.Valid && !v.DeployedOn.Time.IsZero() {
 		out.DeployedOn = v.DeployedOn.Time
