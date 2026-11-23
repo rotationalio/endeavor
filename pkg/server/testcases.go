@@ -828,6 +828,10 @@ func (s *Server) UpdateExperimentTestCases(ctx context.Context, c *gin.Context) 
 		return api.Error(http.StatusBadRequest, err, "could not parse test case version IDs")
 	}
 
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "invalid test case version selection")
+	}
+
 	if out, err = operations.UpdateExperimentTestCases(ctx, s.store, experimentID, in); err != nil {
 		return s.ReplyStoreError(err, resource.Experiment)
 	}
