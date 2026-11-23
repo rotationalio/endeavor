@@ -57,52 +57,9 @@ func main() {
 			//===========================================================================
 			{
 				Name:     "db",
-				Usage:    "Database utilities: restore legacy archives into storev2",
+				Usage:    "Database utilities",
 				Category: "operator",
 				Commands: []*cli.Command{
-					// --- Backup ---
-					// TODO: (v2-store) add backup command when it is refactored to use storev2.
-					// --- Restore ---
-					{
-						Name:   "restore",
-						Usage:  "Load a .endb.zip archive into the configured database",
-						Action: runRestoreCLI,
-						Flags: []cli.Flag{
-							&cli.StringFlag{
-								Name:      "in",
-								TakesFile: true,
-								Usage:     "read archive from `PATH`",
-							},
-							&cli.BoolFlag{
-								Name:  "stdio",
-								Usage: "read archive from stdin (buffered to a temp file)",
-							},
-							&cli.StringFlag{
-								Name:  "mode",
-								Value: "require-empty",
-								Usage: "require-empty (v2 restore requires an empty target)",
-							},
-							&cli.BoolFlag{
-								Name:  "dry-run",
-								Usage: "validate and parse only; do not modify the database",
-							},
-							&cli.StringFlag{
-								Name:      "validation-report",
-								TakesFile: true,
-								Usage:     "write ValidateReport JSON to `PATH`",
-							},
-							&cli.BoolFlag{
-								Name:    "quiet",
-								Aliases: []string{"q"},
-								Usage:   "only errors and final summary",
-							},
-							&cli.BoolFlag{
-								Name:    "verbose",
-								Aliases: []string{"v"},
-								Usage:   "extra progress and validation text on stderr",
-							},
-						},
-					},
 					{
 						Name:   "fix-usage",
 						Usage:  "Reset usage statistics that have invalid values",
@@ -218,56 +175,6 @@ func main() {
 					},
 				},
 			},
-			//===========================================================================
-			// Provider utilities
-			//===========================================================================
-			{
-				Name:     "provider",
-				Usage:    "bootstrap provider rows and credentials",
-				Category: "operator",
-				Commands: []*cli.Command{
-					{
-						Name:   "add",
-						Usage:  "create a provider row and optional credentials",
-						Action: runProviderAddCLI,
-						Flags: []cli.Flag{
-							&cli.StringFlag{
-								Name:      "jsonfile",
-								TakesFile: true,
-								Usage:     "read provider create payload from JSON file",
-							},
-							&cli.StringFlag{Name: "type", Usage: "provider type (e.g. openrouter, openai, custom)"},
-							&cli.StringFlag{Name: "name", Usage: "provider name"},
-							&cli.StringFlag{Name: "slug", Usage: "provider slug override"},
-							&cli.StringFlag{Name: "link", Usage: "provider docs or website URL"},
-							&cli.StringFlag{Name: "description", Usage: "provider description"},
-							&cli.StringFlag{Name: "endpoint", Usage: "provider API endpoint URL"},
-							&cli.StringFlag{Name: "catalog-url", Aliases: []string{"catalog_url"}, Usage: "provider catalog URL"},
-							&cli.StringFlag{Name: "api-type", Aliases: []string{"api_type"}, Usage: "provider API type (e.g. oai_completions)"},
-							&cli.StringFlag{Name: "api-key", Aliases: []string{"api_key"}, Usage: "the provider API key (auth type inferred as api_key)"},
-							&cli.StringFlag{Name: "openrouter", Aliases: []string{"or"}, Usage: "creates an OpenRouter provider row using this API key (ignores other options and uses OpenRouter defaults for all other fields"},
-						},
-					},
-					{
-						Name:   "update-creds",
-						Usage:  "rotate credentials for an existing provider",
-						Action: runProviderUpdateCredsCLI,
-						Flags: []cli.Flag{
-							&cli.StringFlag{
-								Name:     "id",
-								Required: true,
-								Usage:    "provider ULID to rotate credentials for",
-							},
-							&cli.StringFlag{
-								Name:      "jsonfile",
-								TakesFile: true,
-								Usage:     "read credentials DTO from JSON file",
-							},
-							&cli.StringFlag{Name: "api-key", Aliases: []string{"api_key"}, Usage: "API key (auth type inferred as api_key)"},
-						},
-					},
-				},
-			},
 		},
 	}
 
@@ -309,30 +216,6 @@ func usage(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err, 1)
 	}
 	tabs.Flush()
-	return nil
-}
-
-//===========================================================================
-// Backup / restore
-//===========================================================================
-
-//TODO: (v2-store) add backup command when it is refactored to use storev2.
-
-// runRestoreCLI runs the db restore operator command.
-func runRestoreCLI(ctx context.Context, cmd *cli.Command) error {
-	opts := clirunners.DBRestoreOptions{
-		DSN:              cmd.String("dsn"),
-		InPath:           cmd.String("in"),
-		Stdio:            cmd.Bool("stdio"),
-		Mode:             cmd.String("mode"),
-		DryRun:           cmd.Bool("dry-run"),
-		ValidationReport: cmd.String("validation-report"),
-		Quiet:            cmd.Bool("quiet"),
-		Verbose:          cmd.Bool("verbose"),
-	}
-	if err := clirunners.RunDBRestore(ctx, opts); err != nil {
-		return cli.Exit(err, 1)
-	}
 	return nil
 }
 
@@ -410,46 +293,6 @@ func runCofferRetire(ctx context.Context, cmd *cli.Command) error {
 		NoDryRun: cmd.Bool("no-dry-run"),
 	}
 	if err := clirunners.RunCofferRetire(ctx, opts); err != nil {
-		return cli.Exit(err, 1)
-	}
-	return nil
-}
-
-//===========================================================================
-// Provider utilities
-//===========================================================================
-
-// runProviderAddCLI runs the provider add operator command.
-func runProviderAddCLI(ctx context.Context, cmd *cli.Command) error {
-	opts := clirunners.ProviderAddOptions{
-		DSN:              cmd.String("dsn"),
-		JSONFile:         cmd.String("jsonfile"),
-		Type:             cmd.String("type"),
-		Name:             cmd.String("name"),
-		Slug:             cmd.String("slug"),
-		Link:             cmd.String("link"),
-		Description:      cmd.String("description"),
-		Endpoint:         cmd.String("endpoint"),
-		CatalogURL:       cmd.String("catalog-url"),
-		APIType:          cmd.String("api-type"),
-		APIKey:           cmd.String("api-key"),
-		OpenRouterAPIKey: cmd.String("openrouter"),
-	}
-	if err := clirunners.RunProviderAdd(ctx, opts); err != nil {
-		return cli.Exit(err, 1)
-	}
-	return nil
-}
-
-// runProviderUpdateCredsCLI runs the provider update-creds operator command.
-func runProviderUpdateCredsCLI(ctx context.Context, cmd *cli.Command) error {
-	opts := clirunners.ProviderUpdateCredsOptions{
-		DSN:      cmd.String("dsn"),
-		ID:       cmd.String("id"),
-		JSONFile: cmd.String("jsonfile"),
-		APIKey:   cmd.String("api-key"),
-	}
-	if err := clirunners.RunProviderUpdateCreds(ctx, opts); err != nil {
 		return cli.Exit(err, 1)
 	}
 	return nil
