@@ -3,6 +3,7 @@ package api
 import (
 	"time"
 
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/ulid"
 	"go.rtnl.ai/x/validation"
@@ -71,15 +72,15 @@ func NewPerformanceMetrics(usage *models.Usage) *PerformanceMetrics {
 	}
 }
 
-// UsageMetricsQuery defines query parameters for aggregated usage metrics.
-type UsageMetricsQuery struct {
+// UsageQuery defines query parameters for aggregated usage metrics.
+type UsageQuery struct {
 	Start   time.Time `json:"start" form:"start"`
 	End     time.Time `json:"end" form:"end"`
 	AgentID ulid.ULID `json:"agent_id,omitempty" form:"agent_id"`
 	TaskID  ulid.ULID `json:"task_id,omitempty" form:"task_id"`
 }
 
-func (r *UsageMetricsQuery) Normalize() {
+func (r *UsageQuery) Normalize() {
 	if r.Start.IsZero() {
 		r.Start = time.Now().AddDate(0, 0, -30)
 	}
@@ -89,11 +90,31 @@ func (r *UsageMetricsQuery) Normalize() {
 	}
 }
 
-func (r *UsageMetricsQuery) Validate() (err error) {
+func (r *UsageQuery) Validate() (err error) {
 	r.Normalize()
 
 	if r.Start.After(r.End) {
 		err = validation.Error(err, validation.Incorrect("start", "must be before end"))
+	}
+
+	return err
+}
+
+// UsageMetricQuery defines query parameters for a specific metric.
+type UsageMetricQuery struct {
+	UsageQuery
+	Metric enum.UsageMetric `json:"metric" form:"metric"`
+}
+
+func (r *UsageMetricQuery) Normalize() {
+	r.UsageQuery.Normalize()
+}
+
+func (r *UsageMetricQuery) Validate() (err error) {
+	r.Normalize()
+
+	if r.Metric == enum.UsageMetricUnknown {
+		err = validation.Error(err, validation.Missing("metric"))
 	}
 
 	return err
@@ -106,6 +127,13 @@ type AgentUsage struct {
 	Share float64   `json:"share"`
 }
 
+// UsageMetrics contains aggregated usage metrics over a time period.
+type UsageMetrics struct {
+	UsageInfo
+	Agents []*AgentUsage `json:"agents"`
+	Charts []*ChartData  `json:"charts"`
+}
+
 type Series struct {
 	Name string `json:"name"`
 	Data []any  `json:"data"`
@@ -115,11 +143,4 @@ type ChartData struct {
 	Name       string    `json:"name"`
 	Series     []*Series `json:"series"`
 	Categories []any     `json:"categories"`
-}
-
-// UsageMetrics contains aggregated usage metrics over a time period.
-type UsageMetrics struct {
-	UsageInfo
-	Agents []*AgentUsage `json:"agents"`
-	Charts []*ChartData  `json:"charts"`
 }
