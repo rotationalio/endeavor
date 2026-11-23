@@ -36,7 +36,7 @@ func TestUsageMetricsModelRoundTrip(t *testing.T) {
 		OutputTokens: stats.Statistics[int64]{},
 		TotalTokens:  stats.Statistics[int64]{},
 	}
-	out := api.NewUsageMetrics(store)
+	out := api.NewUsageInfo(store)
 	require.Equal(t, store.EnergyCost.Total(), out.EnergyCost)
 	require.Equal(t, store.InputTokens.Total(), out.InputTokens)
 	require.Equal(t, store.OutputTokens.Total(), out.OutputTokens)
@@ -52,4 +52,36 @@ func TestPerformanceMetricsModelRoundTrip(t *testing.T) {
 	require.Equal(t, store.Latency.Minimum(), out.MinLatency)
 	require.Equal(t, store.Latency.Maximum(), out.MaxLatency)
 	require.Equal(t, store.Latency.Total(), out.TotalLatency)
+}
+
+func TestValidateUsageQuery(t *testing.T) {
+	t.Run("default request valid", func(t *testing.T) {
+		req := &api.UsageQuery{}
+		require.NoError(t, req.Validate())
+	})
+
+	t.Run("start must be before end", func(t *testing.T) {
+		req := &api.UsageQuery{
+			Start: time.Now().AddDate(0, 0, 1),
+			End:   time.Now(),
+		}
+		require.Error(t, req.Validate())
+	})
+}
+
+func TestValidateUsageMetricQuery(t *testing.T) {
+	t.Run("metric must be specified", func(t *testing.T) {
+		req := &api.UsageMetricQuery{}
+		require.Error(t, req.Validate())
+	})
+
+	t.Run("start must be before end", func(t *testing.T) {
+		req := &api.UsageMetricQuery{
+			UsageQuery: api.UsageQuery{
+				Start: time.Now().AddDate(0, 0, 1),
+				End:   time.Now(),
+			},
+		}
+		require.Error(t, req.Validate())
+	})
 }
