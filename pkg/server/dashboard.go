@@ -2,9 +2,7 @@ package server
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
-	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -67,30 +65,19 @@ func (s *Server) UsageMetrics(htmlName string) HandlerFunc {
 			return api.Error(http.StatusUnprocessableEntity, err, "could not validate usage metrics query")
 		}
 
-		if s.conf.Fixtures.Enabled {
-			var data []byte
-			if data, err = os.ReadFile(s.conf.Fixtures.UsageMetrics); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not read usage metrics fixture")
+		// Retrieve usage metrics. If the global metrics do not exist, then a
+		// zero-value is returned.
+		if usage, err = s.store.RetrieveUsage(ctx, config.GlobalUsageMetricsID); err != nil {
+			if errors.Is(err, tidal.ErrNotFound) {
+				usage = &models.Usage{}
+			} else {
+				return s.ReplyStoreError(err, resource.UsageMetrics)
 			}
-			out = &api.UsageMetrics{}
-			if err = json.Unmarshal(data, out); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not unmarshal usage metrics fixture")
-			}
-		} else {
-			// Retrieve usage metrics. If the global metrics do not exist, then a
-			// zero-value is returned.
-			if usage, err = s.store.RetrieveUsage(ctx, config.GlobalUsageMetricsID); err != nil {
-				if errors.Is(err, tidal.ErrNotFound) {
-					usage = &models.Usage{}
-				} else {
-					return s.ReplyStoreError(err, resource.UsageMetrics)
-				}
-			}
+		}
 
-			// TODO: Query aggregated usage metrics over the given time period.
-			out = &api.UsageMetrics{
-				UsageInfo: *api.NewUsageInfo(usage),
-			}
+		// TODO: Query aggregated usage metrics over the given time period.
+		out = &api.UsageMetrics{
+			UsageInfo: *api.NewUsageInfo(usage),
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
@@ -122,25 +109,8 @@ func (s *Server) UsageActivity(htmlName string) HandlerFunc {
 		}
 
 		// TODO: Query usage activity from the database.
-		if s.conf.Fixtures.Enabled {
-			var data []byte
-			if data, err = os.ReadFile(s.conf.Fixtures.UsageActivity); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not read usage activity fixture")
-			}
-
-			var charts map[string]*api.ChartData
-			if err = json.Unmarshal(data, &charts); err != nil {
-				return api.Error(http.StatusInternalServerError, err, "could not unmarshal usage activity fixture")
-			}
-
-			var ok bool
-			if out, ok = charts[in.Metric.String()]; !ok {
-				return api.Error(http.StatusNotFound, errors.New("usage activity not found"), "usage activity not found")
-			}
-		} else {
-			out = &api.ChartData{
-				Name: in.Metric.String(),
-			}
+		out = &api.ChartData{
+			Name: in.Metric.String(),
 		}
 
 		c.Negotiate(http.StatusOK, gin.Negotiate{
