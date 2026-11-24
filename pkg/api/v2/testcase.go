@@ -352,6 +352,14 @@ type TestCaseVersions struct {
 	TestCaseVersionIDs []ulid.ULID `json:"test_case_version_ids"`
 }
 
+// Validate requires the selection field to be present, while allowing an empty slice.
+func (t *TestCaseVersions) Validate() error {
+	if t.TestCaseVersionIDs == nil {
+		return validation.Error(nil, validation.Missing("test_case_version_ids"))
+	}
+	return nil
+}
+
 //============================================================================
 // TestCase Methods
 //============================================================================
