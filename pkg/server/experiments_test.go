@@ -26,6 +26,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/endeavor/pkg/web"
 	"go.rtnl.ai/endeavor/pkg/web/htmx"
+	"go.rtnl.ai/radish/status"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/filter"
 	tstore "go.rtnl.ai/tidal/store"
@@ -244,6 +245,51 @@ func (s *ServerTestSuite) TestUpdateExperimentPreservesDraftStatus() {
 			require.Equal(s.T(), "Updated draft", after.Name)
 		})
 	}
+}
+
+// Verifies experiment testcase selection in the update experiment test cases
+// API endpoint.
+func (s *ServerTestSuite) TestUpdateExperimentTestCases() {
+	t := s.T()
+	ctx := s.Context()
+
+	seed := func(t *testing.T) (*models.Experiment, *models.ExperimentTestCase) {
+		t.Helper()
+		experiment := suite.NewExperiment()
+		require.NoError(t, s.DBStore.CreateExperiment(ctx, experiment))
+
+		assignment := suite.NewExperimentTestCase()
+		assignment.ExperimentID = experiment.ID
+		assignment.GenerationID = ulid.NullULID{ULID: suite.GenerationID, Valid: true}
+		assignment.Status = status.Succeeded
+		require.NoError(t, s.DBStore.CreateExperimentTestCase(ctx, assignment))
+		before, err := s.DBStore.RetrieveExperimentTestCase(ctx, experiment.ID, suite.TestCaseVersionID)
+		require.NoError(t, err)
+		return experiment, before
+	}
+
+	t.Run("rejects missing and null selections without changes", func(t *testing.T) {
+		for _, test := range []struct {
+			name string
+			body string
+		}{
+			{name: "missing", body: `{}`},
+			{name: "misspelled", body: `{"testcase_version_ids":["` + suite.TestCaseVersionID.String() + `"]}`},
+			{name: "null selection", body: `{"test_case_version_ids":null}`},
+			{name: "top-level null", body: `null`},
+		} {
+			t.Run(test.name, func(t *testing.T) {
+				experiment, before := seed(t)
+				path := "/v2/experiments/" + experiment.ID.String() + "/testcases"
+				response := s.RequestRaw(http.MethodPost, path, "application/json", []byte(test.body), true)
+
+				require.Equal(t, http.StatusUnprocessableEntity, response.Code, response.Body.String())
+				after, err := s.DBStore.RetrieveExperimentTestCase(ctx, experiment.ID, suite.TestCaseVersionID)
+				require.NoError(t, err)
+				require.Equal(t, before, after)
+			})
+		}
+	})
 }
 
 // Ensures that UpdateExperimentCapabilities updates the experiment's
