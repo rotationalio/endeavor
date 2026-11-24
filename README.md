@@ -29,15 +29,16 @@
 
 ## What problem does Endeavor solve?
 
-Most AI adoption efforts fail not because the models are bad, but because the experimentation is chaotic, undocumented, and misaligned with real business goals. Endeavor helps teams overcome that by:
+Turning AI model capability into business capability takes more than a good prompt. Teams need to tailor AI workflows to their business, evaluate them against real requirements, and control what runs in production as requirements change.
 
-- Giving power users a way to define structured experiments with clear evaluation criteria
-- Supporting side-by-side model comparisons across multiple tasks and prompts
-- Making it easy to re-run, iterate, and share experiments
-- Enabling reviewers to provide consistent feedback via tagging or voting interfaces
-- Providing a UI for experimentation that’s accessible to technical and semi-technical teams
+Endeavor gives teams the AI rails and task engine to build, test, deploy, and improve those workflows in one place.
 
-In short, Endeavor is for teams that want to stop guessing about AI and start converging.
+- Prototype a workflow around your business: Break a process into tasks and define what a good result looks like for each one.
+- Experiment and evaluate: Compare models and prompts on the same test cases, rerun experiments, and collect structured feedback from reviewers.
+- Deploy in one click: Publish evaluated tasks as governed API endpoints your existing applications and services can call.
+- Manage change and adapt workflows in production: Swap models and update prompts on the fly, or test changes against your evaluation criteria before releasing a new version.
+
+In short, Endeavor is for teams that want to turn AI models into business capabilities they can tailor, deploy, and improve on their own terms.
 
 ## Deploying Endeavor
 
