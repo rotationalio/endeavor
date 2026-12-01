@@ -1,52 +1,47 @@
 {{ with .APIData }}
 <h2>Usage & Cost Metrics</h2>
 <p>Track usage and cost drivers across agents</p>
+
+<div class="card border mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Time period filters">
+            <button type="button" class="btn btn-outline-primary">7 days</button>
+            <button type="button" class="btn btn-outline-secondary">30 days</button>
+            <button type="button" class="btn btn-outline-secondary">90 days</button>
+            <button type="button" class="btn btn-outline-secondary">All time</button>
+            <button type="button" class="btn btn-outline-secondary">Custom</button>
+        </div>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label for="usageAgentFilter" class="form-label fw-semibold">Agent</label>
+                <select id="usageAgentFilter" name="agent_id" class="form-select select2"
+                    data-toggle="select2" data-placeholder="All agents">
+                    <option value=""></option>
+                </select>
+            </div>
+            <div class="col-12 col-md-6">
+                <label for="usageDeployedTaskFilter" class="form-label fw-semibold">Deployed Task</label>
+                <select id="usageDeployedTaskFilter" name="task_id" class="form-select select2"
+                    data-toggle="select2" data-placeholder="All deployed tasks">
+                    <option value=""></option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="row g-4">
     <div class="col-12 col-sm-6 col-xxl-3">
         <div class="card border h-100">
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
-                        <p class="fs-4">Energy Cost</p>
-                        <h2 class="h1">{{ if .EnergyCost }}{{ roundDecimals .EnergyCost 3 }} kWh{{ else }}0.000 kWh{{ end }}</h2>
+                        <p class="fs-4">Estimate cost</p>
+                        <h2 class="h1">${{ if .EstimatedCost }}{{ roundDecimals .EstimatedCost 2 }}{{ else }}0.00{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
                         <div class="stat">
-                            <i class="align-middle fas fa-fw fa-bolt text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                        <p class="fs-4">Input Tokens</p>
-                        <h2 class="h1">{{ if .InputTokens }}{{ compact .InputTokens }}{{ else }}0{{ end }}</h2>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                        <div class="stat">
-                            <i class="align-middle fas fa-fw fa-right-to-bracket text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                        <p class="fs-4">Output Tokens</p>
-                        <h2 class="h1">{{ if .OutputTokens }}{{ compact .OutputTokens }}{{ else }}0{{ end }}</h2>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                        <div class="stat">
-                            <i class="align-middle fas fa-fw fa-right-from-bracket text-primary"></i>
+                            <i class="align-middle fas fa-fw fa-dollar-sign text-primary" aria-hidden="true"></i>
                         </div>
                     </div>
                 </div>
@@ -63,7 +58,41 @@
                     </div>
                     <div class="d-inline-block ms-3">
                         <div class="stat">
-                            <i class="align-middle fas fa-fw fa-coins text-primary"></i>
+                            <i class="align-middle fas fa-fw fa-coins text-primary" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Generations</p>
+                        <h2 class="h1">{{ if .Generations }}{{ compact .Generations }}{{ else }}0{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-file-lines text-primary" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Avg. Estimate Cost / Generation</p>
+                        <h2 class="h1">${{ if .CostPerGeneration }}{{ roundDecimals .CostPerGeneration 4 }}{{ else }}0.0000{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-chart-line text-primary" aria-hidden="true"></i>
                         </div>
                     </div>
                 </div>
