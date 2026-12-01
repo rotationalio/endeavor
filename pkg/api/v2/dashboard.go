@@ -131,7 +131,6 @@ type AgentUsage struct {
 type UsageMetrics struct {
 	UsageInfo
 	Agents []*AgentUsage `json:"agents"`
-	Charts []*ChartData  `json:"charts"`
 }
 
 type Series struct {

@@ -79,6 +79,7 @@ func (s *Server) UsageMetrics(htmlName string) HandlerFunc {
 		out = &api.UsageMetrics{
 			UsageInfo: *api.NewUsageInfo(usage),
 		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
@@ -111,6 +112,7 @@ func (s *Server) UsageActivity(htmlName string) HandlerFunc {
 		out = &api.ChartData{
 			Name: in.Metric.String(),
 		}
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,

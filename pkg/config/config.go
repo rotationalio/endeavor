@@ -56,6 +56,7 @@ type Config struct {
 	Coffer            CofferConfig
 	Compass           CompassConfig
 	Images            images.Config
+	Fixtures          FixturesConfig
 	cookieDomain      string
 	processed         bool
 }

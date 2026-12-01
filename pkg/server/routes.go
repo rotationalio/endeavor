@@ -300,8 +300,8 @@ func (s *Server) setupRoutes() (err error) {
 		dashboard := v2a.Group("/dashboard")
 		{
 			dashboard.GET("/operations", Handler("api.v2.operationsMetrics", s.OperationsMetrics(operationsMetricsTemplate)))
-			dashboard.GET("/usage", Handler("api.v2.usageMetrics", s.UsageMetrics(usageMetricsTemplate)))
-			dashboard.GET("/usage/activity", Handler("api.v2.usageActivity", s.UsageActivity(usageActivityTemplate)))
+			dashboard.GET("/usage", UseFixtures(s.conf.Fixtures, s.conf.Fixtures.UsageMetrics, usageMetricsTemplate), Handler("api.v2.usageMetrics", s.UsageMetrics(usageMetricsTemplate)))
+			dashboard.GET("/usage/activity", UseFixtures(s.conf.Fixtures, s.conf.Fixtures.UsageActivity, usageActivityTemplate), Handler("api.v2.usageActivity", s.UsageActivity(usageActivityTemplate)))
 			dashboard.GET("/performance", Handler("api.v2.performanceMetrics", s.PerformanceMetrics(performanceMetricsTemplate)))
 		}
 
