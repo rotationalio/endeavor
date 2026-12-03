@@ -3,13 +3,18 @@ package api
 // Schema API types and conversions for storev2 schemas.
 
 import (
+	"io"
+	"mime/multipart"
 	"strings"
 
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/slugify"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/schema"
 	"go.rtnl.ai/tidal"
 	"go.rtnl.ai/tidal/fields"
+	"go.rtnl.ai/x/mime"
+	"go.rtnl.ai/x/semver"
 	"go.rtnl.ai/x/validation"
 )
 
@@ -20,14 +25,15 @@ import (
 // Schema is the API representation of a storev2 schema.
 type Schema struct {
 	DTO
-	Name        string `json:"name"`
-	Slug        string `json:"slug,omitzero"`
-	Description string `json:"description,omitzero"`
-	Strict      *bool  `json:"strict,omitempty"`
-	MimeType    string `json:"mime_type"`
-	Version     string `json:"version"`
-	URI         string `json:"uri,omitzero"`
-	Data        string `json:"data,omitzero"`
+	Name        string                `json:"name" form:"name"`
+	Slug        string                `json:"slug,omitzero" form:"slug"`
+	Description string                `json:"description,omitzero" form:"description"`
+	Strict      *bool                 `json:"strict,omitempty" form:"strict"`
+	MimeType    string                `json:"mime_type" form:"mime_type"`
+	Version     string                `json:"version" form:"version"`
+	URI         string                `json:"uri,omitzero" form:"uri"`
+	Data        string                `json:"data,omitzero"`
+	File        *multipart.FileHeader `form:"file"`
 }
 
 // SchemaInput is the writable subset of [Schema], without id, created, or modified.
@@ -132,6 +138,38 @@ func (s *Schema) Normalize() {
 	s.Data = strings.TrimSpace(s.Data)
 }
 
+// Read data from the multipart file and populate the schema object.
+func (s *Schema) ReadFile() (err error) {
+	var (
+		file multipart.File
+		data []byte
+	)
+
+	if s.File != nil {
+		if s.Name == "" {
+			s.Name = s.File.Filename
+		}
+
+		if s.Data == "" {
+			if file, err = s.File.Open(); err != nil {
+				return validation.Error(err, validation.Invalid("file", "could not read uploaded file"))
+			}
+
+			if data, err = io.ReadAll(file); err != nil {
+				return err
+			}
+
+			if s.MimeType == "" {
+				s.MimeType = mime.DetectType(data).String()
+			}
+
+			s.Data = string(data)
+		}
+	}
+
+	return nil
+}
+
 // Model converts the API schema into a store schema.
 func (s *Schema) Model() (*models.Schema, error) {
 	if s == nil {
@@ -159,6 +197,29 @@ func (s *Schema) Model() (*models.Schema, error) {
 // Schema Validation
 //=============================================================================
 
+func (s *Schema) Horizon() (out *schema.Schema, err error) {
+	out = &schema.Schema{
+		Name:        s.Name,
+		Description: s.Description,
+		URI:         s.URI,
+		Data:        s.Data,
+	}
+
+	if s.Strict != nil {
+		out.Strict = *s.Strict
+	}
+
+	if out.MimeType, err = mime.ParseMimeType(s.MimeType); err != nil {
+		return nil, validation.Incorrect("mime_type", err.Error())
+	}
+
+	if out.Version, err = semver.Parse(s.Version); err != nil {
+		return nil, validation.Incorrect("version", err.Error())
+	}
+
+	return out, nil
+}
+
 // Validate checks schema payload constraints for create or update requests.
 func (s *Schema) Validate(method string) (err error) {
 	s.Normalize()
@@ -177,6 +238,13 @@ func (s *Schema) Validate(method string) (err error) {
 		if verr := slugify.Validate(s.Slug); verr != nil {
 			err = validation.Error(err, validation.Incorrect("slug", verr.Error()))
 		}
+	}
+
+	// Validate the schema data
+	if schema, verr := s.Horizon(); verr != nil {
+		err = validation.Error(err, verr)
+	} else if _, verr := schema.Resolve(); verr != nil {
+		err = validation.Error(err, validation.Incorrect("data", verr.Error()))
 	}
 
 	return err
