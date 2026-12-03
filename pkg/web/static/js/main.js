@@ -226,11 +226,30 @@ document.body.addEventListener("htmx:afterSettle", (e) => {
   const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
   if (tooltips.length > 0) {
     tooltips.forEach((tooltip) => {
-      new bootstrap.Tooltip(tooltip);
+      bootstrap.Tooltip.getOrCreateInstance(tooltip);
     });
   }
 
   if (target) bindTruncateToggles(target);
+});
+
+document.body.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }) => {
+  if (!elt.matches('[data-bs-toggle="tooltip"]')) return;
+
+  const tooltip = bootstrap.Tooltip.getInstance(elt);
+  if (!tooltip) return;
+
+  // Bootstrap links a visible or fading tooltip to its trigger through aria-describedby.
+  const tip = document.getElementById(elt.getAttribute("aria-describedby"));
+  if (!tip?.classList.contains("tooltip")) {
+    tooltip.dispose();
+    return;
+  }
+
+  // Start closing the tooltip before HTMX removes its trigger. Bootstrap still needs
+  // the instance until the fade finishes and it emits hidden.bs.tooltip.
+  elt.addEventListener("hidden.bs.tooltip", () => tooltip.dispose(), { once: true });
+  tooltip.hide();
 });
 
 // Add custom validation methods to jQuery validate.

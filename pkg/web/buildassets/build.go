@@ -47,6 +47,7 @@ var EntrySourcePaths = []string{
 	"js/workspace/compass/tasks.js",
 	"js/workspace/compass/testCases.js",
 	"js/workspace/compass/validation.js",
+	"js/workspace/dashboard/usage.js",
 	"js/workspace/governance/index.js",
 	"js/workspace/media/index.js",
 	"js/workspace/providers/detail.js",

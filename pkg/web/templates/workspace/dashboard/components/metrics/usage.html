@@ -11,8 +11,8 @@
             hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace"
             hx-include="#usageAgentFilter, #usageDeployedTaskFilter"
             hx-params="period,start,end,agent_id,task_id">
-            <div class="d-flex mb-3 align-items-center gap-3 flex-wrap">
-                <div id="usagePeriodFilters" class="btn-group usage-period-filters" role="group" aria-label="Time period filters">
+            <div class="d-flex mb-3 align-items-center gap-3 flex-wrap flex-lg-nowrap">
+                <div id="usagePeriodFilters" class="btn-group usage-period-filters flex-shrink-0" role="group" aria-label="Time period filters">
                     <input type="radio" class="btn-check" name="period" id="usagePeriod7" value="7"
                         autocomplete="off" {{ if eq $period "7" }}checked{{ end }}>
                     <label class="btn btn-outline-secondary" for="usagePeriod7">7 days</label>
@@ -28,36 +28,38 @@
                     <input type="radio" class="btn-check" name="period" id="usagePeriodYtd" value="ytd"
                         autocomplete="off" {{ if eq $period "ytd" }}checked{{ end }}>
                     <label class="btn btn-outline-secondary" for="usagePeriodYtd" data-bs-toggle="tooltip"
-                        data-bs-placement="top" title="Year to date (January 1 through today, UTC)">YTD</label>
+                        data-bs-placement="top" title="Year to date">YTD</label>
                 </div>
-            </div>
 
-            <div class="row g-3 mb-3 align-items-end">
-                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-                    <label for="usageCustomStart" class="form-label fw-semibold">Start date (UTC)</label>
-                    <input type="date" class="form-control" id="usageCustomStart" name="start" required
-                        value="{{ $start.Format "2006-01-02" }}">
-                </div>
-                <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-                    <label for="usageCustomEnd" class="form-label fw-semibold">End date (UTC)</label>
-                    <input type="date" class="form-control" id="usageCustomEnd" name="end" required
-                        value="{{ $end.Format "2006-01-02" }}">
-                </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-primary">Apply</button>
-                </div>
-                <div class="col-auto align-self-center">
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <input type="text" class="form-control w-auto" id="usageCustomRange" readonly
+                        autocomplete="off" size="22"
+                        aria-label="Custom usage date range (UTC)" aria-describedby="usageCustomRangeHelp"
+                        value='{{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }}'
+                        data-start="{{ $start.UTC.Format "2006-01-02" }}"
+                        data-end="{{ $end.UTC.Format "2006-01-02" }}">
                     <button type="button" class="btn btn-link text-muted p-0" data-bs-toggle="tooltip"
-                        data-bs-placement="top" title="Start and end times are in UTC. Both selected dates are included.">
+                        data-bs-placement="top"
+                        title="Time range is start of day UTC on start date to end of day UTC on end date.">
                         UTC <i class="fas fa-info-circle" aria-hidden="true"></i>
                     </button>
+                    <span id="usageCustomRangeHelp" class="visually-hidden">
+                        Select a start and end date, then Apply. Apply stays unavailable until both dates are set.
+                    </span>
                 </div>
+
+                {{/* Apply fills these query values before HTMX submits the range form. */}}
+                <input type="hidden" name="start" id="usageRangeStart"
+                    value="{{ if not $period }}{{ $start.Format "2006-01-02T15:04:05.999999999Z07:00" }}{{ end }}">
+                <input type="hidden" name="end" id="usageRangeEnd"
+                    value="{{ if not $period }}{{ $end.Format "2006-01-02T15:04:05.999999999Z07:00" }}{{ end }}">
             </div>
         </form>
 
         <form id="usageFilterForm" hx-get="/v2/dashboard/usage"
             hx-trigger="change"
             hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace">
+            {{/* Agent and task changes submit the range returned by the server. */}}
             {{ if .Period }}
             <input type="hidden" name="period" value="{{ .Period }}">
             {{ else }}
