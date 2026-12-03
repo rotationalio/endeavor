@@ -234,7 +234,7 @@ document.body.addEventListener("htmx:afterSettle", (e) => {
 });
 
 document.body.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }) => {
-  if (!elt.matches('[data-bs-toggle="tooltip"]')) return;
+  if (!elt?.matches?.('[data-bs-toggle="tooltip"]')) return;
 
   const tooltip = bootstrap.Tooltip.getInstance(elt);
   if (!tooltip) return;

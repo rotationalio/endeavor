@@ -25,13 +25,12 @@ function bindUsageDateRange(input) {
     autoApply: false,
     // Keep the server-rendered label visible until a user clicks Apply.
     autoUpdateInput: false,
-    opens: "left",
+    opens: "center",
     minDate,
     maxDate,
     // Keep the initial selection within the dates users can pick.
     startDate: moment.min(moment.max(startDate, minDate), maxDate),
     endDate: moment.min(moment.max(endDate, minDate), maxDate),
-    // TODO: Set format to user's local.
     locale: { format: DATE_FORMAT },
   });
 

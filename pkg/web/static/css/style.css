@@ -647,15 +647,3 @@ textarea {
 #testCases-table > tbody > tr.tc-versions-row > td:first-child {
     padding-left: 1.25rem;
 }
-
-/* Usage metrics period radio toggles */
-.usage-period-filters .btn-check:checked + .btn {
-    color: var(--bs-dark);
-    background-color: var(--bs-dark-bg-subtle);
-    border-color: var(--bs-dark);
-}
-
-.usage-period-filters .btn-check:focus-visible + .btn {
-    outline: 2px solid var(--bs-dark);
-    outline-offset: 2px;
-}
