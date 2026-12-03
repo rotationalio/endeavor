@@ -309,6 +309,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			agents.GET("", Handler("api.v2.listAgents", s.ListAgents(agentListTemplate)))
 			agents.GET("/dashboard", Handler("api.v2.listAgents", s.ListAgents(agentDashboardTemplate)))
+			agents.GET("/dashboard/options", Handler("api.v2.agentUsageMetrics", s.ListAgents(agentUsageMetricsTemplate)))
 			agents.POST("", Handler("api.v2.createAgent", s.CreateAgent))
 			agents.GET("/:id", Handler("api.v2.retrieveAgent", s.RetrieveAgent(agentDetailTemplate)))
 			agents.GET("/:id/edit", Handler("api.v2.editAgent", s.RetrieveAgent(agentEditTemplate)))
@@ -318,6 +319,7 @@ func (s *Server) setupRoutes() (err error) {
 			agents.DELETE("/:id", Handler("api.v2.deleteAgent", s.DeleteAgent))
 			agents.GET("/:id/tasks", Handler("api.v2.listTasks", s.ListTasks(tasksListTemplate)))
 			agents.GET("/:id/tasks/testcase", htmx.Only, Handler("api.v2.testcaseFromGenerationModal", s.ListTasks(generationsTasksTemplate)))
+			agents.GET("/:id/tasks/options", Handler("api.v2.agentTaskUsageMetrics", s.ListTasks(deployedTasksTemplate)))
 			agents.POST("/:id/tasks", Handler("api.v2.createTask", s.CreateTask))
 			agents.GET("/:id/testcases", Handler("api.v2.listAgentTestCases", s.ListAgentTestCases))
 		}

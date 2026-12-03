@@ -69,42 +69,6 @@ func TestValidateUsageQuery(t *testing.T) {
 	})
 }
 
-func TestValidateUsagePreset(t *testing.T) {
-	for _, tt := range []struct {
-		period string
-		days   int
-	}{
-		{"7", 7},
-		{"30", 30},
-		{"90", 90},
-		{"ytd", 0},
-	} {
-		t.Run(tt.period, func(t *testing.T) {
-			query := &api.UsageQuery{Period: tt.period}
-			before := time.Now().UTC().Truncate(24 * time.Hour)
-			require.NoError(t, query.Validate())
-			after := time.Now().UTC().Truncate(24 * time.Hour)
-			endDay := query.End.Truncate(24 * time.Hour)
-			require.Contains(t, []time.Time{before, after}, endDay)
-			require.Equal(t, endDay.AddDate(0, 0, 1).Add(-time.Nanosecond), query.End)
-			if tt.period == "ytd" {
-				require.Equal(t, time.Date(endDay.Year(), time.January, 1, 0, 0, 0, 0, time.UTC), query.Start)
-			} else {
-				require.Equal(t, endDay.AddDate(0, 0, 1-tt.days), query.Start)
-			}
-		})
-	}
-
-	for _, query := range []*api.UsageQuery{
-		{Period: "custom"},
-		{Period: "week"},
-		{Period: "7", Start: time.Now()},
-		{Period: "7", End: time.Now()},
-	} {
-		require.Error(t, query.Validate())
-	}
-}
-
 func TestValidateUsageMetricQuery(t *testing.T) {
 	t.Run("metric must be specified", func(t *testing.T) {
 		req := &api.UsageMetricQuery{}

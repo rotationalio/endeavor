@@ -19,8 +19,9 @@ import (
 )
 
 const (
-	agentListTemplate      = "workspace/agents/partials/list.html"
-	agentDashboardTemplate = "workspace/dashboard/partials/agents.html"
+	agentListTemplate         = "workspace/agents/partials/list.html"
+	agentDashboardTemplate    = "workspace/dashboard/partials/agents.html"
+	agentUsageMetricsTemplate = "workspace/dashboard/partials/agents_list.html"
 )
 
 func (s *Server) ListAgents(htmlName string) HandlerFunc {

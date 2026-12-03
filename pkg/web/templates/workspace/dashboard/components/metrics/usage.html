@@ -15,19 +15,19 @@
                 <div id="usagePeriodFilters" class="btn-group usage-period-filters flex-shrink-0" role="group" aria-label="Time period filters">
                     <input type="radio" class="btn-check" name="period" id="usagePeriod7" value="7"
                         autocomplete="off" {{ if eq $period "7" }}checked{{ end }}>
-                    <label class="btn btn-outline-secondary" for="usagePeriod7">7 days</label>
+                    <label class="btn btn-light" for="usagePeriod7">7 days</label>
 
                     <input type="radio" class="btn-check" name="period" id="usagePeriod30" value="30"
                         autocomplete="off" {{ if eq $period "30" }}checked{{ end }}>
-                    <label class="btn btn-outline-secondary" for="usagePeriod30">30 days</label>
+                    <label class="btn btn-light" for="usagePeriod30">30 days</label>
 
                     <input type="radio" class="btn-check" name="period" id="usagePeriod90" value="90"
                         autocomplete="off" {{ if eq $period "90" }}checked{{ end }}>
-                    <label class="btn btn-outline-secondary" for="usagePeriod90">90 days</label>
+                    <label class="btn btn-light" for="usagePeriod90">90 days</label>
 
                     <input type="radio" class="btn-check" name="period" id="usagePeriodYtd" value="ytd"
                         autocomplete="off" {{ if eq $period "ytd" }}checked{{ end }}>
-                    <label class="btn btn-outline-secondary" for="usagePeriodYtd" data-bs-toggle="tooltip"
+                    <label class="btn btn-light" for="usagePeriodYtd" data-bs-toggle="tooltip"
                         data-bs-placement="top" title="Year to date">YTD</label>
                 </div>
 
@@ -38,7 +38,7 @@
                         value='{{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }}'
                         data-start="{{ $start.UTC.Format "2006-01-02" }}"
                         data-end="{{ $end.UTC.Format "2006-01-02" }}">
-                    <button type="button" class="btn btn-link text-muted p-0" data-bs-toggle="tooltip"
+                    <button type="button" class="btn text-muted p-0" data-bs-toggle="tooltip"
                         data-bs-placement="top"
                         title="Time range is start of day UTC on start date to end of day UTC on end date.">
                         UTC <i class="fas fa-info-circle" aria-hidden="true"></i>

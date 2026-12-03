@@ -32,6 +32,7 @@ import (
 const (
 	tasksListTemplate        = "studio/tasks/partials/list.html"
 	generationsTasksTemplate = "studio/generations/partials/tasks.html"
+	deployedTasksTemplate    = "workspace/dashboard/partials/deployed_tasks.html"
 )
 
 func (s *Server) ListTasks(htmlName string) HandlerFunc {
