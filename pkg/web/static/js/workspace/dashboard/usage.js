@@ -1,3 +1,4 @@
+import { initializeSelect2 } from "../../ui/select2.js";
 
 /* Code to manage the daterangepicker library used to display a calendar */
 const DATE_FORMAT = "MM/DD/YY";
@@ -68,15 +69,46 @@ function bindUsageDateRange(input) {
   });
 }
 
-// HTMX renders a new input when it refreshes the metrics.
+function loadDeployedTaskOptions(event, container, taskPrompt) {
+  // Keep the agent change from submitting the enclosing usage form.
+  event.stopPropagation();
+
+  const agentID = $("#usageAgentFilter").find(":selected").val();
+  if (!agentID) {
+    // Clearing the agent sends no request, so restore the disabled select agent prompt
+    // in the deployed task select.
+    container.replaceChildren(taskPrompt.cloneNode(true));
+    return;
+  }
+
+  // Register the selected agent's URL before firing the container's HTML trigger.
+  container.setAttribute("hx-get", `/v2/agents/${agentID}/tasks/options?page_size=1000`);
+  htmx.process(container);
+  htmx.trigger(container, "load-deployed-tasks");
+}
+
 htmx.onLoad((content) => {
+  // The agent select arrives in its own HTMX response.
+  if (content.id === "usageAgentFilter") {
+    const container = document.getElementById("usageDeployedTaskFilterContainer");
+    const taskPrompt = container?.querySelector("#usageDeployedTaskFilter");
+    if (taskPrompt) {
+      content.addEventListener("change", (event) => loadDeployedTaskOptions(event, container, taskPrompt));
+    }
+  }
+  if (content.matches("#usageAgentFilter.select2, #usageDeployedTaskFilter.select2")) {
+    // The shared Select2 helper searches descendants, so pass the select's parent.
+    initializeSelect2(content.parentElement);
+  }
+
+  // HTMX renders a new input when it refreshes the metrics.
   const input = content.id === "usageCustomRange"
     ? content
     : content.querySelector("#usageCustomRange");
   if (input) bindUsageDateRange(input);
 });
 
-document.body.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }) => {
+document.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }) => {
   if (elt.id !== "usageCustomRange") return;
 
   const $input = $(elt);
@@ -90,7 +122,7 @@ document.body.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }
 });
 
 // Ensure blank IDs and dates superseded by a preset are removed from the request.
-document.body.addEventListener("htmx:configRequest", (event) => {
+document.addEventListener("htmx:configRequest", (event) => {
   if (!event.target.closest("#usageControls")) return;
   const { parameters } = event.detail;
 

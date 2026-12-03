@@ -2,7 +2,7 @@
 {{ $start := .Start }}
 {{ $end := .End }}
 <h2>Usage & Cost Metrics</h2>
-<p>Track usage and cost drivers across agents</p>
+<p>Monitor AI usage and estimated cost across your organization</p>
 
 <div id="usageControls" class="card border mb-4">
     <div class="card-body">
@@ -59,27 +59,28 @@
         <form id="usageFilterForm" hx-get="/v2/dashboard/usage"
             hx-trigger="change"
             hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace">
-            {{/* Agent and task changes submit the range returned by the server. */}}
+            {{/* Task changes submit the range returned by the server. */}}
             {{ if .Period }}
             <input type="hidden" name="period" value="{{ .Period }}">
             {{ else }}
             <input type="hidden" name="start" value="{{ $start.Format "2006-01-02T15:04:05.999999999Z07:00" }}">
             <input type="hidden" name="end" value="{{ $end.Format "2006-01-02T15:04:05.999999999Z07:00" }}">
             {{ end }}
+            {{/* Keep the loaded dropdowns and their selections when the Usage panel refreshes. */}}
             <div class="row g-3">
                 <div class="col-12 col-md-6">
                     <label for="usageAgentFilter" class="form-label fw-semibold">Agent</label>
-                    <select id="usageAgentFilter" name="agent_id" class="form-select select2"
-                        data-toggle="select2" data-placeholder="All agents">
-                        <option value=""></option>
-                    </select>
+                    <div id="usageAgentFilterContainer" hx-get="/v2/agents/dashboard/options?page_size=1000"
+                        hx-target="this" hx-trigger="load" hx-params="none" hx-swap="innerHTML" hx-preserve></div>
                 </div>
                 <div class="col-12 col-md-6">
                     <label for="usageDeployedTaskFilter" class="form-label fw-semibold">Deployed Task</label>
-                    <select id="usageDeployedTaskFilter" name="task_id" class="form-select select2"
-                        data-toggle="select2" data-placeholder="All deployed tasks">
-                        <option value=""></option>
-                    </select>
+                    <div id="usageDeployedTaskFilterContainer" hx-target="this" hx-trigger="load-deployed-tasks"
+                        hx-params="none" hx-swap="innerHTML" hx-preserve>
+                        <select id="usageDeployedTaskFilter" name="task_id" class="form-select" disabled>
+                            <option value="">Select an agent to view deployed tasks</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </form>

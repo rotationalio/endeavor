@@ -1,0 +1,22 @@
+{{ with .TaskList }}
+{{ $hasDeployedTasks := false }}
+{{ range .Tasks }}
+    {{ if eq .Status.String "deployed" }}
+        {{ $hasDeployedTasks = true }}
+        {{ break }}
+    {{ end }}
+{{ end }}
+<select id="usageDeployedTaskFilter" name="task_id" class="form-select{{ if $hasDeployedTasks }} select2{{ end }}"
+    {{ if $hasDeployedTasks }}data-toggle="select2" data-placeholder="All deployed tasks"{{ else }}disabled{{ end }}>
+    {{ if $hasDeployedTasks }}
+    <option value=""></option>
+    {{ range .Tasks }}
+    {{ if eq .Status.String "deployed" }}
+    <option value="{{ .ID }}">{{ .Name }}</option>
+    {{ end }}
+    {{ end }}
+    {{ else }}
+    <option value="">No deployed tasks available</option>
+    {{ end }}
+</select>
+{{ end }}
