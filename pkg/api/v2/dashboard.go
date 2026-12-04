@@ -91,6 +91,14 @@ func (r *UsageQuery) Normalize() {
 	}
 }
 
+// Usage period query presets.
+const (
+	UsagePeriod7   = "7"
+	UsagePeriod30  = "30"
+	UsagePeriod90  = "90"
+	UsagePeriodYTD = "ytd"
+)
+
 func (r *UsageQuery) Validate() error {
 	if r.Period != "" {
 		if !r.Start.IsZero() || !r.End.IsZero() {
@@ -100,13 +108,13 @@ func (r *UsageQuery) Validate() error {
 		year, month, day := time.Now().UTC().Date()
 		today := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 		switch r.Period {
-		case "7":
+		case UsagePeriod7:
 			r.Start = today.AddDate(0, 0, -6)
-		case "30":
+		case UsagePeriod30:
 			r.Start = today.AddDate(0, 0, -29)
-		case "90":
+		case UsagePeriod90:
 			r.Start = today.AddDate(0, 0, -89)
-		case "ytd":
+		case UsagePeriodYTD:
 			r.Start = time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
 		default:
 			return validation.Incorrect("period", "must be 7, 30, 90, or ytd")
