@@ -23,13 +23,14 @@ func TestSchemaValidate(t *testing.T) {
 			DTO:      api.DTO{ID: ulid.Make(), Created: time.Now(), Modified: time.Now()},
 			Name:     "Output Schema",
 			MimeType: "application/schema+json",
-			Version:  "v1",
+			Version:  "v1.0.0",
+			Data:     `{"type": "object"}`,
 		}
 		validation.RequireValidationFields(t, s.Validate(http.MethodPost), "id", "created", "modified")
 	})
 
 	t.Run("create requires core fields", func(t *testing.T) {
 		err := (&api.Schema{}).Validate(http.MethodPost)
-		validation.RequireValidationFields(t, err, "name", "mime_type", "version")
+		validation.RequireValidationFields(t, err, "name", "mime_type", "version", "mime_type")
 	})
 }

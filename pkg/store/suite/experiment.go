@@ -5,6 +5,7 @@ import (
 
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/render"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -23,7 +24,7 @@ func NewExperiment() *models.Experiment {
 		InputModality:  1,
 		InputSchemaID:  ulid.NullULID{},
 		OutputTypes:    fields.NullStringArray{StringArray: []string{"text/plain"}, Valid: true},
-		OutputModality: 2,
+		OutputModality: modality.Text,
 		OutputSchemaID: ulid.NullULID{},
 		Renderer:       render.Go,
 		Prompts:        fields.NullJSONB{JSONB: fields.JSONB(`[{"index":0,"role":"user","content":"{{ .context }}","renderer":"go"}]`), Valid: true},

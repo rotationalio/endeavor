@@ -324,7 +324,7 @@ func newHTTPRelease(tb testing.TB, taskID, environmentID ulid.ULID, version semv
 		Slug:     "http-release-task",
 		Model:    task.Model{Slug: modelSlug},
 		Input:    &schema.Input{Modality: modality.Text | modality.Document},
-		Output:   &schema.Output{},
+		Output:   &schema.Output{Modality: modality.Text},
 		Prompts:  templates.Templates{{Index: 0, Role: prompts.RoleUser, Content: "{{ .context }}", Renderer: render.Go}},
 		Provider: providerConfig,
 	})
