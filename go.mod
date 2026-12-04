@@ -39,7 +39,7 @@ require (
 	go.rtnl.ai/confire v1.2.0
 	go.rtnl.ai/enumify v1.1.1
 	go.rtnl.ai/gimlet v1.12.0
-	go.rtnl.ai/horizon v1.2.0
+	go.rtnl.ai/horizon v1.2.1-0.20261203181735-368d92a7b643
 	go.rtnl.ai/radish v1.4.0
 	go.rtnl.ai/tidal v1.9.0
 	go.rtnl.ai/ulid v1.3.0

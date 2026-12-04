@@ -10,6 +10,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/api/v2"
 	"go.rtnl.ai/endeavor/pkg/api/v2/paging"
 	"go.rtnl.ai/endeavor/pkg/errors"
+	"go.rtnl.ai/endeavor/pkg/server/operations"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	"go.rtnl.ai/tidal/filter"
@@ -49,29 +50,21 @@ func (s *Server) ListSchemas(ctx context.Context, c *gin.Context) *errors.HTTPEr
 // CreateSchema creates a new schema.
 func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPError {
 	var (
-		err    error
-		in     *api.Schema
-		schema *models.Schema
+		err error
+		in  *api.Schema
+		out *api.Schema
 	)
 
 	in = &api.Schema{}
-	if err = c.BindJSON(in); err != nil {
+	if err = c.ShouldBind(in); err != nil {
 		return api.Error(http.StatusBadRequest, err, "could not parse schema data")
 	}
 
-	if err = in.Validate(c.Request.Method); err != nil {
-		return api.Error(http.StatusUnprocessableEntity, err, "could not validate schema data")
+	if out, err = operations.CreateSchema(ctx, s.store, in); err != nil {
+		return s.operationError(err, "could not validate schema data")
 	}
 
-	if schema, err = in.Model(); err != nil {
-		return api.Error(http.StatusInternalServerError, err, "could not process schema data")
-	}
-
-	if err = s.store.CreateSchema(ctx, schema); err != nil {
-		return s.ReplyStoreError(err, resource.Schema)
-	}
-
-	c.JSON(http.StatusCreated, api.NewSchema(schema))
+	c.JSON(http.StatusCreated, out)
 	return nil
 }
 

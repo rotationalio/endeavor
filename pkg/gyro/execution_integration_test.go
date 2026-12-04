@@ -21,6 +21,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/resource"
 	storesuite "go.rtnl.ai/endeavor/pkg/store/suite"
 	"go.rtnl.ai/horizon/capabilities"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/provider"
 	"go.rtnl.ai/horizon/schema"
@@ -166,7 +167,7 @@ func (s *experimentGenerationSuite) TestCompassUsageOnlyRuns() {
 	gyro.SetForTest(s.T(), s.Gyro)
 
 	// Leave the provider unset to exercise default-provider resolution.
-	tsk := &task.Task{Slug: "compass", Output: &schema.Output{}}
+	tsk := &task.Task{Slug: "compass", Output: &schema.Output{Modality: modality.Text}}
 	experiment, versions := s.createExperimentWithTestCases(s.Context(), 1)
 	association, err := s.Store.RetrieveExperimentTestCase(s.Context(), experiment.ID, versions[0])
 	s.Require().NoError(err)
