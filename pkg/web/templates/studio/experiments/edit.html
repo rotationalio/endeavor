@@ -1,3 +1,7 @@
+{{ define "datatablesStyles" }}
+<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
+{{ end }}
+
 {{ template "studio.html" . }}
 {{ define "content" }}
 {{ if .ExperimentCreated }}

@@ -84,6 +84,15 @@ textarea {
     border: none !important;
 }
 
+/* Ensure full placeholder is displayed for multi-select   */
+.select2-container .select2-search--inline {
+    display: contents;
+}
+
+.select2-search__field:placeholder-shown {
+    width: 100% !important;
+}
+
 /* Align alert icon center with text */
 .align-icon-middle {
     margin-top: 10px !important;

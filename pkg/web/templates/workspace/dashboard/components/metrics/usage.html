@@ -94,7 +94,7 @@
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
-                        <p class="fs-4">Estimate cost</p>
+                        <p class="fs-4">Estimated Cost</p>
                         <h2 class="h1">${{ if .EstimatedCost }}{{ roundDecimals .EstimatedCost 2 }}{{ else }}0.00{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
@@ -145,7 +145,7 @@
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
-                        <p class="fs-4">Avg. Estimate Cost / Generation</p>
+                        <p class="fs-4">Avg. Estimated Cost / Generation</p>
                         <h2 class="h1">${{ if .CostPerGeneration }}{{ roundDecimals .CostPerGeneration 4 }}{{ else }}0.0000{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
