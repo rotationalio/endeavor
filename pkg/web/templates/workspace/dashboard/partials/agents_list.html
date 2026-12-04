@@ -1,0 +1,13 @@
+{{ with .AgentList }}
+<select id="usageAgentFilter" name="agent_id" class="form-select select2"
+    data-toggle="select2" data-placeholder="All agents">
+    <option value=""></option>
+    {{ if .Agents }}
+    {{ range .Agents }}
+    <option value="{{ .ID }}">{{ .Name }}</option>
+    {{ end }}
+      {{ else }}
+    <option value="">No agents available.</option>
+    {{ end }}
+</select>
+{{ end }}

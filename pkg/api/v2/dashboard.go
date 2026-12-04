@@ -76,8 +76,9 @@ func NewPerformanceMetrics(usage *models.Usage) *PerformanceMetrics {
 type UsageQuery struct {
 	Start   time.Time `json:"start" form:"start"`
 	End     time.Time `json:"end" form:"end"`
-	AgentID ulid.ULID `json:"agent_id,omitempty" form:"agent_id"`
-	TaskID  ulid.ULID `json:"task_id,omitempty" form:"task_id"`
+	Period  string    `json:"period,omitempty" form:"period"`
+	AgentID ulid.ULID `json:"agent_id,omitempty" form:"agent_id,parser=encoding.TextUnmarshaler"`
+	TaskID  ulid.ULID `json:"task_id,omitempty" form:"task_id,parser=encoding.TextUnmarshaler"`
 }
 
 func (r *UsageQuery) Normalize() {
@@ -90,14 +91,43 @@ func (r *UsageQuery) Normalize() {
 	}
 }
 
-func (r *UsageQuery) Validate() (err error) {
-	r.Normalize()
+// Usage period query presets.
+const (
+	UsagePeriod7   = "7"
+	UsagePeriod30  = "30"
+	UsagePeriod90  = "90"
+	UsagePeriodYTD = "ytd"
+)
 
-	if r.Start.After(r.End) {
-		err = validation.Error(err, validation.Incorrect("start", "must be before end"))
+func (r *UsageQuery) Validate() error {
+	if r.Period != "" {
+		if !r.Start.IsZero() || !r.End.IsZero() {
+			return validation.Incorrect("period", "cannot be combined with start or end")
+		}
+
+		year, month, day := time.Now().UTC().Date()
+		today := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+		switch r.Period {
+		case UsagePeriod7:
+			r.Start = today.AddDate(0, 0, -6)
+		case UsagePeriod30:
+			r.Start = today.AddDate(0, 0, -29)
+		case UsagePeriod90:
+			r.Start = today.AddDate(0, 0, -89)
+		case UsagePeriodYTD:
+			r.Start = time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
+		default:
+			return validation.Incorrect("period", "must be 7, 30, 90, or ytd")
+		}
+		r.End = today.AddDate(0, 0, 1).Add(-time.Nanosecond)
+		return nil
 	}
 
-	return err
+	r.Normalize()
+	if r.Start.After(r.End) {
+		return validation.Incorrect("start", "must be before end")
+	}
+	return nil
 }
 
 // UsageMetricQuery defines query parameters for a specific metric.

@@ -1,52 +1,105 @@
-{{ with .APIData }}
+{{ $period := .Period }}
+{{ $start := .Start }}
+{{ $end := .End }}
 <h2>Usage & Cost Metrics</h2>
-<p>Track usage and cost drivers across agents</p>
+<p>Monitor AI usage and estimated cost across your organization</p>
+
+<div id="usageControls" class="card border mb-4">
+    <div class="card-body">
+        <form id="usageRangeForm" novalidate hx-get="/v2/dashboard/usage"
+            hx-trigger="submit, change from:#usagePeriodFilters"
+            hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace"
+            hx-include="#usageAgentFilter, #usageDeployedTaskFilter"
+            hx-params="period,start,end,agent_id,task_id">
+            <div class="d-flex mb-3 align-items-center gap-3 flex-wrap flex-lg-nowrap">
+                <div id="usagePeriodFilters" class="btn-group usage-period-filters flex-shrink-0" role="group" aria-label="Time period filters">
+                    <input type="radio" class="btn-check" name="period" id="usagePeriod7" value="7"
+                        autocomplete="off" {{ if eq $period "7" }}checked{{ end }}>
+                    <label class="btn btn-outline-secondary" for="usagePeriod7">7 days</label>
+
+                    <input type="radio" class="btn-check" name="period" id="usagePeriod30" value="30"
+                        autocomplete="off" {{ if eq $period "30" }}checked{{ end }}>
+                    <label class="btn btn-outline-secondary" for="usagePeriod30">30 days</label>
+
+                    <input type="radio" class="btn-check" name="period" id="usagePeriod90" value="90"
+                        autocomplete="off" {{ if eq $period "90" }}checked{{ end }}>
+                    <label class="btn btn-outline-secondary" for="usagePeriod90">90 days</label>
+
+                    <input type="radio" class="btn-check" name="period" id="usagePeriodYtd" value="ytd"
+                        autocomplete="off" {{ if eq $period "ytd" }}checked{{ end }}>
+                    <label class="btn btn-outline-secondary" for="usagePeriodYtd" data-bs-toggle="tooltip"
+                        data-bs-placement="top" title="Year to date">YTD</label>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <input type="text" class="form-control w-auto" id="usageCustomRange" readonly
+                        autocomplete="off" size="22"
+                        aria-label="Custom usage date range (UTC)" aria-describedby="usageCustomRangeHelp"
+                        value='{{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }}'
+                        data-start="{{ $start.UTC.Format "2006-01-02" }}"
+                        data-end="{{ $end.UTC.Format "2006-01-02" }}">
+                    <button type="button" class="btn text-muted p-0" data-bs-toggle="tooltip"
+                        data-bs-placement="top"
+                        title="Time range is start of day UTC on start date to end of day UTC on end date.">
+                        UTC <i class="fas fa-info-circle" aria-hidden="true"></i>
+                    </button>
+                    <span id="usageCustomRangeHelp" class="visually-hidden">
+                        Select a start and end date, then Apply. Apply stays unavailable until both dates are set.
+                    </span>
+                </div>
+
+                {{/* Apply fills these query values before HTMX submits the range form. */}}
+                <input type="hidden" name="start" id="usageRangeStart"
+                    value="{{ if not $period }}{{ $start.Format "2006-01-02T15:04:05.999999999Z07:00" }}{{ end }}">
+                <input type="hidden" name="end" id="usageRangeEnd"
+                    value="{{ if not $period }}{{ $end.Format "2006-01-02T15:04:05.999999999Z07:00" }}{{ end }}">
+            </div>
+        </form>
+
+        <form id="usageFilterForm" hx-get="/v2/dashboard/usage"
+            hx-trigger="change"
+            hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace">
+            {{/* Task changes submit the range returned by the server. */}}
+            {{ if .Period }}
+            <input type="hidden" name="period" value="{{ .Period }}">
+            {{ else }}
+            <input type="hidden" name="start" value="{{ $start.Format "2006-01-02T15:04:05.999999999Z07:00" }}">
+            <input type="hidden" name="end" value="{{ $end.Format "2006-01-02T15:04:05.999999999Z07:00" }}">
+            {{ end }}
+            {{/* Keep the loaded dropdowns and their selections when the Usage panel refreshes. */}}
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label for="usageAgentFilter" class="form-label fw-semibold">Agent</label>
+                    <div id="usageAgentFilterContainer" hx-get="/v2/agents/dashboard/options?page_size=1000"
+                        hx-target="this" hx-trigger="load" hx-params="none" hx-swap="innerHTML" hx-preserve></div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="usageDeployedTaskFilter" class="form-label fw-semibold">Deployed Task</label>
+                    <div id="usageDeployedTaskFilterContainer" hx-target="this" hx-trigger="load-deployed-tasks"
+                        hx-params="none" hx-swap="innerHTML" hx-preserve>
+                        <select id="usageDeployedTaskFilter" name="task_id" class="form-select" disabled>
+                            <option value="">Select an agent to view deployed tasks</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{ with .APIData }}
 <div class="row g-4">
     <div class="col-12 col-sm-6 col-xxl-3">
         <div class="card border h-100">
             <div class="card-body">
                 <div class="d-flex align-items-start">
                     <div class="flex-grow-1">
-                        <p class="fs-4">Energy Cost</p>
-                        <h2 class="h1">{{ if .EnergyCost }}{{ roundDecimals .EnergyCost 3 }} kWh{{ else }}0.000 kWh{{ end }}</h2>
+                        <p class="fs-4">Estimated Cost</p>
+                        <h2 class="h1">${{ if .EstimatedCost }}{{ roundDecimals .EstimatedCost 2 }}{{ else }}0.00{{ end }}</h2>
                     </div>
                     <div class="d-inline-block ms-3">
                         <div class="stat">
-                            <i class="align-middle fas fa-fw fa-bolt text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                        <p class="fs-4">Input Tokens</p>
-                        <h2 class="h1">{{ if .InputTokens }}{{ compact .InputTokens }}{{ else }}0{{ end }}</h2>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                        <div class="stat">
-                            <i class="align-middle fas fa-fw fa-right-to-bracket text-primary"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-sm-6 col-xxl-3">
-        <div class="card border h-100">
-            <div class="card-body">
-                <div class="d-flex align-items-start">
-                    <div class="flex-grow-1">
-                        <p class="fs-4">Output Tokens</p>
-                        <h2 class="h1">{{ if .OutputTokens }}{{ compact .OutputTokens }}{{ else }}0{{ end }}</h2>
-                    </div>
-                    <div class="d-inline-block ms-3">
-                        <div class="stat">
-                            <i class="align-middle fas fa-fw fa-right-from-bracket text-primary"></i>
+                            <i class="align-middle fas fa-fw fa-dollar-sign text-primary" aria-hidden="true"></i>
                         </div>
                     </div>
                 </div>
@@ -63,7 +116,41 @@
                     </div>
                     <div class="d-inline-block ms-3">
                         <div class="stat">
-                            <i class="align-middle fas fa-fw fa-coins text-primary"></i>
+                            <i class="align-middle fas fa-fw fa-coins text-primary" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Generations</p>
+                        <h2 class="h1">{{ if .Generations }}{{ compact .Generations }}{{ else }}0{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-file-lines text-primary" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xxl-3">
+        <div class="card border h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start">
+                    <div class="flex-grow-1">
+                        <p class="fs-4">Avg. Estimated Cost / Generation</p>
+                        <h2 class="h1">${{ if .CostPerGeneration }}{{ roundDecimals .CostPerGeneration 4 }}{{ else }}0.0000{{ end }}</h2>
+                    </div>
+                    <div class="d-inline-block ms-3">
+                        <div class="stat">
+                            <i class="align-middle fas fa-fw fa-chart-line text-primary" aria-hidden="true"></i>
                         </div>
                     </div>
                 </div>
