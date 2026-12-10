@@ -35,8 +35,7 @@
                 <label class="btn btn-outline-secondary" for="usageMetricGenerations">Generations</label>
             </form>
         </div>
-        <div id="usageChart"></div>
-        <script id="usageChartData" type="application/json">{{ $metrics.Charts }}</script>
+        <div id="usageChart" data-usage-charts="{{ toJSON $metrics.Charts }}"></div>
     </div>
 </section>
 
@@ -57,7 +56,9 @@
                 <tbody>
                     {{ range $metrics.Agents }}
                     <tr>
-                        <td class="fw-semibold">{{ .Name }}</td>
+                        <td class="fw-semibold">
+                            <a href="/agents/{{ .ID }}">{{ .Name }}</a>
+                        </td>
                         <td class="text-end text-nowrap">${{ if .EstimatedCost }}{{ roundDecimals .EstimatedCost 2 }}{{ else }}0.00{{ end }}</td>
                         <td class="text-end text-nowrap">{{ if .TotalTokens }}{{ compact .TotalTokens }}{{ else }}0{{ end }}</td>
                         <td class="text-end text-nowrap">{{ if .Generations }}{{ compact .Generations }}{{ else }}0{{ end }}</td>

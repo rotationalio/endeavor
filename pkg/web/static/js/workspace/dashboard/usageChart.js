@@ -72,85 +72,6 @@ function formatCategoryDate(value) {
   return `${MONTH_ABBR[monthIndex]} ${day}`;
 }
 
-function parseUTCDate(dateStr) {
-  const [year, month, day] = dateStr.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-function formatISODateUTC(date) {
-  return date.toISOString().slice(0, 10);
-}
-
-// TODO: Remove mock data fallback once /v2/dashboard/usage/activity returns database series.
-function getSelectedDateCategories() {
-  const now = new Date();
-  let end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  let start = new Date(end);
-
-  const period = document.querySelector('#usageRangeForm input[name="period"]:checked')?.value;
-  if (period === "7") {
-    start.setUTCDate(start.getUTCDate() - 6);
-  } else if (period === "30") {
-    start.setUTCDate(start.getUTCDate() - 29);
-  } else if (period === "90") {
-    start.setUTCDate(start.getUTCDate() - 89);
-  } else if (period === "ytd") {
-    start = new Date(Date.UTC(end.getUTCFullYear(), 0, 1));
-  } else {
-    const rangeInput = document.getElementById("usageCustomRange");
-    const startAttr = rangeInput?.dataset.start;
-    const endAttr = rangeInput?.dataset.end;
-    if (startAttr && endAttr) {
-      start = parseUTCDate(startAttr);
-      end = parseUTCDate(endAttr);
-    } else {
-      start.setUTCDate(start.getUTCDate() - 29);
-    }
-  }
-
-  const categories = [];
-  const cursor = new Date(start);
-  while (cursor <= end) {
-    categories.push(formatISODateUTC(cursor));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  return categories;
-}
-
-// TODO: Remove mock data fallback once /v2/dashboard/usage/activity returns database series.
-function buildMockChartData(metric) {
-  const categories = getSelectedDateCategories();
-  const config = METRIC_CONFIG[metric] || METRIC_CONFIG.api_cost;
-
-  const data = categories.map((_, index) => {
-    // Combine a fixed sine wave with deterministic variation to produce varied mock values.
-    const wave = Math.sin((index + 1) * 0.7) * 0.35 + 0.65;
-    const bump = ((index * 17) % 11) / 25;
-    const factor = wave + bump;
-
-    switch (metric) {
-      case "api_cost":
-        return Number((2.5 + factor * 12).toFixed(2));
-      case "total_tokens":
-        return Math.round(25000 + factor * 120000);
-      case "input_tokens":
-        return Math.round(15000 + factor * 75000);
-      case "output_tokens":
-        return Math.round(10000 + factor * 45000);
-      case "generations":
-        return Math.round(60 + factor * 320);
-      default:
-        return Math.round(10 + factor * 50);
-    }
-  });
-
-  return {
-    name: metric,
-    categories,
-    series: [{ name: config.label, data }],
-  };
-}
-
 function normalizeChartData(payload, fallbackMetric) {
   const chartPayload = Array.isArray(payload?.charts)
     ? payload.charts.find((c) => c?.name === fallbackMetric) || payload.charts[0]
@@ -168,10 +89,10 @@ function normalizeChartData(payload, fallbackMetric) {
     };
   }
 
-  const mock = buildMockChartData(metric);
   return {
-    ...mock,
-    categories: mock.categories.map(formatCategoryDate),
+    name: metric,
+    series: [],
+    categories: [],
   };
 }
 
@@ -258,13 +179,14 @@ htmx.onLoad((content) => {
     : content.querySelector?.("#usageChart");
   if (!container) return;
 
-  const dataEl = content.querySelector?.("#usageChartData") || document.getElementById("usageChartData");
   const selectedMetric = document.querySelector(
     '#usageChartMetricForm input[name="metric"]:checked',
   )?.value;
 
   try {
-    const charts = dataEl?.textContent ? JSON.parse(dataEl.textContent) : null;
+    const charts = container.dataset.usageCharts
+      ? JSON.parse(container.dataset.usageCharts)
+      : null;
     const chartData = normalizeChartData({ charts }, selectedMetric);
     renderUsageChart(container, chartData);
   } catch (err) {

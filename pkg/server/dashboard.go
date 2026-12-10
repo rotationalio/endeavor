@@ -115,35 +115,6 @@ func (s *Server) UsageActivity(htmlName string) HandlerFunc {
 
 		// TODO: Query usage activity from the database and remove mock agents.
 		out = &api.UsageMetrics{
-			Agents: []*api.AgentUsage{
-				{
-					Name:  "RFP Assistant",
-					Share: 34.4,
-					UsageInfo: api.UsageInfo{
-						EstimatedCost: 2.85,
-						TotalTokens:   3200000,
-						Generations:   945,
-					},
-				},
-				{
-					Name:  "Support Triage",
-					Share: 28.1,
-					UsageInfo: api.UsageInfo{
-						EstimatedCost: 2.33,
-						TotalTokens:   2450000,
-						Generations:   712,
-					},
-				},
-				{
-					Name:  "Contract Reviewer",
-					Share: 21.5,
-					UsageInfo: api.UsageInfo{
-						EstimatedCost: 1.78,
-						TotalTokens:   1890000,
-						Generations:   530,
-					},
-				},
-			},
 			Charts: []*api.ChartData{
 				{Name: in.Metric.String()},
 			},

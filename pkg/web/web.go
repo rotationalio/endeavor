@@ -192,6 +192,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"sub":                  sub,
 			"static":               static(),
 			"titlecase":            titlecase,
+			"toJSON":               toJSON,
 			"truncate":             truncate,
 			"uppercase":            uppercase,
 		}
@@ -296,6 +297,14 @@ func indentJSON(input json.RawMessage) (s string, err error) {
 	}
 
 	return s, nil
+}
+
+func toJSON(v any) (string, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
 }
 
 func isNil(v any) bool {
