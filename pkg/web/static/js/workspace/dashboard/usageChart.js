@@ -152,15 +152,19 @@ function buildMockChartData(metric) {
 }
 
 function normalizeChartData(payload, fallbackMetric) {
-  const metric = payload?.name || fallbackMetric || "api_cost";
-  const hasSeries = Array.isArray(payload?.series) && payload.series.length > 0;
-  const hasCategories = Array.isArray(payload?.categories) && payload.categories.length > 0;
+  const chartPayload = Array.isArray(payload?.charts)
+    ? payload.charts.find((c) => c?.name === fallbackMetric) || payload.charts[0]
+    : payload;
+
+  const metric = chartPayload?.name || fallbackMetric || "api_cost";
+  const hasSeries = Array.isArray(chartPayload?.series) && chartPayload.series.length > 0;
+  const hasCategories = Array.isArray(chartPayload?.categories) && chartPayload.categories.length > 0;
 
   if (hasSeries && hasCategories) {
     return {
       name: metric,
-      series: payload.series,
-      categories: payload.categories.map(formatCategoryDate),
+      series: chartPayload.series,
+      categories: chartPayload.categories.map(formatCategoryDate),
     };
   }
 
@@ -248,19 +252,20 @@ function destroyUsageChart() {
   chart = null;
 }
 
-document.addEventListener("htmx:afterRequest", (event) => {
-  if (event.target?.id !== "usageChartCard" || !event.detail.successful) return;
-
-  const container = document.getElementById("usageChart");
+htmx.onLoad((content) => {
+  const container = content.id === "usageChart"
+    ? content
+    : content.querySelector?.("#usageChart");
   if (!container) return;
 
+  const dataEl = content.querySelector?.("#usageChartData") || document.getElementById("usageChartData");
   const selectedMetric = document.querySelector(
     '#usageChartMetricForm input[name="metric"]:checked',
   )?.value;
 
   try {
-    const payload = JSON.parse(event.detail.xhr.responseText);
-    const chartData = normalizeChartData(payload, selectedMetric);
+    const charts = dataEl?.textContent ? JSON.parse(dataEl.textContent) : null;
+    const chartData = normalizeChartData({ charts }, selectedMetric);
     renderUsageChart(container, chartData);
   } catch (err) {
     console.error("Failed to parse usage activity chart data:", err);

@@ -122,7 +122,7 @@ document.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }) => 
 
 // Ensure blank IDs and conflicting date/period params are removed from usage requests.
 document.addEventListener("htmx:configRequest", (event) => {
-  if (!event.target.closest("#usageControls, #usageChartCard")) return;
+  if (!event.target.closest("#usageControls, #usageActivityContainer")) return;
   const { parameters } = event.detail;
 
   if (!parameters.agent_id) delete parameters.agent_id;

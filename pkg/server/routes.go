@@ -301,7 +301,7 @@ func (s *Server) setupRoutes() (err error) {
 		{
 			dashboard.GET("/operations", Handler("api.v2.operationsMetrics", s.OperationsMetrics(operationsMetricsTemplate)))
 			dashboard.GET("/usage", Handler("api.v2.usageMetrics", s.UsageMetrics(usageMetricsTemplate)))
-			dashboard.GET("/usage/activity", Handler("api.v2.usageActivity", s.UsageActivity))
+			dashboard.GET("/usage/activity", Handler("api.v2.usageActivity", s.UsageActivity(usageActivityTemplate)))
 			dashboard.GET("/performance", Handler("api.v2.performanceMetrics", s.PerformanceMetrics(performanceMetricsTemplate)))
 		}
 

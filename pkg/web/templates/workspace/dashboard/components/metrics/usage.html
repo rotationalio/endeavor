@@ -2,7 +2,8 @@
 {{ $start := .Start }}
 {{ $end := .End }}
 <h2>Usage & Cost Metrics</h2>
-<p>Monitor AI usage and estimated cost across your organization</p>
+<p class="mb-1">Monitor AI usage and estimated cost across your organization</p>
+<p class="text-muted">Costs are estimates based on provider list prices and may differ from your invoice.</p>
 
 <div id="usageControls" class="card border mb-4">
     <div class="card-body">
@@ -161,33 +162,9 @@
 </div>
 {{ end }}
 
-<section id="usageChartCard" class="card border mt-4" aria-labelledby="usageChartTitle"
-    hx-get="/v2/dashboard/usage/activity" hx-trigger="load, change from:#usageChartMetricForm"
-    hx-include="#usageRangeForm, #usageAgentFilter, #usageDeployedTaskFilter, #usageChartMetricForm"
-    hx-sync="this:replace" hx-swap="none">
-    <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
-            <div>
-                <h3 id="usageChartTitle" class="fs-4 fw-semibold mb-1">Usage over time</h3>
-                <p class="text-muted mb-0">Daily activity &middot; {{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }} UTC</p>
-            </div>
-            <form id="usageChartMetricForm" class="btn-group flex-wrap" aria-label="Usage chart metric" hx-preserve>
-                <input type="radio" class="btn-check" name="metric" id="usageMetricCost" value="api_cost" autocomplete="off" checked>
-                <label class="btn btn-outline-secondary" for="usageMetricCost">Est. Cost</label>
-
-                <input type="radio" class="btn-check" name="metric" id="usageMetricTotalTokens" value="total_tokens" autocomplete="off">
-                <label class="btn btn-outline-secondary" for="usageMetricTotalTokens">Total Tokens</label>
-
-                <input type="radio" class="btn-check" name="metric" id="usageMetricInputTokens" value="input_tokens" autocomplete="off">
-                <label class="btn btn-outline-secondary" for="usageMetricInputTokens">Input</label>
-
-                <input type="radio" class="btn-check" name="metric" id="usageMetricOutputTokens" value="output_tokens" autocomplete="off">
-                <label class="btn btn-outline-secondary" for="usageMetricOutputTokens">Output</label>
-
-                <input type="radio" class="btn-check" name="metric" id="usageMetricGenerations" value="generations" autocomplete="off">
-                <label class="btn btn-outline-secondary" for="usageMetricGenerations">Generations</label>
-            </form>
-        </div>
-        <div id="usageChart"></div>
-    </div>
-</section>
+<div id="usageActivityContainer"
+    hx-get="/v2/dashboard/usage/activity"
+    hx-trigger="load, change"
+    hx-include="#usageRangeForm, #usageAgentFilter, #usageDeployedTaskFilter"
+    hx-vals='js:{metric: document.querySelector("#usageChartMetricForm input[name=metric]:checked")?.value || "api_cost"}'
+    hx-sync="this:replace"></div>
