@@ -1,4 +1,5 @@
 import { initializeSelect2 } from "../../ui/select2.js";
+import "./usageChart.js";
 
 /* Code to manage the daterangepicker library used to display a calendar */
 const DATE_FORMAT = "MM/DD/YY";
@@ -70,14 +71,12 @@ function bindUsageDateRange(input) {
 }
 
 function loadDeployedTaskOptions(event, container, taskPrompt) {
-  // Keep the agent change from submitting the enclosing usage form.
-  event.stopPropagation();
+  // Reset the deployed task dropdown before the change bubbles to #usageFilterForm
+  // so a previous agent's task_id is not submitted with the newly selected agent.
+  container.replaceChildren(taskPrompt.cloneNode(true));
 
   const agentID = $("#usageAgentFilter").find(":selected").val();
   if (!agentID) {
-    // Clearing the agent sends no request, so restore the disabled select agent prompt
-    // in the deployed task select.
-    container.replaceChildren(taskPrompt.cloneNode(true));
     return;
   }
 
@@ -121,9 +120,9 @@ document.addEventListener("htmx:beforeCleanupElement", ({ detail: { elt } }) => 
   picker.remove();
 });
 
-// Ensure blank IDs and dates superseded by a preset are removed from the request.
+// Ensure blank IDs and conflicting date/period params are removed from usage requests.
 document.addEventListener("htmx:configRequest", (event) => {
-  if (!event.target.closest("#usageControls")) return;
+  if (!event.target.closest("#usageControls, #usageChartCard")) return;
   const { parameters } = event.detail;
 
   if (!parameters.agent_id) delete parameters.agent_id;
@@ -132,5 +131,9 @@ document.addEventListener("htmx:configRequest", (event) => {
   if (parameters.period) {
     delete parameters.start;
     delete parameters.end;
+  } else {
+    delete parameters.period;
+    if (!parameters.start) delete parameters.start;
+    if (!parameters.end) delete parameters.end;
   }
 });

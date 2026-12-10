@@ -18,7 +18,6 @@ import (
 const (
 	operationsMetricsTemplate  = "workspace/dashboard/components/metrics/operations.html"
 	usageMetricsTemplate       = "workspace/dashboard/components/metrics/usage.html"
-	usageActivityTemplate      = "workspace/dashboard/components/metrics/activity.html"
 	performanceMetricsTemplate = "workspace/dashboard/components/metrics/performance.html"
 )
 
@@ -96,36 +95,28 @@ func (s *Server) UsageMetrics(htmlName string) HandlerFunc {
 	}
 }
 
-func (s *Server) UsageActivity(htmlName string) HandlerFunc {
-	return func(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
-		var (
-			err error
-			in  *api.UsageMetricQuery
-			out *api.ChartData
-		)
+func (s *Server) UsageActivity(ctx context.Context, c *gin.Context) (herr *errors.HTTPError) {
+	var (
+		err error
+		in  *api.UsageMetricQuery
+		out *api.ChartData
+	)
 
-		in = &api.UsageMetricQuery{}
-		if err = c.BindQuery(in); err != nil {
-			return api.Error(http.StatusBadRequest, err, "could not parse usage metric query")
-		}
-
-		if err = in.Validate(); err != nil {
-			return api.Error(http.StatusUnprocessableEntity, err, "could not validate usage metric query")
-		}
-
-		// TODO: Query usage activity from the database.
-		out = &api.ChartData{
-			Name: in.Metric.String(),
-		}
-		c.Negotiate(http.StatusOK, gin.Negotiate{
-			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
-			Data:     out,
-			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
-		})
-
-		return nil
+	in = &api.UsageMetricQuery{}
+	if err = c.BindQuery(in); err != nil {
+		return api.Error(http.StatusBadRequest, err, "could not parse usage metric query")
 	}
+
+	if err = in.Validate(); err != nil {
+		return api.Error(http.StatusUnprocessableEntity, err, "could not validate usage metric query")
+	}
+
+	// TODO: Query usage activity from the database.
+	out = &api.ChartData{
+		Name: in.Metric.String(),
+	}
+	c.JSON(http.StatusOK, out)
+	return nil
 }
 
 func (s *Server) PerformanceMetrics(htmlName string) HandlerFunc {
