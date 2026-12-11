@@ -101,7 +101,7 @@ func (s *Server) UsageActivity(htmlName string) HandlerFunc {
 		var (
 			err error
 			in  *api.UsageMetricQuery
-			out *api.UsageMetrics
+			out *api.ChartData
 		)
 
 		in = &api.UsageMetricQuery{}
@@ -113,11 +113,9 @@ func (s *Server) UsageActivity(htmlName string) HandlerFunc {
 			return api.Error(http.StatusUnprocessableEntity, err, "could not validate usage metric query")
 		}
 
-		// TODO: Query usage activity from the database and remove mock agents.
-		out = &api.UsageMetrics{
-			Charts: []*api.ChartData{
-				{Name: in.Metric.String()},
-			},
+		// TODO: Query usage activity from the database.
+		out = &api.ChartData{
+			Name: in.Metric.String(),
 		}
 
 		data := scene.New(c).WithAPIData(out)

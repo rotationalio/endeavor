@@ -696,6 +696,15 @@ func (s Scene) UsageMetrics() *api.UsageMetrics {
 	return nil
 }
 
+func (s Scene) ChartData() *api.ChartData {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ChartData); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

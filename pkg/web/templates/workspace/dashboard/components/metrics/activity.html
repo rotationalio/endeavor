@@ -1,16 +1,10 @@
-{{ $metrics := .UsageMetrics }}
+{{ $chart := .ChartData }}
 {{ $metric := .Metric }}
 {{ $start := .Start }}
 {{ $end := .End }}
-{{ $hasChart := false }}
-{{ if and $metrics $metrics.Charts }}
-    {{ with index $metrics.Charts 0 }}
-        {{ if and .Series .Categories }}{{ $hasChart = true }}{{ end }}
-    {{ end }}
-{{ end }}
-{{ $hasAgents := and $metrics (gt (len $metrics.Agents) 0) }}
+{{ $hasChart := and $chart $chart.Series $chart.Categories }}
 
-{{ if or $hasChart $hasAgents }}
+{{ if $hasChart }}
 <section id="usageChartCard" class="card border mt-4" aria-labelledby="usageChartTitle">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
@@ -35,39 +29,7 @@
                 <label class="btn btn-outline-secondary" for="usageMetricGenerations">Generations</label>
             </form>
         </div>
-        <div id="usageChart" data-usage-charts="{{ toJSON $metrics.Charts }}"></div>
-    </div>
-</section>
-
-<section id="usageBreakdownCard" class="card border mt-4" aria-labelledby="usageBreakdownTitle">
-    <div class="card-body">
-        <h3 id="usageBreakdownTitle" class="fs-4 fw-semibold mb-3">Usage breakdown</h3>
-        <div class="table-responsive">
-            <table id="usageBreakdownTable" class="table align-middle mb-0" aria-labelledby="usageBreakdownTitle">
-                <thead>
-                    <tr>
-                        <th scope="col">Agent Name</th>
-                        <th scope="col" class="text-end">Est. Cost</th>
-                        <th scope="col" class="text-end">Tokens</th>
-                        <th scope="col" class="text-end">Generations</th>
-                        <th scope="col" class="text-end">Share</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{ range $metrics.Agents }}
-                    <tr>
-                        <td class="fw-semibold">
-                            <a href="/agents/{{ .ID }}">{{ .Name }}</a>
-                        </td>
-                        <td class="text-end text-nowrap">${{ if .EstimatedCost }}{{ roundDecimals .EstimatedCost 2 }}{{ else }}0.00{{ end }}</td>
-                        <td class="text-end text-nowrap">{{ if .TotalTokens }}{{ compact .TotalTokens }}{{ else }}0{{ end }}</td>
-                        <td class="text-end text-nowrap">{{ if .Generations }}{{ compact .Generations }}{{ else }}0{{ end }}</td>
-                        <td class="text-end text-nowrap">{{ if .Share }}{{ roundDecimals .Share 1 }}%{{ else }}0.0%{{ end }}</td>
-                    </tr>
-                    {{ end }}
-                </tbody>
-            </table>
-        </div>
+        <div id="usageChart" data-usage-chart="{{ toJSON $chart }}"></div>
     </div>
 </section>
 {{ else }}

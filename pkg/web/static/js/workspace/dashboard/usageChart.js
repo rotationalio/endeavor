@@ -73,19 +73,15 @@ function formatCategoryDate(value) {
 }
 
 function normalizeChartData(payload, fallbackMetric) {
-  const chartPayload = Array.isArray(payload?.charts)
-    ? payload.charts.find((c) => c?.name === fallbackMetric) || payload.charts[0]
-    : payload;
-
-  const metric = chartPayload?.name || fallbackMetric || "api_cost";
-  const hasSeries = Array.isArray(chartPayload?.series) && chartPayload.series.length > 0;
-  const hasCategories = Array.isArray(chartPayload?.categories) && chartPayload.categories.length > 0;
+  const metric = payload?.name || fallbackMetric || "api_cost";
+  const hasSeries = Array.isArray(payload?.series) && payload.series.length > 0;
+  const hasCategories = Array.isArray(payload?.categories) && payload.categories.length > 0;
 
   if (hasSeries && hasCategories) {
     return {
       name: metric,
-      series: chartPayload.series,
-      categories: chartPayload.categories.map(formatCategoryDate),
+      series: payload.series,
+      categories: payload.categories.map(formatCategoryDate),
     };
   }
 
@@ -184,10 +180,10 @@ htmx.onLoad((content) => {
   )?.value;
 
   try {
-    const charts = container.dataset.usageCharts
-      ? JSON.parse(container.dataset.usageCharts)
+    const parsedChart = container.dataset.usageChart
+      ? JSON.parse(container.dataset.usageChart)
       : null;
-    const chartData = normalizeChartData({ charts }, selectedMetric);
+    const chartData = normalizeChartData(parsedChart, selectedMetric);
     renderUsageChart(container, chartData);
   } catch (err) {
     console.error("Failed to parse usage activity chart data:", err);
