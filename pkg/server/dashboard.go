@@ -117,11 +117,17 @@ func (s *Server) UsageActivity(htmlName string) HandlerFunc {
 		out = &api.ChartData{
 			Name: in.Metric.String(),
 		}
+
+		data := scene.New(c).WithAPIData(out)
+		data["Start"] = in.Start.UTC()
+		data["End"] = in.End.UTC()
+		data["Metric"] = in.Metric.String()
+
 		c.Negotiate(http.StatusOK, gin.Negotiate{
 			Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 			Data:     out,
 			HTMLName: htmlName,
-			HTMLData: scene.New(c).WithAPIData(out),
+			HTMLData: data,
 		})
 
 		return nil

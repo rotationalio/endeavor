@@ -687,6 +687,24 @@ func (s Scene) TokenCountResult() *api.TokenCountResult {
 	return nil
 }
 
+func (s Scene) UsageMetrics() *api.UsageMetrics {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.UsageMetrics); ok {
+			return out
+		}
+	}
+	return nil
+}
+
+func (s Scene) ChartData() *api.ChartData {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.ChartData); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

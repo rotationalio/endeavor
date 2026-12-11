@@ -2,7 +2,8 @@
 {{ $start := .Start }}
 {{ $end := .End }}
 <h2>Usage & Cost Metrics</h2>
-<p>Monitor AI usage and estimated cost across your organization</p>
+<p class="mb-1">Monitor AI usage and estimated cost across your organization</p>
+<p class="text-muted">Costs are estimates based on provider list prices and may differ from your invoice.</p>
 
 <div id="usageControls" class="card border mb-4">
     <div class="card-body">
@@ -57,8 +58,9 @@
         </form>
 
         <form id="usageFilterForm" hx-get="/v2/dashboard/usage"
-            hx-trigger="change"
-            hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace">
+            hx-trigger="change, submit"
+            hx-target="#usageMetricsContent" hx-sync="#usageMetricsContent:replace"
+            >
             {{/* Task changes submit the range returned by the server. */}}
             {{ if .Period }}
             <input type="hidden" name="period" value="{{ .Period }}">
@@ -75,8 +77,8 @@
                 </div>
                 <div class="col-12 col-md-6">
                     <label for="usageDeployedTaskFilter" class="form-label fw-semibold">Deployed Task</label>
-                    <div id="usageDeployedTaskFilterContainer" hx-target="this" hx-trigger="load-deployed-tasks"
-                        hx-params="none" hx-swap="innerHTML" hx-preserve>
+                    <div id="usageDeployedTaskFilterContainer" hx-target="this" hx-trigger="load-deployed-tasks" hx-params="none" hx-swap="innerHTML"
+                        hx-sync="this:replace" hx-preserve>
                         <select id="usageDeployedTaskFilter" name="task_id" class="form-select" disabled>
                             <option value="">Select an agent to view deployed tasks</option>
                         </select>
@@ -87,7 +89,11 @@
     </div>
 </div>
 
-{{ with .APIData }}
+{{ $metrics := .UsageMetrics }}
+{{ $hasUsage := and $metrics (or $metrics.Generations $metrics.TotalTokens $metrics.EstimatedCost (gt (len $metrics.Agents) 0)) }}
+
+{{ if $hasUsage }}
+{{ with $metrics }}
 <div class="row g-4">
     <div class="col-12 col-sm-6 col-xxl-3">
         <div class="card border h-100">
@@ -158,4 +164,56 @@
         </div>
     </div>
 </div>
+{{ end }}
+
+{{/* Usage Activity Charts */}}
+<div id="usageActivityContainer"
+    hx-get="/v2/dashboard/usage/activity"
+    hx-trigger="load, change"
+    hx-include="#usageRangeForm, #usageAgentFilter, #usageDeployedTaskFilter"
+    hx-vals='js:{metric: document.querySelector("#usageChartMetricForm input[name=metric]:checked")?.value || "api_cost"}'
+    hx-sync="this:replace"></div>
+
+{{/* Usage Breakdown Table */}}
+{{ if $metrics.Agents }}
+<section id="usageBreakdownCard" class="card border mt-4" aria-labelledby="usageBreakdownTitle">
+    <div class="card-body">
+        <h3 id="usageBreakdownTitle" class="fs-4 fw-semibold mb-3">Usage breakdown</h3>
+        <div class="table-responsive">
+            <table id="usageBreakdownTable" class="table align-middle mb-0" aria-labelledby="usageBreakdownTitle">
+                <thead>
+                    <tr>
+                        <th scope="col">Agent Name</th>
+                        <th scope="col" class="text-end">Est. Cost</th>
+                        <th scope="col" class="text-end">Tokens</th>
+                        <th scope="col" class="text-end">Generations</th>
+                        <th scope="col" class="text-end">Share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ range $metrics.Agents }}
+                    <tr>
+                        <td class="fw-semibold">
+                            <a href="/agents/{{ .ID }}">{{ .Name }}</a>
+                        </td>
+                        <td class="text-end text-nowrap">${{ if .EstimatedCost }}{{ roundDecimals .EstimatedCost 2 }}{{ else }}0.00{{ end }}</td>
+                        <td class="text-end text-nowrap">{{ if .TotalTokens }}{{ compact .TotalTokens }}{{ else }}0{{ end }}</td>
+                        <td class="text-end text-nowrap">{{ if .Generations }}{{ compact .Generations }}{{ else }}0{{ end }}</td>
+                        <td class="text-end text-nowrap">{{ if .Share }}{{ roundDecimals .Share 1 }}%{{ else }}0.0%{{ end }}</td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{{ end }}
+{{ else }}
+<section id="usageEmptyStateCard" class="card border mt-4" aria-labelledby="usageEmptyStateTitle">
+    <div class="card-body text-center py-5">
+        <h3 id="usageEmptyStateTitle" class="fs-4 fw-semibold mb-1">No usage data</h3>
+        <p class="text-muted mb-1">No usage data available for {{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }} UTC.</p>
+        <p class="text-muted small mb-0">Try selecting a different time period or adjusting your filters.</p>
+    </div>
+</section>
 {{ end }}
