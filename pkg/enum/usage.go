@@ -11,6 +11,8 @@ const (
 	UsageMetricTokens
 	UsageMetricTotalTokens
 	UsageMetricGenerations
+	UsageMetricInputTokens
+	UsageMetricOutputTokens
 )
 
 var UsageMetricNames = []string{
@@ -20,4 +22,6 @@ var UsageMetricNames = []string{
 	"tokens",
 	"total_tokens",
 	"generations",
+	"input_tokens",
+	"output_tokens",
 }
