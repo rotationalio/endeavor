@@ -32,6 +32,76 @@
     </div>
   </div>
 </section>
+<section class="row g-4 mb-4">
+  <div class="col-12 col-sm-6 col-xxl-3">
+    <div class="card border h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-start">
+          <div class="flex-grow-1">
+            <p class="fs-4">Estimated Cost</p>
+            <h2 class="h1">{{ if .APICost }}${{ roundDecimals .APICost 2 }}{{ else }}$0.00{{ end }}</h2>
+          </div>
+          <div class="d-inline-block ms-3">
+            <div class="stat">
+              <i class="align-middle fas fa-fw fa-dollar-sign text-primary"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xxl-3">
+    <div class="card border h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-start">
+          <div class="flex-grow-1">
+            <p class="fs-4">Input Tokens</p>
+            <h2 class="h1">{{ if .InputTokens }}{{ compact .InputTokens }}{{ else }}0{{ end }}</h2>
+          </div>
+          <div class="d-inline-block ms-3">
+            <div class="stat">
+              <i class="align-middle fas fa-fw fa-arrow-right-to-bracket text-primary"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xxl-3">
+    <div class="card border h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-start">
+          <div class="flex-grow-1">
+            <p class="fs-4">Output Tokens</p>
+            <h2 class="h1">{{ if .OutputTokens }}{{ compact .OutputTokens }}{{ else }}0{{ end }}</h2>
+          </div>
+          <div class="d-inline-block ms-3">
+            <div class="stat">
+              <i class="align-middle fas fa-fw fa-arrow-right-from-bracket text-primary"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-xxl-3">
+    <div class="card border h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-start">
+          <div class="flex-grow-1">
+            <p class="fs-4">Total Latency</p>
+            <h2 class="h1">{{ if .Latency }}{{ formatLatency .LatencyMS }}{{ else }}0ms{{ end }}</h2>
+          </div>
+          <div class="d-inline-block ms-3">
+            <div class="stat">
+              <i class="align-middle fas fa-fw fa-clock text-primary"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 <section>
   <div class="row">
     <div class="col-12">

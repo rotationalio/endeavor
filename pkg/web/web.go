@@ -177,6 +177,7 @@ func (r *Render) FuncMap() template.FuncMap {
 			"dict":                 templateDict,
 			"formatCostPerMillion": formatCostPerMillion,
 			"formatFileSize":       formatFileSize,
+			"formatLatency":        formatLatency,
 			"hasCost":              hasCost,
 			"hasSuffix":            strings.HasSuffix,
 			"highlight":            highlight,
@@ -402,6 +403,19 @@ func formatFileSize(size *int64) string {
 		return fmt.Sprintf("%d %s", *size, units[index])
 	}
 	return fmt.Sprintf("%.1f %s", value, units[index])
+}
+
+// formatLatency formats a latency in milliseconds as ms under 1s and s at 1s+.
+func formatLatency(ms float64) string {
+	rounded := math.Round(ms)
+	switch {
+	case ms < 1:
+		return "<1ms"
+	case rounded < 1000:
+		return fmt.Sprintf("%.0fms", rounded)
+	default:
+		return fmt.Sprintf("%.2fs", rounded/1000)
+	}
 }
 
 // Rounds a floating point number (can be a string) to a specified number of
