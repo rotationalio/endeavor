@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -33,6 +34,7 @@ import (
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/render"
+	"go.rtnl.ai/x/rlog"
 	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -188,6 +190,12 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
 
+		if experiment.OutputSchemaID.Valid {
+			if experiment.OutputSchema, err = s.store.RetrieveSchema(ctx, experiment.OutputSchemaID.ULID); err != nil {
+				return s.ReplyStoreError(err, resource.Schema)
+			}
+		}
+
 		out = api.NewExperiment(experiment)
 		data := scene.New(c).WithResource(resource.Experiment, out.Name, out.URL(true)).WithAPIData(out)
 
@@ -284,9 +292,10 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		in              *api.Experiment
 		patch           *api.ExperimentPatch
 		experiment      *models.Experiment
-		oldSlug         string
-		previousStatus  enum.ExperimentStatus
-		hasCapabilities bool
+		oldSlug                string
+		previousStatus         enum.ExperimentStatus
+		previousOutputSchemaID ulid.NullULID
+		hasCapabilities        bool
 		shouldSchedule  bool
 	)
 
@@ -325,6 +334,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
 		previousStatus = experiment.Status
+		previousOutputSchemaID = experiment.OutputSchemaID
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -416,6 +426,16 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return e
 		default:
 			return s.ReplyStoreError(err, resource.Experiment)
+		}
+	}
+
+	// Best-effort cleanup of the previous output schema if it was cleared or replaced.
+	if previousOutputSchemaID.Valid && (!experiment.OutputSchemaID.Valid || previousOutputSchemaID.ULID != experiment.OutputSchemaID.ULID) {
+		if derr := s.store.DeleteSchema(ctx, previousOutputSchemaID.ULID); derr != nil {
+			rlog.WarnAttrs(ctx, "could not delete unlinked output schema",
+				slog.Any("err", derr),
+				slog.String("schema_id", previousOutputSchemaID.ULID.String()),
+			)
 		}
 	}
 

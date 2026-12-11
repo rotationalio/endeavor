@@ -687,6 +687,15 @@ func (s Scene) TokenCountResult() *api.TokenCountResult {
 	return nil
 }
 
+func (s Scene) SchemaData() *api.Schema {
+	if data, ok := s[APIData]; ok {
+		if out, ok := data.(*api.Schema); ok {
+			return out
+		}
+	}
+	return nil
+}
+
 //===========================================================================
 // Configure the Scene from the Environment
 //===========================================================================

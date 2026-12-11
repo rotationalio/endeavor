@@ -371,3 +371,37 @@ document.body.addEventListener("htmx:beforeRequest", (e) => {
     clearRunExperimentError();
   }
 });
+
+// Output schema drag-and-drop and remove handling.
+function initOutputSchemaDropzone() {
+  const dropzone = document.getElementById("outputSchemaDropzone");
+  const fileInput = document.getElementById("output_schema_file");
+  if (!dropzone || !fileInput || dropzone.dataset.bound === "true") return;
+  dropzone.dataset.bound = "true";
+
+  ["dragenter", "dragover"].forEach((evt) => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add("file-dropzone-active");
+    });
+  });
+
+  ["dragleave", "drop"].forEach((evt) => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove("file-dropzone-active");
+    });
+  });
+
+  dropzone.addEventListener("drop", (e) => {
+    const files = e.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    fileInput.files = files;
+    fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initOutputSchemaDropzone);
+document.body.addEventListener("htmx:afterSwap", initOutputSchemaDropzone);

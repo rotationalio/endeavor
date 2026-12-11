@@ -207,8 +207,9 @@
                   </p>
                 </div>
 
-                <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s"
-                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status" hx-params="not testcase_id">
+                <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}"
+                  hx-trigger="input delay:1s, schema-created from:body"
+                  hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status" hx-params="not testcase_id, not file">
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}
                   {{ range .Prompts }}
@@ -217,6 +218,38 @@
                   {{ end }}
                   <div class="row">
                     <div class="col-6">
+                      <div class="mb-4">
+                        <label for="output_schema_file" class="form-label fw-semibold">Output Schema</label>
+                        <input type="file" id="output_schema_file" name="file" accept=".json,.yaml,.yml" class="d-none"
+                          hx-post="/v2/schemas" hx-trigger="change" hx-encoding="multipart/form-data"
+                          hx-target="#outputSchemaDisplay" hx-swap="innerHTML"
+                          hx-vals='{"version":"v1.0.0","description":"Uploaded for experiment {{ .Slug }} as output schema"}'>
+                        <label for="output_schema_file" class="w-100 mb-2">
+                          <div id="outputSchemaDropzone" class="file-dropzone text-center px-3 py-2 rounded">
+                            <span class="small text-muted">
+                              <i class="fas fa-fw fa-upload me-1"></i>Drop schema file (.json, .yaml) or click to upload
+                            </span>
+                          </div>
+                        </label>
+                        <div id="outputSchemaDisplay">
+                          {{ if .OutputSchema }}
+                          <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 bg-light">
+                            <div class="d-flex align-items-center gap-2 text-truncate">
+                              <i class="fas fa-fw fa-file-code text-muted"></i>
+                              <span class="text-truncate small fw-medium">{{ .OutputSchema.Name }}</span>
+                            </div>
+                            <input type="hidden" id="output_schema_id" name="output_schema_id" value="{{ .OutputSchema.ID }}">
+                            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2"
+                              hx-patch="/v2/experiments/{{ .ID }}" hx-ext="form-json"
+                              hx-vals='{"output_schema_id": ""}' hx-target="#prompts-status" hx-swap="outerHTML"
+                              hx-on::after-request="if(event.detail.successful){document.getElementById('outputSchemaDisplay').innerHTML='';document.getElementById('output_schema_file').value='';}"
+                              title="Remove output schema" aria-label="Remove output schema">
+                              <i class="fas fa-fw fa-trash"></i>
+                            </button>
+                          </div>
+                          {{ end }}
+                        </div>
+                      </div>
                       <div class="mb-4">
                         <label for="prompts_system" class="form-label fw-semibold" style="margin-bottom: 18px;">System
                           Prompt<span class="text-danger ms-1">*</span></label>

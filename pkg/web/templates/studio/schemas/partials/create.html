@@ -1,0 +1,16 @@
+{{ with .SchemaData }}
+<div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 bg-light">
+  <div class="d-flex align-items-center gap-2 text-truncate">
+    <i class="fas fa-fw fa-file-code text-muted"></i>
+    <span class="text-truncate small fw-medium">{{ .Name }}</span>
+  </div>
+  <input type="hidden" id="output_schema_id" name="output_schema_id" value="{{ .ID }}">
+  <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2"
+    hx-patch="/v2/experiments/{{ $.Session.ExperimentID }}" hx-ext="form-json"
+    hx-vals='{"output_schema_id": ""}' hx-target="#prompts-status" hx-swap="outerHTML"
+    hx-on::after-request="if(event.detail.successful){document.getElementById('outputSchemaDisplay').innerHTML='';document.getElementById('output_schema_file').value='';}"
+    title="Remove output schema" aria-label="Remove output schema">
+    <i class="fas fa-fw fa-trash"></i>
+  </button>
+</div>
+{{ end }}

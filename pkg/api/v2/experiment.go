@@ -240,6 +240,7 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		OutputTypes:    stringArrayValue(e.OutputTypes),
 		OutputModality: e.OutputModality,
 		OutputSchemaID: ulidValue(e.OutputSchemaID),
+		OutputSchema:   NewSchema(e.OutputSchema),
 		ModelID:        ulidValue(e.ModelID),
 		Renderer:       e.Renderer,
 		Parameters:     jsonValue(e.Parameters),
@@ -536,6 +537,9 @@ func (p *ExperimentPatch) ValidateForStatus(status enum.ExperimentStatus) (err e
 		}
 		if p.OutputSchemaID.Set {
 			err = errors.ValidationError(err, validation.ReadOnly("output_schema_id"))
+		}
+		if p.ModelID.Set {
+			err = errors.ValidationError(err, validation.ReadOnly("model_id"))
 		}
 		if p.ModelID.Set {
 			err = errors.ValidationError(err, validation.ReadOnly("model_id"))
