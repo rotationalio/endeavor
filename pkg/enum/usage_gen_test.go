@@ -8,7 +8,7 @@ import (
 
 func TestUsageMetric(t *testing.T) {
 	suite := enumify.TestSuite[UsageMetric, []string]{
-		Values: []UsageMetric{UsageMetricUnknown, UsageMetricAPICost, UsageMetricEnergyCost, UsageMetricTokens, UsageMetricTotalTokens, UsageMetricGenerations},
+		Values: []UsageMetric{UsageMetricUnknown, UsageMetricAPICost, UsageMetricEnergyCost, UsageMetricTokens, UsageMetricTotalTokens, UsageMetricGenerations, UsageMetricInputTokens, UsageMetricOutputTokens},
 		Names:  UsageMetricNames,
 		ICase:  true,
 		ISpace: true,

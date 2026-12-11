@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"go.rtnl.ai/endeavor/pkg/api/v2"
+	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/x/stats"
 )
@@ -81,7 +82,20 @@ func TestValidateUsageMetricQuery(t *testing.T) {
 				Start: time.Now().AddDate(0, 0, 1),
 				End:   time.Now(),
 			},
+			Metric: enum.UsageMetricAPICost,
 		}
 		require.Error(t, req.Validate())
+	})
+
+	t.Run("7 day period resolves to full UTC days", func(t *testing.T) {
+		req := &api.UsageMetricQuery{
+			UsageQuery: api.UsageQuery{Period: api.UsagePeriod7},
+			Metric:     enum.UsageMetricAPICost,
+		}
+		require.NoError(t, req.Validate())
+		require.Equal(t, time.UTC, req.Start.Location())
+		require.Equal(t, time.UTC, req.End.Location())
+		require.Equal(t, req.Start.Truncate(24*time.Hour), req.Start)
+		require.Equal(t, req.Start.AddDate(0, 0, 7).Add(-time.Nanosecond), req.End)
 	})
 }

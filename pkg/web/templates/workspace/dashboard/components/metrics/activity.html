@@ -1,0 +1,43 @@
+{{ $chart := .ChartData }}
+{{ $metric := .Metric }}
+{{ $start := .Start }}
+{{ $end := .End }}
+{{ $hasChart := and $chart $chart.Series $chart.Categories }}
+
+{{ if $hasChart }}
+<section id="usageChartCard" class="card border mt-4" aria-labelledby="usageChartTitle">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+            <div>
+                <h3 id="usageChartTitle" class="fs-4 fw-semibold mb-1">Usage over time</h3>
+                <p class="text-muted mb-0">Daily activity &middot; {{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }} UTC</p>
+            </div>
+            <form id="usageChartMetricForm" class="btn-group flex-wrap" aria-label="Usage chart metric">
+                <input type="radio" class="btn-check" name="metric" id="usageMetricCost" value="api_cost" autocomplete="off" {{ if or (eq $metric "api_cost") (not $metric) }}checked{{ end }}>
+                <label class="btn btn-outline-secondary" for="usageMetricCost">Est. Cost</label>
+
+                <input type="radio" class="btn-check" name="metric" id="usageMetricTotalTokens" value="total_tokens" autocomplete="off" {{ if eq $metric "total_tokens" }}checked{{ end }}>
+                <label class="btn btn-outline-secondary" for="usageMetricTotalTokens">Total Tokens</label>
+
+                <input type="radio" class="btn-check" name="metric" id="usageMetricInputTokens" value="input_tokens" autocomplete="off" {{ if eq $metric "input_tokens" }}checked{{ end }}>
+                <label class="btn btn-outline-secondary" for="usageMetricInputTokens">Input</label>
+
+                <input type="radio" class="btn-check" name="metric" id="usageMetricOutputTokens" value="output_tokens" autocomplete="off" {{ if eq $metric "output_tokens" }}checked{{ end }}>
+                <label class="btn btn-outline-secondary" for="usageMetricOutputTokens">Output</label>
+
+                <input type="radio" class="btn-check" name="metric" id="usageMetricGenerations" value="generations" autocomplete="off" {{ if eq $metric "generations" }}checked{{ end }}>
+                <label class="btn btn-outline-secondary" for="usageMetricGenerations">Generations</label>
+            </form>
+        </div>
+        <div id="usageChart" data-usage-chart="{{ toJSON $chart }}"></div>
+    </div>
+</section>
+{{ else }}
+<section id="usageChartCard" class="card border mt-4" aria-labelledby="usageChartTitle">
+    <div class="card-body text-center py-5">
+        <h3 id="usageChartTitle" class="fs-4 fw-semibold mb-1">Usage over time</h3>
+        <p class="text-muted mb-1">No usage data available for {{ $start.UTC.Format "01/02/06" }} - {{ $end.UTC.Format "01/02/06" }} UTC.</p>
+        <p class="text-muted small mb-0">Try selecting a different time period or adjusting your filters.</p>
+    </div>
+</section>
+{{ end }}

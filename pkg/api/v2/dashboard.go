@@ -101,26 +101,7 @@ const (
 
 func (r *UsageQuery) Validate() error {
 	if r.Period != "" {
-		if !r.Start.IsZero() || !r.End.IsZero() {
-			return validation.Incorrect("period", "cannot be combined with start or end")
-		}
-
-		year, month, day := time.Now().UTC().Date()
-		today := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
-		switch r.Period {
-		case UsagePeriod7:
-			r.Start = today.AddDate(0, 0, -6)
-		case UsagePeriod30:
-			r.Start = today.AddDate(0, 0, -29)
-		case UsagePeriod90:
-			r.Start = today.AddDate(0, 0, -89)
-		case UsagePeriodYTD:
-			r.Start = time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
-		default:
-			return validation.Incorrect("period", "must be 7, 30, 90, or ytd")
-		}
-		r.End = today.AddDate(0, 0, 1).Add(-time.Nanosecond)
-		return nil
+		return r.resolvePeriod()
 	}
 
 	r.Normalize()
@@ -130,10 +111,34 @@ func (r *UsageQuery) Validate() error {
 	return nil
 }
 
+// resolvePeriod sets the inclusive UTC bounds for a preset and rejects explicit start or end dates.
+func (r *UsageQuery) resolvePeriod() error {
+	if !r.Start.IsZero() || !r.End.IsZero() {
+		return validation.Incorrect("period", "cannot be combined with start or end")
+	}
+
+	year, month, day := time.Now().UTC().Date()
+	today := time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+	switch r.Period {
+	case UsagePeriod7:
+		r.Start = today.AddDate(0, 0, -6)
+	case UsagePeriod30:
+		r.Start = today.AddDate(0, 0, -29)
+	case UsagePeriod90:
+		r.Start = today.AddDate(0, 0, -89)
+	case UsagePeriodYTD:
+		r.Start = time.Date(year, time.January, 1, 0, 0, 0, 0, time.UTC)
+	default:
+		return validation.Incorrect("period", "must be 7, 30, 90, or ytd")
+	}
+	r.End = today.AddDate(0, 0, 1).Add(-time.Nanosecond)
+	return nil
+}
+
 // UsageMetricQuery defines query parameters for a specific metric.
 type UsageMetricQuery struct {
 	UsageQuery
-	Metric enum.UsageMetric `json:"metric" form:"metric"`
+	Metric enum.UsageMetric `json:"metric" form:"metric,parser=encoding.TextUnmarshaler"`
 }
 
 func (r *UsageMetricQuery) Normalize() {
@@ -141,7 +146,7 @@ func (r *UsageMetricQuery) Normalize() {
 }
 
 func (r *UsageMetricQuery) Validate() (err error) {
-	r.Normalize()
+	err = r.UsageQuery.Validate()
 
 	if r.Metric == enum.UsageMetricUnknown {
 		err = validation.Error(err, validation.Missing("metric"))

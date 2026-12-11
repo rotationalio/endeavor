@@ -161,6 +161,13 @@ func (q *GenerationListQuery) Filter(order string) (filter *filter.Filter) {
 	return filter
 }
 
+func (g *Generation) LatencyMS() float64 {
+	if g == nil || g.Latency == nil {
+		return 0
+	}
+	return float64(*g.Latency) / float64(time.Millisecond)
+}
+
 func (g *Generation) URL(deleted bool) string {
 	switch {
 	case deleted && !g.ID.IsZero():
