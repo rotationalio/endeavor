@@ -213,6 +213,30 @@ func TestFormatFileSize(t *testing.T) {
 	}
 }
 
+func TestFormatLatency(t *testing.T) {
+	tests := []struct {
+		name     string
+		ms       float64
+		expected string
+	}{
+		{name: "negative", ms: -5, expected: "<1ms"},
+		{name: "zero", ms: 0, expected: "<1ms"},
+		{name: "just under 1ms", ms: 0.996, expected: "<1ms"},
+		{name: "exact 1ms", ms: 1, expected: "1ms"},
+		{name: "milliseconds", ms: 450, expected: "450ms"},
+		{name: "just under rounding threshold", ms: 999.4, expected: "999ms"},
+		{name: "rounds to 1s", ms: 999.5, expected: "1.00s"},
+		{name: "exact 1s", ms: 1000, expected: "1.00s"},
+		{name: "multi-second", ms: 8002.31, expected: "8.00s"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.expected, formatLatency(tc.ms))
+		})
+	}
+}
+
 func TestCompact(t *testing.T) {
 	intVal := 2498
 	int32Val := int32(1000)

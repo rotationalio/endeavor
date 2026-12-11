@@ -87,7 +87,7 @@
           <div class="d-flex align-items-start">
             <div class="flex-grow-1">
               <span class="text-muted">Avg. Latency</span>
-              <h3 class="h2 mb-0">{{ with .Usage }}{{ roundDecimals .AvgLatencyMS 2 }}ms{{ else }}&mdash;{{ end }}</h3>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ formatLatency .AvgLatencyMS }}{{ else }}&mdash;{{ end }}</h3>
             </div>
             <div class="d-inline-block ms-3">
               <div class="stat">
@@ -121,7 +121,7 @@
           <div class="d-flex align-items-start">
             <div class="flex-grow-1">
               <span class="text-muted"># of Tokens</span>
-              <h3 class="h2 mb-0">{{ with .Usage }}{{ .TotalTokens.Total }}{{ else }}&mdash;{{ end }}</h3>
+              <h3 class="h2 mb-0">{{ with .Usage }}{{ compact .TotalTokens.Total }}{{ else }}&mdash;{{ end }}</h3>
             </div>
             <div class="d-inline-block ms-3">
               <div class="stat">
