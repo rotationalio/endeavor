@@ -74,7 +74,7 @@ func TestExperimentPatchModelID(t *testing.T) {
 	modelID := ulid.Make()
 	var set api.ExperimentPatch
 	require.NoError(t, json.Unmarshal([]byte(`{"model_id":"`+modelID.String()+`"}`), &set))
-	require.NotNil(t, set.ModelID)
+	require.True(t, set.ModelID.Set)
 
 	experiment := &models.Experiment{Status: enum.ExperimentStatusDraft}
 	require.NoError(t, set.Patch(experiment))
@@ -98,7 +98,7 @@ func TestExperimentPatchModelID(t *testing.T) {
 	experiment.ModelID = ulid.NullULID{ULID: modelID, Valid: true}
 	var absent api.ExperimentPatch
 	require.NoError(t, json.Unmarshal([]byte(`{"name":"x"}`), &absent))
-	require.Nil(t, absent.ModelID)
+	require.False(t, absent.ModelID.Set)
 	require.NoError(t, absent.Patch(experiment))
 	require.True(t, experiment.ModelID.Valid)
 	require.Equal(t, modelID, experiment.ModelID.ULID)
@@ -106,6 +106,50 @@ func TestExperimentPatchModelID(t *testing.T) {
 	// A malformed ULID is still rejected.
 	var bad api.ExperimentPatch
 	require.Error(t, json.Unmarshal([]byte(`{"model_id":"not-a-ulid"}`), &bad))
+}
+
+// An output schema ID sent as a JSON string sets the schema, and zero/blank/null clears it.
+func TestExperimentPatchOutputSchemaID(t *testing.T) {
+	schemaID := ulid.Make()
+	var set api.ExperimentPatch
+	require.NoError(t, json.Unmarshal([]byte(`{"output_schema_id":"`+schemaID.String()+`"}`), &set))
+	require.True(t, set.OutputSchemaID.Set)
+	require.NoError(t, set.Validate())
+
+	experiment := &models.Experiment{Status: enum.ExperimentStatusDraft}
+	require.NoError(t, set.Patch(experiment))
+	require.True(t, experiment.OutputSchemaID.Valid)
+	require.Equal(t, schemaID, experiment.OutputSchemaID.ULID)
+
+	// Clearing with the zero ULID, a blank string, or null all unset the output schema.
+	for _, body := range []string{
+		`{"output_schema_id":"00000000000000000000000000"}`,
+		`{"output_schema_id":""}`,
+		`{"output_schema_id":null}`,
+	} {
+		experiment.OutputSchemaID = ulid.NullULID{ULID: schemaID, Valid: true}
+		var clear api.ExperimentPatch
+		require.NoError(t, json.Unmarshal([]byte(body), &clear), body)
+		require.NoError(t, clear.Validate(), body)
+		require.NoError(t, clear.Patch(experiment), body)
+		require.False(t, experiment.OutputSchemaID.Valid, body)
+	}
+
+	// An absent output_schema_id leaves the existing output schema unchanged.
+	experiment.OutputSchemaID = ulid.NullULID{ULID: schemaID, Valid: true}
+	var absent api.ExperimentPatch
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"x"}`), &absent))
+	require.False(t, absent.OutputSchemaID.Set)
+	require.NoError(t, absent.Patch(experiment))
+	require.True(t, experiment.OutputSchemaID.Valid)
+	require.Equal(t, schemaID, experiment.OutputSchemaID.ULID)
+
+	// Non-draft experiments reject output_schema_id as read-only.
+	validation.RequireValidationFields(t, set.ValidateForStatus(enum.ExperimentStatusReady), "output_schema_id")
+
+	// A malformed ULID is still rejected.
+	var bad api.ExperimentPatch
+	require.Error(t, json.Unmarshal([]byte(`{"output_schema_id":"not-a-ulid"}`), &bad))
 }
 
 // An empty parameters object clears the stored parameters, while an absent key leaves them.

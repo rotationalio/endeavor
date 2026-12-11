@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -32,6 +31,7 @@ type Experiment struct {
 	OutputTypes    []string              `json:"output_types"`
 	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
 	OutputModality modality.Modality     `json:"output_modality"`
+	OutputSchemaID ulid.ULID             `json:"output_schema_id,omitzero"`
 	OutputSchema   *Schema               `json:"output_schema,omitzero,omitempty"`
 	ModelID        ulid.ULID             `json:"model_id,omitzero"`
 	ModelName      string                `json:"model_name,omitzero"`
@@ -56,8 +56,9 @@ type ExperimentPatch struct {
 	OutputTypes    []string                `json:"output_types,omitempty"`
 	InputSchema    *Schema                 `json:"input_schema,omitempty"`
 	OutputModality *modality.Modality      `json:"output_modality,omitempty"`
+	OutputSchemaID PatchULID               `json:"output_schema_id,omitempty"`
 	OutputSchema   *Schema                 `json:"output_schema,omitempty"`
-	ModelID        *ulid.NullULID          `json:"model_id,omitempty"`
+	ModelID        PatchULID               `json:"model_id,omitempty"`
 	ModelName      *string                 `json:"model_name,omitempty"`
 	Renderer       *render.Type            `json:"renderer,omitempty"`
 	Prompts        []*Prompt               `json:"prompts,omitempty"`
@@ -170,6 +171,7 @@ type ExperimentCreate struct {
 	InputModality  modality.Modality `json:"input_modality" jsonschema:"Expected modalities for the input data, e.g. Text,Image"`
 	InputSchema    *SchemaInput      `json:"input_schema,omitzero,omitempty" jsonschema:"Optional schema for the input context."`
 	OutputModality modality.Modality `json:"output_modality" jsonschema:"Expected modalities for the output, e.g. Text,Image"`
+	OutputSchemaID ulid.ULID         `json:"output_schema_id,omitzero" jsonschema:"ID of the schema for the output."`
 	OutputSchema   *SchemaInput      `json:"output_schema,omitzero,omitempty" jsonschema:"Optional schema for the output."`
 	ModelID        ulid.ULID         `json:"model_id,omitzero" jsonschema:"ID of the model to use for the experiment."`
 	ModelName      string            `json:"model_name,omitzero" jsonschema:"Name of the model to use for the experiment."`
@@ -190,6 +192,7 @@ func (in ExperimentCreate) API() *Experiment {
 		InputModality:  in.InputModality,
 		InputSchema:    in.InputSchema.API(),
 		OutputModality: in.OutputModality,
+		OutputSchemaID: in.OutputSchemaID,
 		OutputSchema:   in.OutputSchema.API(),
 		ModelID:        in.ModelID,
 		ModelName:      in.ModelName,
@@ -236,6 +239,7 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		InputModality:  e.InputModality,
 		OutputTypes:    stringArrayValue(e.OutputTypes),
 		OutputModality: e.OutputModality,
+		OutputSchemaID: ulidValue(e.OutputSchemaID),
 		ModelID:        ulidValue(e.ModelID),
 		Renderer:       e.Renderer,
 		Parameters:     jsonValue(e.Parameters),
@@ -309,6 +313,7 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		InputModality:  e.InputModality,
 		OutputTypes:    nullStringArray(e.OutputTypes),
 		OutputModality: e.OutputModality,
+		OutputSchemaID: nullULID(e.OutputSchemaID),
 		ModelID:        nullULID(e.ModelID),
 		ModelName:      nullString(e.ModelName),
 		Renderer:       e.Renderer,
@@ -364,14 +369,14 @@ func (p *ExperimentPatch) Patch(experiment *models.Experiment) (err error) {
 		if p.OutputModality != nil {
 			experiment.OutputModality = *p.OutputModality
 		}
-		if p.ModelID != nil {
-			// An invalid or zero model ID clears the model.
-			if !p.ModelID.Valid || p.ModelID.ULID.IsZero() {
+		if p.OutputSchemaID.Set {
+			experiment.OutputSchemaID = p.OutputSchemaID.Value
+		}
+		if p.ModelID.Set {
+			experiment.ModelID = p.ModelID.Value
+			if !p.ModelID.Value.Valid {
 				// Parameters belong to the model, so clearing the model clears them too.
-				experiment.ModelID = ulid.NullULID{}
 				experiment.Parameters = nullJSON(nil)
-			} else {
-				experiment.ModelID = *p.ModelID
 			}
 		}
 		if p.Renderer != nil && *p.Renderer != render.Unknown {
@@ -457,36 +462,6 @@ func (e *Experiment) Validate(method string) (err error) {
 	return err
 }
 
-// UnmarshalJSON decodes the PATCH body. The model ID is read as raw JSON so that a blank
-// string or null can be treated as an explicit request to clear the model, rather than
-// failing ULID decoding (ulid.NullULID rejects "") or being dropped as an absent field.
-func (p *ExperimentPatch) UnmarshalJSON(data []byte) error {
-	type patchAlias ExperimentPatch
-	aux := struct {
-		*patchAlias
-		ModelID json.RawMessage `json:"model_id,omitempty"`
-	}{patchAlias: (*patchAlias)(p)}
-
-	if err := json.Unmarshal(data, &aux); err != nil {
-		return err
-	}
-
-	switch raw := string(aux.ModelID); {
-	case raw == "":
-		// The model_id key was not present; leave the model unchanged.
-		p.ModelID = nil
-	case raw == "null" || raw == `""`:
-		p.ModelID = &ulid.NullULID{}
-	default:
-		var modelID ulid.NullULID
-		if err := json.Unmarshal(aux.ModelID, &modelID); err != nil {
-			return err
-		}
-		p.ModelID = &modelID
-	}
-	return nil
-}
-
 // Validate checks only the fields present in the PATCH body. It normalizes the body first.
 func (p *ExperimentPatch) Validate() (err error) {
 	if p == nil {
@@ -495,11 +470,12 @@ func (p *ExperimentPatch) Validate() (err error) {
 	p.Normalize()
 
 	// Only fields that Patch applies are considered; Info, ModelName, and the
-	// schemas are not patched and therefore do not count as provided fields.
+	// schema objects are not patched and therefore do not count as provided fields.
 	if p.Name == nil && p.Slug == nil && p.Description == nil && p.Status == nil &&
 		p.ContextType == nil && p.InputTypes == nil && p.InputModality == nil &&
-		p.OutputTypes == nil && p.OutputModality == nil && p.ModelID == nil &&
-		p.Renderer == nil && p.Prompts == nil && p.Parameters.IsZero() && p.Capabilities == nil {
+		p.OutputTypes == nil && p.OutputModality == nil && !p.OutputSchemaID.Set &&
+		!p.ModelID.Set && p.Renderer == nil && p.Prompts == nil &&
+		p.Parameters.IsZero() && p.Capabilities == nil {
 		err = errors.ValidationError(err, validation.Missing("experiment"))
 	}
 
@@ -557,6 +533,12 @@ func (p *ExperimentPatch) ValidateForStatus(status enum.ExperimentStatus) (err e
 		}
 		if p.OutputModality != nil && !p.OutputModality.IsZero() {
 			err = errors.ValidationError(err, validation.ReadOnly("output_modality"))
+		}
+		if p.OutputSchemaID.Set {
+			err = errors.ValidationError(err, validation.ReadOnly("output_schema_id"))
+		}
+		if p.ModelID.Set {
+			err = errors.ValidationError(err, validation.ReadOnly("model_id"))
 		}
 		if p.Renderer != nil && *p.Renderer != render.Unknown {
 			err = errors.ValidationError(err, validation.ReadOnly("renderer"))
