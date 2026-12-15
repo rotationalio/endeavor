@@ -148,7 +148,10 @@ func GetExperiment(ctx context.Context, st *store.Store, ulidOrSlug string) (out
 
 // ListExperiments lists experiments from the database.
 func ListExperiments(ctx context.Context, st *store.Store, task string, in *api.ExperimentListQuery) (out *api.ExperimentList, err error) {
-	var identifier any
+	var (
+		identifier any
+		taskID     ulid.ULID
+	)
 	if identifier, err = parseULIDOrSlug(task); err != nil {
 		return nil, err
 	}
@@ -157,7 +160,6 @@ func ListExperiments(ctx context.Context, st *store.Store, task string, in *api.
 
 	if err = st.WithReadOnly(ctx, func(tx *store.Txn) (err error) {
 		// Check that the task exists and fetch the ULID.
-		var taskID ulid.ULID
 		if taskID, err = tx.TaskExists(identifier); err != nil {
 			return err
 		}
@@ -177,7 +179,9 @@ func ListExperiments(ctx context.Context, st *store.Store, task string, in *api.
 		return nil, err
 	}
 
-	return api.NewExperimentList(experiments, &in.PageQuery), nil
+	out = api.NewExperimentList(experiments, &in.PageQuery)
+	out.TaskID = taskID
+	return out, nil
 }
 
 // UpdateExperimentTestCases updates the test cases for an experiment.
