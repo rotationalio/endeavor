@@ -371,3 +371,51 @@ document.body.addEventListener("htmx:beforeRequest", (e) => {
     clearRunExperimentError();
   }
 });
+
+// Schema upload drag-and-drop for input and output schema dropzones.
+function initSchemaDropzones() {
+  document.querySelectorAll("[data-schema-dropzone]").forEach((dropzone) => {
+    if (dropzone.dataset.bound === "true") return;
+    dropzone.dataset.bound = "true";
+
+    const fileInput = document.getElementById(dropzone.dataset.schemaFile);
+    if (!fileInput) return;
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add("file-dropzone-active");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove("file-dropzone-active");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const files = e.dataTransfer?.files;
+      if (!files || files.length === 0) return;
+      fileInput.files = files;
+      fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initSchemaDropzones);
+document.body.addEventListener("htmx:afterSwap", initSchemaDropzones);
+
+// Keep keyboard focus in the schema slot when HTMX swaps in the upload control.
+document.body.addEventListener("htmx:beforeSwap", (event) => {
+  const { shouldSwap, target } = event.detail;
+  const focused = document.activeElement;
+  if (!shouldSwap || !focused?.matches("[data-schema-remove]") || !target.contains(focused)) return;
+
+  target.addEventListener("htmx:afterSwap", () => {
+    target.querySelector('input[type="file"]')?.focus();
+  }, { once: true });
+});

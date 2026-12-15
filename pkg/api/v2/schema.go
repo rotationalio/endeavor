@@ -159,8 +159,10 @@ func (s *Schema) ReadFile() (err error) {
 				return err
 			}
 
+			// MIME sniffing reports JSON Schema as plain text. Default to Horizon's
+			// supported schema type and let schema validation check the content.
 			if s.MimeType == "" {
-				s.MimeType = mime.DetectType(data).String()
+				s.MimeType = mime.ApplicationSchemaJSON.String()
 			}
 
 			s.Data = string(data)

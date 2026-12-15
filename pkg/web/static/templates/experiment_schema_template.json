@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Classify Support Tickets — Input",
+  "description": "The JSON test case context for a support-ticket classification experiment. The prompt uses the customer and ticket details to determine where to route the ticket.",
+  "type": "object",
+  "properties": {
+    "customer": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string",
+          "description": "The customer's support plan."
+        }
+      },
+      "required": ["tier"],
+      "additionalProperties": false
+    },
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "description": "A short summary of the issue."
+        },
+        "body": {
+          "type": "string",
+          "description": "The customer's description of the issue."
+        },
+        "channel": {
+          "type": "string",
+          "description": "Where the customer submitted the ticket."
+        },
+        "product": {
+          "type": "string"
+        }
+      },
+      "required": ["subject", "body"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["customer", "ticket"],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "customer": {
+        "name": "Marcus Webb",
+        "tier": "pro"
+      },
+      "ticket": {
+        "subject": "Experiment preview select stays disabled",
+        "body": "After adding JSON test cases to Classify Support Tickets, the prompt preview dropdown remains disabled even though cases appear in the Test Cases tab.",
+        "channel": "in-app",
+        "product": "Endeavor Studio"
+      }
+    }
+  ]
+}

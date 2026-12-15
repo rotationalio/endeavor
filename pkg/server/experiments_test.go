@@ -247,6 +247,60 @@ func (s *ServerTestSuite) TestUpdateExperimentPreservesDraftStatus() {
 	}
 }
 
+func (s *ServerTestSuite) TestDetachExperimentSchemas() {
+	t := s.T()
+	ctx := s.Context()
+	inputSchema, outputSchema := suite.NewSchema(), suite.NewSchema()
+	require.NoError(t, s.DBStore.CreateSchema(ctx, inputSchema))
+	require.NoError(t, s.DBStore.CreateSchema(ctx, outputSchema))
+
+	experiment := suite.NewExperiment()
+	experiment.InputSchemaID = ulid.NullULID{ULID: inputSchema.ID, Valid: true}
+	experiment.OutputSchemaID = ulid.NullULID{ULID: outputSchema.ID, Valid: true}
+	require.NoError(t, s.DBStore.CreateExperiment(ctx, experiment))
+	path := "/v2/experiments/" + experiment.ID.String()
+
+	detachSchema := func(slot string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPatch, path, strings.NewReader(`{"`+slot+`_schema_id":null}`))
+		req.Header.Set("Authorization", "Bearer "+s.Token)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "text/html")
+		req.Header.Set(htmx.HXRequest, "true")
+		req.Header.Set(htmx.HXTarget, slot+"SchemaDisplay")
+		rec := httptest.NewRecorder()
+		s.Srv.HTTPHandler().ServeHTTP(rec, req)
+
+		// Verify the HTMX response supplies the empty dropzone, detach event, and status updates.
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, "schema-detached", rec.Header().Get(htmx.HXTriggerAfterSwap))
+		require.Contains(t, rec.Body.String(), `id="`+slot+`_schema_file"`)
+		require.Contains(t, rec.Body.String(), `hx-target="#`+slot+`SchemaDisplay"`)
+		require.Contains(t, rec.Body.String(), `id="prompts-status" hx-swap-oob="true"`)
+		require.Contains(t, rec.Body.String(), `hx-swap-oob="innerHTML:#runExperimentBtnContainer"`)
+	}
+
+	detachSchema("output")
+	afterOutputDetach, err := s.DBStore.RetrieveExperiment(ctx, experiment.ID)
+	require.NoError(t, err)
+	require.False(t, afterOutputDetach.OutputSchemaID.Valid)
+	require.True(t, afterOutputDetach.InputSchemaID.Valid)
+	require.Equal(t, inputSchema.ID, afterOutputDetach.InputSchemaID.ULID)
+
+	detachSchema("input")
+	afterInputDetach, err := s.DBStore.RetrieveExperiment(ctx, experiment.ID)
+	require.NoError(t, err)
+	require.False(t, afterInputDetach.InputSchemaID.Valid)
+	require.False(t, afterInputDetach.OutputSchemaID.Valid)
+
+	// Both schema records remain available after their experiment references are cleared.
+	for _, schema := range []*models.Schema{inputSchema, outputSchema} {
+		retained, err := s.DBStore.RetrieveSchema(ctx, schema.ID)
+		require.NoError(t, err)
+		require.Equal(t, schema.ID, retained.ID)
+	}
+}
+
 // Verifies experiment testcase selection in the update experiment test cases
 // API endpoint.
 func (s *ServerTestSuite) TestUpdateExperimentTestCases() {

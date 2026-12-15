@@ -207,7 +207,96 @@
                   </p>
                 </div>
 
-                <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}" hx-trigger="input delay:1s"
+                {{/* Keep multipart uploads separate from the promptsForm schema association PATCH. */}}
+                <form id="schemaForm">
+                  <div class="mb-4 p-3 border rounded bg-light-subtle">
+                    <h3 class="mb-0">
+                      <button type="button"
+                        class="collapse-btn w-100 bg-transparent border-0 text-body text-start fs-6 fw-semibold px-0 py-2"
+                        data-bs-toggle="collapse" data-bs-target="#experimentSchemas" aria-expanded="true"
+                        aria-controls="experimentSchemas">
+                        <span class="d-flex justify-content-between align-items-center gap-2">
+                          <span class="d-flex align-items-center gap-1">
+                            Schemas
+                            <span class="badge rounded-pill badge-subtle-secondary">Optional</span>
+                          </span>
+                          <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                        </span>
+                      </button>
+                    </h3>
+                    <div class="collapse show" id="experimentSchemas">
+                      <p class="text-muted my-2">
+                        A JSON Schema describes which fields your data can contain, what kind of data goes in each field,
+                        and which fields are required. You can add an input schema, an output schema, or both.
+                      </p>
+                      <p class="text-muted mb-3">
+                        <a href='{{ static "/templates/experiment_schema_template.json" }}' download="experiment_schema_template.json">Download an example JSON Schema</a> to adapt to your experiment.
+                      </p>
+                      <div class="row g-3">
+                        <div class="col-md-6">
+                          <div class="bg-white border rounded p-3 h-100">
+                            <h4 class="h6 fw-semibold mb-2">Input schema</h4>
+                            <p class="text-muted mb-3">
+                              Describes the data you send <span class="fw-semibold">in</span>: the fields your test cases
+                              fill into the prompt.
+                            </p>
+                            <div id="inputSchemaDisplay" data-schema-slot>
+                              {{ if .InputSchema }}
+                              <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 bg-light">
+                                <div class="d-flex align-items-center gap-2 text-truncate">
+                                  <i class="fas fa-fw fa-file-code text-muted" aria-hidden="true"></i>
+                                  <span class="text-truncate small fw-medium">{{ .InputSchema.Name }}</span>
+                                </div>
+                                <input type="hidden" id="input_schema_id" name="input_schema_id" value="{{ .InputSchema.ID }}">
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" data-schema-remove
+                                  hx-patch="/v2/experiments/{{ .ID }}" hx-ext="form-json"
+                                  hx-vals='{"input_schema_id": null}' hx-params="input_schema_id" hx-target="closest [data-schema-slot]"
+                                  title="Remove input schema" aria-label="Remove input schema">
+                                  <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
+                                </button>
+                              </div>
+                              {{ else }}
+                              {{ template "experimentSchemaUpload" dict "SchemaType" "input" "ExperimentSlug" .Slug }}
+                              {{ end }}
+                            </div>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="bg-white border rounded p-3 h-100">
+                            <h4 class="h6 fw-semibold mb-2">Output schema</h4>
+                            <p class="text-muted mb-3">
+                              Describes the data you expect <span class="fw-semibold">back</span>: the structure a response
+                              must follow.
+                            </p>
+                            <div id="outputSchemaDisplay" data-schema-slot>
+                              {{ if .OutputSchema }}
+                              <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 bg-light-subtle">
+                                <div class="d-flex align-items-center gap-2 text-truncate">
+                                  <i class="fas fa-fw fa-file-code text-muted" aria-hidden="true"></i>
+                                  <span class="text-truncate small fw-medium">{{ .OutputSchema.Name }}</span>
+                                </div>
+                                <input type="hidden" id="output_schema_id" name="output_schema_id" value="{{ .OutputSchema.ID }}">
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" data-schema-remove
+                                  hx-patch="/v2/experiments/{{ .ID }}" hx-ext="form-json"
+                                  hx-vals='{"output_schema_id": null}' hx-params="output_schema_id" hx-target="closest [data-schema-slot]"
+                                  title="Remove output schema" aria-label="Remove output schema">
+                                  <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
+                                </button>
+                              </div>
+                              {{ else }}
+                              {{ template "experimentSchemaUpload" dict "SchemaType" "output" "ExperimentSlug" .Slug }}
+                              {{ end }}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+
+                <form id="promptsForm" hx-patch="/v2/experiments/{{ .ID }}"
+                  hx-trigger="input delay:1s, schema-created from:body"
+                  hx-include="#input_schema_id, #output_schema_id"
                   hx-ext="form-json" hx-swap="outerHTML" hx-target="#prompts-status" hx-params="not testcase_id">
                   {{ $systemPrompt := "" }}
                   {{ $userPrompt := "" }}

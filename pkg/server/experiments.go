@@ -160,12 +160,13 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 }
 
 const (
-	experimentDetailTemplate     = "studio/experiments/partials/single.html"
-	experimentEditTemplate       = "studio/experiments/partials/draft.html"
-	experimentEditFormTemplate   = "studio/experiments/forms/edit.html"
-	experimentDeleteTemplate     = "components/modals/delete.html"
-	experimentStatusTemplate     = "studio/experiments/components/status_indicators.html"
-	experimentStatusPollTemplate = "studio/experiments/components/status.html"
+	experimentDetailTemplate         = "studio/experiments/partials/single.html"
+	experimentEditTemplate           = "studio/experiments/partials/draft.html"
+	experimentEditFormTemplate       = "studio/experiments/forms/edit.html"
+	experimentDeleteTemplate         = "components/modals/delete.html"
+	experimentStatusTemplate         = "studio/experiments/components/status_indicators.html"
+	experimentStatusPollTemplate     = "studio/experiments/components/status.html"
+	experimentSchemaDetachedTemplate = "studio/experiments/partials/schema_detached.html"
 )
 
 func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
@@ -185,6 +186,17 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 
 		if experiment, err = s.store.RetrieveExperiment(ctx, id); err != nil {
 			return s.ReplyStoreError(err, resource.Experiment)
+		}
+
+		if experiment.InputSchemaID.Valid {
+			if experiment.InputSchema, err = s.store.RetrieveSchema(ctx, experiment.InputSchemaID.ULID); err != nil {
+				return s.ReplyStoreError(err, resource.Schema)
+			}
+		}
+		if experiment.OutputSchemaID.Valid {
+			if experiment.OutputSchema, err = s.store.RetrieveSchema(ctx, experiment.OutputSchemaID.ULID); err != nil {
+				return s.ReplyStoreError(err, resource.Schema)
+			}
 		}
 
 		out = api.NewExperiment(experiment)
@@ -425,7 +437,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	// Handle HTMX requests
+	out := api.NewExperiment(experiment)
 	if htmx.IsHTMXRequest(c) {
 		s.UpdateExperimentSession(c, experiment)
 
@@ -447,11 +459,22 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return nil
 		}
 
+		if schemaType := detachedSchemaType(c.GetHeader(htmx.HXTarget), patch); schemaType != "" {
+			data := scene.New(c).WithAPIData(out)
+			data["SchemaType"] = schemaType
+			data["PromptStatus"] = out.FormStatusView(api.FormSectionPrompts)
+
+			htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
+			c.Header(htmx.HXTriggerAfterSwap, "schema-detached")
+			c.HTML(http.StatusOK, experimentSchemaDetachedTemplate, data)
+			return nil
+		}
+
 		// Forms that target a section status indicator swap in the updated status. The
 		// update event is set as a header so the form saved indicator still fires.
 		if section, ok := experimentFormSection(c); ok {
 			htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
-			c.HTML(http.StatusOK, experimentStatusTemplate, api.NewExperiment(experiment).FormStatusView(section))
+			c.HTML(http.StatusOK, experimentStatusTemplate, out.FormStatusView(section))
 			return nil
 		}
 
@@ -461,8 +484,26 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	c.JSON(http.StatusOK, api.NewExperiment(experiment))
+	c.JSON(http.StatusOK, out)
 	return nil
+}
+
+// detachedSchemaType identifies which schema field the patch cleared in the targeted slot.
+func detachedSchemaType(target string, patch *api.ExperimentPatch) string {
+	if patch == nil {
+		return ""
+	}
+	switch target {
+	case "inputSchemaDisplay":
+		if patch.InputSchemaID.Set && !patch.InputSchemaID.Value.Valid {
+			return "input"
+		}
+	case "outputSchemaDisplay":
+		if patch.OutputSchemaID.Set && !patch.OutputSchemaID.Value.Valid {
+			return "output"
+		}
+	}
+	return ""
 }
 
 // experimentFormSection returns the draft form section identified by the target of an
