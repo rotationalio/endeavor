@@ -70,6 +70,7 @@ type ExperimentPatch struct {
 }
 
 type ExperimentList struct {
+	TaskID      ulid.ULID     `json:"task_id,omitempty"`
 	Page        *paging.Page  `json:"page"`
 	Experiments []*Experiment `json:"experiments"`
 }
