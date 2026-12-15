@@ -6,6 +6,7 @@ LICENSE
 .gitignore
 .github
 .vscode
+.zed
 
 .env
 .secret

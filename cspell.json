@@ -1,0 +1,98 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "bfcache",
+    "cespare",
+    "Decr",
+    "enumify",
+    "Flesch",
+    "fsys",
+    "godotenv",
+    "honu",
+    "Kincaid",
+    "klauspost",
+    "likert",
+    "noopener",
+    "Reswap",
+    "Retarget",
+    "rtnl",
+    "slugified",
+    "slugifies",
+    "sslmode",
+    "subpackages",
+    "subtest",
+    "subtests",
+    "testdata"
+  ],
+  "ignoreWords": [
+    "BAOID",
+    "buildassets",
+    "confire",
+    "conftest",
+    "dberr",
+    "ehttp",
+    "endb",
+    "gofmt",
+    "goldmark",
+    "healthz",
+    "honnef",
+    "HSTS",
+    "HTMX",
+    "IDSQL",
+    "joho",
+    "livez",
+    "llms",
+    "mimetypes",
+    "omitzero",
+    "PGDATABASE",
+    "PGHOST",
+    "PGUSER",
+    "readyz",
+    "SQLDB",
+    "staticcheck",
+    "storev",
+    "stretchr",
+    "strftime",
+    "theeaglefliesatdawn",
+    "tmpl",
+    "tsuite",
+    "ulids",
+    "verrs",
+    "xxhash"
+  ],
+  "ignorePaths": [
+    "**/*_gen.go",
+    "**/*_gen_test.go",
+    "cspell.json",
+    "go.mod",
+    "go.sum"
+  ],
+  "patterns": [
+    {
+      "name": "GoImportBlock",
+      "pattern": "/^import\\s*\\([\\s\\S]*?^\\)/gm",
+      "description": "Multi-line Go import ( ... ) block"
+    },
+    {
+      "name": "GoImportLine",
+      "pattern": "/^import\\s+[^(\\s].*$/gm",
+      "description": "Single line Go import statement"
+    },
+    {
+      "name": "GoErrArgsVars",
+      "pattern": "/\\b(?:[a-z](?:err|args)|(?:err|args)[a-z])\\b/gi",
+      "description": "Go variable names with a single character before or after err or args (e.g. perr, errc, nargs, argsv)"
+    }
+  ],
+  "languageSettings": [
+    {
+      "languageId": "go",
+      "ignoreRegExpList": [
+        "GoImportBlock",
+        "GoImportLine",
+        "GoErrArgsVars"
+      ]
+    }
+  ]
+}
