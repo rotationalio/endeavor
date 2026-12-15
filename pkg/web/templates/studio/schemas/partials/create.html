@@ -1,16 +1,21 @@
+{{ $schemaID := "output_schema_id" }}
+{{ $label := "output schema" }}
+{{ if eq .SchemaType "input" }}
+  {{ $schemaID = "input_schema_id" }}
+  {{ $label = "input schema" }}
+{{ end }}
 {{ with .SchemaData }}
 <div class="d-flex align-items-center justify-content-between border rounded px-3 py-2 bg-light">
   <div class="d-flex align-items-center gap-2 text-truncate">
-    <i class="fas fa-fw fa-file-code text-muted"></i>
+    <i class="fas fa-fw fa-file-code text-muted" aria-hidden="true"></i>
     <span class="text-truncate small fw-medium">{{ .Name }}</span>
   </div>
-  <input type="hidden" id="output_schema_id" name="output_schema_id" value="{{ .ID }}">
-  <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2"
+  <input type="hidden" id="{{ $schemaID }}" name="{{ $schemaID }}" value="{{ .ID }}">
+  <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" data-schema-remove
     hx-patch="/v2/experiments/{{ $.Session.ExperimentID }}" hx-ext="form-json"
-    hx-vals='{"output_schema_id": ""}' hx-target="#prompts-status" hx-swap="outerHTML"
-    hx-on::after-request="if(event.detail.successful){document.getElementById('outputSchemaDisplay').innerHTML='';document.getElementById('output_schema_file').value='';}"
-    title="Remove output schema" aria-label="Remove output schema">
-    <i class="fas fa-fw fa-trash"></i>
+    hx-vals='{"{{ $schemaID }}": null}' hx-params="{{ $schemaID }}" hx-target="closest [data-schema-slot]"
+    title="Remove {{ $label }}" aria-label="Remove {{ $label }}">
+    <i class="fas fa-fw fa-trash" aria-hidden="true"></i>
   </button>
 </div>
 {{ end }}

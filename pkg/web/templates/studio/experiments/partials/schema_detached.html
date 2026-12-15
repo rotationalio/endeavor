@@ -1,0 +1,8 @@
+{{ template "experimentSchemaUpload" dict "SchemaType" .SchemaType "ExperimentSlug" .ExperimentDetail.Slug }}
+
+{{ with .PromptStatus.SectionStatus }}
+<span id="{{ .ID }}-status" hx-swap-oob="true" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ .Tooltip }}">
+  <i class="{{ .Icon }}"></i>
+</span>
+{{ end }}
+{{ template "submitButtonSwap" .PromptStatus }}

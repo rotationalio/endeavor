@@ -71,11 +71,14 @@ func (s *Server) CreateSchema(ctx context.Context, c *gin.Context) *errors.HTTPE
 		c.Header(htmx.HXTriggerAfterSwap, "schema-created")
 	}
 
+	data := scene.New(c).WithAPIData(out)
+	data["SchemaType"] = c.PostForm("schema_type")
+
 	c.Negotiate(http.StatusCreated, gin.Negotiate{
 		Offered:  []string{binding.MIMEJSON, binding.MIMEHTML},
 		Data:     out,
 		HTMLName: "studio/schemas/partials/create.html",
-		HTMLData: scene.New(c).WithAPIData(out),
+		HTMLData: data,
 	})
 	return nil
 }

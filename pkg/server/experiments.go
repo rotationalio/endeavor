@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -34,7 +33,6 @@ import (
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/horizon/prompts/templates"
 	"go.rtnl.ai/horizon/render"
-	"go.rtnl.ai/x/rlog"
 	"go.rtnl.ai/horizon/task"
 	"go.rtnl.ai/tidal/filter"
 	"go.rtnl.ai/ulid"
@@ -163,12 +161,13 @@ func (s *Server) CreateExperiment(ctx context.Context, c *gin.Context) (herr *er
 }
 
 const (
-	experimentDetailTemplate     = "studio/experiments/partials/single.html"
-	experimentEditTemplate       = "studio/experiments/partials/draft.html"
-	experimentEditFormTemplate   = "studio/experiments/forms/edit.html"
-	experimentDeleteTemplate     = "components/modals/delete.html"
-	experimentStatusTemplate     = "studio/experiments/components/status_indicators.html"
-	experimentStatusPollTemplate = "studio/experiments/components/status.html"
+	experimentDetailTemplate         = "studio/experiments/partials/single.html"
+	experimentEditTemplate           = "studio/experiments/partials/draft.html"
+	experimentEditFormTemplate       = "studio/experiments/forms/edit.html"
+	experimentDeleteTemplate         = "components/modals/delete.html"
+	experimentStatusTemplate         = "studio/experiments/components/status_indicators.html"
+	experimentStatusPollTemplate     = "studio/experiments/components/status.html"
+	experimentSchemaDetachedTemplate = "studio/experiments/partials/schema_detached.html"
 )
 
 func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
@@ -190,6 +189,11 @@ func (s *Server) RetrieveExperiment(htmlName string) HandlerFunc {
 			return s.ReplyStoreError(err, resource.Experiment)
 		}
 
+		if experiment.InputSchemaID.Valid {
+			if experiment.InputSchema, err = s.store.RetrieveSchema(ctx, experiment.InputSchemaID.ULID); err != nil {
+				return s.ReplyStoreError(err, resource.Schema)
+			}
+		}
 		if experiment.OutputSchemaID.Valid {
 			if experiment.OutputSchema, err = s.store.RetrieveSchema(ctx, experiment.OutputSchemaID.ULID); err != nil {
 				return s.ReplyStoreError(err, resource.Schema)
@@ -292,10 +296,9 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		in              *api.Experiment
 		patch           *api.ExperimentPatch
 		experiment      *models.Experiment
-		oldSlug                string
-		previousStatus         enum.ExperimentStatus
-		previousOutputSchemaID ulid.NullULID
-		hasCapabilities        bool
+		oldSlug         string
+		previousStatus  enum.ExperimentStatus
+		hasCapabilities bool
 		shouldSchedule  bool
 	)
 
@@ -334,7 +337,6 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		// Capture before PUT/PATCH replaces or mutates the model.
 		oldSlug = experiment.Slug
 		previousStatus = experiment.Status
-		previousOutputSchemaID = experiment.OutputSchemaID
 
 		// Do not allow PUT updates to experiments that are not in a draft state.
 		if experiment.Status != enum.ExperimentStatusDraft && c.Request.Method == http.MethodPut {
@@ -429,16 +431,6 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	// Best-effort cleanup of the previous output schema if it was cleared or replaced.
-	if previousOutputSchemaID.Valid && (!experiment.OutputSchemaID.Valid || previousOutputSchemaID.ULID != experiment.OutputSchemaID.ULID) {
-		if derr := s.store.DeleteSchema(ctx, previousOutputSchemaID.ULID); derr != nil {
-			rlog.WarnAttrs(ctx, "could not delete unlinked output schema",
-				slog.Any("err", derr),
-				slog.String("schema_id", previousOutputSchemaID.ULID.String()),
-			)
-		}
-	}
-
 	// Schedule only when a draft experiment first transitions to ready.
 	if shouldSchedule {
 		if _, err = daikon.Enqueue(ctx, &gyro.EnqueueExperiment{ExperimentID: experiment.ID, EnqueueAll: true}); err != nil {
@@ -446,7 +438,7 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	// Handle HTMX requests
+	out := api.NewExperiment(experiment)
 	if htmx.IsHTMXRequest(c) {
 		s.UpdateExperimentSession(c, experiment)
 
@@ -468,11 +460,22 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 			return nil
 		}
 
+		if schemaType := detachedSchemaType(c.GetHeader(htmx.HXTarget), patch); schemaType != "" {
+			data := scene.New(c).WithAPIData(out)
+			data["SchemaType"] = schemaType
+			data["PromptStatus"] = out.FormStatusView(api.FormSectionPrompts)
+
+			htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
+			c.Header(htmx.HXTriggerAfterSwap, "schema-detached")
+			c.HTML(http.StatusOK, experimentSchemaDetachedTemplate, data)
+			return nil
+		}
+
 		// Forms that target a section status indicator swap in the updated status. The
 		// update event is set as a header so the form saved indicator still fires.
 		if section, ok := experimentFormSection(c); ok {
 			htmx.SetTriggerEvent(c, resource.Experiment, htmx.HTMXEventUpdated)
-			c.HTML(http.StatusOK, experimentStatusTemplate, api.NewExperiment(experiment).FormStatusView(section))
+			c.HTML(http.StatusOK, experimentStatusTemplate, out.FormStatusView(section))
 			return nil
 		}
 
@@ -482,8 +485,26 @@ func (s *Server) UpdateExperiment(ctx context.Context, c *gin.Context) (herr *er
 		}
 	}
 
-	c.JSON(http.StatusOK, api.NewExperiment(experiment))
+	c.JSON(http.StatusOK, out)
 	return nil
+}
+
+// detachedSchemaType identifies which schema field the patch cleared in the targeted slot.
+func detachedSchemaType(target string, patch *api.ExperimentPatch) string {
+	if patch == nil {
+		return ""
+	}
+	switch target {
+	case "inputSchemaDisplay":
+		if patch.InputSchemaID.Set && !patch.InputSchemaID.Value.Valid {
+			return "input"
+		}
+	case "outputSchemaDisplay":
+		if patch.OutputSchemaID.Set && !patch.OutputSchemaID.Value.Valid {
+			return "output"
+		}
+	}
+	return ""
 }
 
 // experimentFormSection returns the draft form section identified by the target of an

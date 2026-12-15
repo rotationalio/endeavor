@@ -1,0 +1,13 @@
+{{ define "experimentSchemaUpload" }}
+{{ $fileID := printf "%s_schema_file" .SchemaType }}
+<label for="{{ $fileID }}" class="file-dropzone d-block text-center px-3 py-2 rounded mb-0"
+  data-schema-dropzone data-schema-file="{{ $fileID }}">
+  <input type="file" id="{{ $fileID }}" name="file" accept=".json" class="visually-hidden"
+    hx-post="/v2/schemas" hx-trigger="change" hx-encoding="multipart/form-data"
+    hx-include="this" hx-target="#{{ .SchemaType }}SchemaDisplay"
+    hx-vals='{"version":"v1.0.0","schema_type":"{{ .SchemaType }}","description":"Uploaded for experiment {{ .ExperimentSlug }} as {{ .SchemaType }} schema"}'>
+  <span class="small text-muted">
+    <i class="fas fa-fw fa-upload me-1" aria-hidden="true"></i>Click to upload or drop a JSON Schema file here
+  </span>
+</label>
+{{ end }}

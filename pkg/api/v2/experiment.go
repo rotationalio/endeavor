@@ -29,6 +29,7 @@ type Experiment struct {
 	InputTypes     []string              `json:"input_types"`
 	InputModality  modality.Modality     `json:"input_modality"`
 	OutputTypes    []string              `json:"output_types"`
+	InputSchemaID  ulid.ULID             `json:"input_schema_id,omitzero"`
 	InputSchema    *Schema               `json:"input_schema,omitzero,omitempty"`
 	OutputModality modality.Modality     `json:"output_modality"`
 	OutputSchemaID ulid.ULID             `json:"output_schema_id,omitzero"`
@@ -54,6 +55,7 @@ type ExperimentPatch struct {
 	InputTypes     []string                `json:"input_types,omitempty"`
 	InputModality  *modality.Modality      `json:"input_modality,omitempty"`
 	OutputTypes    []string                `json:"output_types,omitempty"`
+	InputSchemaID  PatchULID               `json:"input_schema_id,omitempty"`
 	InputSchema    *Schema                 `json:"input_schema,omitempty"`
 	OutputModality *modality.Modality      `json:"output_modality,omitempty"`
 	OutputSchemaID PatchULID               `json:"output_schema_id,omitempty"`
@@ -169,6 +171,7 @@ type ExperimentCreate struct {
 	Description    string            `json:"description,omitempty" jsonschema:"Optional description of the experiment."`
 	ContextType    string            `json:"context_type,omitempty" jsonschema:"Required mime type for text context, usually text/plain or application/json."`
 	InputModality  modality.Modality `json:"input_modality" jsonschema:"Expected modalities for the input data, e.g. Text,Image"`
+	InputSchemaID  ulid.ULID         `json:"input_schema_id,omitzero" jsonschema:"ID of the schema for the input."`
 	InputSchema    *SchemaInput      `json:"input_schema,omitzero,omitempty" jsonschema:"Optional schema for the input context."`
 	OutputModality modality.Modality `json:"output_modality" jsonschema:"Expected modalities for the output, e.g. Text,Image"`
 	OutputSchemaID ulid.ULID         `json:"output_schema_id,omitzero" jsonschema:"ID of the schema for the output."`
@@ -190,6 +193,7 @@ func (in ExperimentCreate) API() *Experiment {
 		Description:    in.Description,
 		ContextType:    in.ContextType,
 		InputModality:  in.InputModality,
+		InputSchemaID:  in.InputSchemaID,
 		InputSchema:    in.InputSchema.API(),
 		OutputModality: in.OutputModality,
 		OutputSchemaID: in.OutputSchemaID,
@@ -237,6 +241,8 @@ func NewExperiment(e *models.Experiment) *Experiment {
 		ContextType:    stringValue(e.ContextType),
 		InputTypes:     stringArrayValue(e.InputTypes),
 		InputModality:  e.InputModality,
+		InputSchemaID:  ulidValue(e.InputSchemaID),
+		InputSchema:    NewSchema(e.InputSchema),
 		OutputTypes:    stringArrayValue(e.OutputTypes),
 		OutputModality: e.OutputModality,
 		OutputSchemaID: ulidValue(e.OutputSchemaID),
@@ -315,6 +321,7 @@ func (e *Experiment) Model() (out *models.Experiment, err error) {
 		OutputTypes:    nullStringArray(e.OutputTypes),
 		OutputModality: e.OutputModality,
 		OutputSchemaID: nullULID(e.OutputSchemaID),
+		InputSchemaID:  nullULID(e.InputSchemaID),
 		ModelID:        nullULID(e.ModelID),
 		ModelName:      nullString(e.ModelName),
 		Renderer:       e.Renderer,
@@ -363,6 +370,9 @@ func (p *ExperimentPatch) Patch(experiment *models.Experiment) (err error) {
 		}
 		if p.InputModality != nil {
 			experiment.InputModality = *p.InputModality
+		}
+		if p.InputSchemaID.Set {
+			experiment.InputSchemaID = p.InputSchemaID.Value
 		}
 		if p.OutputTypes != nil {
 			experiment.OutputTypes = nullStringArray(p.OutputTypes)
@@ -474,7 +484,7 @@ func (p *ExperimentPatch) Validate() (err error) {
 	// schema objects are not patched and therefore do not count as provided fields.
 	if p.Name == nil && p.Slug == nil && p.Description == nil && p.Status == nil &&
 		p.ContextType == nil && p.InputTypes == nil && p.InputModality == nil &&
-		p.OutputTypes == nil && p.OutputModality == nil && !p.OutputSchemaID.Set &&
+		!p.InputSchemaID.Set && p.OutputTypes == nil && p.OutputModality == nil && !p.OutputSchemaID.Set &&
 		!p.ModelID.Set && p.Renderer == nil && p.Prompts == nil &&
 		p.Parameters.IsZero() && p.Capabilities == nil {
 		err = errors.ValidationError(err, validation.Missing("experiment"))
@@ -528,6 +538,9 @@ func (p *ExperimentPatch) ValidateForStatus(status enum.ExperimentStatus) (err e
 		}
 		if p.InputModality != nil && !p.InputModality.IsZero() {
 			err = errors.ValidationError(err, validation.ReadOnly("input_modality"))
+		}
+		if p.InputSchemaID.Set {
+			err = errors.ValidationError(err, validation.ReadOnly("input_schema_id"))
 		}
 		if len(p.OutputTypes) > 0 {
 			err = errors.ValidationError(err, validation.ReadOnly("output_type"))
