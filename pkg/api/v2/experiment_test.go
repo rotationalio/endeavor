@@ -11,6 +11,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/enum"
 	"go.rtnl.ai/endeavor/pkg/store/models"
 	"go.rtnl.ai/endeavor/pkg/store/resource"
+	"go.rtnl.ai/horizon/modality"
 	"go.rtnl.ai/horizon/prompts"
 	"go.rtnl.ai/tidal/fields"
 	"go.rtnl.ai/ulid"
@@ -23,6 +24,45 @@ import (
 
 // TODO: Reserves coverage for validating complete experiment payloads.
 func TestExperiment_Validate(t *testing.T) {}
+
+func TestExperimentFormats(t *testing.T) {
+	image := api.ExperimentFormat{Icon: "fa-image", Modality: "Image", ContentType: "image/jpeg"}
+	text := api.ExperimentFormat{Icon: "fa-align-left", Modality: "Text", ContentType: "text/plain"}
+	tests := []struct {
+		name       string
+		inputTypes []string
+		want       []api.ExperimentFormat
+	}{
+		{"mixed inputs and separate context", []string{"image/jpeg"}, []api.ExperimentFormat{image, text}},
+		{"context already in input types", []string{"image/jpeg", "text/plain"}, []api.ExperimentFormat{image, text}},
+		{"missing input types", nil, []api.ExperimentFormat{text, {Icon: "fa-image", Modality: "Image"}}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			e := &api.Experiment{
+				ContextType:    "text/plain",
+				InputTypes:     test.inputTypes,
+				InputModality:  modality.Text | modality.Image,
+				OutputTypes:    []string{"text/plain"},
+				OutputModality: modality.Text,
+			}
+			require.Equal(t, test.want, e.InputFormats(), "each input should pair its icon and modality with the available MIME type")
+			require.Equal(t, []api.ExperimentFormat{text}, e.OutputFormats(), "the output MIME type should have its own group")
+		})
+	}
+}
+
+func TestExperimentOutputFormatsWithUnmatchedMIMEType(t *testing.T) {
+	e := &api.Experiment{
+		OutputTypes:    []string{"application/json"},
+		OutputModality: modality.Image,
+	}
+	want := []api.ExperimentFormat{
+		{Icon: "fa-file", ContentType: "application/json"},
+		{Icon: "fa-image", Modality: "Image"},
+	}
+	require.Equal(t, want, e.OutputFormats(), "the MIME type should appear without a modality label and the configured modality should still appear")
+}
 
 // Both legacy template fields and current content fields must remain visible in the API.
 func TestNewExperimentDecodesPromptFormats(t *testing.T) {

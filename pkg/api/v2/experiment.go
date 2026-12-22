@@ -1,6 +1,7 @@
 package api
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -635,6 +636,86 @@ func (e *ExperimentCapability) Validate(index int, method string) (err *validati
 
 func (e *ExperimentCapability) IsZero() bool {
 	return e == nil || (e.Type == resource.Unknown && e.ID.IsZero())
+}
+
+//============================================================================
+// Format Modality and Content Type
+//============================================================================
+
+// ExperimentFormat describes one input or output group for the experiment detail view.
+type ExperimentFormat struct {
+	Icon        string
+	Modality    string
+	ContentType string
+}
+
+// InputFormats includes the experiment's context type alongside its other inputs.
+func (e *Experiment) InputFormats() []ExperimentFormat {
+	types := e.InputTypes
+	if e.ContextType != "" && !slices.Contains(types, e.ContextType) {
+		types = slices.Concat(types, []string{e.ContextType})
+	}
+	return experimentFormats(types, e.InputModality)
+}
+
+// OutputFormats describes the experiment's configured outputs.
+func (e *Experiment) OutputFormats() []ExperimentFormat {
+	return experimentFormats(e.OutputTypes, e.OutputModality)
+}
+
+func experimentFormats(types []string, configured modality.Modality) []ExperimentFormat {
+	formats := make([]ExperimentFormat, 0, len(types))
+	remaining := configured
+	for _, contentType := range types {
+		if contentType == "" {
+			continue
+		}
+
+		mode, _ := modality.FromContentType(contentType)
+		// Bitwise AND keeps only modalities shared by the MIME type and the experiment.
+		// If none match, show the MIME type by itself.
+		matched := mode & configured
+		format := ExperimentFormat{
+			Icon:        experimentFormatIcon(matched),
+			ContentType: contentType,
+		}
+		if !matched.IsZero() {
+			format.Modality = matched.String()
+		}
+		remaining &^= matched
+		formats = append(formats, format)
+	}
+
+	for _, mode := range slices.Sorted(maps.Keys(remaining.Kinds())) {
+		formats = append(formats, ExperimentFormat{Icon: experimentFormatIcon(mode), Modality: mode.String()})
+	}
+	return formats
+}
+
+// experimentFormatIcon returns a Font Awesome icon class for the given modality.
+func experimentFormatIcon(m modality.Modality) string {
+	switch m {
+	// The switch compares the whole value. Both Text alone and Text combined
+	// with Document use the text icon.
+	case modality.Text, modality.Text | modality.Document:
+		return "fa-align-left"
+	case modality.Image:
+		return "fa-image"
+	case modality.Audio:
+		return "fa-file-audio"
+	case modality.Video:
+		return "fa-file-video"
+	case modality.Spatial:
+		return "fa-cube"
+	case modality.TimeSeries:
+		return "fa-chart-line"
+	case modality.Robotic:
+		return "fa-robot"
+	case modality.Genomic:
+		return "fa-dna"
+	default:
+		return "fa-file"
+	}
 }
 
 //============================================================================
