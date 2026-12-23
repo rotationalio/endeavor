@@ -2,6 +2,7 @@
 {{ if .Modality.IsImage }}
 <a href="{{ .DownloadURL }}" class="media-preview p-2 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto"
    data-media-preview aria-label="Preview {{ .Name }}" aria-haspopup="dialog">
+  {{/* Handle stale media in before-swap so a failed thumbnail shows a fallback before the global error handler can redirect the page. */}}
   <span class="placeholder-glow w-100 h-100 d-flex align-items-center justify-content-center"
         hx-get="/v2/media/{{ .ID }}/thumbnail/ui" hx-trigger="intersect once" hx-swap="innerHTML"
         hx-on::before-swap="
