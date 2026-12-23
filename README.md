@@ -367,6 +367,20 @@ Run that suite with:
 go test ./pkg/yourpkg -run TestExampleSuite -v
 ```
 
+#### Writing template tests
+
+Place Go template rendering tests under `pkg/web/tests/templates/`, following the layout of `pkg/web/templates/`. Use `pkg/web/tests/templates/components/` for shared components and `pkg/web/tests/templates/studio/` or `pkg/web/tests/templates/workspace/` for feature-specific templates. Name each file after the component or page using the `*_test.go` suffix.
+
+Call `conftest.InstallConfig(t, "")` before loading the template helpers so they can resolve static assets. Create an HTML template with `template.New(name)` and register the helpers from `new(web.Render).FuncMap()` before calling `ParseFS(web.Templates(), path)`. Use the template's filename for `name` and its path relative to `pkg/web/templates/` for `path`.
+
+For each UI state, execute the template into a `bytes.Buffer` with the appropriate `scene.Scene` data. Check the rendered HTML for the expected content and attributes.
+
+Run all template tests from the repository root.
+
+```shell
+go test -v ./pkg/web/tests/templates/...
+```
+
 ### Local Telemetry & Optional Services
 
 #### Development Telemetry Setup

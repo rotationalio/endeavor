@@ -5,6 +5,7 @@
     "bfcache",
     "cespare",
     "Decr",
+    "describedby",
     "enumify",
     "Flesch",
     "fsys",
@@ -14,16 +15,19 @@
     "klauspost",
     "likert",
     "noopener",
+    "notyf",
     "Reswap",
     "Retarget",
     "rtnl",
     "slugified",
     "slugifies",
     "sslmode",
+    "stayopen",
     "subpackages",
     "subtest",
     "subtests",
-    "testdata"
+    "testdata",
+    "titlecase"
   ],
   "ignoreWords": [
     "BAOID",

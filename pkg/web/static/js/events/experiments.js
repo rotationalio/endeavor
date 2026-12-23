@@ -1,14 +1,7 @@
 import { clearFormErrors } from "../main.js";
 
 export function initializeExperimentModalEvents() {
-  document.body.addEventListener("experiment-deleted", (e) => {
-    const elt = e.detail?.elt;
-    // Close the delete experiment modal.
-    if (elt.id === "deleteButton") {
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-      deleteModal.hide();
-    }
-
+  document.body.addEventListener("experiment-deleted", () => {
     // Refresh the experiments table after an experiment is deleted.
     const experimentsTable = document.getElementById("experimentsTable");
     if (!experimentsTable) return;

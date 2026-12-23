@@ -16,14 +16,6 @@ export function initializeProviderEvents() {
       elt.reset();
     }
   });
-
-  document.body.addEventListener("provider-deleted", (e) => {
-    const elt = e.detail?.elt;
-    if (elt.id === "deleteButton") {
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-      deleteModal.hide();
-    }
-  });
 }
 
 export function initializeProviderCredentialModalEvents() {
@@ -33,14 +25,6 @@ export function initializeProviderCredentialModalEvents() {
       const addAPIKeyModal = bootstrap.Modal.getInstance(document.getElementById("addAPIKeyModal"));
       addAPIKeyModal.hide();
       elt.reset();
-    }
-  });
-
-  document.body.addEventListener("provider_credential-deleted", (e) => {
-    const elt = e.detail?.elt;
-    if (elt.id === "deleteButton") {
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-      deleteModal.hide();
     }
   });
 }
