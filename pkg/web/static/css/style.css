@@ -485,85 +485,44 @@ textarea {
     pointer-events: none;
 }
 
-.btn-selectable {
-    position: relative;
-    cursor: pointer;
-    user-select: none;
-    min-width: 0;
-    transition: border-color .15s ease-in-out, background-color .15s ease-in-out;
+/* Selectable media */
+.media-tile {
+  --attachment-preview-size: 88px;
+  border: 1px solid var(--bs-border-color);
 }
 
-.btn-selectable:hover {
-    background-color: var(--bs-secondary-bg-subtle);
+.media-tile label, .media-tile input {
+  cursor: pointer;
 }
 
-.btn-check:checked+.btn-selectable {
-    border-color: var(--bs-primary) !important;
-    background-color: var(--bs-primary-bg-subtle);
-    color: var(--bs-primary);
+.media-tile:hover {
+  background-color: var(--bs-secondary-bg-subtle);
 }
 
-.btn-check:focus-visible+.btn-selectable {
-    outline: 2px solid var(--bs-primary);
-    outline-offset: 2px;
+.media-tile:has(input:checked) {
+  border-color: var(--bs-primary);
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary);
 }
 
-.check-badge {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--bs-primary);
-    color: var(--bs-white);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: .6rem;
-    opacity: 0;
-    transform: scale(0);
-    transition: opacity .15s ease-in-out, transform .15s ease-in-out;
+.media-context-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
-.btn-check:checked+.btn-selectable .check-badge {
-    opacity: 1;
-    transform: scale(1);
+.media-summary {
+  contain: inline-size;
 }
 
-.media-attachment.media-attachment-selected .btn-selectable {
-    border-color: var(--bs-border-color-translucent) !important;
-    background-color: var(--bs-white) !important;
-    color: var(--bs-body-color) !important;
+.media-summary-name {
+  max-width: 45%;
 }
 
-.media-attachment.media-attachment-selected .btn-selectable:hover {
-    background-color: var(--bs-secondary-bg-subtle) !important;
-}
-
-.media-attachment-deleted .btn-selectable {
-    border-color: var(--bs-danger) !important;
-    background-color: var(--bs-danger-bg-subtle);
-    color: var(--bs-danger);
-}
-
-.media-attachment-deleted .btn-selectable span.d-block {
-    text-decoration: line-through;
-}
-
-.media-attachment-selected .check-badge,
-.media-attachment-deleted .check-badge {
-    opacity: 1;
-    transform: scale(1);
-}
-
-.media-attachment-selected .check-badge {
-    background: var(--bs-danger);
-    color: var(--bs-white);
-}
-
-.media-attachment-deleted .check-badge {
-    background: var(--bs-secondary);
+.media-popover .popover-body {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* Generation Attachment Styles */
@@ -585,13 +544,13 @@ textarea {
   width: 100%;
 }
 
-.generation-attachment-preview {
+.media-preview {
   width: var(--attachment-preview-size);
   height: var(--attachment-preview-size);
   flex-shrink: 0;
 }
 
-.generation-attachment-preview img {
+.media-preview img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;

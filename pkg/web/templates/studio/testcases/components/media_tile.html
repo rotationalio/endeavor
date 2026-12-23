@@ -1,0 +1,15 @@
+{{ define "test-case-media-tile" }}
+<li class="col-12 col-sm-6 col-md-4">
+  <div class="media-tile position-relative h-100 text-center rounded-3 p-2">
+    {{ template "media-preview" .media }}
+    <label class="d-block mt-1">
+      <input type="checkbox" name="attachments[]" value="{{ .media.ID }}" class="form-check-input position-absolute top-0 end-0 m-2"{{ if .checked }} checked{{ end }}>
+      <span class="d-block text-truncate" data-bs-toggle="tooltip" title="{{ .media.Name }}">
+        <span aria-hidden="true">{{ truncate .media.Name 20 }}</span>
+        <span class="visually-hidden">{{ .media.Name }}</span>
+      </span>
+      <small class="d-block text-break">{{ .media.ContentType }}</small>
+    </label>
+  </div>
+</li>
+{{ end }}

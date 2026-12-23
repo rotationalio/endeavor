@@ -188,3 +188,35 @@ document.body.addEventListener("htmx:sendError", (event) => {
   if (!elt?.matches?.(TOGGLE_SELECTOR)) return;
   setToggleLoading(elt, false);
 });
+
+// The latest version arrives after the table and may be detached during paging.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-media-more]");
+  if (!button) return;
+  const popover = bootstrap.Popover.getOrCreateInstance(button, {
+    trigger: "manual",
+    customClass: "media-popover",
+    animation: false,
+  });
+  if (button.getAttribute("aria-expanded") === "true") {
+    popover.hide();
+    return;
+  }
+
+  button.focus();
+  button.setAttribute("aria-expanded", "true");
+  const dismiss = () => popover.hide();
+  button.addEventListener("blur", dismiss);
+  button.addEventListener("hidden.bs.popover", () => {
+    button.setAttribute("aria-expanded", "false");
+    button.removeEventListener("blur", dismiss);
+    popover.dispose();
+  }, { once: true });
+  popover.show();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && event.target.matches("[data-media-more]")) {
+    bootstrap.Popover.getInstance(event.target)?.hide();
+  }
+});

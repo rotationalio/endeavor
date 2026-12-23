@@ -655,9 +655,17 @@ Generation attachments use the Endeavor grid in `style.css`:
 
 - `.generation-attachments` — review tab grid
 - `.generation-attachments-compact` — denser prompt-tab grid
-- `.generation-attachment-card` / `.generation-attachment-preview`
+- `.generation-attachment-card` — file name, preview and download action
 
-Reuse those classes; do not invent new thumbnail card layouts per view.
+Render `{{ template "media-preview" . }}` with an API media item. The shared
+`.media-preview` uses `--attachment-preview-size` from its container. Images load
+when visible and open in GLightbox. Other files use their MIME icon. Load the
+GLightbox assets on the page and import `ui/mediaPreview.js` from its entry point.
+Keep download and selection controls in the calling template.
+
+For compact table rows, use `.media-context-preview` to clamp input text to two
+lines and `.media-summary` for the first file and MIME type. The `.media-popover`
+shows the remaining files as plain text, one per line.
 
 ---
 
@@ -674,9 +682,10 @@ Reuse those classes; do not invent new thumbnail card layouts per view.
 
 Invalid state: add `file-dropzone-danger`.
 
-**Selectable media tiles:** hidden `.btn-check` + labeled `.btn-selectable` with
-`.check-badge`. Selected/deleted visual states are defined in `style.css`
-(`.media-attachment-selected`, `.media-attachment-deleted`).
+**Selectable media tiles** use `.media-tile` with a visible `.form-check-input`.
+The checked state highlights the border for new and existing selections. Wrap
+the checkbox, truncated name and MIME type in a label. Give the name a full
+tooltip and keep the preview outside the label so opening it preserves selection.
 
 ---
 

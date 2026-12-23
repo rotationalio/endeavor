@@ -1,7 +1,12 @@
 {{ define "attachment-item" }}
-{{ if .Modality.IsImage }}
-  {{ template "attachment-image" . }}
-{{ else }}
-  {{ template "attachment-file" . }}
-{{ end }}
+<div class="generation-attachment-card card text-center border rounded h-100 d-flex flex-column">
+  {{ template "media-preview" . }}
+  <div class="mt-1 mb-3">
+    <span class="d-block text-truncate">{{ .Name }}</span>
+  </div>
+  <a href="{{ .DownloadURL }}" class="btn btn-sm btn-secondary align-self-center" download data-bs-toggle="tooltip" data-bs-placement="bottom" title="Download">
+    <i class="fas fa-fw fa-download" aria-hidden="true"></i>
+    <span class="visually-hidden">Download</span>
+  </a>
+</div>
 {{ end }}

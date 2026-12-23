@@ -3,51 +3,7 @@ import { initializeMediaTable } from "./datatables.js";
 htmx.onLoad((content) => {
   initializeMediaTable(content);
   initializeMediaDropzone();
-  // Media lists are loaded with HTMX, so bind selection behavior after each swap.
-  initializeMediaSelection(content);
 });
-
-// Media lists are replaced by HTMX, so use one delegated listener to handle
-// selection for both existing and newly loaded media items.
-function initializeMediaSelection(content) {
-  if (document.body.dataset.mediaSelectionInitialized) return;
-  document.body.dataset.mediaSelectionInitialized = "true";
-
-  document.body.addEventListener("click", (event) => {
-    const label = event.target.closest("label.btn-selectable");
-    if (!label || !label.closest("#editMediaList, #editMediaAttachments")) return;
-
-    // Keep attachment toggling in sync with the visual delete/restore state.
-    event.preventDefault();
-    const checkbox = label.parentElement.querySelector(".media-checkbox");
-    if (!checkbox) return;
-
-    checkbox.checked = !checkbox.checked;
-    updateAttachmentState(checkbox);
-  });
-}
-
-// Track whether an existing attachment should be retained or removed when the
-// test case form is submitted.
-function updateAttachmentState(checkbox) {
-  // This state only applies to attachments already associated with the
-  // test-case version. Files in the available-media list are unaffected.
-  const item = checkbox.closest("[data-media-id]");
-  if (!item?.classList.contains("media-attachment")) return;
-
-  const deleted = !checkbox.checked;
-  const badge = item.querySelector(".check-badge");
-
-  // Preserve the attachment in the form while showing whether it will be
-  // removed or restored when the test case is saved.
-  item.classList.toggle("media-attachment-selected", !deleted);
-  item.classList.toggle("media-attachment-deleted", deleted);
-  if (badge) {
-    badge.innerHTML = deleted
-      ? '<i class="fas fa-fw fa-undo" aria-hidden="true"></i>'
-      : '<i class="far fa-fw fa-trash-alt" aria-hidden="true"></i>';
-  }
-}
 
 export function initializeMediaDropzone() {
   const fileInputs = document.querySelectorAll(".media-file");

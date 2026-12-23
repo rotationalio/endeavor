@@ -1,6 +1,23 @@
 {{ with .TestCaseVersionDetail }}
 {{ $ctx := .ContextString }}
-{{ if $ctx }}
+{{ if .Attachments }}
+{{ if $ctx }}<div class="media-context-preview text-break">{{ $ctx }}</div>{{ end }}
+<div class="media-summary d-flex flex-wrap align-items-center gap-1 small">
+  <span class="visually-hidden">Attachments</span>
+  {{ with index .Attachments 0 }}
+  <span class="media-summary-name text-truncate" data-bs-toggle="tooltip" title="{{ .Name }}" tabindex="0">
+    <i class="{{ .ContentType.Icon }}" aria-hidden="true"></i> {{ .Name }}
+  </span>
+  <span class="text-break">· {{ .ContentType }}</span>
+  {{ end }}
+  {{ if gt (len .Attachments) 1 }}
+  <button type="button" class="btn btn-link btn-sm p-0" data-media-more aria-expanded="false"
+          data-bs-content="{{ range slice .Attachments 1 }}{{ .Name }} · {{ .ContentType }}&#10;{{ end }}">
+    +{{ sub (len .Attachments) 1 }} more<span class="visually-hidden"> attachments</span>
+  </button>
+  {{ end }}
+</div>
+{{ else if $ctx }}
 {{ if gt (len $ctx) 120 }}
 <div class="truncate-text" data-truncate-text>
   <span class="truncate-text-preview text-break">{{ truncate $ctx 120 }}</span>
