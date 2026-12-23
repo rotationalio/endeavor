@@ -4,10 +4,8 @@
 
 import { initializeSelect2 } from "../../ui/select2.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
+import "../../ui/mediaPreview.js";
 import "../../utils/output.js";
-
-// Initialize GLightBox to display media.
-const lightbox = GLightbox({ selector: ".glightbox" });
 
 // Module-scoped Quill instance used by comment form handlers.
 let editor;
@@ -44,7 +42,6 @@ function initializeQuill() {
 htmx.onLoad((content) => {
   initializeSelect2(content);
   initializeQuill();
-  lightbox.reload();
 })
 
 document.body.addEventListener("feedback-updated", () => {

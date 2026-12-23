@@ -16,7 +16,7 @@
     <div hx-get="/v2/testcases/{{ .ID }}/versions/latest/edit"
          hx-trigger="load"
          hx-swap="innerHTML"
-         hx-on::after-swap="htmx.trigger('#editMediaList', 'media-refresh'); $('#edit_tc_input_modality').trigger('change')">
+         hx-on::after-swap="if (event.detail.target !== this) return; htmx.trigger('#editMediaList', 'media-refresh'); $('#edit_tc_input_modality').trigger('change')">
     </div>
     <div class="tc-media d-none mb-4">
       <h6 class="fw-semibold mb-2">Media Files</h6>

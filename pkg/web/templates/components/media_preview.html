@@ -1,0 +1,26 @@
+{{ define "media-preview" }}
+{{ if .Modality.IsImage }}
+<a href="{{ .DownloadURL }}" class="media-preview p-2 d-flex align-items-center justify-content-center overflow-hidden rounded mx-auto"
+   data-media-preview aria-label="Preview {{ .Name }}" aria-haspopup="dialog">
+  {{/* Handle stale media in before-swap so a failed thumbnail shows a fallback before the global error handler can redirect the page. */}}
+  <span class="placeholder-glow w-100 h-100 d-flex align-items-center justify-content-center"
+        hx-get="/v2/media/{{ .ID }}/thumbnail/ui" hx-trigger="intersect once" hx-swap="innerHTML"
+        hx-on::before-swap="
+          if (![404, 500, 501].includes(event.detail.xhr.status)) return;
+          event.preventDefault();
+          this.classList.remove('placeholder-glow');
+          this.querySelector('.placeholder').remove();
+          this.querySelector('[hidden]').hidden = false;">
+    <span class="placeholder w-100 h-100"></span>
+    <span hidden role="status" title="Thumbnail unavailable">
+      <i class="far fa-fw fa-image fs-1" aria-hidden="true"></i>
+      <span class="visually-hidden">Thumbnail unavailable</span>
+    </span>
+  </span>
+</a>
+{{ else }}
+<div class="media-preview d-flex align-items-center justify-content-center mx-auto">
+  <i class="fs-1 align-middle {{ .ContentType.Icon }}" aria-hidden="true"></i>
+</div>
+{{ end }}
+{{ end }}

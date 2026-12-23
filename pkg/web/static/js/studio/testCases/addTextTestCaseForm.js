@@ -1,3 +1,5 @@
+import "../../ui/mediaPreview.js";
+
 // Display media options after modality is selected and
 // show input context form inputs if text is selected as a modality.
 $(document).on("change", "#tc_input_modality, #edit_tc_input_modality", function () {
