@@ -499,9 +499,12 @@ textarea {
   background-color: var(--bs-secondary-bg-subtle);
 }
 
+.media-tile .form-check-input:hover {
+  border-color: var(--bs-primary);
+}
+
 .media-tile:has(input:checked) {
   border-color: var(--bs-primary);
-  background-color: var(--bs-primary-bg-subtle);
   color: var(--bs-primary);
 }
 

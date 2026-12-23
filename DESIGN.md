@@ -682,8 +682,9 @@ shows the remaining files as plain text, one per line.
 
 Invalid state: add `file-dropzone-danger`.
 
-**Selectable media tiles** use `.media-tile` with a visible `.form-check-input`.
-The checked state highlights the border for new and existing selections. Wrap
+**Selectable media tiles** use `.media-tile` with a visible `.form-check-input.fs-3`.
+Hovering over the checkbox sets its border to `var(--bs-primary)`.
+The checked state highlights the border and text while keeping the background unchanged. Wrap
 the checkbox, truncated name and MIME type in a label. Give the name a full
 tooltip and keep the preview outside the label so opening it preserves selection.
 

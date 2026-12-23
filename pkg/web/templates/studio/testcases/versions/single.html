@@ -2,7 +2,7 @@
 {{ $ctx := .ContextString }}
 {{ if .Attachments }}
 {{ if $ctx }}<div class="media-context-preview text-break">{{ $ctx }}</div>{{ end }}
-<div class="media-summary d-flex flex-wrap align-items-center gap-1 small">
+<div class="media-summary d-flex flex-wrap align-items-center gap-1">
   <span class="visually-hidden">Attachments</span>
   {{ with index .Attachments 0 }}
   <span class="media-summary-name text-truncate" data-bs-toggle="tooltip" title="{{ .Name }}" tabindex="0">
