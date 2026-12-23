@@ -222,13 +222,23 @@
 <div id="model">
   <div class="card">
     <div class="card-body">
-      <div class="d-flex align-items-center justify-content-between">
-        <h3 class="card-title mb-4">Model</h3>
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <h3 class="card-title mb-4">Model, Modalities, and Types</h3>
         <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#modelParams">Collapse</button>
       </div>
       <div hx-get="/v2/models/{{ .ModelID }}" hx-select="#model-name" hx-trigger="load" hx-target="#model-link"
         hx-swap="innerHTML">
         <a id="model-link" href="/registry/{{ .ModelID }}" class="btn btn-outline-secondary mb-3"></a>
+      </div>
+      <div class="border-top">
+        <div class="row gx-3 gy-3 mt-0">
+          <div class="col-12 col-sm-6">
+            {{ template "experiment_format_groups" (dict "Label" "Input" "Formats" .InputFormats) }}
+          </div>
+          <div class="col-12 col-sm-6">
+            {{ template "experiment_format_groups" (dict "Label" "Output" "Formats" .OutputFormats) }}
+          </div>
+        </div>
       </div>
       <div id="modelParams" class="mt-4 collapse show">
         <h4 class="mb-3">Generation Parameters</h4>
