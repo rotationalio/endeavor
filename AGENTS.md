@@ -110,7 +110,13 @@ governed API endpoints (releases).
 ## Testing Rules
 
 - Find the CI plan in the .github/workflows folder.
-- Co-locate unit tests (`*_test.go`) next to implementation files.
+- Co-locate unit tests (`*_test.go`) next to implementation files except for Go
+  template rendering tests.
+- Place template rendering tests under `pkg/web/tests/templates/`, following the layout of
+  `pkg/web/templates/`. Use `pkg/web/tests/templates/components/` for shared components
+  and the corresponding `studio/` or `workspace/` subdirectory for feature-specific
+  templates. See [the delete modal test](pkg/web/tests/templates/components/delete_modal_test.go)
+  for an example.
 - Tests in `pkg/server` and its subpackages should be white-box: they use the package
   under test (no `_test` packages and no `_internal_test.go` files). Many existing
   tests are still in `_test` packages; write new tests as white-box tests, and move

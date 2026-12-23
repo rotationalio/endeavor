@@ -9,15 +9,6 @@ export function initializeMetricModalEvents() {
     }
   });
 
-  document.body.addEventListener("metric-deleted", (e) => {
-    const elt = e.detail?.elt;
-    // Close the delete metric modal after the deletion succeeds.
-    if (elt.id === "deleteButton") {
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-      deleteModal.hide();
-    }
-  });
-
   document.body.addEventListener("metric-updated", (e) => {
     const elt = e.detail?.elt;
     // Close the edit metric modal and reset the form.

@@ -24,11 +24,4 @@ export function initializeMediaModalEvents() {
     elt.reset();
     clearFormErrors(elt);
   });
-
-  document.body.addEventListener("media-deleted", (e) => {
-    const elt = e.detail?.elt;
-    if (elt?.id !== "deleteButton") return;
-
-    bootstrap.Modal.getInstance(document.getElementById("deleteModal"))?.hide();
-  });
 }

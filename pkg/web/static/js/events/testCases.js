@@ -12,16 +12,6 @@ export function initializeTestCaseModalEvents() {
     clearFormErrors(elt);
   });
 
-  // Test Case Deleted Event Listener
-  document.body.addEventListener("test_case-deleted", (e) => {
-    const elt = e.detail?.elt;
-    // Close the delete test case modal.
-    if (elt.id === "deleteButton") {
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-      deleteModal.hide();
-    }
-  });
-
   // Test Case Updated Event Listener
   document.body.addEventListener("test_case-updated", (e) => {
     const elt = e.detail?.elt;

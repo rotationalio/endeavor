@@ -14,5 +14,5 @@
 </div>
 <div class="modal-footer">
   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-  <button id="deleteButton" type="button" class="btn btn-danger" hx-delete="{{ .ResourceURL }}" {{ if .References }}disabled{{ end }}>Delete</button>
+  <button id="deleteButton" type="button" class="btn btn-danger" hx-delete="{{ .ResourceURL }}" hx-disabled-elt="this" {{ if .References }}disabled{{ end }}>Delete</button>
 </div>

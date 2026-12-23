@@ -7,12 +7,4 @@ export function initializeReviewModalEvents() {
       elt.reset();
     }
   });
-
-  document.body.addEventListener("review-deleted", (e) => {
-    const elt = e.detail?.elt;
-    if (elt?.id !== "deleteButton") return;
-
-    const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-    deleteModal?.hide();
-  });
 };

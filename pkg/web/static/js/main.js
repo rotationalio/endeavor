@@ -1,6 +1,5 @@
 import { initializeAgentModalEvents } from "./events/agents.js";
 import { initializeExperimentModalEvents } from "./events/experiments.js";
-import { initializeGenerationModalEvents } from "./events/generations.js";
 import { initializeLLMModalEvents } from "./events/llms.js";
 import { initializeMetricModalEvents } from "./events/metrics.js";
 import { initializeReviewModalEvents } from "./events/reviews.js";
@@ -80,6 +79,30 @@ function handleFileDownloadSwap(event) {
 document.body.addEventListener("htmx:beforeRequest", configureFileDownload);
 document.body.addEventListener("htmx:beforeSwap", handleFileDownloadSwap);
 
+function isDeleteConfirmation(detail) {
+  return detail.requestConfig?.verb === "delete" &&
+    detail.elt?.matches?.("#deleteModal #deleteButton");
+}
+
+function initializeDeleteModal() {
+  const modal = document.getElementById("deleteModal");
+  if (!modal) return;
+
+  modal.addEventListener("htmx:afterRequest", ({ detail }) => {
+    if (!isDeleteConfirmation(detail)) return;
+
+    if (!detail.successful) {
+      // HTTP errors are handled by htmx:responseError.
+      if (detail.xhr.status === 0) {
+        notyf.error("Could not confirm deletion. Check your connection.");
+      }
+      return;
+    }
+
+    bootstrap.Modal.getInstance(modal)?.hide();
+  });
+}
+
 // Handles configured CSRF rejections first, then preserves the existing route and API error behavior.
 document.body.addEventListener("htmx:responseError", (e) => {
   if (e.defaultPrevented) {
@@ -91,77 +114,72 @@ document.body.addEventListener("htmx:responseError", (e) => {
     return;
   }
 
-  switch (e.detail.xhr.status) {
-    case 500:
-      window.location.href = "/error";
-      break;
-    case 501:
-      window.location.href = "/not-allowed";
-      break;
-    default:
-      try {
-        const error = JSON.parse(e.detail.xhr.responseText);
+  const status = e.detail.xhr.status;
+  if ((status === 500 || status === 501) && !isDeleteConfirmation(e.detail)) {
+    window.location.href = status === 500 ? "/error" : "/not-allowed";
+    return;
+  }
 
-        // For validation errors, check if there is an HTMX target element to dispatch
-        // the error to, which should have a data-error attribute.
-        const htmxTarget = e.detail.target;
-        const target = htmxTarget?.hasAttribute("data-error")
-          ? htmxTarget
-          : htmxTarget?.querySelector("[data-error]");
+  try {
+    const error = JSON.parse(e.detail.xhr.responseText);
 
-        const status = e.detail.xhr.status;
+    // For validation errors, check if there is an HTMX target element to dispatch
+    // the error to, which should have a data-error attribute.
+    const htmxTarget = e.detail.target;
+    const target = htmxTarget?.hasAttribute("data-error")
+      ? htmxTarget
+      : htmxTarget?.querySelector("[data-error]");
 
-        // Set the status codes for which an inline error message should be displayed instead of a toast notification,
-        // if the target element has a data-error attribute.
-        const inlineErrorMessageStatus =
-          status === 400 ||
-          status === 422 ||
-          (status === 404 && target?.hasAttribute("data-error-404"));
+    // Set the status codes for which an inline error message should be displayed instead of a toast notification,
+    // if the target element has a data-error attribute.
+    const inlineErrorMessageStatus =
+      status === 400 ||
+      status === 422 ||
+      (status === 404 && target?.hasAttribute("data-error-404"));
 
-        // If the target element has a data-error attribute and the status code is one of the inline error message status codes,
-        // display the error message inline.
-        if (target && inlineErrorMessageStatus) {
-          const showClosestSelector = target.getAttribute?.(
-            "data-error-show-closest",
-          );
-          const wrapper = showClosestSelector
-            ? target.closest?.(showClosestSelector)
-            : null;
-          if (wrapper) {
-            wrapper.classList.remove("d-none");
-          }
-
-          // Check if the data-error-no-message attribute is present on the target element.
-          // When this attribute is present, the server error message will not be displayed.
-          // An error message inside the HTML template will be displayed instead.
-          if (target.hasAttribute("data-error-no-message")) {
-            return;
-          }
-
-          // If the error_detail property is present, insert the first error message into the target element.
-          if (error?.error_detail) {
-            target.innerHTML = error.error_detail[0].error;
-            return;
-          }
-
-          // If the error property is present, insert the error message into the target element.
-          if (error?.error) {
-            target.innerHTML = error.error;
-            return;
-          }
-        }
-
-        // Otherwise, display a notification. Forms with jQuery validation can
-        // still receive server-side errors that have no field-level target.
-        if (error?.error) {
-          notyf.error("Error: " + error.error);
-        } else {
-          notyf.error("An unknown error occurred");
-        }
-      } catch (err) {
-        console.error("Failed to parse error response:", err);
-        notyf.error("An unknown error occurred");
+    // If the target element has a data-error attribute and the status code is one of the inline error message status codes,
+    // display the error message inline.
+    if (target && inlineErrorMessageStatus) {
+      const showClosestSelector = target.getAttribute?.(
+        "data-error-show-closest",
+      );
+      const wrapper = showClosestSelector
+        ? target.closest?.(showClosestSelector)
+        : null;
+      if (wrapper) {
+        wrapper.classList.remove("d-none");
       }
+
+      // Check if the data-error-no-message attribute is present on the target element.
+      // When this attribute is present, the server error message will not be displayed.
+      // An error message inside the HTML template will be displayed instead.
+      if (target.hasAttribute("data-error-no-message")) {
+        return;
+      }
+
+      // If the error_detail property is present, insert the first error message into the target element.
+      if (error?.error_detail) {
+        target.innerHTML = error.error_detail[0].error;
+        return;
+      }
+
+      // If the error property is present, insert the error message into the target element.
+      if (error?.error) {
+        target.innerHTML = error.error;
+        return;
+      }
+    }
+
+    // Otherwise, display a notification. Forms with jQuery validation can
+    // still receive server-side errors that have no field-level target.
+    if (error?.error) {
+      notyf.error("Error: " + error.error);
+    } else {
+      notyf.error("An unknown error occurred");
+    }
+  } catch (err) {
+    console.error("Failed to parse error response:", err);
+    notyf.error("An unknown error occurred");
   }
 });
 
@@ -350,9 +368,9 @@ $(document).on("hidden.bs.modal", ".modal", function () {
 });
 
 // Initialize modal events.
+initializeDeleteModal();
 initializeAgentModalEvents();
 initializeExperimentModalEvents();
-initializeGenerationModalEvents();
 initializeReviewModalEvents();
 initializeLLMModalEvents();
 initializeMetricModalEvents();

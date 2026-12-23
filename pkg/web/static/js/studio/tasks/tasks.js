@@ -20,13 +20,4 @@ export function initializeTaskModalEvents() {
     elt.reset();
     clearFormErrors(elt);
   });
-
-  document.body.addEventListener("task-deleted", (e) => {
-    const elt = e.detail?.elt;
-    // Close the delete task modal.
-    if (elt.id === "deleteButton") {
-      const deleteModal = bootstrap.Modal.getInstance(document.getElementById("deleteModal"));
-      deleteModal.hide();
-    }
-  });
 }
