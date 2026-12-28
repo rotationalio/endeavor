@@ -1,13 +1,14 @@
 import { initializeSelect2 } from "../../ui/select2.js";
+import { initializeGenerationsTable } from "../generations/datatables.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 import { initializeReleaseModalEvents } from "../tasks/release.js";
 
 initializeReleaseModalEvents();
 
-// Initialize Select2
 htmx.onLoad((content) => {
   initializeSelect2(content);
-})
+  initializeGenerationsTable(content);
+});
 
 // TODO: Initialize quill editor inside onload
 // Initialize Quill editor. This is a workaround for theme switch re-initialization issue per the AppStack documentation.

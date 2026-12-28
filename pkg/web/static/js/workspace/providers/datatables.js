@@ -42,7 +42,7 @@ export function initializeModelCatalogTable(content) {
   if (!table) return;
 
   // API instance for this table only. This negates any global searching we may need to do.
-  const datatableApi = new DataTable.Api(table);
+  const datatableApi = $(table).DataTable();
 
   // Instance-scoped fixed search: when hiding is on, drop rows marked blocked (blocked-model).
   datatableApi.search.fixed("hideBlocked", (_searchStr, _data, rowIndex) => {

@@ -578,6 +578,17 @@ textarea {
     }
 }
 
+/* Keep AppStack's sort icon beside the column title as the table resizes. */
+table.dataTable thead tr :is(th, td):is(.dt-orderable-asc, .dt-orderable-desc) span.dt-column-order {
+    position: relative;
+    inset: auto;
+    display: inline-block;
+    width: 12px;
+    height: 1em;
+    margin-inline-start: 4px;
+    vertical-align: middle;
+}
+
 /* Test case version history: DataTables column-aligned child rows */
 .tc-versions-toggle.is-expanded .tc-versions-chevron {
     transform: rotate(90deg);

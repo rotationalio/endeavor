@@ -33,9 +33,9 @@ export function initializeTestCasesTable(content) {
 // Get the DataTables API for the test cases table.
 function testCasesDataTable() {
   const tableEl = document.querySelector(TABLE_SELECTOR);
-  if (!tableEl || typeof DataTable === "undefined") return null;
-  if (!DataTable.isDataTable(tableEl)) return null;
-  return new DataTable.Api(tableEl);
+  if (!tableEl) return null;
+  if (!$.fn.dataTable.isDataTable(tableEl)) return null;
+  return $(tableEl).DataTable();
 }
 
 function viewButtonForPanel(panelId) {
@@ -82,11 +82,11 @@ function createVersionToggleTableRow(viewBtn) {
 function moveVersionTogglesUnderParentRows(content) {
   const table =
     content.matches?.(TABLE_SELECTOR) ? content : content.querySelector(TABLE_SELECTOR);
-  if (!table || typeof DataTable === "undefined" || !DataTable.isDataTable(table)) {
+  if (!table || !$.fn.dataTable.isDataTable(table)) {
     return;
   }
 
-  const dataTable = new DataTable.Api(table);
+  const dataTable = $(table).DataTable();
 
   table.querySelectorAll(TOGGLE_SELECTOR).forEach((viewBtn) => {
     if (viewBtn.closest("tr.tc-versions-control")) return;

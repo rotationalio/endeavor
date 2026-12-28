@@ -71,11 +71,11 @@ document.body.addEventListener("shown.bs.tab", (event) => {
   if (tabId === "task-experimentation-tab") {
     // Responsive can leave tables initialized in the hidden pane at zero width.
     document.querySelectorAll("#experiments-table, #metrics-table").forEach((table) => {
-      if (!DataTable.isDataTable(table)) return;
+      if (!$.fn.dataTable.isDataTable(table)) return;
       if (table.style.width === "0px") {
         table.style.width = "100%";
       }
-      new DataTable.Api(table).columns.adjust().responsive.recalc();
+      $(table).DataTable().columns.adjust().responsive.recalc();
     });
   }
 });

@@ -20,13 +20,14 @@ export function initializeDatatables(content, tableSelector, options) {
   if (!table) return;
 
   // Disable DataTables default error message display.
-  DataTable.ext.errMode = "none";
+  $.fn.dataTable.ext.errMode = "none";
 
   // Display a custom error message in the table body if an error occurs.
   handleDatatablesError(table);
 
-  // Initialize the DataTables instance.
-  new DataTable(table, mergedOptions);
+  // AppStack’s DataTables binds its resize handler when given a percentage width.
+  table.style.width = "100%";
+  $(table).DataTable(mergedOptions);
 }
 
 // Log a DataTables error message and display a custom error message in the table body.

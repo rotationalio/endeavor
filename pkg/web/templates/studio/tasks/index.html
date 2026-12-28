@@ -1,7 +1,3 @@
-{{ define "datatablesStyles" }}
-<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
-{{ end }}
-
 {{ template "studio.html" . }}
 
 {{ define "content" }}
@@ -22,7 +18,6 @@
 {{ define "studio_appcode" }}
 <script src='{{ static "/js/vendor/jquery.validate.min.js" }}'></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
 <script src='{{ static "/js/studio/tasks/index.js" }}' type="module"></script>
 <script src='{{ static "/js/studio/tasks/tasksForm.js" }}' type="module"></script>
 {{ end }}
