@@ -18,8 +18,9 @@ const versionTableRowsByToggle = new WeakMap();
 export const testCasesTableOptions = {
   // Version rows already use row.child(), which conflicts with Responsive.
   responsive: false,
-  columnDefs: [{ width: "600px", targets: 2 }],
   order: [[0, "asc"]],
+  // Use DataTables' built-in initComplete callback to attach version toggles as
+  // child rows once DataTables has drawn the parent rows.
   initComplete() {
     moveVersionTogglesUnderParentRows(this.api());
   },

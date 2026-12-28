@@ -6,6 +6,7 @@ const defaultDatatablesOptions = {
   responsive: true,
   stateSave: true,
   searching: false,
+  autoWidth: false,
   pageLength: 10,
   lengthMenu: [5, 10, 20, 50, 100],
   layout: {
@@ -16,16 +17,10 @@ const defaultDatatablesOptions = {
 };
 
 const tables = {
-  "#tasks-table": {
-    columnDefs: [{ width: "450px", targets: 1 }],
-    order: [[3, "desc"]],
-  },
+  "#tasks-table": { order: [[3, "desc"]] },
   "#experiments-table": { order: [[4, "desc"]] },
   "#generations-table": { order: [[0, "asc"]] },
-  "#metrics-table": {
-    columnDefs: [{ width: "500px", targets: 1 }],
-    order: [[3, "desc"]],
-  },
+  "#metrics-table": { order: [[3, "desc"]] },
   "#testCases-table": testCasesTableOptions,
   "#media-table": mediaTableOptions,
   "#model-catalog-table": modelCatalogTableOptions,

@@ -25,6 +25,8 @@ export const modelCatalogTableOptions = {
     bottom2Start: "info",
   },
   order: [[0, "asc"]],
+  // Use DataTables' built-in initComplete callback to bind the model filter
+  // once DataTables has placed its button in the toolbar.
   initComplete() {
     bindModelFilter(this.api());
   },

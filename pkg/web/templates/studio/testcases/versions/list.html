@@ -7,7 +7,7 @@
   <td>
     {{ $title }} <span class="text-muted">v{{ add .Version 1 }}</span>
   </td>
-  <td>{{ if $description }}{{ $description }}{{ else }}&mdash;{{ end }}</td>
+  <td class="table-description">{{ if $description }}{{ $description }}{{ else }}&mdash;{{ end }}</td>
   <td>
     {{ $ctx := .ContextString }}
     {{ if $ctx }}

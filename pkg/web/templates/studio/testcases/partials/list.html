@@ -4,6 +4,13 @@
 {{ with .TestCaseList }}
 {{ if .TestCases }}
 {{ $showDownloadButton = true }}
+{{ $hasDescriptions := false }}
+{{ range .TestCases }}
+  {{ if .Description }}
+    {{ $hasDescriptions = true }}
+    {{ break }}
+  {{ end }}
+{{ end }}
 <div class="card">
   <div class="card-body">
     <div class="mb-3 d-flex align-items-center justify-content-between">
@@ -14,7 +21,7 @@
       <thead>
         <tr>
           <th scope="col">Name</th>
-          <th scope="col">Description</th>
+          <th scope="col"{{ if not $hasDescriptions }} class="table-compact"{{ end }}>Description</th>
           <th scope="col">Input Context</th>
           <th scope="col">Created</th>
           <th scope="col">Actions</th>
@@ -47,7 +54,7 @@
             </table>
             {{ end }}
           </td>
-          <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
+          <td class="table-description">{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
           <td>
             <div hx-get="/v2/testcases/{{ .ID }}/versions/latest"
                  hx-trigger="intersect once"
