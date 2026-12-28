@@ -67,6 +67,17 @@ document.body.addEventListener("shown.bs.tab", (event) => {
   if (taskDetail) {
     taskDetail.dataset.activeTab = tabId === "task-deployment-tab" ? "deployment" : "experimentation";
   }
+
+  if (tabId === "task-experimentation-tab") {
+    // Responsive can leave tables initialized in the hidden pane at zero width.
+    document.querySelectorAll("#experiments-table, #metrics-table").forEach((table) => {
+      if (!DataTable.isDataTable(table)) return;
+      if (table.style.width === "0px") {
+        table.style.width = "100%";
+      }
+      new DataTable.Api(table).columns.adjust().responsive.recalc();
+    });
+  }
 });
 
 document.body.addEventListener("htmx:configRequest", (e) => {
