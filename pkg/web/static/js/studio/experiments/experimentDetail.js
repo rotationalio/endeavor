@@ -1,5 +1,4 @@
 import { initializeSelect2 } from "../../ui/select2.js";
-import { initializeGenerationsTable } from "../generations/datatables.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
 import { initializeReleaseModalEvents } from "../tasks/release.js";
 
@@ -7,7 +6,6 @@ initializeReleaseModalEvents();
 
 htmx.onLoad((content) => {
   initializeSelect2(content);
-  initializeGenerationsTable(content);
 });
 
 // TODO: Initialize quill editor inside onload

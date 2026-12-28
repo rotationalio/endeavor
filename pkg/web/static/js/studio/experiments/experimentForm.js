@@ -1,5 +1,4 @@
 import { formValidation, enableSelect2Validation } from "../../main.js";
-import { initializeTestCasesTable } from "../testCases/datatables.js";
 import "../testCases/testCaseSelect.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 
@@ -61,7 +60,6 @@ function scheduleDebouncedPromptPreview() {
   }, PROMPT_PREVIEW_DEBOUNCE_MS);
 }
 
-// Initialize select2 and datatables elements
 htmx.onLoad((content) => {
   initializeSelect2(content, { allowClear: true });
   const mount = document.getElementById("promptPreviewSelectMount");
@@ -69,7 +67,6 @@ htmx.onLoad((content) => {
   if (mount) {
     initializeSelect2(mount, { allowClear: true });
   }
-  initializeTestCasesTable(content);
 });
 
 // Typing: sync the dropdown immediately; debounce preview refresh only when a test case is already selected.

@@ -1,4 +1,3 @@
-import { initializeDatatables } from "../../ui/datatables.js";
 import { bindTruncateToggles } from "../../utils/text.js";
 
 const TABLE_SELECTOR = "#testCases-table";
@@ -16,19 +15,15 @@ const parentTableRowByToggle = new WeakMap();
 const versionToggleTableRowByToggle = new WeakMap();
 const versionTableRowsByToggle = new WeakMap();
 
-export function initializeTestCasesTable(content) {
-  const testCasesTableOptions = {
-    responsive: false,   // Responsive uses row.child() which would cause a conflict with how versions are displayed.
-    columnDefs: [
-      { orderable: false, searchable: false, targets: [4] },
-      { width: "600px", targets: 2 },
-    ],
-    order: [[0, "asc"]],
-  };
-
-  initializeDatatables(content, TABLE_SELECTOR, testCasesTableOptions);
-  moveVersionTogglesUnderParentRows(content);
-}
+export const testCasesTableOptions = {
+  // Version rows already use row.child(), which conflicts with Responsive.
+  responsive: false,
+  columnDefs: [{ width: "600px", targets: 2 }],
+  order: [[0, "asc"]],
+  initComplete() {
+    moveVersionTogglesUnderParentRows(this.api());
+  },
+};
 
 // Get the DataTables API for the test cases table.
 function testCasesDataTable() {
@@ -79,15 +74,8 @@ function createVersionToggleTableRow(viewBtn) {
 
 // Move the show/hide versions toggle into a DataTables child row under its parent 
 // so it appears below the full test case row.
-function moveVersionTogglesUnderParentRows(content) {
-  const table =
-    content.matches?.(TABLE_SELECTOR) ? content : content.querySelector(TABLE_SELECTOR);
-  if (!table || !$.fn.dataTable.isDataTable(table)) {
-    return;
-  }
-
-  const dataTable = $(table).DataTable();
-
+function moveVersionTogglesUnderParentRows(dataTable) {
+  const table = dataTable.table().node();
   table.querySelectorAll(TOGGLE_SELECTOR).forEach((viewBtn) => {
     if (viewBtn.closest("tr.tc-versions-control")) return;
 

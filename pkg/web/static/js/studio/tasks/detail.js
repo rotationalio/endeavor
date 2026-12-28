@@ -1,7 +1,4 @@
-import { initializeTestCasesTable } from "../testCases/datatables.js";
 import { initializeSelect2 } from "../../ui/select2.js";
-import { initializeExperimentsTable } from "../experiments/datatables.js";
-import { initializeMetricsTable } from "../../metrics/datatables.js";
 import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeReleaseModalEvents } from "./release.js";
 import { copyToClipboard, toggleIcon } from "../../utils/clipboard.js";
@@ -16,13 +13,9 @@ function validateForm(form) {
   formValidation(form);
 }
 
-// Initialize select2 and datatables.
 htmx.onLoad((content) => {
   initializeExport(content);
   initializeSelect2(content);
-  initializeExperimentsTable(content);
-  initializeTestCasesTable(content);
-  initializeMetricsTable(content);
 });
 
 document.body.addEventListener("htmx:afterSettle", () => {
