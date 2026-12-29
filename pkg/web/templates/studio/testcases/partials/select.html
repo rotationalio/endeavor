@@ -23,7 +23,7 @@
             </div>
             <i class="fas fa-chevron-down" aria-hidden="true"></i>
           </div>
-          <p class="text-muted mb-0 mt-1">{{ len .VersionDetails }} versions</p>
+          <p class="text-muted mb-0 mt-1">{{ len .VersionDetails }} {{ if eq (len .VersionDetails) 1 }}version{{ else }}versions{{ end }}</p>
         </button>
         <div id="tc-versions-{{ .ID }}" class="collapse border-top">
           <ul class="list-unstyled d-flex flex-column gap-2 p-3 mb-0">
@@ -34,7 +34,7 @@
                   id="testcase-version-{{ .ID }}" value="{{ .ID }}" {{ if .Selected }}checked{{ end }}>
                 <div class="d-flex flex-column flex-grow-1">
                   <header class="d-flex align-items-center mb-1 gap-2 flex-wrap">
-                    <h4 class="h6 mb-0">Version {{ add .Version 1 }}</h4>
+                    <h4 class="h6 mb-0">Version {{ .Version }}</h4>
                     {{ if eq .ID.String $latestID }}
                     <p class="badge badge-subtle-success text-uppercase mb-0">Latest</p>
                     {{ end }}

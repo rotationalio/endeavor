@@ -106,7 +106,7 @@ func importTestCaseVersion(testCaseID ulid.ULID, row TestCaseComplete) (*models.
 		ContextType: mime.Type(contextType),
 	}
 	if row.Version == 0 {
-		out.Version = 1
+		out.Version = models.InitialTestCaseVersion
 	}
 
 	if row.Context != nil {

@@ -493,8 +493,8 @@ func (s *Server) ListTestCaseVersions(ctx context.Context, c *gin.Context) (herr
 
 	out = api.NewTestCase(testcase)
 
-	summaries, err := s.store.ListTestCaseVersions(ctx, filter.Where("test_case_id", filter.Eq, id).OrderBy("-version"))
-	if err != nil {
+	var summaries []*models.TestCaseVersion
+	if summaries, err = s.store.ListTestCaseVersions(ctx, filter.Where("test_case_id", filter.Eq, id).OrderBy("-version")); err != nil {
 		return s.ReplyStoreError(err, resource.TestCaseVersion)
 	}
 

@@ -57,10 +57,7 @@ function setToggleLoading(viewBtn, loading) {
 // One cell spans all parent columns so the button sits under the whole test case row
 // instead of only under the Name column.
 function createVersionToggleTableRow(viewBtn) {
-  const panelId = viewBtn.getAttribute("aria-controls");
-  const staging =
-    (panelId && document.getElementById(panelId)?.closest(".tc-versions-staging")) ||
-    null;
+  const staging = viewBtn.parentElement.querySelector(".tc-versions-staging");
 
   const tableRow = document.createElement("tr");
   tableRow.className = "tc-versions-control";
@@ -76,17 +73,16 @@ function createVersionToggleTableRow(viewBtn) {
 // Move the show/hide versions toggle into a DataTables child row under its parent 
 // so it appears below the full test case row.
 function moveVersionTogglesUnderParentRows(dataTable) {
-  const table = dataTable.table().node();
-  table.querySelectorAll(TOGGLE_SELECTOR).forEach((viewBtn) => {
-    if (viewBtn.closest("tr.tc-versions-control")) return;
-
-    const parentTableRow = viewBtn.closest("tr");
-    if (!parentTableRow) return;
+  // DataTables detaches rows outside the current page from the document.
+  dataTable.rows().every(function () {
+    const parentTableRow = this.node();
+    const viewBtn = parentTableRow?.querySelector(TOGGLE_SELECTOR);
+    if (!viewBtn) return;
 
     const versionToggleTableRow = createVersionToggleTableRow(viewBtn);
     parentTableRowByToggle.set(viewBtn, parentTableRow);
     versionToggleTableRowByToggle.set(viewBtn, versionToggleTableRow);
-    dataTable.row(parentTableRow).child(versionToggleTableRow).show();
+    this.child(versionToggleTableRow).show();
   });
 }
 
@@ -132,11 +128,10 @@ function toggleVersions(viewBtn) {
   setToggleExpanded(viewBtn, true);
 }
 
-// The HTMX trigger is set to click once. This handler shows or hides version rows
-// without making additional fetch requests.
-document.body.addEventListener("click", (event) => {
-  const viewBtn = event.target.closest(TOGGLE_SELECTOR);
-  if (!viewBtn) return;
+// Allow retries until we have version rows to show locally.
+document.body.addEventListener("htmx:beforeRequest", (event) => {
+  const viewBtn = event.detail.elt;
+  if (!viewBtn.matches(TOGGLE_SELECTOR)) return;
 
   if (viewBtn.dataset.loaded === "true") {
     event.preventDefault();
@@ -154,25 +149,13 @@ document.body.addEventListener("htmx:afterSwap", (event) => {
   const viewBtn = viewButtonForPanel(mount.id);
   if (!viewBtn) return;
 
-  const attached = attachVersionRows(viewBtn, mount);
-  setToggleLoading(viewBtn, false);
-
-  if (!attached) return;
+  if (!attachVersionRows(viewBtn, mount)) return;
 
   viewBtn.dataset.loaded = "true";
   setToggleExpanded(viewBtn, true);
 });
 
-// If the versions request fails after we disable the button, re-enable it so that
-// the user may try again.
-document.body.addEventListener("htmx:responseError", (event) => {
-  const elt = event.detail?.elt;
-  if (!elt?.matches?.(TOGGLE_SELECTOR)) return;
-  setToggleLoading(elt, false);
-});
-
-// sendError handles network failures where the request never received a response.
-document.body.addEventListener("htmx:sendError", (event) => {
+document.body.addEventListener("htmx:afterRequest", (event) => {
   const elt = event.detail?.elt;
   if (!elt?.matches?.(TOGGLE_SELECTOR)) return;
   setToggleLoading(elt, false);

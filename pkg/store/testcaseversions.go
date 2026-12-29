@@ -50,7 +50,8 @@ func (tx *Txn) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (out *models.
 	}
 
 	var cursor tidal.Cursor[*models.TestCaseVersion]
-	if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, testcaseID).OrderBy("-version").Limit(1)); err != nil {
+	// A version number alone cannot tell us whether an older record exists.
+	if cursor, err = tx.ListTestCaseVersions(filter.Where("test_case_id", filter.Eq, testcaseID).OrderBy("-version").Limit(2)); err != nil {
 		return nil, err
 	}
 	defer cursor.CloseRows()
@@ -59,11 +60,15 @@ func (tx *Txn) RetrieveLatestTestCaseVersion(testcaseID ulid.ULID) (out *models.
 	if rows, err = cursor.List(); err != nil {
 		return nil, err
 	}
-	if len(rows) != 1 {
+	if len(rows) == 0 {
 		return nil, tidal.ErrNotFound
 	}
 
-	return tx.RetrieveTestCaseVersion(rows[0].ID)
+	if out, err = tx.RetrieveTestCaseVersion(rows[0].ID); err != nil {
+		return nil, err
+	}
+	out.HasOlderVersions = len(rows) > 1
+	return out, nil
 }
 
 func (tx *Txn) RetrieveVersionForTestCase(testcaseID ulid.ULID, version int) (out *models.TestCaseVersion, err error) {

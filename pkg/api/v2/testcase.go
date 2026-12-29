@@ -54,6 +54,8 @@ type TestCaseVersion struct {
 	Created       time.Time         `json:"created,omitzero"`       // readonly field
 	Selected      bool              `json:"selected,omitzero"`      // set when choosing versions for an experiment
 	Attachments   []*Media          `json:"attachments,omitempty"`  // media attachments for the test case
+
+	HasOlderVersions bool `json:"-"`
 }
 
 // Writable fields for creating a test case and its optional initial version.
@@ -454,13 +456,14 @@ func NewTestCaseVersion(tv *models.TestCaseVersion) *TestCaseVersion {
 	}
 
 	return &TestCaseVersion{
-		ID:            tv.ID,
-		Version:       tv.Version,
-		Context:       NestedJSON(tv.Context.JSONB),
-		ContextType:   mime.Type(tv.ContextType),
-		InputModality: modality.Modality(tv.InputModality),
-		Created:       tv.Created.Time(),
-		Attachments:   NewMediaAttachments(tv.Attachments),
+		ID:               tv.ID,
+		Version:          tv.Version,
+		Context:          NestedJSON(tv.Context.JSONB),
+		ContextType:      mime.Type(tv.ContextType),
+		InputModality:    modality.Modality(tv.InputModality),
+		Created:          tv.Created.Time(),
+		Attachments:      NewMediaAttachments(tv.Attachments),
+		HasOlderVersions: tv.HasOlderVersions,
 	}
 }
 
@@ -552,6 +555,7 @@ func (t *TestCaseCreate) Models() (tc *models.TestCase, tv *models.TestCaseVersi
 	}
 
 	tv = &models.TestCaseVersion{
+		Version:       models.InitialTestCaseVersion,
 		ContextType:   t.ContextType,
 		InputModality: t.InputModality,
 	}

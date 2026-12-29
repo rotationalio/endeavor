@@ -4,9 +4,7 @@
 {{ if .VersionDetails }}
 {{ range .VersionDetails }}
 <tr class="tc-versions-row">
-  <td>
-    {{ $title }} <span class="text-muted">v{{ add .Version 1 }}</span>
-  </td>
+  <td>{{ $title }} <span class="text-muted">v{{ .Version }}</span></td>
   <td>{{ if $description }}{{ $description }}{{ else }}&mdash;{{ end }}</td>
   <td>
     {{ $ctx := .ContextString }}
