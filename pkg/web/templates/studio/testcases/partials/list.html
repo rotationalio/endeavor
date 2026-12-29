@@ -54,7 +54,7 @@
             </table>
             {{ end }}
           </td>
-          <td class="table-description">{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
+          <td>{{ if .Description }}{{ .Description }}{{ else }}&mdash;{{ end }}</td>
           <td>
             <div hx-get="/v2/testcases/{{ .ID }}/versions/latest"
                  hx-trigger="intersect once"

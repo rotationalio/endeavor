@@ -585,8 +585,6 @@ appropriate (`fa-spinner fa-spin`). Keep poller element IDs stable.
 ## Tables & lists
 
 - Wrap tables in a card; put the section title and toolbar in `card-body`.
-- Use `.table-description` on description cells to wrap long text at a maximum
-  width of `50ch`, including when users expand a preview.
 - Apply `.table-compact` to a column header when every row has a placeholder.
   This keeps the heading and sort icon together while leaving room for other columns.
 - Give DataTables a stable `id` (for example `experiments-table`,
