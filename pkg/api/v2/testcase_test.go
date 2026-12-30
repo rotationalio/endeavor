@@ -123,8 +123,18 @@ func TestTestCaseVersion(t *testing.T) {
 }
 
 func TestTestCaseCreate(t *testing.T) {
-	// TODO: impelement tests
-	t.Run("Models", func(t *testing.T) {})
+	t.Run("Models", func(t *testing.T) {
+		input := &api.TestCaseCreate{
+			Title:         "First version",
+			Context:       "Example input",
+			ContextType:   mime.TextPlain,
+			InputModality: modality.Text,
+		}
+		_, version, err := input.Models()
+		require.NoError(t, err, "a text test case should produce a version")
+		require.NotNil(t, version, "the initial version must be available for storage")
+		require.Equal(t, 1, version.Version, "new test cases should start at version one like imports")
+	})
 
 	t.Run("Normalize", func(t *testing.T) {
 		input := &api.TestCaseCreate{

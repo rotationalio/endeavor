@@ -100,6 +100,9 @@ func (t *TestCase) Validate(_ tidal.Operation) error {
 // TestCaseVersion
 //=============================================================================
 
+// InitialTestCaseVersion matches the default in both database schemas.
+const InitialTestCaseVersion = 1
+
 // TestCaseVersion is one persisted test case version row.
 type TestCaseVersion struct {
 	ID            ulid.ULID
@@ -110,6 +113,9 @@ type TestCaseVersion struct {
 	InputModality modality.Modality
 	GenerationID  ulid.NullULID
 	Created       fields.Timestamp
+
+	// Populated when retrieving the latest version.
+	HasOlderVersions bool `json:"-"`
 
 	// Associations may or may not be present, caller should check and verify.
 	Attachments []*Media

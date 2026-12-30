@@ -51,3 +51,22 @@ func (s *storeSuite) TestTestCaseVersionMissingTestCase() {
 	version.TestCaseID = ulid.MakeSecure()
 	require.ErrorIs(s.T(), s.Store.CreateTestCaseVersion(s.Context(), version), terrors.ErrMissingReference)
 }
+
+func (s *storeSuite) TestLatestTestCaseVersionHistory() {
+	ctx := s.Context()
+	require := s.Require()
+	tc := suite.NewTestCase()
+	require.NoError(s.Store.CreateTestCase(ctx, tc), "create a test case without versions")
+
+	for _, number := range []int{1, 2} {
+		version := suite.NewTestCaseVersion()
+		version.TestCaseID = tc.ID
+		version.Version = number
+		require.NoError(s.Store.CreateTestCaseVersion(ctx, version), "create version %d", number)
+
+		latest, err := s.Store.RetrieveLatestTestCaseVersion(ctx, tc.ID)
+		require.NoError(err, "retrieve the latest version after inserting version %d", number)
+		require.Equal(version.ID, latest.ID, "the highest numbered version should be returned")
+		require.Equal(number == 2, latest.HasOlderVersions, "version 1 alone must not imply an older record")
+	}
+}

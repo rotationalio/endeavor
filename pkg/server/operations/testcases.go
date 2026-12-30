@@ -202,7 +202,7 @@ func UpdateTestCase(ctx context.Context, st *store.Store, id ulid.ULID, method s
 			latest := current.Latest
 			changed := latest == nil
 			if latest == nil {
-				version.Version = 1
+				version.Version = models.InitialTestCaseVersion
 			} else if latest.Changed(version) {
 				version.Version = latest.Version + 1
 				changed = true

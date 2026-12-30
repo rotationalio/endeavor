@@ -365,7 +365,7 @@
                   <div id="testCasesButtons" data-task-id="{{ $taskID }}"></div>
                 </div>
                 <!-- Test Cases -->
-                <div id="testCasesSelectMount" hx-get="/v2/tasks/{{ $taskID }}/testcases/select"
+                <div id="testCasesSelectMount" hx-get="/v2/tasks/{{ $taskID }}/testcases/select?page_size=1000"
                   hx-include="#experiment_id, #context_type" hx-swap="innerHTML transition:true"
                   hx-trigger="shown.bs.tab from:#testcasesTab, test_case-created from:body, test_case-deleted from:body, test_case-updated from:body"
                   hx-disinherit="hx-get hx-trigger hx-include hx-swap">

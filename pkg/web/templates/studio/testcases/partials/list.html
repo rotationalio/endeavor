@@ -29,12 +29,10 @@
       </thead>
       <tbody>
         {{ range .TestCases }}
-        {{ $hasOlderVersions := false }}
-        {{ if and .Latest (gt .Latest.Version 0) }}{{ $hasOlderVersions = true }}{{ end }}
         <tr>
           <td>
-            {{ .Title }}{{ if .Latest }} <span class="text-muted">v{{ add .Latest.Version 1 }}</span>{{ end }}
-            {{ if $hasOlderVersions }}
+            {{ .Title }}{{ if .Latest }} <span class="text-muted">v{{ .Latest.Version }}</span>{{ end }}
+            {{ if and .Latest .Latest.HasOlderVersions }}
             {{/* Show/hide versions toggle is moved under the parent as a full-width DataTables child row on init. */}}
             <button type="button"
               class="btn btn-link btn-sm text-decoration-none text-nowrap px-0 tc-versions-toggle"
@@ -44,7 +42,6 @@
               aria-controls="tc-versions-{{ .ID }}"
               hx-get="/v2/testcases/{{ .ID }}/versions"
               hx-target="#tc-versions-{{ .ID }}"
-              hx-trigger="click once"
               hx-swap="innerHTML">
               <i class="fas fa-chevron-right tc-versions-chevron" aria-hidden="true"></i>
               <span class="tc-versions-label">View All Versions</span>

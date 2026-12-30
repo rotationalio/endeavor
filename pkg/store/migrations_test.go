@@ -9,6 +9,7 @@ import (
 	"go.rtnl.ai/endeavor/pkg/store/sqlite"
 	tmigrations "go.rtnl.ai/tidal/migrations"
 	tsuite "go.rtnl.ai/tidal/suite"
+	"go.rtnl.ai/ulid"
 )
 
 type expectedMigration struct {
@@ -30,6 +31,7 @@ var expectedSQLiteMigrations = []expectedMigration{
 	{10, "migrations/0010_model_capabilities.sql", "Model Capabilities"},
 	{11, "migrations/0011_test_case_prompts.sql", "Test Case Prompts"},
 	{12, "migrations/0012_versioned_release_snapshots.sql", "Versioned Release Snapshots"},
+	{13, "migrations/0013_test_case_version_numbers.sql", "Test Case Version Numbers"},
 }
 
 var expectedPostgresMigrations = []expectedMigration{
@@ -45,6 +47,7 @@ var expectedPostgresMigrations = []expectedMigration{
 	{10, "migrations/0010_model_capabilities.sql", "Model Capabilities"},
 	{11, "migrations/0011_test_case_prompts.sql", "Test Case Prompts"},
 	{12, "migrations/0012_versioned_release_snapshots.sql", "Versioned Release Snapshots"},
+	{13, "migrations/0013_test_case_version_numbers.sql", "Test Case Version Numbers"},
 }
 
 type migrationSuite struct {
@@ -130,4 +133,45 @@ func (s *migrationSuite) TestMigrationManifest() {
 	// was no error scanning the rows.
 	require.False(s.T(), rows.Next(), "database contains unexpected migrations")
 	require.NoError(s.T(), rows.Err())
+}
+
+func (s *migrationSuite) TestTestCaseVersionNumbers() {
+	ctx := s.Context()
+	require := s.Require()
+	tx, err := s.DB.SQLDB().BeginTx(ctx, nil)
+	require.NoError(err, "start an isolated migration test")
+	defer tx.Rollback()
+
+	// Track expected numbers by ID to verify existing references retain their versions.
+	want := make(map[ulid.ULID]int)
+	for _, tc := range []struct {
+		title         string
+		before, after []int
+	}{
+		{"Single legacy version", []int{0}, []int{1}},
+		{"Legacy history with a gap", []int{0, 1, 3}, []int{1, 2, 4}},
+		{"Already one-based", []int{1, 2}, []int{1, 2}},
+		{"Imported version", []int{4}, []int{4}},
+	} {
+		id := ulid.Make()
+		_, err = tx.ExecContext(ctx, "INSERT INTO test_cases (id, title) VALUES ($1, $2)", id, tc.title)
+		require.NoError(err, "create test case %s", tc.title)
+		for i, number := range tc.before {
+			versionID := ulid.Make()
+			_, err = tx.ExecContext(ctx, "INSERT INTO test_case_versions (id, test_case_id, version, context_type) VALUES ($1, $2, $3, 'text/plain')", versionID, id, number)
+			require.NoError(err, "create version %d for %s", number, tc.title)
+			want[versionID] = tc.after[i]
+		}
+	}
+
+	query, err := s.MigrationsList[12].SQL()
+	require.NoError(err, "load migration 13 for test case version numbers")
+	_, err = tx.ExecContext(ctx, query)
+	require.NoError(err, "shift legacy histories without violating version uniqueness")
+	for id, expected := range want {
+		var number int
+		err = tx.QueryRowContext(ctx, "SELECT version FROM test_case_versions WHERE id = $1", id).Scan(&number)
+		require.NoError(err, "version %s must retain its ID", id)
+		require.Equal(expected, number, "only zero-based histories should shift by one")
+	}
 }
