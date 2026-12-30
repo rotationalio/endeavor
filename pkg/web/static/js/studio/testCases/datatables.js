@@ -1,4 +1,3 @@
-import { initializeDatatables } from "../../ui/datatables.js";
 import { bindTruncateToggles } from "../../utils/text.js";
 
 const TABLE_SELECTOR = "#testCases-table";
@@ -16,26 +15,23 @@ const parentTableRowByToggle = new WeakMap();
 const versionToggleTableRowByToggle = new WeakMap();
 const versionTableRowsByToggle = new WeakMap();
 
-export function initializeTestCasesTable(content) {
-  const testCasesTableOptions = {
-    responsive: false,   // Responsive uses row.child() which would cause a conflict with how versions are displayed.
-    columnDefs: [
-      { orderable: false, searchable: false, targets: [4] },
-      { width: "600px", targets: 2 },
-    ],
-    order: [[0, "asc"]],
-  };
-
-  initializeDatatables(content, TABLE_SELECTOR, testCasesTableOptions);
-  moveVersionTogglesUnderParentRows(content);
-}
+export const testCasesTableOptions = {
+  // Version rows already use row.child(), which conflicts with Responsive.
+  responsive: false,
+  order: [[0, "asc"]],
+  // Use DataTables' built-in initComplete callback to attach version toggles as
+  // child rows once DataTables has drawn the parent rows.
+  initComplete() {
+    moveVersionTogglesUnderParentRows(this.api());
+  },
+};
 
 // Get the DataTables API for the test cases table.
 function testCasesDataTable() {
   const tableEl = document.querySelector(TABLE_SELECTOR);
-  if (!tableEl || typeof DataTable === "undefined") return null;
-  if (!DataTable.isDataTable(tableEl)) return null;
-  return new DataTable.Api(tableEl);
+  if (!tableEl) return null;
+  if (!$.fn.dataTable.isDataTable(tableEl)) return null;
+  return $(tableEl).DataTable();
 }
 
 function viewButtonForPanel(panelId) {
@@ -79,15 +75,8 @@ function createVersionToggleTableRow(viewBtn) {
 
 // Move the show/hide versions toggle into a DataTables child row under its parent 
 // so it appears below the full test case row.
-function moveVersionTogglesUnderParentRows(content) {
-  const table =
-    content.matches?.(TABLE_SELECTOR) ? content : content.querySelector(TABLE_SELECTOR);
-  if (!table || typeof DataTable === "undefined" || !DataTable.isDataTable(table)) {
-    return;
-  }
-
-  const dataTable = new DataTable.Api(table);
-
+function moveVersionTogglesUnderParentRows(dataTable) {
+  const table = dataTable.table().node();
   table.querySelectorAll(TOGGLE_SELECTOR).forEach((viewBtn) => {
     if (viewBtn.closest("tr.tc-versions-control")) return;
 

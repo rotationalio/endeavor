@@ -38,10 +38,10 @@ var EntrySourcePaths = []string{
 	"js/studio/releases/generationDetail.js",
 	"js/studio/sidebar.js",
 	"js/studio/tasks/detail.js",
-	"js/studio/tasks/index.js",
 	"js/studio/tasks/tasksForm.js",
 	"js/studio/testCases/addTextTestCaseForm.js",
 	"js/studio/testCases/testCaseManagement.js",
+	"js/ui/datatables.js",
 	"js/workspace/compass/context.js",
 	"js/workspace/compass/index.js",
 	"js/workspace/compass/tasks.js",
@@ -51,12 +51,9 @@ var EntrySourcePaths = []string{
 	"js/workspace/governance/index.js",
 	"js/workspace/media/index.js",
 	"js/workspace/providers/detail.js",
-	"js/workspace/registry/index.js",
 	"js/workspace/team/createUserForm.js",
-	"js/workspace/team/index.js",
 	"js/workspace/tools/connectServer.js",
 	"js/workspace/tools/detail.js",
-	"js/workspace/tools/index.js",
 }
 
 // FindModuleRoot walks dir and parents until a directory containing go.mod is found.

@@ -4,10 +4,9 @@ import { initializeReleaseModalEvents } from "../tasks/release.js";
 
 initializeReleaseModalEvents();
 
-// Initialize Select2
 htmx.onLoad((content) => {
   initializeSelect2(content);
-})
+});
 
 // TODO: Initialize quill editor inside onload
 // Initialize Quill editor. This is a workaround for theme switch re-initialization issue per the AppStack documentation.

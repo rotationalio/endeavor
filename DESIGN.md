@@ -585,6 +585,8 @@ appropriate (`fa-spinner fa-spin`). Keep poller element IDs stable.
 ## Tables & lists
 
 - Wrap tables in a card; put the section title and toolbar in `card-body`.
+- Apply `.table-compact` to a column header when every row has a placeholder.
+  This keeps the heading and sort icon together while leaving room for other columns.
 - Give DataTables a stable `id` (for example `experiments-table`,
   `testCases-table`) when the table has rows to display.
 - **Empty collections:** render an outline alert empty state (often with a

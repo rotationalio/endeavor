@@ -68,7 +68,7 @@ func TestPathAllowlisted(t *testing.T) {
 	t.Parallel()
 	skip := entrySkipSet()
 	require.True(t, pathAllowlisted("img/foo.png", skip))
-	require.True(t, pathAllowlisted("css/vendor/datatables.min.css", skip))
+	require.True(t, pathAllowlisted("css/vendor/glightbox.min.css", skip), "vendor stylesheets should be copied to dist")
 	require.True(t, pathAllowlisted("templates/test_case_csv_template.csv", skip))
 	require.True(t, pathAllowlisted("js/htmx/form-json.js", skip))
 	require.True(t, pathAllowlisted("js/appstack/app.js", skip))

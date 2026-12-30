@@ -1,7 +1,6 @@
 import { formValidation, enableSelect2Validation } from "../../main.js";
 import { initializeSelect2 } from "../../ui/select2.js";
 import { initializeMediaDropzone } from "../../workspace/media/index.js";
-import { initializeTestCasesTable } from "./datatables.js";
 
 function activeTestCaseTaskID() {
   return (
@@ -43,7 +42,6 @@ document.addEventListener("htmx:beforeRequest", (event) => {
 });
 
 htmx.onLoad((content) => {
-  initializeTestCasesTable(content);
   initializeSelect2(content, { allowClear: true });
 });
 

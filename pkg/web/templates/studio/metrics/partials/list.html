@@ -22,7 +22,7 @@
         {{ range .Metrics }}
         <tr>
           <td>{{ .Name }}</td>
-          <td class="metric-description">{{ .Description }}</td>
+          <td>{{ .Description }}</td>
           <td><i class="{{ .Icon }}"></i> {{ .Scoring.String }}</td>
           <td>{{ template "humanized_timestamp" .Modified }}</td>
           <td>

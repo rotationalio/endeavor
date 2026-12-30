@@ -28,17 +28,17 @@
             <a href="{{ $taskLink }}" class="text-decoration-none">{{ .Name }}</a>
           </td>
           {{ $description := .Description }}
-          {{ if gt (len $description) 200 }}
           <td>
+            {{ if gt (len $description) 200 }}
             <span class="truncate-text" data-truncate-text>
               <span class="truncate-text-preview text-break">{{ truncate $description 200 }}</span>
               <span class="truncate-text-full d-none text-break">{{ $description }}</span>
               <button type="button" class="btn btn-link btn-sm p-0 truncate-text-toggle" aria-expanded="false">Show more</button>
-            </div>
+            </span>
+            {{ else }}
+            {{ $description }}
+            {{ end }}
           </td>
-          {{ else }}
-          <td>{{ $description }}</td>
-          {{ end }}
           <td>
             <div>
               <span class="{{ .Status.BadgeColor }} text-uppercase mb-2 text-center">{{ .Status.String }}</span>

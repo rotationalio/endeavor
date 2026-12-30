@@ -7,11 +7,6 @@
   integration list itself is loaded into the HTMX container below from
   /v2/integrations and is rendered by partials/list.html.
 */}}
-{{ define "datatablesStyles" }}
-{{/* The list partial uses DataTables for its table behavior. */}}
-<link rel="stylesheet" href='{{ static "/css/vendor/datatables.min.css" }}' />
-{{ end }}
-
 {{ template "workspace.html" . }}
 {{ define "content" }}
 <section>
@@ -34,10 +29,4 @@
     </div>
   </div>
 </section>
-{{ end }}
-
-{{ define "appcode" }}
-{{/* DataTables and the page-specific initializer enhance partials/list.html. */}}
-<script src='{{ static "/js/vendor/datatables.min.js" }}'></script>
-<script src='{{ static "/js/workspace/tools/index.js" }}' type="module"></script>
 {{ end }}

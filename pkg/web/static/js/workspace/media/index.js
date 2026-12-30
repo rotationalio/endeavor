@@ -1,9 +1,4 @@
-import { initializeMediaTable } from "./datatables.js";
-
-htmx.onLoad((content) => {
-  initializeMediaTable(content);
-  initializeMediaDropzone();
-});
+htmx.onLoad(initializeMediaDropzone);
 
 export function initializeMediaDropzone() {
   const fileInputs = document.querySelectorAll(".media-file");
